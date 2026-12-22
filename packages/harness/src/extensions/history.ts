@@ -9,8 +9,8 @@ import {
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import type { Owner } from './docs';
-import { MemoryDoc } from './memory';
 import { failure, listing, page, text } from './results';
+import { userDocs } from './user-docs';
 
 export const HISTORY_READ_LENGTH = 100_000;
 
@@ -36,8 +36,13 @@ const DISABLED =
 
 async function enabled(api: ToolExecutionApi, owner: Owner, context: Context) {
   return (
-    (await api.snapshot(MemoryDoc, await owner(api.conversationId), context))
-      ?.referenceChats === true
+    (
+      await api.snapshot(
+        userDocs.memory,
+        await owner(api.conversationId),
+        context
+      )
+    )?.referenceChats === true
   );
 }
 

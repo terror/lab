@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { ComputerDoc, networkModes } from '@lab/harness';
+import { networkModes, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -18,7 +18,7 @@ const settings = validator('json', z.object({ network: z.enum(networkModes) }));
 
 async function networkMode(ownerId: string) {
   return (
-    (await harness().snapshot(ComputerDoc, ownerId, BACKGROUND_CONTEXT))
+    (await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT))
       ?.network ?? 'full'
   );
 }
@@ -38,7 +38,8 @@ const computer = new Hono()
     const { network } = c.req.valid('json');
 
     await harness().commit(async (tx) => {
-      (await tx.doc(ComputerDoc, c.get('user').id, null)).network = network;
+      (await tx.doc(userDocs.computer, c.get('user').id, null)).network =
+        network;
     }, BACKGROUND_CONTEXT);
 
     await applyComputerNetwork(c.get('user').id, network);

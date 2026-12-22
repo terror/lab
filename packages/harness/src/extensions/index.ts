@@ -59,7 +59,7 @@ export {
   READ_LENGTH,
   library,
 } from './library';
-export { MEMORY_LENGTH, MEMORY_LIMIT, MemoryDoc, memory } from './memory';
+export { MEMORY_LENGTH, MEMORY_LIMIT, memory } from './memory';
 export {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
@@ -67,7 +67,6 @@ export {
   SKILL_NAME_LENGTH,
   type Skill,
   type SkillChange,
-  SkillsDoc,
   createSkill,
   deleteSkill,
   skills,
@@ -82,7 +81,6 @@ export {
   requestApproval,
 } from './host-input';
 export {
-  ComputerDoc,
   type NetworkMode,
   SANDBOX_OUTPUT_LENGTH,
   networkModes,
@@ -101,7 +99,6 @@ export {
   type ProjectChange,
 } from './project';
 export {
-  ProfileDoc,
   type ScheduleAccess,
   type ScheduleChange,
   type ScheduleInput,
@@ -116,9 +113,9 @@ export {
   trashKinds,
 } from './chats';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
-export { PreferencesDoc } from './preferences';
-export { type Owner, userDoc } from './docs';
+export type { Owner } from './docs';
 export { TitleDoc, plainTitle, titleChat } from './title';
+export { readUserDocs, retireUserDocs, userDocs } from './user-docs';
 export {
   type WebAccess,
   type WebPage,

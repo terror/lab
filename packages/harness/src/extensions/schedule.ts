@@ -7,9 +7,10 @@ import {
 } from '@earendil-works/pi-durable';
 import { bool, int, obj, opt, str } from '@earendil-works/pi-schema';
 
-import { type Owner, userDoc } from './docs';
+import type { Owner } from './docs';
 import { requestApproval } from './host-input';
 import { failure, listing, once, text } from './results';
+import { userDocs } from './user-docs';
 
 export type ScheduledTask = {
   conversationId: number | null;
@@ -53,11 +54,6 @@ export type ScheduleAccess = {
     change: ScheduleChange
   ): Promise<ScheduleUpdate>;
 };
-
-export const ProfileDoc = userDoc<{ timezone: string }>(
-  'lab.user.profile',
-  () => ({ timezone: 'UTC' })
-);
 
 function line(task: ScheduledTask) {
   const state = task.enabled
@@ -138,7 +134,7 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
         args.timezone ??
         (
           await api.snapshot(
-            ProfileDoc,
+            userDocs.profile,
             await owner(api.conversationId),
             context
           )
@@ -290,7 +286,7 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
         const zone =
           (
             await read.snapshot(
-              ProfileDoc,
+              userDocs.profile,
               await owner(conversationId),
               context
             )

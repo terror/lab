@@ -7,19 +7,15 @@ import {
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
-import { type Owner, userDoc } from './docs';
+import type { Owner } from './docs';
 import { caught, failure, once, page, text } from './results';
+import { userDocs } from './user-docs';
 
 export const SANDBOX_OUTPUT_LENGTH = 100_000;
 
 export const networkModes = ['full', 'registries', 'none'] as const;
 
 export type NetworkMode = (typeof networkModes)[number];
-
-export const ComputerDoc = userDoc<{ network: NetworkMode }>(
-  'lab.user.computer',
-  () => ({ network: 'full' })
-);
 
 const networkNotes: Record<NetworkMode, string> = {
   full: 'It has full internet access.',
@@ -292,7 +288,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
     sections: [
       section('sandbox', async ({ conversationId, read }, context) =>
         (await access.available(conversationId))
-          ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(ComputerDoc, await owner(conversationId), context))?.network ?? 'full']} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
+          ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await owner(conversationId), context))?.network ?? 'full']} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
           : undefined
       ),
     ],

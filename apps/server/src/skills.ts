@@ -4,10 +4,10 @@ import {
   SKILL_INSTRUCTIONS_LENGTH,
   SKILL_NAME_LENGTH,
   type SkillChange,
-  SkillsDoc,
   createSkill,
   deleteSkill,
   updateSkill,
+  userDocs,
 } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -46,7 +46,11 @@ function saved(result: SkillChange) {
 }
 
 async function read(ownerId: string) {
-  const doc = await harness().snapshot(SkillsDoc, ownerId, BACKGROUND_CONTEXT);
+  const doc = await harness().snapshot(
+    userDocs.skills,
+    ownerId,
+    BACKGROUND_CONTEXT
+  );
 
   return { skills: [...(doc?.skills ?? [])] };
 }
@@ -57,7 +61,7 @@ const skills = new Hono()
   .post('/', creation, async (c) => {
     const result = await harness().commit(
       async (tx) =>
-        createSkill(await tx.doc(SkillsDoc, c.get('user').id, null), {
+        createSkill(await tx.doc(userDocs.skills, c.get('user').id, null), {
           ...c.req.valid('json'),
           id: randomUUID().slice(0, 8),
           now: Date.now(),
@@ -72,7 +76,7 @@ const skills = new Hono()
   .patch('/:id', keyParam, change, async (c) => {
     const result = await harness().commit(
       async (tx) =>
-        updateSkill(await tx.doc(SkillsDoc, c.get('user').id, null), {
+        updateSkill(await tx.doc(userDocs.skills, c.get('user').id, null), {
           ...c.req.valid('json'),
           id: c.req.valid('param').id,
           now: Date.now(),
@@ -88,7 +92,7 @@ const skills = new Hono()
     const removed = await harness().commit(
       async (tx) =>
         deleteSkill(
-          await tx.doc(SkillsDoc, c.get('user').id, null),
+          await tx.doc(userDocs.skills, c.get('user').id, null),
           c.req.valid('param').id
         ),
       BACKGROUND_CONTEXT

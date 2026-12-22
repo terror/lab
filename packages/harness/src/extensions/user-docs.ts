@@ -1,0 +1,63 @@
+import type { Context } from '@earendil-works/chord/context';
+import {
+  type Harness,
+  type JsonObject,
+  type SessionDocFamilyToken,
+  type Tx,
+  defineDocFamily,
+} from '@earendil-works/pi-durable';
+
+import { type Preferences, defaultPreferences } from '../preferences';
+import type { MemoryState } from './memory';
+import type { NetworkMode } from './sandbox';
+import type { SkillsState } from './skills';
+
+function userDoc<T extends JsonObject>(name: string, initial: () => T) {
+  return defineDocFamily<T, null>({
+    checkpointWhen: () => true,
+    family: true,
+    initial: () => initial(),
+    kind: `lab.user.${name}`,
+    scope: 'session',
+    version: 1,
+  });
+}
+
+export const userDocs = {
+  computer: userDoc<{ network: NetworkMode }>('computer', () => ({
+    network: 'full',
+  })),
+  memory: userDoc<MemoryState>('memory', () => ({
+    instructions: '',
+    memories: [],
+  })),
+  preferences: userDoc<Preferences>('preferences', () => defaultPreferences),
+  profile: userDoc<{ timezone: string }>('profile', () => ({
+    timezone: 'UTC',
+  })),
+  skills: userDoc<SkillsState>('skills', () => ({ skills: [] })),
+};
+
+export const userDocEntries =
+  Object.entries<SessionDocFamilyToken<JsonObject, null>>(userDocs);
+
+export async function readUserDocs(
+  harness: Harness,
+  ownerId: string,
+  context: Context
+) {
+  return Object.fromEntries(
+    await Promise.all(
+      userDocEntries.map(
+        async ([name, doc]) =>
+          [name, await harness.snapshot(doc, ownerId, context)] as const
+      )
+    )
+  );
+}
+
+export async function retireUserDocs(tx: Tx, ownerId: string) {
+  for (const [, doc] of userDocEntries) {
+    await tx.retireDoc(doc, ownerId);
+  }
+}

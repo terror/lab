@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { defineDoc } from '@earendil-works/pi-durable';
-import { MemoryDoc, ProfileDoc, adoptGlobalDocs } from '@lab/harness';
+import { adoptGlobalDocs, userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 
@@ -21,7 +21,11 @@ async function settings(headers: Headers) {
 
 async function timezone(ownerId: string | undefined) {
   return (
-    await harness().snapshot(ProfileDoc, ownerId ?? '', BACKGROUND_CONTEXT)
+    await harness().snapshot(
+      userDocs.profile,
+      ownerId ?? '',
+      BACKGROUND_CONTEXT
+    )
   )?.timezone;
 }
 
@@ -78,7 +82,7 @@ test('global settings from before users are adopted once', async () => {
   const ownerId = randomUUID();
 
   const instructions = async () =>
-    (await harness().snapshot(MemoryDoc, ownerId, BACKGROUND_CONTEXT))
+    (await harness().snapshot(userDocs.memory, ownerId, BACKGROUND_CONTEXT))
       ?.instructions;
 
   await adoptGlobalDocs(harness(), ownerId, BACKGROUND_CONTEXT);
@@ -86,7 +90,7 @@ test('global settings from before users are adopted once', async () => {
   const adopted = await instructions();
 
   await harness().commit(async (tx) => {
-    (await tx.doc(MemoryDoc, ownerId, null)).instructions = 'bar';
+    (await tx.doc(userDocs.memory, ownerId, null)).instructions = 'bar';
   }, BACKGROUND_CONTEXT);
 
   await adoptGlobalDocs(harness(), ownerId, BACKGROUND_CONTEXT);

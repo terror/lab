@@ -34,6 +34,11 @@
           {
             "message": "Import cn from @/lib/utils. That one merges the radius and duration tokens.",
             "name": "cn"
+          },
+          {
+            "importNames": ["defineDocFamily"],
+            "message": "Add a per-user doc to userDocs in packages/harness/src/extensions/user-docs.ts, so account export and deletion cover it.",
+            "name": "@earendil-works/pi-durable"
           }
         ]
       }
@@ -101,6 +106,12 @@
     "typescript/no-unsafe-type-assertion": "off"
   },
   "overrides": [
+    {
+      "files": ["packages/harness/src/extensions/user-docs.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
     {
       "files": ["apps/web/src/components/ui/**"],
       "rules": {

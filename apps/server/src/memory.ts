@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MEMORY_LENGTH, MEMORY_LIMIT, MemoryDoc } from '@lab/harness';
+import { MEMORY_LENGTH, MEMORY_LIMIT, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
@@ -11,7 +11,11 @@ import { harness } from './harness';
 import { keyParam, validator } from './validator';
 
 async function read(ownerId: string) {
-  const doc = await harness().snapshot(MemoryDoc, ownerId, BACKGROUND_CONTEXT);
+  const doc = await harness().snapshot(
+    userDocs.memory,
+    ownerId,
+    BACKGROUND_CONTEXT
+  );
 
   return {
     instructions: doc?.instructions ?? '',
@@ -40,7 +44,7 @@ const memory = new Hono()
     const { instructions, referenceChats } = c.req.valid('json');
 
     await harness().commit(async (tx) => {
-      const doc = await tx.doc(MemoryDoc, c.get('user').id, null);
+      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
 
       if (instructions !== undefined) {
         doc.instructions = instructions;
@@ -57,7 +61,7 @@ const memory = new Hono()
     const { text } = c.req.valid('json');
 
     const added = await harness().commit(async (tx) => {
-      const doc = await tx.doc(MemoryDoc, c.get('user').id, null);
+      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
 
       if (doc.memories.length >= MEMORY_LIMIT) {
         return false;
@@ -82,7 +86,7 @@ const memory = new Hono()
     const { id } = c.req.valid('param');
 
     const removed = await harness().commit(async (tx) => {
-      const doc = await tx.doc(MemoryDoc, c.get('user').id, null);
+      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
 
       const index = doc.memories.findIndex((entry) => entry.id === id);
 

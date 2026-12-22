@@ -1,13 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import {
-  ComputerDoc,
-  MemoryDoc,
-  PreferencesDoc,
-  ProfileDoc,
-  SkillsDoc,
-} from '@lab/harness';
+import { readUserDocs, retireUserDocs } from '@lab/harness';
 import { asc, eq, sql } from 'drizzle-orm';
 
 import { removeConnector } from './connections';
@@ -124,18 +118,6 @@ async function usage(ownerId: string) {
   return { events, monthlyLimit: budget?.limit ?? null };
 }
 
-async function settings(ownerId: string) {
-  const [computer, memory, preferences, profile, skills] = await Promise.all([
-    harness().snapshot(ComputerDoc, ownerId, BACKGROUND_CONTEXT),
-    harness().snapshot(MemoryDoc, ownerId, BACKGROUND_CONTEXT),
-    harness().snapshot(PreferencesDoc, ownerId, BACKGROUND_CONTEXT),
-    harness().snapshot(ProfileDoc, ownerId, BACKGROUND_CONTEXT),
-    harness().snapshot(SkillsDoc, ownerId, BACKGROUND_CONTEXT),
-  ]);
-
-  return { computer, memory, preferences, profile, skills };
-}
-
 export async function exportAccount(user: {
   createdAt: Date;
   email: string;
@@ -176,7 +158,7 @@ export async function exportAccount(user: {
     schedules,
     uploads: await uploads(user.id),
     usage: await usage(user.id),
-    ...(await settings(user.id)),
+    ...(await readUserDocs(harness(), user.id, BACKGROUND_CONTEXT)),
   };
 }
 
@@ -204,13 +186,10 @@ export async function deleteAccount(ownerId: string) {
     await removeConnector(id);
   }
 
-  await harness().commit(async (tx) => {
-    await tx.retireDoc(ComputerDoc, ownerId);
-    await tx.retireDoc(MemoryDoc, ownerId);
-    await tx.retireDoc(PreferencesDoc, ownerId);
-    await tx.retireDoc(ProfileDoc, ownerId);
-    await tx.retireDoc(SkillsDoc, ownerId);
-  }, BACKGROUND_CONTEXT);
+  await harness().commit(
+    (tx) => retireUserDocs(tx, ownerId),
+    BACKGROUND_CONTEXT
+  );
 
   await db.transaction(async (tx) => {
     await tx

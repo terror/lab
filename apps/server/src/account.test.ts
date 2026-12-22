@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
-import { MemoryDoc } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -162,7 +162,11 @@ test('deleting an account removes its data and signs it out', async () => {
       .then((rows) =>
         rows.map(({ id: chatId, ownerId: owner }) => [chatId, owner])
       ),
-    memory: await harness().snapshot(MemoryDoc, ownerId, BACKGROUND_CONTEXT),
+    memory: await harness().snapshot(
+      userDocs.memory,
+      ownerId,
+      BACKGROUND_CONTEXT
+    ),
     users: await db
       .select({ id: schema.user.id })
       .from(schema.user)

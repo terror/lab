@@ -6,13 +6,7 @@ import {
   defineDoc,
 } from '@earendil-works/pi-durable';
 
-import {
-  ComputerDoc,
-  MemoryDoc,
-  PreferencesDoc,
-  ProfileDoc,
-  SkillsDoc,
-} from './extensions';
+import { userDocEntries } from './extensions/user-docs';
 
 function legacy(kind: string) {
   return defineDoc<JsonObject>({
@@ -47,9 +41,7 @@ export async function adoptGlobalDocs(
   ownerId: string,
   context: Context
 ) {
-  await adopt(harness, 'lab.computer', ComputerDoc, ownerId, context);
-  await adopt(harness, 'lab.memory', MemoryDoc, ownerId, context);
-  await adopt(harness, 'lab.preferences', PreferencesDoc, ownerId, context);
-  await adopt(harness, 'lab.profile', ProfileDoc, ownerId, context);
-  await adopt(harness, 'lab.skills', SkillsDoc, ownerId, context);
+  for (const [name, doc] of userDocEntries) {
+    await adopt(harness, `lab.${name}`, doc, ownerId, context);
+  }
 }
