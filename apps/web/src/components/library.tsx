@@ -1,16 +1,8 @@
 import { Tile } from '@/components/library-tile';
+import { Viewer } from '@/components/library-viewer';
 import { LoadError } from '@/components/load-error';
 import { LoadMore } from '@/components/load-more';
-import { PdfPages } from '@/components/pdf-pages';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
   InputGroup,
@@ -22,27 +14,20 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { conversationTitle } from '@/lib/conversations';
-import { formatBytes, shortDate } from '@/lib/format';
 import {
   type LibraryItem,
   type LibraryKind,
-  libraryItemUrl,
-  libraryOriginalUrl,
-  libraryTextQueryOptions,
   useLibrarySearch,
 } from '@/lib/library';
 import { useMoment } from '@/lib/moment';
 import { fade, spring, stagger } from '@/lib/motion';
 import { usePersistentState } from '@/lib/storage';
 import { period } from '@/lib/time';
-import { cn } from '@/lib/utils';
 import { emptyCopy } from '@/lib/voice';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { z } from 'zod';
 
 type Filter = 'all' | LibraryKind;
@@ -183,162 +168,6 @@ function groupByPeriod(items: LibraryItem[]) {
   }
 
   return [...groups];
-}
-
-function FilePreview({ id }: { id: number }) {
-  const text = useQuery(libraryTextQueryOptions(id));
-
-  return (
-    <pre className='max-h-128 min-h-48 overflow-auto rounded-xl bg-muted p-4 font-mono text-xs/relaxed whitespace-pre-wrap'>
-      {text.data ?? (text.isError ? 'Couldn’t load this file.' : '')}
-    </pre>
-  );
-}
-
-function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
-  if (item.kind === 'image') {
-    return (
-      <div className='flex justify-center rounded-xl bg-muted'>
-        <m.img
-          alt={item.name}
-          className='max-h-128 rounded-xl object-contain'
-          layoutId={grow ? `library-${item.id}` : undefined}
-          src={libraryItemUrl(item.id)}
-          transition={spring.glide}
-        />
-      </div>
-    );
-  }
-
-  if (item.upload?.mimeType === 'application/pdf') {
-    return (
-      <PdfPages
-        className='max-h-128 overflow-y-auto rounded-xl bg-muted p-3'
-        url={libraryOriginalUrl(item.id)}
-      />
-    );
-  }
-
-  return <FilePreview id={item.id} />;
-}
-
-function Viewer({
-  grow,
-  hasMore,
-  id,
-  items,
-  onClose,
-  onLoadMore,
-  onOpen,
-}: {
-  grow: boolean;
-  hasMore: boolean;
-  id: number;
-  items: LibraryItem[];
-  onClose: () => void;
-  onLoadMore: () => Promise<LibraryItem[]>;
-  onOpen: (id: number) => void;
-}) {
-  const index = items.findIndex((candidate) => candidate.id === id);
-
-  const item = items[index];
-
-  if (!item) {
-    return null;
-  }
-
-  const before = items[index - 1];
-  const after = items[index + 1];
-
-  const previous = before ? () => onOpen(before.id) : undefined;
-
-  const advance = async () => {
-    const loaded = await onLoadMore();
-    const following = loaded[loaded.findIndex((other) => other.id === id) + 1];
-
-    if (following) {
-      onOpen(following.id);
-    }
-  };
-
-  const next = (() => {
-    if (after) {
-      return () => onOpen(after.id);
-    }
-
-    if (hasMore) {
-      return () => void advance();
-    }
-
-    return undefined;
-  })();
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowLeft') {
-      previous?.();
-    }
-
-    if (event.key === 'ArrowRight') {
-      next?.();
-    }
-  };
-
-  return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
-      open
-    >
-      <DialogContent className='sm:max-w-3xl' onKeyDown={onKeyDown}>
-        <DialogHeader>
-          <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
-          <DialogDescription>
-            {shortDate(item.createdAt)} · {formatBytes(item.size)} · From{' '}
-            <Link
-              className='text-foreground underline-offset-4 hover:underline'
-              onClick={onClose}
-              params={{ id: item.conversation.id }}
-              to='/c/$id'
-            >
-              {conversationTitle(item.conversation.title)}
-            </Link>
-          </DialogDescription>
-        </DialogHeader>
-        <ItemPreview grow={grow} item={item} />
-        <DialogFooter className='sm:justify-between'>
-          <div className={cn('flex gap-1', !previous && !next && 'invisible')}>
-            <Button
-              aria-label='Previous'
-              disabled={!previous}
-              onClick={previous}
-              size='icon'
-              variant='ghost'
-            >
-              <ChevronLeft aria-hidden='true' />
-            </Button>
-            <Button
-              aria-label='Next'
-              disabled={!next}
-              onClick={next}
-              size='icon'
-              variant='ghost'
-            >
-              <ChevronRight aria-hidden='true' />
-            </Button>
-          </div>
-          <Button asChild>
-            <a download={item.name} href={libraryItemUrl(item.id, true)}>
-              <Download aria-hidden='true' />
-              Download
-            </a>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 function LibraryEmpty({
