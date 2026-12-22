@@ -180,14 +180,22 @@ test('a tool the user declined says what it didn’t do', () => {
   };
 
   expect([
+    line('connector_add', false, {}, details),
+    line('connector_remove', false, {}, details),
+    line('connector_update', false, {}, details),
     line('project_update', false, {}, details),
     line('schedule_create', false, {}, details),
+    line('schedule_update', false, {}, details),
     line('skill_create', false, {}, details),
     line('skill_update', false, {}, details),
     line('trash_purge', false, {}, details),
   ]).toEqual([
+    ['Didn’t add a connector', undefined],
+    ['Didn’t remove a connector', undefined],
+    ['Didn’t turn on a connector', undefined],
     ['Didn’t change a project', undefined],
     ['Didn’t schedule a task', undefined],
+    ['Didn’t change a scheduled task', undefined],
     ['Didn’t save a skill', undefined],
     ['Didn’t change a skill', undefined],
     ['Didn’t delete forever', undefined],

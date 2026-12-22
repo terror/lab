@@ -79,6 +79,9 @@ export const scheduleRenderers = {
   schedule_update: {
     icon: CalendarClock,
     preview: taskPreview,
-    title: taskTitle('Updating a scheduled task', 'Updated'),
+    title: declined(
+      taskTitle('Updating a scheduled task', 'Updated'),
+      'Didn’t change a scheduled task'
+    ),
   },
 } satisfies Partial<ToolRenderers>;
