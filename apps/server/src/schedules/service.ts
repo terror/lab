@@ -107,13 +107,20 @@ export async function updateTask(
     return { kind: 'invalid', message: invalid };
   }
 
+  const retimed =
+    next.cron !== current.cron ||
+    next.enabled !== current.enabled ||
+    next.timezone !== current.timezone;
+
+  const upcoming = next.enabled
+    ? nextRun(next.cron, next.timezone, new Date())
+    : null;
+
   const [row] = await db
     .update(table)
     .set({
       ...change,
-      nextRunAt: next.enabled
-        ? nextRun(next.cron, next.timezone, new Date())
-        : null,
+      nextRunAt: retimed ? upcoming : table.nextRunAt,
     })
     .where(eq(table.id, id))
     .returning();
