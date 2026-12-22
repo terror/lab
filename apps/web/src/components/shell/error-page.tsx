@@ -43,7 +43,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
           </p>
         </div>
         <div className='flex gap-2'>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>Retry</Button>
           <Button asChild variant='ghost'>
             <Link to='/'>New chat</Link>
           </Button>

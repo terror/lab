@@ -91,7 +91,7 @@ test('deleting a project forever clears the drafts of its chats', async () => {
 
   const { screen } = await renderWithQuery(<Trash />);
 
-  await screen.getByRole('button', { name: 'Actions for foo' }).click();
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete forever' }).click();
   await screen
     .getByRole('alertdialog')

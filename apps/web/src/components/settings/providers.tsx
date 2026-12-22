@@ -146,7 +146,7 @@ function ProviderPicker({
         placeholder='Search providers'
       />
       <CommandList className='max-h-64'>
-        <CommandEmpty>No providers match that search.</CommandEmpty>
+        <CommandEmpty>No matches.</CommandEmpty>
         {kindGroups(providers).map(({ kind, label }) => (
           <CommandGroup key={kind} heading={label}>
             {providers
@@ -218,7 +218,7 @@ function ConnectDialog({
         <form className='flex flex-col gap-6' onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {initial ? `Edit ${provider?.name}` : 'Connect a provider'}
+              {initial ? `Edit ${provider?.name}` : 'Add provider'}
             </DialogTitle>
             <DialogDescription>
               Lab uses the providers you connect for models, web search, and its
@@ -262,7 +262,7 @@ function ConnectDialog({
               }
               type='submit'
             >
-              {initial ? 'Save' : 'Connect'}
+              {initial ? 'Save' : 'Add'}
             </Button>
           </DialogFooter>
         </form>
@@ -301,7 +301,7 @@ function ConnectedProvider({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label={`Actions for ${provider.name}`}
+                aria-label={`Options for ${provider.name}`}
                 size='icon-sm'
                 variant='quiet'
               >

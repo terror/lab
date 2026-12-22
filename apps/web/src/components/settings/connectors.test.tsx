@@ -84,7 +84,7 @@ test('deleting a connector asks first', async () => {
 
   const { screen } = await renderWithQuery(<Connectors />);
 
-  await screen.getByRole('button', { name: 'Actions for foo' }).click();
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
   await screen
     .getByRole('alertdialog')
@@ -116,7 +116,7 @@ test('trusting a connector’s read-only tools asks first, and untrusting does n
   const { screen } = await renderWithQuery(<Connectors />);
 
   const trust = async () => {
-    await screen.getByRole('button', { name: 'Actions for foo' }).click();
+    await screen.getByRole('button', { name: 'Options for foo' }).click();
 
     return screen.getByRole('menuitemcheckbox', {
       name: 'Trust read-only tools',

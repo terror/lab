@@ -38,7 +38,7 @@ function Brief({ text }: { text: string }) {
       </Bubble>
       {(clamped || whole) && (
         <FooterButton onClick={() => setWhole(!whole)}>
-          {whole ? 'Show less' : 'Show the whole brief'}
+          {whole ? 'Show less' : 'Show more'}
         </FooterButton>
       )}
     </div>

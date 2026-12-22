@@ -82,7 +82,7 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
         {error && <LoadError subject='your library' />}
         {empty && (
           <p className='py-16 text-center text-sm text-muted-foreground'>
-            {query ? 'Nothing matches your search.' : 'Your library is empty.'}
+            {query ? `No matches for “${query}”.` : 'Your library is empty.'}
           </p>
         )}
         <div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>

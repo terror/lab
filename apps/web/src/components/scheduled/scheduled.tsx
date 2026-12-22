@@ -191,7 +191,7 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label={`Actions for ${task.title}`}
+            aria-label={`Options for ${task.title}`}
             size='icon-sm'
             variant='quiet'
           >
