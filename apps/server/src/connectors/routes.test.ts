@@ -586,7 +586,7 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
       400,
       { error: 'This sign-in expired. Sign in to the connector again.' },
     ],
-    finished: [302, '/settings'],
+    finished: [302, '/settings?section=connectors'],
   });
 });
 
@@ -636,7 +636,7 @@ test('reconnecting while someone signs in does not expire their sign-in', async 
 
   expect([finished.status, finished.headers.get('location')]).toEqual([
     302,
-    '/settings',
+    '/settings?section=connectors',
   ]);
 });
 

@@ -2,14 +2,7 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ConnectorLogo } from '@/components/shared/connector-logo';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenu,
@@ -20,21 +13,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import {
   type Connector,
-  type ConnectorFields,
+  authorizeUrl,
   connectorsQueryOptions,
-  createConnector,
   deleteConnector,
   reconnectConnector,
   setConnectorEnabled,
@@ -42,84 +27,11 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { cn } from '@/lib/utils';
-import { CONNECTOR_NAME_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
-import {
-  type ComponentProps,
-  type ReactNode,
-  type SubmitEvent,
-  useState,
-} from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
-function AddConnector({ onClose }: { onClose: () => void }) {
-  const [fields, setFields] = useState<ConnectorFields>({ name: '', url: '' });
-
-  const create = useConnectorsUpdate(createConnector, true);
-
-  const edit = (key: keyof ConnectorFields) => (value: string) =>
-    setFields((current) => ({ ...current, [key]: value }));
-
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    create.mutate(fields, { onSuccess: onClose });
-  };
-
-  return (
-    <form
-      aria-label='Connector'
-      className='flex flex-col gap-6'
-      onSubmit={onSubmit}
-    >
-      <DialogHeader>
-        <DialogTitle>Add connector</DialogTitle>
-        <DialogDescription>
-          Connect a remote MCP server by its URL. If it needs you to sign in,
-          Lab will ask after you add it.
-        </DialogDescription>
-      </DialogHeader>
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor='connector-name'>Name</FieldLabel>
-          <Input
-            autoComplete='off'
-            data-1p-ignore
-            id='connector-name'
-            maxLength={CONNECTOR_NAME_LENGTH}
-            onChange={(event) => edit('name')(event.target.value)}
-            value={fields.name}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor='connector-url'>URL</FieldLabel>
-          <Input
-            autoComplete='off'
-            data-1p-ignore
-            id='connector-url'
-            inputMode='url'
-            onChange={(event) => edit('url')(event.target.value)}
-            placeholder='https://example.com/mcp'
-            value={fields.url}
-          />
-        </Field>
-        {create.error && <FieldError>{create.error.message}</FieldError>}
-      </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button
-          disabled={
-            !fields.name.trim() || !fields.url.trim() || create.isPending
-          }
-          type='submit'
-        >
-          {create.isPending ? 'Connecting…' : 'Add'}
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-}
+import { AddConnector } from './add-connector';
 
 const statuses: Record<
   Connector['status'],
@@ -274,9 +186,7 @@ function ConnectorRow({ connector }: { connector: Connector }) {
                 size='sm'
                 variant='outline'
               >
-                <a href={`/api/connectors/${connector.id}/authorize`}>
-                  Sign in
-                </a>
+                <a href={authorizeUrl(connector.id)}>Sign in</a>
               </Button>
             )}
             {connector.status === 'error' && (
@@ -386,7 +296,7 @@ export function Connectors() {
       )}
       {connectors.data?.connectors.length === 0 && (
         <EmptyState
-          description='Add a remote MCP server by its URL to give Lab its tools.'
+          description='Connect a service like Notion or Todoist to give Lab its tools.'
           title='No connectors yet'
         />
       )}
@@ -397,7 +307,12 @@ export function Connectors() {
       </ul>
       <Dialog onOpenChange={setAdding} open={adding}>
         <DialogContent className='sm:max-w-lg'>
-          {adding && <AddConnector onClose={() => setAdding(false)} />}
+          {adding && (
+            <AddConnector
+              connectors={connectors.data?.connectors ?? []}
+              onClose={() => setAdding(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>
