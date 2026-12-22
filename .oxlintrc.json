@@ -38,6 +38,7 @@
         ]
       }
     ],
+    "import/no-cycle": "error",
     "import/no-unassigned-import": [
       "error",
       {

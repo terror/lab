@@ -55,7 +55,7 @@ const schedules = new Hono()
     });
   })
   .put('/timezone', timezone, async (c) => {
-    await harness.commit(async (tx) => {
+    await harness().commit(async (tx) => {
       (await tx.doc(ProfileDoc, c.get('user').id, null)).timezone =
         c.req.valid('json').timezone;
     }, BACKGROUND_CONTEXT);

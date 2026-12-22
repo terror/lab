@@ -25,7 +25,7 @@ const renderers = {
   ...artifactRenderers,
   ...askRenderers,
   ...chatRenderers,
-  ...codemodeRenderers,
+  ...codemodeRenderers((name, view) => toolRenderer(name).title(view)),
   ...connectorRenderers,
   ...delegateRenderers,
   ...imageRenderers,

@@ -10,8 +10,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { emptyDeps } from '../test/harness';
 import { db } from './db';
-import { purgeDeleted } from './harness';
 import { models } from './models';
+import { purgeDeleted } from './runtime';
 
 const queries = [
   'select id from conversations order by id',
