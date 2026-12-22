@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
-import { type Preferences, defaultPreferences } from '@lab/harness/preferences';
+import { defaultPreferences } from '@lab/harness/preferences';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -22,17 +22,15 @@ const change = validator(
 
 const hint = validator('json', z.object({ id: z.string().min(1).max(64) }));
 
-async function current(ownerId: string): Promise<Preferences> {
-  const { chatSort, hints, lineNumbers, theme } = {
+async function current(ownerId: string) {
+  return preferencesSchema.parse({
     ...defaultPreferences,
     ...(await harness().snapshot(
       userDocs.preferences,
       ownerId,
       BACKGROUND_CONTEXT
     )),
-  };
-
-  return { chatSort, hints, lineNumbers, theme };
+  });
 }
 
 const preferences = new Hono()
