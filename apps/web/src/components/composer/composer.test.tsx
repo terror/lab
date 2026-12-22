@@ -391,7 +391,7 @@ test('on a phone the attach menu opens as a sheet', async () => {
     [...sheet.element().querySelectorAll('button')].map(
       (button) => button.textContent
     )
-  ).toEqual(['Add photos & files', 'Add from library']);
+  ).toEqual(['Add photos and files', 'Add from library']);
 });
 
 function stoppable(value: boolean) {

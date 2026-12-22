@@ -24,7 +24,7 @@ test('a memory is added from a dialog', async () => {
   await expect.element(screen.getByText('foo')).toBeVisible();
 
   await expect
-    .element(screen.getByRole('form', { name: 'New memory' }))
+    .element(screen.getByRole('form', { name: 'Add memory' }))
     .not.toBeInTheDocument();
 
   const [, init] = fetch.mock.calls.at(-1) ?? [];

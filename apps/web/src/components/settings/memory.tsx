@@ -53,12 +53,12 @@ function MemoryForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form
-      aria-label='New memory'
+      aria-label='Add memory'
       className='flex flex-col gap-6'
       onSubmit={onSubmit}
     >
       <DialogHeader>
-        <DialogTitle>Add a memory</DialogTitle>
+        <DialogTitle>Add memory</DialogTitle>
         <DialogDescription>
           Lab keeps this in mind in every chat.
         </DialogDescription>

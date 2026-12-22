@@ -199,7 +199,7 @@ function SkillRow({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label={`Actions for ${skill.name}`}
+                aria-label={`Options for ${skill.name}`}
                 size='icon-sm'
                 variant='quiet'
               >

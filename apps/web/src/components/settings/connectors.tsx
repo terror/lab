@@ -295,7 +295,7 @@ function ConnectorRow({ connector }: { connector: Connector }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  aria-label={`Actions for ${connector.name}`}
+                  aria-label={`Options for ${connector.name}`}
                   className='hover-reveal group-hover/list-row:opacity-100 group-has-focus-visible/list-row:opacity-100'
                   size='icon-sm'
                   variant='quiet'

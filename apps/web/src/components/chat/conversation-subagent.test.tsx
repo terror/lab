@@ -149,7 +149,7 @@ test('a subagent opens beside its chat as a read-only thread that steps through 
 
   await expect.element(pane.getByText('Brief from Lab')).toBeVisible();
 
-  await pane.getByRole('button', { name: 'Show the whole brief' }).click();
+  await pane.getByRole('button', { name: 'Show more' }).click();
 
   await expect
     .element(pane.getByRole('button', { name: 'Show less' }))

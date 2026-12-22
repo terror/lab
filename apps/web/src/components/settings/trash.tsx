@@ -93,7 +93,7 @@ function TrashRow({ index, item }: { index: number; item: TrashItem }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label={`Actions for ${name}`}
+                aria-label={`Options for ${name}`}
                 size='icon-sm'
                 variant='quiet'
               >

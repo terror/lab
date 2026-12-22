@@ -274,7 +274,7 @@ function SourceMenu({
         <SheetHeader className='pb-2'>
           <SheetTitle>Add to your message</SheetTitle>
           <SheetDescription className='sr-only'>
-            Attach photos and files
+            Add photos and files
           </SheetDescription>
         </SheetHeader>
         <ul className='px-4 pb-4'>
@@ -350,7 +350,7 @@ export function AttachMenu({
         sources={[
           {
             icon: Paperclip,
-            label: 'Add photos & files',
+            label: 'Add photos and files',
             run: () => input.current?.click(),
           },
           { icon: LibraryBig, label: 'Add from library', run: openPicker },
