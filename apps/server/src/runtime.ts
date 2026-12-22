@@ -20,6 +20,7 @@ import { historyAccess } from './history-access';
 import { imageAccess } from './image-access';
 import { libraryAccess } from './library-access';
 import { models } from './models';
+import { flushAll } from './pipelines';
 import { projectAccess } from './project-tools';
 import { requireOwner } from './records';
 import { registry } from './registry';
@@ -96,4 +97,10 @@ export async function openLabHarness() {
   if (admin) {
     await adoptGlobalDocs(opened, admin.id, BACKGROUND_CONTEXT);
   }
+}
+
+export async function closeLabHarness() {
+  await harness().close(BACKGROUND_CONTEXT).catch(console.error);
+  await flushAll().catch(console.error);
+  await db.$client.close();
 }
