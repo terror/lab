@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { type ChatSummary, TitleDoc } from '@lab/harness';
+import { type ChatSummary, TitleDoc, titleChat } from '@lab/harness';
 import { eq, sql } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
@@ -11,6 +11,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
+import { registry } from '../core/registry';
 import type { modelChange } from '../models/models';
 import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
@@ -201,7 +202,13 @@ export async function createChat(
     BACKGROUND_CONTEXT
   );
 
-  return startChat(ownerId, conversation, { projectId, title }, () =>
+  const id = await startChat(ownerId, conversation, { projectId, title }, () =>
     submitMessage(conversation, draft)
   );
+
+  if (draft.content.trim()) {
+    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+  }
+
+  return id;
 }

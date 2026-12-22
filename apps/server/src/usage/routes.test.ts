@@ -48,7 +48,7 @@ test('usage is summarized from assistant responses', async () => {
     models: [
       {
         cost: 0,
-        input: 43,
+        input: 39,
         model: 'anthropic/claude-haiku-5.5',
         name: 'anthropic/claude-haiku-5.5',
         output: 1,
@@ -69,7 +69,7 @@ test('usage is summarized from assistant responses', async () => {
       cacheRead: 0,
       cacheWrite: written,
       cost: 0,
-      input: 43,
+      input: 39,
       output: 2,
       responses: 1,
     },

@@ -32,6 +32,17 @@ export async function idle(id: ConversationId) {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.waitForIdle(BACKGROUND_CONTEXT);
+
+  const { tasks } = await harness().inspect(BACKGROUND_CONTEXT);
+
+  await Promise.all(
+    tasks
+      .filter(
+        ({ record }) =>
+          record.conversationId === id && record.kind === 'lab.title.generate'
+      )
+      .map(({ record }) => harness().waitForTask(record.id, BACKGROUND_CONTEXT))
+  );
 }
 
 export async function create(headers: Headers) {

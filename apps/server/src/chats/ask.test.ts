@@ -49,7 +49,7 @@ async function untilWaiting(headers: Headers) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
-    if (body.waiting[0]?.ask) {
+    if (body.waiting[0]?.ask && body.waiting[0].title) {
       return;
     }
 
@@ -115,7 +115,7 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
             pinned: false,
             projectId: null,
             running: true,
-            title: null,
+            title: 'foo',
             unread: false,
             waiting: true,
           },
@@ -134,7 +134,7 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
               question: 'foo',
             },
             id: body.id,
-            title: null,
+            title: 'foo',
           },
         ],
       },
@@ -183,7 +183,7 @@ test('a chat waiting on an approval lists what it asks to do', async () => {
         summary: ['Every day at 9am (0 9 * * *, UTC)', 'bar'],
       },
       id: body.id,
-      title: null,
+      title: 'foo',
     },
   ]);
 });
