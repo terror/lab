@@ -7,7 +7,8 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import * as Sentry from '@sentry/bun';
-import { and, eq } from 'drizzle-orm';
+import { SQL } from 'bun';
+import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
 import { db } from './db';
 import { harness } from './harness';
@@ -133,6 +134,17 @@ export async function backfill(
 
 type Keyed = { conversationId: number; entryId: number };
 
+const rejections = ['22', '54'];
+
+function rejected(error: unknown) {
+  const cause = error instanceof DrizzleQueryError ? error.cause : error;
+
+  return (
+    cause instanceof SQL.PostgresError &&
+    rejections.some((prefix) => cause.errno?.startsWith(prefix))
+  );
+}
+
 function skip(pipeline: string, row: Keyed, error: unknown) {
   console.error(
     `Skipped entry ${row.entryId} of conversation ${row.conversationId} in the ${pipeline} backfill`,
@@ -140,6 +152,15 @@ function skip(pipeline: string, row: Keyed, error: unknown) {
   );
 
   Sentry.captureException(error, { extra: { ...row, pipeline } });
+}
+
+function defer(pipeline: string, conversationId: number, error: unknown) {
+  console.error(
+    `Stopped the ${pipeline} backfill of conversation ${conversationId}`,
+    error
+  );
+
+  Sentry.captureException(error, { extra: { conversationId, pipeline } });
 }
 
 export function entryPipeline<Row extends Keyed>({
@@ -181,17 +202,36 @@ export function entryPipeline<Row extends Keyed>({
       return;
     }
 
-    const stored = await store(built).then(
-      () => true,
-      () => false
-    );
+    try {
+      await store(built);
 
-    if (stored) {
       return;
+    } catch (error) {
+      if (!rejected(error)) {
+        throw error;
+      }
     }
 
     for (const row of built) {
-      await store([row]).catch((error: unknown) => skip(name, row, error));
+      try {
+        await store([row]);
+      } catch (error) {
+        if (!rejected(error)) {
+          throw error;
+        }
+
+        skip(name, row, error);
+      }
+    }
+  };
+
+  const catchUp = async (id: number) => {
+    await backfill(name, id, visit);
+
+    if (subagents) {
+      for (const subagent of await subagentsOf(id)) {
+        await backfill(`${name}/${subagent}`, id, visit, subagent);
+      }
     }
   };
 
@@ -202,13 +242,7 @@ export function entryPipeline<Row extends Keyed>({
         .from(schema.conversation);
 
       for (const { id } of conversations) {
-        await backfill(name, id, visit);
-
-        if (subagents) {
-          for (const subagent of await subagentsOf(id)) {
-            await backfill(`${name}/${subagent}`, id, visit, subagent);
-          }
-        }
+        await catchUp(id).catch((error: unknown) => defer(name, id, error));
       }
     },
     ...observe((changes) => entryChanges(changes, keep), record),
