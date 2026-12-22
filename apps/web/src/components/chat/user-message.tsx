@@ -105,18 +105,18 @@ function VersionLink({
 }) {
   if (id === undefined) {
     return (
-      <Button aria-label={label} disabled size='icon-xs' variant='ghost'>
+      <IconButton disabled label={label} size='icon-xs' variant='ghost'>
         {children}
-      </Button>
+      </IconButton>
     );
   }
 
   return (
-    <Button asChild size='icon-xs' variant='ghost'>
-      <Link aria-label={label} params={{ id }} to='/c/$id'>
+    <IconButton asChild label={label} size='icon-xs' variant='ghost'>
+      <Link params={{ id }} to='/c/$id'>
         {children}
       </Link>
-    </Button>
+    </IconButton>
   );
 }
 
@@ -247,15 +247,15 @@ export function QueuedMessage({
       </div>
       <div className='flex items-center gap-1 text-xs text-muted-foreground'>
         Queued
-        <Button
-          aria-label='Cancel queued message'
+        <IconButton
           className='text-muted-foreground'
+          label='Cancel queued message'
           onClick={onCancel}
           size='icon-xs'
           variant='ghost'
         >
           <X aria-hidden='true' />
-        </Button>
+        </IconButton>
       </div>
     </div>
   );

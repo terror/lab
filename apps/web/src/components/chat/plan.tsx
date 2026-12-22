@@ -1,9 +1,9 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { ToolConversation } from '@/components/tools';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dot } from '@/components/ui/dot';
+import { IconButton } from '@/components/ui/icon-button';
 import { ProgressCount } from '@/components/ui/progress-count';
 import { editPlan } from '@/lib/data/conversations';
 import { useMoment } from '@/lib/feel/moment';
@@ -165,40 +165,40 @@ function Step({
       )}
       {editable && !editing && (
         <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100'>
-          <Button
-            aria-label={`Edit “${step.text}”`}
+          <IconButton
+            label={`Edit “${step.text}”`}
             onClick={() => setEditing(true)}
             size='icon-xs'
-            variant='quiet'
+            tip='Edit'
           >
             <Pencil aria-hidden='true' />
-          </Button>
-          <Button
-            aria-label={`Move “${step.text}” up`}
+          </IconButton>
+          <IconButton
             disabled={first}
+            label={`Move “${step.text}” up`}
             onClick={() => onMove(-1)}
             size='icon-xs'
-            variant='quiet'
+            tip='Move up'
           >
             <ArrowUp aria-hidden='true' />
-          </Button>
-          <Button
-            aria-label={`Move “${step.text}” down`}
+          </IconButton>
+          <IconButton
             disabled={last}
+            label={`Move “${step.text}” down`}
             onClick={() => onMove(1)}
             size='icon-xs'
-            variant='quiet'
+            tip='Move down'
           >
             <ArrowDown aria-hidden='true' />
-          </Button>
-          <Button
-            aria-label={`Remove “${step.text}”`}
+          </IconButton>
+          <IconButton
+            label={`Remove “${step.text}”`}
             onClick={onRemove}
             size='icon-xs'
-            variant='quiet'
+            tip='Remove'
           >
             <X aria-hidden='true' />
-          </Button>
+          </IconButton>
         </div>
       )}
     </li>

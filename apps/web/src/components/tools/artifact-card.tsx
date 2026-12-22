@@ -7,7 +7,7 @@ import {
   type FrameCall,
   SandboxFrame,
 } from '@/components/artifacts/sandbox-frame';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
 import { Peek } from '@/components/ui/peek';
 import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -159,14 +160,13 @@ export function Superseded({ artifact }: { artifact: Shown }) {
         <span className='truncate'>
           {artifact.title} · version {artifact.version} · updated below
         </span>
-        <Button
-          aria-label={showCode ? 'Hide code' : 'Show code'}
+        <IconButton
+          label={showCode ? 'Hide code' : 'Show code'}
           onClick={() => setShowCode(!showCode)}
           size='icon-sm'
-          variant='quiet'
         >
           <Code aria-hidden='true' />
-        </Button>
+        </IconButton>
       </div>
       {showCode && <PreviewCode>{artifact.html}</PreviewCode>}
     </div>
@@ -319,52 +319,45 @@ export function Live({
           )}
           <StatusNote>{status}</StatusNote>
           <div className='ml-auto flex items-center gap-1 hover-reveal group-focus-within/artifact:opacity-100 group-hover/artifact:opacity-100'>
-            <Button
-              aria-label={showCode ? 'Show preview' : 'Show code'}
+            <IconButton
+              label={showCode ? 'Show preview' : 'Show code'}
               onClick={() => setShowCode(!showCode)}
               size='icon-sm'
-              variant='quiet'
             >
               {showCode ? (
                 <Eye aria-hidden='true' />
               ) : (
                 <Code aria-hidden='true' />
               )}
-            </Button>
-            <Button
-              aria-label='Download'
+            </IconButton>
+            <IconButton
+              label='Download'
               onClick={() => download(title, html ?? artifact.html)}
               size='icon-sm'
-              variant='quiet'
             >
               <Download aria-hidden='true' />
-            </Button>
-            <Button
-              aria-label='Full screen'
+            </IconButton>
+            <IconButton
+              label='Full screen'
               onClick={() => setFullScreen(true)}
               size='icon-sm'
-              variant='quiet'
             >
               <Maximize2 aria-hidden='true' />
-            </Button>
+            </IconButton>
             {conversationId !== undefined && (
               <>
-                <Button asChild size='icon-sm' variant='quiet'>
+                <IconButton asChild label='Open as page' size='icon-sm'>
                   <Link
-                    aria-label='Open as page'
                     params={{ artifactId: artifact.id, conversationId }}
                     to='/apps/$conversationId/$artifactId'
                   >
                     <AppWindow aria-hidden='true' />
                   </Link>
-                </Button>
+                </IconButton>
                 <AppProjectMenu
                   artifactId={artifact.id}
-                  className={buttonVariants({
-                    size: 'icon-sm',
-                    variant: 'quiet',
-                  })}
                   conversationId={conversationId}
+                  size='icon-sm'
                 />
               </>
             )}

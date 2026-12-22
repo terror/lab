@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -107,12 +108,11 @@ function Picture() {
   const control = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
+        <IconButton
           aria-busy={pending}
-          aria-label='Edit profile picture'
           className='size-10 rounded-full border-0 p-0'
           disabled={pending}
-          size='icon'
+          label='Edit profile picture'
           variant='ghost'
         >
           <span aria-hidden='true'>
@@ -128,7 +128,7 @@ function Picture() {
               )}
             </span>
           </span>
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <DropdownMenuItem onSelect={() => input.current?.click()}>

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
@@ -204,14 +205,14 @@ function ConnectorRow({ connector }: { connector: Connector }) {
           <div className='flex h-10 items-center gap-3 pointer-coarse:gap-5'>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  aria-label={`Options for ${connector.name}`}
+                <IconButton
                   className='hover-reveal group-hover/list-row:opacity-100 group-has-focus-visible/list-row:opacity-100'
+                  label={`Options for ${connector.name}`}
                   size='icon-sm'
-                  variant='quiet'
+                  tip='Options'
                 >
                   <Ellipsis aria-hidden='true' />
-                </Button>
+                </IconButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
                 <DropdownMenuItem

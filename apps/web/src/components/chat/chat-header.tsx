@@ -5,7 +5,6 @@ import {
   useChatActions,
   useRenaming,
 } from '@/components/sidebar/chat-actions';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,14 +97,9 @@ export function ChatHeader({ id }: { id: number }) {
       </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            aria-label='Chat options'
-            ref={options}
-            size='icon-sm'
-            variant='quiet'
-          >
+          <IconButton label='Chat options' ref={options} size='icon-sm'>
             <Ellipsis aria-hidden='true' />
-          </Button>
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align='start'

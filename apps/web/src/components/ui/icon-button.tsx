@@ -8,8 +8,9 @@ import * as React from 'react';
 
 function IconButton({
   label,
+  tip = label,
   ...props
-}: React.ComponentProps<typeof Button> & { label: string }) {
+}: React.ComponentProps<typeof Button> & { label: string; tip?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -21,7 +22,7 @@ function IconButton({
           {...props}
         />
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{tip}</TooltipContent>
     </Tooltip>
   );
 }

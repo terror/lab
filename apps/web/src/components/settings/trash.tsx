@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { conversationTitle } from '@/lib/data/conversations';
@@ -92,13 +93,13 @@ function TrashRow({ index, item }: { index: number; item: TrashItem }) {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={`Options for ${name}`}
+              <IconButton
+                label={`Options for ${name}`}
                 size='icon-sm'
-                variant='quiet'
+                tip='Options'
               >
                 <Ellipsis aria-hidden='true' />
-              </Button>
+              </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem

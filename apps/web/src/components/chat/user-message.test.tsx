@@ -1,13 +1,13 @@
 import '@/index.css';
+import { renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
 
 import { QueuedMessage } from './user-message';
 
 test('a queued message says so after its text and can be cancelled', async () => {
   const onCancel = vi.fn();
 
-  const screen = await render(
+  const { screen } = await renderWithQuery(
     <QueuedMessage bubble={{ id: 'foo', text: 'bar' }} onCancel={onCancel} />
   );
 
