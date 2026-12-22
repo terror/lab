@@ -98,7 +98,7 @@ const server = await import('../src/models');
 
 server.models.setProvider(faux.provider);
 
-const { openLabHarness } = await import('../src/harness');
+const { openLabHarness } = await import('../src/runtime');
 
 await openLabHarness();
 

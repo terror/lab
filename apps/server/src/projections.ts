@@ -33,7 +33,7 @@ function projection<T extends JsonObject>(
 ): Projection {
   return {
     read: async (id) => {
-      const value = await harness.snapshot(doc, id, BACKGROUND_CONTEXT);
+      const value = await harness().snapshot(doc, id, BACKGROUND_CONTEXT);
 
       return value ? columns(value) : {};
     },
@@ -61,7 +61,7 @@ async function latestMessage(
 
 const lastMessage: Projection = {
   read: async (id) => {
-    const conversation = await harness.conversation(id, BACKGROUND_CONTEXT);
+    const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
     const entry = conversation && (await latestMessage(conversation));
 

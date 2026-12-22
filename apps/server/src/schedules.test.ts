@@ -302,9 +302,9 @@ test('a task says whether its chat is running', async () => {
 
   const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
 
-  const inspection = await harness.inspect(BACKGROUND_CONTEXT);
+  const inspection = await harness().inspect(BACKGROUND_CONTEXT);
 
-  spyOn(harness, 'inspect').mockResolvedValueOnce({
+  spyOn(harness(), 'inspect').mockResolvedValueOnce({
     ...inspection,
     tasks: [
       {

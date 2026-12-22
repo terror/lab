@@ -75,7 +75,7 @@ export function contains(column: AnyPgColumn, search: string) {
 type Chat = { id: number; ownerId: string };
 
 async function delegator(conversationId: number) {
-  const record = await harness.commit(
+  const record = await harness().commit(
     (tx) => tx.conversation(conversationId as ConversationId),
     BACKGROUND_CONTEXT
   );

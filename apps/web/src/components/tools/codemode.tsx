@@ -4,7 +4,6 @@ import { Code } from 'lucide-react';
 
 import { field, parse, text } from './format';
 import { Block } from './previews';
-import { toolRenderer } from './registry';
 import { type ToolRenderer, type ToolView } from './types';
 
 type NestedCall = {
@@ -21,7 +20,14 @@ const statuses = {
   running: 'running',
 } as const;
 
-function Script({ args, details, output }: ToolView) {
+type NestedTitle = (name: string, view: ToolView) => string;
+
+function Script({
+  args,
+  details,
+  nestedTitle,
+  output,
+}: ToolView & { nestedTitle: NestedTitle }) {
   const calls = (field(details, 'calls') as NestedCall[] | undefined) ?? [];
 
   return (
@@ -43,7 +49,7 @@ function Script({ args, details, output }: ToolView) {
                 <span className='flex size-4 shrink-0 items-center justify-center'>
                   <StatusIcon status={statuses[call.status]} />
                 </span>
-                {toolRenderer(call.name).title(view)}
+                {nestedTitle(call.name, view)}
               </li>
             );
           })}
@@ -55,20 +61,21 @@ function Script({ args, details, output }: ToolView) {
   );
 }
 
-export const codemodeRenderers = {
-  codemode: {
-    preview: Script,
-    icon: Code,
-    summary: ({ details }) => {
-      const calls = field(details, 'calls');
+export const codemodeRenderers = (nestedTitle: NestedTitle) =>
+  ({
+    codemode: {
+      preview: (view) => <Script {...view} nestedTitle={nestedTitle} />,
+      icon: Code,
+      summary: ({ details }) => {
+        const calls = field(details, 'calls');
 
-      if (!Array.isArray(calls) || calls.length === 0) {
-        return undefined;
-      }
+        if (!Array.isArray(calls) || calls.length === 0) {
+          return undefined;
+        }
 
-      return plural(calls.length, 'tool call');
+        return plural(calls.length, 'tool call');
+      },
+      tally: (scripts) => `ran ${plural(scripts, 'script')}`,
+      title: ({ active }) => (active ? 'Running a script' : 'Ran a script'),
     },
-    tally: (scripts) => `ran ${plural(scripts, 'script')}`,
-    title: ({ active }) => (active ? 'Running a script' : 'Ran a script'),
-  },
-} satisfies Record<string, ToolRenderer>;
+  }) satisfies Record<string, ToolRenderer>;

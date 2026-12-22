@@ -37,7 +37,7 @@ export const ownedChat = createMiddleware<{
 
   const conversation =
     record &&
-    (await harness.conversation(
+    (await harness().conversation(
       record.id as ConversationId,
       BACKGROUND_CONTEXT
     ));
@@ -58,14 +58,14 @@ export const ownedSubagent = createMiddleware<{
 }>(async (c, next) => {
   const id = Number(c.req.param('agentId')) as ConversationId;
 
-  const record = await harness.commit(
+  const record = await harness().commit(
     (tx) => tx.conversation(id),
     BACKGROUND_CONTEXT
   );
 
   const subagent =
     record?.owner?.conversationId === c.get('conversation').id &&
-    (await harness.conversation(id, BACKGROUND_CONTEXT));
+    (await harness().conversation(id, BACKGROUND_CONTEXT));
 
   if (!subagent) {
     throw new HTTPException(404, { message: 'Subagent not found' });
@@ -97,7 +97,7 @@ export async function renameChat(
 
   const conversation =
     chat &&
-    (await harness.conversation(id as ConversationId, BACKGROUND_CONTEXT));
+    (await harness().conversation(id as ConversationId, BACKGROUND_CONTEXT));
 
   if (!chat || !conversation) {
     return undefined;
@@ -198,7 +198,7 @@ export async function createChat(
     title?: string;
   }
 ) {
-  const conversation = await harness.createConversation(
+  const conversation = await harness().createConversation(
     { agent: change, ownership: { kind: 'ownerless' } },
     BACKGROUND_CONTEXT
   );

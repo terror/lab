@@ -157,7 +157,7 @@ function after(cursor: string, sort: Sort) {
 }
 
 export async function running() {
-  const { tasks } = await harness.inspect(BACKGROUND_CONTEXT);
+  const { tasks } = await harness().inspect(BACKGROUND_CONTEXT);
 
   return new Set<number>(
     tasks
@@ -213,7 +213,7 @@ function slots(live: LiveState | null | undefined): Slot[] {
 async function snapshots(ids: number[]) {
   const live = await Promise.all(
     ids.map((id) =>
-      harness.snapshot(LiveDoc, id as ConversationId, BACKGROUND_CONTEXT)
+      harness().snapshot(LiveDoc, id as ConversationId, BACKGROUND_CONTEXT)
     )
   );
 
@@ -387,7 +387,7 @@ export async function listUnread(user: User) {
       .orderBy(text.conversationId, desc(text.entryId)),
     Promise.all(
       goingIds.map((id) =>
-        harness.snapshot(PlanDoc, id as ConversationId, BACKGROUND_CONTEXT)
+        harness().snapshot(PlanDoc, id as ConversationId, BACKGROUND_CONTEXT)
       )
     ),
   ]);
