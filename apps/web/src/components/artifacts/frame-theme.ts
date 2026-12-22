@@ -1,0 +1,44 @@
+const variables = [
+  '--background',
+  '--border',
+  '--destructive',
+  '--foreground',
+  '--input',
+  '--muted',
+  '--muted-foreground',
+  '--primary',
+  '--primary-foreground',
+  '--radius',
+  '--ring',
+  '--spark-blue',
+  '--spark-blue-ink',
+  '--spark-blue-wash',
+  '--spark-coral',
+  '--spark-coral-ink',
+  '--spark-coral-wash',
+  '--spark-yellow',
+  '--spark-yellow-ink',
+  '--spark-yellow-wash',
+];
+
+const base = [
+  'body{margin:0;background:transparent;color:var(--foreground);font-family:system-ui,sans-serif}',
+  ':root{accent-color:var(--primary)}',
+  ':where(button,input,select,textarea){font:inherit;color:inherit}',
+  ':where(button,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){box-sizing:border-box;border:1px solid var(--input);border-radius:calc(var(--radius)*.8);background:transparent;padding:.375rem .625rem;font-size:.875rem;line-height:1.25rem}',
+  ':where(button,input[type=submit],input[type=button],input[type=reset]){cursor:pointer;font-weight:500;transition:background-color .12s}',
+  ':where(button,input[type=submit],input[type=button],input[type=reset]):where(:hover){background:var(--muted)}',
+  ':where(button,input,select,textarea):where(:disabled){cursor:default;opacity:.5}',
+  ':where(input,textarea)::placeholder{color:var(--muted-foreground)}',
+  ':where(:focus-visible){outline:2px solid var(--ring);outline-offset:2px}',
+].join('');
+
+export function themed(html: string, dark: boolean) {
+  const style = getComputedStyle(document.documentElement);
+
+  const values = variables
+    .map((name) => `${name}:${style.getPropertyValue(name).trim()}`)
+    .join(';');
+
+  return `<style>:root{${values};color-scheme:${dark ? 'dark' : 'light'}}${base}</style>${html}`;
+}
