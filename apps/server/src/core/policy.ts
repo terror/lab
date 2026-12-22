@@ -34,7 +34,6 @@ export async function policy(ownerId: string, reader: Reader = db) {
 
   return {
     active,
-    cards: admin,
     computer: admin || env.LAB_COMPUTER_USERS === 'everyone',
     fetch: limitResponses(admin ? fetch : publicFetch),
     privateNetwork: admin,
