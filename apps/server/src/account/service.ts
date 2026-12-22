@@ -3,6 +3,7 @@ import { schema } from '@lab/db';
 import { readUserDocs, retireUserDocs } from '@lab/harness';
 import { asc, eq, sql } from 'drizzle-orm';
 
+import { appPipeline } from '../artifacts/apps';
 import { flushHistory } from '../chats/history';
 import { removeConnector } from '../connectors/connections';
 import { listConnectors } from '../connectors/service';
@@ -25,9 +26,24 @@ type Owned = {
 type Unexported = 'conversationDeletion' | 'toolUse';
 
 async function ownedRows(ownerId: string) {
-  await Promise.all([flushHelperUsage(), flushHistory(), flushUsage()]);
+  await Promise.all([
+    appPipeline.flush(),
+    flushHelperUsage(),
+    flushHistory(),
+    flushUsage(),
+  ]);
 
   return {
+    app: await db
+      .select({
+        artifactId: schema.app.artifactId,
+        conversationId: schema.app.conversationId,
+        title: schema.app.title,
+        updatedAt: schema.app.updatedAt,
+      })
+      .from(schema.app)
+      .where(eq(schema.app.ownerId, ownerId))
+      .orderBy(asc(schema.app.updatedAt)),
     artifactPin: await db
       .select({
         artifactId: schema.artifactPin.artifactId,
@@ -124,6 +140,7 @@ export async function exportAccount(user: {
   name: string;
 }) {
   const {
+    app: apps,
     artifactPin: pins,
     artifactState: state,
     connector: connectors,
@@ -140,7 +157,7 @@ export async function exportAccount(user: {
 
   return {
     account: { createdAt: user.createdAt, email: user.email, name: user.name },
-    artifacts: { pins, state },
+    artifacts: { apps, pins, state },
     chats: conversations.map((chat) => ({
       ...chat,
       messages: messages.flatMap(({ conversationId, ...message }) =>

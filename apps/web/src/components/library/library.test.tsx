@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { Library } from './library';
 
 test('a search with no matches offers to show everything', async () => {
-  stubFetch(() => Response.json({ items: [], next: null }));
+  stubFetch(() => Response.json({ apps: [], items: [], next: null }));
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -37,6 +37,7 @@ test('a saved file that is not a pdf opens as text', async () => {
     }
 
     return Response.json({
+      apps: [],
       items: [
         {
           conversation: { id: 2, title: 'baz' },
@@ -80,7 +81,7 @@ test('a visit to the Library marks everything before it as seen', async ({
   setStorageUser('foo');
   writeStored('library-seen', '2026-01-01T00:00:00.000Z');
 
-  stubFetch(() => Response.json({ items: [], next: null }));
+  stubFetch(() => Response.json({ apps: [], items: [], next: null }));
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -92,4 +93,34 @@ test('a visit to the Library marks everything before it as seen', async ({
   await expect
     .poll(() => readStored('library-seen', z.string(), ''))
     .toBe('2026-01-02T00:00:00.000Z');
+});
+
+test('apps are shelved first and can be shown on their own', async () => {
+  const apps = ['foo', 'bar', 'baz', 'qux', 'bob'].map((title, index) => ({
+    artifactId: title,
+    conversationId: index + 1,
+    title,
+    updatedAt: new Date(0).toISOString(),
+  }));
+
+  stubFetch(() => Response.json({ apps, items: [], next: null }));
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({ component: Library }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await expect
+    .element(screen.getByRole('link', { name: 'foo' }))
+    .toHaveAttribute('href', '/apps/1/foo');
+
+  const before = screen.getByRole('link').elements().length;
+
+  await screen.getByRole('button', { name: 'Show all' }).click();
+
+  await expect.element(screen.getByRole('link', { name: 'bob' })).toBeVisible();
+
+  expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
 });

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
+import { Sigil } from '@/components/ui/sigil';
 import { tryPrompt, useCapabilities } from '@/lib/data/capabilities';
 import {
   conversationTitle,
@@ -71,6 +72,7 @@ const scopes: { id: Scope; label: string }[] = [
   { id: 'pages', label: 'Go to' },
   { id: 'chats', label: 'Chats' },
   { id: 'projects', label: 'Projects' },
+  { id: 'apps', label: 'Apps' },
   { id: 'scheduled', label: 'Scheduled' },
   { id: 'files', label: 'Files' },
   { id: 'settings', label: 'Settings' },
@@ -106,16 +108,24 @@ function Keys({ keys }: { keys: readonly string[] }) {
   );
 }
 
-function ResultRow({ row }: { row: Row }) {
-  const Icon = row.icon;
+function RowIcon({ icon: Icon }: { icon: Row['icon'] }) {
+  if (typeof Icon === 'string') {
+    return (
+      <Sigil className='mt-0.5 text-muted-foreground' kind='app' seed={Icon} />
+    );
+  }
 
+  return <Icon aria-hidden='true' className='mt-0.5 text-muted-foreground' />;
+}
+
+function ResultRow({ row }: { row: Row }) {
   return (
     <CommandItem
       className='group items-start gap-2.5 rounded-lg px-2.5 py-2'
       onSelect={row.onSelect}
       value={row.key}
     >
-      <Icon aria-hidden='true' className='mt-0.5 text-muted-foreground' />
+      <RowIcon icon={row.icon} />
       <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
         <span className='flex min-w-0 items-center gap-2'>
           <span className='truncate'>{row.title}</span>
@@ -332,6 +342,7 @@ function Palette({
   const { failed, groups, pending } = useResultGroups(query, onDone);
 
   const counts: Record<Scope, number> = {
+    apps: groups.apps.length,
     chats: groups.chats.length,
     files: groups.files.length,
     pages: groups.pages.length,
@@ -554,7 +565,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       {children}
       <CommandDialog
         className='rounded-2xl! sm:max-w-xl'
-        description='Search chats, projects, scheduled tasks, files, and settings'
+        description='Search chats, projects, apps, scheduled tasks, files, and settings'
         onCloseAutoFocus={(event) => {
           if (trying.current) {
             trying.current = false;

@@ -174,6 +174,27 @@ export const upload = pgTable('upload', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
+export const app = pgTable(
+  'app',
+  {
+    conversationId: integer('conversation_id')
+      .$type<ConversationId>()
+      .notNull()
+      .references(() => conversation.id, { onDelete: 'cascade' }),
+    artifactId: text('artifact_id').notNull(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    entryId: integer('entry_id').$type<EntryId>().notNull(),
+    title: text('title').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.conversationId, table.artifactId] }),
+    index('app_ownerId_updatedAt_idx').on(table.ownerId, table.updatedAt),
+  ]
+);
+
 export const libraryItem = pgTable(
   'library_item',
   {

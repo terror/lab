@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
 import { contains } from '../core/records';
 import { validator } from '../http/validator';
@@ -144,15 +145,22 @@ const search = new Hono().use(requireUser).get('/', query, async (c) => {
 
   const { q } = c.req.valid('query');
 
-  const [chatResults, projectResults, scheduleResults, fileResults] =
-    await Promise.all([
-      chats(ownerId, q),
-      projects(ownerId, q),
-      schedules(ownerId, q),
-      files(ownerId, q),
-    ]);
+  const [
+    appResults,
+    chatResults,
+    projectResults,
+    scheduleResults,
+    fileResults,
+  ] = await Promise.all([
+    listApps(ownerId, words(q), LIMIT),
+    chats(ownerId, q),
+    projects(ownerId, q),
+    schedules(ownerId, q),
+    files(ownerId, q),
+  ]);
 
   return c.json({
+    apps: appResults,
     chats: chatResults,
     files: fileResults,
     projects: projectResults,

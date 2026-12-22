@@ -6,6 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
 import { contains } from '../core/records';
 import { fileHeaders } from '../files/headers';
@@ -39,6 +40,13 @@ const listing = validator(
       .optional(),
     kind: z.enum(['file', 'image']).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
+    search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
+  })
+);
+
+const appListing = validator(
+  'query',
+  z.object({
     search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
   })
 );
@@ -145,6 +153,16 @@ const library = new Hono()
         };
       }),
       next: last && rows.length > limit ? cursorFor(last) : null,
+    });
+  })
+  .get('/apps', appListing, async (c) => {
+    const { search } = c.req.valid('query');
+
+    return c.json({
+      apps: await listApps(
+        c.get('user').id,
+        search === undefined ? [] : [search]
+      ),
     });
   })
   .get('/:id/original', idParam, async (c) => {
