@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -36,11 +35,7 @@ export async function runTask(row: Row) {
   }
 
   const conversation =
-    chat &&
-    (await harness().conversation(
-      chat.id as ConversationId,
-      BACKGROUND_CONTEXT
-    ));
+    chat && (await harness().conversation(chat.id, BACKGROUND_CONTEXT));
 
   if (conversation) {
     await submitMessage(conversation, draft);

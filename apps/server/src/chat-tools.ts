@@ -1,4 +1,7 @@
-import { defineExtension } from '@earendil-works/pi-durable';
+import {
+  type ConversationId,
+  defineExtension,
+} from '@earendil-works/pi-durable';
 import {
   type Approval,
   type ChatSummary,
@@ -18,6 +21,7 @@ import {
 } from '@lab/harness';
 
 import { chatSummary, pinChat, renameChat } from './chat-actions';
+import { toConversationId } from './ids';
 import { requireOwner } from './records';
 import {
   listTrash,
@@ -61,7 +65,7 @@ function chatResult(
     : failure(missingChat);
 }
 
-async function trashChat(conversationId: number, id: number) {
+async function trashChat(conversationId: ConversationId, id: ConversationId) {
   const ownerId = await requireOwner(conversationId);
 
   const chat = await chatSummary(ownerId, id);
@@ -90,7 +94,7 @@ const chatRename = labTool({
     chatResult(
       await renameChat(
         await requireOwner(api.conversationId),
-        args.chat_id ?? api.conversationId,
+        toConversationId(args.chat_id ?? api.conversationId),
         args.title
       ),
       (chat) => `Renamed chat ${chat.id} to "${name(chat.title)}".`
@@ -108,7 +112,7 @@ const chatPin = labTool({
     chatResult(
       await pinChat(
         await requireOwner(api.conversationId),
-        args.chat_id ?? api.conversationId,
+        toConversationId(args.chat_id ?? api.conversationId),
         args.pinned
       ),
       (chat) => `${chat.pinned ? 'Pinned' : 'Unpinned'} "${name(chat.title)}".`
@@ -124,7 +128,7 @@ const chatDelete = labTool({
   }),
   execute: async (args, api) =>
     chatResult(
-      await trashChat(api.conversationId, args.chat_id),
+      await trashChat(api.conversationId, toConversationId(args.chat_id)),
       (chat) => `Moved "${name(chat.title)}" to the Trash.`
     ),
 });

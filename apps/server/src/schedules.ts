@@ -10,6 +10,7 @@ import { requireUser } from './auth';
 import { db } from './db';
 import { found } from './found';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { rateLimit } from './limits';
 import { running } from './listing';
 import {
@@ -50,7 +51,9 @@ const schedules = new Hono()
     return c.json({
       tasks: tasks.map((task) => ({
         ...task,
-        running: task.conversationId !== null && busy.has(task.conversationId),
+        running:
+          task.conversationId !== null &&
+          busy.has(toConversationId(task.conversationId)),
       })),
     });
   })

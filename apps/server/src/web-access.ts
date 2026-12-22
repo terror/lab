@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
 import { credentials } from './credentials';
@@ -63,7 +64,11 @@ const costSchema = z.object({
   costDollars: z.object({ total: z.number() }).optional(),
 });
 
-async function record(conversationId: number, model: string, cost: number) {
+async function record(
+  conversationId: ConversationId,
+  model: string,
+  cost: number
+) {
   if (cost > 0) {
     await recordUsage(conversationId, {
       cacheRead: 0,
@@ -80,7 +85,7 @@ async function record(conversationId: number, model: string, cost: number) {
 }
 
 async function exa(
-  conversationId: number,
+  conversationId: ConversationId,
   path: string,
   body: object,
   signal: AbortSignal | undefined
@@ -127,7 +132,7 @@ export async function webAvailable() {
 }
 
 export async function fetchPage(
-  conversationId: number,
+  conversationId: ConversationId,
   url: string,
   signal: AbortSignal | undefined
 ) {
@@ -150,7 +155,7 @@ export async function fetchPage(
 }
 
 export async function searchWeb(
-  conversationId: number,
+  conversationId: ConversationId,
   {
     domains,
     limit,

@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { LibraryEntry } from '@lab/harness';
 import { and, desc, eq, isNull } from 'drizzle-orm';
@@ -14,7 +15,7 @@ type LibraryContent =
   | { data: string; kind: 'image'; mimeType: string; name: string };
 
 export async function readLibrary(
-  conversationId: number,
+  conversationId: ConversationId,
   id: number
 ): Promise<LibraryContent | undefined> {
   const ownerId = await conversationOwner(conversationId);
@@ -52,7 +53,7 @@ export async function readLibrary(
 }
 
 export async function searchLibrary(
-  conversationId: number,
+  conversationId: ConversationId,
   { kind, search }: { kind?: LibraryEntry['kind']; search?: string }
 ): Promise<LibraryEntry[]> {
   const ownerId = await conversationOwner(conversationId);

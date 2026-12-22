@@ -2,6 +2,7 @@ import type { AssistantMessage } from '@earendil-works/pi-ai';
 import {
   AgentDoc,
   type AgentState,
+  type ConversationId,
   type ConversationView,
   LiveDoc,
   type LiveState,
@@ -105,9 +106,9 @@ type Channel = {
   reporter: StatusReporter;
 };
 
-const channels = new Map<number, Channel>();
+const channels = new Map<ConversationId, Channel>();
 
-function channel(id: number) {
+function channel(id: ConversationId) {
   const existing = channels.get(id);
 
   if (existing) {
@@ -133,7 +134,7 @@ function channel(id: number) {
   return created;
 }
 
-export function subscribeStatus(id: number, send: Send) {
+export function subscribeStatus(id: ConversationId, send: Send) {
   const subscribed = channel(id);
 
   const listener: Send = (status) => send(status);

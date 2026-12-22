@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { WatchHandle } from '@earendil-works/chord/watch';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 import { PlanDoc } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
@@ -68,11 +68,7 @@ test('the agent follows the plan the user edits while it works', async () => {
   expect({
     edits,
     outputs: await toolOutputs(headers, id),
-    plan: await harness().snapshot(
-      PlanDoc,
-      id as ConversationId,
-      BACKGROUND_CONTEXT
-    ),
+    plan: await harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT),
     prompts: prompts.map(({ plan }) => plan),
   }).toEqual({
     edits: [{ body: null, status: 204 }],
@@ -216,11 +212,7 @@ test('a retried reply starts from the plan it had before it', async () => {
   await settle(branch.id);
 
   expect({
-    plan: await harness().snapshot(
-      PlanDoc,
-      branch.id as ConversationId,
-      BACKGROUND_CONTEXT
-    ),
+    plan: await harness().snapshot(PlanDoc, branch.id, BACKGROUND_CONTEXT),
     prompts: prompts.map(({ plan }) => plan),
   }).toEqual({
     plan: {
@@ -252,10 +244,7 @@ test('the event stream stops following the plan when it stops following the chat
 
   const id = await chat(headers, { content: 'foo' });
 
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   if (!conversation) {
     throw new Error('missing conversation');

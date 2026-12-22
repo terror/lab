@@ -1,7 +1,9 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { sql } from 'drizzle-orm';
 
 import { db } from './db';
+import { toConversationId } from './ids';
 import { storable } from './text';
 
 const table = schema.messageText;
@@ -13,7 +15,7 @@ const STOP = '\u0002';
 export type Segment = { match: boolean; text: string };
 
 export type MessageMatch = {
-  id: number;
+  id: ConversationId;
   projectId: number | null;
   snippet: Segment[];
   title: string | null;
@@ -54,7 +56,7 @@ export function markedSnippet(snippet: readonly Segment[]) {
 export async function searchMessages(
   ownerId: string,
   query: string,
-  { exclude, limit }: { exclude?: number; limit: number }
+  { exclude, limit }: { exclude?: ConversationId; limit: number }
 ): Promise<MessageMatch[]> {
   const anyWord = storable(query).trim().split(/\s+/).join(' or ');
 
@@ -90,7 +92,7 @@ export async function searchMessages(
   `);
 
   return [...rows].map((row) => ({
-    id: Number(row.id),
+    id: toConversationId(Number(row.id)),
     projectId: row.project_id === null ? null : Number(row.project_id),
     snippet: segments(row.snippet),
     title: row.title,

@@ -3,8 +3,7 @@ import { applyImmutable } from '@earendil-works/chord/delta';
 import {
   AgentDoc,
   type Conversation,
-  type EntryId,
-  type SubmissionId,
+  type ConversationId,
 } from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
 import {
@@ -38,6 +37,7 @@ import { openStream } from './event-streams';
 import { fileHeaders } from './file-headers';
 import { found } from './found';
 import { harness } from './harness';
+import { toEntryId, toSubmissionId } from './ids';
 import { imageAt, stripImages, stripView } from './images';
 import { rateLimit } from './limits';
 import {
@@ -68,7 +68,7 @@ import { idParam, positiveId, validator } from './validator';
 const imageParams = validator(
   'param',
   z.object({
-    entryId: positiveId,
+    entryId: positiveId.transform(toEntryId),
     id: positiveId,
     index: z.coerce.number().int().min(0),
   })
@@ -86,7 +86,7 @@ const submissionParams = validator(
   'param',
   z.object({
     id: positiveId,
-    submissionId: positiveId,
+    submissionId: positiveId.transform(toSubmissionId),
   })
 );
 
@@ -114,8 +114,8 @@ const creation = validator(
 
 const entriesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
-  maxEntryId: z.coerce.number().int().positive().optional(),
-  minEntryId: z.coerce.number().int().positive().optional(),
+  maxEntryId: positiveId.transform(toEntryId).optional(),
+  minEntryId: positiveId.transform(toEntryId).optional(),
   order: z.enum(['ascending', 'descending']).optional(),
 });
 
@@ -159,7 +159,7 @@ type BunServer = {
   timeout(request: Request, seconds: number): void;
 };
 
-async function watching(headers: Headers, id: number) {
+async function watching(headers: Headers, id: ConversationId) {
   const session = await auth.api.getSession({
     headers,
     query: { disableRefresh: true },
@@ -186,8 +186,8 @@ async function entryPage(
 ) {
   const page = await conversation.entries(
     {
-      maxEntryId: maxEntryId as EntryId | undefined,
-      minEntryId: minEntryId as EntryId | undefined,
+      maxEntryId,
+      minEntryId,
       order,
     },
     limit,
@@ -201,7 +201,11 @@ async function entryPage(
 function streamEvents(
   c: Context,
   conversation: Conversation,
-  { chatId, plans, userId }: { chatId: number; plans: boolean; userId: string }
+  {
+    chatId,
+    plans,
+    userId,
+  }: { chatId: ConversationId; plans: boolean; userId: string }
 ) {
   getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
 
@@ -365,8 +369,8 @@ const conversations = new Hono()
 
       const { items } = await conversation.entries(
         {
-          maxEntryId: entryId as EntryId,
-          minEntryId: entryId as EntryId,
+          maxEntryId: entryId,
+          minEntryId: entryId,
         },
         1,
         undefined,
@@ -460,7 +464,7 @@ const conversations = new Hono()
       const { conversation } = c.var;
 
       const result = await harness().abortSubmission(
-        submissionId as SubmissionId,
+        submissionId,
         BACKGROUND_CONTEXT,
         conversation.id
       );

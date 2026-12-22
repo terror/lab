@@ -22,6 +22,7 @@ import { startChat } from './chat-actions';
 import { db } from './db';
 import { found } from './found';
 import { harness } from './harness';
+import { toEntryId } from './ids';
 import { type Parent, type Segment, lineage, parentOf } from './lineage';
 import { checkAttachments, entryAttachments, submitMessage } from './messages';
 import { findModel, modelChange, models } from './models';
@@ -34,17 +35,18 @@ export type { Parent };
 
 type Fork = { after: number | null; chats: number[] };
 
-type Group = { after: number | null; branches: number[]; original: number };
+type Group = {
+  after: EntryId | null;
+  branches: ConversationId[];
+  original: ConversationId;
+};
 
 async function newestEntry(
   conversation: Conversation,
-  { maxEntryId, minEntryId }: { maxEntryId: number; minEntryId?: number }
+  { maxEntryId, minEntryId }: { maxEntryId: EntryId; minEntryId?: EntryId }
 ) {
   const { items } = await conversation.entries(
-    {
-      maxEntryId: maxEntryId as EntryId,
-      minEntryId: minEntryId as EntryId | undefined,
-    },
+    { maxEntryId, minEntryId },
     1,
     undefined,
     BACKGROUND_CONTEXT
@@ -55,7 +57,7 @@ async function newestEntry(
 
 export async function branchPoint(
   conversation: Conversation,
-  entryId: number,
+  entryId: EntryId,
   role: 'assistant' | 'user'
 ) {
   const target = await newestEntry(conversation, {
@@ -69,7 +71,7 @@ export async function branchPoint(
   );
 
   const previous = await newestEntry(conversation, {
-    maxEntryId: entryId - 1,
+    maxEntryId: toEntryId(entryId - 1),
   });
 
   if (previous) {
@@ -103,9 +105,9 @@ function current(group: Group, segments: readonly Segment[]) {
     : group.original;
 }
 
-async function liveChats(ownerId: string, ids: readonly number[]) {
+async function liveChats(ownerId: string, ids: readonly ConversationId[]) {
   if (ids.length === 0) {
-    return new Set<number>();
+    return new Set<ConversationId>();
   }
 
   const rows = await db
@@ -122,7 +124,10 @@ async function liveChats(ownerId: string, ids: readonly number[]) {
   return new Set(rows.map((row) => row.id));
 }
 
-export async function chatForks(ownerId: string, id: number): Promise<Fork[]> {
+export async function chatForks(
+  ownerId: string,
+  id: ConversationId
+): Promise<Fork[]> {
   const segments = await lineage(id);
 
   const root = segments.at(-1);
@@ -197,11 +202,11 @@ export async function chatForks(ownerId: string, id: number): Promise<Fork[]> {
 export const branchSchema = z.discriminatedUnion('kind', [
   z.object({
     content: z.string().trim().min(1, 'A message needs text'),
-    entryId: z.number().int().positive(),
+    entryId: z.number().int().positive().transform(toEntryId),
     kind: z.literal('edit'),
   }),
   z.object({
-    entryId: z.number().int().positive(),
+    entryId: z.number().int().positive().transform(toEntryId),
     kind: z.literal('retry'),
     model: modelSchema.optional(),
   }),
@@ -262,15 +267,12 @@ async function openBranch(parent: Parent, agent: AgentChange | undefined) {
   }
 
   const origin = found(
-    await harness().conversation(
-      parent.conversationId as ConversationId,
-      BACKGROUND_CONTEXT
-    ),
+    await harness().conversation(parent.conversationId, BACKGROUND_CONTEXT),
     'Conversation not found'
   );
 
   const branch = await origin.fork(
-    parent.entryId as EntryId,
+    parent.entryId,
     { agent, ownership: { kind: 'ownerless' } },
     BACKGROUND_CONTEXT
   );

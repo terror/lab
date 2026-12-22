@@ -6,6 +6,7 @@ import { and, eq, isNotNull, not, sql } from 'drizzle-orm';
 
 import { db } from './db';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { restoreProject, trashProject } from './project-access';
 import { liveChat } from './records';
 import { removeChatFolder } from './sandbox';
@@ -15,9 +16,9 @@ type Trashed = { deletedAt: Date; id: number; title: string | null };
 
 type Trashable = {
   list: (ownerId: string) => Promise<Trashed[]>;
-  purge: (ownerId: string, id: number) => Promise<number[] | undefined>;
+  purge: (ownerId: string, id: number) => Promise<ConversationId[] | undefined>;
   restore: (ownerId: string, id: number) => Promise<boolean>;
-  trash: (ownerId: string, id: number) => Promise<number[] | undefined>;
+  trash: (ownerId: string, id: number) => Promise<ConversationId[] | undefined>;
 };
 
 const table = schema.conversation;
@@ -32,7 +33,7 @@ const purged = sql`exists (select 1 from ${deletion} where ${deletion.id} = ${ta
 
 type Reader = Pick<typeof db, 'select'>;
 
-async function branched(reader: Reader, id: number) {
+async function branched(reader: Reader, id: ConversationId) {
   const [branch] = await reader
     .select({ id: table.id })
     .from(table)
@@ -42,7 +43,7 @@ async function branched(reader: Reader, id: number) {
   return branch !== undefined;
 }
 
-function trashed(ownerId: string, id: number) {
+function trashed(ownerId: string, id: ConversationId) {
   return and(
     eq(table.id, id),
     eq(table.ownerId, ownerId),
@@ -52,11 +53,8 @@ function trashed(ownerId: string, id: number) {
   );
 }
 
-async function purgeChat(ownerId: string, id: number) {
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+async function purgeChat(ownerId: string, id: ConversationId) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.abort(BACKGROUND_CONTEXT);
 
@@ -112,10 +110,10 @@ const conversations: Trashable = {
     const rows = await db
       .update(table)
       .set({ deletedAt: new Date() })
-      .where(liveChat(ownerId, id))
+      .where(liveChat(ownerId, toConversationId(id)))
       .returning({ id: table.id });
 
-    return rows.length > 0 ? [id] : undefined;
+    return rows.length > 0 ? rows.map((row) => row.id) : undefined;
   },
   list: async (ownerId) => {
     const rows = await db
@@ -138,21 +136,21 @@ const conversations: Trashable = {
     const [row] = await db
       .select({ id: table.id })
       .from(table)
-      .where(trashed(ownerId, id));
+      .where(trashed(ownerId, toConversationId(id)));
 
     if (!row) {
       return undefined;
     }
 
-    await purgeChat(ownerId, id);
+    await purgeChat(ownerId, row.id);
 
-    return [id];
+    return [row.id];
   },
   restore: async (ownerId, id) => {
     const restored = await db
       .update(table)
       .set({ deletedAt: null })
-      .where(trashed(ownerId, id))
+      .where(trashed(ownerId, toConversationId(id)))
       .returning({ id: table.id });
 
     return restored.length > 0;
@@ -224,14 +222,14 @@ export async function moveToTrash(
   kind: TrashKind,
   ownerId: string,
   id: number,
-  { running }: { running?: number } = {}
+  { running }: { running?: ConversationId } = {}
 ) {
   const chats = await trashables[kind].trash(ownerId, id);
 
   for (const chat of chats ?? []) {
     if (chat !== running) {
       const conversation = await harness().conversation(
-        chat as ConversationId,
+        chat,
         BACKGROUND_CONTEXT
       );
 
@@ -269,7 +267,7 @@ export async function listTrash(ownerId: string) {
 }
 
 export async function emptyTrash(ownerId: string) {
-  const chats = new Array<number>();
+  const chats = new Array<ConversationId>();
 
   for (const { id, kind } of await listTrash(ownerId)) {
     chats.push(...((await purgeFromTrash(kind, ownerId, id)) ?? []));

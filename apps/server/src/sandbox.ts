@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { type NetworkMode, type SavedFile, userDocs } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
@@ -309,7 +310,7 @@ export async function networkMode(ownerId: string): Promise<NetworkMode> {
   );
 }
 
-async function computerFor(conversationId: number): Promise<Computer> {
+async function computerFor(conversationId: ConversationId): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
   const provider = await requireProvider(ownerId);
@@ -403,12 +404,12 @@ async function run(
   };
 }
 
-export async function computerAvailable(conversationId: number) {
+export async function computerAvailable(conversationId: ConversationId) {
   return (await providerFor(await requireOwner(conversationId))) !== undefined;
 }
 
 export async function runCommand(
-  conversationId: number,
+  conversationId: ConversationId,
   {
     command,
     onOutput,
@@ -434,7 +435,7 @@ export async function runCommand(
   return { durationMs: Date.now() - started, exitCode, output };
 }
 
-export async function listFiles(conversationId: number, path: string) {
+export async function listFiles(conversationId: ConversationId, path: string) {
   const computer = await computerFor(conversationId);
 
   const target = quoted(resolvePath(computer, path));
@@ -467,7 +468,7 @@ type ComputerFile =
   | { kind: 'text'; text: string };
 
 export async function readComputerFile(
-  conversationId: number,
+  conversationId: ConversationId,
   path: string
 ): Promise<ComputerFile | undefined> {
   const computer = await computerFor(conversationId);
@@ -490,7 +491,7 @@ export async function readComputerFile(
 }
 
 export async function saveFile(
-  conversationId: number,
+  conversationId: ConversationId,
   path: string,
   name: string | undefined
 ): Promise<SavedFile> {
@@ -526,7 +527,7 @@ export async function saveFile(
 }
 
 export async function uploadFile(
-  conversationId: number,
+  conversationId: ConversationId,
   libraryId: number,
   path: string | undefined
 ) {
@@ -553,7 +554,7 @@ export async function uploadFile(
 }
 
 export async function writeFile(
-  conversationId: number,
+  conversationId: ConversationId,
   path: string,
   content: string
 ) {
@@ -611,7 +612,7 @@ export async function destroyComputer(ownerId: string) {
 
 export async function removeChatFolder(
   ownerId: string,
-  conversationId: number
+  conversationId: ConversationId
 ) {
   await (
     await activeProvider()

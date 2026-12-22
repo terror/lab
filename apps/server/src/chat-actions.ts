@@ -10,6 +10,7 @@ import type { User } from './auth';
 import type { Parent } from './branches';
 import { db } from './db';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { submitMessage } from './messages';
 import type { modelChange } from './models';
 import { moveChat } from './project-access';
@@ -33,14 +34,12 @@ export const ownedChat = createMiddleware<{
       projectId: table.projectId,
     })
     .from(table)
-    .where(liveChat(c.get('user').id, Number(c.req.param('id'))));
+    .where(
+      liveChat(c.get('user').id, toConversationId(Number(c.req.param('id'))))
+    );
 
   const conversation =
-    record &&
-    (await harness().conversation(
-      record.id as ConversationId,
-      BACKGROUND_CONTEXT
-    ));
+    record && (await harness().conversation(record.id, BACKGROUND_CONTEXT));
 
   if (!conversation) {
     throw new HTTPException(404, { message: 'Conversation not found' });
@@ -56,7 +55,7 @@ export const ownedChat = createMiddleware<{
 export const ownedSubagent = createMiddleware<{
   Variables: { conversation: Conversation; subagent: Conversation };
 }>(async (c, next) => {
-  const id = Number(c.req.param('agentId')) as ConversationId;
+  const id = toConversationId(Number(c.req.param('agentId')));
 
   const record = await harness().commit(
     (tx) => tx.conversation(id),
@@ -78,7 +77,7 @@ export const ownedSubagent = createMiddleware<{
 
 export async function chatSummary(
   ownerId: string,
-  id: number
+  id: ConversationId
 ): Promise<ChatSummary | undefined> {
   const [row] = await db
     .select({ id: table.id, pinnedAt: table.pinnedAt, title: table.title })
@@ -90,14 +89,13 @@ export async function chatSummary(
 
 export async function renameChat(
   ownerId: string,
-  id: number,
+  id: ConversationId,
   title: string
 ): Promise<ChatSummary | undefined> {
   const chat = await chatSummary(ownerId, id);
 
   const conversation =
-    chat &&
-    (await harness().conversation(id as ConversationId, BACKGROUND_CONTEXT));
+    chat && (await harness().conversation(id, BACKGROUND_CONTEXT));
 
   if (!chat || !conversation) {
     return undefined;
@@ -112,7 +110,7 @@ export async function renameChat(
 
 export async function pinChat(
   ownerId: string,
-  id: number,
+  id: ConversationId,
   pinned: boolean
 ): Promise<ChatSummary | undefined> {
   const [row] = await db
@@ -124,7 +122,7 @@ export async function pinChat(
   return row && { ...row, pinned };
 }
 
-export async function readChat(ownerId: string, id: number) {
+export async function readChat(ownerId: string, id: ConversationId) {
   await flushProjections();
 
   await db

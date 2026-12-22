@@ -1,4 +1,8 @@
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import {
+  type ConversationId,
+  defineExtension,
+  section,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
   failure,
@@ -14,6 +18,7 @@ import {
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from './db';
+import { toConversationId } from './ids';
 import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from './lengths';
 import {
   type Project,
@@ -26,7 +31,7 @@ import {
 import { requireOwner } from './records';
 import { moveToTrash } from './trash-items';
 
-async function trash(conversationId: number, id: number) {
+async function trash(conversationId: ConversationId, id: number) {
   const ownerId = await requireOwner(conversationId);
 
   const project = (await listProjects(ownerId)).find(
@@ -51,8 +56,8 @@ async function trash(conversationId: number, id: number) {
 }
 
 async function move(
-  conversationId: number,
-  chatId: number,
+  conversationId: ConversationId,
+  chatId: ConversationId,
   projectId: number | null
 ) {
   const ownerId = await requireOwner(conversationId);
@@ -226,7 +231,7 @@ const chatMove = labTool({
     project_id: opt(projectId),
   }),
   execute: async (args, api) => {
-    const chat = args.chat_id ?? api.conversationId;
+    const chat = toConversationId(args.chat_id ?? api.conversationId);
 
     const target = args.project_id ?? null;
 

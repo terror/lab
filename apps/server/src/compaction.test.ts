@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -21,10 +20,7 @@ test('a chat can be compacted with the helper model', async () => {
 
   await idle(id);
 
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.configure(
     { compaction: { keepRecentTokens: 1 } },
@@ -64,10 +60,7 @@ test('stopping a chat cancels its compaction', async () => {
 
   const id = await create(headers);
 
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.configure(
     { compaction: { keepRecentTokens: 1 } },

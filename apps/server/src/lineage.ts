@@ -1,3 +1,4 @@
+import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { eq } from 'drizzle-orm';
 
@@ -5,15 +6,20 @@ import { db } from './db';
 
 const table = schema.conversation;
 
-export type Parent = { conversationId: number; entryId: number | null };
+export type Parent = {
+  conversationId: ConversationId;
+  entryId: EntryId | null;
+};
 
 export type Segment = {
-  cutoff: number | undefined;
-  id: number;
+  cutoff: EntryId | undefined;
+  id: ConversationId;
   parent?: Parent;
 };
 
-export async function parentOf(id: number): Promise<Parent | undefined> {
+export async function parentOf(
+  id: ConversationId
+): Promise<Parent | undefined> {
   const [row] = await db
     .select({ entryId: table.parentEntryId, parentId: table.parentId })
     .from(table)
@@ -26,7 +32,10 @@ export async function parentOf(id: number): Promise<Parent | undefined> {
   return { conversationId: row.parentId, entryId: row.entryId };
 }
 
-export async function lineage(id: number, cutoff?: number): Promise<Segment[]> {
+export async function lineage(
+  id: ConversationId,
+  cutoff?: EntryId
+): Promise<Segment[]> {
   const parent = await parentOf(id);
 
   const segment = { cutoff, id, parent };

@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { expect, jest, spyOn, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
@@ -12,10 +11,7 @@ test('closing the event stream right away stops the watch', async () => {
 
   const id = await create(headers);
 
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   if (!conversation) {
     throw new Error('missing conversation');

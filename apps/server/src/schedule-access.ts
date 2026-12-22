@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { ScheduledTask } from '@lab/harness';
 import { Cron } from 'croner';
@@ -128,7 +129,10 @@ export async function deleteTask(ownerId: string, id: number) {
   return row && toTask(row);
 }
 
-export async function createTask(conversationId: number, input: ScheduleInput) {
+export async function createTask(
+  conversationId: ConversationId,
+  input: ScheduleInput
+) {
   const ownerId = await requireOwner(conversationId);
 
   const [row] = await db
