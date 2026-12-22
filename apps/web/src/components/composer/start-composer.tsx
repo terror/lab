@@ -8,6 +8,7 @@ export function StartComposer({
   background = false,
   draft: draftKey,
   inputRef,
+  people,
   placeholder,
   projectId,
   prompt = (content) => content,
@@ -15,6 +16,7 @@ export function StartComposer({
   background?: boolean;
   draft: Parameters<typeof useDraft>[0];
   inputRef?: Ref<HTMLTextAreaElement>;
+  people?: string[];
   placeholder?: string;
   projectId?: number;
   prompt?: (content: string) => string;
@@ -23,9 +25,9 @@ export function StartComposer({
   const [model, setModel] = useChatModel();
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  const start = useStartChat({ projectId });
+  const start = useStartChat({ people, projectId });
 
-  const behind = useStartChat({ background: true, projectId });
+  const behind = useStartChat({ background: true, people, projectId });
 
   const send = async (via: typeof start, content: string) => {
     const sent = await via

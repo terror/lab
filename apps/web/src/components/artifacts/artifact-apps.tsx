@@ -21,6 +21,7 @@ import {
   usePin,
   usePinUpdate,
 } from '@/lib/data/artifacts';
+import { useConversationSummary } from '@/lib/data/conversations';
 import { useHint } from '@/lib/data/hints';
 import { useProjects } from '@/lib/data/projects';
 import { usePath } from '@/lib/location';
@@ -199,9 +200,14 @@ export function AppProjectMenu({
   const projects = useProjects();
   const update = usePinUpdate(conversationId, artifactId);
 
+  const summary = useConversationSummary(conversationId);
+
   const projectId = pin.data?.projectId ?? null;
 
-  if ((projects.data?.projects.length ?? 0) === 0) {
+  if (
+    summary.data?.owned === false ||
+    (projects.data?.projects.length ?? 0) === 0
+  ) {
     return null;
   }
 

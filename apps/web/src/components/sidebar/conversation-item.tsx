@@ -1,3 +1,4 @@
+import { useSharedMenu } from '@/components/chat/shared-menu';
 import {
   ChatMenuItems,
   RenameInput,
@@ -100,6 +101,7 @@ export function ConversationItem({
 }: {
   conversation: {
     id: number;
+    owned?: boolean;
     pinned: boolean;
     projectId: number | null;
     running: boolean;
@@ -114,6 +116,7 @@ export function ConversationItem({
   const options = useRef<HTMLButtonElement>(null);
   const renaming = useRenaming(options);
   const actions = useChatActions(conversation, selected, options);
+  const shared = useSharedMenu(conversation.id, conversation.owned, selected);
 
   const current = activity(conversation, selected);
 
@@ -163,57 +166,62 @@ export function ConversationItem({
     );
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <MotionSidebarRow
-          {...presence}
-          actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  aria-label={`Options for ${title}`}
-                  className={rowAction}
-                  ref={options}
-                  type='button'
-                >
-                  <Ellipsis aria-hidden='true' />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='start' onCloseAutoFocus={closed}>
-                <ChatMenuItems
-                  {...actions.menu}
-                  onRename={renaming.start}
-                  parts={dropdownParts}
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          }
-          asChild
-          className={cn(
-            arrived && 'animate-title-wash',
-            indicator?.attention && 'font-medium'
-          )}
-          selected={selected}
-          status={mark}
-        >
-          <Link
-            aria-current={selected ? 'page' : undefined}
-            onClick={onSelect}
-            params={{ id: conversation.id }}
-            to='/c/$id'
+    <>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <MotionSidebarRow
+            {...presence}
+            actions={
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    aria-label={`Options for ${title}`}
+                    className={rowAction}
+                    ref={options}
+                    type='button'
+                  >
+                    <Ellipsis aria-hidden='true' />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='start' onCloseAutoFocus={closed}>
+                  <ChatMenuItems
+                    {...actions.menu}
+                    {...shared.items}
+                    onRename={renaming.start}
+                    parts={dropdownParts}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
+            asChild
+            className={cn(
+              arrived && 'animate-title-wash',
+              indicator?.attention && 'font-medium'
+            )}
+            selected={selected}
+            status={mark}
           >
-            <Title arrived={arrived} title={title} />
-            {indicator && <span className='sr-only'>{indicator.label}</span>}
-          </Link>
-        </MotionSidebarRow>
-      </ContextMenuTrigger>
-      <ContextMenuContent onCloseAutoFocus={closed}>
-        <ChatMenuItems
-          {...actions.menu}
-          onRename={renaming.start}
-          parts={contextParts}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
+            <Link
+              aria-current={selected ? 'page' : undefined}
+              onClick={onSelect}
+              params={{ id: conversation.id }}
+              to='/c/$id'
+            >
+              <Title arrived={arrived} title={title} />
+              {indicator && <span className='sr-only'>{indicator.label}</span>}
+            </Link>
+          </MotionSidebarRow>
+        </ContextMenuTrigger>
+        <ContextMenuContent onCloseAutoFocus={closed}>
+          <ChatMenuItems
+            {...actions.menu}
+            {...shared.items}
+            onRename={renaming.start}
+            parts={contextParts}
+          />
+        </ContextMenuContent>
+      </ContextMenu>
+      {shared.dialogs}
+    </>
   );
 }

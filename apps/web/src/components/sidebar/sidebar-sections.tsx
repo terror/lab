@@ -1,3 +1,4 @@
+import { NewSharedChat } from '@/components/chat/chat-people';
 import {
   type ProjectEditing,
   ProjectDialog,
@@ -33,6 +34,7 @@ import {
   usePinnedConversations,
 } from '@/lib/data/conversations';
 import { useProjects } from '@/lib/data/projects';
+import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
@@ -418,6 +420,77 @@ export function PinnedSection({
       </ul>
       {loadMore && <LoadMore onLoadMore={loadMore} />}
     </SidebarSection>
+  );
+}
+
+export function SharedSection({
+  onSelect,
+  selected,
+}: {
+  onSelect?: () => void;
+  selected: number | undefined;
+}) {
+  const shared = useSharedChats();
+  const people = useWorkspacePeople();
+
+  const [starting, setStarting] = useState(false);
+
+  const chats = shared.data?.chats ?? [];
+  const inviting = (people.data?.people ?? []).length > 0;
+
+  if (shared.isLoadingError) {
+    return (
+      <CompactLoadError
+        className='pl-2'
+        onRetry={() => shared.refetch()}
+        subject='shared chats'
+      />
+    );
+  }
+
+  if (chats.length === 0 && !inviting) {
+    return null;
+  }
+
+  return (
+    <>
+      <SidebarSection
+        actions={
+          inviting && (
+            <HeaderButton
+              className='ml-auto'
+              label='New shared chat'
+              onClick={() => setStarting(true)}
+            >
+              <Plus aria-hidden='true' className='size-3.5' />
+            </HeaderButton>
+          )
+        }
+        collapsible={chats.length > 0}
+        label='Shared chats'
+        storageKey='shared-collapsed'
+        subject='shared chats'
+        title='Shared'
+      >
+        <ul className='flex flex-col gap-0.5'>
+          <AnimatePresence initial={false}>
+            {chats.map((chat) => (
+              <ConversationItem
+                key={chat.id}
+                conversation={{ ...chat, pinned: false, projectId: null }}
+                onSelect={onSelect}
+                selected={chat.id === selected}
+              />
+            ))}
+          </AnimatePresence>
+        </ul>
+      </SidebarSection>
+      <NewSharedChat
+        onClose={() => setStarting(false)}
+        onContinue={onSelect}
+        open={starting}
+      />
+    </>
   );
 }
 

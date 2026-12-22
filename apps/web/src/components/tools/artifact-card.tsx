@@ -21,6 +21,7 @@ import { Peek } from '@/components/ui/peek';
 import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
+import { ReadOnly } from '@/lib/chat/read-only';
 import { appSeed, artifactCalls } from '@/lib/data/artifacts';
 import { useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
@@ -233,7 +234,7 @@ function Errors({
   onFix,
 }: {
   errors: readonly string[];
-  onFix: () => void;
+  onFix?: () => void;
 }) {
   return (
     <div className='flex flex-col gap-2 border-t px-4 py-3 text-sm'>
@@ -245,9 +246,11 @@ function Errors({
         <span>
           {errors.length === 1 ? '1 error' : `${errors.length} errors`}
         </span>
-        <Button className='ml-auto' onClick={onFix} size='sm' variant='quiet'>
-          Fix with Lab
-        </Button>
+        {onFix && (
+          <Button className='ml-auto' onClick={onFix} size='sm' variant='quiet'>
+            Fix with Lab
+          </Button>
+        )}
       </div>
       <ul className='flex flex-col gap-1 font-mono text-xs text-muted-foreground'>
         {errors.map((error) => (
@@ -277,6 +280,7 @@ export function Live({
 
   const conversationId = useContext(ToolConversation);
   const [draft, setDraft] = useDraft(conversationId ?? 'new');
+  const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
 
   useSeenVersion(conversationId, artifact.id);
@@ -383,7 +387,9 @@ export function Live({
         {errors.length > 0 && (
           <Errors
             errors={errors}
-            onFix={() => addToDraft(fixRequest(title, errors))}
+            onFix={
+              readOnly ? undefined : () => addToDraft(fixRequest(title, errors))
+            }
           />
         )}
         {fullScreen && (

@@ -27,10 +27,12 @@ import {
   Folder,
   FolderInput,
   FolderMinus,
+  LogOut,
   Pencil,
   Pin,
   PinOff,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { useIsPresent } from 'motion/react';
 import {
@@ -168,7 +170,9 @@ function MoveItems({
 
 export function ChatMenuItems({
   onDelete,
+  onLeave,
   onMove,
+  onPeople,
   onPin,
   onRename,
   parts,
@@ -176,7 +180,9 @@ export function ChatMenuItems({
   projectId,
 }: {
   onDelete: () => void;
+  onLeave?: () => void;
   onMove: (projectId: number | null) => void;
+  onPeople?: () => void;
   onPin: () => void;
   onRename: () => void;
   parts: MenuParts;
@@ -184,6 +190,25 @@ export function ChatMenuItems({
   projectId: number | null;
 }) {
   const { Item } = parts;
+
+  const people = onPeople && (
+    <Item onSelect={onPeople}>
+      <Users aria-hidden='true' />
+      People
+    </Item>
+  );
+
+  if (onLeave) {
+    return (
+      <>
+        {people}
+        <Item onSelect={onLeave} variant='destructive'>
+          <LogOut aria-hidden='true' />
+          Leave chat
+        </Item>
+      </>
+    );
+  }
 
   return (
     <>
@@ -195,6 +220,7 @@ export function ChatMenuItems({
         <Pencil aria-hidden='true' />
         Rename
       </Item>
+      {people}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
       <Item onSelect={onDelete} variant='destructive'>
         <Trash2 aria-hidden='true' />
