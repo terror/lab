@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MEMORY_LENGTH, MEMORY_LIMIT, userDocs } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { requireUser } from './auth';
 import { found } from './found';
 import { harness } from './harness';
+import { MEMORY_LENGTH } from './lengths';
+import { addMemory, removeMemory } from './memory-store';
 import { keyParam, validator } from './validator';
 
 async function read(ownerId: string) {
@@ -60,21 +62,17 @@ const memory = new Hono()
   .post('/', addition, async (c) => {
     const { text } = c.req.valid('json');
 
-    const added = await harness().commit(async (tx) => {
-      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
+    const entry = {
+      createdAt: Date.now(),
+      id: randomUUID().slice(0, 8),
+      text,
+    };
 
-      if (doc.memories.length >= MEMORY_LIMIT) {
-        return false;
-      }
-
-      doc.memories.push({
-        createdAt: Date.now(),
-        id: randomUUID().slice(0, 8),
-        text,
-      });
-
-      return true;
-    }, BACKGROUND_CONTEXT);
+    const added = await harness().commit(
+      async (tx) =>
+        addMemory(await tx.doc(userDocs.memory, c.get('user').id, null), entry),
+      BACKGROUND_CONTEXT
+    );
 
     if (!added) {
       throw new HTTPException(400, { message: 'Memory is full' });
@@ -85,17 +83,11 @@ const memory = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = c.req.valid('param');
 
-    const removed = await harness().commit(async (tx) => {
-      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
-
-      const index = doc.memories.findIndex((entry) => entry.id === id);
-
-      if (index >= 0) {
-        doc.memories.splice(index, 1);
-      }
-
-      return index >= 0;
-    }, BACKGROUND_CONTEXT);
+    const removed = await harness().commit(
+      async (tx) =>
+        removeMemory(await tx.doc(userDocs.memory, c.get('user').id, null), id),
+      BACKGROUND_CONTEXT
+    );
 
     found(removed, 'Memory not found');
 

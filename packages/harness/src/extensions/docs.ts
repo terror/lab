@@ -1,10 +1,4 @@
-import {
-  type ConversationId,
-  type JsonObject,
-  defineDoc,
-} from '@earendil-works/pi-durable';
-
-export type Owner = (conversationId: ConversationId) => Promise<string>;
+import { type JsonObject, defineDoc } from '@earendil-works/pi-durable';
 
 export function conversationDoc<T extends JsonObject>(
   kind: string,

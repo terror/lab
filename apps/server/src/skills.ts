@@ -1,14 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  SKILL_DESCRIPTION_LENGTH,
-  SKILL_INSTRUCTIONS_LENGTH,
-  SKILL_NAME_LENGTH,
-  type SkillChange,
-  createSkill,
-  deleteSkill,
-  updateSkill,
-  userDocs,
-} from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
@@ -17,6 +8,17 @@ import { z } from 'zod';
 import { requireUser } from './auth';
 import { found } from './found';
 import { harness } from './harness';
+import {
+  SKILL_DESCRIPTION_LENGTH,
+  SKILL_INSTRUCTIONS_LENGTH,
+  SKILL_NAME_LENGTH,
+} from './lengths';
+import {
+  type SkillChange,
+  createSkill,
+  deleteSkill,
+  updateSkill,
+} from './skill-store';
 import { keyParam, validator } from './validator';
 
 const fields = z.object({

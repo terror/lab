@@ -1,8 +1,20 @@
 export const CONNECTOR_NAME_LENGTH = 64;
 
+export const MEMORY_LENGTH = 500;
+
+export const MEMORY_LIMIT = 100;
+
 export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;
 
 export const PROJECT_NAME_LENGTH = 80;
+
+export const SKILL_DESCRIPTION_LENGTH = 300;
+
+export const SKILL_INSTRUCTIONS_LENGTH = 20_000;
+
+export const SKILL_LIMIT = 50;
+
+export const SKILL_NAME_LENGTH = 64;
 
 export const STORE_KEY_LENGTH = 100;
 

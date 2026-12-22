@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { memory } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
-import { call, chat, toolDetails } from '../test/client';
+import { call, chat, create, toolDetails } from '../test/client';
 import { script, toolCall } from '../test/models';
+import { memory } from './memory-tools';
 
 test('memories and instructions can be managed', async () => {
   const headers = await signIn();
@@ -61,11 +61,14 @@ test('the agent remembers and forgets facts', async () => {
 });
 
 test('instructions and memories are added to the prompt', async () => {
-  const [section] = memory(async () => 'foo').sections ?? [];
+  const [section] = memory.sections ?? [];
+
+  const conversationId = await create(await signIn());
 
   const render = (doc: unknown) =>
     section?.render(
       {
+        conversationId,
         read: { snapshot: async () => doc },
       } as unknown as Parameters<NonNullable<typeof section>['render']>[0],
       BACKGROUND_CONTEXT

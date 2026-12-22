@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { skills as extension } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
@@ -8,11 +7,13 @@ import {
   answer,
   call,
   chat,
+  create,
   settle,
   toolDetails,
   toolOutputs,
 } from '../test/client';
 import { script, toolCall } from '../test/models';
+import { skills } from './skill-tools';
 
 type Listed = {
   description: string;
@@ -217,12 +218,15 @@ test('tools that change saved instructions are only offered to the model', async
 });
 
 test('saved skills are listed in the prompt', async () => {
-  const [section] = extension(async () => 'foo').sections ?? [];
+  const [section] = skills.sections ?? [];
 
-  const render = (skills: unknown[]) =>
+  const conversationId = await create(await signIn());
+
+  const render = (saved: unknown[]) =>
     section?.render(
       {
-        read: { snapshot: async () => ({ skills }) },
+        conversationId,
+        read: { snapshot: async () => ({ skills: saved }) },
       } as unknown as Parameters<NonNullable<typeof section>['render']>[0],
       BACKGROUND_CONTEXT
     );
