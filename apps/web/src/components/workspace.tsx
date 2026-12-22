@@ -17,6 +17,7 @@ import { type User, useUser } from '@/lib/auth';
 import { conversationTitle, useConversationSummary } from '@/lib/conversations';
 import { usePath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
+import { pages } from '@/lib/pages';
 import { useProjects } from '@/lib/projects';
 import { useTimezoneReport } from '@/lib/schedules';
 import { usePersistentState } from '@/lib/storage';
@@ -200,11 +201,6 @@ function MobileWorkspace({
   );
 }
 
-const pageTitles: Record<string, string> = {
-  '/library': 'Library',
-  '/scheduled': 'Scheduled',
-};
-
 function usePageTitle(selected: number | undefined) {
   const path = usePath();
   const conversation = useConversationSummary(selected);
@@ -218,7 +214,9 @@ function usePageTitle(selected: number | undefined) {
 
   const chat = conversation.data && conversationTitle(conversation.data.title);
 
-  return pageTitles[path] ?? project?.name ?? app.data?.title ?? chat ?? 'Lab';
+  const page = Object.values(pages).find(({ to }) => to === path);
+
+  return page?.title ?? project?.name ?? app.data?.title ?? chat ?? 'Lab';
 }
 
 function useTab(selected: number | undefined) {
