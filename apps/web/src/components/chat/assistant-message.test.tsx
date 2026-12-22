@@ -568,7 +568,7 @@ test('a run’s line starts as the mark alone, then counts, sums up, stalls and 
   expect(seen).toEqual([
     ['pondering', null, 'Thinking'],
     ['pondering', null, 'ThinkingThinking'],
-    ['pondering', null, 'Thinking·10s·1 step·searched onceThinking'],
+    ['pondering', null, 'Thinking·10s·1 stepThinking'],
     [
       'pondering',
       'true',

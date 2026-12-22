@@ -1,7 +1,6 @@
-import { plural } from '@/lib/format';
 import { Globe } from 'lucide-react';
 
-import { counted, quoted, text, times } from './format';
+import { counted, quoted, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers } from './types';
 
@@ -14,7 +13,6 @@ export const webRenderers = {
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
     summary: ({ details }) => text(details?.domain),
-    tally: (pages) => `read ${plural(pages, 'page')}`,
     title: ({ active, details }) => {
       const title = text(details?.title);
 
@@ -47,7 +45,6 @@ export const webRenderers = {
       );
     },
     summary: ({ details }) => counted(details?.count, 'result'),
-    tally: times('searched'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} the web${quoted(args.query)}`,
   },

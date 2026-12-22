@@ -1,7 +1,7 @@
-import { formatBytes, plural, shortDate } from '@/lib/format';
+import { formatBytes, shortDate } from '@/lib/format';
 import { FileText, Search } from 'lucide-react';
 
-import { counted, quoted, readRange, text, times } from './format';
+import { counted, quoted, readRange, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers } from './types';
 
@@ -14,7 +14,6 @@ export const libraryRenderers = {
     },
     icon: FileText,
     summary: ({ details }) => readRange(details),
-    tally: (files) => `read ${plural(files, 'file')}`,
     title: ({ active, details }) => {
       const name = text(details?.name);
 
@@ -46,7 +45,6 @@ export const libraryRenderers = {
     },
     icon: Search,
     summary: ({ details }) => counted(details?.count, 'file'),
-    tally: times('searched your library'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your library${quoted(args.query)}`,
   },

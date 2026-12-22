@@ -6,7 +6,6 @@ import {
   RunLineChevron,
   RunLineLink,
   RunLineNote,
-  RunLineSummary,
   RunLineTime,
   RunLineToggle,
   RunLineVerb,
@@ -45,7 +44,6 @@ export const Working = meta.story({
         <RunLineVerb live>Reading carris.pt/avisos</RunLineVerb>
         <RunLineTime>34s</RunLineTime>
         <RunLineToggle compact>6 steps</RunLineToggle>
-        <RunLineSummary>searched 2 times · read 4 pages</RunLineSummary>
         <RunLineChevron open={false} />
       </RunLine>
       <TraceCollapsibleContent>Six steps</TraceCollapsibleContent>
@@ -111,7 +109,6 @@ export const Narrow = meta.story({
           <RunLineTime>1m 12s</RunLineTime>
           <RunLineToggle compact>12 steps</RunLineToggle>
           <RunLineNote>You can leave this</RunLineNote>
-          <RunLineSummary>searched 2 times · read 4 pages</RunLineSummary>
           <RunLineChevron open={false} />
         </RunLine>
         <TraceCollapsibleContent>Twelve steps</TraceCollapsibleContent>
