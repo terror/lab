@@ -23,7 +23,7 @@ export function SettingRow({
 
   if (!htmlFor) {
     return (
-      <ListRow className='hover:bg-transparent'>
+      <ListRow className='pr-1.5 hover:bg-transparent'>
         {text}
         {control}
       </ListRow>
@@ -31,7 +31,7 @@ export function SettingRow({
   }
 
   return (
-    <ListRow asChild>
+    <ListRow asChild className='pr-1.5'>
       <label htmlFor={htmlFor}>
         {text}
         {control}

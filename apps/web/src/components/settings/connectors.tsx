@@ -351,6 +351,7 @@ function ConnectorRow({ connector }: { connector: Connector }) {
           onOpenChange={setTrusting}
           open={trusting}
           title={`Trust ${connector.name}’s read-only tools?`}
+          variant='default'
         />
       </ListRow>
       {open && connector.tools.length > 0 && (

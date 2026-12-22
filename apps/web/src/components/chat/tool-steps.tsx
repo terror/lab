@@ -143,9 +143,7 @@ export function ToolStep({
           </TraceIcon>
           <TraceTitle>{stepTitle(call.name, view, status)}</TraceTitle>
           {summary && (
-            <span className='shrink-0 text-muted-foreground/70'>
-              · {summary}
-            </span>
+            <span className='shrink-0 text-muted-foreground'>· {summary}</span>
           )}
           {time && <TraceDescription>· {time}</TraceDescription>}
         </TraceLine>

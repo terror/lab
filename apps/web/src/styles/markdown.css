@@ -31,6 +31,10 @@
   [data-streamdown='code-block-actions'] {
     opacity: 1;
   }
+
+  [data-streamdown='code-block-body'] {
+    padding-top: 2.75rem;
+  }
 }
 
 [data-streamdown='mermaid-block'] {
