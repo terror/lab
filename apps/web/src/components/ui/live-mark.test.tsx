@@ -1,5 +1,5 @@
 import '@/index.css';
-import { spring } from '@/lib/motion';
+import { spring } from '@/lib/feel/motion';
 import * as motion from 'motion/react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';

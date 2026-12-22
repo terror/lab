@@ -1,8 +1,8 @@
 import { ModelPicker } from '@/components/composer/model-picker';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
-import type { ModelChoice } from '@/lib/models';
-import { useMoment } from '@/lib/moment';
+import type { ModelChoice } from '@/lib/data/models';
+import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { RotateCcw, Shuffle, Square, Volume2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';

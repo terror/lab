@@ -1,4 +1,4 @@
-import type { Attachment } from '@/lib/attachments';
+import type { Attachment } from '@/lib/data/attachments';
 import { useState } from 'react';
 import { expect, fn } from 'storybook/test';
 

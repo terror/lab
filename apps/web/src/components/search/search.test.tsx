@@ -1,6 +1,6 @@
 import { Toaster } from '@/components/ui/sonner';
-import { preferencesQueryOptions } from '@/lib/preferences';
-import { queryClient } from '@/lib/query-client';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
+import { queryClient } from '@/lib/data/query-client';
 import { setStorageUser } from '@/lib/storage';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';

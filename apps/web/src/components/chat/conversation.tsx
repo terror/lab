@@ -22,9 +22,12 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller';
-import { refreshAgentWrites } from '@/lib/agent-writes';
-import { type Attachment } from '@/lib/attachments';
-import { useConversation } from '@/lib/conversation-stream';
+import { useSlip } from '@/lib/chat/run-failure';
+import { steps } from '@/lib/chat/spans';
+import { ownsPlan, queuedMessages, versionRows } from '@/lib/chat/transcript';
+import { refreshAgentWrites } from '@/lib/data/agent-writes';
+import { type Attachment } from '@/lib/data/attachments';
+import { useConversation } from '@/lib/data/conversation-stream';
 import {
   abortConversation,
   cancelSubmission,
@@ -35,19 +38,16 @@ import {
   useBranch,
   useConversationSummary,
   useDraft,
-} from '@/lib/conversations';
-import { useArrivals } from '@/lib/glide';
-import { useNote } from '@/lib/hints';
-import { useInView } from '@/lib/in-view';
+} from '@/lib/data/conversations';
+import { useNote } from '@/lib/data/hints';
 import {
   type ModelChoice,
   setConversationModel,
   usePreferredModel,
-} from '@/lib/models';
-import { useMoment } from '@/lib/moment';
-import { useSlip } from '@/lib/run-failure';
-import { steps } from '@/lib/spans';
-import { ownsPlan, queuedMessages, versionRows } from '@/lib/transcript';
+} from '@/lib/data/models';
+import { useArrivals } from '@/lib/feel/glide';
+import { useMoment } from '@/lib/feel/moment';
+import { useInView } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
 import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

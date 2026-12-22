@@ -1,8 +1,8 @@
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes, plural } from '@/lib/format';
-import { uploadUrl } from '@/lib/uploads';
 import {
   Download,
   FilePen,

@@ -1,7 +1,7 @@
 import '@/index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useNote } from '@/lib/hints';
-import { preferencesQueryOptions } from '@/lib/preferences';
+import { useNote } from '@/lib/data/hints';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';

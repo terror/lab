@@ -19,7 +19,7 @@ import {
   createProject,
   updateProject,
   useProjectSave,
-} from '@/lib/projects';
+} from '@/lib/data/projects';
 import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useState } from 'react';
 

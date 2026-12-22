@@ -1,3 +1,5 @@
+import { type PagePath, pages } from '@/lib/pages';
+import { ago, untilRun } from '@/lib/time';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Clock,
@@ -11,7 +13,6 @@ import {
 import { useMemo } from 'react';
 
 import { conversationTitle } from './conversations';
-import { type PagePath, pages } from './pages';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
 import {
@@ -19,7 +20,6 @@ import {
   settingsSectionInfo,
   useSettingsSections,
 } from './settings';
-import { ago, untilRun } from './time';
 
 export type Scope =
   | 'chats'

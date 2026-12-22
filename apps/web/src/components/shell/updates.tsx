@@ -7,14 +7,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { shortDate } from '@/lib/format';
 import {
   type ChangelogEntry,
   changelogQueryOptions,
   latestVersionQueryOptions,
   loadedVersionQueryOptions,
   useSeenVersion,
-} from '@/lib/version';
+} from '@/lib/data/version';
+import { shortDate } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';

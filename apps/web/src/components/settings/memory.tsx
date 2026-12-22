@@ -27,9 +27,9 @@ import {
   removeMemory,
   updateMemory,
   useMemoryUpdate,
-} from '@/lib/memory';
-import { undoToast } from '@/lib/undo';
-import { emptyCopy } from '@/lib/voice';
+} from '@/lib/data/memory';
+import { undoToast } from '@/lib/data/undo';
+import { emptyCopy } from '@/lib/feel/voice';
 import { MEMORY_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';

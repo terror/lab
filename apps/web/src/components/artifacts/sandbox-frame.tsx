@@ -1,5 +1,5 @@
-import { spring } from '@/lib/motion';
-import { useDark } from '@/lib/theme';
+import { spring } from '@/lib/feel/motion';
+import { useDark } from '@/lib/feel/theme';
 import { m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';

@@ -13,8 +13,8 @@ const user = {
   updatedAt: new Date(0).toISOString(),
 };
 
-vi.mock('@/lib/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/auth')>()),
+vi.mock('@/lib/data/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/auth')>()),
   useUser: () => ({ ...user, image: '/foo.png' }),
 }));
 

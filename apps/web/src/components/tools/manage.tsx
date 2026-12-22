@@ -1,4 +1,4 @@
-import { conversationTitle } from '@/lib/conversations';
+import { conversationTitle } from '@/lib/data/conversations';
 import { shortDate } from '@/lib/format';
 import type { ToolDetails } from '@lab/server/schemas';
 import { ArchiveRestore, Pencil, Pin, Trash2 } from 'lucide-react';

@@ -15,7 +15,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@/components/ui/input-group';
-import { type LibraryItem, useLibrarySearch } from '@/lib/library';
+import { type LibraryItem, useLibrarySearch } from '@/lib/data/library';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 

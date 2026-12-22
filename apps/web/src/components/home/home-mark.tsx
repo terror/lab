@@ -1,7 +1,7 @@
 import { LiveMark } from '@/components/ui/live-mark';
-import { useDraft, useUnreadChats } from '@/lib/conversations';
-import { useMoment } from '@/lib/moment';
-import { spring, useMaxFeatures } from '@/lib/motion';
+import { useDraft, useUnreadChats } from '@/lib/data/conversations';
+import { useMoment } from '@/lib/feel/moment';
+import { spring, useMaxFeatures } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import {
   LazyMotion,

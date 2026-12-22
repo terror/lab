@@ -16,8 +16,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { type Model, type ModelChoice } from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
-import { type Model, type ModelChoice } from '@/lib/models';
 import { ChevronDown } from 'lucide-react';
 import { type ReactElement } from 'react';
 

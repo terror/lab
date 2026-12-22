@@ -1,5 +1,5 @@
-import { useMoment } from '@/lib/moment';
-import { story } from '@/lib/motion';
+import { useMoment } from '@/lib/feel/moment';
+import { story } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 

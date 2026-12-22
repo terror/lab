@@ -1,3 +1,4 @@
+import { useMoment } from '@/lib/feel/moment';
 import {
   type QueryClient,
   useQuery,
@@ -6,7 +7,6 @@ import {
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
-import { useMoment } from './moment';
 import { preferencesQueryOptions } from './preferences';
 
 const NOTE_MS = 12_000;

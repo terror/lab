@@ -19,7 +19,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { type Model, type ModelChoice, type ThinkingLevel } from '@/lib/models';
+import {
+  type Model,
+  type ModelChoice,
+  type ThinkingLevel,
+} from '@/lib/data/models';
 import { cn } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useState } from 'react';

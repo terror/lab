@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '@/lib/storage';
 import { defaultPreferences, preferencesSchema } from '@lab/server/schemas';
 import {
   queryOptions,
@@ -9,7 +10,6 @@ import { useEffect } from 'react';
 import { z } from 'zod';
 
 import { call, client } from './client';
-import { readStored, writeStored } from './storage';
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 

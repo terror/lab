@@ -26,16 +26,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { usePins } from '@/lib/artifacts';
+import { usePins } from '@/lib/data/artifacts';
 import {
   type ConversationSort,
   useConversationSort,
   useConversationSummary,
   useConversations,
   usePinnedConversations,
-} from '@/lib/conversations';
+} from '@/lib/data/conversations';
+import { useProjects } from '@/lib/data/projects';
 import { usePath } from '@/lib/location';
-import { useProjects } from '@/lib/projects';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useParams } from '@tanstack/react-router';

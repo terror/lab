@@ -11,12 +11,9 @@ import { LoadMore } from '@/components/shared/load-more';
 import { ToolConversation, ToolHistory } from '@/components/tools';
 import { Button } from '@/components/ui/button';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
-import { useConversation } from '@/lib/conversation-stream';
-import { type BranchRequest } from '@/lib/conversations';
-import { type ModelChoice } from '@/lib/models';
-import type { Clock } from '@/lib/presence';
-import { runPhase } from '@/lib/run-phase';
-import { runTiming } from '@/lib/spans';
+import type { Clock } from '@/lib/chat/presence';
+import { runPhase } from '@/lib/chat/run-phase';
+import { runTiming } from '@/lib/chat/spans';
 import {
   cachedRows,
   type Gap,
@@ -30,7 +27,10 @@ import {
   toolResults,
   type Versions,
   visible,
-} from '@/lib/transcript';
+} from '@/lib/chat/transcript';
+import { useConversation } from '@/lib/data/conversation-stream';
+import { type BranchRequest } from '@/lib/data/conversations';
+import { type ModelChoice } from '@/lib/data/models';
 import {
   type LiveState,
   type RunFailureReason,

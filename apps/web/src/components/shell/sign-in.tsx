@@ -2,7 +2,7 @@ import { ErrorMessage } from '@/components/shared/error-message';
 import { LabMark } from '@/components/shared/lab-mark';
 import { GoogleLogo } from '@/components/shell/google-logo';
 import { Button } from '@/components/ui/button';
-import { authClient } from '@/lib/auth';
+import { authClient } from '@/lib/data/auth';
 import { useMutation } from '@tanstack/react-query';
 
 const errors = new Map([

@@ -10,7 +10,7 @@ import { cdp } from 'vitest/browser';
 import { useMoment } from './moment';
 import { type Moment, type MomentId, moments } from './moments';
 
-vi.mock('@/lib/confetti', () => ({ confetti: vi.fn() }));
+vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
 
 const entries = Object.entries(moments) as [MomentId, Moment][];
 
@@ -26,7 +26,7 @@ const sources = Object.entries(
 
 test('every moment is used, and nothing gates a flourish around the registry', () => {
   const callers = sources
-    .filter(([path]) => path !== '/src/lib/moments.ts')
+    .filter(([path]) => path !== '/src/lib/feel/moments.ts')
     .map(([, text]) => text)
     .join('\n');
 
@@ -36,7 +36,7 @@ test('every moment is used, and nothing gates a flourish around the registry', (
       .map(([path]) => path);
 
   expect({
-    bursts: naming('confetti(', /^\/src\/lib\/(confetti|moment)\.ts$/),
+    bursts: naming('confetti(', /^\/src\/lib\/feel\/(confetti|moment)\.ts$/),
     unused: ids.filter((id) => !callers.includes(`'${id}'`)),
   }).toEqual({ bursts: [], unused: [] });
 });

@@ -1,4 +1,4 @@
-import { confetti } from '@/lib/confetti';
+import { confetti } from '@/lib/feel/confetti';
 import { setStorageUser } from '@/lib/storage';
 import { renderHookWithQuery, renderWithQuery } from '@/test/helpers';
 import { StrictMode, act } from 'react';
@@ -7,7 +7,7 @@ import { render } from 'vitest-browser-react';
 
 import { useMoment } from './moment';
 
-vi.mock('@/lib/confetti', () => ({ confetti: vi.fn() }));
+vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
 
 afterEach(() => {
   vi.useRealTimers();

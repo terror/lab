@@ -1,9 +1,9 @@
+import { usePersistentState } from '@/lib/storage';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 
 import { call, client } from './client';
-import { usePersistentState } from './storage';
 
 function fetchVersion({ signal }: { signal: AbortSignal }) {
   return call(client.version.$get(undefined, { init: { signal } }));

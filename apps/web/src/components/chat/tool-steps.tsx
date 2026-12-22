@@ -20,9 +20,9 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
-import { NOTABLE_MS, type Step } from '@/lib/spans';
+import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
+import type { Part, Span } from '@/lib/chat/transcript';
 import { duration } from '@/lib/time';
-import type { Part, Span } from '@/lib/transcript';
 import { readApproval } from '@lab/server/schemas';
 import { useContext, useState } from 'react';
 

@@ -7,7 +7,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
-import { useConversation } from '@/lib/conversation-stream';
+import { useConversation } from '@/lib/data/conversation-stream';
 import { cn } from '@/lib/utils';
 import { useCallback, useState } from 'react';
 

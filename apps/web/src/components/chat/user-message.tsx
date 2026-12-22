@@ -9,9 +9,9 @@ import {
   MessageContent,
   MessageFooter,
 } from '@/components/ui/message';
+import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
+import { uploadUrl } from '@/lib/data/uploads';
 import { useMediaQuery } from '@/lib/media';
-import type { BubbleFile, UserBubble, Versions } from '@/lib/transcript';
-import { uploadUrl } from '@/lib/uploads';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import {

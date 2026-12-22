@@ -7,19 +7,19 @@ import { ErrorPage } from '@/components/shell/error-page';
 import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
 import { Workspace } from '@/components/shell/workspace';
-import { artifactIdParam } from '@/lib/artifacts';
-import { authClient, useUser } from '@/lib/auth';
-import { prefetchSidebar } from '@/lib/conversations';
-import { modelsQueryOptions } from '@/lib/models';
+import { artifactIdParam } from '@/lib/data/artifacts';
+import { authClient, useUser } from '@/lib/data/auth';
+import { prefetchSidebar } from '@/lib/data/conversations';
+import { modelsQueryOptions } from '@/lib/data/models';
 import {
   preferencesQueryOptions,
   useStoredPreferences,
-} from '@/lib/preferences';
-import { projectsQueryOptions } from '@/lib/projects';
-import { queryClient } from '@/lib/query-client';
-import { settingsSearchSchema } from '@/lib/settings';
+} from '@/lib/data/preferences';
+import { projectsQueryOptions } from '@/lib/data/projects';
+import { queryClient } from '@/lib/data/query-client';
+import { settingsSearchSchema } from '@/lib/data/settings';
+import { useThemeClass } from '@/lib/feel/theme';
 import { setStorageUser } from '@/lib/storage';
-import { useThemeClass } from '@/lib/theme';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   Navigate,

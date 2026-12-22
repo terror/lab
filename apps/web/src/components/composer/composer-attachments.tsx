@@ -23,10 +23,10 @@ import {
   readAttachment,
   readLibraryItem,
   textLimit,
-} from '@/lib/attachments';
-import type { LibraryItem } from '@/lib/library';
+} from '@/lib/data/attachments';
+import type { LibraryItem } from '@/lib/data/library';
+import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
-import { type ModelChoice, modelsQueryOptions } from '@/lib/models';
 import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {

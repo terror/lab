@@ -1,5 +1,5 @@
-import { useMoment } from '@/lib/moment';
-import { roll } from '@/lib/motion';
+import { useMoment } from '@/lib/feel/moment';
+import { roll } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import NumberFlow, { type Format } from '@number-flow/react';
 

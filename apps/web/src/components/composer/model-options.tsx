@@ -17,7 +17,7 @@ import {
   type ModelKey,
   useFavoriteModels,
   useRecentModels,
-} from '@/lib/models';
+} from '@/lib/data/models';
 import { cn } from '@/lib/utils';
 import { thinkingLevelSchema } from '@lab/server/schemas';
 import { useQuery } from '@tanstack/react-query';

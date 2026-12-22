@@ -1,7 +1,7 @@
 import '@/index.css';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
-import { conversationsQueryKey } from '@/lib/conversations';
+import { conversationsQueryKey } from '@/lib/data/conversations';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import {

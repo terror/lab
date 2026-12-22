@@ -1,7 +1,7 @@
 import '@/index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { tryPrompt } from '@/lib/capabilities';
-import { glideOrigin } from '@/lib/glide';
+import { tryPrompt } from '@/lib/data/capabilities';
+import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';

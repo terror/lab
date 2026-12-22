@@ -12,15 +12,15 @@ import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { Switch } from '@/components/ui/switch';
-import { usePreference } from '@/lib/preferences';
+import { usePreference } from '@/lib/data/preferences';
 import {
   type SettingsSection,
   settingsSectionInfo,
   settingsSearchSchema,
   useSettingsSections,
-} from '@/lib/settings';
-import { type Theme, useTheme } from '@/lib/theme';
-import { useDocumentTitle } from '@/lib/title';
+} from '@/lib/data/settings';
+import { type Theme, useTheme } from '@/lib/feel/theme';
+import { useDocumentTitle } from '@/lib/feel/title';
 import { cn } from '@/lib/utils';
 import {
   Link,

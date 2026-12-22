@@ -17,8 +17,10 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
-import { conversationsQueryKey, useUnreadChats } from '@/lib/conversations';
-import { useMoment } from '@/lib/moment';
+import {
+  conversationsQueryKey,
+  useUnreadChats,
+} from '@/lib/data/conversations';
 import {
   type ScheduledTask,
   deleteTask,
@@ -26,9 +28,10 @@ import {
   schedulesQueryOptions,
   setTaskEnabled,
   useScheduleAction,
-} from '@/lib/schedules';
+} from '@/lib/data/schedules';
+import { useMoment } from '@/lib/feel/moment';
+import { type EmptyView, emptyCopy } from '@/lib/feel/voice';
 import { untilRun } from '@/lib/time';
-import { type EmptyView, emptyCopy } from '@/lib/voice';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';

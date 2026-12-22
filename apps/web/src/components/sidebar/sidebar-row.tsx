@@ -1,6 +1,6 @@
 import { buttonVariants } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
-import { fade, spring } from '@/lib/motion';
+import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { PresenceContext, m, useReducedMotion } from 'motion/react';
 import { type ComponentProps, useContext } from 'react';

@@ -1,8 +1,8 @@
+import { useStoredPreferences } from '@/lib/data/preferences';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
-import page from '../../index.html?raw';
-import { useStoredPreferences } from './preferences';
+import page from '../../../index.html?raw';
 
 function paint() {
   const script = document.createElement('script');

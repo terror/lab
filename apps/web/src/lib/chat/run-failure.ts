@@ -1,7 +1,6 @@
+import { plural } from '@/lib/format';
 import type { RunFailureReason } from '@earendil-works/pi-durable';
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-
-import { plural } from './format';
 
 export const runFailureTitles: Record<RunFailureReason, string> = {
   aborted: 'Stopped',

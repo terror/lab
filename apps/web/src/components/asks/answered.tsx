@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card';
-import { fade, spring } from '@/lib/motion';
+import { fade, spring } from '@/lib/feel/motion';
 import { AnimatePresence, m } from 'motion/react';
 import type { ReactNode } from 'react';
 

@@ -1,6 +1,6 @@
 import type { InferResponseType } from 'hono/client';
 
-import type { client } from '../src/lib/client';
+import type { client } from '../src/lib/data/client';
 
 type Catalog = InferResponseType<typeof client.models.$get, 200>;
 

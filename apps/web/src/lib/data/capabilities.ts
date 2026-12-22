@@ -1,3 +1,4 @@
+import { useMoment } from '@/lib/feel/moment';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import {
@@ -15,7 +16,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { call, client } from './client';
 import { writeDraft } from './conversations';
 import { useHint, useLedger } from './hints';
-import { useMoment } from './moment';
 
 const TIPS = 3;
 

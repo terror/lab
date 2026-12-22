@@ -19,11 +19,11 @@ import {
   useArtifactActivity,
   usePin,
   usePinUpdate,
-} from '@/lib/artifacts';
-import { useHint } from '@/lib/hints';
+} from '@/lib/data/artifacts';
+import { useHint } from '@/lib/data/hints';
+import { useProjects } from '@/lib/data/projects';
 import { usePath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
-import { useProjects } from '@/lib/projects';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { Pin, PinOff } from 'lucide-react';

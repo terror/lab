@@ -13,7 +13,7 @@ const square = vi.hoisted(
     `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"/>')}`
 );
 
-vi.mock('@/lib/uploads', () => ({ uploadUrl: () => square }));
+vi.mock('@/lib/data/uploads', () => ({ uploadUrl: () => square }));
 
 test('an image develops from blurred and grey once it loads', async () => {
   const { screen } = await renderWithQuery(

@@ -1,3 +1,5 @@
+import { useMoment } from '@/lib/feel/moment';
+import { dissolve } from '@/lib/feel/motion';
 import {
   AnimatePresence,
   m,
@@ -8,8 +10,6 @@ import { useState } from 'react';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
-import { useMoment } from '../../lib/moment';
-import { dissolve } from '../../lib/motion';
 import { Button } from './button';
 import { Dissolve } from './dissolve';
 

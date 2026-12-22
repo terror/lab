@@ -1,7 +1,7 @@
 import { Composer } from '@/components/composer/composer';
-import type { Attachment } from '@/lib/attachments';
-import { useDraft, useStartChat } from '@/lib/conversations';
-import { useChatModel } from '@/lib/models';
+import type { Attachment } from '@/lib/data/attachments';
+import { useDraft, useStartChat } from '@/lib/data/conversations';
+import { useChatModel } from '@/lib/data/models';
 import { type Ref, useState } from 'react';
 
 export function StartComposer({

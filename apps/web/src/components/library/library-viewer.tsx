@@ -8,15 +8,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { conversationTitle } from '@/lib/conversations';
-import { formatBytes, shortDate } from '@/lib/format';
+import { conversationTitle } from '@/lib/data/conversations';
 import {
   type LibraryItem,
   libraryItemUrl,
   libraryOriginalUrl,
   libraryTextQueryOptions,
-} from '@/lib/library';
-import { spring } from '@/lib/motion';
+} from '@/lib/data/library';
+import { spring } from '@/lib/feel/motion';
+import { formatBytes, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';

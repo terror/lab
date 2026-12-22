@@ -9,7 +9,11 @@ import {
 } from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { type Project, updateProject, useProjectSave } from '@/lib/projects';
+import {
+  type Project,
+  updateProject,
+  useProjectSave,
+} from '@/lib/data/projects';
 import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useId, useState } from 'react';
 

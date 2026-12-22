@@ -38,7 +38,7 @@ import {
   setConnectorEnabled,
   trustConnector,
   useConnectorsUpdate,
-} from '@/lib/connectors';
+} from '@/lib/data/connectors';
 import { cn } from '@/lib/utils';
 import { CONNECTOR_NAME_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';

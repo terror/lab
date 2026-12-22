@@ -20,10 +20,10 @@ import { Peek } from '@/components/ui/peek';
 import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
-import { appSeed, artifactCalls } from '@/lib/artifacts';
-import { useDraft } from '@/lib/conversations';
-import { useLibraryImages } from '@/lib/library';
-import { useMoment } from '@/lib/moment';
+import { appSeed, artifactCalls } from '@/lib/data/artifacts';
+import { useDraft } from '@/lib/data/conversations';
+import { useLibraryImages } from '@/lib/data/library';
+import { useMoment } from '@/lib/feel/moment';
 import { Link } from '@tanstack/react-router';
 import {
   AppWindow,

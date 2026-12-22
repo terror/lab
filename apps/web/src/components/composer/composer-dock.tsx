@@ -1,6 +1,6 @@
-import { glideOrigin } from '@/lib/glide';
+import { glideOrigin } from '@/lib/feel/glide';
+import { fade, spring } from '@/lib/feel/motion';
 import { useMediaQuery } from '@/lib/media';
-import { fade, spring } from '@/lib/motion';
 import { animate } from 'motion/react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 

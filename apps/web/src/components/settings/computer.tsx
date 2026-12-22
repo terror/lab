@@ -11,9 +11,9 @@ import {
   computerQueryOptions,
   useComputerAction,
   useNetworkMode,
-} from '@/lib/computer';
+} from '@/lib/data/computer';
+import { useAdmin } from '@/lib/data/profile';
 import { shortDate } from '@/lib/format';
-import { useAdmin } from '@/lib/profile';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';

@@ -18,12 +18,12 @@ import {
   type LibraryItem,
   type LibraryKind,
   useLibrarySearch,
-} from '@/lib/library';
-import { useMoment } from '@/lib/moment';
-import { fade, spring, stagger } from '@/lib/motion';
+} from '@/lib/data/library';
+import { useMoment } from '@/lib/feel/moment';
+import { fade, spring, stagger } from '@/lib/feel/motion';
+import { emptyCopy } from '@/lib/feel/voice';
 import { usePersistentState } from '@/lib/storage';
 import { period } from '@/lib/time';
-import { emptyCopy } from '@/lib/voice';
 import { Link } from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';

@@ -1,4 +1,4 @@
-import { preferencesQueryOptions } from '@/lib/preferences';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';

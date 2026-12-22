@@ -1,7 +1,6 @@
+import { type Preferences, usePreference } from '@/lib/data/preferences';
+import { useMediaQuery } from '@/lib/media';
 import { useEffect, useSyncExternalStore } from 'react';
-
-import { useMediaQuery } from './media';
-import { type Preferences, usePreference } from './preferences';
 
 export type Theme = Preferences['theme'];
 

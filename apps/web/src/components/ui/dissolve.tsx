@@ -1,5 +1,5 @@
-import { useMoment } from '@/lib/moment';
-import { stagger } from '@/lib/motion';
+import { useMoment } from '@/lib/feel/moment';
+import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 

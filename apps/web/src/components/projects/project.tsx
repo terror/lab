@@ -16,11 +16,11 @@ import { ListSkeleton } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePins } from '@/lib/artifacts';
-import { useConversations } from '@/lib/conversations';
-import { useNote } from '@/lib/hints';
-import { useProject } from '@/lib/projects';
-import { emptyCopy } from '@/lib/voice';
+import { usePins } from '@/lib/data/artifacts';
+import { useConversations } from '@/lib/data/conversations';
+import { useNote } from '@/lib/data/hints';
+import { useProject } from '@/lib/data/projects';
+import { emptyCopy } from '@/lib/feel/voice';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 

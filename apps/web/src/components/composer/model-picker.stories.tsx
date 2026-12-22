@@ -1,4 +1,4 @@
-import type { ModelChoice } from '@/lib/models';
+import type { ModelChoice } from '@/lib/data/models';
 import { useState } from 'react';
 
 import preview from '../../../.storybook/preview';
