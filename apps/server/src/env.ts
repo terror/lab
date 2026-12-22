@@ -20,6 +20,7 @@ const schema = z.object({
   LAB_CREDENTIALS_KEY_PREVIOUS: z.string().min(32).optional(),
   LAB_COMPUTER_USERS: z.enum(['admin', 'everyone']).default('admin'),
   LAB_DEFAULT_MODEL: z.string().min(1).default('anthropic/claude-sonnet-5.5'),
+  LAB_EMAIL_FROM: z.email().optional(),
   LAB_HOST: z.string().min(1).default('127.0.0.1'),
   LAB_IMAGE_MODEL: z.string().min(1).default('google/gemini-3.1-flash-image'),
   LAB_MONTHLY_LIMIT: z.coerce.number().positive().optional(),
@@ -32,6 +33,7 @@ const schema = z.object({
     .min(1)
     .default(fileURLToPath(new URL('../../../lab.sqlite', import.meta.url))),
   RAILWAY_GIT_COMMIT_SHA: z.string().min(1).default('development'),
+  RESEND_API_KEY: z.string().min(1).optional(),
   SENTRY_DSN: z.url().optional(),
   VERCEL_PROJECT_ID: z.string().min(1).optional(),
   VERCEL_TEAM_ID: z.string().min(1).optional(),

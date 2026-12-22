@@ -11,7 +11,7 @@ const invite = {
 
 const person = { admin: true, email: 'baz@bar.com', image: null, name: 'Baz' };
 
-function stubPeople(initial: (typeof invite)[]) {
+function stubPeople(initial: (typeof invite)[], canEmail = false) {
   let invites = initial;
 
   return stubFetch((_, init) => {
@@ -23,7 +23,12 @@ function stubPeople(initial: (typeof invite)[]) {
       invites = [];
     }
 
-    return Response.json({ invites, people: [person] });
+    return Response.json({
+      canEmail,
+      emailed: canEmail,
+      invites,
+      people: [person],
+    });
   });
 }
 
@@ -64,9 +69,9 @@ test('canceling an invite removes it', async () => {
 
   const { screen } = await renderWithQuery(<People />);
 
-  await screen
-    .getByRole('button', { name: 'Cancel invite for foo@bar.com' })
-    .click();
+  await screen.getByRole('button', { name: 'Options for foo@bar.com' }).click();
+
+  await screen.getByRole('menuitem', { name: 'Cancel invite' }).click();
 
   await expect.element(screen.getByText('foo@bar.com')).not.toBeInTheDocument();
 
@@ -75,4 +80,28 @@ test('canceling an invite removes it', async () => {
       init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
     )
   ).toEqual(['/api/people/invites/7']);
+});
+
+test('an emailed invite says so and can be sent again', async () => {
+  const fetch = stubPeople([], true);
+
+  const { screen } = await renderWithQuery(<People />);
+
+  await screen.getByRole('button', { name: 'Invite person' }).click();
+  await screen.getByLabelText('Email').fill('foo@bar.com');
+  await screen.getByRole('button', { exact: true, name: 'Invite' }).click();
+
+  await expect
+    .element(
+      screen.getByText('Lab emailed foo@bar.com a link to sign in with Google.')
+    )
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Done' }).click();
+  await screen.getByRole('button', { name: 'Options for foo@bar.com' }).click();
+  await screen.getByRole('menuitem', { name: 'Resend email' }).click();
+
+  await expect
+    .poll(() => requestUrl(fetch.mock.calls.at(-1)?.[0] ?? '').pathname)
+    .toBe('/api/people/invites/7/email');
 });
