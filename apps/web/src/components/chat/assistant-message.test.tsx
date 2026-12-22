@@ -757,7 +757,7 @@ test('a model backing off shows on the line with its countdown and reason', asyn
 
   expect(
     screen.container.querySelector('[data-slot=run-line-row]')?.textContent
-  ).toBe('Retrying·in 4s·fooRetrying');
+  ).toBe('Retryingin 4s·fooRetrying');
 });
 
 function writing(activity: string) {

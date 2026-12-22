@@ -62,7 +62,6 @@ function Stat({
 
 function Caption({ day, daily }: { day: Day | undefined; daily: Day[] }) {
   const max = Math.max(0, ...daily.map(({ cost }) => cost));
-  const total = daily.reduce((sum, { cost }) => sum + cost, 0);
   const peak = daily.find(({ cost }) => cost === max);
 
   if (day) {
@@ -90,8 +89,7 @@ function Caption({ day, daily }: { day: Day | undefined; daily: Day[] }) {
       initial={{ opacity: 0 }}
       transition={fade.fast}
     >
-      {formatSpend(total)} in total · peak {formatSpend(max)} on{' '}
-      {calendarDate(peak.date)}
+      Most on {calendarDate(peak.date)} · {formatSpend(max)}
     </m.span>
   );
 }
@@ -148,7 +146,7 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
         </span>
         <span className='min-w-0 truncate'>
           <AnimatePresence initial={false} mode='wait'>
-            <Caption key={day?.date ?? 'total'} day={day} daily={daily} />
+            <Caption key={day?.date ?? 'peak'} day={day} daily={daily} />
           </AnimatePresence>
         </span>
       </figcaption>
@@ -342,7 +340,7 @@ export function UsagePanel() {
             <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
               <Stat
                 format={spendFormat(data.summary?.cost ?? 0)}
-                label='Spend'
+                label='Total'
                 value={data.summary?.cost ?? 0}
               />
               <Stat

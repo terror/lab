@@ -243,6 +243,8 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
 
   const now = clock && clock.start + clock.waited + elapsed;
 
+  const wait = retry && countdown(retry, now);
+
   return (
     <RunLine mark={mark} stall={stall}>
       {(band !== 'mark' || paused) && (
@@ -256,7 +258,7 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
       {steps && (
         <RunLineToggle compact>{plural(calls.length, 'step')}</RunLineToggle>
       )}
-      {retry && <RunLineNote>{countdown(retry, now)}</RunLineNote>}
+      {wait && <span className='shrink-0 tabular-nums'>{wait}</span>}
       {leave && <RunLineNote>You can leave this</RunLineNote>}
       {stalled && (
         <RunLineNote className='shrink-10000'>
