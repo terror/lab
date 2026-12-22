@@ -9,19 +9,15 @@ import {
   compaction,
   connectorSettings,
   delegate,
-  images,
-  library,
   memory,
   output,
   plan,
   preferences,
   sandbox,
-  schedule,
   skills,
   spend,
   title,
   userDocs,
-  web,
 } from '@lab/harness';
 
 import { artifactStateAccess } from './artifact-state';
@@ -30,14 +26,14 @@ import { connectorAccess } from './connector-access';
 import { harness } from './harness';
 import { recordHelperUsage } from './helper-usage';
 import { history } from './history-tools';
-import { imageAccess } from './image-access';
-import { libraryAccess } from './library-access';
+import { images } from './image-tools';
+import { library } from './library-tools';
 import { project } from './project-tools';
 import { requireOwner } from './records';
 import { createSandboxAccess } from './sandbox';
-import { scheduleAccess } from './schedule-access';
+import { schedule } from './schedule-tools';
 import { checkSpend } from './spend';
-import { webAccess } from './web-access';
+import { web } from './web-tools';
 
 async function admit(conversationId: ConversationId) {
   await checkSpend(await requireOwner(conversationId));
@@ -62,15 +58,15 @@ export const extensions: readonly Extension[] = [
   preferences(requireOwner),
   compaction(recordHelperUsage),
   history,
-  images(imageAccess),
-  library(libraryAccess),
+  images,
+  library,
   memory(requireOwner),
   project,
   sandbox(sandboxAccess, requireOwner),
-  schedule(scheduleAccess, requireOwner),
+  schedule,
   skills(requireOwner),
   title(recordHelperUsage),
-  web(webAccess()),
+  web,
   delegate(admit),
   spend(admit),
 ];
