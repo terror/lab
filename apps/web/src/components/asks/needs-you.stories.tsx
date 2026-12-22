@@ -39,7 +39,7 @@ export const Approval = meta.story({
       approval={{
         action: 'Change the “Monday motivation” scheduled task',
         summary: [
-          'Cron: 0 9 * * 1',
+          'Schedule: Every Monday at 9:00 AM, New York time',
           'Prompt: Send a short nudge for the week ahead.',
         ],
       }}

@@ -141,12 +141,12 @@ test('scheduled tasks need approval and run once when due', async () => {
       {
         action: 'Schedule “foo”',
         decision: 'approved',
-        summary: ['Every day at 9am (0 9 * * *, UTC)', 'bar'],
+        summary: ['Every day at 9:00 AM, UTC', 'bar'],
       },
       {
         action: 'Change the “foo” scheduled task',
         decision: 'denied',
-        summary: ['Cron: * * * * *'],
+        summary: ['Schedule: Every minute'],
       },
     ],
     approved: [
@@ -330,7 +330,7 @@ test('changing when a task runs or how it reads asks first', async () => {
   await declines(
     { timezone: 'Asia/Tokyo', title: 'bar' },
     'Name: bar',
-    'Timezone: Asia/Tokyo'
+    'Schedule: Every day at 9:00 AM, Tokyo time'
   );
 });
 

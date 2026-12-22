@@ -25,6 +25,7 @@ import {
   listTasks,
   updateTask,
 } from './service';
+import { scheduleWords } from './words';
 
 function line(task: ScheduledTask) {
   const state = task.enabled
@@ -119,7 +120,11 @@ const scheduleCreate = labTool({
 
     const { approval, approved } = await requestApproval(api, context, {
       action: `Schedule “${args.title}”`,
-      summary: [`${args.description} (${args.cron}, ${zone})`, args.prompt],
+      summary: [
+        scheduleWords(args.cron, zone) ??
+          `${args.description} (${args.cron}, ${zone})`,
+        args.prompt,
+      ],
     });
 
     if (!approved) {
@@ -195,10 +200,12 @@ const scheduleUpdate = labTool({
       return failure(missing);
     }
 
-    const invalid = cronError(
+    const [nextCron, nextZone] = [
       change.cron ?? task.cron,
-      change.timezone ?? task.timezone
-    );
+      change.timezone ?? task.timezone,
+    ];
+
+    const invalid = cronError(nextCron, nextZone);
 
     if (invalid) {
       return failure(invalid);
@@ -214,8 +221,9 @@ const scheduleUpdate = labTool({
         change.description === undefined
           ? ''
           : `Description: ${change.description}`,
-        change.cron === undefined ? '' : `Cron: ${change.cron}`,
-        change.timezone === undefined ? '' : `Timezone: ${change.timezone}`,
+        change.cron === undefined && change.timezone === undefined
+          ? ''
+          : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
         change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
       ].filter(Boolean),
     });

@@ -180,7 +180,7 @@ test('a chat waiting on an approval lists what it asks to do', async () => {
         action: 'Schedule “foo”',
         callId: 'baz',
         kind: 'approval',
-        summary: ['Every day at 9am (0 9 * * *, UTC)', 'bar'],
+        summary: ['Every day at 9:00 AM, UTC', 'bar'],
       },
       id: body.id,
       title: 'foo',
