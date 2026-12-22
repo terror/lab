@@ -1,4 +1,3 @@
-import { AppLink } from '@/components/artifacts/artifact-apps';
 import {
   type ProjectEditing,
   ProjectDialog,
@@ -26,7 +25,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { usePins } from '@/lib/data/artifacts';
 import {
   type ConversationSort,
   useConversationSort,
@@ -361,39 +359,6 @@ export function ProjectsSection({
         onCreated={(project) => onProject(project.id)}
       />
     </>
-  );
-}
-
-export function AppsSection({ onSelect }: { onSelect?: () => void }) {
-  const apps = usePins(null);
-
-  if (apps.isError) {
-    return <LoadError className='px-2' subject='apps' />;
-  }
-
-  if ((apps.data?.length ?? 0) === 0) {
-    return null;
-  }
-
-  return (
-    <SidebarSection
-      label='Apps'
-      storageKey='apps-collapsed'
-      subject='apps'
-      title='Apps'
-    >
-      <ul className='flex flex-col gap-0.5'>
-        <AnimatePresence initial={false}>
-          {apps.data?.map((app) => (
-            <AppLink
-              key={`${app.conversationId}/${app.artifactId}`}
-              app={app}
-              onSelect={onSelect}
-            />
-          ))}
-        </AnimatePresence>
-      </ul>
-    </SidebarSection>
   );
 }
 

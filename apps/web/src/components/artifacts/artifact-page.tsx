@@ -1,5 +1,5 @@
 import {
-  PinMenu,
+  AppProjectMenu,
   useAppStatus,
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
@@ -94,7 +94,7 @@ function AppPage({
               <MessageSquare aria-hidden='true' />
             </Link>
           </Button>
-          <PinMenu
+          <AppProjectMenu
             artifactId={artifactId}
             className={buttonVariants({ size: 'icon', variant: 'quiet' })}
             conversationId={conversationId}

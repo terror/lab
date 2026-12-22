@@ -26,7 +26,10 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
 
     if (pathname === '/api/projects') {
       return Response.json({
-        projects: [{ chats: 0, id: 7, instructions: '', name: 'foo' }],
+        projects: [
+          { chats: 0, id: 7, instructions: '', name: 'foo' },
+          { chats: 0, id: 8, instructions: '', name: 'qux' },
+        ],
       });
     }
 
@@ -88,7 +91,7 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
   };
 }
 
-test('a pinned app opens as a page that moves or drops its pin', async () => {
+test('an app opens as a page that moves between projects or leaves them', async () => {
   const { fetch, rendered } = renderPage('bar');
 
   const { screen } = await rendered;
@@ -101,17 +104,17 @@ test('a pinned app opens as a page that moves or drops its pin', async () => {
     .element(screen.getByRole('link', { name: 'Open chat' }))
     .toHaveAttribute('href', '/c/1');
 
-  await screen.getByRole('button', { name: 'Pinned' }).click();
+  await screen.getByRole('button', { name: 'Add to project' }).click();
 
   await expect
     .element(screen.getByRole('menuitemradio', { name: 'foo' }))
     .toHaveAttribute('aria-checked', 'true');
 
-  await screen.getByRole('menuitemradio', { name: 'Sidebar' }).click();
+  await screen.getByRole('menuitemradio', { name: 'qux' }).click();
 
-  await screen.getByRole('button', { name: 'Pinned' }).click();
+  await screen.getByRole('button', { name: 'Add to project' }).click();
 
-  await screen.getByRole('menuitem', { name: 'Unpin' }).click();
+  await screen.getByRole('menuitem', { name: 'Remove from project' }).click();
 
   await expect
     .poll(() =>
@@ -122,7 +125,7 @@ test('a pinned app opens as a page that moves or drops its pin', async () => {
       )
     )
     .toEqual([
-      ['PUT', '/api/conversations/1/artifacts/bar/pin', '{"projectId":null}'],
+      ['PUT', '/api/conversations/1/artifacts/bar/pin', '{"projectId":8}'],
       ['DELETE', '/api/conversations/1/artifacts/bar/pin', undefined],
     ]);
 });

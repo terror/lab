@@ -36,29 +36,6 @@ function renderSidebar({
       });
     }
 
-    if (pathname === '/api/conversations/pins') {
-      return Response.json({
-        pins: [
-          {
-            artifactId: 'qux',
-            conversationId: 2,
-            projectId: null,
-            seenVersion: 1,
-            title: 'baz',
-            version: 2,
-          },
-          {
-            artifactId: 'quux',
-            conversationId: 3,
-            projectId: 7,
-            seenVersion: 1,
-            title: 'qux',
-            version: 1,
-          },
-        ],
-      });
-    }
-
     if (pathname === '/api/conversations/unread') {
       return Response.json({
         chats,
@@ -221,7 +198,7 @@ test('a project keeps its chats open while the opened chat loads', async () => {
     .toHaveAttribute('aria-current', 'page');
 });
 
-test('projects, apps and recent chats scroll together', async () => {
+test('projects and recent chats scroll together', async () => {
   const { screen } = await renderSidebar();
 
   await expect.element(screen.getByText('bar')).toBeVisible();
@@ -232,10 +209,9 @@ test('projects, apps and recent chats scroll together', async () => {
       .element()
       .closest('.overflow-y-auto');
 
-  const [projects, apps, chats] = ['Projects', 'Apps', 'Chats'].map(scroller);
+  const [projects, chats] = ['Projects', 'Chats'].map(scroller);
 
-  expect({ apps, chats, projects: projects?.tagName }).toEqual({
-    apps: projects,
+  expect({ chats, projects: projects?.tagName }).toEqual({
     chats: projects,
     projects: 'DIV',
   });
@@ -356,25 +332,6 @@ test('pinned chats keep loading past the first page', async () => {
       .elements()
       .map((link) => link.textContent)
   ).toEqual(['corge', 'grault']);
-});
-
-test('apps pinned to the sidebar link to their pages, marked when updated since last opened', async () => {
-  const { screen } = await renderSidebar();
-
-  const link = screen.getByRole('link', { name: /^baz/ });
-
-  await expect.element(link).toHaveAttribute('href', '/apps/2/qux');
-
-  expect([
-    link.element().textContent,
-    link
-      .element()
-      .closest('[data-slot=list-row]')
-      ?.querySelector('[data-slot=dot]')
-      ?.getAttribute('data-tone'),
-  ]).toEqual(['bazUpdated', 'attention']);
-
-  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
 });
 
 test('the collapsed rail shows the mark at work and a dot when a chat needs you', async () => {

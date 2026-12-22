@@ -1,5 +1,5 @@
 import {
-  PinMenu,
+  AppProjectMenu,
   useAppStatus,
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
@@ -358,7 +358,7 @@ export function Live({
                     <AppWindow aria-hidden='true' />
                   </Link>
                 </Button>
-                <PinMenu
+                <AppProjectMenu
                   artifactId={artifact.id}
                   className={buttonVariants({
                     size: 'icon-sm',
