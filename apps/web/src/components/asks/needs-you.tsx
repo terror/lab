@@ -1,5 +1,9 @@
 import { Card } from '@/components/ui/card';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, createContext, useContext, useId } from 'react';
+
+export const AskCard = createContext<
+  ((element: HTMLElement | null) => void) | undefined
+>(undefined);
 
 export function NeedsYou({
   active,
@@ -12,8 +16,14 @@ export function NeedsYou({
 }) {
   const id = useId();
 
+  const register = useContext(AskCard);
+
   return (
-    <fieldset aria-labelledby={id} className='min-w-0'>
+    <fieldset
+      ref={active ? register : undefined}
+      aria-labelledby={id}
+      className='min-w-0'
+    >
       <Card className='gap-3 wrap-anywhere' variant='outline'>
         <div className='flex flex-col gap-1'>
           {active && (

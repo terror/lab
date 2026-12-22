@@ -211,19 +211,6 @@ export const delegateRenderers = {
   delegate: {
     icon: Split,
     inline: (view) => <Subagents {...view} />,
-    summary: (view) => {
-      const list = subagents(view);
-
-      return list.length > 0
-        ? `${tally(list, 'done')} of ${list.length} done${failures(list)}`
-        : undefined;
-    },
-    title: (view) => {
-      const count = subagents(view).length;
-
-      const tasks = count > 0 ? plural(count, 'task') : 'tasks';
-
-      return `${view.active ? 'Delegating' : 'Delegated'} ${tasks}`;
-    },
+    title: ({ active }) => (active ? 'Delegating work' : 'Delegated work'),
   },
 } satisfies Partial<ToolRenderers>;

@@ -63,7 +63,7 @@ const asking = entry(4, {
   timestamp: now + 12_000,
 });
 
-test('the run line docks on the composer when it is out of view or Lab needs you, and the finished run hops where it is seen', async () => {
+test('the run line docks on the composer when it is out of view or a question is, and the finished run hops where it is seen', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   stubFetch(({ pathname }) =>
@@ -110,6 +110,14 @@ test('the run line docks on the composer when it is out of view or Lab needs you
   await expect.poll(tab).toBe(undefined);
 
   emit(true, [asked, reading(1), read, asking]);
+
+  await expect.poll(tab).toBe('Needs you·Which one?');
+
+  viewport()?.scrollTo(0, 100_000);
+
+  await expect.poll(tab).toBe(undefined);
+
+  viewport()?.scrollTo(0, 0);
 
   await expect.poll(tab).toBe('Needs you·Which one?');
 

@@ -116,15 +116,7 @@ export const memoryRenderers = {
 
       return <MemoryNote forgotten text={note} />;
     },
-    title: (view) => {
-      const note = forgottenText(view);
-
-      if (view.active) {
-        return 'Forgetting a memory';
-      }
-
-      return note ? `Forgot “${note}”` : 'Forgot a memory';
-    },
+    title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
   },
   remember: {
     actions: manageMemories,
@@ -141,12 +133,6 @@ export const memoryRenderers = {
 
       return note && details ? <MemoryNote text={note} /> : undefined;
     },
-    title: ({ active, args }) => {
-      const memory = text(args.text);
-
-      const verb = active ? 'Remembering' : 'Remembered';
-
-      return memory ? `${verb} “${memory}”` : verb;
-    },
+    title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
   },
 } satisfies Partial<ToolRenderers>;
