@@ -81,6 +81,7 @@ async function trashChat(conversationId: ConversationId, id: ConversationId) {
 
 const chatRename = labTool({
   name: 'chat_rename',
+  trims: ['title'],
   description: 'Rename a chat in the sidebar.',
   parameters: obj({
     chat_id: opt(chatId),
