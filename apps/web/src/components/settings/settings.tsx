@@ -1,6 +1,7 @@
 import { Computer } from '@/components/settings/computer';
 import { Connectors } from '@/components/settings/connectors';
 import { Memory } from '@/components/settings/memory';
+import { Notifications } from '@/components/settings/notifications';
 import { Profile } from '@/components/settings/profile';
 import { Providers } from '@/components/settings/providers';
 import { SettingRow } from '@/components/settings/setting-row';
@@ -78,6 +79,7 @@ const panels: Record<SettingsSection, ComponentType> = {
   computer: Computer,
   connectors: Connectors,
   memory: Memory,
+  notifications: Notifications,
   profile: Profile,
   providers: Providers,
   skills: Skills,

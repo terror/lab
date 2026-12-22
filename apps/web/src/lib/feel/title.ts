@@ -1,16 +1,9 @@
 import { markShapes } from '@/components/shared/lab-mark';
-import { client } from '@/lib/data/client';
-import { unreadChatsQueryOptions } from '@/lib/data/conversations';
-import { useQuery } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 
+import { useAway } from './away';
 import { useMoment } from './moment';
 import { SIDE, sigil } from './sigil';
-
-type Unread = InferResponseType<typeof client.conversations.unread.$get, 200>;
-
-type Seen = { finished: Set<string>; waiting: Set<number> };
 
 const signals = {
   done: { color: '#f1be58', prefix: 'Done · ' },
@@ -21,27 +14,20 @@ type Signal = keyof typeof signals;
 
 const ICON = '/favicon.svg';
 
-function finished({ chats }: Unread) {
-  return chats.map(({ finishedAt, id }) => `${id} ${finishedAt}`);
-}
-
-function seen(unread: Unread): Seen {
-  return {
-    finished: new Set(finished(unread)),
-    waiting: new Set(unread.waiting.map(({ id }) => id)),
-  };
-}
-
-function arrived(before: Seen, unread: Unread): Signal | undefined {
-  if (unread.waiting.some(({ id }) => !before.waiting.has(id))) {
+function arrived({
+  finished,
+  needsYou,
+  waiting,
+}: NonNullable<ReturnType<typeof useAway>>): Signal | undefined {
+  if (needsYou.length > 0) {
     return 'needsYou';
   }
 
-  if (finished(unread).some((key) => !before.finished.has(key))) {
+  if (finished.length > 0) {
     return 'done';
   }
 
-  return unread.waiting.length > 0 ? 'needsYou' : undefined;
+  return waiting ? 'needsYou' : undefined;
 }
 
 const mark = `<path d="${markShapes.coral}" fill="#f09082"/><path d="${markShapes.blue}" fill="#4d9abf"/><path d="${markShapes.yellow}" fill="#f1be58"/>`;
@@ -76,33 +62,11 @@ function icon(seed: AppSeed | undefined, color: string | undefined) {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-function subscribe(onChange: () => void) {
-  document.addEventListener('visibilitychange', onChange);
-
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
-
 function useTabSignal() {
   const allowed = useMoment('tab.signal').on;
-  const hidden = useSyncExternalStore(subscribe, () => document.hidden);
-  const [before, setBefore] = useState<Seen>();
+  const away = useAway();
 
-  const { data } = useQuery({
-    ...unreadChatsQueryOptions,
-    enabled: hidden,
-    refetchInterval: ({ state }) => (state.data?.runs?.length ? 2_000 : 60_000),
-    refetchIntervalInBackground: true,
-  });
-
-  if (hidden && data && !before) {
-    setBefore(seen(data));
-  }
-
-  if (!hidden && before) {
-    setBefore(undefined);
-  }
-
-  return allowed && before && data && arrived(before, data);
+  return allowed && away && arrived(away);
 }
 
 type AppSeed = `app:${string}:${string}`;
