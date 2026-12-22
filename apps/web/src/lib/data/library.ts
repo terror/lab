@@ -5,6 +5,7 @@ import {
   queryOptions,
   useInfiniteQuery,
   useQueries,
+  useQuery,
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,11 @@ export type LibraryItem = InferResponseType<
   typeof client.library.$get,
   200
 >['items'][number];
+
+export type LibraryApp = InferResponseType<
+  typeof client.library.apps.$get,
+  200
+>['apps'][number];
 
 export type LibraryKind = LibraryItem['kind'];
 
@@ -54,6 +60,21 @@ function libraryQueryOptions(
     getNextPageParam: ({ next }) => next ?? undefined,
     placeholderData: keepPreviousData,
     select: ({ pages }) => pages.flatMap(({ items }) => items),
+  });
+}
+
+export function useLibraryApps(search: string) {
+  return useQuery({
+    queryKey: [...libraryQueryKey, 'apps', search],
+    queryFn: ({ signal }) =>
+      call(
+        client.library.apps.$get(
+          { query: { search: search || undefined } },
+          { init: { signal } }
+        )
+      ),
+    placeholderData: keepPreviousData,
+    select: ({ apps }) => apps,
   });
 }
 

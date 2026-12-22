@@ -1,3 +1,4 @@
+import { AppTile } from '@/components/library/app-tile';
 import { Tile } from '@/components/library/library-tile';
 import { Viewer } from '@/components/library/library-viewer';
 import { LoadError } from '@/components/shared/load-error';
@@ -15,8 +16,10 @@ import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  type LibraryApp,
   type LibraryItem,
   type LibraryKind,
+  useLibraryApps,
   useLibrarySearch,
 } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
@@ -30,16 +33,19 @@ import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { z } from 'zod';
 
-type Filter = 'all' | LibraryKind;
+type Filter = 'all' | 'app' | LibraryKind;
 
 const filters: { label: string; value: Filter }[] = [
   { label: 'All', value: 'all' },
+  { label: 'Apps', value: 'app' },
   { label: 'Images', value: 'image' },
   { label: 'Files', value: 'file' },
 ];
 
 const grid =
   'grid grid-cols-2 gap-2 @container @md:grid-cols-3 @xl:grid-cols-4';
+
+const APP_PREVIEW = 4;
 
 const RESHELVE_LIMIT = 60;
 
@@ -156,6 +162,36 @@ function Shelf({
   );
 }
 
+function AppShelf({ apps, onAll }: { apps: LibraryApp[]; onAll?: () => void }) {
+  const present = useIsPresent();
+
+  return (
+    <m.section
+      className='flex flex-col gap-2'
+      inert={!present}
+      layout='position'
+      {...reshelve}
+    >
+      <SectionHeading
+        actions={
+          onAll && (
+            <Button className='-mr-3' onClick={onAll} size='sm' variant='quiet'>
+              Show all
+            </Button>
+          )
+        }
+      >
+        Apps
+      </SectionHeading>
+      <div className={grid}>
+        {apps.map((app) => (
+          <AppTile key={`${app.conversationId}/${app.artifactId}`} app={app} />
+        ))}
+      </div>
+    </m.section>
+  );
+}
+
 function groupByPeriod(items: LibraryItem[]) {
   const now = new Date();
 
@@ -220,9 +256,31 @@ export function Library() {
 
   const grows = useMoment('places.grow').on;
 
-  const library = useLibrarySearch(filter === 'all' ? undefined : filter);
+  const kind = filter === 'all' || filter === 'app' ? undefined : filter;
 
-  const { items, loadMore, query, search, setSearch } = library;
+  const library = useLibrarySearch(kind);
+
+  const { query, search, setSearch } = library;
+
+  const made = useLibraryApps(query);
+
+  const showsApps = kind === undefined;
+  const showsItems = filter !== 'app';
+
+  const pending =
+    (showsItems && library.pending) || (showsApps && made.isPending);
+
+  const apps = showsApps && !pending ? (made.data ?? []) : [];
+  const items = showsItems && !pending ? library.items : [];
+
+  const loadMore = showsItems ? library.loadMore : undefined;
+
+  const appless =
+    made.isSuccess && !made.isPlaceholderData && made.data.length === 0;
+
+  const empty = (!showsItems || library.empty) && (!showsApps || appless);
+
+  const shownApps = filter === 'app' ? apps : apps.slice(0, APP_PREVIEW);
 
   const clear = () => {
     setSearch('');
@@ -283,7 +341,7 @@ export function Library() {
     <div className='min-h-0 flex-1 overflow-y-auto'>
       <Page className='@container'>
         <PageHeader
-          description='Images and files from your chats.'
+          description='Apps, images, and files from your chats.'
           title='Library'
         />
         <div className='flex flex-wrap items-center justify-between gap-3'>
@@ -305,13 +363,27 @@ export function Library() {
             />
           </InputGroup>
         </div>
-        {library.pending && <TileSkeletons />}
-        {library.error && (
+        {pending && <TileSkeletons />}
+        {showsApps && made.isLoadingError && (
+          <LoadError onRetry={() => made.refetch()} subject='your apps' />
+        )}
+        {showsItems && library.error && (
           <LoadError onRetry={() => library.refetch()} subject='your library' />
         )}
         <LayoutScope>
           <div className='flex flex-col gap-8'>
             <AnimatePresence initial={false}>
+              {apps.length > 0 && (
+                <AppShelf
+                  key='apps'
+                  apps={shownApps}
+                  onAll={
+                    shownApps.length < apps.length
+                      ? () => setFilter('app')
+                      : undefined
+                  }
+                />
+              )}
               {groupByPeriod(items).map(([title, group]) => (
                 <Shelf
                   key={title}
@@ -323,7 +395,7 @@ export function Library() {
                   title={title}
                 />
               ))}
-              {library.empty && (
+              {empty && (
                 <m.div key='empty' {...settle}>
                   <LibraryEmpty
                     filtered={query.length > 0 || filter !== 'all'}
@@ -347,7 +419,7 @@ export function Library() {
             />
           )}
         </LayoutScope>
-        {library.pageError && (
+        {showsItems && library.pageError && (
           <LoadError
             onRetry={() => library.fetchNextPage()}
             subject='more of your library'

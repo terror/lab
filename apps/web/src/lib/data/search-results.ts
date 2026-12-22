@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { appSeed } from './artifacts';
 import { conversationTitle } from './conversations';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
@@ -22,6 +23,7 @@ import {
 } from './settings';
 
 export type Scope =
+  | 'apps'
   | 'chats'
   | 'files'
   | 'pages'
@@ -60,7 +62,7 @@ export const destinations: Destination[] = [
 
 export type Row = {
   chip?: string;
-  icon: LucideIcon;
+  icon: LucideIcon | ReturnType<typeof appSeed>;
   key: string;
   keys?: string[];
   meta?: string;
@@ -75,6 +77,13 @@ export function useGo(onDone: () => void) {
 
   return useMemo(
     () => ({
+      app: (conversationId: number, artifactId: string) => {
+        onDone();
+        void navigate({
+          params: { artifactId, conversationId },
+          to: '/apps/$conversationId/$artifactId',
+        });
+      },
       chat: (id: number) => {
         onDone();
         void navigate({ params: { id }, to: '/c/$id' });
@@ -138,6 +147,15 @@ export function useResultGroups(query: string, onDone: () => void) {
 
   const groups = useMemo<Record<Scope, Row[]>>(
     () => ({
+      apps: (data?.apps ?? []).map(
+        ({ artifactId, conversationId, title, updatedAt }) => ({
+          icon: appSeed(conversationId, artifactId),
+          key: `app-${conversationId}-${artifactId}`,
+          meta: ago(updatedAt),
+          onSelect: () => go.app(conversationId, artifactId),
+          title,
+        })
+      ),
       chats: (data?.chats ?? []).map((chat) => ({
         chip:
           chat.projectId === null

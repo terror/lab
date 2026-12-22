@@ -24,7 +24,7 @@ const recent = Array.from({ length: 6 }, (_, index) => ({
   title: 'bar',
 }));
 
-function stubWorkspace(tried?: Record<string, boolean>) {
+function stubWorkspace(tried?: Record<string, boolean>, apps: object[] = []) {
   return stubFetch(({ pathname, searchParams }, init) => {
     if (pathname === '/api/capabilities' && tried) {
       return Response.json({ tried });
@@ -55,6 +55,7 @@ function stubWorkspace(tried?: Record<string, boolean>) {
     }
 
     return Response.json({
+      apps,
       chats: [],
       default: null,
       files: [],
@@ -302,4 +303,25 @@ test('an empty query offers two untried things, and trying one drafts a new chat
       pathname: router.state.location.pathname,
     }))
     .toEqual({ draft: '"Make an image of …"', pathname: '/' });
+});
+
+test('an app opens on its own page', async () => {
+  stubWorkspace(undefined, [
+    {
+      artifactId: 'foo',
+      conversationId: 7,
+      title: 'Foo',
+      updatedAt: new Date(0).toISOString(),
+    },
+  ]);
+
+  const { router, screen } = await openSearch();
+
+  await screen.getByRole('combobox', { name: 'Search Lab' }).fill('foo');
+
+  await expect.poll(values).toEqual(['app-7-foo', 'ask']);
+
+  await userEvent.keyboard('{Enter}');
+
+  await expect.poll(() => router.state.location.pathname).toBe('/apps/7/foo');
 });

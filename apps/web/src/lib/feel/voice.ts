@@ -42,7 +42,7 @@ const empties = {
     title: 'Nothing on the clock',
   },
   library: {
-    description: 'Images and files from your chats collect here.',
+    description: 'Apps, images, and files from your chats collect here.',
     pose: 'default',
     title: 'Empty shelves',
   },

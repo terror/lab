@@ -1,3 +1,4 @@
+import { appPipeline } from '../artifacts/apps';
 import { historyPipeline } from '../chats/history';
 import { libraryPipeline } from '../library/items';
 import { flushHelperUsage } from '../usage/helpers';
@@ -16,6 +17,7 @@ const pipelines: readonly Pipeline[] = [
   usagePipeline,
   { flush: flushHelperUsage },
   libraryPipeline,
+  appPipeline,
   historyPipeline,
   toolUsePipeline,
 ];
