@@ -29,6 +29,7 @@ import {
   useAdmin,
   usePictureUpdate,
 } from '@/lib/profile';
+import { INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
@@ -82,7 +83,7 @@ function Instructions({
         aria-describedby={description}
         className='max-h-80 min-h-24 resize-none'
         id='instructions'
-        maxLength={4_000}
+        maxLength={INSTRUCTIONS_LENGTH}
         onChange={(event) => setValue(event.target.value)}
         placeholder='I’m a software engineer. Keep answers short and show code first.'
         value={value}

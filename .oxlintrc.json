@@ -216,7 +216,6 @@
         "apps/web/src/components/sidebar-sections.tsx",
         "apps/web/src/components/sidebar.tsx",
         "apps/web/src/components/tools/previews.tsx",
-        "apps/web/src/components/unread-chips.tsx",
         "apps/web/src/components/usage.tsx"
       ],
       "rules": {

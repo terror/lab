@@ -13,8 +13,6 @@ import {
 } from '../details';
 import { conversationDoc } from './docs';
 
-export const ANSWER_LENGTH = 1_000;
-
 type Answers = {
   answers: Record<string, string>;
   asked?: Record<string, number>;

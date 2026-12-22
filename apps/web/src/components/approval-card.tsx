@@ -4,7 +4,7 @@ import { NeedsYou } from '@/components/needs-you';
 import { Button } from '@/components/ui/button';
 import { useAnswer } from '@/lib/conversations';
 import { cn } from '@/lib/utils';
-import type { Approval } from '@lab/server/schemas';
+import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
 import { Check, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
@@ -81,7 +81,10 @@ export function ApprovalCard({
   callId: string;
   conversationId: number | undefined;
 }) {
-  const send = useAnswer<'approved' | 'denied'>(conversationId, callId);
+  const send = useAnswer<typeof APPROVED | typeof DENIED>(
+    conversationId,
+    callId
+  );
 
   const decision =
     approval.decision ?? (send.isSuccess ? send.variables : undefined);
@@ -111,7 +114,7 @@ export function ApprovalCard({
         <div className='flex gap-2'>
           <Button
             disabled={locked}
-            onClick={() => send.mutate('approved')}
+            onClick={() => send.mutate(APPROVED)}
             size='sm'
             variant='outline'
           >
@@ -119,7 +122,7 @@ export function ApprovalCard({
           </Button>
           <Button
             disabled={locked}
-            onClick={() => send.mutate('denied')}
+            onClick={() => send.mutate(DENIED)}
             size='sm'
             variant='outline'
           >

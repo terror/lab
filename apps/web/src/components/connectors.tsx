@@ -40,6 +40,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/connectors';
 import { cn } from '@/lib/utils';
+import { CONNECTOR_NAME_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Ellipsis, Plug, Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
@@ -77,7 +78,7 @@ function AddConnector({ onClose }: { onClose: () => void }) {
             autoComplete='off'
             data-1p-ignore
             id='connector-name'
-            maxLength={64}
+            maxLength={CONNECTOR_NAME_LENGTH}
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />

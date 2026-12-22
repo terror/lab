@@ -20,6 +20,7 @@ import {
   updateProject,
   useProjectSave,
 } from '@/lib/projects';
+import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useState } from 'react';
 
 export type ProjectEditing =
@@ -83,7 +84,7 @@ function ProjectForm({
             autoComplete='off'
             data-1p-ignore
             id='project-name'
-            maxLength={80}
+            maxLength={PROJECT_NAME_LENGTH}
             onChange={(event) => setName(event.target.value)}
             value={name}
           />

@@ -30,6 +30,7 @@ import {
 } from '@/lib/memory';
 import { undoToast } from '@/lib/undo';
 import { emptyCopy } from '@/lib/voice';
+import { MEMORY_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
@@ -68,7 +69,7 @@ function MemoryForm({ onClose }: { onClose: () => void }) {
           <Textarea
             className='min-h-24'
             id='memory-text'
-            maxLength={500}
+            maxLength={MEMORY_LENGTH}
             onChange={(event) => setText(event.target.value)}
             value={text}
           />

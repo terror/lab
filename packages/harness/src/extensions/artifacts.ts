@@ -17,6 +17,8 @@ export const ARTIFACT_LENGTH = 300_000;
 
 const ARTIFACT_LIMIT = 50;
 
+const slug = { maxLength: 40, minLength: 1, pattern: '^[a-z0-9-]+$' };
+
 export type Artifact = {
   content: string;
   kind: 'html';
@@ -119,9 +121,7 @@ const artifactCreate = labTool({
     id: str({
       description:
         'A short id for the artifact, lowercase letters, digits, and dashes, unique in this chat.',
-      maxLength: 40,
-      minLength: 1,
-      pattern: '^[a-z0-9-]+$',
+      ...slug,
     }),
     title: str({
       description: 'A short title shown above the artifact.',
@@ -165,9 +165,7 @@ const artifactCreate = labTool({
 
 export const artifactId = str({
   description: 'The artifact id.',
-  maxLength: 40,
-  minLength: 1,
-  pattern: '^[a-z0-9-]+$',
+  ...slug,
 });
 
 type Edit = { new: string; old: string };

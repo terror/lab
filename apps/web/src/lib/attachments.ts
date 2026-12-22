@@ -1,3 +1,4 @@
+import { DOCUMENT_BYTES } from '@lab/server/lengths';
 import {
   type Attachment,
   attachmentTextLimit,
@@ -14,8 +15,6 @@ type ImageType = (typeof imageTypes)[number];
 const MAX_DIMENSION = 2000;
 
 const MAX_IMAGE_BYTES = 4_000_000;
-
-const MAX_PDF_BYTES = 20_000_000;
 
 function isPdf(file: File) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
@@ -41,7 +40,7 @@ function checkText(name: string, text: string, limit: TextLimit) {
 }
 
 async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
-  if (file.size > MAX_PDF_BYTES) {
+  if (file.size > DOCUMENT_BYTES) {
     throw new Error(
       `Couldn’t attach ${file.name} because it’s too large. Try a smaller file.`
     );

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { requireUser } from './auth';
 import { found } from './found';
 import { harness } from './harness';
-import { MEMORY_LENGTH } from './lengths';
+import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from './lengths';
 import { addMemory, removeMemory } from './memory-store';
 import { keyParam, validator } from './validator';
 
@@ -29,7 +29,7 @@ async function read(ownerId: string) {
 const settings = validator(
   'json',
   z.object({
-    instructions: z.string().max(4_000).optional(),
+    instructions: z.string().max(INSTRUCTIONS_LENGTH).optional(),
     referenceChats: z.boolean().optional(),
   })
 );
