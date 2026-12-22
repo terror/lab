@@ -62,6 +62,8 @@ const IDLE_TIMEOUT_MS = 10 * 60_000;
 
 const COMMAND_GRACE_MS = 60_000;
 
+const MIN_EXTENSION_MS = 1_000;
+
 const retention = {
   keepLastSnapshots: { count: 1, expiration: 0 },
   snapshotExpiration: 0,
@@ -141,7 +143,7 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
   }
 
   try {
-    await sandbox.extendTimeout(needed - left);
+    await sandbox.extendTimeout(Math.max(needed - left, MIN_EXTENSION_MS));
   } catch (error) {
     console.error(error);
   }
