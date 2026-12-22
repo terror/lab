@@ -1,5 +1,4 @@
 import { StatusIcon } from '@/components/ui/status-icon';
-import { plural } from '@/lib/format';
 import { Code } from 'lucide-react';
 
 import { counted, parse, text } from './format';
@@ -61,7 +60,6 @@ export const codemodeRenderers = (nestedTitle: NestedTitle) =>
       icon: Code,
       summary: ({ details }) =>
         counted(details?.calls?.length || undefined, 'tool call'),
-      tally: (scripts) => `ran ${plural(scripts, 'script')}`,
       title: ({ active }) => (active ? 'Running a script' : 'Ran a script'),
     },
   }) satisfies Partial<ToolRenderers>;

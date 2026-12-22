@@ -2,7 +2,7 @@ import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
 import { uploadUrl } from '@/lib/data/uploads';
-import { formatBytes, plural } from '@/lib/format';
+import { formatBytes } from '@/lib/format';
 import {
   Download,
   FilePen,
@@ -91,7 +91,6 @@ export const sandboxRenderers = {
 
       return `exit ${details.exitCode}${time ? ` · ${time}` : ''}`;
     },
-    tally: (commands) => `ran ${plural(commands, 'command')}`,
     title: ({ active, args }) => {
       const command = text(args.command)?.split('\n')[0] ?? 'a command';
 

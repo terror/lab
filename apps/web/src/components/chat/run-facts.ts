@@ -16,25 +16,7 @@ export type Progress = ReadonlyMap<string, ToolProgress>;
 
 export type Retry = { at: number; error: string };
 
-const MAX_TALLIES = 3;
-
 const MAX_FACTS = 2;
-
-export function tallies(done: readonly Call[]) {
-  const counts = new Map<string, number>();
-
-  for (const { name } of done) {
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-
-  return [...counts]
-    .flatMap(([name, count]) => {
-      const tally = toolRenderer(name).tally;
-
-      return tally ? [tally(count)] : [];
-    })
-    .slice(0, MAX_TALLIES);
-}
 
 export function countdown({ at }: Retry, now: number | undefined) {
   if (now === undefined) {

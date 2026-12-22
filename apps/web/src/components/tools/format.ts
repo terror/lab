@@ -17,11 +17,6 @@ export function counted(value: number | undefined, noun: string) {
   return value === undefined ? undefined : plural(value, noun);
 }
 
-export function times(verb: string) {
-  return (total: number) =>
-    total === 1 ? `${verb} once` : `${verb} ${total} times`;
-}
-
 export function quoted(value: unknown) {
   const content = text(value);
 

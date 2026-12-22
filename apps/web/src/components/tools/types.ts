@@ -43,7 +43,6 @@ type ToolLabel<View> = {
   actions?: ReactNode;
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
-  tally?: (count: number) => string;
   title: (view: View) => string;
   yields?: 'file' | 'source';
 };

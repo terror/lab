@@ -5,7 +5,6 @@ import {
   type Progress,
   type Results,
   type Retry,
-  tallies,
 } from '@/components/chat/run-facts';
 import {
   approvalId,
@@ -186,7 +185,6 @@ function useLive({
   return {
     ...shown,
     asking,
-    done,
     label,
     mark:
       asking && !waiting.on ? (
@@ -232,19 +230,8 @@ function Verb({
 function LiveLine({ open, ...run }: Live & { open: boolean }) {
   const { calls, clock, retry } = run;
 
-  const {
-    band,
-    done,
-    elapsed,
-    label,
-    mark,
-    paused,
-    pose,
-    slow,
-    stall,
-    tick,
-    verb,
-  } = useLive(run);
+  const { band, elapsed, label, mark, paused, pose, slow, stall, tick, verb } =
+    useLive(run);
 
   const timed = (band === 'summary' || band === 'leave') && !paused;
 
@@ -253,8 +240,6 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
   const leave = band === 'leave' && !paused;
 
   const steps = timed && calls.length > 0;
-
-  const summary = timed && !stalled && !leave ? tallies(done).join(' · ') : '';
 
   const now = clock && clock.start + clock.waited + elapsed;
 
@@ -279,7 +264,6 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
         </RunLineNote>
       )}
       {retry && <RunLineSummary>{retry.error}</RunLineSummary>}
-      {summary && <RunLineSummary>{summary}</RunLineSummary>}
       {steps && <RunLineChevron open={open} />}
       <output className='sr-only'>
         {retry ? 'Retrying' : (stages[pose] ?? verb)}

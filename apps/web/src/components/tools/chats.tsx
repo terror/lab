@@ -1,8 +1,8 @@
 import { conversationTitle } from '@/lib/data/conversations';
-import { plural, shortDate } from '@/lib/format';
+import { shortDate } from '@/lib/format';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 
-import { counted, quoted, readRange, text, times } from './format';
+import { counted, quoted, readRange, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers } from './types';
 
@@ -15,7 +15,6 @@ export const chatRenderers = {
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
     summary: ({ details }) => readRange(details),
-    tally: (chats) => `read ${plural(chats, 'chat')}`,
     title: ({ active, details }) => {
       const title = text(details?.title);
 
@@ -48,7 +47,6 @@ export const chatRenderers = {
       );
     },
     summary: ({ details }) => counted(details?.count, 'chat'),
-    tally: times('searched your chats'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`,
   },
