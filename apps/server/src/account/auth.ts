@@ -26,7 +26,7 @@ export function emailAllowed(email: string, patterns: readonly string[]) {
   );
 }
 
-type Access = 'active' | 'suspended' | 'uninvited';
+type Access = 'active' | 'removed' | 'suspended' | 'uninvited';
 
 export async function access(
   {
@@ -47,9 +47,16 @@ export async function access(
   }
 
   const [member] = await reader
-    .select({ suspendedAt: schema.workspaceMember.suspendedAt })
+    .select({
+      removedAt: schema.workspaceMember.removedAt,
+      suspendedAt: schema.workspaceMember.suspendedAt,
+    })
     .from(schema.workspaceMember)
     .where(eq(schema.workspaceMember.email, email.toLowerCase()));
+
+  if (member?.removedAt) {
+    return 'removed';
+  }
 
   if (member?.suspendedAt) {
     return 'suspended';
@@ -65,6 +72,11 @@ export async function allowed(...user: Parameters<typeof access>) {
 }
 
 const refusals = {
+  removed: {
+    error: 'removed',
+    errorDescription:
+      'You’re no longer part of Lab. Ask the admin if you want to come back.',
+  },
   suspended: {
     error: 'suspended',
     errorDescription:

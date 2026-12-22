@@ -10,6 +10,8 @@ export type Person = PeopleState['people'][number];
 
 export type Invite = PeopleState['invites'][number];
 
+export type RemovedPerson = PeopleState['removed'][number];
+
 export const peopleQueryOptions = queryOptions({
   queryKey: ['people'],
   queryFn: ({ signal }) =>
@@ -36,6 +38,16 @@ export function setSuspended({
   return call(
     client.people[':id'].$patch({ json: { suspended }, param: { id } })
   );
+}
+
+export function setRemoved({ id, removed }: { id: string; removed: boolean }) {
+  return call(
+    client.people[':id'].$patch({ json: { removed }, param: { id } })
+  );
+}
+
+export function deletePerson(id: string) {
+  return call(client.people[':id'].$delete({ param: { id } }));
 }
 
 export function setLimit({ id, limit }: { id: string; limit: number }) {

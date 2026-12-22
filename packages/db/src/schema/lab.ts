@@ -25,6 +25,7 @@ export const workspaceMember = pgTable('workspace_member', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   suspendedAt: timestamp('suspended_at'),
   monthlyLimit: doublePrecision('monthly_limit'),
+  removedAt: timestamp('removed_at'),
 });
 
 export const workspace = pgTable(

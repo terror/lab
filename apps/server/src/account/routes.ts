@@ -8,6 +8,7 @@ import { db } from '../core/db';
 import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
+import { leave } from '../people/access';
 import { imageTypes } from '../schemas';
 import { isAdmin, requireUser } from './auth';
 import { deleteAccount, exportAccount } from './service';
@@ -53,6 +54,11 @@ const profile = new Hono()
     }
 
     await deleteAccount(user.id);
+
+    return c.body(null, 204);
+  })
+  .post('/leave', async (c) => {
+    await leave(c.get('user').id);
 
     return c.body(null, 204);
   })

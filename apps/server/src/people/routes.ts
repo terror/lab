@@ -5,7 +5,8 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { idParam, keyParam, validator } from '../http/validator';
 import { EMAIL_LENGTH } from '../lengths';
 import { spendSchema } from '../usage/spend';
-import { restore, setLimit, suspend } from './access';
+import { remove, restore, setLimit, suspend } from './access';
+import { eraseNow } from './removal';
 import { cancelInvite, invite, listPeople } from './service';
 
 const invitation = validator(
@@ -24,6 +25,7 @@ const change = validator(
   'json',
   z.object({
     limit: spendSchema.optional(),
+    removed: z.boolean().optional(),
     suspended: z.boolean().optional(),
   })
 );
@@ -35,7 +37,7 @@ const people = new Hono()
   .patch('/:id', keyParam, change, async (c) => {
     const { id } = c.req.valid('param');
 
-    const { limit, suspended } = c.req.valid('json');
+    const { limit, removed, suspended } = c.req.valid('json');
 
     const admin = c.get('user').id;
 
@@ -48,8 +50,21 @@ const people = new Hono()
     }
 
     if (suspended === false) {
-      await restore(id);
+      await restore(id, { suspendedAt: null });
     }
+
+    if (removed === true) {
+      await remove(admin, id);
+    }
+
+    if (removed === false) {
+      await restore(id, { removedAt: null });
+    }
+
+    return c.json(await listPeople());
+  })
+  .delete('/:id', keyParam, async (c) => {
+    await eraseNow(c.req.valid('param').id);
 
     return c.json(await listPeople());
   })

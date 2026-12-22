@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, asc, eq, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, notExists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { access, isAdmin } from '../account/auth';
@@ -8,6 +8,7 @@ import { memberLimit } from '../core/policy';
 import { flushHelperUsage } from '../usage/helpers';
 import { flushUsage } from '../usage/routes';
 import { monthSpends } from '../usage/spend';
+import { deletionDate } from './removal';
 
 const table = schema.workspaceMember;
 
@@ -39,21 +40,20 @@ export async function listPeople() {
     monthSpends(),
   ]);
 
-  const limits = new Map(
-    members.map(({ email, monthlyLimit }) => [email, monthlyLimit])
-  );
+  const records = new Map(members.map((member) => [member.email, member]));
 
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));
 
   return {
     invites: members
-      .filter(({ email }) => !emails.has(email))
+      .filter(({ email, removedAt }) => !removedAt && !emails.has(email))
       .map(({ createdAt, email, id }) => ({
         createdAt: createdAt.toISOString(),
         email,
         id,
       })),
     people: users
+      .filter((user) => user.access !== 'removed')
       .map(({ access: standing, email, id, image, name }) => ({
         admin: isAdmin({ email }),
         email,
@@ -61,26 +61,51 @@ export async function listPeople() {
         image,
         limit: isAdmin({ email })
           ? null
-          : memberLimit(limits.get(email.toLowerCase())),
+          : memberLimit(records.get(email.toLowerCase())?.monthlyLimit),
         name,
         spent: spends.get(id) ?? 0,
         suspended: standing === 'suspended',
       }))
       .toSorted((a, b) => Number(b.admin) - Number(a.admin)),
+    removed: users.flatMap(({ access: standing, email, id, image, name }) => {
+      const removedAt = records.get(email.toLowerCase())?.removedAt;
+
+      return standing === 'removed' && removedAt
+        ? [
+            {
+              deletesAt: deletionDate(removedAt).toISOString(),
+              email,
+              id,
+              image,
+              name,
+            },
+          ]
+        : [];
+    }),
   };
 }
 
 export async function invite(invitedBy: string, email: string) {
-  const { people } = await listPeople();
+  const { people, removed } = await listPeople();
 
   if (people.some((person) => person.email.toLowerCase() === email)) {
     throw new HTTPException(409, { message: 'They already use Lab' });
   }
 
+  if (removed.some((person) => person.email.toLowerCase() === email)) {
+    throw new HTTPException(409, {
+      message: 'They were removed. Restore their access instead.',
+    });
+  }
+
   const [member] = await db
     .insert(table)
     .values({ email, invitedBy })
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      set: { invitedBy, removedAt: null, suspendedAt: null },
+      setWhere: isNotNull(table.removedAt),
+      target: table.email,
+    })
     .returning({ id: table.id });
 
   if (!member) {
