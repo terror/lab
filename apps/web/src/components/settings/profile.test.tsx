@@ -175,7 +175,7 @@ test('instructions offer Save once edited and say when they are saved', async ()
 
   const { screen } = await renderWithQuery(<Profile />);
 
-  const field = screen.getByRole('textbox', { name: 'Custom instructions' });
+  const field = screen.getByRole('textbox', { name: 'Instructions' });
   const save = screen.getByRole('button', { name: 'Save' });
 
   await expect.element(field).toBeVisible();

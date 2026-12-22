@@ -62,7 +62,7 @@ function Instructions({
       <div className='flex min-h-10 items-center gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 text-sm'>
           <label className='font-medium' htmlFor='instructions'>
-            Custom instructions
+            Instructions
           </label>
           <span className='text-muted-foreground' id={description}>
             What Lab should know about you and how it should respond.
