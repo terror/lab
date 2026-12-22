@@ -1,5 +1,6 @@
 import { useAdmin } from '@/lib/data/profile';
 import {
+  Bell,
   Brain,
   Gauge,
   KeyRound,
@@ -16,6 +17,7 @@ import { z } from 'zod';
 
 const settingsSections = [
   'appearance',
+  'notifications',
   'profile',
   'computer',
   'connectors',
@@ -37,6 +39,7 @@ export const settingsSectionInfo: Record<
   computer: { icon: Monitor, label: 'Computer' },
   connectors: { icon: Plug, label: 'Connectors' },
   memory: { icon: Brain, label: 'Memory' },
+  notifications: { icon: Bell, label: 'Notifications' },
   profile: { icon: UserRound, label: 'Profile' },
   providers: { admin: true, icon: KeyRound, label: 'Providers' },
   skills: { icon: WandSparkles, label: 'Skills' },
