@@ -14,6 +14,7 @@ import {
 } from '@lab/harness';
 
 import { artifactApps } from './artifacts/tools';
+import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
@@ -54,6 +55,7 @@ export const extensions: readonly Extension[] = [
   artifactApps,
   ask,
   assistant,
+  cards,
   chats,
   codemode,
   connectorSettings,

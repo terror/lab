@@ -10,6 +10,12 @@ export {
   type PlanStatus,
   type PlanStep,
 } from '@lab/harness/plan';
+export {
+  cardExample,
+  cardSignatures,
+  cardText,
+  withoutCards,
+} from '@lab/harness/cards';
 export { type Setting, defaultPreferences } from '@lab/harness/preferences';
 export {
   APPROVED,

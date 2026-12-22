@@ -1,5 +1,6 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { withoutCards } from '@lab/harness/cards';
 
 import { db } from '../core/db';
 import { storable } from '../core/text';
@@ -21,10 +22,11 @@ function messageText(entry: EntryRecord) {
     return undefined;
   }
 
-  const content = message.content
-    .map((part) => (part.type === 'text' ? part.text : ''))
-    .join('\n\n')
-    .trim();
+  const content = withoutCards(
+    message.content
+      .map((part) => (part.type === 'text' ? part.text : ''))
+      .join('\n\n')
+  ).trim();
 
   return content ? { role: 'assistant' as const, text: content } : undefined;
 }
