@@ -4,7 +4,7 @@ import type { LibraryEntry } from '@lab/harness';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { contains, conversationOwner } from '../core/records';
+import { chatOf, contains, conversationOwner, isShared } from '../core/records';
 
 const table = schema.libraryItem;
 
@@ -18,11 +18,13 @@ export async function readLibrary(
   conversationId: ConversationId,
   id: number
 ): Promise<LibraryContent | undefined> {
-  const ownerId = await conversationOwner(conversationId);
+  const chat = await chatOf(conversationId);
 
-  if (!ownerId) {
+  if (!chat) {
     return undefined;
   }
+
+  const shared = await isShared(chat.id);
 
   const [item] = await db
     .select({
@@ -32,7 +34,13 @@ export async function readLibrary(
       name: table.name,
     })
     .from(table)
-    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
+    .where(
+      and(
+        eq(table.id, id),
+        eq(table.ownerId, chat.ownerId),
+        shared ? eq(table.conversationId, chat.id) : undefined
+      )
+    );
 
   if (!item) {
     return undefined;

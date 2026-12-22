@@ -309,6 +309,13 @@
       "when": 1797975684007,
       "tag": "0043_member_removed",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797976360613,
+      "tag": "0044_shared_chats",
+      "breakpoints": true
     }
   ]
 }

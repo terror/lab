@@ -1,7 +1,16 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, ilike, inArray, isNotNull, isNull } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+} from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from './db';
@@ -61,6 +70,61 @@ export function liveChat(ownerId: string, id: ConversationId) {
     eq(schema.conversation.ownerId, ownerId),
     isNull(schema.conversation.deletedAt)
   );
+}
+
+export function follows(userId: string) {
+  const member = schema.conversationMember;
+
+  return exists(
+    db
+      .select({ id: member.userId })
+      .from(member)
+      .where(
+        and(
+          eq(member.conversationId, schema.conversation.id),
+          eq(member.userId, userId)
+        )
+      )
+  );
+}
+
+export function openChat(userId: string, id: ConversationId) {
+  return and(
+    eq(schema.conversation.id, id),
+    isNull(schema.conversation.deletedAt),
+    or(eq(schema.conversation.ownerId, userId), follows(userId))
+  );
+}
+
+export async function canOpen(userId: string, id: ConversationId) {
+  return (await db.$count(schema.conversation, openChat(userId, id))) > 0;
+}
+
+export function openItem(userId: string) {
+  return or(
+    eq(schema.libraryItem.ownerId, userId),
+    exists(
+      db
+        .select({ id: schema.conversation.id })
+        .from(schema.conversation)
+        .where(
+          and(
+            eq(schema.conversation.id, schema.libraryItem.conversationId),
+            isNull(schema.conversation.deletedAt),
+            follows(userId)
+          )
+        )
+    )
+  );
+}
+
+export async function isShared(id: ConversationId) {
+  const [row] = await db
+    .select({ sharedAt: schema.conversation.sharedAt })
+    .from(schema.conversation)
+    .where(eq(schema.conversation.id, id));
+
+  return Boolean(row?.sharedAt);
 }
 
 export function contains(column: AnyPgColumn, search: string) {

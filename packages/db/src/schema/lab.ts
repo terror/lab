@@ -76,6 +76,7 @@ export const conversation = pgTable(
     projectId: integer('project_id').references(() => project.id),
     parentId: integer('parent_id').$type<ConversationId>(),
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
+    sharedAt: timestamp('shared_at'),
   },
   (table) => [
     check(
@@ -98,6 +99,25 @@ export const conversation = pgTable(
       table.ownerId,
       table.lastMessageAt
     ),
+  ]
+);
+
+export const conversationMember = pgTable(
+  'conversation_member',
+  {
+    conversationId: integer('conversation_id')
+      .$type<ConversationId>()
+      .notNull()
+      .references(() => conversation.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    joinedAt: timestamp('joined_at').notNull().defaultNow(),
+    readAt: timestamp('read_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.conversationId, table.userId] }),
+    index('conversation_member_userId_idx').on(table.userId),
   ]
 );
 

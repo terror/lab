@@ -8,7 +8,7 @@ import { streamSSE } from 'hono/streaming';
 
 import { allowed, auth } from '../account/auth';
 import { harness } from '../core/harness';
-import { chatSummary } from './actions';
+import { canOpen } from '../core/records';
 import { stripView } from './images';
 import { subscribeStatus } from './status';
 
@@ -61,7 +61,7 @@ async function watching(headers: Headers, id: ConversationId) {
   return (
     session !== null &&
     (await allowed(session.user)) &&
-    (await chatSummary(session.user.id, id)) !== undefined
+    (await canOpen(session.user.id, id))
   );
 }
 

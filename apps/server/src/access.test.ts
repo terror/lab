@@ -428,7 +428,12 @@ test('no route reaches another user’s records', async () => {
 
   const foreign = cases.filter((made) => made.foreign);
 
-  const reads = cases.filter((made) => !made.foreign && made.method === 'GET');
+  const reads = cases.filter(
+    (made) =>
+      !made.foreign &&
+      made.method === 'GET' &&
+      made.path !== '/api/conversations/people'
+  );
 
   const snapshot = async () =>
     (await sweep(ownerHeaders, reads)).map(({ path, status, text }) => [

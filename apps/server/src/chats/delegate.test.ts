@@ -415,7 +415,7 @@ test('subagents finish their work after a restart', async () => {
       ...extensions.filter(
         ({ name }) => name !== 'lab.delegate' && name !== 'lab.spend'
       ),
-      delegate(admit, grants),
+      delegate(admit, async () => grants),
       spend(admit),
     ],
     models,
