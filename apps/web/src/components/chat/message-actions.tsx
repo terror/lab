@@ -88,6 +88,9 @@ function SpeakAction({ text }: { text: string }) {
     window.speechSynthesis.cancel();
 
     if (speaking) {
+      utterance.current = null;
+      setSpeaking(false);
+
       return;
     }
 
