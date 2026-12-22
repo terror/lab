@@ -35,7 +35,7 @@ function ClampedText({ children }: { children: string }) {
       </p>
       {(overflowing || expanded) && (
         <button
-          className='text-xs text-muted-foreground hover:text-foreground'
+          className='text-xs text-muted-foreground transition-colors hover:text-foreground'
           onClick={() => setExpanded(!expanded)}
           type='button'
         >

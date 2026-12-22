@@ -73,7 +73,7 @@ function HeaderButton({
         <button
           aria-label={label}
           className={cn(
-            'flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
+            'flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground',
             className
           )}
           type='button'

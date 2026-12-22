@@ -14,7 +14,7 @@ export function AppTile({
       params={{ artifactId, conversationId }}
       to='/apps/$conversationId/$artifactId'
     >
-      <span className='flex min-h-0 flex-1 items-center justify-center text-foreground/80 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none'>
+      <span className='flex min-h-0 flex-1 items-center justify-center text-foreground/80 transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'>
         <Sigil
           kind='app'
           seed={appSeed(conversationId, artifactId)}

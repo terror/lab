@@ -14,6 +14,7 @@ import { ToolConversation, ToolHistory } from '@/components/tools';
 import { Button } from '@/components/ui/button';
 import { Message, MessageContent } from '@/components/ui/message';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Clock } from '@/lib/chat/presence';
 import { runPhase } from '@/lib/chat/run-phase';
 import { runTiming } from '@/lib/chat/spans';
@@ -39,7 +40,6 @@ import {
   type RunFailureReason,
 } from '@earendil-works/pi-durable';
 import { useMutation } from '@tanstack/react-query';
-import { LoaderCircle } from 'lucide-react';
 import {
   type ComponentProps,
   memo,
@@ -117,12 +117,16 @@ const TranscriptRow = memo(function TranscriptRow({
     }
 
     return (
-      <div className='flex h-8 items-center justify-center'>
+      <div
+        aria-busy={loading}
+        className='flex h-8 flex-col justify-center gap-2'
+      >
         {loading ? (
-          <LoaderCircle
-            aria-label='Loading messages'
-            className='size-4 text-muted-foreground motion-safe:animate-spin'
-          />
+          <>
+            <span className='sr-only'>Loading messages</span>
+            <Skeleton className='w-2/3' />
+            <Skeleton className='w-1/2' />
+          </>
         ) : (
           <LoadMore onLoadMore={load} />
         )}
