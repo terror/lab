@@ -46,12 +46,15 @@ export function loadMarkdown(): Promise<Modules> {
     import('streamdown'),
     import('@streamdown/code'),
     import('remark-breaks'),
+    import('@/components/cards/card-block'),
   ]).then(
-    ([streamdown, { code }, { default: remarkBreaks }]) => {
+    ([streamdown, { code }, { default: remarkBreaks }, { CardBlock }]) => {
+      const renderers = [{ component: CardBlock, language: 'card' }];
+
       const modules: Modules = {
         plugins: {
-          dark: { code, mermaid: diagrams('dark') },
-          light: { code, mermaid: diagrams('neutral') },
+          dark: { code, mermaid: diagrams('dark'), renderers },
+          light: { code, mermaid: diagrams('neutral'), renderers },
         },
         remarkPlugins: [
           ...Object.values(streamdown.defaultRemarkPlugins),

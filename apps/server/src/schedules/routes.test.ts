@@ -248,7 +248,7 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   await call(headers, 'POST', `/conversations/${body.id}/answers`, {
     answer: 'denied',
-    callId: 'qux',
+    callId: await pendingToolCall(headers, body.id),
   });
 
   await settle(body.id);

@@ -9,6 +9,7 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { Message, MessageContent } from '@/components/ui/message';
 import { StatusIcon } from '@/components/ui/status-icon';
 import { TraceIcon } from '@/components/ui/trace';
+import { Choose } from '@/lib/chat/choose';
 import type { Clock } from '@/lib/chat/presence';
 import { runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
@@ -18,9 +19,9 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import type { RunFailureReason } from '@earendil-works/pi-durable';
-import type { PlanStep } from '@lab/server/schemas';
+import { type PlanStep, withoutCards } from '@lab/server/schemas';
 import { m } from 'motion/react';
-import { type ReactNode, useContext, useState } from 'react';
+import { type ReactNode, use, useContext, useState } from 'react';
 
 export type { ToolProgress, ToolResult };
 
@@ -92,10 +93,12 @@ export function RunFailure({
 }
 
 export function replyText(parts: readonly Part[]) {
-  return parts
-    .slice(parts.findLastIndex(({ type }) => type === 'toolCall') + 1)
-    .flatMap((part) => (part.type === 'text' && part.text ? [part.text] : []))
-    .join('\n\n');
+  return withoutCards(
+    parts
+      .slice(parts.findLastIndex(({ type }) => type === 'toolCall') + 1)
+      .flatMap((part) => (part.type === 'text' && part.text ? [part.text] : []))
+      .join('\n\n')
+  );
 }
 
 function Segments({
@@ -210,6 +213,8 @@ export function AssistantMessage({
   versions?: ReactNode;
   working?: boolean;
 }) {
+  const choose = use(Choose);
+
   const [mended, setMended] = useState(false);
 
   if (retrying && !mended) {
@@ -267,7 +272,9 @@ export function AssistantMessage({
         )}
         <Segments segments={all.slice(0, split)} {...shared} />
         {plan && <Plan {...plan} />}
-        <Segments segments={all.slice(split)} {...shared} />
+        <Choose value={latest ? choose : undefined}>
+          <Segments segments={all.slice(split)} {...shared} />
+        </Choose>
         {failure && (
           <RunFailure
             finished={
