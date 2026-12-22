@@ -3,6 +3,7 @@ import type {
   CommitChange,
   ConversationId,
   Cursor,
+  EntryId,
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
@@ -46,15 +47,12 @@ export function entryChanges(
 }
 
 export async function eachEntry(
-  id: number,
+  id: ConversationId,
   visit: (entries: readonly EntryRecord[]) => Promise<void>,
-  after?: number,
+  after?: EntryId,
   cursor?: Cursor
 ): Promise<void> {
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   const page = await conversation?.entries(
     {
@@ -78,14 +76,12 @@ export async function eachEntry(
   }
 }
 
-async function subagentsOf(id: number, cursor?: Cursor): Promise<number[]> {
+async function subagentsOf(
+  id: ConversationId,
+  cursor?: Cursor
+): Promise<ConversationId[]> {
   const page = await harness().commit(
-    (tx) =>
-      tx.scanConversations(
-        { ownerConversationId: id as ConversationId },
-        100,
-        cursor
-      ),
+    (tx) => tx.scanConversations({ ownerConversationId: id }, 100, cursor),
     BACKGROUND_CONTEXT
   );
 
@@ -100,7 +96,7 @@ async function subagentsOf(id: number, cursor?: Cursor): Promise<number[]> {
 
 export async function backfill(
   pipeline: string,
-  id: number,
+  id: ConversationId,
   visit: (entries: readonly EntryRecord[]) => Promise<void>,
   conversation = id
 ) {
@@ -132,7 +128,7 @@ export async function backfill(
   );
 }
 
-type Keyed = { conversationId: number; entryId: number };
+type Keyed = { conversationId: ConversationId; entryId: EntryId };
 
 const rejections = ['22', '54'];
 
@@ -154,7 +150,11 @@ function skip(pipeline: string, row: Keyed, error: unknown) {
   Sentry.captureException(error, { extra: { ...row, pipeline } });
 }
 
-function defer(pipeline: string, conversationId: number, error: unknown) {
+function defer(
+  pipeline: string,
+  conversationId: ConversationId,
+  error: unknown
+) {
   console.error(
     `Stopped the ${pipeline} backfill of conversation ${conversationId}`,
     error
@@ -174,7 +174,7 @@ export function entryPipeline<Row extends Keyed>({
   name: string;
   rows: (
     entries: readonly EntryRecord[],
-    owned: ReadonlyMap<number, string>
+    owned: ReadonlyMap<ConversationId, string>
   ) => Row[] | Promise<Row[]>;
   store: (rows: Row[]) => Promise<unknown>;
   subagents?: boolean;
@@ -225,7 +225,7 @@ export function entryPipeline<Row extends Keyed>({
     }
   };
 
-  const catchUp = async (id: number) => {
+  const catchUp = async (id: ConversationId) => {
     await backfill(name, id, visit);
 
     if (subagents) {

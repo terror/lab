@@ -1,4 +1,4 @@
-import type { EntryRecord } from '@earendil-works/pi-durable';
+import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { readDetails } from '@lab/harness';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
@@ -100,7 +100,7 @@ function items(entry: EntryRecord, ownerId: string): Item[] {
 
 async function libraryRows(
   entries: readonly EntryRecord[],
-  owned: ReadonlyMap<number, string>
+  owned: ReadonlyMap<ConversationId, string>
 ) {
   const uploads = await uploadOwners(
     entries.flatMap((entry) =>

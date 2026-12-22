@@ -159,7 +159,7 @@ function after(cursor: string, sort: Sort) {
 export async function running() {
   const { tasks } = await harness().inspect(BACKGROUND_CONTEXT);
 
-  return new Set<number>(
+  return new Set<ConversationId>(
     tasks
       .filter(({ record }) => !record.background)
       .map(({ record }) => record.conversationId)
@@ -199,23 +199,21 @@ function slots(live: LiveState | null | undefined): Slot[] {
   return [...(live?.tools ?? []), ...(live?.nestedTools ?? [])];
 }
 
-async function snapshots(ids: number[]) {
+async function snapshots(ids: ConversationId[]) {
   const live = await Promise.all(
-    ids.map((id) =>
-      harness().snapshot(LiveDoc, id as ConversationId, BACKGROUND_CONTEXT)
-    )
+    ids.map((id) => harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT))
   );
 
   return new Map(ids.map((id, index) => [id, slots(live[index])]));
 }
 
-async function waiting(ids: number[]) {
+async function waiting(ids: ConversationId[]) {
   const live = await snapshots(ids);
 
   return new Set(ids.filter((id) => live.get(id)?.some(asksUser)));
 }
 
-export async function awaited(id: number, callId: string) {
+export async function awaited(id: ConversationId, callId: string) {
   const live = await snapshots([id]);
 
   return (live.get(id) ?? []).some(
@@ -375,9 +373,7 @@ export async function listUnread(user: User) {
       .where(and(inArray(text.conversationId, goingIds), eq(text.role, 'user')))
       .orderBy(text.conversationId, desc(text.entryId)),
     Promise.all(
-      goingIds.map((id) =>
-        harness().snapshot(PlanDoc, id as ConversationId, BACKGROUND_CONTEXT)
-      )
+      goingIds.map((id) => harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT))
     ),
   ]);
 

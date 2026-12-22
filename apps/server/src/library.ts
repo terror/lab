@@ -1,3 +1,4 @@
+import type { EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -62,11 +63,13 @@ function after(cursor: string) {
 
 function cursorFor(row: {
   createdAt: Date;
-  entryId: number;
+  entryId: EntryId;
   position: number;
 }) {
   return `${row.createdAt.getTime()}.${row.entryId}.${row.position}`;
 }
+
+type Chat = { id: number; title: string | null };
 
 const library = new Hono()
   .use(requireUser)
@@ -119,23 +122,27 @@ const library = new Hono()
     const last = page.at(-1);
 
     return c.json({
-      items: page.map((row) => ({
-        conversation: row.conversation,
-        createdAt: row.createdAt.toISOString(),
-        id: row.id,
-        kind: row.kind,
-        mimeType: row.mimeType,
-        name: row.name,
-        preview: row.preview,
-        size: row.size,
-        upload: row.uploadId
-          ? {
-              id: row.uploadId,
-              mimeType: row.uploadType,
-              thumbnail: row.thumbnail,
-            }
-          : null,
-      })),
+      items: page.map((row) => {
+        const conversation: Chat = row.conversation;
+
+        return {
+          conversation,
+          createdAt: row.createdAt.toISOString(),
+          id: row.id,
+          kind: row.kind,
+          mimeType: row.mimeType,
+          name: row.name,
+          preview: row.preview,
+          size: row.size,
+          upload: row.uploadId
+            ? {
+                id: row.uploadId,
+                mimeType: row.uploadType,
+                thumbnail: row.thumbnail,
+              }
+            : null,
+        };
+      }),
       next: last && rows.length > limit ? cursorFor(last) : null,
     });
   })

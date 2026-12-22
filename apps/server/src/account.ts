@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { readUserDocs, retireUserDocs } from '@lab/harness';
 import { asc, eq, sql } from 'drizzle-orm';
@@ -176,7 +175,7 @@ export async function deleteAccount(ownerId: string) {
 
   for (const { id } of conversations) {
     await (
-      await harness().conversation(id as ConversationId, BACKGROUND_CONTEXT)
+      await harness().conversation(id, BACKGROUND_CONTEXT)
     )?.abort(BACKGROUND_CONTEXT);
   }
 

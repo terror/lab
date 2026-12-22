@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import {
+  type ConversationId,
   type ToolExecutionApi,
   defineExtension,
 } from '@earendil-works/pi-durable';
@@ -19,6 +20,7 @@ import {
 import { and, asc, eq, lte, or } from 'drizzle-orm';
 
 import { db } from './db';
+import { toConversationId } from './ids';
 import { lineage } from './lineage';
 import { markedSnippet, searchMessages } from './message-search';
 import { chatOf, conversationOwner, liveChat, requireOwner } from './records';
@@ -29,7 +31,10 @@ const table = schema.messageText;
 
 const SEARCH_LIMIT = 8;
 
-async function readTranscript(conversationId: number, id: number) {
+async function readTranscript(
+  conversationId: ConversationId,
+  id: ConversationId
+) {
   const ownerId = await conversationOwner(conversationId);
 
   if (!ownerId) {
@@ -70,7 +75,10 @@ async function readTranscript(conversationId: number, id: number) {
   };
 }
 
-export async function searchChats(conversationId: number, query: string) {
+export async function searchChats(
+  conversationId: ConversationId,
+  query: string
+) {
   const chat = await chatOf(conversationId);
 
   if (!chat) {
@@ -150,7 +158,10 @@ const read = labTool({
       return failure(DISABLED);
     }
 
-    const transcript = await readTranscript(api.conversationId, id);
+    const transcript = await readTranscript(
+      api.conversationId,
+      toConversationId(id)
+    );
 
     if (!transcript) {
       return failure(`No chat has the id ${id}.`);

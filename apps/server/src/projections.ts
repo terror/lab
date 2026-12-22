@@ -134,5 +134,5 @@ export async function projectAll() {
     .select({ id: schema.conversation.id })
     .from(schema.conversation);
 
-  await projectEach(rows.map(({ id }) => id as ConversationId));
+  await projectEach(rows.map(({ id }) => id));
 }

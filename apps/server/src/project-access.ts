@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -88,7 +89,7 @@ export async function updateProject(
 
 export async function moveChat(
   ownerId: string,
-  chatId: number,
+  chatId: ConversationId,
   projectId: number | null
 ) {
   const target =
@@ -106,7 +107,7 @@ export async function moveChat(
 }
 
 export async function projectOf(
-  conversationId: number
+  conversationId: ConversationId
 ): Promise<Project | undefined> {
   const [row] = await db
     .select(fields)

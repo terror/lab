@@ -29,6 +29,7 @@ import { extensions, grants } from './extensions';
 import { harness } from './harness';
 import { recordUsage } from './helper-usage';
 import { searchChats } from './history-tools';
+import { toConversationId } from './ids';
 import { models } from './models';
 import { conversationOwner } from './records';
 import { readComputerFile, useSandboxProvider } from './sandbox';
@@ -96,15 +97,12 @@ function failure() {
   return fauxAssistantMessage('', { errorMessage: 'bar', stopReason: 'error' });
 }
 
-function subagents(owner: Harness, id: number) {
+function subagents(owner: Harness, id: ConversationId) {
   return owner.commit(
     async (tx) =>
-      (
-        await tx.scanConversations(
-          { ownerConversationId: id as ConversationId },
-          10
-        )
-      ).items.map((record) => record.id),
+      (await tx.scanConversations({ ownerConversationId: id }, 10)).items.map(
+        (record) => record.id
+      ),
     BACKGROUND_CONTEXT
   );
 }
@@ -264,7 +262,7 @@ test('subagents count as part of the chat that started them', async () => {
 
   const ids = await subagents(harness(), id);
 
-  const [first = 0 as ConversationId] = ids;
+  const [first = toConversationId(0)] = ids;
 
   await recordUsage(first, {
     cacheRead: 0,

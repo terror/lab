@@ -4,6 +4,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 
 import app from '../src/app';
 import { harness } from '../src/harness';
+import { toConversationId } from '../src/ids';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
@@ -27,11 +28,8 @@ export async function call(
   return { body: text ? JSON.parse(text) : null, status: response.status };
 }
 
-export async function idle(id: number) {
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+export async function idle(id: ConversationId) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.waitForIdle(BACKGROUND_CONTEXT);
 }
@@ -43,7 +41,7 @@ export async function create(headers: Headers) {
 
   await idle(body.id);
 
-  return body.id as number;
+  return toConversationId(body.id);
 }
 
 export async function answer(
@@ -72,7 +70,7 @@ export async function answer(
   throw new Error('Not waiting');
 }
 
-export async function settle(id?: number) {
+export async function settle(id?: ConversationId) {
   if (id !== undefined) {
     await idle(id);
   }
@@ -85,7 +83,7 @@ export async function chat(headers: Headers, body: object) {
 
   await settle(created.id);
 
-  return created.id as number;
+  return toConversationId(created.id);
 }
 
 export function artifactChat(headers: Headers) {

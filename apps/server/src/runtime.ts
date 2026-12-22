@@ -7,6 +7,7 @@ import { db } from './db';
 import { env } from './env';
 import { extensions } from './extensions';
 import { harness, installHarness } from './harness';
+import { toConversationId } from './ids';
 import { models } from './models';
 import { flushAll } from './pipelines';
 import { registry } from './registry';
@@ -19,7 +20,7 @@ export async function purgeDeleted(path: string) {
   const purged = purgeConversations(
     path,
     deleted.map(({ id }) => id)
-  );
+  ).map(toConversationId);
 
   if (purged.length > 0) {
     await db

@@ -2,6 +2,7 @@ import type { ConversationView } from '@earendil-works/pi-durable';
 import { helperModel } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
+import { toConversationId } from './ids';
 import { models } from './models';
 import { subscribeStatus } from './status';
 
@@ -28,7 +29,7 @@ test('thinking is summarized once for every tab watching a chat', async () => {
   const sent: string[] = [];
 
   const subscribe = (tab: string) =>
-    subscribeStatus(1, async (status) => {
+    subscribeStatus(toConversationId(1), async (status) => {
       sent.push(`${tab}: ${status}`);
     });
 

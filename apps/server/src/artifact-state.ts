@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -8,18 +9,22 @@ import { reserveStorage } from './storage';
 
 const table = schema.artifactState;
 
-function saved(conversationId: number, artifactId: string) {
+function saved(conversationId: ConversationId, artifactId: string) {
   return and(
     eq(table.conversationId, conversationId),
     eq(table.artifactId, artifactId)
   );
 }
 
-function entry(conversationId: number, artifactId: string, key: string) {
+function entry(
+  conversationId: ConversationId,
+  artifactId: string,
+  key: string
+) {
   return and(saved(conversationId, artifactId), eq(table.key, key));
 }
 
-export function readValues(conversationId: number, artifactId: string) {
+export function readValues(conversationId: ConversationId, artifactId: string) {
   return db
     .select({ key: table.key, value: table.value })
     .from(table)
@@ -28,7 +33,7 @@ export function readValues(conversationId: number, artifactId: string) {
 }
 
 export async function readValue(
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string,
   key: string
 ) {
@@ -42,7 +47,7 @@ export async function readValue(
 
 export function saveValue(
   ownerId: string,
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string,
   { key, value }: { key: string; value: string }
 ) {
@@ -91,8 +96,8 @@ export function saveValue(
 
 export async function copyValues(
   ownerId: string,
-  from: number,
-  to: number,
+  from: ConversationId,
+  to: ConversationId,
   artifactIds: string[]
 ) {
   if (artifactIds.length === 0) {
@@ -135,7 +140,7 @@ export async function copyValues(
 }
 
 export async function deleteValue(
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string,
   key: string
 ) {

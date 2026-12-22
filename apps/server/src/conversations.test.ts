@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
@@ -10,6 +10,7 @@ import { call, create, idle, raw, settle } from '../test/client';
 import { script, toolCall } from '../test/models';
 import { db } from './db';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { MESSAGE_LENGTH } from './messages';
 import { conversationOwner } from './records';
 
@@ -97,7 +98,7 @@ test('conversations are not listed when their first message fails', async () => 
 
   const createConversation = harness().createConversation.bind(harness());
 
-  let created = 0;
+  let created = toConversationId(0);
 
   spyOn(harness(), 'createConversation').mockImplementationOnce(
     async (options, context) => {
@@ -617,10 +618,7 @@ test('messages can steer the running answer', async () => {
 
   const id = await create(headers);
 
-  const conversation = await harness().conversation(
-    id as ConversationId,
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   if (!conversation) {
     throw new Error('missing conversation');

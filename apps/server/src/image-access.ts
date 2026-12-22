@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -163,7 +164,7 @@ async function reserveLibraryId() {
   return reserved.id;
 }
 
-async function source(conversationId: number, id: number) {
+async function source(conversationId: ConversationId, id: number) {
   const content = await readLibrary(conversationId, id);
 
   if (content?.kind !== 'image') {
@@ -178,7 +179,7 @@ export async function imagesAvailable() {
 }
 
 export async function generateImage(
-  conversationId: number,
+  conversationId: ConversationId,
   { images, name, prompt }: { images: number[]; name: string; prompt: string },
   signal: AbortSignal | undefined
 ) {

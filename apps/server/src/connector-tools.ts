@@ -1,4 +1,7 @@
-import { defineExtension } from '@earendil-works/pi-durable';
+import {
+  type ConversationId,
+  defineExtension,
+} from '@earendil-works/pi-durable';
 import {
   bool,
   int,
@@ -68,7 +71,7 @@ const name = str({
 });
 
 async function add(
-  conversationId: number,
+  conversationId: ConversationId,
   fields: { name: string; url: string }
 ) {
   const ownerId = await requireOwner(conversationId);
@@ -77,7 +80,7 @@ async function add(
 }
 
 async function change(
-  conversationId: number,
+  conversationId: ConversationId,
   connector: number,
   fields: { enabled?: boolean; name?: string }
 ) {
@@ -88,7 +91,7 @@ async function change(
   return summary(ownerId, connector);
 }
 
-async function remove(conversationId: number, connector: number) {
+async function remove(conversationId: ConversationId, connector: number) {
   const ownerId = await requireOwner(conversationId);
 
   const removed = await summary(ownerId, connector);

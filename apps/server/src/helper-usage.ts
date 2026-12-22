@@ -1,4 +1,5 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { HelperKind } from '@lab/harness';
 
@@ -26,7 +27,7 @@ export function usageFields({
 }
 
 export async function recordUsage(
-  conversationId: number,
+  conversationId: ConversationId,
   event: Omit<UsageEvent, 'conversationId' | 'ownerId'>
 ) {
   const chat = await chatOf(conversationId);
@@ -41,7 +42,7 @@ export async function recordUsage(
 const queue = serial();
 
 export function recordHelperUsage(
-  conversationId: number,
+  conversationId: ConversationId,
   kind: HelperKind,
   message: AssistantMessage
 ) {

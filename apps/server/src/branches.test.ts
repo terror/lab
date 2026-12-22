@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
+import {
+  AgentDoc,
+  type ConversationId,
+  type EntryId,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
@@ -9,12 +13,13 @@ import { call, chat, create, idle, raw, settle } from '../test/client';
 import { db } from './db';
 import { env } from './env';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { conversationOwner } from './records';
 
 type Item = {
-  conversationId: number;
+  conversationId: ConversationId;
   data?: unknown;
-  id: number;
+  id: EntryId;
   kind: string;
   model?: { content: unknown; model?: string; role: string }[];
 };
@@ -45,7 +50,7 @@ async function branch(headers: Headers, id: number, body: object) {
 
   await settle(created.body.id);
 
-  return created.body.id as number;
+  return toConversationId(created.body.id);
 }
 
 async function forks(headers: Headers, id: number) {
@@ -54,7 +59,7 @@ async function forks(headers: Headers, id: number) {
 
 function rows(
   table: typeof schema.libraryItem | typeof schema.messageText,
-  ids: number[]
+  ids: ConversationId[]
 ) {
   return db
     .select({ conversationId: table.conversationId, entryId: table.entryId })
@@ -239,13 +244,8 @@ test('an edited first message starts a branch with the current model', async () 
   const fork = { after: null, chats: [id, edited] };
 
   expect({
-    agent: (
-      await harness().snapshot(
-        AgentDoc,
-        edited as ConversationId,
-        BACKGROUND_CONTEXT
-      )
-    )?.model,
+    agent: (await harness().snapshot(AgentDoc, edited, BACKGROUND_CONTEXT))
+      ?.model,
     branch: messages(await entries(headers, edited)),
     forks: [await forks(headers, id), await forks(headers, edited)],
     titles: (

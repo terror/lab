@@ -19,9 +19,9 @@ export function serial() {
   };
 }
 
-export async function owners(ids: readonly number[]) {
+export async function owners(ids: readonly ConversationId[]) {
   if (ids.length === 0) {
-    return new Map<number, string>();
+    return new Map<ConversationId, string>();
   }
 
   const unique = [...new Set(ids)];
@@ -55,7 +55,7 @@ export async function owners(ids: readonly number[]) {
   );
 }
 
-export function liveChat(ownerId: string, id: number) {
+export function liveChat(ownerId: string, id: ConversationId) {
   return and(
     eq(schema.conversation.id, id),
     eq(schema.conversation.ownerId, ownerId),
@@ -72,11 +72,11 @@ export function contains(column: AnyPgColumn, search: string) {
   return ilike(column, `%${pattern}%`);
 }
 
-type Chat = { id: number; ownerId: string };
+type Chat = { id: ConversationId; ownerId: string };
 
-async function delegator(conversationId: number) {
+async function delegator(conversationId: ConversationId) {
   const record = await harness().commit(
-    (tx) => tx.conversation(conversationId as ConversationId),
+    (tx) => tx.conversation(conversationId),
     BACKGROUND_CONTEXT
   );
 
@@ -84,7 +84,7 @@ async function delegator(conversationId: number) {
 }
 
 export async function chatOf(
-  conversationId: number
+  conversationId: ConversationId
 ): Promise<Chat | undefined> {
   const ownerId = (await owners([conversationId])).get(conversationId);
 
@@ -97,11 +97,11 @@ export async function chatOf(
   return parent === undefined ? undefined : chatOf(parent);
 }
 
-export async function conversationOwner(conversationId: number) {
+export async function conversationOwner(conversationId: ConversationId) {
   return (await chatOf(conversationId))?.ownerId;
 }
 
-async function lookupChat(conversationId: number) {
+async function lookupChat(conversationId: ConversationId) {
   const chat = await chatOf(conversationId);
 
   if (!chat) {
@@ -111,9 +111,9 @@ async function lookupChat(conversationId: number) {
   return chat;
 }
 
-const knownChats = new Map<number, Promise<Chat>>();
+const knownChats = new Map<ConversationId, Promise<Chat>>();
 
-export function requireChat(conversationId: number) {
+export function requireChat(conversationId: ConversationId) {
   const known = knownChats.get(conversationId) ?? lookupChat(conversationId);
 
   knownChats.set(conversationId, known);
@@ -123,6 +123,6 @@ export function requireChat(conversationId: number) {
   return known;
 }
 
-export async function requireOwner(conversationId: number) {
+export async function requireOwner(conversationId: ConversationId) {
   return (await requireChat(conversationId)).ownerId;
 }

@@ -1,3 +1,4 @@
+import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -33,7 +34,7 @@ export const project = pgTable(
 export const conversation = pgTable(
   'conversation',
   {
-    id: integer('id').primaryKey(),
+    id: integer('id').$type<ConversationId>().primaryKey(),
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
@@ -44,8 +45,8 @@ export const conversation = pgTable(
     pinnedAt: timestamp('pinned_at'),
     deletedAt: timestamp('deleted_at'),
     projectId: integer('project_id').references(() => project.id),
-    parentId: integer('parent_id'),
-    parentEntryId: integer('parent_entry_id'),
+    parentId: integer('parent_id').$type<ConversationId>(),
+    parentEntryId: integer('parent_entry_id').$type<EntryId>(),
   },
   (table) => [
     check(
@@ -111,7 +112,7 @@ export const usageEvent = pgTable(
   'usage_event',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    entryId: integer('entry_id').unique(),
+    entryId: integer('entry_id').$type<EntryId>().unique(),
     kind: text('kind', {
       enum: [
         'artifact',
@@ -125,7 +126,9 @@ export const usageEvent = pgTable(
     })
       .default('response')
       .notNull(),
-    conversationId: integer('conversation_id').notNull(),
+    conversationId: integer('conversation_id')
+      .$type<ConversationId>()
+      .notNull(),
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
@@ -166,9 +169,10 @@ export const libraryItem = pgTable(
   'library_item',
   {
     id: integer('id').generatedAlwaysAsIdentity().notNull().unique(),
-    entryId: integer('entry_id').notNull(),
+    entryId: integer('entry_id').$type<EntryId>().notNull(),
     position: integer('position').notNull(),
     conversationId: integer('conversation_id')
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversation.id, { onDelete: 'cascade' }),
     ownerId: text('owner_id')
@@ -196,7 +200,7 @@ export const libraryItem = pgTable(
 );
 
 export const conversationDeletion = pgTable('conversation_deletion', {
-  id: integer('id').primaryKey(),
+  id: integer('id').$type<ConversationId>().primaryKey(),
   ownerId: text('owner_id').references(() => user.id, { onDelete: 'cascade' }),
   deletedAt: timestamp('deleted_at').defaultNow().notNull(),
 });
@@ -217,9 +221,10 @@ export const backfillCheckpoint = pgTable(
   {
     pipeline: text('pipeline').notNull(),
     conversationId: integer('conversation_id')
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversation.id, { onDelete: 'cascade' }),
-    entryId: integer('entry_id').notNull(),
+    entryId: integer('entry_id').$type<EntryId>().notNull(),
   },
   (table) => [primaryKey({ columns: [table.pipeline, table.conversationId] })]
 );
@@ -231,8 +236,9 @@ const tsvector = customType<{ data: string }>({
 export const messageText = pgTable(
   'message_text',
   {
-    entryId: integer('entry_id').primaryKey(),
+    entryId: integer('entry_id').$type<EntryId>().primaryKey(),
     conversationId: integer('conversation_id')
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversation.id, { onDelete: 'cascade' }),
     ownerId: text('owner_id')
@@ -261,10 +267,9 @@ export const scheduledTask = pgTable(
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    conversationId: integer('conversation_id').references(
-      () => conversation.id,
-      { onDelete: 'set null' }
-    ),
+    conversationId: integer('conversation_id')
+      .$type<ConversationId>()
+      .references(() => conversation.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     prompt: text('prompt').notNull(),
     cron: text('cron').notNull(),
@@ -285,6 +290,7 @@ export const artifactState = pgTable(
   'artifact_state',
   {
     conversationId: integer('conversation_id')
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversation.id, { onDelete: 'cascade' }),
     artifactId: text('artifact_id').notNull(),
@@ -317,6 +323,7 @@ export const artifactPin = pgTable(
   'artifact_pin',
   {
     conversationId: integer('conversation_id')
+      .$type<ConversationId>()
       .notNull()
       .references(() => conversation.id, { onDelete: 'cascade' }),
     artifactId: text('artifact_id').notNull(),

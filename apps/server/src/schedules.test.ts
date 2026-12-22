@@ -17,6 +17,7 @@ import { script, toolCall } from '../test/models';
 import { db } from './db';
 import { env } from './env';
 import { harness } from './harness';
+import { toConversationId } from './ids';
 import { models } from './models';
 import { runDueTasks } from './scheduler';
 
@@ -75,7 +76,9 @@ test('scheduled tasks need approval and run once when due', async () => {
   const chats = await db
     .select({ title: schema.conversation.title })
     .from(schema.conversation)
-    .where(eq(schema.conversation.id, ran?.conversationId ?? 0));
+    .where(
+      eq(schema.conversation.id, ran?.conversationId ?? toConversationId(0))
+    );
 
   const listed = await call(headers, 'GET', '/schedules');
 

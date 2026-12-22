@@ -97,11 +97,8 @@ test('fork parents and missing stores are handled by the purge', async () => {
 
   const root = await converse(harness);
 
-  const fork = async (parent: number) => {
-    const conversation = await harness.conversation(
-      parent as ConversationId,
-      BACKGROUND_CONTEXT
-    );
+  const fork = async (parent: ConversationId) => {
+    const conversation = await harness.conversation(parent, BACKGROUND_CONTEXT);
 
     const { items } = await conversation!.entries(
       { order: 'descending' },
@@ -112,7 +109,7 @@ test('fork parents and missing stores are handled by the purge', async () => {
 
     const record = await conversation!.commit(
       (tx) =>
-        tx.forkConversation(parent as ConversationId, items[0]!.id, {
+        tx.forkConversation(parent, items[0]!.id, {
           ownership: { kind: 'ownerless' },
         }),
       BACKGROUND_CONTEXT

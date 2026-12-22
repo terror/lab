@@ -38,7 +38,7 @@ export async function listPins(ownerId: string) {
     rows.map(async (row) => {
       const doc = await harness().snapshot(
         ArtifactsDoc,
-        row.conversationId as ConversationId,
+        row.conversationId,
         BACKGROUND_CONTEXT
       );
 
@@ -55,7 +55,7 @@ export async function listPins(ownerId: string) {
 
 export async function pinArtifact(
   ownerId: string,
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string,
   projectId: number | null,
   version: number
@@ -95,7 +95,7 @@ export async function pinArtifact(
 }
 
 export async function seeArtifact(
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string,
   version: number
 ) {
@@ -111,7 +111,7 @@ export async function seeArtifact(
 }
 
 export async function unpinArtifact(
-  conversationId: number,
+  conversationId: ConversationId,
   artifactId: string
 ) {
   await db
