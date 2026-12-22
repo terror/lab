@@ -92,7 +92,7 @@ test('artifact state stops at its key, length, and storage limits', async () => 
       replaced: await save('0', 'foo'),
     }).toEqual({
       full: {
-        body: { error: 'An artifact can save up to 100 keys.' },
+        body: { error: 'An app can save up to 100 keys.' },
         status: 400,
       },
       grown: {

@@ -17,7 +17,7 @@ function shown({ args, details }: TypedView<'artifact_update'>) {
     details && {
       html: text(details.content ?? args.content) ?? '',
       id: text(args.id) ?? '',
-      title: text(details.title) ?? 'Artifact',
+      title: text(details.title) ?? 'App',
       version: details.version,
     }
   );
@@ -36,7 +36,7 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
 
 function artifactCard(view: TypedView<'artifact_update'>) {
   if (view.active) {
-    const title = text(view.args.title) ?? 'an artifact';
+    const title = text(view.args.title) ?? 'an app';
 
     return (
       <Building
@@ -68,15 +68,15 @@ const artifactTitle = namedTitle(
   }: Pick<ToolView, 'active' | 'args'> & {
     details: { title: string } | undefined;
   }) => text(details?.title) ?? text(args.title),
-  { unnamed: 'an artifact' }
+  { unnamed: 'an app' }
 );
 
 export const artifactRenderers = {
   artifact_create: {
     icon: LayoutTemplate,
     inline: artifactCard,
-    title: artifactTitle('Building an artifact', 'Built'),
-    yields: 'file',
+    title: artifactTitle('Building an app', 'Built'),
+    yields: 'app',
   },
   artifact_read: {
     icon: LayoutTemplate,
@@ -95,7 +95,7 @@ export const artifactRenderers = {
         />
       ) : undefined;
     },
-    title: artifactTitle('Reading an artifact', 'Read'),
+    title: artifactTitle('Reading an app', 'Read'),
   },
   artifact_state_read: {
     icon: LayoutTemplate,
@@ -119,6 +119,6 @@ export const artifactRenderers = {
   artifact_update: {
     icon: LayoutTemplate,
     inline: artifactCard,
-    title: artifactTitle('Updating an artifact', 'Updated'),
+    title: artifactTitle('Updating an app', 'Updated'),
   },
 } satisfies Partial<ToolRenderers>;
