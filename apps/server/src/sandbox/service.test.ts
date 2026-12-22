@@ -1,6 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { Sandbox } from '@vercel/sandbox';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ import { call, chat, toolDetails, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
+import { credentials } from '../models/credentials';
 import { type SandboxProvider, readUpTo, useSandboxProvider } from './service';
 
 afterEach(() => {
@@ -491,5 +493,62 @@ test('a chat or account whose computer cannot be cleaned up is kept', async () =
       status: 500,
     },
     trash: [id],
+  });
+});
+
+test('a computer outlives a long command, keeps one saved copy, and leaves none when reset', async () => {
+  const headers = await signIn();
+
+  await credentials.modify('vercel-sandbox', async () => ({
+    env: { projectId: 'foo', teamId: 'bar' },
+    key: 'baz',
+    type: 'api_key',
+  }));
+
+  const [extended, updated, deleted] = [mock(), mock(), mock()];
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    delete: deleted,
+    extendTimeout: extended,
+    runCommand: async () => ({ exitCode: 0 }),
+    update: updated,
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { get: () => new Date(Date.now() + 300_000) },
+    keepLastSnapshots: { value: undefined },
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo' }),
+    toolCall('sandbox_exec', { command: 'foo', timeout: 1_800 }),
+    fauxAssistantMessage('bar')
+  );
+
+  try {
+    await chat(headers, { content: 'baz' });
+    await call(headers, 'DELETE', '/computer');
+  } finally {
+    await credentials.delete('vercel-sandbox');
+  }
+
+  const retention = {
+    keepLastSnapshots: { count: 1, expiration: 0 },
+    snapshotExpiration: 0,
+  };
+
+  expect({
+    deleted: deleted.mock.calls,
+    extended: extended.mock.calls.map(([ms]) => Math.round(ms / 60_000)),
+    updated: updated.mock.calls.filter(
+      ([change]) => change.snapshotExpiration === 0
+    ),
+  }).toEqual({
+    deleted: [[{ deleteOrphanSnapshots: true }]],
+    extended: [26],
+    updated: [[retention], [retention]],
   });
 });
