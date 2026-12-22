@@ -10,6 +10,7 @@ const sizes = {
 
 type Face =
   | { kind: 'app'; seed: `app:${string}:${string}` }
+  | { kind: 'connector'; seed: `connector:${string}` }
   | { kind: 'project'; seed: `project:${string}` };
 
 function frame(box: number) {

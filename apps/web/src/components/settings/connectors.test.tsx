@@ -31,7 +31,7 @@ test('a connector is added by its URL and lists its tools', async () => {
   await screen.getByLabelText('URL').fill('https://foo.com/mcp');
   await screen.getByRole('button', { name: 'Add' }).click();
 
-  await screen.getByRole('button', { name: '2 tools' }).click();
+  await screen.getByText('2 tools').click();
 
   await expect.element(screen.getByText('quux')).toBeVisible();
 
@@ -43,8 +43,8 @@ test('a connector is added by its URL and lists its tools', async () => {
   });
 });
 
-test('a connector that cannot connect says why', async () => {
-  stubFetch(() =>
+test('a connector that cannot connect says why and can reconnect', async () => {
+  const fetch = stubFetch(() =>
     Response.json({
       connectors: [{ ...connector, error: 'bar', status: 'error', tools: [] }],
     })
@@ -53,6 +53,16 @@ test('a connector that cannot connect says why', async () => {
   const { screen } = await renderWithQuery(<Connectors />);
 
   await expect.element(screen.getByText('bar')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Reconnect' }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([input, init]) =>
+        init?.method === 'POST' ? [requestUrl(input).pathname] : []
+      )
+    )
+    .toEqual(['/api/connectors/1/reconnect']);
 });
 
 test('a connector that needs sign-in links to signing in', async () => {
