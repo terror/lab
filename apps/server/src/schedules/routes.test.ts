@@ -21,6 +21,7 @@ import { toConversationId } from '../core/ids';
 import { env } from '../env';
 import { models } from '../models/models';
 import { runDueTasks } from './scheduler';
+import { updateTask } from './service';
 
 const task = {
   cron: '0 9 * * *',
@@ -331,6 +332,40 @@ test('changing when a task runs or how it reads asks first', async () => {
     'Name: bar',
     'Timezone: Asia/Tokyo'
   );
+});
+
+test('only retiming a due task moves its run', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const due = new Date('2026-01-01T00:00:00Z');
+
+  const [row] = await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: due })
+    .where(
+      eq(
+        schema.scheduledTask.id,
+        (await call(headers, 'GET', '/schedules')).body.tasks[0].id
+      )
+    )
+    .returning();
+
+  async function moves(change: Parameters<typeof updateTask>[2]) {
+    const result = await updateTask(row?.ownerId ?? '', row?.id ?? 0, change);
+
+    return (
+      result.kind === 'updated' && result.task.nextRunAt !== due.toISOString()
+    );
+  }
+
+  expect([
+    await moves({}),
+    await moves({ prompt: 'baz', title: 'bar' }),
+    await moves({ cron: task.cron, enabled: true, timezone: task.timezone }),
+    await moves({ timezone: 'Asia/Tokyo' }),
+  ]).toEqual([false, false, false, true]);
 });
 
 test('running a task with no provider asks for one', async () => {
