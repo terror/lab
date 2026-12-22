@@ -1,9 +1,9 @@
 import { schema } from '@lab/db';
-import { type ArtifactStateAccess, STORE_KEY_LIMIT } from '@lab/harness';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from './db';
+import { STORE_KEY_LIMIT } from './lengths';
 import { reserveStorage } from './storage';
 
 const table = schema.artifactState;
@@ -19,14 +19,13 @@ function entry(conversationId: number, artifactId: string, key: string) {
   return and(saved(conversationId, artifactId), eq(table.key, key));
 }
 
-export const artifactStateAccess: ArtifactStateAccess = {
-  read: (conversationId, artifactId) =>
-    db
-      .select({ key: table.key, value: table.value })
-      .from(table)
-      .where(saved(conversationId, artifactId))
-      .orderBy(asc(table.key)),
-};
+export function readValues(conversationId: number, artifactId: string) {
+  return db
+    .select({ key: table.key, value: table.value })
+    .from(table)
+    .where(saved(conversationId, artifactId))
+    .orderBy(asc(table.key));
+}
 
 export async function readValue(
   conversationId: number,

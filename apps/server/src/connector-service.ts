@@ -12,12 +12,13 @@ import {
 } from './connections';
 import { db } from './db';
 import { found } from './found';
+import { CONNECTOR_NAME_LENGTH } from './lengths';
 import { policy } from './policy';
 
 const table = schema.connector;
 
 export const connectorFields = z.object({
-  name: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(CONNECTOR_NAME_LENGTH),
   url: z.url({ protocol: /^https?$/ }),
 });
 

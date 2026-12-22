@@ -1,11 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
-import {
-  type Artifact,
-  ArtifactsDoc,
-  STORE_KEY_LENGTH,
-  STORE_VALUE_LENGTH,
-} from '@lab/harness';
+import { type Artifact, ArtifactsDoc } from '@lab/harness';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
@@ -16,6 +11,7 @@ import { deleteValue, readValue, saveValue } from './artifact-state';
 import { ownedChat } from './chat-actions';
 import { found } from './found';
 import { harness } from './harness';
+import { STORE_KEY_LENGTH, STORE_VALUE_LENGTH } from './lengths';
 import { rateLimit } from './limits';
 import { checkSpend } from './spend';
 import { positiveId, validator } from './validator';

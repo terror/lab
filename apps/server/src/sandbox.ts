@@ -1,5 +1,6 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
-import { type NetworkMode, type SandboxAccess } from '@lab/harness';
+import { type NetworkMode, type SavedFile, userDocs } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
 import { and, eq } from 'drizzle-orm';
 import { posix } from 'node:path';
@@ -8,6 +9,7 @@ import { Writable } from 'node:stream';
 import { credentials } from './credentials';
 import { db } from './db';
 import { env } from './env';
+import { harness } from './harness';
 import { policy } from './policy';
 import { requireChat, requireOwner } from './records';
 import { storeUpload } from './storage';
@@ -300,17 +302,21 @@ async function providerFor(ownerId: string) {
   return (await policy(ownerId)).computer ? activeProvider() : undefined;
 }
 
-async function computerFor(
-  readNetwork: (ownerId: string) => Promise<NetworkMode>,
-  conversationId: number
-): Promise<Computer> {
+export async function networkMode(ownerId: string): Promise<NetworkMode> {
+  return (
+    (await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT))
+      ?.network ?? 'full'
+  );
+}
+
+async function computerFor(conversationId: number): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
   const provider = await requireProvider(ownerId);
 
   const name = computerName(ownerId);
 
-  await applyNetwork(provider, name, await readNetwork(ownerId));
+  await applyNetwork(provider, name, await networkMode(ownerId));
 
   return { chat: `chats/${id}`, name, ownerId, provider };
 }
@@ -397,138 +403,169 @@ async function run(
   };
 }
 
-export function createSandboxAccess(
-  readNetwork: (ownerId: string) => Promise<NetworkMode>
-): SandboxAccess {
-  const computerOf = (conversationId: number) =>
-    computerFor(readNetwork, conversationId);
+export async function computerAvailable(conversationId: number) {
+  return (await providerFor(await requireOwner(conversationId))) !== undefined;
+}
+
+export async function runCommand(
+  conversationId: number,
+  {
+    command,
+    onOutput,
+    signal,
+    timeoutMs,
+  }: {
+    command: string;
+    onOutput: (chunk: string) => void;
+    signal: AbortSignal | undefined;
+    timeoutMs: number;
+  }
+) {
+  const computer = await computerFor(conversationId);
+
+  const started = Date.now();
+
+  const { exitCode, output } = await run(computer, command, {
+    onOutput,
+    signal,
+    timeoutMs,
+  });
+
+  return { durationMs: Date.now() - started, exitCode, output };
+}
+
+export async function listFiles(conversationId: number, path: string) {
+  const computer = await computerFor(conversationId);
+
+  const target = quoted(resolvePath(computer, path));
+
+  const { exitCode, output } = await run(
+    computer,
+    `find ${target} -maxdepth 2 -not -path '*/.*' -printf '%y %s %P\\n' | sort -k3 | head -500`
+  );
+
+  if (exitCode !== 0) {
+    throw new Error(`Unable to list ${path}.`);
+  }
+
+  return output
+    .split('\n')
+    .filter((line) => line.trim() && !line.endsWith(' '))
+    .map((line) => {
+      const [type, size, ...name] = line.split(' ');
+
+      return type === 'd'
+        ? `${name.join(' ')}/`
+        : `${name.join(' ')} (${size} bytes)`;
+    })
+    .join('\n');
+}
+
+type ComputerFile =
+  | { kind: 'binary'; size: number }
+  | { kind: 'large'; limit: number }
+  | { kind: 'text'; text: string };
+
+export async function readComputerFile(
+  conversationId: number,
+  path: string
+): Promise<ComputerFile | undefined> {
+  const computer = await computerFor(conversationId);
+
+  const content = await readFile(computer, path, MAX_READ_BYTES);
+
+  if (!content) {
+    return undefined;
+  }
+
+  if (content.byteLength > MAX_READ_BYTES) {
+    return { kind: 'large', limit: MAX_READ_BYTES };
+  }
+
+  const text = decodeText(content);
+
+  return text === undefined
+    ? { kind: 'binary', size: content.byteLength }
+    : { kind: 'text', text };
+}
+
+export async function saveFile(
+  conversationId: number,
+  path: string,
+  name: string | undefined
+): Promise<SavedFile> {
+  const computer = await computerFor(conversationId);
+
+  const content = await readFile(computer, path, MAX_SAVE_BYTES);
+
+  if (!content) {
+    throw new Error(`No file at ${path}.`);
+  }
+
+  if (content.byteLength > MAX_SAVE_BYTES) {
+    throw new Error(
+      `${path} is over ${MAX_SAVE_BYTES} bytes, too large to save to the library.`
+    );
+  }
+
+  const fileName = name ?? posix.basename(path);
+
+  const type = mimeType(fileName);
+
+  const uploadId = await storeUpload(computer.ownerId, {
+    content,
+    mimeType: type,
+  });
 
   return {
-    available: async (conversationId) =>
-      (await providerFor(await requireOwner(conversationId))) !== undefined,
-    exec: async (conversationId, { command, onOutput, signal, timeoutMs }) => {
-      const computer = await computerOf(conversationId);
-
-      const started = Date.now();
-
-      const { exitCode, output } = await run(computer, command, {
-        onOutput,
-        signal,
-        timeoutMs,
-      });
-
-      return { durationMs: Date.now() - started, exitCode, output };
-    },
-    list: async (conversationId, path) => {
-      const computer = await computerOf(conversationId);
-
-      const target = quoted(resolvePath(computer, path));
-
-      const { exitCode, output } = await run(
-        computer,
-        `find ${target} -maxdepth 2 -not -path '*/.*' -printf '%y %s %P\\n' | sort -k3 | head -500`
-      );
-
-      if (exitCode !== 0) {
-        throw new Error(`Unable to list ${path}.`);
-      }
-
-      return output
-        .split('\n')
-        .filter((line) => line.trim() && !line.endsWith(' '))
-        .map((line) => {
-          const [type, size, ...name] = line.split(' ');
-
-          return type === 'd'
-            ? `${name.join(' ')}/`
-            : `${name.join(' ')} (${size} bytes)`;
-        })
-        .join('\n');
-    },
-    read: async (conversationId, path) => {
-      const computer = await computerOf(conversationId);
-
-      const content = await readFile(computer, path, MAX_READ_BYTES);
-
-      if (!content) {
-        return undefined;
-      }
-
-      if (content.byteLength > MAX_READ_BYTES) {
-        return { kind: 'large', limit: MAX_READ_BYTES };
-      }
-
-      const text = decodeText(content);
-
-      return text === undefined
-        ? { kind: 'binary', size: content.byteLength }
-        : { kind: 'text', text };
-    },
-    save: async (conversationId, path, name) => {
-      const computer = await computerOf(conversationId);
-
-      const content = await readFile(computer, path, MAX_SAVE_BYTES);
-
-      if (!content) {
-        throw new Error(`No file at ${path}.`);
-      }
-
-      if (content.byteLength > MAX_SAVE_BYTES) {
-        throw new Error(
-          `${path} is over ${MAX_SAVE_BYTES} bytes, too large to save to the library.`
-        );
-      }
-
-      const fileName = name ?? posix.basename(path);
-
-      const type = mimeType(fileName);
-
-      const uploadId = await storeUpload(computer.ownerId, {
-        content,
-        mimeType: type,
-      });
-
-      return {
-        mimeType: type,
-        name: fileName,
-        size: content.byteLength,
-        uploadId,
-      };
-    },
-    upload: async (conversationId, libraryId, path) => {
-      const computer = await computerOf(conversationId);
-
-      const file = await libraryFile(computer.ownerId, libraryId);
-
-      if (!file) {
-        throw new Error(`No library file has the id ${libraryId}.`);
-      }
-
-      const target = resolvePath(computer, path ?? file.name);
-
-      await computer.provider.write(
-        computer.name,
-        target,
-        new Uint8Array(file.content)
-      );
-
-      return {
-        path: shownPath(computer, target),
-        size: file.content.byteLength,
-      };
-    },
-    write: async (conversationId, path, content) => {
-      const computer = await computerOf(conversationId);
-
-      const target = resolvePath(computer, path);
-
-      const bytes = new TextEncoder().encode(content);
-
-      await computer.provider.write(computer.name, target, bytes);
-
-      return { path: shownPath(computer, target), size: bytes.byteLength };
-    },
+    mimeType: type,
+    name: fileName,
+    size: content.byteLength,
+    uploadId,
   };
+}
+
+export async function uploadFile(
+  conversationId: number,
+  libraryId: number,
+  path: string | undefined
+) {
+  const computer = await computerFor(conversationId);
+
+  const file = await libraryFile(computer.ownerId, libraryId);
+
+  if (!file) {
+    throw new Error(`No library file has the id ${libraryId}.`);
+  }
+
+  const target = resolvePath(computer, path ?? file.name);
+
+  await computer.provider.write(
+    computer.name,
+    target,
+    new Uint8Array(file.content)
+  );
+
+  return {
+    path: shownPath(computer, target),
+    size: file.content.byteLength,
+  };
+}
+
+export async function writeFile(
+  conversationId: number,
+  path: string,
+  content: string
+) {
+  const computer = await computerFor(conversationId);
+
+  const target = resolvePath(computer, path);
+
+  const bytes = new TextEncoder().encode(content);
+
+  await computer.provider.write(computer.name, target, bytes);
+
+  return { path: shownPath(computer, target), size: bytes.byteLength };
 }
 
 export async function inspectComputer(ownerId: string) {
