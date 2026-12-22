@@ -27,6 +27,7 @@ import {
   liveChat,
   requireOwner,
 } from '../core/records';
+import { SEARCH_LENGTH } from '../lengths';
 import { lineage } from './lineage';
 import { markedSnippet, searchMessages } from './message-search';
 
@@ -129,7 +130,7 @@ const search = labTool({
   parameters: obj({
     query: str({
       description: 'Words or a phrase to look for.',
-      maxLength: 200,
+      maxLength: SEARCH_LENGTH,
       minLength: 1,
     }),
   }),

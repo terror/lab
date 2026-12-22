@@ -16,6 +16,7 @@ import {
 } from '@lab/harness';
 
 import { requireOwner } from '../core/records';
+import { TIMEZONE_LENGTH } from '../lengths';
 import {
   type ScheduleUpdate,
   createTask,
@@ -62,7 +63,7 @@ const title = str({
 
 const timezone = str({
   description: "An IANA timezone. Defaults to the user's timezone.",
-  maxLength: 64,
+  maxLength: TIMEZONE_LENGTH,
   minLength: 1,
 });
 

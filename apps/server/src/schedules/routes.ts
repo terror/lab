@@ -14,6 +14,7 @@ import { toConversationId } from '../core/ids';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
+import { TIMEZONE_LENGTH } from '../lengths';
 import { runTask } from './scheduler';
 import {
   deleteTask,
@@ -33,7 +34,7 @@ const timezone = validator(
     timezone: z
       .string()
       .min(1)
-      .max(64)
+      .max(TIMEZONE_LENGTH)
       .refine(knownTimezone, 'Unknown timezone'),
   })
 );

@@ -21,7 +21,7 @@ import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { ANSWER_LENGTH } from '../lengths';
+import { ANSWER_LENGTH, CHAT_TITLE_LENGTH } from '../lengths';
 import { defaultModel, findModel, modelChange, models } from '../models/models';
 import { moveChat } from '../projects/service';
 import { modelSchema, planStepsSchema, thinkingLevelSchema } from '../schemas';
@@ -135,7 +135,7 @@ const update = validator(
     .object({
       pinned: z.boolean().optional(),
       projectId: z.number().int().positive().nullable().optional(),
-      title: z.string().trim().min(1).max(200).optional(),
+      title: z.string().trim().min(1).max(CHAT_TITLE_LENGTH).optional(),
     })
     .refine(
       (value) => Object.values(value).some((field) => field !== undefined),

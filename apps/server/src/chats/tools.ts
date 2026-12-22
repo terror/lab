@@ -22,6 +22,7 @@ import {
 
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { CHAT_TITLE_LENGTH } from '../lengths';
 import {
   listTrash,
   moveToTrash,
@@ -87,7 +88,7 @@ const chatRename = labTool({
     chat_id: opt(chatId),
     title: str({
       description: 'The new title.',
-      maxLength: 200,
+      maxLength: CHAT_TITLE_LENGTH,
       minLength: 1,
     }),
   }),

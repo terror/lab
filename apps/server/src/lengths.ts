@@ -2,6 +2,8 @@ export { ANSWER_LENGTH } from '@lab/harness/details';
 
 export const ATTACHMENT_LIMIT = 8;
 
+export const CHAT_TITLE_LENGTH = 200;
+
 export const CONNECTOR_NAME_LENGTH = 64;
 
 export const DOCUMENT_BYTES = 20_000_000;
@@ -16,6 +18,8 @@ export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;
 
 export const PROJECT_NAME_LENGTH = 80;
 
+export const SEARCH_LENGTH = 200;
+
 export const SKILL_DESCRIPTION_LENGTH = 300;
 
 export const SKILL_INSTRUCTIONS_LENGTH = 20_000;
@@ -29,3 +33,5 @@ export const STORE_KEY_LENGTH = 100;
 export const STORE_KEY_LIMIT = 100;
 
 export const STORE_VALUE_LENGTH = 100_000;
+
+export const TIMEZONE_LENGTH = 64;

@@ -26,6 +26,7 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains } from '../core/records';
+import { SEARCH_LENGTH } from '../lengths';
 import { flushProjections } from '../pipelines/projections';
 import { sortSchema } from '../schemas';
 import { flushHistory } from './history';
@@ -36,7 +37,7 @@ export const listSchema = z.object({
   filter: z.enum(['all', 'pinned', 'recent']).default('all'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   project: z.coerce.number().int().positive().optional(),
-  search: z.string().trim().min(1).max(200).optional(),
+  search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
   sort: sortSchema.default('activity'),
 });
 
