@@ -1,4 +1,12 @@
+export { ANSWER_LENGTH } from '@lab/harness/details';
+
+export const ATTACHMENT_LIMIT = 8;
+
 export const CONNECTOR_NAME_LENGTH = 64;
+
+export const DOCUMENT_BYTES = 20_000_000;
+
+export const INSTRUCTIONS_LENGTH = 4_000;
 
 export const MEMORY_LENGTH = 500;
 

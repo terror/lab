@@ -1,7 +1,7 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
-export const MESSAGE_KIND = 'lab.message';
+import { MESSAGE_KIND } from './schemas';
 
 const messageDataSchema = z.object({
   files: z

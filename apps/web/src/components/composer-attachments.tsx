@@ -27,6 +27,7 @@ import {
 import type { LibraryItem } from '@/lib/library';
 import { usePhone } from '@/lib/media';
 import { type ModelChoice, modelsQueryOptions } from '@/lib/models';
+import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {
   FileText,
@@ -51,8 +52,6 @@ const LibraryPicker = lazy(async () => ({
   default: (await import('@/components/library-picker')).LibraryPicker,
 }));
 
-const MAX_ATTACHMENTS = 8;
-
 export function useAttachmentIntake({
   attachments,
   model,
@@ -72,7 +71,7 @@ export function useAttachmentIntake({
     )
   );
 
-  const room = MAX_ATTACHMENTS - attachments.length;
+  const room = ATTACHMENT_LIMIT - attachments.length;
 
   const attach = async <T,>(
     sources: T[],
@@ -97,11 +96,11 @@ export function useAttachmentIntake({
     }
 
     if (sources.length > room) {
-      onError(`You can attach up to ${MAX_ATTACHMENTS} files`);
+      onError(`You can attach up to ${ATTACHMENT_LIMIT} files`);
     }
 
     onAttachmentsChange((current) =>
-      [...current, ...added].slice(0, MAX_ATTACHMENTS)
+      [...current, ...added].slice(0, ATTACHMENT_LIMIT)
     );
   };
 

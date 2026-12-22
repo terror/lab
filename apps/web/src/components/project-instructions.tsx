@@ -10,6 +10,7 @@ import {
 import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { type Project, updateProject, useProjectSave } from '@/lib/projects';
+import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useId, useState } from 'react';
 
 function InstructionsForm({
@@ -46,7 +47,7 @@ function InstructionsForm({
         autoComplete='off'
         className='max-h-80 min-h-40'
         data-1p-ignore
-        maxLength={8_000}
+        maxLength={PROJECT_INSTRUCTIONS_LENGTH}
         onChange={(event) => setInstructions(event.target.value)}
         placeholder='Use a friendly tone and keep answers short.'
         value={instructions}

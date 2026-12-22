@@ -17,6 +17,8 @@ import {
 
 import { PLAN_STATUSES } from './plan';
 
+export const ANSWER_LENGTH = 1_000;
+
 export const APPROVED = 'approved';
 
 export const DENIED = 'denied';

@@ -7,7 +7,6 @@ import {
 } from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
 import {
-  ANSWER_LENGTH,
   DENIED,
   PlanDoc,
   QuestionsDoc,
@@ -39,6 +38,7 @@ import { found } from './found';
 import { harness } from './harness';
 import { toEntryId, toSubmissionId } from './ids';
 import { imageAt, stripImages, stripView } from './images';
+import { ANSWER_LENGTH } from './lengths';
 import { rateLimit } from './limits';
 import {
   awaited,

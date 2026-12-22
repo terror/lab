@@ -35,6 +35,11 @@ import {
   useSkillsUpdate,
 } from '@/lib/skills';
 import { undoToast } from '@/lib/undo';
+import {
+  SKILL_DESCRIPTION_LENGTH,
+  SKILL_INSTRUCTIONS_LENGTH,
+  SKILL_NAME_LENGTH,
+} from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Plus, WandSparkles } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
@@ -126,7 +131,7 @@ function SkillForm({
             autoComplete='off'
             data-1p-ignore
             id='skill-name'
-            maxLength={64}
+            maxLength={SKILL_NAME_LENGTH}
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />
@@ -137,7 +142,7 @@ function SkillForm({
             autoComplete='off'
             data-1p-ignore
             id='skill-description'
-            maxLength={300}
+            maxLength={SKILL_DESCRIPTION_LENGTH}
             onChange={(event) => edit('description')(event.target.value)}
             value={fields.description}
           />
@@ -149,7 +154,7 @@ function SkillForm({
             autoComplete='off'
             data-1p-ignore
             id='skill-instructions'
-            maxLength={20_000}
+            maxLength={SKILL_INSTRUCTIONS_LENGTH}
             onChange={(event) => edit('instructions')(event.target.value)}
             value={fields.instructions}
           />

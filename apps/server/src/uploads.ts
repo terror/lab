@@ -7,11 +7,10 @@ import { requireUser } from './auth';
 import { db } from './db';
 import { fileHeaders } from './file-headers';
 import { found } from './found';
+import { DOCUMENT_BYTES } from './lengths';
 import { rateLimit } from './limits';
 import { storeUpload } from './storage';
 import { BODY_BYTES, uuidParam, validator } from './validator';
-
-const MAX_DOCUMENT_BYTES = 20_000_000;
 
 const MAX_THUMBNAIL_BYTES = 1_000_000;
 
@@ -22,7 +21,7 @@ const form = validator(
       .instanceof(File)
       .refine(
         ({ size, type }) =>
-          type === 'application/pdf' && size <= MAX_DOCUMENT_BYTES,
+          type === 'application/pdf' && size <= DOCUMENT_BYTES,
         'Upload a PDF up to 20 MB'
       ),
     thumbnail: z
@@ -33,7 +32,7 @@ const form = validator(
       )
       .optional(),
   }),
-  MAX_DOCUMENT_BYTES + MAX_THUMBNAIL_BYTES + BODY_BYTES
+  DOCUMENT_BYTES + MAX_THUMBNAIL_BYTES + BODY_BYTES
 );
 
 async function bytes(file: File) {

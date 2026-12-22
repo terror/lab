@@ -4,6 +4,7 @@ import { NeedsYou } from '@/components/needs-you';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAnswer } from '@/lib/conversations';
+import { ANSWER_LENGTH } from '@lab/server/lengths';
 import { Check } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
@@ -90,7 +91,7 @@ export function QuestionCard({
             autoComplete='off'
             data-1p-ignore
             disabled={locked}
-            maxLength={1_000}
+            maxLength={ANSWER_LENGTH}
             onChange={(event) => setOther(event.target.value)}
             placeholder='Something else…'
             value={other}

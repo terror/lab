@@ -35,6 +35,8 @@ export const imageTypes = [
   'image/webp',
 ] as const;
 
+export const MESSAGE_KIND = 'lab.message';
+
 export const MAX_ATTACHMENT_TEXT = 4_000_000;
 
 export const MAX_IMAGE_DATA = 8_000_000;

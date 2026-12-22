@@ -6,7 +6,7 @@ import {
   type LiveState,
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
-import { attachmentSchema } from '@lab/server/schemas';
+import { MESSAGE_KIND, attachmentSchema } from '@lab/server/schemas';
 import { z } from 'zod';
 
 import { imageSource } from './attachments';
@@ -51,7 +51,7 @@ export type UserBubble = {
   text: string;
 };
 
-const userKinds = new Set(['lab.message', 'pi.user']);
+const userKinds = new Set([MESSAGE_KIND, 'pi.user']);
 
 const imagePartSchema = z.object({
   data: z.string(),
