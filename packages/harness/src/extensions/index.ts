@@ -6,15 +6,12 @@ export { codemode } from './codemode';
 export { compaction } from './compaction';
 export { connectorSettings } from './connector-settings';
 export { delegate } from './delegate';
-export { images } from './images';
 export { output } from './output';
 export { plan } from './plan';
 export { preferences } from './preferences';
 export { sandbox } from './sandbox';
-export { schedule } from './schedule';
 export { spend } from './spend';
 export { title } from './title';
-export { web } from './web';
 export {
   type ArtifactStateAccess,
   STORE_KEY_LENGTH,
@@ -35,13 +32,6 @@ export {
   connectorsExtension,
   connectorToolName,
 } from './connector';
-export { type ImageAccess } from './images';
-export {
-  type LibraryAccess,
-  type LibraryContent,
-  READ_LENGTH,
-  library,
-} from './library';
 export { MEMORY_LENGTH, MEMORY_LIMIT, memory } from './memory';
 export {
   SKILL_DESCRIPTION_LENGTH,
@@ -66,23 +56,18 @@ export {
   type SandboxRun,
   type SandboxWrite,
 } from './sandbox';
-export {
-  type ScheduleAccess,
-  type ScheduleChange,
-  type ScheduleInput,
-  type ScheduleUpdate,
-} from './schedule';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export type { Owner } from './docs';
 export { TitleDoc, plainTitle, titleChat } from './title';
 export { readUserDocs, retireUserDocs, userDocs } from './user-docs';
-export {
-  type WebAccess,
-  type WebPage,
-  type WebRecency,
-  type WebResult,
-  type WebSearch,
-} from './web';
 export { labTool } from './tool';
-export { bool, int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
+export {
+  arr,
+  bool,
+  int,
+  obj,
+  oneOf,
+  opt,
+  str,
+} from '@earendil-works/pi-schema';
 export { caught, failure, listing, once, page, text } from './results';

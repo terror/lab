@@ -1,9 +1,5 @@
 import { schema } from '@lab/db';
-import type {
-  ScheduleAccess,
-  ScheduleUpdate,
-  ScheduledTask,
-} from '@lab/harness';
+import type { ScheduledTask } from '@lab/harness';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull } from 'drizzle-orm';
 
@@ -13,6 +9,16 @@ import { requireOwner } from './records';
 const table = schema.scheduledTask;
 
 type Row = typeof table.$inferSelect;
+
+type ScheduleInput = Pick<
+  ScheduledTask,
+  'cron' | 'description' | 'prompt' | 'timezone' | 'title'
+>;
+
+export type ScheduleUpdate =
+  | { kind: 'invalid'; message: string }
+  | { kind: 'missing' }
+  | { kind: 'updated'; task: ScheduledTask };
 
 export function knownTimezone(timezone: string) {
   try {
@@ -24,7 +30,7 @@ export function knownTimezone(timezone: string) {
   }
 }
 
-function cronError(cron: string, timezone: string) {
+export function cronError(cron: string, timezone: string) {
   if (!knownTimezone(timezone)) {
     return `Unknown timezone: ${timezone}`;
   }
@@ -80,7 +86,7 @@ export async function listTasks(ownerId: string) {
 export async function updateTask(
   ownerId: string,
   id: number,
-  change: Parameters<ScheduleAccess['update']>[2]
+  change: Partial<ScheduleInput> & { enabled?: boolean }
 ): Promise<ScheduleUpdate> {
   const [current] = await db
     .select()
@@ -122,30 +128,22 @@ export async function deleteTask(ownerId: string, id: number) {
   return row && toTask(row);
 }
 
-export const scheduleAccess: ScheduleAccess = {
-  create: async (conversationId, input) => {
-    const ownerId = await requireOwner(conversationId);
+export async function createTask(conversationId: number, input: ScheduleInput) {
+  const ownerId = await requireOwner(conversationId);
 
-    const [row] = await db
-      .insert(table)
-      .values({
-        ...input,
-        conversationId,
-        nextRunAt: nextRun(input.cron, input.timezone, new Date()),
-        ownerId,
-      })
-      .returning();
+  const [row] = await db
+    .insert(table)
+    .values({
+      ...input,
+      conversationId,
+      nextRunAt: nextRun(input.cron, input.timezone, new Date()),
+      ownerId,
+    })
+    .returning();
 
-    if (!row) {
-      throw new Error('Unable to schedule the task.');
-    }
+  if (!row) {
+    throw new Error('Unable to schedule the task.');
+  }
 
-    return toTask(row);
-  },
-  delete: async (conversationId, id) =>
-    deleteTask(await requireOwner(conversationId), id),
-  invalid: cronError,
-  list: async (conversationId) => listTasks(await requireOwner(conversationId)),
-  update: async (conversationId, id, change) =>
-    updateTask(await requireOwner(conversationId), id, change),
-};
+  return toTask(row);
+}

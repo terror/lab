@@ -1,6 +1,4 @@
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import type { ImageAccess } from '@lab/harness';
 import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -8,7 +6,7 @@ import { credentials } from './credentials';
 import { db } from './db';
 import { env } from './env';
 import { recordUsage } from './helper-usage';
-import { libraryAccess } from './library-access';
+import { readLibrary } from './library-access';
 import { requireOwner } from './records';
 import { imageTypes } from './schemas';
 import { checkSpend } from './spend';
@@ -165,8 +163,8 @@ async function reserveLibraryId() {
   return reserved.id;
 }
 
-async function source(conversationId: ConversationId, id: number) {
-  const content = await libraryAccess.read(conversationId, id);
+async function source(conversationId: number, id: number) {
+  const content = await readLibrary(conversationId, id);
 
   if (content?.kind !== 'image') {
     throw new Error(`No library image has the id ${id}.`);
@@ -175,68 +173,72 @@ async function source(conversationId: ConversationId, id: number) {
   return `data:${content.mimeType};base64,${content.data}`;
 }
 
-export const imageAccess: ImageAccess = {
-  available: async () => (await gatewayKey()) !== undefined,
-  generate: async (conversationId, { images, name, prompt }, signal) => {
-    const key = await gatewayKey();
+export async function imagesAvailable() {
+  return (await gatewayKey()) !== undefined;
+}
 
-    if (!key) {
-      throw new Error(NOT_CONFIGURED);
-    }
+export async function generateImage(
+  conversationId: number,
+  { images, name, prompt }: { images: number[]; name: string; prompt: string },
+  signal: AbortSignal | undefined
+) {
+  const key = await gatewayKey();
 
-    const ownerId = await requireOwner(conversationId);
+  if (!key) {
+    throw new Error(NOT_CONFIGURED);
+  }
 
-    await checkSpend(ownerId);
+  const ownerId = await requireOwner(conversationId);
 
-    const sources = await Promise.all(
-      images.map((id) => source(conversationId, id))
+  await checkSpend(ownerId);
+
+  const sources = await Promise.all(
+    images.map((id) => source(conversationId, id))
+  );
+
+  const { choices, usage } = await complete(key, prompt, sources, signal);
+
+  const message = choices[0]?.message;
+
+  const returned = message?.images ?? [];
+
+  const cost =
+    usage?.cost ??
+    (await catalogPrice(env.LAB_IMAGE_MODEL).catch(() => 0)) * returned.length;
+
+  await recordUsage(conversationId, {
+    cacheRead: 0,
+    cacheWrite: 0,
+    cost,
+    createdAt: new Date(),
+    input: usage?.prompt_tokens ?? 0,
+    kind: 'image',
+    model: env.LAB_IMAGE_MODEL,
+    output: usage?.completion_tokens ?? 0,
+    provider: PROVIDER,
+  });
+
+  const image = decode(returned[0]?.image_url.url);
+
+  if (!image) {
+    throw new Error(
+      `The image model returned no image${message?.content ? `: ${message.content}` : '.'}`
     );
+  }
 
-    const { choices, usage } = await complete(key, prompt, sources, signal);
+  const content = Uint8Array.fromBase64(image.data);
 
-    const message = choices[0]?.message;
+  const uploadId = await storeUpload(ownerId, {
+    content,
+    mimeType: image.mimeType,
+  });
 
-    const returned = message?.images ?? [];
-
-    const cost =
-      usage?.cost ??
-      (await catalogPrice(env.LAB_IMAGE_MODEL).catch(() => 0)) *
-        returned.length;
-
-    await recordUsage(conversationId, {
-      cacheRead: 0,
-      cacheWrite: 0,
-      cost,
-      createdAt: new Date(),
-      input: usage?.prompt_tokens ?? 0,
-      kind: 'image',
-      model: env.LAB_IMAGE_MODEL,
-      output: usage?.completion_tokens ?? 0,
-      provider: PROVIDER,
-    });
-
-    const image = decode(returned[0]?.image_url.url);
-
-    if (!image) {
-      throw new Error(
-        `The image model returned no image${message?.content ? `: ${message.content}` : '.'}`
-      );
-    }
-
-    const content = Uint8Array.fromBase64(image.data);
-
-    const uploadId = await storeUpload(ownerId, {
-      content,
-      mimeType: image.mimeType,
-    });
-
-    return {
-      data: image.data,
-      libraryId: await reserveLibraryId(),
-      mimeType: image.mimeType,
-      name: `${name.replace(/\.(gif|jpe?g|png|webp)$/i, '')}.${extensions[image.mimeType]}`,
-      size: content.byteLength,
-      uploadId,
-    };
-  },
-};
+  return {
+    data: image.data,
+    libraryId: await reserveLibraryId(),
+    mimeType: image.mimeType,
+    name: `${name.replace(/\.(gif|jpe?g|png|webp)$/i, '')}.${extensions[image.mimeType]}`,
+    size: content.byteLength,
+    uploadId,
+  };
+}

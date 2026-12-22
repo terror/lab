@@ -1,4 +1,3 @@
-import type { WebAccess, WebRecency } from '@lab/harness';
 import { z } from 'zod';
 
 import { credentials } from './credentials';
@@ -13,6 +12,15 @@ const EXA_URL = 'https://api.exa.ai';
 const MAX_PAGE_LENGTH = 1_000_000;
 
 const DAY = 86_400_000;
+
+type WebRecency = 'day' | 'month' | 'week' | 'year';
+
+export type WebResult = {
+  published: string | null;
+  snippet: string;
+  title: string;
+  url: string;
+};
 
 const recencyDays: Record<WebRecency, number> = {
   day: 1,
@@ -114,58 +122,67 @@ async function exa(
   return json;
 }
 
-export function webAccess(): WebAccess {
-  return {
-    available: async () => (await exaKey()) !== undefined,
-    fetch: async (conversationId, url, signal) => {
-      const { results } = contentsSchema.parse(
-        await exa(
-          conversationId,
-          '/contents',
-          { text: { maxCharacters: MAX_PAGE_LENGTH }, urls: [url] },
-          signal
-        )
-      );
+export async function webAvailable() {
+  return (await exaKey()) !== undefined;
+}
 
-      const [page] = results;
-
-      if (!page?.text) {
-        throw new Error(`Unable to read ${url}.`);
-      }
-
-      return { text: page.text, title: page.title ?? url, url: page.url };
-    },
-    search: async (
+export async function fetchPage(
+  conversationId: number,
+  url: string,
+  signal: AbortSignal | undefined
+) {
+  const { results } = contentsSchema.parse(
+    await exa(
       conversationId,
-      { domains, limit, query, recency },
+      '/contents',
+      { text: { maxCharacters: MAX_PAGE_LENGTH }, urls: [url] },
       signal
-    ) => {
-      const { results } = searchSchema.parse(
-        await exa(
-          conversationId,
-          '/search',
-          {
-            contents: { highlights: { highlightsPerUrl: 1, numSentences: 3 } },
-            numResults: limit,
-            query,
-            type: 'auto',
-            ...(domains?.length && { includeDomains: domains }),
-            ...(recency && {
-              startPublishedDate: new Date(
-                Date.now() - recencyDays[recency] * DAY
-              ).toISOString(),
-            }),
-          },
-          signal
-        )
-      );
+    )
+  );
 
-      return results.map(({ highlights, publishedDate, title, url }) => ({
-        published: publishedDate ?? null,
-        snippet: highlights?.join(' ') ?? '',
-        title: title ?? url,
-        url,
-      }));
-    },
-  };
+  const [page] = results;
+
+  if (!page?.text) {
+    throw new Error(`Unable to read ${url}.`);
+  }
+
+  return { text: page.text, title: page.title ?? url, url: page.url };
+}
+
+export async function searchWeb(
+  conversationId: number,
+  {
+    domains,
+    limit,
+    query,
+    recency,
+  }: { domains?: string[]; limit: number; query: string; recency?: WebRecency },
+  signal: AbortSignal | undefined
+): Promise<WebResult[]> {
+  const { results } = searchSchema.parse(
+    await exa(
+      conversationId,
+      '/search',
+      {
+        contents: { highlights: { highlightsPerUrl: 1, numSentences: 3 } },
+        numResults: limit,
+        query,
+        type: 'auto',
+        ...(domains?.length && { includeDomains: domains }),
+        ...(recency && {
+          startPublishedDate: new Date(
+            Date.now() - recencyDays[recency] * DAY
+          ).toISOString(),
+        }),
+      },
+      signal
+    )
+  );
+
+  return results.map(({ highlights, publishedDate, title, url }) => ({
+    published: publishedDate ?? null,
+    snippet: highlights?.join(' ') ?? '',
+    title: title ?? url,
+    url,
+  }));
 }

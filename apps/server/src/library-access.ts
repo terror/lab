@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import type { LibraryAccess } from '@lab/harness';
+import type { LibraryEntry } from '@lab/harness';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from './db';
@@ -9,80 +9,89 @@ const table = schema.libraryItem;
 
 const SEARCH_LIMIT = 20;
 
-export const libraryAccess: LibraryAccess = {
-  read: async (conversationId, id) => {
-    const ownerId = await conversationOwner(conversationId);
+type LibraryContent =
+  | { kind: 'file'; name: string; text: string }
+  | { data: string; kind: 'image'; mimeType: string; name: string };
 
-    if (!ownerId) {
-      return undefined;
-    }
+export async function readLibrary(
+  conversationId: number,
+  id: number
+): Promise<LibraryContent | undefined> {
+  const ownerId = await conversationOwner(conversationId);
 
-    const [item] = await db
-      .select({
-        content: table.content,
-        kind: table.kind,
-        mimeType: table.mimeType,
-        name: table.name,
-      })
-      .from(table)
-      .where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
+  if (!ownerId) {
+    return undefined;
+  }
 
-    if (!item) {
-      return undefined;
-    }
+  const [item] = await db
+    .select({
+      content: table.content,
+      kind: table.kind,
+      mimeType: table.mimeType,
+      name: table.name,
+    })
+    .from(table)
+    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
 
-    const bytes = Buffer.from(item.content);
+  if (!item) {
+    return undefined;
+  }
 
-    if (item.kind === 'image') {
-      return {
-        data: bytes.toString('base64'),
-        kind: 'image',
-        mimeType: item.mimeType,
-        name: item.name,
-      };
-    }
+  const bytes = Buffer.from(item.content);
 
-    return { kind: 'file', name: item.name, text: bytes.toString('utf8') };
-  },
-  search: async (conversationId, { kind, search }) => {
-    const ownerId = await conversationOwner(conversationId);
+  if (item.kind === 'image') {
+    return {
+      data: bytes.toString('base64'),
+      kind: 'image',
+      mimeType: item.mimeType,
+      name: item.name,
+    };
+  }
 
-    if (!ownerId) {
-      return [];
-    }
+  return { kind: 'file', name: item.name, text: bytes.toString('utf8') };
+}
 
-    const rows = await db
-      .select({
-        chat: schema.conversation.title,
-        createdAt: table.createdAt,
-        id: table.id,
-        kind: table.kind,
-        name: table.name,
-        size: table.size,
-      })
-      .from(table)
-      .leftJoin(
-        schema.conversation,
-        eq(schema.conversation.id, table.conversationId)
+export async function searchLibrary(
+  conversationId: number,
+  { kind, search }: { kind?: LibraryEntry['kind']; search?: string }
+): Promise<LibraryEntry[]> {
+  const ownerId = await conversationOwner(conversationId);
+
+  if (!ownerId) {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      chat: schema.conversation.title,
+      createdAt: table.createdAt,
+      id: table.id,
+      kind: table.kind,
+      name: table.name,
+      size: table.size,
+    })
+    .from(table)
+    .leftJoin(
+      schema.conversation,
+      eq(schema.conversation.id, table.conversationId)
+    )
+    .where(
+      and(
+        eq(table.ownerId, ownerId),
+        isNull(schema.conversation.deletedAt),
+        kind === undefined ? undefined : eq(table.kind, kind),
+        ...(search ?? '')
+          .split(/[^\p{L}\p{N}]+/u)
+          .filter(Boolean)
+          .map((term) => contains(table.name, term))
       )
-      .where(
-        and(
-          eq(table.ownerId, ownerId),
-          isNull(schema.conversation.deletedAt),
-          kind === undefined ? undefined : eq(table.kind, kind),
-          ...(search ?? '')
-            .split(/[^\p{L}\p{N}]+/u)
-            .filter(Boolean)
-            .map((term) => contains(table.name, term))
-        )
-      )
-      .orderBy(desc(table.createdAt), desc(table.id))
-      .limit(SEARCH_LIMIT);
+    )
+    .orderBy(desc(table.createdAt), desc(table.id))
+    .limit(SEARCH_LIMIT);
 
-    return rows.map((row) => ({
-      ...row,
-      chat: row.chat ?? null,
-      createdAt: row.createdAt.toISOString(),
-    }));
-  },
-};
+  return rows.map((row) => ({
+    ...row,
+    chat: row.chat ?? null,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
