@@ -60,6 +60,15 @@ export type SandboxProvider = {
 
 const IDLE_TIMEOUT_MS = 10 * 60_000;
 
+const COMMAND_GRACE_MS = 60_000;
+
+const MIN_EXTENSION_MS = 1_000;
+
+const retention = {
+  keepLastSnapshots: { count: 1, expiration: 0 },
+  snapshotExpiration: 0,
+};
+
 const registries = [
   '*.crates.io',
   '*.github.com',
@@ -126,14 +135,39 @@ export async function readUpTo(
   return content;
 }
 
+async function keepRunning(sandbox: Sandbox, needed: number) {
+  const left = (sandbox.expiresAt?.getTime() ?? Date.now()) - Date.now();
+
+  if (left >= needed) {
+    return;
+  }
+
+  try {
+    await sandbox.extendTimeout(Math.max(needed - left, MIN_EXTENSION_MS));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 function vercel(auth: VercelCredentials): SandboxProvider {
-  const open = (computer: string) =>
-    Sandbox.getOrCreate({
+  const open = async (computer: string) => {
+    const sandbox = await Sandbox.getOrCreate({
       ...auth,
+      ...retention,
       name: computer,
       networkPolicy: policies[desired.get(computer) ?? defaultNetwork],
+      resume: true,
       timeout: IDLE_TIMEOUT_MS,
     });
+
+    if (
+      sandbox.keepLastSnapshots?.count !== retention.keepLastSnapshots.count
+    ) {
+      await sandbox.update(retention);
+    }
+
+    return sandbox;
+  };
 
   const find = async (computer: string) => {
     try {
@@ -149,7 +183,7 @@ function vercel(auth: VercelCredentials): SandboxProvider {
 
   return {
     destroy: async (computer) => {
-      await (await find(computer))?.delete();
+      await (await find(computer))?.delete({ deleteOrphanSnapshots: true });
     },
     inspect: async (computer) => {
       const sandbox = await find(computer);
@@ -174,6 +208,8 @@ function vercel(auth: VercelCredentials): SandboxProvider {
     },
     run: async (computer, { command, cwd, onOutput, signal, timeoutMs }) => {
       const sandbox = await open(computer);
+
+      await keepRunning(sandbox, timeoutMs + COMMAND_GRACE_MS);
 
       const sink = new Writable({
         write(chunk: Buffer, _encoding, done) {
