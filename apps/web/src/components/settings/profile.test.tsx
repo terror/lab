@@ -81,7 +81,33 @@ test('people can export their data and delete their account', async () => {
     .toBe(true);
 });
 
-test('the admin cannot delete their account', async () => {
+test('leaving Lab offers a copy of their data first', async () => {
+  const fetch = respond(false);
+
+  const { screen } = await renderWithQuery(<YourData />);
+
+  await screen.getByRole('button', { name: 'Leave Lab' }).click();
+
+  const dialog = screen.getByRole('alertdialog');
+
+  await expect
+    .element(dialog.getByRole('link', { name: 'Export data first' }))
+    .toHaveAttribute('href', '/api/profile/export');
+
+  await dialog.getByRole('button', { name: 'Leave Lab' }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.some(
+        ([input, init]) =>
+          init?.method === 'POST' &&
+          requestUrl(input).pathname === '/api/profile/leave'
+      )
+    )
+    .toBe(true);
+});
+
+test('the admin cannot leave or delete their account', async () => {
   respond(true);
 
   const { screen } = await renderWithQuery(<YourData />);
@@ -90,9 +116,7 @@ test('the admin cannot delete their account', async () => {
     .element(screen.getByRole('link', { name: 'Export data' }))
     .toBeVisible();
 
-  await expect
-    .poll(() => screen.getByRole('button', { name: 'Delete account' }).query())
-    .toBeNull();
+  await expect.poll(() => screen.getByRole('button').query()).toBeNull();
 });
 
 test('removing the profile picture asks first', async () => {

@@ -29,10 +29,13 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import {
   type Invite,
   type Person,
+  type RemovedPerson,
   cancelInvite,
+  deletePerson,
   invitePerson,
   peopleQueryOptions,
   setLimit,
+  setRemoved,
   setSuspended,
   usePeopleUpdate,
 } from '@/lib/data/people';
@@ -40,7 +43,7 @@ import { undoToast } from '@/lib/data/undo';
 import { budgetLevel } from '@/lib/data/usage';
 import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { EMAIL_LENGTH } from '@lab/server/lengths';
+import { EMAIL_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Plus } from 'lucide-react';
 import { type ReactNode, type SubmitEvent, useState } from 'react';
@@ -207,9 +210,11 @@ function PersonRow({ person }: { person: Person }) {
   const { admin, email, id, limit, name, spent, suspended } = person;
 
   const update = usePeopleUpdate(setSuspended);
+  const remove = usePeopleUpdate(setRemoved);
 
   const [confirming, setConfirming] = useState(false);
   const [limiting, setLimiting] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   return (
     <>
@@ -236,6 +241,13 @@ function PersonRow({ person }: { person: Person }) {
                   Suspend
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem
+                disabled={remove.isPending}
+                onSelect={() => setRemoving(true)}
+                variant='destructive'
+              >
+                Remove
+              </DropdownMenuItem>
             </Options>
           )
         }
@@ -265,6 +277,14 @@ function PersonRow({ person }: { person: Person }) {
         onOpenChange={setConfirming}
         open={confirming}
         title={`Suspend ${name}?`}
+      />
+      <ConfirmDialog
+        action='Remove'
+        description={`They’re signed out and anything Lab is doing for them stops. You can restore their access within ${REMOVAL_DAYS} days. After that, everything they have in Lab is permanently deleted.`}
+        onConfirm={() => remove.mutate({ id, removed: true })}
+        onOpenChange={setRemoving}
+        open={removing}
+        title={`Remove ${name}?`}
       />
       <Dialog onOpenChange={setLimiting} open={limiting}>
         <DialogContent className='sm:max-w-md'>
@@ -312,6 +332,60 @@ function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
   );
 }
 
+function RemovedRow({ person }: { person: RemovedPerson }) {
+  const { deletesAt, email, id, name } = person;
+
+  const restore = usePeopleUpdate(setRemoved);
+  const erase = usePeopleUpdate(deletePerson);
+
+  const [confirming, setConfirming] = useState(false);
+
+  const pending = restore.isPending || erase.isPending;
+
+  return (
+    <>
+      <ListRow
+        actions={
+          <Options name={name}>
+            <DropdownMenuItem
+              disabled={pending}
+              onSelect={() => restore.mutate({ id, removed: false })}
+            >
+              Restore access
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pending}
+              onSelect={() => setConfirming(true)}
+              variant='destructive'
+            >
+              Delete forever
+            </DropdownMenuItem>
+          </Options>
+        }
+      >
+        <UserAvatar user={person} />
+        <span className='flex min-w-0 flex-1 flex-col'>
+          <span className='truncate font-medium text-muted-foreground'>
+            {name}
+          </span>
+          <span className='truncate text-muted-foreground'>{email}</span>
+        </span>
+        <span className='shrink-0 text-muted-foreground'>
+          Deletes on {shortDate(deletesAt)}
+        </span>
+      </ListRow>
+      <ConfirmDialog
+        action='Delete forever'
+        description='Their chats, projects, files, memories, connectors, and computer will be permanently deleted. This can’t be undone.'
+        onConfirm={() => erase.mutate(id)}
+        onOpenChange={setConfirming}
+        open={confirming}
+        title={`Delete everything ${name} has in Lab?`}
+      />
+    </>
+  );
+}
+
 export function People() {
   const people = useQuery(peopleQueryOptions);
 
@@ -348,6 +422,16 @@ export function People() {
           <ul className='flex flex-col gap-0.5'>
             {people.data.invites.map((invite) => (
               <InviteRow key={invite.id} invite={invite} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {people.data && people.data.removed.length > 0 && (
+        <section className='flex flex-col gap-2'>
+          <SectionHeading>Removed</SectionHeading>
+          <ul className='flex flex-col gap-0.5'>
+            {people.data.removed.map((person) => (
+              <RemovedRow key={person.id} person={person} />
             ))}
           </ul>
         </section>

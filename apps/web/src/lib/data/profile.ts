@@ -36,6 +36,10 @@ export function removePicture() {
 
 export const exportUrl = client.profile.export.$url().pathname;
 
+export function leave() {
+  return call(client.profile.leave.$post());
+}
+
 export function deleteAccount() {
   return call(client.profile.$delete());
 }

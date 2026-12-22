@@ -78,6 +78,7 @@ test('Workspace comes last, and old links to People open it', async () => {
       admin: true,
       default: null,
       invites: [],
+      removed: [],
       models: [],
       people: [],
     })

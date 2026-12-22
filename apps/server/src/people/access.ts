@@ -79,17 +79,18 @@ export async function setLimit(
     .onConflictDoUpdate({ set: { monthlyLimit }, target: table.email });
 }
 
-const UNSUSPENDABLE = 'The admin can’t be suspended';
-
-export async function suspend(admin: string, id: string) {
-  const email = await member(id, UNSUSPENDABLE);
-
-  const suspendedAt = new Date();
+async function lockOut(
+  id: string,
+  refusal: string,
+  change: { removedAt: Date } | { suspendedAt: Date },
+  invitedBy?: string
+) {
+  const email = await member(id, refusal);
 
   await db
     .insert(table)
-    .values({ email, invitedBy: admin, suspendedAt })
-    .onConflictDoUpdate({ set: { suspendedAt }, target: table.email });
+    .values({ email, invitedBy, ...change })
+    .onConflictDoUpdate({ set: change, target: table.email });
 
   await db.delete(schema.session).where(eq(schema.session.userId, id));
 
@@ -102,15 +103,37 @@ export async function suspend(admin: string, id: string) {
   );
 }
 
-export async function restore(id: string) {
-  const email = await member(id, UNSUSPENDABLE);
+export function suspend(admin: string, id: string) {
+  return lockOut(
+    id,
+    'The admin can’t be suspended',
+    { suspendedAt: new Date() },
+    admin
+  );
+}
+
+export function remove(admin: string, id: string) {
+  return lockOut(
+    id,
+    'The admin can’t be removed',
+    { removedAt: new Date() },
+    admin
+  );
+}
+
+export function leave(id: string) {
+  return lockOut(id, 'The admin can’t leave Lab', { removedAt: new Date() });
+}
+
+export async function restore(
+  id: string,
+  change: { removedAt: null } | { suspendedAt: null }
+) {
+  const email = await member(id, 'The admin always has access');
 
   await skipMissedRuns(id);
 
-  await db
-    .update(table)
-    .set({ suspendedAt: null })
-    .where(eq(table.email, email));
+  await db.update(table).set(change).where(eq(table.email, email));
 
   void refreshConnectors(id).catch(console.error);
 }

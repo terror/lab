@@ -36,6 +36,7 @@ function stubPeople(initial: (typeof invite)[]) {
     return Response.json({
       invites,
       people: [person],
+      removed: [],
     });
   });
 }
@@ -109,6 +110,7 @@ test('someone can be suspended and let back in', async () => {
         person,
         { ...person, admin: false, name: 'Foo', id: 'foo', suspended },
       ],
+      removed: [],
     });
   });
 
@@ -153,6 +155,7 @@ test('a person’s spending is shown and their limit can be changed', async () =
         person,
         { ...person, admin: false, id: 'foo', limit, name: 'Foo', spent: 3 },
       ],
+      removed: [],
     });
   });
 
@@ -166,4 +169,69 @@ test('a person’s spending is shown and their limit can be changed', async () =
   await screen.getByRole('button', { name: 'Save' }).click();
 
   await expect.element(screen.getByText('$3.00 of $30.00')).toBeVisible();
+});
+
+test('someone can be removed, brought back, or deleted right away', async () => {
+  const foo = { ...person, admin: false, id: 'foo', name: 'Foo' };
+
+  let state = 'active';
+
+  const fetch = stubFetch((_, init) => {
+    if (init?.method === 'PATCH') {
+      state = init.body === '{"removed":true}' ? 'removed' : 'active';
+    }
+
+    if (init?.method === 'DELETE') {
+      state = 'deleted';
+    }
+
+    return Response.json({
+      invites: [],
+      people: state === 'active' ? [person, foo] : [person],
+      removed:
+        state === 'removed'
+          ? [{ ...foo, deletesAt: '2026-01-02T12:00:00.000Z' }]
+          : [],
+    });
+  });
+
+  const { screen } = await renderWithQuery(<People />);
+
+  const options = screen.getByRole('button', { name: 'Options for Foo' });
+  const deletion = screen.getByText('Deletes on Jan 2');
+
+  const remove = async () => {
+    await options.click();
+    await screen.getByRole('menuitem', { name: 'Remove' }).click();
+    await screen.getByRole('button', { name: 'Remove' }).click();
+    await expect.element(deletion).toBeVisible();
+  };
+
+  await remove();
+
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Restore access' }).click();
+  await expect.element(deletion).not.toBeInTheDocument();
+
+  await remove();
+
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Delete forever' }).click();
+  await screen.getByRole('button', { name: 'Delete forever' }).click();
+  await expect.element(options).not.toBeInTheDocument();
+
+  expect(
+    fetch.mock.calls
+      .flatMap(([input, init]) =>
+        init?.method
+          ? [[init.method, requestUrl(input).pathname, init.body]]
+          : []
+      )
+      .filter(([method]) => method !== 'GET')
+  ).toEqual([
+    ['PATCH', '/api/people/foo', '{"removed":true}'],
+    ['PATCH', '/api/people/foo', '{"removed":false}'],
+    ['PATCH', '/api/people/foo', '{"removed":true}'],
+    ['DELETE', '/api/people/foo', undefined],
+  ]);
 });

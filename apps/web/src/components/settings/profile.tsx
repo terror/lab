@@ -25,13 +25,14 @@ import {
 import {
   deleteAccount,
   exportUrl,
+  leave,
   removePicture,
   setPicture,
   useAdmin,
   usePictureUpdate,
 } from '@/lib/data/profile';
 import { cn } from '@/lib/utils';
-import { INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
+import { INSTRUCTIONS_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
@@ -191,12 +192,22 @@ export function YourData() {
   const admin = useAdmin();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  const depart = useMutation({
+    meta: { inlineError: true },
+    mutationFn: leave,
+    onSuccess: () => signOut(queryClient),
+  });
 
   const remove = useMutation({
     meta: { inlineError: true },
     mutationFn: deleteAccount,
     onSuccess: () => signOut(queryClient),
   });
+
+  const error = depart.error ?? remove.error;
+  const pending = depart.isPending || remove.isPending;
 
   return (
     <section className='flex flex-col gap-2'>
@@ -217,7 +228,23 @@ export function YourData() {
           <SettingRow
             control={
               <Button
-                disabled={remove.isPending}
+                disabled={pending}
+                onClick={() => setLeaving(true)}
+                size='sm'
+                variant='outline'
+              >
+                Leave Lab
+              </Button>
+            }
+            description={`Lose access right away. Your data is deleted after ${REMOVAL_DAYS} days.`}
+            label='Leave Lab'
+          />
+        )}
+        {!admin && (
+          <SettingRow
+            control={
+              <Button
+                disabled={pending}
                 onClick={() => setConfirming(true)}
                 size='sm'
                 variant='destructive'
@@ -230,7 +257,21 @@ export function YourData() {
           />
         )}
       </ul>
-      {remove.error && <ErrorMessage>{remove.error.message}</ErrorMessage>}
+      {error && <ErrorMessage>{error.message}</ErrorMessage>}
+      <ConfirmDialog
+        action='Leave Lab'
+        description={`You’ll be signed out right away. The admin can restore your access within ${REMOVAL_DAYS} days. After that, everything you have in Lab is permanently deleted.`}
+        onConfirm={() => depart.mutate()}
+        onOpenChange={setLeaving}
+        open={leaving}
+        title='Leave Lab?'
+      >
+        <Button asChild variant='outline'>
+          <a download href={exportUrl}>
+            Export data first
+          </a>
+        </Button>
+      </ConfirmDialog>
       <ConfirmDialog
         action='Delete account'
         description='Your chats, projects, files, memories, connectors, and computer will be permanently deleted. This can’t be undone.'
