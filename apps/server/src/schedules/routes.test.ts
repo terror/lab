@@ -281,6 +281,54 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
   });
 });
 
+test('changing when a task runs or how it reads asks first', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  async function declines(
+    change: { description?: string; timezone?: string },
+    summary: string
+  ) {
+    script(
+      toolCall('schedule_update', { id: created.id, ...change }),
+      fauxAssistantMessage('baz')
+    );
+
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+    });
+
+    await call(headers, 'POST', `/conversations/${body.id}/answers`, {
+      answer: 'denied',
+      callId: await pendingToolCall(headers, body.id),
+    });
+
+    await settle(body.id);
+
+    expect({
+      details: await toolDetails(headers, body.id),
+      tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
+    }).toEqual({
+      details: [
+        {
+          approval: {
+            action: 'Change a scheduled task',
+            decision: 'denied',
+            summary: ['Task: foo', summary],
+          },
+        },
+      ],
+      tasks: [created],
+    });
+  }
+
+  await declines({ description: 'qux' }, 'Description: qux');
+  await declines({ timezone: 'Asia/Tokyo' }, 'Timezone: Asia/Tokyo');
+});
+
 test('running a task with no provider asks for one', async () => {
   const headers = await signIn();
 

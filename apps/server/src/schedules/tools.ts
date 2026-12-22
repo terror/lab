@@ -174,19 +174,13 @@ const scheduleUpdate = labTool({
     title: opt(title),
   }),
   execute: async ({ id: taskId, ...change }, api, context) => {
-    if (change.cron !== undefined) {
-      const invalid = cronError(change.cron, change.timezone ?? 'UTC');
-
-      if (invalid) {
-        return failure(invalid);
-      }
-    }
-
     const ownerId = await requireOwner(api.conversationId);
 
     const sensitive =
       change.prompt !== undefined ||
       change.cron !== undefined ||
+      change.description !== undefined ||
+      change.timezone !== undefined ||
       change.enabled === true;
 
     if (!sensitive) {
@@ -201,6 +195,15 @@ const scheduleUpdate = labTool({
       return failure(missing);
     }
 
+    const invalid = cronError(
+      change.cron ?? task.cron,
+      change.timezone ?? task.timezone
+    );
+
+    if (invalid) {
+      return failure(invalid);
+    }
+
     const { approval, approved } = await requestApproval(api, context, {
       action:
         change.enabled === true
@@ -212,6 +215,7 @@ const scheduleUpdate = labTool({
           ? ''
           : `Description: ${change.description}`,
         change.cron === undefined ? '' : `Cron: ${change.cron}`,
+        change.timezone === undefined ? '' : `Timezone: ${change.timezone}`,
         change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
       ].filter(Boolean),
     });
