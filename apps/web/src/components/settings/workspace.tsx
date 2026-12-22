@@ -28,7 +28,7 @@ export function Workspace() {
               }
             />
           }
-          description='For scheduled tasks and anyone who hasn’t picked their own.'
+          description='For anyone who hasn’t picked their own.'
           label='Default model'
         />
       </ul>
