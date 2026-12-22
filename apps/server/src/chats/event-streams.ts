@@ -54,7 +54,7 @@ async function watching(headers: Headers, id: ConversationId) {
 
   return (
     session !== null &&
-    allowed(session.user) &&
+    (await allowed(session.user)) &&
     (await chatSummary(session.user.id, id)) !== undefined
   );
 }

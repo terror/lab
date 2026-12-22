@@ -9,6 +9,7 @@ import {
   Plug,
   Trash2,
   UserRound,
+  UsersRound,
   WandSparkles,
 } from 'lucide-react';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import { z } from 'zod';
 const settingsSections = [
   'appearance',
   'profile',
+  'people',
   'computer',
   'connectors',
   'memory',
@@ -35,6 +37,7 @@ export const settingsSectionInfo: Record<
   computer: { icon: Monitor, label: 'Computer' },
   connectors: { icon: Plug, label: 'Connectors' },
   memory: { icon: Brain, label: 'Memory' },
+  people: { admin: true, icon: UsersRound, label: 'People' },
   profile: { icon: UserRound, label: 'Profile' },
   providers: { admin: true, icon: KeyRound, label: 'Providers' },
   skills: { icon: WandSparkles, label: 'Skills' },

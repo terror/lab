@@ -15,7 +15,9 @@ const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
 });
 
-export async function signIn(user = { emailVerified: true }) {
+export async function signIn(
+  user: { email?: string; emailVerified: boolean } = { emailVerified: true }
+) {
   const { test } = await auth.$context;
 
   const saved = await test.saveUser(test.createUser(user));

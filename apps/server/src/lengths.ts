@@ -12,6 +12,8 @@ export const CONNECTOR_NAME_LENGTH = 64;
 
 export const DOCUMENT_BYTES = 20_000_000;
 
+export const EMAIL_LENGTH = 254;
+
 export const INSTRUCTIONS_LENGTH = 4_000;
 
 export const MEMORY_LENGTH = 500;

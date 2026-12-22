@@ -17,7 +17,7 @@ export async function policy(ownerId: string, reader: Reader = db) {
     .from(schema.user)
     .where(eq(schema.user.id, ownerId));
 
-  const active = owner !== undefined && allowed(owner);
+  const active = owner !== undefined && (await allowed(owner, reader));
 
   const admin = active && isAdmin(owner);
 
