@@ -5,6 +5,7 @@ import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 
 import { call, client } from './client';
+import { useRefreshMutation } from './mutations';
 
 export const modelsQueryOptions = queryOptions({
   queryKey: ['models'],
@@ -43,6 +44,14 @@ export async function setConversationModel(id: number, model: ModelChoice) {
   );
 }
 
+export function useSetDefaultModel() {
+  return useRefreshMutation(
+    (json: ModelChoice) =>
+      call(client.workspace['default-model'].$put({ json })),
+    { invalidate: [modelsQueryOptions.queryKey] }
+  );
+}
+
 const modelKeysSchema = z.array(
   z.object({ id: z.string(), provider: z.string() })
 );
@@ -62,7 +71,7 @@ export function useFavoriteModels() {
 function preferredOrDefault(
   catalog:
     | {
-        default: { id: string; provider: string } | null;
+        default: ModelChoice | null;
         models: { id: string; provider: string }[];
       }
     | undefined,

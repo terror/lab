@@ -40,6 +40,7 @@ import { site } from './site';
 import skills from './skills/routes';
 import trash from './trash/routes';
 import usage from './usage/routes';
+import workspace from './workspace/routes';
 
 const AUTH_BODY_BYTES = 64 * 1024;
 
@@ -138,7 +139,13 @@ const api = new Hono()
 
     return c.json({
       default: fallback
-        ? { id: fallback.id, provider: fallback.provider }
+        ? {
+            id: fallback.model.id,
+            provider: fallback.model.provider,
+            ...(fallback.thinkingLevel && {
+              thinkingLevel: fallback.thinkingLevel,
+            }),
+          }
         : null,
       models: await listModels(),
     });
@@ -161,7 +168,8 @@ const api = new Hono()
   .route('/skills', skills)
   .route('/trash', trash)
   .route('/uploads', uploads)
-  .route('/usage', usage);
+  .route('/usage', usage)
+  .route('/workspace', workspace);
 
 export type AppType = typeof api;
 

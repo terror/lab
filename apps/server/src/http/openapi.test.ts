@@ -46,6 +46,7 @@ test('the api is described with openapi', async () => {
       'Uploads',
       'Usage',
       'Version',
+      'Workspace',
     ],
     title: 'Lab API',
   });

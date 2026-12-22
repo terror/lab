@@ -23,7 +23,7 @@ export function SettingRow({
 
   if (!htmlFor) {
     return (
-      <ListRow className='pr-1.5 hover:bg-transparent'>
+      <ListRow className='pr-1.5 hover:bg-transparent has-[[data-state=open]]:bg-transparent'>
         {text}
         {control}
       </ListRow>

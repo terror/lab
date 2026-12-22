@@ -27,6 +27,23 @@ export const workspaceMember = pgTable('workspace_member', {
   monthlyLimit: doublePrecision('monthly_limit'),
 });
 
+export const workspace = pgTable(
+  'workspace',
+  {
+    id: integer('id').primaryKey().default(1),
+    defaultModelProvider: text('default_model_provider'),
+    defaultModelId: text('default_model_id'),
+    defaultThinkingLevel: text('default_thinking_level', {
+      enum: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+    }),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [check('workspace_single', sql`${table.id} = 1`)]
+);
+
 export const project = pgTable(
   'project',
   {

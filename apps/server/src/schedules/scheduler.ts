@@ -44,16 +44,16 @@ export async function runTask(row: Row) {
     return;
   }
 
-  const model = await defaultModel();
+  const chosen = await defaultModel();
 
-  if (!model) {
+  if (!chosen) {
     throw new HTTPException(400, {
       message: 'Add a provider in settings to start chatting',
     });
   }
 
   const id = await createChat(row.ownerId, {
-    change: modelChange(model, undefined),
+    change: modelChange(chosen.model, chosen.thinkingLevel),
     draft,
     title: row.title,
   });

@@ -70,6 +70,35 @@ test('a settings section can be linked to directly', async () => {
     .toHaveAttribute('href', '/');
 });
 
+test('Workspace comes last, and old links to People open it', async () => {
+  await page.viewport(1280, 800);
+
+  stubFetch(() =>
+    Response.json({
+      admin: true,
+      default: null,
+      invites: [],
+      models: [],
+      people: [],
+    })
+  );
+
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/?section=people'] }),
+    routeTree: createRootRoute({ component: Settings }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  const last = screen
+    .getByRole('navigation', { name: 'Settings' })
+    .getByRole('link')
+    .last();
+
+  await expect.element(last).toHaveTextContent('Workspace');
+  await expect.element(last).toHaveAttribute('aria-current', 'page');
+});
+
 test('back to chat returns to where settings was opened from', async () => {
   stubFetch(() => Response.json({ admin: false }));
 
