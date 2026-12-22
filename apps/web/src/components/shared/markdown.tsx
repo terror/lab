@@ -1,3 +1,4 @@
+import { citing } from '@/components/shared/citation';
 import { usePreference } from '@/lib/data/preferences';
 import { useMoment } from '@/lib/feel/moment';
 import { useDark } from '@/lib/feel/theme';
@@ -5,6 +6,7 @@ import { Suspense, use, useEffect, useRef, useState } from 'react';
 import type { DiagramPlugin, StreamdownProps } from 'streamdown';
 
 type Modules = {
+  components: StreamdownProps['components'];
   plugins: Record<'dark' | 'light', StreamdownProps['plugins']>;
   remarkPlugins: StreamdownProps['remarkPlugins'];
   streamdown: typeof import('streamdown');
@@ -52,6 +54,7 @@ export function loadMarkdown(): Promise<Modules> {
       const renderers = [{ component: CardBlock, language: 'card' }];
 
       const modules: Modules = {
+        components: { a: citing(streamdown.defaultComponents.a) },
         plugins: {
           dark: { code, mermaid: diagrams('dark'), renderers },
           light: { code, mermaid: diagrams('neutral'), renderers },
@@ -125,11 +128,13 @@ function useScrollers() {
 }
 
 function Streamdown(props: StreamdownProps) {
-  const { plugins, remarkPlugins, streamdown } = use(loadMarkdown());
+  const { components, plugins, remarkPlugins, streamdown } =
+    use(loadMarkdown());
   const dark = useDark();
 
   return (
     <streamdown.Streamdown
+      components={components}
       linkSafety={linkSafety}
       plugins={plugins[dark ? 'dark' : 'light']}
       remarkPlugins={remarkPlugins}
