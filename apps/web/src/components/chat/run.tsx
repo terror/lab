@@ -1,4 +1,13 @@
 import {
+  callsOf,
+  countdown,
+  facts,
+  type Progress,
+  type Results,
+  type Retry,
+  tallies,
+} from '@/components/chat/run-facts';
+import {
   approvalId,
   type Call,
   callStatus,
@@ -9,13 +18,7 @@ import {
   ToolStep,
   toolView,
 } from '@/components/chat/tool-steps';
-import {
-  ToolBody,
-  ToolHistory,
-  type ToolProgress,
-  toolRenderer,
-  type ToolResult,
-} from '@/components/tools';
+import { ToolBody, ToolHistory } from '@/components/tools';
 import { text } from '@/components/tools/format';
 import { Dot } from '@/components/ui/dot';
 import { LiveMark } from '@/components/ui/live-mark';
@@ -35,7 +38,6 @@ import {
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
 import { useKeptWaiting } from '@/lib/chat/asking';
-import { cheerFor } from '@/lib/chat/cheer';
 import { locate } from '@/lib/chat/locate';
 import { type Clock, presence, usePresence } from '@/lib/chat/presence';
 import { type Step, worked } from '@/lib/chat/spans';
@@ -57,17 +59,7 @@ import {
   useState,
 } from 'react';
 
-type Results = ReadonlyMap<string, ToolResult>;
-
-type Progress = ReadonlyMap<string, ToolProgress>;
-
-export type Retry = { at: number; error: string };
-
 const HOLD_MS = 800;
-
-const MAX_TALLIES = 3;
-
-const MAX_FACTS = 2;
 
 function useSettled(done: readonly Call[]) {
   const [count, setCount] = useState(done.length);
@@ -89,32 +81,6 @@ function useSettled(done: readonly Call[]) {
   }, [fresh]);
 
   return fresh;
-}
-
-function tallies(done: readonly Call[]) {
-  const counts = new Map<string, number>();
-
-  for (const { name } of done) {
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-
-  return [...counts]
-    .flatMap(([name, count]) => {
-      const tally = toolRenderer(name).tally;
-
-      return tally ? [tally(count)] : [];
-    })
-    .slice(0, MAX_TALLIES);
-}
-
-function countdown({ at }: Retry, now: number | undefined) {
-  if (now === undefined) {
-    return undefined;
-  }
-
-  const seconds = Math.ceil((at - now) / 1_000);
-
-  return seconds > 0 ? `in ${seconds}s` : 'now';
 }
 
 const stages = {
@@ -373,45 +339,6 @@ function DockLive({ onJump, ...run }: Live & { onJump: () => void }) {
   );
 }
 
-function facts(calls: readonly Call[], results: Results) {
-  const statuses = calls.map(({ id }) => callStatus(results.get(id), false));
-
-  const yielded = (kind: 'file' | 'source') =>
-    calls.filter(
-      ({ name }, index) =>
-        statuses[index] === 'done' && toolRenderer(name).yields === kind
-    );
-
-  const failed = statuses.filter((status) => status === 'failed').length;
-
-  const stopped = statuses.filter((status) => status === 'stopped').length;
-
-  const files = yielded('file');
-
-  const sources = yielded('source').length;
-
-  const found = [
-    { count: sources, label: plural(sources, 'source'), rank: 3 },
-    {
-      count: files.length,
-      label: plural(files.length, 'file'),
-      rank: 2,
-      target: files[0]?.id,
-    },
-    { count: failed, label: `${failed} failed`, rank: 0, tone: 'error' },
-    { count: stopped, label: `${stopped} stopped`, rank: 1 },
-  ] as const;
-
-  const kept = new Set(
-    found
-      .filter(({ count }) => count > 0)
-      .toSorted((first, second) => first.rank - second.rank)
-      .slice(0, MAX_FACTS)
-  );
-
-  return found.filter((fact) => kept.has(fact));
-}
-
 function Receipt({
   calls,
   mark,
@@ -498,39 +425,6 @@ function Detail({ call, results }: { call: Call; results: Results }) {
   );
 
   return <ToolBody {...view} name={call.name} />;
-}
-
-function callsOf(steps: readonly Step[]) {
-  return steps.flatMap((step) => (step.kind === 'tool' ? [step.call] : []));
-}
-
-const cheers = {
-  done: 'run.done',
-  idle: undefined,
-  proud: 'run.proud',
-} as const;
-
-export function cheerOf(
-  steps: readonly Step[],
-  span: Span | undefined,
-  results: Results
-) {
-  const calls = callsOf(steps);
-
-  return cheers[cheerFor(worked(span, calls, results) ?? 0, calls.length)];
-}
-
-export function asks(
-  steps: readonly Step[],
-  progress: Progress,
-  results: Results
-) {
-  const current = callsOf(steps).findLast(({ id }) => !results.has(id));
-
-  return (
-    current !== undefined &&
-    awaitsUser(current.name, progress.get(current.id)?.details)
-  );
 }
 
 type Hop = 'done' | 'proud' | undefined;

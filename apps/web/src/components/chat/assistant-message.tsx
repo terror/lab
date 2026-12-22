@@ -1,6 +1,7 @@
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Plan } from '@/components/chat/plan';
-import { type Retry as Backoff, Run, RunHead } from '@/components/chat/run';
+import { Run, RunHead } from '@/components/chat/run';
+import type { Retry as Backoff } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
 import { Markdown } from '@/components/shared/markdown';
 import type { ToolProgress, ToolResult } from '@/components/tools';
