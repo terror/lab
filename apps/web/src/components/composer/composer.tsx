@@ -18,15 +18,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { Attachment } from '@/lib/attachments';
-import { useTip } from '@/lib/capabilities';
-import { type CommandContext, type SlashCommand } from '@/lib/commands';
-import { useDictation } from '@/lib/dictation';
-import { notes, useCurrentNote } from '@/lib/hints';
+import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
+import { useDictation } from '@/lib/chat/dictation';
+import type { Attachment } from '@/lib/data/attachments';
+import { useTip } from '@/lib/data/capabilities';
+import { notes, useCurrentNote } from '@/lib/data/hints';
+import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
+import { useAdmin } from '@/lib/data/profile';
+import { fade, spring } from '@/lib/feel/motion';
 import { useMediaQuery } from '@/lib/media';
-import { type ModelChoice, modelsQueryOptions } from '@/lib/models';
-import { fade, spring } from '@/lib/motion';
-import { useAdmin } from '@/lib/profile';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';

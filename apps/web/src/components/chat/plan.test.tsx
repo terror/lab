@@ -1,12 +1,12 @@
 import { ToolConversation } from '@/components/tools';
-import { confetti } from '@/lib/confetti';
+import { confetti } from '@/lib/feel/confetti';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { Plan } from './plan';
 
-vi.mock('@/lib/confetti', () => ({ confetti: vi.fn() }));
+vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
 
 test('each edit sends the whole plan', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));

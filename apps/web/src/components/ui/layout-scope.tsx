@@ -1,4 +1,4 @@
-import { useMaxFeatures } from '@/lib/motion';
+import { useMaxFeatures } from '@/lib/feel/motion';
 import { LayoutGroup, LazyMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 

@@ -1,5 +1,5 @@
 import '@/index.css';
-import { holdGlide } from '@/lib/glide';
+import { holdGlide } from '@/lib/feel/glide';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { cdp } from 'vitest/browser';

@@ -1,4 +1,4 @@
-import { useAdmin } from '@/lib/profile';
+import { useAdmin } from '@/lib/data/profile';
 import {
   Brain,
   Gauge,

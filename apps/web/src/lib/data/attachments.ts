@@ -46,7 +46,7 @@ async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
     );
   }
 
-  const { readPdf: parsePdf } = await import('./pdf');
+  const { readPdf: parsePdf } = await import('@/lib/pdf');
 
   const { text, thumbnail } = await parsePdf(file);
 

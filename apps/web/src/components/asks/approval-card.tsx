@@ -2,7 +2,7 @@ import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
-import { useAnswer } from '@/lib/conversations';
+import { useAnswer } from '@/lib/data/conversations';
 import { cn } from '@/lib/utils';
 import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
 import { Check, X } from 'lucide-react';

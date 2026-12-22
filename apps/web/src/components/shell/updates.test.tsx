@@ -1,7 +1,7 @@
 import {
   latestVersionQueryOptions,
   loadedVersionQueryOptions,
-} from '@/lib/version';
+} from '@/lib/data/version';
 import { fetchedPaths, renderWithQuery, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';

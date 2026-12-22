@@ -16,11 +16,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { User } from '@/lib/auth';
-import { useConversations, useUnreadChats } from '@/lib/conversations';
+import type { User } from '@/lib/data/auth';
+import { useConversations, useUnreadChats } from '@/lib/data/conversations';
+import { useMoment } from '@/lib/feel/moment';
+import { spring } from '@/lib/feel/motion';
 import { usePath } from '@/lib/location';
-import { useMoment } from '@/lib/moment';
-import { spring } from '@/lib/motion';
 import { pages } from '@/lib/pages';
 import { cn } from '@/lib/utils';
 import { PanelLeftClose, PanelLeftOpen, Search, SquarePen } from 'lucide-react';

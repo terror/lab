@@ -7,9 +7,9 @@ import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 
 import { TooltipProvider } from '../src/components/ui/tooltip';
 import '../src/index.css';
+import { modelsQueryOptions } from '../src/lib/data/models';
+import { spring } from '../src/lib/feel/motion';
 import { watchModality } from '../src/lib/modality';
-import { modelsQueryOptions } from '../src/lib/models';
-import { spring } from '../src/lib/motion';
 import { catalog } from './fixtures';
 
 watchModality();

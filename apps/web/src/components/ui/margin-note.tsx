@@ -1,4 +1,4 @@
-import { fade, rise } from '@/lib/motion';
+import { fade, rise } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, m } from 'motion/react';
 import * as React from 'react';

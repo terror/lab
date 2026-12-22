@@ -1,5 +1,5 @@
 import { ImageCard } from '@/components/files/image-card';
-import { uploadUrl } from '@/lib/uploads';
+import { uploadUrl } from '@/lib/data/uploads';
 import { ImagePlus } from 'lucide-react';
 
 import { namedTitle, text } from './format';

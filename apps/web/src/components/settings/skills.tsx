@@ -33,8 +33,8 @@ import {
   skillsQueryOptions,
   updateSkill,
   useSkillsUpdate,
-} from '@/lib/skills';
-import { undoToast } from '@/lib/undo';
+} from '@/lib/data/skills';
+import { undoToast } from '@/lib/data/undo';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,

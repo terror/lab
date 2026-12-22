@@ -23,10 +23,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
-import { conversationTitle } from '@/lib/conversations';
-import { useHandoff } from '@/lib/handoff';
-import { useMoment } from '@/lib/moment';
-import { stagger } from '@/lib/motion';
+import { conversationTitle } from '@/lib/data/conversations';
+import { useHandoff } from '@/lib/feel/handoff';
+import { useMoment } from '@/lib/feel/moment';
+import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';

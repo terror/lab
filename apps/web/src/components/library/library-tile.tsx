@@ -2,8 +2,8 @@ import {
   type LibraryItem,
   libraryItemUrl,
   libraryThumbnailUrl,
-} from '@/lib/library';
-import { spring } from '@/lib/motion';
+} from '@/lib/data/library';
+import { spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
 import { m } from 'motion/react';

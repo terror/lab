@@ -1,13 +1,13 @@
 import { StartComposer } from '@/components/composer/start-composer';
 import { HomeMark } from '@/components/home/home-mark';
 import { HomeFrame } from '@/components/ui/home-frame';
-import { useBlank } from '@/lib/capabilities';
-import { startChatKey } from '@/lib/conversations';
-import { holdGlide } from '@/lib/glide';
-import { useMoment } from '@/lib/moment';
-import { stagger } from '@/lib/motion';
+import { useBlank } from '@/lib/data/capabilities';
+import { startChatKey } from '@/lib/data/conversations';
+import { holdGlide } from '@/lib/feel/glide';
+import { useMoment } from '@/lib/feel/moment';
+import { stagger } from '@/lib/feel/motion';
+import { say } from '@/lib/feel/voice';
 import { cn } from '@/lib/utils';
-import { say } from '@/lib/voice';
 import { useIsMutating } from '@tanstack/react-query';
 import {
   Fragment,

@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { LiveMark } from '@/components/ui/live-mark';
-import { useMoment } from '@/lib/moment';
-import { type Moment, type MomentId, moments } from '@/lib/moments';
+import { useMoment } from '@/lib/feel/moment';
+import { type Moment, type MomentId, moments } from '@/lib/feel/moments';
 import { clearStored } from '@/lib/storage';
 import { useDeferredValue, useRef, useState } from 'react';
 

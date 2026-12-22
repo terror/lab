@@ -1,4 +1,8 @@
 import type { ToolProgress, ToolResult } from '@/components/tools';
+import { imageSource } from '@/lib/data/attachments';
+import { client } from '@/lib/data/client';
+import type { Fork } from '@/lib/data/conversations';
+import type { ModelKey } from '@/lib/data/models';
 import {
   CompactionEntry,
   type EntryRecord,
@@ -8,11 +12,6 @@ import {
 } from '@earendil-works/pi-durable';
 import { MESSAGE_KIND, attachmentSchema } from '@lab/server/schemas';
 import { z } from 'zod';
-
-import { imageSource } from './attachments';
-import { client } from './client';
-import type { Fork } from './conversations';
-import type { ModelKey } from './models';
 
 export type Part =
   | { type: 'text'; text: string }

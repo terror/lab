@@ -15,12 +15,12 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { Textarea } from '@/components/ui/textarea';
-import { signOut, useUser } from '@/lib/auth';
+import { signOut, useUser } from '@/lib/data/auth';
 import {
   memoryQueryOptions,
   updateMemory,
   useMemoryUpdate,
-} from '@/lib/memory';
+} from '@/lib/data/memory';
 import {
   deleteAccount,
   exportUrl,
@@ -28,7 +28,7 @@ import {
   setPicture,
   useAdmin,
   usePictureUpdate,
-} from '@/lib/profile';
+} from '@/lib/data/profile';
 import { INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';

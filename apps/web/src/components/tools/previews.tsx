@@ -1,4 +1,4 @@
-import { type SettingsSection } from '@/lib/settings';
+import { type SettingsSection } from '@/lib/data/settings';
 import { Link, useNavigate } from '@tanstack/react-router';
 
 import { type ToolView } from './types';

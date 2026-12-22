@@ -16,10 +16,10 @@ import {
   conversationsQueryKey,
   deleteConversation,
   updateConversation,
-} from '@/lib/conversations';
-import { projectsQueryOptions, useProjects } from '@/lib/projects';
-import { useUndoTrash } from '@/lib/trash';
-import { undoToast } from '@/lib/undo';
+} from '@/lib/data/conversations';
+import { projectsQueryOptions, useProjects } from '@/lib/data/projects';
+import { useUndoTrash } from '@/lib/data/trash';
+import { undoToast } from '@/lib/data/undo';
 import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';

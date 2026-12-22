@@ -1,3 +1,5 @@
+import { useMediaQuery } from '@/lib/media';
+import { readStored, writeStored } from '@/lib/storage';
 import {
   type RefObject,
   useCallback,
@@ -9,10 +11,8 @@ import {
 import { z } from 'zod';
 
 import { confetti } from './confetti';
-import { useMediaQuery } from './media';
 import { type Moment, type MomentId, moments } from './moments';
 import { stagger } from './motion';
-import { readStored, writeStored } from './storage';
 
 type Entry<Id extends MomentId> = (typeof moments)[Id];
 

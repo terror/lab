@@ -34,19 +34,19 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
-import { useKeptWaiting } from '@/lib/asking';
-import { cheerFor } from '@/lib/cheer';
+import { useKeptWaiting } from '@/lib/chat/asking';
+import { cheerFor } from '@/lib/chat/cheer';
+import { locate } from '@/lib/chat/locate';
+import { type Clock, presence, usePresence } from '@/lib/chat/presence';
+import { type Step, worked } from '@/lib/chat/spans';
+import { useSteady } from '@/lib/chat/steady';
+import type { Span } from '@/lib/chat/transcript';
+import { useMoment } from '@/lib/feel/moment';
+import { fade, spring } from '@/lib/feel/motion';
+import { say } from '@/lib/feel/voice';
 import { plural } from '@/lib/format';
-import { locate } from '@/lib/locate';
-import { useMoment } from '@/lib/moment';
-import { fade, spring } from '@/lib/motion';
-import { type Clock, presence, usePresence } from '@/lib/presence';
-import { type Step, worked } from '@/lib/spans';
-import { useSteady } from '@/lib/steady';
 import { duration } from '@/lib/time';
-import type { Span } from '@/lib/transcript';
 import { cn } from '@/lib/utils';
-import { say } from '@/lib/voice';
 import { awaitsUser, readApproval } from '@lab/server/schemas';
 import { AnimatePresence, m } from 'motion/react';
 import {

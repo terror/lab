@@ -12,16 +12,19 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { appSeed, useArtifact } from '@/lib/artifacts';
-import { type User, useUser } from '@/lib/auth';
-import { conversationTitle, useConversationSummary } from '@/lib/conversations';
+import { appSeed, useArtifact } from '@/lib/data/artifacts';
+import { type User, useUser } from '@/lib/data/auth';
+import {
+  conversationTitle,
+  useConversationSummary,
+} from '@/lib/data/conversations';
+import { useProjects } from '@/lib/data/projects';
+import { useTimezoneReport } from '@/lib/data/schedules';
+import { useDocumentTitle } from '@/lib/feel/title';
 import { usePath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { pages } from '@/lib/pages';
-import { useProjects } from '@/lib/projects';
-import { useTimezoneReport } from '@/lib/schedules';
 import { usePersistentState } from '@/lib/storage';
-import { useDocumentTitle } from '@/lib/title';
 import { cn } from '@/lib/utils';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 import { PanelLeft, Search, SquarePen } from 'lucide-react';

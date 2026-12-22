@@ -1,6 +1,6 @@
-import { useMoment } from '@/lib/moment';
-import { usePreference } from '@/lib/preferences';
-import { useDark } from '@/lib/theme';
+import { usePreference } from '@/lib/data/preferences';
+import { useMoment } from '@/lib/feel/moment';
+import { useDark } from '@/lib/feel/theme';
 import { Suspense, use, useEffect, useRef, useState } from 'react';
 import type { DiagramPlugin, StreamdownProps } from 'streamdown';
 

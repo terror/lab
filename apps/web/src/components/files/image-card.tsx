@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMoment } from '@/lib/moment';
+import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { Download } from 'lucide-react';
 import { useState } from 'react';

@@ -11,18 +11,18 @@ import {
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
-import { tryPrompt, useCapabilities } from '@/lib/capabilities';
+import { tryPrompt, useCapabilities } from '@/lib/data/capabilities';
 import {
   conversationTitle,
   useDraft,
   useLatestChats,
   usePinnedConversations,
   useStartChat,
-} from '@/lib/conversations';
-import { useSeen } from '@/lib/hints';
-import { useChatModel } from '@/lib/models';
-import { useProjects } from '@/lib/projects';
-import { type Segment } from '@/lib/search';
+} from '@/lib/data/conversations';
+import { useSeen } from '@/lib/data/hints';
+import { useChatModel } from '@/lib/data/models';
+import { useProjects } from '@/lib/data/projects';
+import { type Segment } from '@/lib/data/search';
 import {
   destinationRow,
   destinations,
@@ -31,8 +31,8 @@ import {
   useGo,
   useProjectNames,
   useResultGroups,
-} from '@/lib/search-results';
-import { useDark, useTheme } from '@/lib/theme';
+} from '@/lib/data/search-results';
+import { useDark, useTheme } from '@/lib/feel/theme';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
 import {

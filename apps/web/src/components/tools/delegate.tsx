@@ -12,8 +12,8 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
+import { fade, spring, stagger } from '@/lib/feel/motion';
 import { plural } from '@/lib/format';
-import { fade, spring, stagger } from '@/lib/motion';
 import type { ToolDetails } from '@lab/server/schemas';
 import { ChevronRight, PanelRight, Split } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';

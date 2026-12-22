@@ -1,6 +1,6 @@
 import { toolRenderer } from '@/components/tools';
 import { Button } from '@/components/ui/button';
-import { spring } from '@/lib/motion';
+import { spring } from '@/lib/feel/motion';
 import { renderWithQuery } from '@/test/helpers';
 import {
   RouterProvider,

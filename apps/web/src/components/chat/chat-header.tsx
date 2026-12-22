@@ -12,8 +12,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import { conversationTitle, useConversationSummary } from '@/lib/conversations';
-import { useProject } from '@/lib/projects';
+import {
+  conversationTitle,
+  useConversationSummary,
+} from '@/lib/data/conversations';
+import { useProject } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Ellipsis, Folder, Pin } from 'lucide-react';

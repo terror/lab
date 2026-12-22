@@ -1,4 +1,4 @@
-import { conversationTitle } from '@/lib/conversations';
+import { conversationTitle } from '@/lib/data/conversations';
 import { plural, shortDate } from '@/lib/format';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 

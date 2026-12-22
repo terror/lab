@@ -1,6 +1,6 @@
 import '@/index.css';
 import { Button } from '@/components/ui/button';
-import { useDraft } from '@/lib/conversations';
+import { useDraft } from '@/lib/data/conversations';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { expect, test, vi } from 'vitest';
@@ -113,7 +113,7 @@ test('shaking the home mark fizzes once a session and only bubbles after that', 
 
   const state = () => mark?.getAttribute('data-state');
 
-  await import('@/lib/motion-max');
+  await import('@/lib/feel/motion-max');
   await frame();
 
   await shake(mark ?? document.body);
@@ -146,7 +146,7 @@ test('a mark that was shaken still wakes with a start after its next doze', asyn
 
   const state = () => mark?.getAttribute('data-state');
 
-  await import('@/lib/motion-max');
+  await import('@/lib/feel/motion-max');
   await frame();
 
   const seen = [];

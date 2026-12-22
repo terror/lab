@@ -1,11 +1,11 @@
-import { confetti } from '@/lib/confetti';
-import { moments } from '@/lib/moments';
+import { confetti } from '@/lib/feel/confetti';
+import { moments } from '@/lib/feel/moments';
 import { renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { MomentsTable } from './moments-table';
 
-vi.mock('@/lib/confetti', () => ({ confetti: vi.fn() }));
+vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
 
 test('the table lists every moment and replays one that spent its budget', async () => {
   const { screen } = await renderWithQuery(<MomentsTable />);

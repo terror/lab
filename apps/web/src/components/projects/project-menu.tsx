@@ -7,15 +7,15 @@ import {
 import {
   conversationsQueryKey,
   useConversationSummary,
-} from '@/lib/conversations';
-import { usePath } from '@/lib/location';
+} from '@/lib/data/conversations';
 import {
   type Project,
   deleteProject,
   projectsQueryOptions,
-} from '@/lib/projects';
-import { useUndoTrash } from '@/lib/trash';
-import { undoToast } from '@/lib/undo';
+} from '@/lib/data/projects';
+import { useUndoTrash } from '@/lib/data/trash';
+import { undoToast } from '@/lib/data/undo';
+import { usePath } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';

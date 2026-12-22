@@ -1,4 +1,4 @@
-import { SIDE, sigil } from '@/lib/sigil';
+import { SIDE, sigil } from '@/lib/feel/sigil';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 

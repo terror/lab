@@ -1,7 +1,6 @@
+import { clearStored } from '@/lib/storage';
 import type { QueryClient } from '@tanstack/react-query';
 import { createAuthClient } from 'better-auth/react';
-
-import { clearStored } from './storage';
 
 export const authClient = createAuthClient({
   fetchOptions: { customFetchImpl: (input, init) => window.fetch(input, init) },

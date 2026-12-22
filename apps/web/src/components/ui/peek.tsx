@@ -1,5 +1,5 @@
 import { LiveMark } from '@/components/ui/live-mark';
-import { fade, spring, tween } from '@/lib/motion';
+import { fade, spring, tween } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import * as React from 'react';

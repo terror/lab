@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { uploadThumbnailUrl, uploadUrl } from '@/lib/uploads';
+import { uploadThumbnailUrl, uploadUrl } from '@/lib/data/uploads';
 import { Download, FileText } from 'lucide-react';
 import { useState } from 'react';
 

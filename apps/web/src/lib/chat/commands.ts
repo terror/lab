@@ -1,6 +1,5 @@
+import { compactConversation } from '@/lib/data/conversations';
 import { Copy, type LucideIcon, Shrink, SquarePen } from 'lucide-react';
-
-import { compactConversation } from './conversations';
 
 export type CommandContext = {
   conversationId: number | undefined;

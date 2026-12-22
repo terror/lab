@@ -1,10 +1,10 @@
 import { markShapes } from '@/components/shared/lab-mark';
+import { client } from '@/lib/data/client';
+import { unreadChatsQueryOptions } from '@/lib/data/conversations';
 import { useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { client } from './client';
-import { unreadChatsQueryOptions } from './conversations';
 import { useMoment } from './moment';
 import { SIDE, sigil } from './sigil';
 

@@ -1,3 +1,4 @@
+import type { Gap } from '@/lib/chat/transcript';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Op, applyImmutable } from '@earendil-works/chord/delta';
 import {
@@ -14,7 +15,6 @@ import type { Plan } from '@lab/server/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { call, client } from './client';
-import type { Gap } from './transcript';
 
 function entriesRequest(
   id: number,

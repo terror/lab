@@ -1,10 +1,10 @@
+import { usePersistentState } from '@/lib/storage';
 import { thinkingLevelSchema } from '@lab/server/schemas';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 
 import { call, client } from './client';
-import { usePersistentState } from './storage';
 
 export const modelsQueryOptions = queryOptions({
   queryKey: ['models'],

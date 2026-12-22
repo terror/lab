@@ -3,7 +3,7 @@ import {
   type CommandContext,
   type SlashCommand,
   matchCommands,
-} from '@/lib/commands';
+} from '@/lib/chat/commands';
 import { cn } from '@/lib/utils';
 import { type KeyboardEvent, useId, useState } from 'react';
 

@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
-import { useMoment } from '@/lib/moment';
+import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkX } from 'lucide-react';

@@ -1,15 +1,15 @@
+import { queryClient } from '@/lib/data/query-client';
+import { spring } from '@/lib/feel/motion';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import './index.css';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
-import './index.css';
 import { watchModality } from './lib/modality';
-import { spring } from './lib/motion';
-import { queryClient } from './lib/query-client';
 import { initSentry, reportReactError } from './lib/sentry';
 import { router } from './router';
 

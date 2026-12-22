@@ -36,13 +36,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
-import { modelsQueryOptions } from '@/lib/models';
+import { modelsQueryOptions } from '@/lib/data/models';
 import {
   type Provider,
   connectProvider,
   providersQueryOptions,
   removeProviderKey,
-} from '@/lib/providers';
+} from '@/lib/data/providers';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ellipsis, Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
