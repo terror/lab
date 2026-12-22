@@ -1,30 +1,21 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { applyImmutable } from '@earendil-works/chord/delta';
-import {
-  AgentDoc,
-  type Conversation,
-  type ConversationId,
-} from '@earendil-works/pi-durable';
-import { getBunServer } from '@hono/bun';
+import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
 import {
   DENIED,
-  PlanDoc,
   QuestionsDoc,
   TitleDoc,
   editPlan,
   titleChat,
 } from '@lab/harness';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 
 import { listPins } from './artifact-pins';
 import artifacts from './artifacts';
-import { allowed, auth, requireUser } from './auth';
+import { requireUser } from './auth';
 import { branchChat, branchSchema, chatForks } from './branches';
 import {
-  chatSummary,
   createChat,
   ownedChat,
   ownedSubagent,
@@ -32,12 +23,12 @@ import {
   readChat,
   renameChat,
 } from './chat-actions';
-import { openStream } from './event-streams';
+import { streamEvents } from './event-streams';
 import { fileHeaders } from './file-headers';
 import { found } from './found';
 import { harness } from './harness';
 import { toEntryId, toSubmissionId } from './ids';
-import { imageAt, stripImages, stripView } from './images';
+import { imageAt, stripImages } from './images';
 import { ANSWER_LENGTH } from './lengths';
 import { rateLimit } from './limits';
 import {
@@ -61,7 +52,6 @@ import { moveChat } from './project-access';
 import { registry } from './registry';
 import { modelSchema, planStepsSchema, thinkingLevelSchema } from './schemas';
 import { checkSpend } from './spend';
-import { subscribeStatus } from './status';
 import { moveToTrash } from './trash-items';
 import { idParam, positiveId, validator } from './validator';
 
@@ -155,31 +145,6 @@ const update = validator(
     )
 );
 
-type BunServer = {
-  timeout(request: Request, seconds: number): void;
-};
-
-async function watching(headers: Headers, id: ConversationId) {
-  const session = await auth.api.getSession({
-    headers,
-    query: { disableRefresh: true },
-  });
-
-  return (
-    session !== null &&
-    allowed(session.user) &&
-    (await chatSummary(session.user.id, id)) !== undefined
-  );
-}
-
-async function watchPlan(conversation: Conversation) {
-  await conversation.commit(async (tx) => {
-    await tx.doc(PlanDoc, conversation.id);
-  }, BACKGROUND_CONTEXT);
-
-  return harness().watchDoc(PlanDoc, conversation.id, BACKGROUND_CONTEXT);
-}
-
 async function entryPage(
   conversation: Conversation,
   { limit, maxEntryId, minEntryId, order }: z.infer<typeof entriesSchema>
@@ -196,98 +161,6 @@ async function entryPage(
   );
 
   return { items: page.items.map(stripImages) };
-}
-
-function streamEvents(
-  c: Context,
-  conversation: Conversation,
-  {
-    chatId,
-    plans,
-    userId,
-  }: { chatId: ConversationId; plans: boolean; userId: string }
-) {
-  getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
-
-  return streamSSE(c, async (stream) => {
-    const closed = openStream(userId);
-
-    stream.onAbort(() => closed.abort());
-
-    const watch = await conversation.watch(BACKGROUND_CONTEXT);
-
-    const plan = plans ? await watchPlan(conversation) : undefined;
-
-    const status = subscribeStatus(conversation.id, (value) =>
-      stream.writeSSE({ event: 'status', data: value })
-    );
-
-    const stop = () => {
-      status.unsubscribe();
-      void watch.stop();
-      void plan?.stop();
-    };
-
-    if (closed.signal.aborted) {
-      stop();
-      return;
-    }
-
-    closed.signal.addEventListener('abort', stop, { once: true });
-
-    await stream.writeSSE({
-      event: 'value',
-      data: JSON.stringify(stripView(watch.value)),
-    });
-
-    let view = watch.value;
-
-    watch.start(async (call) => {
-      if (call.kind === 'value') {
-        view = applyImmutable(view, call.ops);
-
-        await stream.writeSSE({
-          event: 'ops',
-          data: JSON.stringify(call.ops),
-        });
-
-        void status.report(view);
-      }
-    });
-
-    if (plan) {
-      await stream.writeSSE({
-        event: 'plan',
-        data: JSON.stringify(plan.value),
-      });
-
-      plan.start(async (call) => {
-        if (call.kind === 'value') {
-          await stream.writeSSE({
-            event: 'plan',
-            data: JSON.stringify(call.value),
-          });
-        }
-      });
-    }
-
-    const beat = async () => {
-      if (await watching(c.req.raw.headers, chatId).catch(() => false)) {
-        await stream.write(': ping\n\n');
-      } else {
-        closed.abort();
-      }
-    };
-
-    const heartbeat = setInterval(() => {
-      void beat();
-    }, 25_000);
-
-    await watch.closed;
-
-    clearInterval(heartbeat);
-    closed.abort();
-  });
 }
 
 const conversations = new Hono()
