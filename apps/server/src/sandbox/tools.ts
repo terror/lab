@@ -7,6 +7,7 @@ import {
   type NetworkMode,
   type ToolDetails,
   caught,
+  defaultNetwork,
   failure,
   labTool,
   once,
@@ -243,7 +244,7 @@ export const sandbox = defineExtension({
   sections: [
     section('sandbox', async ({ conversationId, read }, context) =>
       (await computerAvailable(conversationId))
-        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? 'full']} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
+        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
         : undefined
     ),
   ],

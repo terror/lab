@@ -1,7 +1,12 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { type NetworkMode, type SavedFile, userDocs } from '@lab/harness';
+import {
+  type NetworkMode,
+  type SavedFile,
+  defaultNetwork,
+  userDocs,
+} from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
 import { and, eq } from 'drizzle-orm';
 import { posix } from 'node:path';
@@ -126,7 +131,7 @@ function vercel(auth: VercelCredentials): SandboxProvider {
     Sandbox.getOrCreate({
       ...auth,
       name: computer,
-      networkPolicy: policies[desired.get(computer) ?? 'full'],
+      networkPolicy: policies[desired.get(computer) ?? defaultNetwork],
       timeout: IDLE_TIMEOUT_MS,
     });
 
@@ -306,7 +311,7 @@ async function providerFor(ownerId: string) {
 export async function networkMode(ownerId: string): Promise<NetworkMode> {
   return (
     (await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT))
-      ?.network ?? 'full'
+      ?.network ?? defaultNetwork
   );
 }
 

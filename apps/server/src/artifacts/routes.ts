@@ -10,16 +10,25 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { positiveId, validator } from '../http/validator';
-import { STORE_KEY_LENGTH, STORE_VALUE_LENGTH } from '../lengths';
+import {
+  ARTIFACT_ID_CHARACTERS,
+  ARTIFACT_ID_LENGTH,
+  STORE_KEY_LENGTH,
+  STORE_VALUE_LENGTH,
+} from '../lengths';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { deleteValue, readValue, saveValue } from './state';
 
+const artifactIds = new RegExp(
+  `^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`
+);
+
 const artifactParams = validator(
   'param',
   z.object({
-    artifactId: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    artifactId: z.string().regex(artifactIds),
     id: positiveId,
   })
 );

@@ -1,3 +1,4 @@
+import { ARTIFACT_ID_CHARACTERS } from '@lab/server/lengths';
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
 import type { InferResponseType } from 'hono/client';
@@ -19,8 +20,10 @@ function method<T>(
 
 const keyed = z.object({ key: z.string() });
 
+const artifactIds = new RegExp(`^${ARTIFACT_ID_CHARACTERS}+$`);
+
 export function artifactIdParam(value: string) {
-  if (!/^[a-z0-9-]+$/.test(value)) {
+  if (!artifactIds.test(value)) {
     throw notFound();
   }
 

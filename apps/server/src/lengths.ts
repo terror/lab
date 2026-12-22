@@ -1,4 +1,8 @@
-export { ANSWER_LENGTH } from '@lab/harness/details';
+export {
+  ANSWER_LENGTH,
+  ARTIFACT_ID_CHARACTERS,
+  ARTIFACT_ID_LENGTH,
+} from '@lab/harness/details';
 
 export const ATTACHMENT_LIMIT = 8;
 

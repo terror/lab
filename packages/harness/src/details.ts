@@ -20,6 +20,10 @@ import { settings } from './preferences';
 
 export const ANSWER_LENGTH = 1_000;
 
+export const ARTIFACT_ID_CHARACTERS = '[a-z0-9-]';
+
+export const ARTIFACT_ID_LENGTH = 40;
+
 export const APPROVED = 'approved';
 
 export const DENIED = 'denied';
