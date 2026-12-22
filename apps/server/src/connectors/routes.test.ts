@@ -461,6 +461,85 @@ test('the agent manages connectors with the user’s approval', async () => {
   });
 });
 
+test('approvals name the connector they change', async () => {
+  const headers = await signInAdmin();
+
+  const url = `${mcp()}?key=foo`;
+
+  const { host } = new URL(url);
+
+  const [connector] = (
+    await call(headers, 'POST', '/connectors', { name: 'Foo', url })
+  ).body.connectors;
+
+  script(
+    toolCall('connector_update', { enabled: true, id: 1_000_000 }),
+    toolCall(
+      'connector_update',
+      { enabled: true, id: connector.id, name: 'Bar' },
+      'foo'
+    ),
+    toolCall('connector_remove', { id: 1_000_000 }),
+    toolCall('connector_remove', { id: connector.id }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'foo', 'denied');
+  await answer(headers, body.id, 'bar', 'denied');
+
+  await settle(body.id);
+
+  expect({
+    details: await toolDetails(headers, body.id),
+    outputs: await toolOutputs(headers, body.id),
+  }).toEqual({
+    details: [
+      {
+        error: {
+          issues: [],
+          kind: 'failed',
+          message: 'Connector not found',
+        },
+      },
+      {
+        approval: {
+          action: 'Turn on the “Foo” connector',
+          decision: 'denied',
+          summary: [
+            host,
+            'Name: Bar',
+            'Lab will be able to use its tools in your chats.',
+          ],
+        },
+      },
+      {
+        error: {
+          issues: [],
+          kind: 'failed',
+          message: 'Connector not found',
+        },
+      },
+      {
+        approval: {
+          action: 'Remove the “Foo” connector',
+          decision: 'denied',
+          summary: [host, 'Lab will no longer be able to use its tools.'],
+        },
+      },
+    ],
+    outputs: [
+      'Connector not found',
+      'The user declined to turn it on.',
+      'Connector not found',
+      'The user declined to remove it.',
+    ],
+  });
+});
+
 test('connectors that need sign-in connect after the user authorizes them', async () => {
   const headers = await signInAdmin();
 

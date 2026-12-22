@@ -182,7 +182,7 @@ const projectUpdate = labTool({
       action: `Change the instructions of the “${current.name}” project`,
       summary: [
         change.instructions || 'No instructions.',
-        change.name === undefined ? '' : `New name: ${change.name}`,
+        change.name === undefined ? '' : `Name: ${change.name}`,
       ].filter(Boolean),
     });
 

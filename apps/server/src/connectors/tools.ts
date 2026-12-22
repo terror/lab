@@ -1,5 +1,7 @@
+import type { Context } from '@earendil-works/chord/context';
 import {
   type ConversationId,
+  type ToolExecutionApi,
   defineExtension,
 } from '@earendil-works/pi-durable';
 import {
@@ -28,6 +30,8 @@ import {
   updateConnector,
 } from './service';
 
+const missing = 'Connector not found';
+
 type ConnectorSummary = Awaited<ReturnType<typeof summaries>>[number];
 
 async function summaries(ownerId: string) {
@@ -40,11 +44,12 @@ async function summaries(ownerId: string) {
   );
 }
 
+async function find(ownerId: string, id: number) {
+  return (await summaries(ownerId)).find((connector) => connector.id === id);
+}
+
 async function summary(ownerId: string, id: number) {
-  return found(
-    (await summaries(ownerId)).find((connector) => connector.id === id),
-    'Connector not found'
-  );
+  return found(await find(ownerId, id), missing);
 }
 
 const states: Record<
@@ -99,6 +104,20 @@ async function remove(conversationId: ConversationId, connector: number) {
   await deleteConnector({ id: ownerId }, connector);
 
   return removed;
+}
+
+async function requested(
+  api: ToolExecutionApi,
+  context: Context,
+  connector: number
+) {
+  return once(
+    api,
+    'connector',
+    context,
+    async () =>
+      (await find(await requireOwner(api.conversationId), connector)) ?? null
+  );
 }
 
 async function attempt(
@@ -187,9 +206,19 @@ const connectorUpdate = labTool({
       return attempt(update, () => 'Updated the connector.');
     }
 
+    const current = await requested(api, context, connector);
+
+    if (!current) {
+      return failure(missing);
+    }
+
     const { approval, approved } = await requestApproval(api, context, {
-      action: 'Turn on a connector',
-      summary: ['Lab will be able to use its tools in your chats.'],
+      action: `Turn on the “${current.name}” connector`,
+      summary: [
+        current.host,
+        fields.name === undefined ? '' : `Name: ${fields.name}`,
+        'Lab will be able to use its tools in your chats.',
+      ].filter(Boolean),
     });
 
     if (!approved) {
@@ -209,9 +238,15 @@ const connectorRemove = labTool({
   description: 'Remove a connector. The user approves it first.',
   parameters: obj({ id }),
   execute: async (args, api, context) => {
+    const current = await requested(api, context, args.id);
+
+    if (!current) {
+      return failure(missing);
+    }
+
     const { approval, approved } = await requestApproval(api, context, {
-      action: 'Remove a connector',
-      summary: ['Lab will no longer be able to use its tools.'],
+      action: `Remove the “${current.name}” connector`,
+      summary: [current.host, 'Lab will no longer be able to use its tools.'],
     });
 
     if (!approved) {

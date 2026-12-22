@@ -139,7 +139,7 @@ test('the agent changes project instructions only once the user approves', async
         approval: {
           action: 'Change the instructions of the “foo” project',
           decision: 'approved',
-          summary: ['baz', 'New name: qux'],
+          summary: ['baz', 'Name: qux'],
         },
         project: { id, instructions: 'baz', name: 'qux' },
       },
