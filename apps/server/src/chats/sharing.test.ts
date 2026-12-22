@@ -258,6 +258,33 @@ test('Lab can only open files from the shared chat itself', async () => {
   ]).toEqual([undefined, 'foo']);
 });
 
+test('an app in a shared chat can only show images from that chat', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const image = {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+    ],
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+  };
+
+  const hidden = await chat(member.headers, { content: 'foo', ...image });
+
+  const id = await share(owner, [member], image);
+
+  const [own, shared] = await Promise.all([itemIn(hidden), itemIn(id)]);
+
+  expect(
+    await Promise.all(
+      [
+        `/library/${own}?chat=${id}`,
+        `/library/${own}?chat=${hidden}`,
+        `/library/${shared}?chat=${id}`,
+      ].map((path) => status(member.headers, 'GET', path))
+    )
+  ).toEqual([404, 200, 200]);
+});
+
 test('attaching someone else’s file to a shared chat doesn’t open it', async () => {
   const [owner, member, outsider] = await Promise.all([
     person(),

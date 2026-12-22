@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
-import { contains, openItem } from '../core/records';
+import { toConversationId } from '../core/ids';
+import { contains, isShared, openItem } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, validator } from '../http/validator';
@@ -53,7 +54,10 @@ const appListing = validator(
 
 const download = validator(
   'query',
-  z.object({ download: z.literal('1').optional() })
+  z.object({
+    chat: z.coerce.number().int().positive().optional(),
+    download: z.literal('1').optional(),
+  })
 );
 
 function after(cursor: string) {
@@ -190,6 +194,11 @@ const library = new Hono()
 
     const { id } = c.req.valid('param');
 
+    const { chat, download: downloading } = c.req.valid('query');
+
+    const confined =
+      chat !== undefined && (await isShared(toConversationId(chat)));
+
     const [row] = await db
       .select({
         content: table.content,
@@ -198,11 +207,17 @@ const library = new Hono()
         name: table.name,
       })
       .from(table)
-      .where(and(eq(table.id, id), openItem(user.id)));
+      .where(
+        and(
+          eq(table.id, id),
+          openItem(user.id),
+          confined
+            ? eq(table.conversationId, toConversationId(chat))
+            : undefined
+        )
+      );
 
     const item = found(row, 'File not found');
-
-    const { download: downloading } = c.req.valid('query');
 
     const original = downloading ? await uploadFor(id, user.id) : undefined;
 
