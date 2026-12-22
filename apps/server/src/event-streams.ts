@@ -1,8 +1,22 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { applyImmutable } from '@earendil-works/chord/delta';
+import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
+import { getBunServer } from '@hono/bun';
+import { PlanDoc } from '@lab/harness';
+import type { Context } from 'hono';
+import { streamSSE } from 'hono/streaming';
+
+import { allowed, auth } from './auth';
+import { chatSummary } from './chat-actions';
+import { harness } from './harness';
+import { stripView } from './images';
+import { subscribeStatus } from './status';
+
 const LIMIT = 20;
 
 const open = new Map<string, Set<AbortController>>();
 
-export function openStream(userId: string) {
+function openStream(userId: string) {
   const streams = open.get(userId) ?? new Set<AbortController>();
 
   const stream = new AbortController();
@@ -26,4 +40,121 @@ export function openStream(userId: string) {
   }
 
   return stream;
+}
+
+type BunServer = {
+  timeout(request: Request, seconds: number): void;
+};
+
+async function watching(headers: Headers, id: ConversationId) {
+  const session = await auth.api.getSession({
+    headers,
+    query: { disableRefresh: true },
+  });
+
+  return (
+    session !== null &&
+    allowed(session.user) &&
+    (await chatSummary(session.user.id, id)) !== undefined
+  );
+}
+
+async function watchPlan(conversation: Conversation) {
+  await conversation.commit(async (tx) => {
+    await tx.doc(PlanDoc, conversation.id);
+  }, BACKGROUND_CONTEXT);
+
+  return harness().watchDoc(PlanDoc, conversation.id, BACKGROUND_CONTEXT);
+}
+
+export function streamEvents(
+  c: Context,
+  conversation: Conversation,
+  {
+    chatId,
+    plans,
+    userId,
+  }: { chatId: ConversationId; plans: boolean; userId: string }
+) {
+  getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
+
+  return streamSSE(c, async (stream) => {
+    const closed = openStream(userId);
+
+    stream.onAbort(() => closed.abort());
+
+    const watch = await conversation.watch(BACKGROUND_CONTEXT);
+
+    const plan = plans ? await watchPlan(conversation) : undefined;
+
+    const status = subscribeStatus(conversation.id, (value) =>
+      stream.writeSSE({ event: 'status', data: value })
+    );
+
+    const stop = () => {
+      status.unsubscribe();
+      void watch.stop();
+      void plan?.stop();
+    };
+
+    if (closed.signal.aborted) {
+      stop();
+      return;
+    }
+
+    closed.signal.addEventListener('abort', stop, { once: true });
+
+    await stream.writeSSE({
+      event: 'value',
+      data: JSON.stringify(stripView(watch.value)),
+    });
+
+    let view = watch.value;
+
+    watch.start(async (call) => {
+      if (call.kind === 'value') {
+        view = applyImmutable(view, call.ops);
+
+        await stream.writeSSE({
+          event: 'ops',
+          data: JSON.stringify(call.ops),
+        });
+
+        void status.report(view);
+      }
+    });
+
+    if (plan) {
+      await stream.writeSSE({
+        event: 'plan',
+        data: JSON.stringify(plan.value),
+      });
+
+      plan.start(async (call) => {
+        if (call.kind === 'value') {
+          await stream.writeSSE({
+            event: 'plan',
+            data: JSON.stringify(call.value),
+          });
+        }
+      });
+    }
+
+    const beat = async () => {
+      if (await watching(c.req.raw.headers, chatId).catch(() => false)) {
+        await stream.write(': ping\n\n');
+      } else {
+        closed.abort();
+      }
+    };
+
+    const heartbeat = setInterval(() => {
+      void beat();
+    }, 25_000);
+
+    await watch.closed;
+
+    clearInterval(heartbeat);
+    closed.abort();
+  });
 }
