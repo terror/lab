@@ -1,3 +1,4 @@
+import { AskCard } from '@/components/asks/needs-you';
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { Dock, RunHead } from '@/components/chat/run';
@@ -372,6 +373,10 @@ function ConversationView({
 
   const seen = useInView(head);
 
+  const [card, setCard] = useState<HTMLElement | null>(null);
+
+  const answerable = useInView(card) && card !== null;
+
   const reply = last?.kind === 'assistant' ? last : undefined;
 
   const ledger = useMemo(
@@ -384,9 +389,9 @@ function ConversationView({
     { when: !busy }
   );
 
-  const docked = busy
-    ? !seen || asks(ledger, progress, results)
-    : hop.on && !seen;
+  const asking = busy && asks(ledger, progress, results);
+
+  const docked = asking ? !answerable : (busy || hop.on) && !seen;
 
   const opener = useMemo(
     () => onSubagent && { open: onSubagent, shown: subagent },
@@ -416,50 +421,52 @@ function ConversationView({
                 spacerClassName={cn(!running && 'hidden!')}
               >
                 <Choose value={choose}>
-                  <RunHead value={setHead}>
-                    <Transcript
-                      extras={(row) => ({
-                        hop: row === latest && seen ? hop.mark : undefined,
-                        latest: row === latest && !busy,
-                        onBranch,
-                        plan: ownsPlan(row, plan?.callId)
-                          ? shownPlan
-                          : undefined,
-                        retrying:
-                          row.kind === 'assistant' &&
-                          row.entryId !== undefined &&
-                          row.entryId === retried,
-                        slip: row === failedReply && slip,
-                        versions: versions.get(row),
-                      })}
-                      id={id}
-                      item={({ key, row }, index) => ({
-                        className: cn(
-                          row === anchor &&
-                            arrived(key) &&
-                            'animate-in duration-base fade-in slide-in-from-bottom-1'
-                        ),
-                        eager: index >= rows.length - EAGER_ROWS,
-                        scrollAnchor: row === anchor,
-                      })}
-                      mark={retry.isPending ? 'recover' : broken}
-                      model={chosen}
-                      onRetry={
-                        retry.isPending
-                          ? ignore
-                          : (model) => retry.mutate(model)
-                      }
-                      transcript={transcript}
-                    >
-                      {queued.map(({ bubble, submission }) => (
-                        <QueuedMessage
-                          key={bubble.id}
-                          bubble={bubble}
-                          onCancel={() => cancel.mutate(submission)}
-                        />
-                      ))}
-                    </Transcript>
-                  </RunHead>
+                  <AskCard value={setCard}>
+                    <RunHead value={setHead}>
+                      <Transcript
+                        extras={(row) => ({
+                          hop: row === latest && seen ? hop.mark : undefined,
+                          latest: row === latest && !busy,
+                          onBranch,
+                          plan: ownsPlan(row, plan?.callId)
+                            ? shownPlan
+                            : undefined,
+                          retrying:
+                            row.kind === 'assistant' &&
+                            row.entryId !== undefined &&
+                            row.entryId === retried,
+                          slip: row === failedReply && slip,
+                          versions: versions.get(row),
+                        })}
+                        id={id}
+                        item={({ key, row }, index) => ({
+                          className: cn(
+                            row === anchor &&
+                              arrived(key) &&
+                              'animate-in duration-base fade-in slide-in-from-bottom-1'
+                          ),
+                          eager: index >= rows.length - EAGER_ROWS,
+                          scrollAnchor: row === anchor,
+                        })}
+                        mark={retry.isPending ? 'recover' : broken}
+                        model={chosen}
+                        onRetry={
+                          retry.isPending
+                            ? ignore
+                            : (model) => retry.mutate(model)
+                        }
+                        transcript={transcript}
+                      >
+                        {queued.map(({ bubble, submission }) => (
+                          <QueuedMessage
+                            key={bubble.id}
+                            bubble={bubble}
+                            onCancel={() => cancel.mutate(submission)}
+                          />
+                        ))}
+                      </Transcript>
+                    </RunHead>
+                  </AskCard>
                 </Choose>
               </MessageScrollerContent>
             </MessageScrollerViewport>

@@ -94,7 +94,6 @@ const bases: Record<string, string> = {
   Moving: 'move',
   Pinning: 'pin',
   Reading: 'read',
-  Remembering: 'remember',
   Removing: 'remove',
   Renaming: 'rename',
   Restoring: 'restore',
