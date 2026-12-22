@@ -311,6 +311,15 @@ export async function abortConversation(id: number) {
   );
 }
 
+export async function retryChat(id: number, model?: ModelChoice) {
+  await call(
+    client.conversations[':id'].retry.$post({
+      json: { model },
+      param: { id: String(id) },
+    })
+  );
+}
+
 export async function cancelSubmission(id: number, submission: number) {
   await call(
     client.conversations[':id'].submissions[':submissionId'].$delete({

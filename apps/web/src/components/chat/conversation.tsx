@@ -35,6 +35,7 @@ import {
   conversationsQueryKey,
   type Fork,
   readConversation,
+  retryChat,
   sendMessage,
   useBranch,
   useConversationSummary,
@@ -94,7 +95,7 @@ const EAGER_ROWS = 6;
 
 const noForks: Fork[] = [];
 
-const ignoreBranch = () => undefined;
+const ignore = () => undefined;
 
 type Queued = ReturnType<typeof queuedMessages>;
 
@@ -262,6 +263,10 @@ function ConversationView({
 
   const branch = useBranch(id);
 
+  const retry = useMutation({
+    mutationFn: (model?: ModelChoice) => retryChat(id, model),
+  });
+
   const cancel = useMutation({
     mutationFn: (submission: number) => cancelSubmission(id, submission),
   });
@@ -302,6 +307,12 @@ function ConversationView({
     view !== undefined
   );
 
+  const chosen = agent?.model && {
+    id: agent.model.modelId,
+    provider: agent.model.provider,
+    thinkingLevel: agent.thinkingLevel,
+  };
+
   const queued = queuedMessages(inbox);
 
   const composer = useChatComposer(id, queued);
@@ -333,7 +344,7 @@ function ConversationView({
     !running && idle && [...versions.values()].some(({ index }) => index > 0)
   );
 
-  const branching = branch.isPending ? ignoreBranch : branch.mutate;
+  const branching = branch.isPending ? ignore : branch.mutate;
 
   const onBranch = running ? undefined : branching;
 
@@ -347,6 +358,8 @@ function ConversationView({
   const slipped = useSlip(running, failure);
 
   const slip = useMoment('run.slip', { when: slipped }).on && slipped;
+
+  const broken = slip ? 'error' : 'broken';
 
   const [head, setHead] = useState<HTMLElement | null>(null);
 
@@ -419,7 +432,11 @@ function ConversationView({
                       eager: index >= rows.length - EAGER_ROWS,
                       scrollAnchor: row === anchor,
                     })}
-                    mark={slip ? 'error' : 'broken'}
+                    mark={retry.isPending ? 'recover' : broken}
+                    model={chosen}
+                    onRetry={
+                      retry.isPending ? ignore : (model) => retry.mutate(model)
+                    }
                     transcript={transcript}
                   >
                     {queued.map(({ bubble, submission }) => (
@@ -462,13 +479,7 @@ function ConversationView({
               {...composer}
               commandContext={commandContext}
               disabled={view === undefined}
-              model={
-                agent?.model && {
-                  id: agent.model.modelId,
-                  provider: agent.model.provider,
-                  thinkingLevel: agent.thinkingLevel,
-                }
-              }
+              model={chosen}
               running={running}
               tips
             />

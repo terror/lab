@@ -1,6 +1,11 @@
 import '@/index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  renderWithQuery,
+  requestUrl,
+  stubFetch,
+} from '@/test/helpers';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -44,10 +49,10 @@ function live(state: object) {
   FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
 }
 
-async function failTwice(entries: unknown[]) {
+async function openChat(entries: unknown[]) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  stubFetch(({ pathname }) =>
+  const fetch = stubFetch(({ pathname }) =>
     Response.json(
       pathname === '/api/conversations/1'
         ? { forks: [], id: 1, projectId: null, running: false }
@@ -70,13 +75,19 @@ async function failTwice(entries: unknown[]) {
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
-  const send = screen.getByRole('button', { name: 'Send' });
-
   FakeEventSource.current?.emit('value', {
     conversation: { id: 1 },
     docs: { 'pi.live': { run: {} } },
     entries,
   });
+
+  return { fetch, screen };
+}
+
+async function failTwice(entries: unknown[]) {
+  const { screen } = await openChat(entries);
+
+  const send = screen.getByRole('button', { name: 'Send' });
 
   await expect.element(send).not.toBeInTheDocument();
 
@@ -108,4 +119,20 @@ test('only the first failed run in a row slips, with or without a reply', async 
     ['error', 'broken'],
     ['error', 'broken'],
   ]);
+});
+
+test('a message that got no answer can be retried', async () => {
+  const { fetch, screen } = await openChat([user]);
+
+  live(failed);
+
+  await screen.getByRole('button', { exact: true, name: 'Retry' }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([input, init]) =>
+        init?.method === 'POST' ? [requestUrl(input).pathname] : []
+      )
+    )
+    .toContain('/api/conversations/1/retry');
 });
