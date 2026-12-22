@@ -2,9 +2,9 @@ import { schema } from '@lab/db';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 
-import { requireUser } from './auth';
-import { db } from './db';
-import { flushToolUse } from './tool-use';
+import { requireUser } from './account/auth';
+import { db } from './core/db';
+import { flushToolUse } from './pipelines/tool-use';
 
 const capabilities = new Hono().use(requireUser).get('/', async (c) => {
   const ownerId = c.get('user').id;

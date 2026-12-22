@@ -8,7 +8,7 @@ import { signIn } from '../test/auth';
 import { call, chat, settle, toolDetails } from '../test/client';
 import { script, toolCall } from '../test/models';
 import app from './app';
-import { db } from './db';
+import { db } from './core/db';
 
 type Shape = {
   anyOf?: Shape[];

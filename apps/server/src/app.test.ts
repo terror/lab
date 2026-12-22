@@ -3,7 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { signIn } from '../test/auth';
 import { call, idle } from '../test/client';
 import app, { logRequest } from './app';
-import { harness } from './harness';
+import { harness } from './core/harness';
 
 function file(name: string, type: string) {
   return new File([new Uint8Array(2_000_000)], name, { type });

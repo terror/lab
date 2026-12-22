@@ -3,9 +3,9 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 
 import app from '../src/app';
-import { harness } from '../src/harness';
-import { toConversationId } from '../src/ids';
-import { flushAll } from '../src/pipelines';
+import { harness } from '../src/core/harness';
+import { toConversationId } from '../src/core/ids';
+import { flushAll } from '../src/pipelines/pipelines';
 import { script, toolCall } from './models';
 
 export async function call(

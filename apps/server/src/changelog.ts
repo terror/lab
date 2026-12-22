@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireUser } from './auth';
+import { requireUser } from './account/auth';
 import { env } from './env';
-import { validator } from './validator';
+import { validator } from './http/validator';
 
 const version = env.RAILWAY_GIT_COMMIT_SHA;
 

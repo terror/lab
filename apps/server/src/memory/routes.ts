@@ -1,0 +1,97 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { userDocs } from '@lab/harness';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+
+import { requireUser } from '../account/auth';
+import { harness } from '../core/harness';
+import { found } from '../http/found';
+import { keyParam, validator } from '../http/validator';
+import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from '../lengths';
+import { addMemory, removeMemory } from './service';
+
+async function read(ownerId: string) {
+  const doc = await harness().snapshot(
+    userDocs.memory,
+    ownerId,
+    BACKGROUND_CONTEXT
+  );
+
+  return {
+    instructions: doc?.instructions ?? '',
+    memories: [...(doc?.memories ?? [])],
+    referenceChats: doc?.referenceChats ?? false,
+  };
+}
+
+const settings = validator(
+  'json',
+  z.object({
+    instructions: z.string().max(INSTRUCTIONS_LENGTH).optional(),
+    referenceChats: z.boolean().optional(),
+  })
+);
+
+const addition = validator(
+  'json',
+  z.object({ text: z.string().trim().min(1).max(MEMORY_LENGTH) })
+);
+
+const memory = new Hono()
+  .use(requireUser)
+  .get('/', async (c) => c.json(await read(c.get('user').id)))
+  .patch('/', settings, async (c) => {
+    const { instructions, referenceChats } = c.req.valid('json');
+
+    await harness().commit(async (tx) => {
+      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
+
+      if (instructions !== undefined) {
+        doc.instructions = instructions;
+      }
+
+      if (referenceChats !== undefined) {
+        doc.referenceChats = referenceChats;
+      }
+    }, BACKGROUND_CONTEXT);
+
+    return c.json(await read(c.get('user').id));
+  })
+  .post('/', addition, async (c) => {
+    const { text } = c.req.valid('json');
+
+    const entry = {
+      createdAt: Date.now(),
+      id: randomUUID().slice(0, 8),
+      text,
+    };
+
+    const added = await harness().commit(
+      async (tx) =>
+        addMemory(await tx.doc(userDocs.memory, c.get('user').id, null), entry),
+      BACKGROUND_CONTEXT
+    );
+
+    if (!added) {
+      throw new HTTPException(400, { message: 'Memory is full' });
+    }
+
+    return c.json(await read(c.get('user').id), 201);
+  })
+  .delete('/:id', keyParam, async (c) => {
+    const { id } = c.req.valid('param');
+
+    const removed = await harness().commit(
+      async (tx) =>
+        removeMemory(await tx.doc(userDocs.memory, c.get('user').id, null), id),
+      BACKGROUND_CONTEXT
+    );
+
+    found(removed, 'Memory not found');
+
+    return c.json(await read(c.get('user').id));
+  });
+
+export default memory;
