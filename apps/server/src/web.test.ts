@@ -3,10 +3,11 @@ import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signInAdmin } from '../test/auth';
+import { signIn, signInAdmin } from '../test/auth';
 import { call, chat, settle, toolOutputs } from '../test/client';
 import { script, toolCall } from '../test/models';
 import { db } from './db';
+import { env } from './env';
 
 function url(input: string | Request | URL) {
   return new URL(input instanceof Request ? input.url : input);
@@ -125,6 +126,39 @@ test('web searches count toward the user’s usage', async () => {
         )
       )
   ).toEqual([{ cost: 0.005, model: 'search', provider: 'exa' }]);
+});
+
+test('a script cannot search the web past the monthly limit', async () => {
+  const admin = await signInAdmin();
+
+  const exa = spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(respond, { preconnect: fetch.preconnect })
+  );
+
+  await call(admin, 'PUT', '/providers/exa', {
+    apiKey: 'qux',
+    method: 'api_key',
+  });
+
+  env.LAB_MONTHLY_LIMIT = 0.005;
+
+  try {
+    script(
+      toolCall('codemode', {
+        code: 'await tools.web_search({ query: "foo" }); await tools.web_search({ query: "bar" });',
+      })
+    );
+
+    await chat(await signIn(), { content: 'foo' });
+
+    expect(exa.mock.calls.map(([input]) => url(input).href)).toEqual([
+      'https://api.exa.ai/search',
+    ]);
+  } finally {
+    env.LAB_MONTHLY_LIMIT = undefined;
+
+    await call(admin, 'DELETE', '/providers/exa');
+  }
 });
 
 test('stopping a chat cancels its web request', async () => {

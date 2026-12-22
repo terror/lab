@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { credentials } from './credentials';
 import { recordUsage } from './helper-usage';
+import { requireOwner } from './records';
+import { checkSpend } from './spend';
 
 export const searchProviders = [{ id: 'exa', name: 'Exa' }];
 
@@ -80,6 +82,8 @@ async function exa(
   if (!key) {
     throw new Error(NOT_CONFIGURED);
   }
+
+  await checkSpend(await requireOwner(conversationId));
 
   const response = await fetch(`${EXA_URL}${path}`, {
     body: JSON.stringify(body),
