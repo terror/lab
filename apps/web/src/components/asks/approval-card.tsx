@@ -6,7 +6,7 @@ import { useAnswer } from '@/lib/data/conversations';
 import { cn } from '@/lib/utils';
 import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
 import { Check, X } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 function ClampedText({ children }: { children: string }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -58,11 +58,13 @@ function Scope({ summary }: { summary: readonly string[] }) {
 export function ApprovalCard({
   active,
   approval,
+  approved,
   callId,
   conversationId,
 }: {
   active: boolean;
   approval: Approval;
+  approved?: ReactNode;
   callId: string;
   conversationId: number | undefined;
 }) {
@@ -76,18 +78,18 @@ export function ApprovalCard({
 
   const shown = decision === undefined ? undefined : decisions[decision];
 
+  const answer = shown && (
+    <>
+      <shown.icon aria-hidden='true' className='size-4 shrink-0' />
+      {shown.label}
+    </>
+  );
+
   const locked = !active || send.isPending || conversationId === undefined;
 
   return (
     <Answered
-      answer={
-        shown && (
-          <>
-            <shown.icon aria-hidden='true' className='size-4 shrink-0' />
-            {shown.label}
-          </>
-        )
-      }
+      answer={decision === APPROVED ? (approved ?? answer) : answer}
       prompt={approval.action}
     >
       <NeedsYou active={active} title={approval.action}>

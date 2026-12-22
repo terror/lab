@@ -1,6 +1,9 @@
+import { TaskClock } from '@/components/ui/task-clock';
 import { untilRun } from '@/lib/time';
 import type { ToolDetails } from '@lab/server/schemas';
+import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { counted, declined, namedTitle, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
@@ -12,14 +15,42 @@ type View = TypedView<
   'schedule_create' | 'schedule_delete' | 'schedule_update'
 >;
 
-function schedule({ description, enabled, nextRunAt }: Task) {
+function upcoming({ enabled, nextRunAt }: Task, now = Date.now()) {
   if (!enabled) {
-    return `${description} · Paused`;
+    return 'Paused';
   }
 
-  return nextRunAt
-    ? `${description} · Next run ${untilRun(nextRunAt)}`
-    : description;
+  return nextRunAt && Date.parse(nextRunAt) > now
+    ? `Next run ${untilRun(nextRunAt, now)}`
+    : undefined;
+}
+
+function schedule(task: Task) {
+  return [task.description, upcoming(task)].filter(Boolean).join(' · ');
+}
+
+function Scheduled({ live, task }: { live: boolean; task: Task }) {
+  const [turns, setTurns] = useState(0);
+
+  useEffect(() => {
+    if (!live) {
+      return undefined;
+    }
+
+    const frame = requestAnimationFrame(() => setTurns(1));
+
+    return () => cancelAnimationFrame(frame);
+  }, [live]);
+
+  return (
+    <Link
+      className='flex min-w-0 items-center gap-1.5 transition-colors hover:text-muted-foreground'
+      to='/scheduled'
+    >
+      <TaskClock paused={!task.enabled} turns={turns} />
+      <span className='truncate'>{upcoming(task) ?? task.description}</span>
+    </Link>
+  );
 }
 
 function taskPreview({ details }: View) {
@@ -37,12 +68,17 @@ function taskPreview({ details }: View) {
   );
 }
 
+function approvedTask({ details }: View, live: boolean) {
+  return details?.task && <Scheduled live={live} task={details.task} />;
+}
+
 const taskTitle = namedTitle(({ details }: View) => details?.task?.title, {
   unnamed: 'a task',
 });
 
 export const scheduleRenderers = {
   schedule_create: {
+    approved: approvedTask,
     icon: CalendarClock,
     preview: taskPreview,
     title: declined(
@@ -77,6 +113,7 @@ export const scheduleRenderers = {
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
   },
   schedule_update: {
+    approved: approvedTask,
     icon: CalendarClock,
     preview: taskPreview,
     title: declined(

@@ -172,7 +172,9 @@ export function ToolCards({ call, progress, result, working }: CallProps) {
 
   const approval = readApproval(view.details);
 
-  const inline = toolRenderer(call.name).inline?.(view);
+  const { approved, inline: render } = toolRenderer(call.name);
+
+  const inline = render?.(view);
 
   return (
     <>
@@ -185,6 +187,7 @@ export function ToolCards({ call, progress, result, working }: CallProps) {
           <ApprovalCard
             active={view.active}
             approval={approval}
+            approved={approved?.(view, live)}
             callId={call.id}
             conversationId={conversationId}
           />
