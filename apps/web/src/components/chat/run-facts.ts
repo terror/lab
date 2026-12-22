@@ -25,7 +25,7 @@ export function countdown({ at }: Retry, now: number | undefined) {
 
   const seconds = Math.ceil((at - now) / 1_000);
 
-  return seconds > 0 ? `in ${seconds}s` : 'now';
+  return seconds > 0 ? `in ${seconds}s` : undefined;
 }
 
 export function facts(calls: readonly Call[], results: Results) {

@@ -60,9 +60,7 @@ async function renderUsage(fail = '') {
   return screen;
 }
 
-test('daily spend names its total and its peak day', async ({
-  onTestFinished,
-}) => {
+test('daily spend names its peak day', async ({ onTestFinished }) => {
   onTestFinished(() => {
     vi.useRealTimers();
   });
@@ -70,8 +68,8 @@ test('daily spend names its total and its peak day', async ({
   const screen = await renderUsage();
 
   await expect
-    .element(screen.getByText(/in total/))
-    .toHaveTextContent('$3.00 in total · peak $2.00 on Jan 2');
+    .element(screen.getByText(/^Most on/))
+    .toHaveTextContent('Most on Jan 2 · $2.00');
 });
 
 test('focusing a day writes it into the caption', async ({
@@ -104,10 +102,10 @@ test('a range that fails to load shows the error instead of the last range', asy
 
   const screen = await renderUsage('days=7');
 
-  await expect.element(screen.getByText(/in total/)).toBeVisible();
+  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
 
   await screen.getByRole('button', { name: '7 days' }).click();
 
   await expect.element(screen.getByText('Couldn’t load usage')).toBeVisible();
-  await expect.element(screen.getByText(/in total/)).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/^Most on/)).not.toBeInTheDocument();
 });
