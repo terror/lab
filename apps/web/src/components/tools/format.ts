@@ -107,6 +107,7 @@ const bases: Record<string, string> = {
   Saving: 'save',
   Scheduling: 'schedule',
   Searching: 'search',
+  Unpinning: 'unpin',
   Updating: 'update',
   Using: 'use',
   Writing: 'write',

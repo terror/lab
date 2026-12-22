@@ -65,10 +65,14 @@ export const manageRenderers = {
   },
   chat_pin: {
     icon: Pin,
-    preview: chatPreview('Pinned', true),
-    title: ({ active, details }) => {
+    preview: (view) =>
+      chatPreview(
+        view.details?.chat.pinned === false ? 'Unpinned' : 'Pinned',
+        true
+      )(view),
+    title: ({ active, args, details }) => {
       if (active) {
-        return 'Pinning a chat';
+        return args.pinned === false ? 'Unpinning a chat' : 'Pinning a chat';
       }
 
       return details?.chat.pinned === false

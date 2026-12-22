@@ -1,5 +1,11 @@
 import { ToolBody } from '@/components/tools';
 import { renderWithQuery } from '@/test/helpers';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 
 test('a failed tool explains its error and keeps the raw output', async () => {
@@ -39,4 +45,43 @@ test('a failed tool explains its error and keeps the raw output', async () => {
     ['bar is missing'],
     'quux',
   ]);
+});
+
+function PinBody({ pinned }: { pinned: boolean }) {
+  return (
+    <ToolBody
+      active={false}
+      args={{ pinned }}
+      callId='baz'
+      details={{ chat: { id: 1, pinned, title: 'foo' } }}
+      history={[]}
+      name='chat_pin'
+      output=''
+    />
+  );
+}
+
+test('a chat preview says whether it was pinned or unpinned', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <>
+          <PinBody pinned />
+          <PinBody pinned={false} />
+        </>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('listitem')
+        .elements()
+        .map((item) => item.textContent)
+    )
+    .toEqual(['fooPinned', 'fooUnpinned']);
 });

@@ -202,6 +202,28 @@ test('a tool the user declined says what it didn’t do', () => {
   ]);
 });
 
+function pinSteps(pinned: boolean) {
+  const [active] = line('chat_pin', true, { pinned });
+
+  return [
+    active,
+    line(
+      'chat_pin',
+      false,
+      { pinned },
+      { chat: { id: 1, pinned, title: null } }
+    )[0],
+    failedTitle(active ?? ''),
+  ];
+}
+
+test('unpinning a chat says so at every step', () => {
+  expect([pinSteps(true), pinSteps(false)]).toEqual([
+    ['Pinning a chat', 'Pinned a chat', 'Couldn’t pin a chat'],
+    ['Unpinning a chat', 'Unpinned a chat', 'Couldn’t unpin a chat'],
+  ]);
+});
+
 test('a failed tool says what it couldn’t do', () => {
   expect([
     failedTitle('Running foo'),
