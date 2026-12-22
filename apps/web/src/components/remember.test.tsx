@@ -167,3 +167,30 @@ test('a forget that failed shows no chip', () => {
     })
   ).toBeUndefined();
 });
+
+test('a remember or forget that failed with an error shows no chip', () => {
+  const details = {
+    error: { issues: [], kind: 'failed', message: 'qux' },
+  };
+
+  const inline = (name: string) =>
+    toolRenderer(name).inline?.({
+      active: false,
+      args: { id: 'baz', text: 'foo' },
+      callId: 'bar',
+      details,
+      history: [
+        {
+          args: { text: 'foo' },
+          details: { id: 'baz', text: 'foo' },
+          name: 'remember',
+        },
+      ],
+      output: 'qux',
+    });
+
+  expect([inline('remember'), inline('forget')]).toEqual([
+    undefined,
+    undefined,
+  ]);
+});
