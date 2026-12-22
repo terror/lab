@@ -178,6 +178,14 @@ test('a failed search says so instead of reporting no matches', async () => {
     .toBeVisible();
 
   expect(screen.getByText('No matches for “foo”.').query()).toBeNull();
+
+  stubWorkspace();
+
+  screen.getByRole('button', { name: 'Retry' }).element().focus();
+
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(screen.getByText('No matches for “foo”.')).toBeVisible();
 });
 
 test('asking Lab right after typing asks about the whole query', async () => {

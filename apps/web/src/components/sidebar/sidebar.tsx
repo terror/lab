@@ -248,6 +248,7 @@ export function Sidebar({
           onLoadMore={loadMore}
           onNavigate={onNavigate}
           onProject={onProject}
+          onRetry={() => conversations.refetch()}
           onSelect={onSelect}
           onToggle={onToggle}
           rail={rail}
@@ -283,6 +284,7 @@ function SidebarPanel({
   onLoadMore,
   onNavigate,
   onProject,
+  onRetry,
   onSelect,
   onToggle,
   selected,
@@ -293,6 +295,7 @@ function SidebarPanel({
   onLoadMore: (() => void) | undefined;
   onNavigate: (to: NavPath) => void;
   onProject: (id: number) => void;
+  onRetry: () => Promise<unknown>;
   onSelect?: () => void;
   onToggle: (() => void) | undefined;
   selected: number | undefined;
@@ -345,6 +348,7 @@ function SidebarPanel({
           conversations={conversations}
           error={error}
           onLoadMore={onLoadMore}
+          onRetry={onRetry}
           onSelect={onSelect}
           selected={selected}
         />

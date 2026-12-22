@@ -2,6 +2,7 @@ import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
+import { RetryButton } from '@/components/shared/load-error';
 import {
   Command,
   CommandDialog,
@@ -339,7 +340,7 @@ function Palette({
 
   const query = useDeferredValue(search.trim());
 
-  const { failed, groups, pending } = useResultGroups(query, onDone);
+  const { failed, groups, pending, retry } = useResultGroups(query, onDone);
 
   const counts: Record<Scope, number> = {
     apps: groups.apps.length,
@@ -439,9 +440,16 @@ function Palette({
         <ScopePills counts={counts} onScope={setScope} scope={scope} />
       )}
       {searchFailed && (
-        <p className='truncate px-5 pt-3 pb-1 text-sm text-muted-foreground'>
-          Couldn’t search for “{query}”.
-        </p>
+        <div className='flex items-center justify-between gap-2 pt-2 pr-2.5 pl-5'>
+          <p className='truncate text-sm text-muted-foreground'>
+            Couldn’t search for “{query}”.
+          </p>
+          <RetryButton
+            onKeyDown={(event) => event.stopPropagation()}
+            onRetry={retry}
+            variant='quiet'
+          />
+        </div>
       )}
       {unmatched && (
         <p className='truncate px-5 pt-3 pb-1 text-sm text-muted-foreground'>

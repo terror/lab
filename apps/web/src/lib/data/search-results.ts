@@ -215,5 +215,10 @@ export function useResultGroups(query: string, onDone: () => void) {
     [data, go, projectNames, query, sections]
   );
 
-  return { failed: results.isError, groups, pending: results.isPending };
+  return {
+    failed: results.isError,
+    groups,
+    pending: results.isPending,
+    retry: () => results.refetch(),
+  };
 }

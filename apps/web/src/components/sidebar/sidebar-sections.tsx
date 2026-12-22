@@ -3,7 +3,7 @@ import {
   ProjectDialog,
 } from '@/components/projects/project-dialog';
 import { ProjectMenu } from '@/components/projects/project-menu';
-import { LoadError } from '@/components/shared/load-error';
+import { CompactLoadError } from '@/components/shared/load-error';
 import { LoadMore } from '@/components/shared/load-more';
 import { ConversationItem } from '@/components/sidebar/conversation-item';
 import {
@@ -302,7 +302,13 @@ export function ProjectsSection({
         subject='projects'
         title='Projects'
       >
-        {projects.isError && <LoadError className='px-2' subject='projects' />}
+        {projects.isError && (
+          <CompactLoadError
+            className='pl-2'
+            onRetry={() => projects.refetch()}
+            subject='projects'
+          />
+        )}
         <ul className='flex flex-col gap-0.5'>
           <AnimatePresence initial={false}>
             {shown.map((project) => {
@@ -377,7 +383,13 @@ export function PinnedSection({
       : undefined;
 
   if (pinned.isError) {
-    return <LoadError className='px-2' subject='pinned chats' />;
+    return (
+      <CompactLoadError
+        className='pl-2'
+        onRetry={() => pinned.refetch()}
+        subject='pinned chats'
+      />
+    );
   }
 
   if ((pinned.data?.length ?? 0) === 0) {
@@ -413,12 +425,14 @@ export function RecentsSection({
   conversations,
   error,
   onLoadMore,
+  onRetry,
   onSelect,
   selected,
 }: {
   conversations: ReturnType<typeof useConversations>['data'];
   error: boolean;
   onLoadMore: (() => void) | undefined;
+  onRetry: () => Promise<unknown>;
   onSelect?: () => void;
   selected: number | undefined;
 }) {
@@ -431,7 +445,9 @@ export function RecentsSection({
       subject='chats'
       title='Recents'
     >
-      {error && <LoadError className='px-2' subject='chats' />}
+      {error && (
+        <CompactLoadError className='pl-2' onRetry={onRetry} subject='chats' />
+      )}
       <ul className='flex flex-col gap-0.5'>
         {conversations && (
           <AnimatePresence initial={false}>
