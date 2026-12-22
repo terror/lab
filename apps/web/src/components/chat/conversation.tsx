@@ -1,6 +1,7 @@
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
-import { asks, cheerOf, Dock, RunHead } from '@/components/chat/run';
+import { Dock, RunHead } from '@/components/chat/run';
+import { asks, cheerOf } from '@/components/chat/run-facts';
 import {
   SubagentPane,
   SubagentSplit,

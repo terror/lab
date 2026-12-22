@@ -5,7 +5,8 @@ import {
   type ToolProgress,
   type ToolResult,
 } from '@/components/chat/assistant-message';
-import { type Retry as Backoff, Summarizing } from '@/components/chat/run';
+import { Summarizing } from '@/components/chat/run';
+import type { Retry as Backoff } from '@/components/chat/run-facts';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import { LoadMore } from '@/components/shared/load-more';
 import { ToolConversation, ToolHistory } from '@/components/tools';
