@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
+  type Extension,
   type ToolExecutionApi,
   type ToolExecutionResult,
   defineExtension,
@@ -101,3 +102,20 @@ export const output = defineExtension({
   name: 'lab.output',
   tools: [toolOutputRead],
 });
+
+const outputLimits = {
+  maxBytes: 4 * 1024 * 1024,
+  maxLines: Number.MAX_SAFE_INTEGER,
+};
+
+export function ownLimits(extension: Extension): Extension {
+  return {
+    ...extension,
+    tools: extension.tools?.map((tool) => ({
+      ...tool,
+      execute: async (args, api, context) =>
+        limitOutput(await tool.execute(args, api, context), api, context),
+      outputLimits,
+    })),
+  };
+}

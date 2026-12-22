@@ -5,7 +5,7 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { openHarness } from '@lab/harness';
+import { delegate, openHarness, spend } from '@lab/harness';
 import { afterEach, expect, test } from 'bun:test';
 import { and, count, eq } from 'drizzle-orm';
 import { mkdtemp } from 'node:fs/promises';
@@ -22,10 +22,10 @@ import {
   toolDetails,
   toolOutputs,
 } from '../test/client';
-import { emptyDeps } from '../test/harness';
 import { prompts, script, toolCall } from '../test/models';
 import { db } from './db';
 import { env } from './env';
+import { extensions } from './extensions';
 import { harness } from './harness';
 import { recordUsage } from './helper-usage';
 import { historyAccess } from './history-access';
@@ -406,14 +406,21 @@ test('stopping a chat stops its subagents', async () => {
 test('subagents finish their work after a restart', async () => {
   const admissions: number[] = [];
 
+  const admit = async (conversationId: number) => {
+    if (admissions.push(conversationId) > 1) {
+      throw new Error('foo');
+    }
+  };
+
   const options = {
+    extensions: [
+      ...extensions.filter(
+        ({ name }) => name !== 'lab.delegate' && name !== 'lab.spend'
+      ),
+      delegate(admit),
+      spend(admit),
+    ],
     models,
-    ...emptyDeps(),
-    admit: async (conversationId: number) => {
-      if (admissions.push(conversationId) > 1) {
-        throw new Error('foo');
-      }
-    },
     path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
   };
 

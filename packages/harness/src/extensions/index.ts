@@ -1,31 +1,23 @@
-import type { Extension } from '@earendil-works/pi-durable';
-
-import type { HelperUsage } from '../helper';
-import { type ArtifactStateAccess, artifactApps } from './artifact-apps';
-import { artifacts } from './artifacts';
-import { ask } from './ask';
-import { assistant } from './assistant';
-import { type ChatsAccess, chats } from './chats';
-import { codemode } from './codemode';
-import { compaction } from './compaction';
-import { type ConnectorAccess, connectorSettings } from './connector-settings';
-import { type Admit, delegate } from './delegate';
-import type { Owner } from './docs';
-import { type HistoryAccess, history } from './history';
-import { type ImageAccess, images } from './images';
-import { type LibraryAccess, library } from './library';
-import { memory } from './memory';
-import { limitOutput, output } from './output';
-import { plan } from './plan';
-import { preferences } from './preferences';
-import { type ProjectAccess, project } from './project';
-import { type SandboxAccess, sandbox } from './sandbox';
-import { type ScheduleAccess, schedule } from './schedule';
-import { skills } from './skills';
-import { spend } from './spend';
-import { title } from './title';
-import { type WebAccess, web } from './web';
-
+export { artifactApps } from './artifact-apps';
+export { artifacts } from './artifacts';
+export { ask } from './ask';
+export { assistant } from './assistant';
+export { chats } from './chats';
+export { codemode } from './codemode';
+export { compaction } from './compaction';
+export { connectorSettings } from './connector-settings';
+export { delegate } from './delegate';
+export { history } from './history';
+export { images } from './images';
+export { output } from './output';
+export { plan } from './plan';
+export { preferences } from './preferences';
+export { project } from './project';
+export { sandbox } from './sandbox';
+export { schedule } from './schedule';
+export { spend } from './spend';
+export { title } from './title';
+export { web } from './web';
 export {
   type ArtifactStateAccess,
   STORE_KEY_LENGTH,
@@ -103,64 +95,3 @@ export {
   type WebResult,
   type WebSearch,
 } from './web';
-
-export type ExtensionDeps = {
-  admit: Admit;
-  artifactState: ArtifactStateAccess;
-  chats: ChatsAccess;
-  connectors: ConnectorAccess;
-  owner: Owner;
-  history: HistoryAccess;
-  images: ImageAccess;
-  library: LibraryAccess;
-  onHelperUsage: HelperUsage;
-  project: ProjectAccess;
-  sandbox: SandboxAccess;
-  schedule: ScheduleAccess;
-  web: WebAccess;
-};
-
-const outputLimits = {
-  maxBytes: 4 * 1024 * 1024,
-  maxLines: Number.MAX_SAFE_INTEGER,
-};
-
-function ownLimits(extension: Extension): Extension {
-  return {
-    ...extension,
-    tools: extension.tools?.map((tool) => ({
-      ...tool,
-      execute: async (args, api, context) =>
-        limitOutput(await tool.execute(args, api, context), api, context),
-      outputLimits,
-    })),
-  };
-}
-
-export function extensions(deps: ExtensionDeps) {
-  return [
-    artifacts,
-    artifactApps(deps.artifactState),
-    ask,
-    assistant,
-    chats(deps.chats),
-    codemode,
-    connectorSettings(deps.connectors),
-    output,
-    plan,
-    preferences(deps.owner),
-    compaction(deps.onHelperUsage),
-    history(deps.history, deps.owner),
-    images(deps.images),
-    library(deps.library),
-    memory(deps.owner),
-    project(deps.project),
-    sandbox(deps.sandbox, deps.owner),
-    schedule(deps.schedule, deps.owner),
-    skills(deps.owner),
-    title(deps.onHelperUsage),
-    web(deps.web),
-    delegate(deps.admit),
-    spend(deps.admit),
-  ].map(ownLimits);
-}

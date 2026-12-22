@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { emptyDeps } from '../test/harness';
 import { db } from './db';
 import { models } from './models';
 import { purgeDeleted } from './runtime';
@@ -56,7 +55,7 @@ test('deleted conversations are purged from storage', async () => {
 
   const first = await openHarness({
     models,
-    ...emptyDeps(),
+    extensions: [],
     path,
   });
 
@@ -75,7 +74,7 @@ test('deleted conversations are purged from storage', async () => {
 
   const second = await openHarness({
     models,
-    ...emptyDeps(),
+    extensions: [],
     path,
   });
 
@@ -92,7 +91,7 @@ test('fork parents and missing stores are handled by the purge', async () => {
 
   const harness = await openHarness({
     models,
-    ...emptyDeps(),
+    extensions: [],
     path,
   });
 
