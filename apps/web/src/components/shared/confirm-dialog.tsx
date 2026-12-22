@@ -18,6 +18,7 @@ export function ConfirmDialog({
   onOpenChange,
   open,
   title,
+  variant = 'destructive',
 }: {
   action: string;
   children?: ReactNode;
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   onOpenChange: (open: boolean) => void;
   open: boolean;
   title: string;
+  variant?: 'default' | 'destructive';
 }) {
   return (
     <AlertDialog onOpenChange={onOpenChange} open={open}>
@@ -37,7 +39,7 @@ export function ConfirmDialog({
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} variant='destructive'>
+          <AlertDialogAction onClick={onConfirm} variant={variant}>
             {action}
           </AlertDialogAction>
         </AlertDialogFooter>

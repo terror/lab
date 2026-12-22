@@ -191,15 +191,17 @@ function Subagents(view: TypedView<'delegate'>) {
             className='size-4 text-muted-foreground transition-transform group-aria-expanded/lanes:rotate-90'
           />
         </CollapsibleTrigger>
-        <TraceCollapsibleContent className='mt-2 mb-0 ml-0 border-l-0 pr-0 pl-0'>
-          <ul className='flex flex-col'>
-            {list.map((subagent, index) => (
-              <li key={index} className='flex min-w-0 flex-col'>
-                <Row active={view.active} index={index} subagent={subagent} />
-              </li>
-            ))}
-          </ul>
-        </TraceCollapsibleContent>
+        <div className='-mx-2'>
+          <TraceCollapsibleContent className='mt-2 mb-0 ml-0 border-l-0 pr-0 pl-0'>
+            <ul className='flex flex-col px-2'>
+              {list.map((subagent, index) => (
+                <li key={index} className='flex min-w-0 flex-col'>
+                  <Row active={view.active} index={index} subagent={subagent} />
+                </li>
+              ))}
+            </ul>
+          </TraceCollapsibleContent>
+        </div>
       </TraceCollapsible>
     </Card>
   );
