@@ -30,10 +30,8 @@ import {
   type Invite,
   type Person,
   cancelInvite,
-  emailInvite,
   invitePerson,
   peopleQueryOptions,
-  restoreInvite,
   setLimit,
   setSuspended,
   usePeopleUpdate,
@@ -43,115 +41,32 @@ import { budgetLevel } from '@/lib/data/usage';
 import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EMAIL_LENGTH } from '@lab/server/lengths';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, Copy, Ellipsis, Plus } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Ellipsis, Plus } from 'lucide-react';
 import { type ReactNode, type SubmitEvent, useState } from 'react';
 import { toast } from 'sonner';
-
-function CopyLink({ variant }: { variant?: 'ghost' }) {
-  const [copied, setCopied] = useState(false);
-
-  const Icon = copied ? Check : Copy;
-
-  return (
-    <Button
-      variant={variant}
-      onClick={() =>
-        void navigator.clipboard
-          .writeText(window.location.origin)
-          .then(() => setCopied(true))
-      }
-    >
-      <Icon aria-hidden='true' />
-      {copied ? 'Copied' : 'Copy link'}
-    </Button>
-  );
-}
-
-type Delivery = 'failed' | 'off' | 'sent';
-
-function delivery(canEmail: boolean, emailed: boolean): Delivery {
-  if (emailed) {
-    return 'sent';
-  }
-
-  return canEmail ? 'failed' : 'off';
-}
-
-function InviteSent({
-  email,
-  onClose,
-}: {
-  email: string;
-  onClose: () => void;
-}) {
-  return (
-    <div className='flex flex-col gap-6'>
-      <DialogHeader>
-        <DialogTitle>Invite sent</DialogTitle>
-        <DialogDescription className='wrap-anywhere'>
-          Lab emailed {email} a link to sign in with Google.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <CopyLink variant='ghost' />
-        <Button onClick={onClose}>Done</Button>
-      </DialogFooter>
-    </div>
-  );
-}
-
-const undelivered = {
-  failed: 'Lab couldn’t send the email.',
-  off: 'Lab doesn’t send email.',
-};
-
-function SendLink({
-  email,
-  onClose,
-  reason,
-}: {
-  email: string;
-  onClose: () => void;
-  reason: keyof typeof undelivered;
-}) {
-  return (
-    <div className='flex flex-col gap-6'>
-      <DialogHeader>
-        <DialogTitle>Send them the link</DialogTitle>
-        <DialogDescription className='wrap-anywhere'>
-          {undelivered[reason]} {email} can now sign in with Google at{' '}
-          {window.location.host}.
-        </DialogDescription>
-      </DialogHeader>
-      <DialogFooter>
-        <Button onClick={onClose} variant='ghost'>
-          Done
-        </Button>
-        <CopyLink />
-      </DialogFooter>
-    </div>
-  );
-}
 
 function InviteForm({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
 
   const add = usePeopleUpdate(invitePerson, true);
 
-  if (add.isSuccess) {
-    const result = delivery(add.data.canEmail, add.data.emailed);
-
-    return result === 'sent' ? (
-      <InviteSent email={add.variables} onClose={onClose} />
-    ) : (
-      <SendLink email={add.variables} onClose={onClose} reason={result} />
-    );
-  }
-
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    add.mutate(email.trim());
+    add.mutate(email.trim(), {
+      onSuccess: (_, invited) => {
+        toast(`${invited} can now sign in.`, {
+          action: {
+            label: 'Copy link',
+            onClick: () =>
+              void navigator.clipboard
+                .writeText(window.location.origin)
+                .then(() => toast('Link copied.')),
+          },
+        });
+        onClose();
+      },
+    });
   };
 
   return (
@@ -362,20 +277,9 @@ function PersonRow({ person }: { person: Person }) {
   );
 }
 
-function InviteRow({
-  canEmail,
-  invite: { createdAt, email, id },
-}: {
-  canEmail: boolean;
-  invite: Invite;
-}) {
+function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
   const cancel = usePeopleUpdate(cancelInvite);
-  const restore = usePeopleUpdate(restoreInvite);
-
-  const resend = useMutation({
-    mutationFn: emailInvite,
-    onSuccess: () => toast(`Emailed ${email}.`),
-  });
+  const restore = usePeopleUpdate(invitePerson);
 
   const onCancel = () =>
     cancel.mutate(id, {
@@ -387,14 +291,6 @@ function InviteRow({
     <ListRow
       actions={
         <Options name={email}>
-          {canEmail && (
-            <DropdownMenuItem
-              disabled={resend.isPending}
-              onSelect={() => resend.mutate(id)}
-            >
-              Resend email
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem
             disabled={cancel.isPending}
             onSelect={onCancel}
@@ -451,11 +347,7 @@ export function People() {
           <SectionHeading>Invited</SectionHeading>
           <ul className='flex flex-col gap-0.5'>
             {people.data.invites.map((invite) => (
-              <InviteRow
-                key={invite.id}
-                canEmail={people.data.canEmail}
-                invite={invite}
-              />
+              <InviteRow key={invite.id} invite={invite} />
             ))}
           </ul>
         </section>

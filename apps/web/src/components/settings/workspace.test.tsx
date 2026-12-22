@@ -27,7 +27,7 @@ test('the admin picks the model new chats start with', async () => {
             default: { id: current?.id, provider: current?.provider },
             models: [first, second],
           }
-        : { canEmail: false, invites: [], people: [] }
+        : { invites: [], people: [] }
     );
   });
 
