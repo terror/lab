@@ -19,7 +19,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Peek',
+  title: 'Components/Lab at work/Peek',
 });
 
 function Stage({ rise, shown }: { rise?: boolean; shown: boolean }) {

@@ -13,7 +13,7 @@ import {
 const meta = preview.meta({
   component: AlertDialog,
   tags: ['autodocs'],
-  title: 'Components/Alert dialog',
+  title: 'Components/Surfaces/Alert dialog',
 });
 
 export const Destructive = meta.story({

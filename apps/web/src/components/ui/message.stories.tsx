@@ -6,7 +6,7 @@ const meta = preview.meta({
   component: Message,
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
-  title: 'Components/Message',
+  title: 'Components/Lab at work/Message',
 });
 
 export const Conversation = meta.story({

@@ -9,7 +9,7 @@ const meta = preview.meta({
   component: TaskClock,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/Task clock',
+  title: 'Components/Status/Task clock',
 });
 
 export const NeverRun = meta.story({ args: {} });

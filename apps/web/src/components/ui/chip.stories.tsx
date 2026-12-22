@@ -16,7 +16,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Chip',
+  title: 'Components/Lists/Chip',
 });
 
 export const Done = meta.story({

@@ -17,7 +17,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Card',
+  title: 'Components/Surfaces/Card',
 });
 
 export const Outline = meta.story({

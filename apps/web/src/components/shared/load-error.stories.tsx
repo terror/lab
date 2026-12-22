@@ -13,7 +13,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Load error',
+  title: 'Components/Status/Load error',
 });
 
 export const Default = meta.story();

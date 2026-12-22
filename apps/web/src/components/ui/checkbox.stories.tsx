@@ -29,7 +29,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Checkbox',
+  title: 'Components/Forms/Checkbox',
 });
 
 export const Default = meta.story({

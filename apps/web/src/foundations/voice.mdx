@@ -7,18 +7,15 @@ import { Meta } from '@storybook/addon-docs/blocks';
 Lab talks like a calm lab bench: flasks, jars, notes, results. It's dry and
 never zany. The facts always come first.
 
-## Personality
+## Flourishes
 
-Settings › Appearance › Personality has two levels.
+Declare every new flourish in `src/lib/feel/moments.ts` and read it with
+`useMoment()` from `src/lib/feel/moment.ts`. The entry says how often it may
+play and what reduced motion does to it. See **Foundations/Moments** for all of
+them.
 
-- **Default** is the shipped voice. Greetings, waits, and empty states may add a
-  line of character, and rare moments get a small flourish.
-- **Quiet** shows the plain copy and turns off every optional flourish: the
-  greeting assemble, plan confetti, and anything added later.
-
-Declare every new flourish and every line of character in `src/lib/moments.ts`
-and read it with `useMoment()` from `src/lib/moment.ts`. The entry says what
-Quiet does to it.
+Greetings and empty states live in `src/lib/feel/voice.ts`, so no screen writes
+its own.
 
 ## Six rules
 

@@ -39,7 +39,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Card in a reply',
+  title: 'Components/Lab at work/Card in a reply',
 });
 
 export const Numbers = meta.story({ args: { code: cardExample } });

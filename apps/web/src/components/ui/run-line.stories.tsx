@@ -26,7 +26,7 @@ const meta = preview.meta({
     layout: 'padded',
   },
   tags: ['autodocs'],
-  title: 'Components/Run line',
+  title: 'Components/Lab at work/Run line',
 });
 
 export const Thinking = meta.story({

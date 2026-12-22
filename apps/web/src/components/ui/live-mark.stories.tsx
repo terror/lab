@@ -40,7 +40,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Live mark',
+  title: 'Components/Lab at work/Live mark',
 });
 
 export const Idle = meta.story({ args: { className: 'size-10' } });

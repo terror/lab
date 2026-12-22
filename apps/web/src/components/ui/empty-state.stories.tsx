@@ -17,7 +17,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Empty state',
+  title: 'Components/Status/Empty state',
 });
 
 export const Empty = meta.story({

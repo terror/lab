@@ -1,0 +1,59 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title='Foundations/Wording' />
+
+# Wording
+
+The same thing has the same name on every screen. Voice says how Lab sounds.
+This page says which words it uses.
+
+## Names
+
+- **Chat**: a conversation with Lab. Not “conversation” or “thread”.
+- **App**: something interactive that Lab built. Not “artifact” or “widget”.
+- **File**: something you attached or Lab wrote. Not “document”.
+- **Library**: where apps, images and files collect.
+- **Connector**: a service Lab can use for you. Not “integration” or “MCP”.
+- **Provider**: where a model comes from.
+- **Computer**: the private machine Lab runs code on. Not “sandbox”.
+- **Workspace**: what the admin sets for everyone. Not “team”.
+- **Scheduled task**: something Lab does on a schedule. Not “cron” or “job”.
+- **Memory**: one thing Lab remembers about you.
+
+## Verbs
+
+- **Delete** destroys something you made.
+- **Remove** takes something out of a place, and it still exists.
+- **Forget** is for a memory.
+- **Suspend** stops a person's access and keeps what they have.
+- **Retry** is the button after something failed. In a sentence, write “Try
+  again.”
+
+Use one verb from the button, to the dialog title, to the button that submits
+it.
+
+## Undo or ask first
+
+- If Lab can bring it back, do it at once and offer **Undo** in a toast. Chats,
+  projects, skills, memories, the budget and invites work this way.
+- If Lab can't bring it back, or someone else is affected, ask first with a
+  **Confirm dialog**. The title is a question that names the thing: “Delete
+  Morning brief?”
+- The button is red only when the action destroys something or takes access
+  away.
+
+## Errors
+
+- Say what failed, then what to do: “Couldn’t load your projects.” with
+  **Retry**.
+- Never “Oops”, “Something went wrong” or an error code on its own.
+- A failed page load always offers **Retry**. Use **Load error**.
+
+## Punctuation
+
+- Sentence case everywhere: titles, buttons, menu items.
+- Curly quotes and apostrophes: “Trip plans”, can’t.
+- An ellipsis only where you are invited to type: “Ask anything…”.
+- A title, a label or a button has no period. A description that is a sentence
+  has one.
+- “Options for X” names a menu of actions. “No matches” is an empty search.

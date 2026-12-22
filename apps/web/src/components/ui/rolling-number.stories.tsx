@@ -9,7 +9,7 @@ const meta = preview.meta({
   component: RollingNumber,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/Rolling number',
+  title: 'Components/Status/Rolling number',
 });
 
 const spends = [0.0987, 1.24, 12.4];

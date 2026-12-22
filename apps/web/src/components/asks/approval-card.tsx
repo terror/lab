@@ -55,21 +55,6 @@ function Scope({ summary }: { summary: readonly string[] }) {
   return summary.map((line) => <ClampedText key={line}>{line}</ClampedText>);
 }
 
-export function ApprovalSummary({
-  action,
-  summary,
-}: {
-  action: string;
-  summary: readonly string[];
-}) {
-  return (
-    <div className='flex flex-col gap-1'>
-      <p className='text-sm font-medium'>{action}</p>
-      <Scope summary={summary} />
-    </div>
-  );
-}
-
 export function ApprovalCard({
   active,
   approval,

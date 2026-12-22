@@ -34,7 +34,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Button',
+  title: 'Components/Actions/Button',
 });
 
 export const Default = meta.story({});

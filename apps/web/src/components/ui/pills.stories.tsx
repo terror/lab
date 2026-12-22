@@ -16,7 +16,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Pills',
+  title: 'Components/Actions/Pills',
 });
 
 function Demo({

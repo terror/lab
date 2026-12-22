@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 const meta = preview.meta({
   component: Tooltip,
   tags: ['autodocs'],
-  title: 'Components/Tooltip',
+  title: 'Components/Surfaces/Tooltip',
 });
 
 export const Default = meta.story({

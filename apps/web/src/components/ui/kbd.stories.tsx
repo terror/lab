@@ -4,7 +4,7 @@ import { Kbd, KbdGroup } from './kbd';
 const meta = preview.meta({
   component: Kbd,
   tags: ['autodocs'],
-  title: 'Components/Kbd',
+  title: 'Components/Actions/Kbd',
 });
 
 export const Shortcuts = meta.story({

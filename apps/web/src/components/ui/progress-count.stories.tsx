@@ -17,7 +17,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Progress count',
+  title: 'Components/Status/Progress count',
 });
 
 function Counter() {

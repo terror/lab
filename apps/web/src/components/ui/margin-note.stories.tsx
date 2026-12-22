@@ -21,7 +21,7 @@ const meta = preview.meta({
   component: MarginNote,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/MarginNote',
+  title: 'Components/Lab at work/Margin note',
 });
 
 export const Shown = meta.story({

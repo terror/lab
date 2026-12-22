@@ -13,7 +13,7 @@ import {
 const meta = preview.meta({
   component: Command,
   tags: ['autodocs'],
-  title: 'Components/Command',
+  title: 'Components/Actions/Command',
 });
 
 export const Search = meta.story({
