@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 
-import { ownedChat } from '../chats/actions';
+import { ownedChat, readableChat } from '../chats/actions';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -71,7 +71,7 @@ const artifact = createMiddleware<{
 });
 
 const artifacts = new Hono()
-  .get('/:artifactId', artifactParams, ownedChat, artifact, async (c) => {
+  .get('/:artifactId', artifactParams, readableChat, artifact, async (c) => {
     const { content, title, version } = c.var.artifact;
 
     return c.json({ content, title, version });
@@ -120,7 +120,7 @@ const artifacts = new Hono()
   .get(
     '/:artifactId/state',
     artifactParams,
-    ownedChat,
+    readableChat,
     artifact,
     stateKey,
     async (c) => {
@@ -138,13 +138,13 @@ const artifacts = new Hono()
   .put(
     '/:artifactId/state',
     artifactParams,
-    ownedChat,
+    readableChat,
     artifact,
     stateKey,
     stateValue,
     async (c) => {
       await saveValue(
-        c.get('user').id,
+        c.var.ownerId,
         c.var.conversation.id,
         c.req.valid('param').artifactId,
         { key: c.req.valid('query').key, value: c.req.valid('json').value }
@@ -156,7 +156,7 @@ const artifacts = new Hono()
   .delete(
     '/:artifactId/state',
     artifactParams,
-    ownedChat,
+    readableChat,
     artifact,
     stateKey,
     async (c) => {

@@ -37,6 +37,7 @@ import {
   ownedSubagent,
   pinChat,
   readChat,
+  readableChat,
   renameChat,
 } from './actions';
 import { branchChat, branchSchema, chatForks } from './branches';
@@ -46,6 +47,7 @@ import {
   awaited,
   listConversations,
   listSchema,
+  listShared,
   listUnread,
   running,
 } from './listing';
@@ -58,6 +60,13 @@ import {
   checkAttachments,
   submitMessage,
 } from './messages';
+import {
+  chatPeople,
+  checkPeople,
+  leaveChat,
+  setPeople,
+  workspacePeople,
+} from './sharing';
 
 const imageParams = validator(
   'param',
@@ -92,6 +101,12 @@ const message = validator(
   DRAFT_BYTES
 );
 
+const PEOPLE_LIMIT = 50;
+
+const peopleSchema = z.array(z.string().min(1).max(100)).max(PEOPLE_LIMIT);
+
+const sharing = validator('json', z.object({ people: peopleSchema }));
+
 const creation = validator(
   'json',
   draftSchema
@@ -99,10 +114,14 @@ const creation = validator(
       model: z
         .object({ id: z.string().min(1), provider: z.string().min(1) })
         .optional(),
+      people: peopleSchema.min(1).optional(),
       projectId: z.number().int().positive().optional(),
       thinkingLevel: thinkingLevelSchema.optional(),
     })
-    .refine(nonEmpty, emptyMessage),
+    .refine(nonEmpty, emptyMessage)
+    .refine(({ people, projectId }) => !people || projectId === undefined, {
+      message: 'A shared chat can’t start in a project',
+    }),
   DRAFT_BYTES
 );
 
@@ -175,6 +194,16 @@ const conversations = new Hono()
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
   )
   .get('/unread', async (c) => c.json(await listUnread(c.get('user'))))
+  .get('/people', async (c) => {
+    const people = await workspacePeople();
+
+    return c.json({
+      people: people.filter(({ id }) => id !== c.get('user').id),
+    });
+  })
+  .get('/shared', async (c) =>
+    c.json({ chats: await listShared(c.get('user').id) })
+  )
   .get('/pins', async (c) => c.json({ pins: await listPins(c.get('user').id) }))
   .post('/', rateLimit('messages'), creation, async (c) => {
     const user = c.get('user');
@@ -182,6 +211,7 @@ const conversations = new Hono()
       attachments,
       content: text,
       model,
+      people,
       projectId,
       thinkingLevel,
     } = c.req.valid('json');
@@ -198,16 +228,23 @@ const conversations = new Hono()
 
     checkAttachments(chosen.model, attachments);
 
+    if (people) {
+      await checkPeople(user.id, people);
+    }
+
     const id = await createChat(user.id, {
       change: modelChange(chosen.model, thinkingLevel ?? chosen.thinkingLevel),
       draft: { attachments, content: text },
+      people,
       projectId,
     });
 
     return c.json({ id }, 201);
   })
-  .get('/:id', idParam, ownedChat, async (c) => {
-    const { conversation } = c.var;
+  .get('/:id', idParam, readableChat, async (c) => {
+    const { conversation, ownerId, shared } = c.var;
+
+    const owned = ownerId === c.get('user').id;
 
     const doc = await harness().snapshot(
       TitleDoc,
@@ -220,19 +257,21 @@ const conversations = new Hono()
     return c.json({
       forks: await chatForks(c.get('user').id, conversation.id),
       id: conversation.id,
-      pinned: c.var.pinned,
-      projectId: c.var.projectId,
+      owned,
+      pinned: owned && c.var.pinned,
+      projectId: owned ? c.var.projectId : null,
       running: busy.has(conversation.id),
+      shared: shared ? await chatPeople(ownerId, conversation.id) : null,
       title: doc?.title ?? null,
     });
   })
-  .get('/:id/entries', idParam, ownedChat, entriesQuery, async (c) =>
+  .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
     c.json(await entryPage(c.var.conversation, c.req.valid('query')))
   )
   .get(
     '/:id/subagents/:agentId/entries',
     subagentParams,
-    ownedChat,
+    readableChat,
     ownedSubagent,
     entriesQuery,
     async (c) => c.json(await entryPage(c.var.subagent, c.req.valid('query')))
@@ -240,7 +279,7 @@ const conversations = new Hono()
   .get(
     '/:id/entries/:entryId/images/:index',
     imageParams,
-    ownedChat,
+    readableChat,
     async (c) => {
       const { entryId, index } = c.req.valid('param');
 
@@ -265,7 +304,7 @@ const conversations = new Hono()
       );
     }
   )
-  .get('/:id/events', idParam, ownedChat, async (c) =>
+  .get('/:id/events', idParam, readableChat, async (c) =>
     streamEvents(c, c.var.conversation, {
       chatId: c.var.conversation.id,
       plans: true,
@@ -275,7 +314,7 @@ const conversations = new Hono()
   .get(
     '/:id/subagents/:agentId/events',
     subagentParams,
-    ownedChat,
+    readableChat,
     ownedSubagent,
     async (c) =>
       streamEvents(c, c.var.subagent, {
@@ -323,6 +362,12 @@ const conversations = new Hono()
     ownedChat,
     branching,
     async (c) => {
+      if (c.var.shared) {
+        throw new HTTPException(409, {
+          message: 'Messages in a shared chat can’t be changed',
+        });
+      }
+
       const id = await branchChat(
         c.get('user').id,
         c.var.conversation,
@@ -473,7 +518,7 @@ const conversations = new Hono()
       return c.body(null, 202);
     }
   )
-  .post('/:id/read', idParam, ownedChat, async (c) => {
+  .post('/:id/read', idParam, readableChat, async (c) => {
     await readChat(c.get('user').id, c.var.conversation.id);
 
     return c.body(null, 204);
@@ -484,6 +529,25 @@ const conversations = new Hono()
     await conversation.abort(BACKGROUND_CONTEXT);
 
     await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+
+    return c.body(null, 204);
+  })
+  .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
+    found(c.var.shared || undefined, 'This chat isn’t shared');
+
+    await setPeople(
+      c.get('user').id,
+      c.var.conversation.id,
+      c.req.valid('json').people
+    );
+
+    return c.body(null, 204);
+  })
+  .post('/:id/leave', idParam, readableChat, async (c) => {
+    found(
+      (await leaveChat(c.get('user').id, c.var.conversation.id)) || undefined,
+      'You can’t leave your own chat'
+    );
 
     return c.body(null, 204);
   })

@@ -1,10 +1,11 @@
 import { schema } from '@lab/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, exists, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { openItem } from '../core/records';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
@@ -39,7 +40,7 @@ async function bytes(file: File) {
   return new Uint8Array(await file.arrayBuffer());
 }
 
-async function owned(id: string, ownerId: string) {
+async function readable(id: string, userId: string) {
   const [row] = await db
     .select({
       content: schema.upload.content,
@@ -47,7 +48,25 @@ async function owned(id: string, ownerId: string) {
       thumbnail: schema.upload.thumbnail,
     })
     .from(schema.upload)
-    .where(and(eq(schema.upload.id, id), eq(schema.upload.ownerId, ownerId)));
+    .where(
+      and(
+        eq(schema.upload.id, id),
+        or(
+          eq(schema.upload.ownerId, userId),
+          exists(
+            db
+              .select({ id: schema.libraryItem.id })
+              .from(schema.libraryItem)
+              .where(
+                and(
+                  eq(schema.libraryItem.uploadId, schema.upload.id),
+                  openItem(userId)
+                )
+              )
+          )
+        )
+      )
+    );
 
   return row;
 }
@@ -56,7 +75,7 @@ const uploads = new Hono()
   .use(requireUser)
   .get('/:id', uuidParam, async (c) => {
     const upload = found(
-      await owned(c.req.valid('param').id, c.get('user').id),
+      await readable(c.req.valid('param').id, c.get('user').id),
       'Upload not found'
     );
 
@@ -68,7 +87,7 @@ const uploads = new Hono()
   })
   .get('/:id/thumbnail', uuidParam, async (c) => {
     const thumbnail = found(
-      (await owned(c.req.valid('param').id, c.get('user').id))?.thumbnail,
+      (await readable(c.req.valid('param').id, c.get('user').id))?.thumbnail,
       'Thumbnail not found'
     );
 

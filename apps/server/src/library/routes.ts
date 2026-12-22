@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
-import { contains } from '../core/records';
+import { contains, openItem } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, validator } from '../http/validator';
@@ -17,7 +17,7 @@ import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
 
-async function uploadFor(id: number, ownerId: string) {
+async function uploadFor(id: number, userId: string) {
   const [row] = await db
     .select({
       content: schema.upload.content,
@@ -26,7 +26,7 @@ async function uploadFor(id: number, ownerId: string) {
     })
     .from(table)
     .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
-    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
+    .where(and(eq(table.id, id), openItem(userId)));
 
   return row;
 }
@@ -198,7 +198,7 @@ const library = new Hono()
         name: table.name,
       })
       .from(table)
-      .where(and(eq(table.id, id), eq(table.ownerId, user.id)));
+      .where(and(eq(table.id, id), openItem(user.id)));
 
     const item = found(row, 'File not found');
 

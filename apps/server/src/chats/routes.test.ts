@@ -689,9 +689,11 @@ test('conversations can be fetched', async () => {
   const summary = {
     forks: [],
     id,
+    owned: true,
     pinned: false,
     projectId: null,
     running: false,
+    shared: null,
     title: 'foo',
   };
 

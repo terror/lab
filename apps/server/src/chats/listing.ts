@@ -17,6 +17,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  or,
   sql,
 } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -122,6 +123,7 @@ const filters = {
     and(
       isNull(schema.conversation.pinnedAt),
       isNull(schema.conversation.projectId),
+      isNull(schema.conversation.sharedAt),
       isNull(schema.conversation.deletedAt)
     ),
 };
@@ -299,6 +301,60 @@ export async function listConversations(
     })),
     next: next ?? null,
   };
+}
+
+const SHARED_LIMIT = 100;
+
+export async function listShared(userId: string) {
+  await flushProjections();
+
+  const table = schema.conversation;
+
+  const member = schema.conversationMember;
+
+  const rows = await db
+    .select({
+      id: table.id,
+      ownerId: table.ownerId,
+      title: table.title,
+      unread: sql<boolean>`coalesce(case when ${table.ownerId} = ${userId} then ${table.readAt} else ${member.readAt} end < ${table.lastMessageAt}, true)`,
+    })
+    .from(table)
+    .leftJoin(
+      member,
+      and(eq(member.conversationId, table.id), eq(member.userId, userId))
+    )
+    .where(
+      and(
+        isNotNull(table.sharedAt),
+        isNull(table.deletedAt),
+        or(
+          isNotNull(member.userId),
+          and(
+            eq(table.ownerId, userId),
+            isNull(table.pinnedAt),
+            isNull(table.projectId)
+          )
+        )
+      )
+    )
+    .orderBy(desc(table.lastMessageAt), desc(table.id))
+    .limit(SHARED_LIMIT);
+
+  const busy = await running();
+
+  const asking = await waiting(
+    rows.filter(({ id }) => busy.has(id)).map(({ id }) => id)
+  );
+
+  return rows.map(({ id, ownerId, title, unread }) => ({
+    id,
+    owned: ownerId === userId,
+    running: busy.has(id),
+    title,
+    unread: unread && !busy.has(id),
+    waiting: ownerId === userId && asking.has(id),
+  }));
 }
 
 const PREVIEW_LENGTH = 280;

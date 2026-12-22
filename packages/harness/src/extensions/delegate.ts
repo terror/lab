@@ -30,6 +30,10 @@ const PREFACE =
 
 export type Grant = { extension: Extension; tools: readonly ToolName[] };
 
+export type Granted = (
+  conversationId: ConversationId
+) => Promise<readonly Grant[]>;
+
 const subagent = {
   instructions:
     'You are working as a subagent. Another assistant gave you one task and reads only your final message. The user never sees your work and cannot answer questions, so decide for yourself and do not ask. You can only read: use the tools you are offered and ignore any others mentioned above. End with a short report that stands on its own: what you found, the sources it came from as markdown links or file names, and anything you could not find out.',
@@ -129,7 +133,7 @@ async function report(
     : failed('The subagent finished without a report.');
 }
 
-export function delegate(admit: Admit, granted: readonly Grant[]) {
+export function delegate(admit: Admit, granted: Granted) {
   const delegateTool = labTool({
     name: 'delegate',
     description:
@@ -169,7 +173,12 @@ export function delegate(admit: Admit, granted: readonly Grant[]) {
         return failure(errorMessage(error));
       }
 
-      const assigned = await assign(api, tasks, granted, context);
+      const assigned = await assign(
+        api,
+        tasks,
+        await granted(api.conversationId),
+        context
+      );
 
       let subagents = assigned.map(({ id, title }): Subagent => ({
         id,

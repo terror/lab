@@ -18,7 +18,7 @@ import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
-import { requireOwner } from './core/records';
+import { isShared, requireOwner } from './core/records';
 import { images } from './images/tools';
 import { library } from './library/tools';
 import { memory } from './memory/tools';
@@ -50,6 +50,14 @@ export const grants: readonly Grant[] = [
   { extension: web, tools: ['web_fetch', 'web_search'] },
 ];
 
+const personal = new Set(['lab.history', 'lab.library', 'lab.sandbox']);
+
+async function granted(conversationId: ConversationId) {
+  return (await isShared(conversationId))
+    ? grants.filter(({ extension }) => !personal.has(extension.name))
+    : grants;
+}
+
 export const extensions: readonly Extension[] = [
   artifacts,
   artifactApps,
@@ -73,6 +81,6 @@ export const extensions: readonly Extension[] = [
   skills,
   title(recordHelperUsage),
   web,
-  delegate(admit, grants),
+  delegate(admit, granted),
   limitSpend,
 ];
