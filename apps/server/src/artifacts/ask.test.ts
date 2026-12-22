@@ -59,7 +59,10 @@ test('artifacts ask a helper model within spend and rate limits', async () => {
     },
     recorded: 8,
     spent: {
-      body: { error: 'You’ve used this month’s $0.00 limit' },
+      body: {
+        error:
+          'You’ve used this month’s $0.00 limit. Ask the admin to raise it.',
+      },
       status: 402,
     },
   });

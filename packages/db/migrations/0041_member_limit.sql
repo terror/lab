@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_member" ADD COLUMN "monthly_limit" double precision;

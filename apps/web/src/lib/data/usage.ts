@@ -31,7 +31,7 @@ export function setBudget(limit: number | null) {
   return call(client.usage.budget.$put({ json: { limit } }));
 }
 
-export function budgetLevel({ limit, spent }: Budget) {
+export function budgetLevel({ limit, spent }: Pick<Budget, 'limit' | 'spent'>) {
   if (limit === null) {
     return undefined;
   }

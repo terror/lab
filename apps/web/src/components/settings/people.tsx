@@ -34,11 +34,13 @@ import {
   invitePerson,
   peopleQueryOptions,
   restoreInvite,
+  setLimit,
   setSuspended,
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { undoToast } from '@/lib/data/undo';
-import { shortDate } from '@/lib/format';
+import { budgetLevel } from '@/lib/data/usage';
+import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EMAIL_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -209,12 +211,94 @@ function Options({ children, name }: { children: ReactNode; name: string }) {
   );
 }
 
+function LimitForm({
+  onClose,
+  person: { id, limit: saved, name },
+}: {
+  onClose: () => void;
+  person: Person;
+}) {
+  const [value, setValue] = useState(saved?.toString() ?? '');
+
+  const save = usePeopleUpdate(setLimit, true);
+
+  const limit = Number(value);
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save.mutate({ id, limit }, { onSuccess: onClose });
+  };
+
+  return (
+    <form
+      aria-label='Change limit'
+      className='flex flex-col gap-6'
+      onSubmit={onSubmit}
+    >
+      <DialogHeader>
+        <DialogTitle>Change limit</DialogTitle>
+        <DialogDescription>
+          When {name} reaches it, Lab stops answering them until next month.
+        </DialogDescription>
+      </DialogHeader>
+      <Field>
+        <FieldLabel htmlFor='person-limit'>
+          Monthly limit in US dollars
+        </FieldLabel>
+        <Input
+          id='person-limit'
+          inputMode='decimal'
+          min='0.01'
+          onChange={(event) => setValue(event.target.value)}
+          step='0.01'
+          type='number'
+          value={value}
+        />
+        {save.error && <FieldError>{save.error.message}</FieldError>}
+      </Field>
+      <DialogFooter>
+        <Button onClick={onClose} type='button' variant='ghost'>
+          Cancel
+        </Button>
+        <Button disabled={!(limit > 0) || save.isPending} type='submit'>
+          Save
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function Spending({ limit, spent }: Pick<Person, 'limit' | 'spent'>) {
+  return (
+    <span className='shrink-0 text-muted-foreground tabular-nums'>
+      <span
+        className={cn(
+          'text-foreground',
+          budgetLevel({ limit, spent }) === 'over' && 'text-destructive'
+        )}
+      >
+        {formatSpend(spent)}
+      </span>
+      {limit !== null && ` of ${formatSpend(limit)}`}
+    </span>
+  );
+}
+
+function standing({ admin, suspended }: Person) {
+  if (admin) {
+    return 'Admin · ';
+  }
+
+  return suspended ? 'Suspended · ' : '';
+}
+
 function PersonRow({ person }: { person: Person }) {
-  const { admin, email, id, name, suspended } = person;
+  const { admin, email, id, limit, name, spent, suspended } = person;
 
   const update = usePeopleUpdate(setSuspended);
 
   const [confirming, setConfirming] = useState(false);
+  const [limiting, setLimiting] = useState(false);
 
   return (
     <>
@@ -222,6 +306,9 @@ function PersonRow({ person }: { person: Person }) {
         actions={
           !admin && (
             <Options name={name}>
+              <DropdownMenuItem onSelect={() => setLimiting(true)}>
+                Change limit
+              </DropdownMenuItem>
               {suspended ? (
                 <DropdownMenuItem
                   disabled={update.isPending}
@@ -241,7 +328,7 @@ function PersonRow({ person }: { person: Person }) {
             </Options>
           )
         }
-        className={cn(admin && 'pr-1.5 hover:bg-transparent')}
+        className={cn(admin && 'pr-8.5 hover:bg-transparent')}
       >
         <UserAvatar user={person} />
         <span className='flex min-w-0 flex-1 flex-col'>
@@ -254,11 +341,11 @@ function PersonRow({ person }: { person: Person }) {
             {name}
           </span>
           <span className='truncate text-muted-foreground'>
-            {suspended && 'Suspended · '}
+            {standing(person)}
             {email}
           </span>
         </span>
-        {admin && <span className='shrink-0 text-muted-foreground'>Admin</span>}
+        <Spending limit={limit} spent={spent} />
       </ListRow>
       <ConfirmDialog
         action='Suspend'
@@ -268,6 +355,13 @@ function PersonRow({ person }: { person: Person }) {
         open={confirming}
         title={`Suspend ${name}?`}
       />
+      <Dialog onOpenChange={setLimiting} open={limiting}>
+        <DialogContent className='sm:max-w-md'>
+          {limiting && (
+            <LimitForm onClose={() => setLimiting(false)} person={person} />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -340,7 +434,7 @@ export function People() {
             Invite person
           </Button>
         }
-        description='Who can use Lab. Everyone’s chats stay private.'
+        description='Who can use Lab, and what they’ve spent this month. Everyone’s chats stay private.'
         title='People'
       />
       {people.isPending && <ListSkeleton />}

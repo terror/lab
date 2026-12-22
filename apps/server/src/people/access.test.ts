@@ -9,6 +9,7 @@ import { script } from '../../test/models';
 import { access } from '../account/auth';
 import { connectorState } from '../connectors/connections';
 import { db } from '../core/db';
+import { conversationOwner } from '../core/records';
 import { checkSpend } from '../usage/spend';
 
 const person = { email: 'foo@quux.com', emailVerified: true };
@@ -129,4 +130,64 @@ test('the admin can’t be suspended', async () => {
       suspended: true,
     })
   ).toEqual({ body: { error: 'The admin can’t be suspended' }, status: 403 });
+});
+
+test('each person has their own monthly limit', async () => {
+  const admin = await signInAdmin();
+
+  const headers = await signIn({
+    email: 'foo@grault.com',
+    emailVerified: true,
+  });
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await settle(body.id);
+
+  const ownerId = (await conversationOwner(body.id)) ?? '';
+
+  await db.insert(schema.usageEvent).values({
+    cacheRead: 0,
+    cacheWrite: 0,
+    conversationId: body.id,
+    cost: 25,
+    createdAt: new Date(),
+    input: 0,
+    model: 'foo',
+    output: 0,
+    ownerId,
+    provider: 'foo',
+  });
+
+  const listed = async (method: string, change?: object) => {
+    const path = method === 'GET' ? '/people' : `/people/${ownerId}`;
+
+    const { limit, spent } = (
+      await call(admin, method, path, change)
+    ).body.people.find(({ id }: { id: string }) => id === ownerId);
+
+    return {
+      blocked: await checkSpend(ownerId).then(() => false, String),
+      limit,
+      spent,
+    };
+  };
+
+  const before = await listed('GET');
+
+  const raised = await listed('PATCH', { limit: 30 });
+
+  await db.delete(schema.workspaceMember);
+
+  expect({ before, raised }).toEqual({
+    before: {
+      blocked:
+        'Error: You’ve used this month’s $20.00 limit. Ask the admin to raise it.',
+      limit: 20,
+      spent: 25,
+    },
+    raised: { blocked: false, limit: 30, spent: 25 },
+  });
 });

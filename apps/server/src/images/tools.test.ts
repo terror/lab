@@ -268,7 +268,7 @@ test('image generation reports gateway errors and stops at the spend limit', asy
       'The image model returned no image: bar',
       'No library image has the id 1000000.',
       `Saved foo.png to the library as id ${saved}.`,
-      'You’ve used this month’s $0.01 limit',
+      'You’ve used this month’s $0.01 limit. Ask the admin to raise it.',
     ]);
   } finally {
     env.LAB_MONTHLY_LIMIT = undefined;

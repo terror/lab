@@ -48,6 +48,10 @@ export function setSuspended({
   );
 }
 
+export function setLimit({ id, limit }: { id: string; limit: number }) {
+  return call(client.people[':id'].$patch({ json: { limit }, param: { id } }));
+}
+
 export function usePeopleUpdate<T, R extends PeopleState>(
   mutationFn: (value: T) => Promise<R>,
   inlineError = false
