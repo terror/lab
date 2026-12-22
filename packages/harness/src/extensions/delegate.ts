@@ -7,14 +7,13 @@ import {
   type ConversationId,
   type TaskId,
   type ToolExecutionApi,
-  type ToolExecutionResult,
   type Tx,
   defineExtension,
-  defineTool,
 } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
 
 import { errorMessage, failure, once, text } from './results';
+import { labTool } from './tool';
 
 export type Admit = (conversationId: ConversationId) => Promise<void>;
 
@@ -135,7 +134,7 @@ async function report(
 }
 
 export function delegate(admit: Admit) {
-  const delegateTool = defineTool({
+  const delegateTool = labTool({
     name: 'delegate',
     description:
       "Hand tasks to subagents that work in parallel and report back. Each subagent starts fresh: it sees only its prompt, not this conversation, and it cannot ask the user anything. It can search and read the web, the user's library files and other chats, and files on the user's computer, but it cannot run code or change anything. Use it for research or reading that splits into independent parts, or when the material would crowd this conversation and you only need the findings. You get back each subagent's final report.",
@@ -163,7 +162,7 @@ export function delegate(admit: Admit) {
         }
       ),
     }),
-    execute: async ({ tasks }, api, context): Promise<ToolExecutionResult> => {
+    execute: async ({ tasks }, api, context) => {
       try {
         await once(api, 'admitted', context, async () => {
           await admit(api.conversationId);

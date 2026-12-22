@@ -1,8 +1,7 @@
-import { toolErrorSchema } from '@lab/server/schemas';
+import { readError } from '@lab/server/schemas';
 import { useState } from 'react';
 
 import { ToolFailure } from './errors';
-import { field } from './format';
 import { FooterButton, PreviewPassage, Raw } from './previews';
 import { toolRenderer } from './registry';
 import { type ToolView } from './types';
@@ -23,7 +22,7 @@ export function ToolBody(props: ToolView & { name: string }) {
 
   const renderer = toolRenderer(props.name);
 
-  const error = toolErrorSchema.safeParse(field(props.details, 'error')).data;
+  const error = readError(props.details);
 
   const preview = error ? (
     <ToolFailure error={error} />

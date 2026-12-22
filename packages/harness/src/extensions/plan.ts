@@ -1,14 +1,13 @@
 import {
   type ConversationId,
   type Cursor,
-  type ToolExecutionResult,
   type Tx,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, str } from '@earendil-works/pi-schema';
 
+import { readDetails } from '../details';
 import {
   PLAN_LIMIT,
   PLAN_STATUSES,
@@ -18,6 +17,7 @@ import {
 } from '../plan';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
+import { labTool } from './tool';
 
 export const PlanDoc = conversationDoc<Plan>('lab.plan', () => ({
   author: 'agent',
@@ -97,9 +97,11 @@ async function planBefore(
       return [];
     }
 
-    const { steps } = message.details as { steps: PlanStep[] };
+    const details = readDetails('plan_update', message.details);
 
-    return [{ author: 'agent', callId: message.toolCallId, steps }];
+    return details
+      ? [{ author: 'agent', callId: message.toolCallId, steps: details.steps }]
+      : [];
   });
 
   if (latest !== undefined) {
@@ -135,7 +137,7 @@ export async function editPlan(
   return true;
 }
 
-const planUpdate = defineTool({
+const planUpdate = labTool({
   name: 'plan_update',
   description:
     'Replace your checklist plan. Pass every step, in order, each time; pass no steps to clear the plan.',
@@ -157,7 +159,7 @@ const planUpdate = defineTool({
       { description: 'The whole plan, in order.', maxItems: PLAN_LIMIT }
     ),
   }),
-  execute: async ({ steps }, api, context): Promise<ToolExecutionResult> => {
+  execute: async ({ steps }, api, context) => {
     const edited = await api.commit(async (tx) => {
       const doc = await tx.doc(PlanDoc, api.conversationId);
 

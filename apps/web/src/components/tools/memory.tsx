@@ -2,11 +2,12 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { useMoment } from '@/lib/moment';
 import { cn } from '@/lib/utils';
+import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkX } from 'lucide-react';
 
-import { field, text } from './format';
+import { text } from './format';
 import { SettingsLink } from './previews';
-import { type ToolRenderer, type ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
 function MemoryNote({
   forgotten = false,
@@ -68,8 +69,8 @@ const manageMemories = (
   <SettingsLink section='memory'>Manage memories</SettingsLink>
 );
 
-function forgottenText({ args, details, history }: ToolView) {
-  const saved = text(field(details, 'text'));
+function forgottenText({ args, details, history }: TypedView<'forget'>) {
+  const saved = text(details?.text);
 
   if (saved) {
     return saved;
@@ -77,15 +78,18 @@ function forgottenText({ args, details, history }: ToolView) {
 
   const id = text(args.id);
 
-  const remembered = history.find(
-    (record) =>
-      record.name === 'remember' && text(field(record.details, 'id')) === id
-  );
+  for (const record of history) {
+    const remembered =
+      record.name === 'remember'
+        ? readDetails('remember', record.details)
+        : undefined;
 
-  return (
-    remembered &&
-    (text(field(remembered.details, 'text')) ?? text(remembered.args.text))
-  );
+    if (remembered && text(remembered.id) === id) {
+      return text(remembered.text) ?? text(record.args.text);
+    }
+  }
+
+  return undefined;
 }
 
 export const memoryRenderers = {
@@ -95,7 +99,7 @@ export const memoryRenderers = {
     inline: (view) => {
       const note = forgottenText(view);
 
-      return !view.active && text(field(view.details, 'id')) && note ? (
+      return !view.active && view.details && note ? (
         <MemoryChip forgotten text={note} />
       ) : undefined;
     },
@@ -126,14 +130,14 @@ export const memoryRenderers = {
     actions: manageMemories,
     icon: Bookmark,
     inline: ({ active, args, details }) => {
-      const note = text(field(details, 'text')) ?? text(args.text);
+      const note = text(details?.text) ?? text(args.text);
 
-      return !active && note && text(field(details, 'id')) ? (
+      return !active && note && details ? (
         <MemoryChip text={note} />
       ) : undefined;
     },
     preview: ({ args, details }) => {
-      const note = text(field(details, 'text')) ?? text(args.text);
+      const note = text(details?.text) ?? text(args.text);
 
       return note && details ? <MemoryNote text={note} /> : undefined;
     },
@@ -145,4 +149,4 @@ export const memoryRenderers = {
       return memory ? `${verb} “${memory}”` : verb;
     },
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

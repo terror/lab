@@ -1,7 +1,7 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { readDetails } from '@lab/harness';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { db } from './db';
 import { messageData } from './message-entry';
@@ -145,27 +145,18 @@ async function uploadOwners(ids: readonly string[]) {
   return new Map(rows.map(({ id, ownerId }) => [id, ownerId]));
 }
 
-const savedSchema = z.object({
-  libraryId: z.number().int().positive().optional(),
-  mimeType: z.string(),
-  name: z.string(),
-  uploadId: z.string(),
-});
-
-const savingTools = new Set(['image_generate', 'sandbox_save']);
+const savingTools = ['image_generate', 'sandbox_save'] as const;
 
 function savedFile(entry: EntryRecord) {
   const message = entry.model?.[0];
 
-  if (
-    message?.role !== 'toolResult' ||
-    !savingTools.has(message.toolName) ||
-    message.isError
-  ) {
+  if (message?.role !== 'toolResult' || message.isError) {
     return undefined;
   }
 
-  return savedSchema.safeParse(message.details).data;
+  const tool = savingTools.find((name) => name === message.toolName);
+
+  return tool && readDetails(tool, message.details);
 }
 
 const imageTypes = new Set([

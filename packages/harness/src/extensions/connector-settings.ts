@@ -1,13 +1,11 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
-import {
-  type ToolExecutionResult,
-  defineExtension,
-  defineTool,
-} from '@earendil-works/pi-durable';
+import { defineExtension } from '@earendil-works/pi-durable';
 import { bool, int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import type { Approval } from '../details';
 import { requestApproval } from './host-input';
 import { errorMessage, failure, listing, once, text } from './results';
+import { labTool } from './tool';
 
 type ConnectorStatus =
   | 'connected'
@@ -66,8 +64,8 @@ const name = str({
 async function attempt(
   run: () => Promise<ConnectorSummary>,
   done: (connector: ConnectorSummary) => string,
-  details: object = {}
-): Promise<ToolExecutionResult> {
+  details: { approval?: Approval } = {}
+) {
   try {
     const connector = await run();
 
@@ -81,20 +79,25 @@ async function attempt(
 }
 
 export function connectorSettings(access: ConnectorAccess) {
-  const connectorList = defineTool({
+  const connectorList = labTool({
     name: 'connector_list',
     description:
       "List the user's connectors: remote MCP servers whose tools you can find with tool_search.",
     parameters: obj({}),
-    execute: async (_, api) =>
-      listing(await access.list(api.conversationId), {
-        empty: 'The user has no connectors.',
-        key: 'connectors',
-        line,
-      }),
+    execute: async (_, api) => {
+      const connectors = await access.list(api.conversationId);
+
+      return {
+        details: { count: connectors.length, connectors },
+        output: listing(connectors, {
+          empty: 'The user has no connectors.',
+          line,
+        }),
+      };
+    },
   });
 
-  const connectorAdd = defineTool({
+  const connectorAdd = labTool({
     name: 'connector_add',
     callers: ['model'],
     description:
@@ -127,7 +130,7 @@ export function connectorSettings(access: ConnectorAccess) {
     },
   });
 
-  const connectorUpdate = defineTool({
+  const connectorUpdate = labTool({
     name: 'connector_update',
     callers: ['model'],
     description:
@@ -164,7 +167,7 @@ export function connectorSettings(access: ConnectorAccess) {
     },
   });
 
-  const connectorRemove = defineTool({
+  const connectorRemove = labTool({
     name: 'connector_remove',
     callers: ['model'],
     description: 'Remove a connector. The user approves it first.',

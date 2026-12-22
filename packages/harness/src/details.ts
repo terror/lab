@@ -1,0 +1,351 @@
+import {
+  type Properties,
+  type Static,
+  type Validator,
+  arr,
+  bool,
+  compile,
+  int,
+  nullable,
+  num,
+  obj,
+  oneOf,
+  opt,
+  str,
+  union,
+} from '@earendil-works/pi-schema';
+
+import { PLAN_STATUSES } from './plan';
+
+export const APPROVED = 'approved';
+
+export const DENIED = 'denied';
+
+export const trashKinds = ['conversation', 'project'] as const;
+
+export type TrashKind = (typeof trashKinds)[number];
+
+function details<const P extends Properties>(properties: P) {
+  return compile(record(properties));
+}
+
+function record<const P extends Properties>(properties: P) {
+  return obj(properties, { open: true });
+}
+
+const approval = record({
+  action: str(),
+  decision: opt(oneOf([APPROVED, DENIED])),
+  summary: arr(str()),
+});
+
+const chat = record({ id: int(), pinned: bool(), title: nullable(str()) });
+
+const chatMatch = record({
+  id: int(),
+  snippet: str(),
+  title: nullable(str()),
+  updatedAt: str(),
+});
+
+const connector = record({
+  enabled: bool(),
+  error: nullable(str()),
+  host: opt(str()),
+  id: int(),
+  name: str(),
+  status: str(),
+  tools: int(),
+});
+
+const libraryEntry = record({
+  chat: nullable(str()),
+  createdAt: str(),
+  id: int(),
+  kind: oneOf(['file', 'image']),
+  name: str(),
+  size: int(),
+});
+
+const project = record({
+  id: int(),
+  instructions: opt(str()),
+  name: str(),
+});
+
+const range = { end: int(), start: int(), total: int() };
+
+const savedFile = record({
+  libraryId: opt(int()),
+  mimeType: str(),
+  name: str(),
+  size: int(),
+  uploadId: str(),
+});
+
+const settings = record({
+  chatSort: opt(str()),
+  lineNumbers: opt(bool()),
+  theme: opt(str()),
+});
+
+const skill = {
+  createdAt: num(),
+  description: str(),
+  id: str(),
+  instructions: str(),
+  name: str(),
+  updatedAt: num(),
+};
+
+const skillChange = record({
+  createdAt: opt(num()),
+  description: opt(str()),
+  id: opt(str()),
+  instructions: opt(str()),
+  name: opt(str()),
+  updatedAt: opt(num()),
+});
+
+const task = record({
+  conversationId: nullable(int()),
+  cron: str(),
+  description: str(),
+  enabled: bool(),
+  id: int(),
+  lastRunAt: nullable(str()),
+  nextRunAt: nullable(str()),
+  prompt: str(),
+  timezone: str(),
+  title: str(),
+});
+
+const toolIssue = record({
+  keyword: str(),
+  message: str(),
+  path: arr(union([num(), str()])),
+});
+
+const toolError = record({
+  issues: arr(toolIssue),
+  kind: oneOf([
+    'aborted',
+    'blocked',
+    'failed',
+    'interrupted',
+    'invalid',
+    'unavailable',
+  ]),
+  message: str(),
+});
+
+const trashEntry = record({
+  deletedAt: str(),
+  id: int(),
+  kind: oneOf(trashKinds),
+  title: nullable(str()),
+});
+
+const written = record({ path: str(), size: int() });
+
+const validators = {
+  artifact_create: details({
+    id: str(),
+    size: opt(int()),
+    title: str(),
+    version: int(),
+  }),
+  artifact_read: details({ id: str(), title: str(), version: int() }),
+  artifact_state_read: details({ id: str(), keys: int(), title: str() }),
+  artifact_update: details({
+    content: opt(str()),
+    id: str(),
+    size: opt(int()),
+    title: str(),
+    version: int(),
+  }),
+  ask_user: details({
+    answer: opt(str()),
+    options: arr(str()),
+    question: str(),
+  }),
+  chat_delete: details({ chat }),
+  chat_move: details({
+    chat: record({ id: int(), title: nullable(str()) }),
+    project: nullable(project),
+  }),
+  chat_pin: details({ chat }),
+  chat_read: details({
+    ...range,
+    id: int(),
+    passage: str(),
+    title: nullable(str()),
+  }),
+  chat_rename: details({ chat }),
+  chat_search: details({ count: int(), matches: arr(chatMatch) }),
+  codemode: details({
+    calls: opt(
+      arr(
+        record({
+          args: str(),
+          id: int(),
+          name: str(),
+          status: oneOf(['cancelled', 'error', 'ok', 'running']),
+        })
+      )
+    ),
+  }),
+  connector_add: details({ connector: opt(connector) }),
+  connector_list: details({ connectors: arr(connector), count: int() }),
+  connector_remove: details({ connector: opt(connector) }),
+  connector_update: details({ connector: opt(connector) }),
+  delegate: details({
+    subagents: arr(
+      record({
+        id: opt(int()),
+        status: oneOf(['done', 'failed', 'running']),
+        summary: opt(str()),
+        title: str(),
+      })
+    ),
+  }),
+  forget: details({ id: str(), text: opt(str()) }),
+  image_generate: compile(savedFile),
+  library_read: details({
+    end: opt(int()),
+    id: int(),
+    name: opt(str()),
+    passage: opt(str()),
+    start: opt(int()),
+    total: opt(int()),
+  }),
+  library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
+  plan_update: details({
+    steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),
+  }),
+  preferences_update: details({ change: settings, preferences: opt(settings) }),
+  project_create: details({ project }),
+  project_delete: details({ chats: opt(int()), project }),
+  project_list: details({ count: int(), projects: arr(project) }),
+  project_update: details({ project: opt(project) }),
+  remember: details({ id: str(), text: opt(str()) }),
+  sandbox_exec: details({ durationMs: opt(num()), exitCode: int() }),
+  sandbox_list: details({ path: str() }),
+  sandbox_read: details({
+    end: opt(int()),
+    passage: opt(str()),
+    path: str(),
+    size: opt(int()),
+    start: opt(int()),
+    total: opt(int()),
+  }),
+  sandbox_save: compile(savedFile),
+  sandbox_upload: compile(written),
+  sandbox_write: compile(written),
+  schedule_create: details({ task: opt(task) }),
+  schedule_delete: details({ task }),
+  schedule_list: details({ count: int(), tasks: arr(task) }),
+  schedule_update: details({ task: opt(task) }),
+  skill_create: compile(skillChange),
+  skill_delete: details(skill),
+  skill_read: details(skill),
+  skill_update: compile(skillChange),
+  tool_output_read: details(range),
+  trash_list: details({ count: int(), items: arr(trashEntry) }),
+  trash_purge: details({ item: opt(trashEntry) }),
+  trash_restore: details({ item: trashEntry }),
+  web_fetch: details({
+    ...range,
+    domain: str(),
+    passage: str(),
+    title: str(),
+    url: str(),
+  }),
+  web_search: details({
+    count: opt(int()),
+    results: arr(
+      record({
+        domain: opt(str()),
+        published: opt(nullable(str())),
+        snippet: opt(str()),
+        title: str(),
+        url: str(),
+      })
+    ),
+  }),
+};
+
+export type ToolName = keyof typeof validators;
+
+type Details = {
+  [Name in ToolName]: (typeof validators)[Name] extends Validator<infer T>
+    ? T
+    : never;
+};
+
+export type ToolDetails<Name extends ToolName> = Details[Name];
+
+export type Approval = Static<typeof approval>;
+
+export type ApprovalRequest = Omit<Approval, 'decision'>;
+
+export type ChatMatch = Static<typeof chatMatch>;
+
+export type ChatSummary = Static<typeof chat>;
+
+export type LibraryEntry = Static<typeof libraryEntry>;
+
+export type SavedFile = Omit<Static<typeof savedFile>, 'libraryId'>;
+
+export type ScheduledTask = Static<typeof task>;
+
+export type ToolError = Static<typeof toolError>;
+
+export type ToolErrorKind = ToolError['kind'];
+
+export type ToolIssue = Static<typeof toolIssue>;
+
+export type TrashEntry = Static<typeof trashEntry>;
+
+export type FailureDetails = { approval?: Approval; error: ToolError };
+
+export type StoredDetails<Name extends ToolName> =
+  | FailureDetails
+  | (ToolDetails<Name> & { approval?: Approval });
+
+export function isToolName(name: string): name is ToolName {
+  return Object.hasOwn(validators, name);
+}
+
+export const toolNames = Object.keys(validators).filter(isToolName);
+
+function read<T>({ check }: Validator<T>, value: unknown) {
+  return check(value) ? value : undefined;
+}
+
+const known: { [Name in ToolName]: Validator<Details[Name]> } = validators;
+
+export function readDetails<Name extends ToolName>(name: Name, value: unknown) {
+  return read(known[name], value);
+}
+
+const approved = details({ approval });
+
+export function readApproval(value: unknown) {
+  return read(approved, value)?.approval;
+}
+
+const failed = details({ error: toolError });
+
+export function readError(value: unknown) {
+  return read(failed, value)?.error;
+}
+
+export function awaitsUser(name: string, value: unknown) {
+  const request = readApproval(value);
+
+  return (
+    name === 'ask_user' ||
+    (request !== undefined && request.decision === undefined)
+  );
+}

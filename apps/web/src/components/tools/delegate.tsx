@@ -14,19 +14,14 @@ import {
 } from '@/components/ui/trace';
 import { plural } from '@/lib/format';
 import { fade, spring, stagger } from '@/lib/motion';
+import type { ToolDetails } from '@lab/server/schemas';
 import { ChevronRight, PanelRight, Split } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
-import { field } from './format';
-import { type ToolRenderer, type ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
-export type Subagent = {
-  id?: number;
-  status: 'done' | 'failed' | 'running';
-  summary?: string;
-  title: string;
-};
+export type Subagent = ToolDetails<'delegate'>['subagents'][number];
 
 export const states = {
   done: { label: 'Done', line: undefined },
@@ -43,19 +38,13 @@ export function laneState(status: Subagent['status'], active: boolean) {
   return !active && status === 'running' ? 'stopped' : status;
 }
 
-export function reportedSubagents(details: unknown) {
-  return field(details, 'subagents') as Subagent[] | undefined;
-}
-
-function subagents({ args, details }: ToolView): Subagent[] {
-  const reported = reportedSubagents(details);
-
+function subagents({ args, details }: TypedView<'delegate'>): Subagent[] {
   const tasks = Array.isArray(args.tasks)
     ? (args.tasks as { title?: string }[])
     : [];
 
   return (
-    reported ??
+    details?.subagents ??
     tasks.map(({ title }) => ({ status: 'running', title: title ?? '' }))
   );
 }
@@ -161,7 +150,7 @@ function Row({
   );
 }
 
-function Subagents(view: ToolView) {
+function Subagents(view: TypedView<'delegate'>) {
   const list = subagents(view);
 
   const complete =
@@ -235,4 +224,4 @@ export const delegateRenderers = {
       return `${view.active ? 'Delegating' : 'Delegated'} ${tasks}`;
     },
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

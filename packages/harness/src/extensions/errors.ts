@@ -13,7 +13,7 @@ import {
 import { type CoercingValidator, compile } from '@earendil-works/pi-schema';
 import { formats } from '@earendil-works/pi-schema/formats';
 
-import type { ToolError, ToolErrorKind, ToolIssue } from '../errors';
+import type { ToolError, ToolErrorKind, ToolIssue } from '../details';
 
 const kinds: Record<string, ToolErrorKind> = {
   abandoned: 'aborted',

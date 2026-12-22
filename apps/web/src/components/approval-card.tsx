@@ -4,15 +4,9 @@ import { NeedsYou } from '@/components/needs-you';
 import { Button } from '@/components/ui/button';
 import { useAnswer } from '@/lib/conversations';
 import { cn } from '@/lib/utils';
+import type { Approval } from '@lab/server/schemas';
 import { Check, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { z } from 'zod';
-
-const approvalSchema = z.object({
-  action: z.string(),
-  decision: z.enum(['approved', 'denied']).optional(),
-  summary: z.array(z.string()),
-});
 
 function ClampedText({ children }: { children: string }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -57,11 +51,6 @@ const decisions = {
   denied: { icon: X, label: 'Denied' },
 };
 
-export function approvalOf(details: unknown) {
-  return z.object({ approval: approvalSchema }).safeParse(details).data
-    ?.approval;
-}
-
 function Scope({ summary }: { summary: readonly string[] }) {
   return summary.map((line) => <ClampedText key={line}>{line}</ClampedText>);
 }
@@ -88,7 +77,7 @@ export function ApprovalCard({
   conversationId,
 }: {
   active: boolean;
-  approval: z.infer<typeof approvalSchema>;
+  approval: Approval;
   callId: string;
   conversationId: number | undefined;
 }) {

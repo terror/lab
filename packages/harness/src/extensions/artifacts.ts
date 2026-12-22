@@ -2,16 +2,16 @@ import {
   type ConversationId,
   type Cursor,
   type EntryRecord,
-  type ToolExecutionResult,
   type Tx,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import { readDetails } from '../details';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
+import { labTool } from './tool';
 
 export const ARTIFACT_LENGTH = 300_000;
 
@@ -56,15 +56,18 @@ function rewound({ artifacts, created }: Rewind, message?: Message): Rewind {
     return { artifacts, created };
   }
 
+  const details = readDetails('artifact_update', message.details);
+
+  if (!details) {
+    return { artifacts, created };
+  }
+
   const {
     content = created[message.toolCallId] ?? '',
     id,
     title,
     version,
-  } = message.details as Omit<Artifact, 'kind' | 'content'> & {
-    content?: string;
-    id: string;
-  };
+  } = details;
 
   return {
     artifacts: {
@@ -102,7 +105,7 @@ export async function rewindArtifacts(tx: Tx, conversationId: ConversationId) {
     await artifactsBefore(tx, conversationId);
 }
 
-const artifactCreate = defineTool({
+const artifactCreate = labTool({
   name: 'artifact_create',
   description:
     'Show the user an interactive HTML artifact (an app, calculator, chart, game, visualization, or page) rendered live in the chat. Write one complete HTML document with inline CSS and JavaScript.',
@@ -126,11 +129,7 @@ const artifactCreate = defineTool({
       minLength: 1,
     }),
   }),
-  execute: async (
-    { content, id, title },
-    api,
-    context
-  ): Promise<ToolExecutionResult> => {
+  execute: async ({ content, id, title }, api, context) => {
     const result = await api.commit(async (tx) => {
       const doc = await tx.doc(ArtifactsDoc, api.conversationId);
 
@@ -194,7 +193,7 @@ function applyEdits(content: string, edits: readonly Edit[]) {
   );
 }
 
-const artifactUpdate = defineTool({
+const artifactUpdate = labTool({
   name: 'artifact_update',
   description:
     'Change an artifact you created and show the new version. Prefer small edits, each replacing text that appears exactly once; pass content only to rewrite the whole document.',
@@ -228,7 +227,7 @@ const artifactUpdate = defineTool({
       str({ description: 'A new title.', maxLength: 100, minLength: 1 })
     ),
   }),
-  execute: async (args, api, context): Promise<ToolExecutionResult> => {
+  execute: async (args, api, context) => {
     if ((args.content === undefined) === (args.edits === undefined)) {
       return failure('Pass either edits or content.');
     }
@@ -279,7 +278,7 @@ const artifactUpdate = defineTool({
   },
 });
 
-const artifactRead = defineTool({
+const artifactRead = labTool({
   name: 'artifact_read',
   description:
     'Read the current HTML of an artifact in this chat, for example before editing one created earlier.',
@@ -289,7 +288,7 @@ const artifactRead = defineTool({
       int({ description: 'Character offset to read from.', minimum: 0 })
     ),
   }),
-  execute: async (args, api, context): Promise<ToolExecutionResult> => {
+  execute: async (args, api, context) => {
     const doc = await api.snapshot(ArtifactsDoc, api.conversationId, context);
 
     const artifact = doc?.artifacts[args.id];

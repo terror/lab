@@ -1,44 +1,45 @@
-import { plural } from '@/lib/format';
 import { untilRun } from '@/lib/time';
+import type { ToolDetails } from '@lab/server/schemas';
 import { CalendarClock } from 'lucide-react';
 
-import { count, declined, field, namedTitle, text } from './format';
+import { counted, declined, namedTitle, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
-import type { ToolRenderer, ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
-function schedule(task: unknown) {
-  const description = text(field(task, 'description')) ?? '';
+type Task = ToolDetails<'schedule_delete'>['task'];
 
-  const next = text(field(task, 'nextRunAt'));
+type View = TypedView<
+  'schedule_create' | 'schedule_delete' | 'schedule_update'
+>;
 
-  if (field(task, 'enabled') === false) {
+function schedule({ description, enabled, nextRunAt }: Task) {
+  if (!enabled) {
     return `${description} · Paused`;
   }
 
-  return next ? `${description} · Next run ${untilRun(next)}` : description;
+  return nextRunAt
+    ? `${description} · Next run ${untilRun(nextRunAt)}`
+    : description;
 }
 
-function taskPreview({ details }: ToolView) {
-  const task = field(details, 'task');
+function taskPreview({ details }: View) {
+  const task = details?.task;
 
-  const prompt = text(field(task, 'prompt'));
-
-  if (!prompt) {
+  if (!task) {
     return undefined;
   }
 
   return (
     <div className='flex flex-col gap-1.5'>
       <p className='text-sm text-muted-foreground'>{schedule(task)}</p>
-      <PreviewPassage>{prompt}</PreviewPassage>
+      <PreviewPassage>{task.prompt}</PreviewPassage>
     </div>
   );
 }
 
-const taskTitle = namedTitle(
-  ({ details }) => field(field(details, 'task'), 'title'),
-  { unnamed: 'a task' }
-);
+const taskTitle = namedTitle(({ details }: View) => details?.task?.title, {
+  unnamed: 'a task',
+});
 
 export const scheduleRenderers = {
   schedule_create: {
@@ -57,27 +58,21 @@ export const scheduleRenderers = {
   schedule_list: {
     icon: CalendarClock,
     preview: ({ details }) => {
-      const tasks = field(details, 'tasks');
-
-      if (!Array.isArray(tasks)) {
+      if (!details) {
         return undefined;
       }
 
       return (
         <PreviewList
-          items={tasks.map((task: unknown, index) => ({
-            key: String(count(field(task, 'id')) ?? index),
-            label: text(field(task, 'title')) ?? 'Untitled task',
+          items={details.tasks.map((task) => ({
+            key: String(task.id),
+            label: text(task.title) ?? 'Untitled task',
             meta: schedule(task),
           }))}
         />
       );
     },
-    summary: ({ details }) => {
-      const found = count(field(details, 'count'));
-
-      return found === undefined ? undefined : plural(found, 'task');
-    },
+    summary: ({ details }) => counted(details?.count, 'task'),
     title: ({ active }) =>
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
   },
@@ -86,4 +81,4 @@ export const scheduleRenderers = {
     preview: taskPreview,
     title: taskTitle('Updating a scheduled task', 'Updated'),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

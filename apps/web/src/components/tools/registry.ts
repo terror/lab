@@ -1,3 +1,9 @@
+import {
+  type ToolName,
+  isToolName,
+  readApproval,
+  readDetails,
+} from '@lab/server/schemas';
 import { Cable, PackageSearch, Wrench } from 'lucide-react';
 
 import { artifactRenderers } from './artifacts';
@@ -10,7 +16,6 @@ import { imageRenderers } from './images';
 import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
 import { memoryRenderers } from './memory';
-import { type ToolName } from './names';
 import { outputRenderers } from './output';
 import { planRenderers } from './plan';
 import { preferencesRenderers } from './preferences';
@@ -18,10 +23,10 @@ import { projectRenderers } from './project';
 import { sandboxRenderers } from './sandbox';
 import { scheduleRenderers } from './schedule';
 import { skillRenderers } from './skills';
-import type { FallbackRenderer, ToolRenderer } from './types';
+import type { FallbackRenderer, ToolRenderers, ToolView } from './types';
 import { webRenderers } from './web';
 
-const renderers = {
+const renderers: ToolRenderers = {
   ...artifactRenderers,
   ...askRenderers,
   ...chatRenderers,
@@ -40,10 +45,27 @@ const renderers = {
   ...scheduleRenderers,
   ...skillRenderers,
   ...webRenderers,
-} satisfies Record<ToolName, ToolRenderer>;
+};
 
-function isToolName(name: string): name is ToolName {
-  return name in renderers;
+function typed<Name extends ToolName>(
+  name: Name,
+  { [name]: renderer }: Pick<ToolRenderers, Name>
+): FallbackRenderer {
+  const { inline, preview, summary, title } = renderer;
+
+  const read = (view: ToolView) => ({
+    ...view,
+    approval: readApproval(view.details),
+    details: readDetails(name, view.details),
+  });
+
+  return {
+    ...renderer,
+    inline: inline && ((view) => inline(read(view))),
+    preview: preview && ((view) => preview(read(view))),
+    summary: summary && ((view) => summary(read(view))),
+    title: (view) => title(read(view)),
+  };
 }
 
 const connectorTool = /^mcp__(.+?)__(.+)$/;
@@ -73,5 +95,5 @@ function fallback(name: string): FallbackRenderer {
 }
 
 export function toolRenderer(name: string): FallbackRenderer {
-  return isToolName(name) ? renderers[name] : fallback(name);
+  return isToolName(name) ? typed(name, renderers) : fallback(name);
 }

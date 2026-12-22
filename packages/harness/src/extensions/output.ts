@@ -4,12 +4,12 @@ import {
   type ToolExecutionApi,
   type ToolExecutionResult,
   defineExtension,
-  defineTool,
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { conversationDoc } from './docs';
 import { failure, page } from './results';
+import { labTool } from './tool';
 
 export const TOOL_OUTPUT_LENGTH = 100_000;
 
@@ -36,7 +36,7 @@ export async function limitOutput(
   result: ToolExecutionResult,
   api: ToolExecutionApi,
   context: Context
-): Promise<ToolExecutionResult> {
+) {
   const text = result.output ? contentText(result.output, '\n\n') : '';
 
   if (!result.output || text.length <= OUTPUT_LIMIT) {
@@ -65,7 +65,7 @@ export async function limitOutput(
   };
 }
 
-const toolOutputRead = defineTool({
+const toolOutputRead = labTool({
   name: 'tool_output_read',
   description:
     'Read more of a tool result that was too long to show in full, using the call id from its note.',
@@ -79,7 +79,7 @@ const toolOutputRead = defineTool({
       int({ description: 'Character offset to read from.', minimum: 0 })
     ),
   }),
-  execute: async (args, api, context): Promise<ToolExecutionResult> => {
+  execute: async (args, api, context) => {
     const doc = await api.snapshot(OutputDoc, api.conversationId, context);
 
     const text = doc?.outputs[args.call_id];

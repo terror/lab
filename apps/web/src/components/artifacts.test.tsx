@@ -3,15 +3,15 @@ import { renderWithQuery } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { artifactRenderers } from './tools/artifacts';
+import { toolRenderer } from './tools';
 
 test('a full-screen artifact opens focused on its dialog so Escape closes it', async () => {
   const { screen } = await renderWithQuery(
-    artifactRenderers.artifact_create.inline({
+    toolRenderer('artifact_create').inline?.({
       active: false,
       args: { content: 'foo', id: 'bar', title: 'baz' },
       callId: 'qux',
-      details: { title: 'baz', version: 1 },
+      details: { id: 'bar', title: 'baz', version: 1 },
       history: [],
       output: '',
     })
@@ -27,11 +27,11 @@ test('a full-screen artifact opens focused on its dialog so Escape closes it', a
 });
 
 function card(active: boolean) {
-  return artifactRenderers.artifact_create.inline({
+  return toolRenderer('artifact_create').inline?.({
     active,
     args: { content: 'foo', id: 'bar', title: 'baz' },
     callId: 'qux',
-    details: active ? undefined : { title: 'baz', version: 1 },
+    details: active ? undefined : { id: 'bar', title: 'baz', version: 1 },
     history: [],
     output: '',
   });
@@ -70,7 +70,7 @@ test('an artifact built in view switches on from its grey preview height, and on
 test('a building artifact draws one more cell of its face for every 600 characters', async () => {
   const { screen } = await renderWithQuery(
     <ToolConversation value={7}>
-      {artifactRenderers.artifact_create.inline({
+      {toolRenderer('artifact_create').inline?.({
         active: true,
         args: { content: 'foo'.repeat(400), id: 'bar', title: 'baz' },
         callId: 'qux',
@@ -91,7 +91,7 @@ test('a building artifact draws one more cell of its face for every 600 characte
 function building(content: string) {
   return (
     <ToolConversation value={7}>
-      {artifactRenderers.artifact_create.inline({
+      {toolRenderer('artifact_create').inline?.({
         active: true,
         args: { content, id: 'foo', title: 'bar' },
         callId: 'baz',

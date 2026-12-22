@@ -1,12 +1,12 @@
 import {
   type ConversationId,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { caught, once, text } from './results';
+import { labTool } from './tool';
 
 export type ImageRequest = { images: number[]; name: string; prompt: string };
 
@@ -29,7 +29,7 @@ export type ImageAccess = {
 };
 
 export function images(access: ImageAccess) {
-  const imageGenerate = defineTool({
+  const imageGenerate = labTool({
     name: 'image_generate',
     description:
       "Create an image from a prompt, or edit images from the user's library by passing their ids. Saves the image to the library, shows it in the chat, and returns its library id.",

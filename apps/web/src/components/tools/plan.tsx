@@ -3,7 +3,7 @@ import { ListChecks } from 'lucide-react';
 
 import { field, text } from './format';
 import { PreviewList } from './previews';
-import { type ToolRenderer } from './types';
+import type { ToolRenderers } from './types';
 
 const statusLabels: Record<PlanStatus, string> = {
   active: 'in progress',
@@ -37,4 +37,4 @@ export const planRenderers = {
     },
     title: ({ active }) => (active ? 'Updating the plan' : 'Updated the plan'),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

@@ -2,24 +2,17 @@ import type { Context } from '@earendil-works/chord/context';
 import {
   type ConversationId,
   type ToolExecutionApi,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import type { ChatMatch } from '../details';
 import type { Owner } from './docs';
 import { failure, listing, page, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
 
 export const HISTORY_READ_LENGTH = 100_000;
-
-export type ChatMatch = {
-  id: number;
-  snippet: string;
-  title: string | null;
-  updatedAt: string;
-};
 
 export type ChatTranscript = { text: string; title: string | null };
 
@@ -51,7 +44,7 @@ function name(title: string | null) {
 }
 
 export function history(access: HistoryAccess, owner: Owner) {
-  const search = defineTool({
+  const search = labTool({
     name: 'chat_search',
     description:
       "Search the user's other chats for earlier discussions. Returns chat ids to pass to chat_read. Only works when the user has turned on referencing other chats.",
@@ -62,32 +55,32 @@ export function history(access: HistoryAccess, owner: Owner) {
         minLength: 1,
       }),
     }),
-    execute: async ({ query }, api, context): Promise<ToolExecutionResult> => {
+    execute: async ({ query }, api, context) => {
       if (!(await enabled(api, owner, context))) {
         return failure(DISABLED);
       }
 
-      return listing(await access.search(api.conversationId, query), {
-        empty: 'No matching chats.',
-        key: 'matches',
-        line: ({ id, snippet, title, updatedAt }) =>
-          `[${id}] ${name(title)} (${updatedAt.slice(0, 10)}): ${snippet}`,
-      });
+      const matches = await access.search(api.conversationId, query);
+
+      return {
+        details: { count: matches.length, matches },
+        output: listing(matches, {
+          empty: 'No matching chats.',
+          line: ({ id, snippet, title, updatedAt }) =>
+            `[${id}] ${name(title)} (${updatedAt.slice(0, 10)}): ${snippet}`,
+        }),
+      };
     },
   });
 
-  const read = defineTool({
+  const read = labTool({
     name: 'chat_read',
     description: `Read one of the user's other chats by id, ${HISTORY_READ_LENGTH} characters at a time; pass offset to continue. Only works when the user has turned on referencing other chats.`,
     parameters: obj({
       id: int({ minimum: 1 }),
       offset: opt(int({ minimum: 0 })),
     }),
-    execute: async (
-      { id, offset },
-      api,
-      context
-    ): Promise<ToolExecutionResult> => {
+    execute: async ({ id, offset }, api, context) => {
       if (!(await enabled(api, owner, context))) {
         return failure(DISABLED);
       }

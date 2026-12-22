@@ -5,7 +5,7 @@ import {
   type LiveState,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { PlanDoc } from '@lab/harness';
+import { PlanDoc, awaitsUser, readApproval, readDetails } from '@lab/harness';
 import {
   type AnyColumn,
   type SQL,
@@ -166,43 +166,32 @@ export async function running() {
   );
 }
 
-const approvalSchema = z.object({
-  approval: z.object({
-    action: z.string(),
-    decision: z.never().optional(),
-    summary: z.array(z.string()).default([]),
-  }),
-});
-
-const questionSchema = z.object({
-  options: z.array(z.string()),
-  question: z.string(),
-});
-
 type Slot =
   | NonNullable<LiveState['nestedTools']>[number]
   | NonNullable<LiveState['tools']>[number];
 
 function asksUser({ details, name, status }: Slot) {
-  return (
-    status === 'running' &&
-    (name === 'ask_user' || approvalSchema.safeParse(details).success)
-  );
+  return status === 'running' && awaitsUser(name, details);
 }
 
 function ask({ callId, details }: Slot) {
-  const approval = approvalSchema.safeParse(details);
+  const approval = readApproval(details);
 
-  if (approval.success) {
-    const { action, summary } = approval.data.approval;
+  if (approval && approval.decision === undefined) {
+    const { action, summary } = approval;
 
     return { action, callId, kind: 'approval' as const, summary };
   }
 
-  const question = questionSchema.safeParse(details);
+  const asked = readDetails('ask_user', details);
 
-  return question.success
-    ? { callId, kind: 'question' as const, ...question.data }
+  return asked
+    ? {
+        callId,
+        kind: 'question' as const,
+        options: asked.options,
+        question: asked.question,
+      }
     : null;
 }
 

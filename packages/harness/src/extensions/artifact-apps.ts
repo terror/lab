@@ -1,14 +1,13 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 
 import { ArtifactsDoc, artifactId } from './artifacts';
 import { failure, text } from './results';
+import { labTool } from './tool';
 
 export const STORE_KEY_LENGTH = 100;
 
@@ -38,12 +37,12 @@ function listing(title: string, id: string, values: readonly ArtifactValue[]) {
 }
 
 export function artifactApps(access: ArtifactStateAccess) {
-  const stateRead = defineTool({
+  const stateRead = labTool({
     name: 'artifact_state_read',
     description:
       'Read the values an artifact in this chat saved with lab.store, for example to see what the user tracked in it.',
     parameters: obj({ id: artifactId }),
-    execute: async ({ id }, api, context): Promise<ToolExecutionResult> => {
+    execute: async ({ id }, api, context) => {
       const doc = await api.snapshot(ArtifactsDoc, api.conversationId, context);
 
       const artifact = doc?.artifacts[id];

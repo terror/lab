@@ -1,23 +1,14 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
 } from '@earendil-works/pi-durable';
 import { int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 
+import type { LibraryEntry } from '../details';
 import { failure, listing, page, text } from './results';
+import { labTool } from './tool';
 
 export const READ_LENGTH = 100_000;
-
-export type LibraryEntry = {
-  chat: string | null;
-  createdAt: string;
-  id: number;
-  kind: 'file' | 'image';
-  name: string;
-  size: number;
-};
 
 export type LibraryContent =
   | { kind: 'file'; name: string; text: string }
@@ -39,7 +30,7 @@ function line({ chat, createdAt, id, kind, name, size }: LibraryEntry) {
 }
 
 export function library(access: LibraryAccess) {
-  const search = defineTool({
+  const search = labTool({
     name: 'library_search',
     description:
       'Search the images and files the user has attached in any chat. Returns ids to pass to library_read.',
@@ -49,17 +40,20 @@ export function library(access: LibraryAccess) {
         str({ description: 'Words to match in file names.', maxLength: 200 })
       ),
     }),
-    execute: async ({ kind, query }, api) =>
-      listing(
-        await access.search(api.conversationId, {
-          kind,
-          search: query?.trim() || undefined,
-        }),
-        { empty: 'No matching files.', key: 'entries', line }
-      ),
+    execute: async ({ kind, query }, api) => {
+      const entries = await access.search(api.conversationId, {
+        kind,
+        search: query?.trim() || undefined,
+      });
+
+      return {
+        details: { count: entries.length, entries },
+        output: listing(entries, { empty: 'No matching files.', line }),
+      };
+    },
   });
 
-  const read = defineTool({
+  const read = labTool({
     name: 'library_read',
     description: `Read a file or image from the user's library by id. Text is returned ${READ_LENGTH} characters at a time; pass offset to read further into long files such as PDFs.`,
     parameters: obj({
@@ -67,10 +61,7 @@ export function library(access: LibraryAccess) {
       length: opt(int({ maximum: READ_LENGTH, minimum: 1 })),
       offset: opt(int({ minimum: 0 })),
     }),
-    execute: async (
-      { id, length, offset },
-      api
-    ): Promise<ToolExecutionResult> => {
+    execute: async ({ id, length, offset }, api) => {
       const content = await access.read(api.conversationId, id);
 
       if (!content) {
