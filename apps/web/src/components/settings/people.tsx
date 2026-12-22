@@ -10,6 +10,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Field,
   FieldDescription,
   FieldError,
@@ -23,24 +29,28 @@ import {
   type Invite,
   type Person,
   cancelInvite,
+  emailInvite,
   invitePerson,
   peopleQueryOptions,
+  restoreInvite,
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { undoToast } from '@/lib/data/undo';
 import { shortDate } from '@/lib/format';
 import { EMAIL_LENGTH } from '@lab/server/lengths';
-import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, Plus } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Check, Copy, Ellipsis, Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
+import { toast } from 'sonner';
 
-function CopyLink() {
+function CopyLink({ variant }: { variant?: 'ghost' }) {
   const [copied, setCopied] = useState(false);
 
   const Icon = copied ? Check : Copy;
 
   return (
     <Button
+      variant={variant}
       onClick={() =>
         void navigator.clipboard
           .writeText(window.location.origin)
@@ -53,13 +63,59 @@ function CopyLink() {
   );
 }
 
-function Invited({ email, onClose }: { email: string; onClose: () => void }) {
+type Delivery = 'failed' | 'off' | 'sent';
+
+function delivery(canEmail: boolean, emailed: boolean): Delivery {
+  if (emailed) {
+    return 'sent';
+  }
+
+  return canEmail ? 'failed' : 'off';
+}
+
+function InviteSent({
+  email,
+  onClose,
+}: {
+  email: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className='flex flex-col gap-6'>
+      <DialogHeader>
+        <DialogTitle>Invite sent</DialogTitle>
+        <DialogDescription className='wrap-anywhere'>
+          Lab emailed {email} a link to sign in with Google.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <CopyLink variant='ghost' />
+        <Button onClick={onClose}>Done</Button>
+      </DialogFooter>
+    </div>
+  );
+}
+
+const undelivered = {
+  failed: 'Lab couldn’t send the email.',
+  off: 'Lab doesn’t send email.',
+};
+
+function SendLink({
+  email,
+  onClose,
+  reason,
+}: {
+  email: string;
+  onClose: () => void;
+  reason: keyof typeof undelivered;
+}) {
   return (
     <div className='flex flex-col gap-6'>
       <DialogHeader>
         <DialogTitle>Send them the link</DialogTitle>
         <DialogDescription className='wrap-anywhere'>
-          Lab doesn’t send email. {email} can now sign in with Google at{' '}
+          {undelivered[reason]} {email} can now sign in with Google at{' '}
           {window.location.host}.
         </DialogDescription>
       </DialogHeader>
@@ -79,7 +135,13 @@ function InviteForm({ onClose }: { onClose: () => void }) {
   const add = usePeopleUpdate(invitePerson, true);
 
   if (add.isSuccess) {
-    return <Invited email={add.variables} onClose={onClose} />;
+    const result = delivery(add.data.canEmail, add.data.emailed);
+
+    return result === 'sent' ? (
+      <InviteSent email={add.variables} onClose={onClose} />
+    ) : (
+      <SendLink email={add.variables} onClose={onClose} reason={result} />
+    );
   }
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -142,27 +204,58 @@ function PersonRow({ person }: { person: Person }) {
   );
 }
 
-function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
+function InviteRow({
+  canEmail,
+  invite: { createdAt, email, id },
+}: {
+  canEmail: boolean;
+  invite: Invite;
+}) {
   const cancel = usePeopleUpdate(cancelInvite);
-  const restore = usePeopleUpdate(invitePerson);
+  const restore = usePeopleUpdate(restoreInvite);
+
+  const resend = useMutation({
+    mutationFn: emailInvite,
+    onSuccess: () => toast(`Emailed ${email}.`),
+  });
+
+  const onCancel = () =>
+    cancel.mutate(id, {
+      onSuccess: () =>
+        undoToast('Invite canceled.', () => restore.mutate(email)),
+    });
 
   return (
     <ListRow
       actions={
-        <Button
-          aria-label={`Cancel invite for ${email}`}
-          disabled={cancel.isPending}
-          onClick={() =>
-            cancel.mutate(id, {
-              onSuccess: () =>
-                undoToast('Invite canceled.', () => restore.mutate(email)),
-            })
-          }
-          size='sm'
-          variant='quiet'
-        >
-          Cancel invite
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              aria-label={`Options for ${email}`}
+              size='icon-sm'
+              variant='quiet'
+            >
+              <Ellipsis aria-hidden='true' />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end'>
+            {canEmail && (
+              <DropdownMenuItem
+                disabled={resend.isPending}
+                onSelect={() => resend.mutate(id)}
+              >
+                Resend email
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={cancel.isPending}
+              onSelect={onCancel}
+              variant='destructive'
+            >
+              Cancel invite
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       }
     >
       <UserAvatar user={{ image: null, name: email }} />
@@ -209,7 +302,11 @@ export function People() {
           <SectionHeading>Invited</SectionHeading>
           <ul className='flex flex-col gap-0.5'>
             {people.data.invites.map((invite) => (
-              <InviteRow key={invite.id} invite={invite} />
+              <InviteRow
+                key={invite.id}
+                canEmail={people.data.canEmail}
+                invite={invite}
+              />
             ))}
           </ul>
         </section>
