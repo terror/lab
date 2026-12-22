@@ -4,6 +4,8 @@ import { m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 
+import { themed } from './frame-theme';
+
 const MIN_HEIGHT = 48;
 
 const MAX_HEIGHT = 10_000;
@@ -23,26 +25,6 @@ const messageSchema = z.discriminatedUnion('type', [
 ]);
 
 const FRAME_SANDBOX = 'allow-scripts allow-forms';
-
-const THEME_VARIABLES = [
-  '--background',
-  '--border',
-  '--foreground',
-  '--muted',
-  '--muted-foreground',
-  '--primary',
-  '--primary-foreground',
-];
-
-function themed(html: string, dark: boolean) {
-  const style = getComputedStyle(document.documentElement);
-
-  const variables = THEME_VARIABLES.map(
-    (name) => `${name}:${style.getPropertyValue(name).trim()}`
-  ).join(';');
-
-  return `<style>:root{${variables};color-scheme:${dark ? 'dark' : 'light'}}body{margin:0;background:transparent;color:var(--foreground);font-family:system-ui,sans-serif}</style>${html}`;
-}
 
 export type FrameCall = (
   method: string,
