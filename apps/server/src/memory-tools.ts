@@ -38,6 +38,7 @@ function render({
 
 const remember = labTool({
   name: 'remember',
+  trims: ['text'],
   description:
     'Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later.',
   parameters: obj({

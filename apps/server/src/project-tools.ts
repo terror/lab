@@ -120,6 +120,7 @@ const projectList = labTool({
 
 const projectCreate = labTool({
   name: 'project_create',
+  trims: ['name'],
   description:
     'Create a new project. Use chat_move afterwards to put chats in it.',
   parameters: obj({ name }),
@@ -143,6 +144,7 @@ const projectCreate = labTool({
 
 const projectUpdate = labTool({
   name: 'project_update',
+  trims: ['name'],
   callers: ['model'],
   description:
     'Rename a project or replace its instructions, which apply to every chat in it. Only the fields you pass change. The user approves new instructions first.',

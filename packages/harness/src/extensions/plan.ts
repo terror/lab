@@ -17,7 +17,7 @@ import {
 } from '../plan';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
-import { labTool } from './tool';
+import { labTool, trimmed } from './tool';
 
 export const PlanDoc = conversationDoc<Plan>('lab.plan', () => ({
   author: 'agent',
@@ -143,6 +143,12 @@ const planUpdate = labTool({
     'Replace your checklist plan. Pass every step, in order, each time; pass no steps to clear the plan.',
   callers: ['model'],
   replay: 'safe',
+  prepareArguments: (args: { steps: PlanStep[] }) => ({
+    ...args,
+    steps: Array.isArray(args.steps)
+      ? args.steps.map((step) => trimmed(step, ['text']))
+      : args.steps,
+  }),
   parameters: obj({
     steps: arr(
       obj({
