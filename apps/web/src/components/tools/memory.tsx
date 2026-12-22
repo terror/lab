@@ -95,7 +95,7 @@ export const memoryRenderers = {
     inline: (view) => {
       const note = forgottenText(view);
 
-      return !view.active && view.details && note ? (
+      return !view.active && text(field(view.details, 'id')) && note ? (
         <MemoryChip forgotten text={note} />
       ) : undefined;
     },
@@ -128,7 +128,7 @@ export const memoryRenderers = {
     inline: ({ active, args, details }) => {
       const note = text(field(details, 'text')) ?? text(args.text);
 
-      return !active && note && details ? (
+      return !active && note && text(field(details, 'id')) ? (
         <MemoryChip text={note} />
       ) : undefined;
     },
