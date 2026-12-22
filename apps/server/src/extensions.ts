@@ -6,11 +6,8 @@ import {
   codemode,
   compaction,
   delegate,
-  memory,
   output,
   plan,
-  preferences,
-  skills,
   spend,
   title,
 } from '@lab/harness';
@@ -22,10 +19,13 @@ import { recordHelperUsage } from './helper-usage';
 import { history } from './history-tools';
 import { images } from './image-tools';
 import { library } from './library-tools';
+import { memory } from './memory-tools';
+import { preferences } from './preference-tools';
 import { project } from './project-tools';
 import { requireOwner } from './records';
 import { sandbox } from './sandbox-tools';
 import { schedule } from './schedule-tools';
+import { skills } from './skill-tools';
 import { checkSpend } from './spend';
 import { web } from './web-tools';
 
@@ -43,16 +43,16 @@ export const extensions: readonly Extension[] = [
   connectorSettings,
   output,
   plan,
-  preferences(requireOwner),
+  preferences,
   compaction(recordHelperUsage),
   history,
   images,
   library,
-  memory(requireOwner),
+  memory,
   project,
   sandbox,
   schedule,
-  skills(requireOwner),
+  skills,
   title(recordHelperUsage),
   web,
   delegate(admit),

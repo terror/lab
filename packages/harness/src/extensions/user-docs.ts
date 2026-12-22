@@ -9,8 +9,25 @@ import {
 
 import type { NetworkMode } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
-import type { MemoryState } from './memory';
-import type { SkillsState } from './skills';
+
+type Memory = { createdAt: number; id: string; text: string };
+
+export type MemoryState = {
+  instructions: string;
+  memories: Memory[];
+  referenceChats?: boolean;
+};
+
+export type Skill = {
+  createdAt: number;
+  description: string;
+  id: string;
+  instructions: string;
+  name: string;
+  updatedAt: number;
+};
+
+export type SkillsState = { skills: Skill[] };
 
 function userDoc<T extends JsonObject>(name: string, initial: () => T) {
   return defineDocFamily<T, null>({
