@@ -6,7 +6,10 @@ import { authClient } from '@/lib/data/auth';
 import { useMutation } from '@tanstack/react-query';
 
 const errors = new Map([
-  ['not_allowed', 'This account is not allowed to use Lab.'],
+  [
+    'not_allowed',
+    'This account isn’t invited to Lab. Ask the admin for an invite.',
+  ],
 ]);
 
 export function SignIn() {

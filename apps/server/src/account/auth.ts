@@ -26,19 +26,34 @@ export function emailAllowed(email: string, patterns: readonly string[]) {
   );
 }
 
-export function allowed(user: {
-  email?: string | null;
-  emailVerified?: boolean;
-}) {
-  return (
-    user.emailVerified === true &&
-    (isAdmin(user) ||
-      (typeof user.email === 'string' &&
-        emailAllowed(user.email, env.LAB_ALLOWED_EMAILS)))
-  );
+export async function allowed(
+  {
+    email,
+    emailVerified,
+  }: {
+    email?: string | null;
+    emailVerified?: boolean;
+  },
+  reader: Pick<typeof db, 'select'> = db
+) {
+  if (emailVerified !== true || typeof email !== 'string') {
+    return false;
+  }
+
+  if (isAdmin({ email }) || emailAllowed(email, env.LAB_ALLOWED_EMAILS)) {
+    return true;
+  }
+
+  const [member] = await reader
+    .select({ id: schema.workspaceMember.id })
+    .from(schema.workspaceMember)
+    .where(eq(schema.workspaceMember.email, email.toLowerCase()));
+
+  return member !== undefined;
 }
 
-const NOT_ALLOWED = 'This account is not allowed to use Lab.';
+const NOT_ALLOWED =
+  'This account isn’t invited to Lab. Ask the admin for an invite.';
 
 const origin = new URL(env.LAB_ORIGIN).origin;
 
@@ -88,8 +103,8 @@ export const auth = betterAuth({
   },
   trustedOrigins: ['com.scalzulli.lab://'],
   user: {
-    validateUserInfo: ({ user }) => {
-      if (allowed(user)) {
+    validateUserInfo: async ({ user }) => {
+      if (await allowed(user)) {
         return undefined;
       }
 
@@ -163,7 +178,7 @@ export const requireUser = createMiddleware<{ Variables: { user: User } }>(
       throw new HTTPException(401, { message: 'Sign in to use Lab' });
     }
 
-    if (!allowed(session.user)) {
+    if (!(await allowed(session.user))) {
       throw new HTTPException(403, { message: NOT_ALLOWED });
     }
 

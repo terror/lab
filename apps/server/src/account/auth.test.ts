@@ -26,15 +26,17 @@ test('accounts without a verified email are not allowed', async () => {
   expect(
     await call(await signIn({ emailVerified: false }), 'GET', '/conversations')
   ).toEqual({
-    body: { error: 'This account is not allowed to use Lab.' },
+    body: {
+      error: 'This account isn’t invited to Lab. Ask the admin for an invite.',
+    },
     status: 403,
   });
 });
 
-test('the admin email still needs to be verified', () => {
+test('the admin email still needs to be verified', async () => {
   expect([
-    allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: true }),
-    allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: false }),
+    await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: true }),
+    await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: false }),
   ]).toEqual([true, false]);
 });
 

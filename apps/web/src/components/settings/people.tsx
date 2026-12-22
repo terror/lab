@@ -1,0 +1,224 @@
+import { LoadError } from '@/components/shared/load-error';
+import { UserAvatar } from '@/components/sidebar/account-menu';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { PageHeader } from '@/components/ui/page';
+import { SectionHeading } from '@/components/ui/section-heading';
+import {
+  type Invite,
+  type Person,
+  cancelInvite,
+  invitePerson,
+  peopleQueryOptions,
+  usePeopleUpdate,
+} from '@/lib/data/people';
+import { undoToast } from '@/lib/data/undo';
+import { shortDate } from '@/lib/format';
+import { EMAIL_LENGTH } from '@lab/server/lengths';
+import { useQuery } from '@tanstack/react-query';
+import { Check, Copy, Plus } from 'lucide-react';
+import { type SubmitEvent, useState } from 'react';
+
+function CopyLink() {
+  const [copied, setCopied] = useState(false);
+
+  const Icon = copied ? Check : Copy;
+
+  return (
+    <Button
+      onClick={() =>
+        void navigator.clipboard
+          .writeText(window.location.origin)
+          .then(() => setCopied(true))
+      }
+    >
+      <Icon aria-hidden='true' />
+      {copied ? 'Copied' : 'Copy link'}
+    </Button>
+  );
+}
+
+function Invited({ email, onClose }: { email: string; onClose: () => void }) {
+  return (
+    <div className='flex flex-col gap-6'>
+      <DialogHeader>
+        <DialogTitle>Send them the link</DialogTitle>
+        <DialogDescription className='wrap-anywhere'>
+          Lab doesn’t send email. {email} can now sign in with Google at{' '}
+          {window.location.host}.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button onClick={onClose} variant='ghost'>
+          Done
+        </Button>
+        <CopyLink />
+      </DialogFooter>
+    </div>
+  );
+}
+
+function InviteForm({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState('');
+
+  const add = usePeopleUpdate(invitePerson, true);
+
+  if (add.isSuccess) {
+    return <Invited email={add.variables} onClose={onClose} />;
+  }
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    add.mutate(email.trim());
+  };
+
+  return (
+    <form
+      aria-label='Invite person'
+      className='flex flex-col gap-6'
+      onSubmit={onSubmit}
+    >
+      <DialogHeader>
+        <DialogTitle>Invite person</DialogTitle>
+        <DialogDescription>
+          They get their own chats and memory, and use your providers.
+        </DialogDescription>
+      </DialogHeader>
+      <Field>
+        <FieldLabel htmlFor='invite-email'>Email</FieldLabel>
+        <Input
+          autoComplete='off'
+          data-1p-ignore
+          id='invite-email'
+          maxLength={EMAIL_LENGTH}
+          onChange={(event) => setEmail(event.target.value)}
+          type='email'
+          value={email}
+        />
+        <FieldDescription>
+          The Google account they’ll sign in with.
+        </FieldDescription>
+        {add.error && <FieldError>{add.error.message}</FieldError>}
+      </Field>
+      <DialogFooter>
+        <Button onClick={onClose} type='button' variant='ghost'>
+          Cancel
+        </Button>
+        <Button disabled={!email.trim() || add.isPending} type='submit'>
+          Invite
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function PersonRow({ person }: { person: Person }) {
+  return (
+    <ListRow className='pr-1.5 hover:bg-transparent'>
+      <UserAvatar user={person} />
+      <span className='flex min-w-0 flex-1 flex-col'>
+        <span className='truncate font-medium'>{person.name}</span>
+        <span className='truncate text-muted-foreground'>{person.email}</span>
+      </span>
+      {person.admin && (
+        <span className='shrink-0 text-muted-foreground'>Admin</span>
+      )}
+    </ListRow>
+  );
+}
+
+function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
+  const cancel = usePeopleUpdate(cancelInvite);
+  const restore = usePeopleUpdate(invitePerson);
+
+  return (
+    <ListRow
+      actions={
+        <Button
+          aria-label={`Cancel invite for ${email}`}
+          disabled={cancel.isPending}
+          onClick={() =>
+            cancel.mutate(id, {
+              onSuccess: () =>
+                undoToast('Invite canceled.', () => restore.mutate(email)),
+            })
+          }
+          size='sm'
+          variant='quiet'
+        >
+          Cancel invite
+        </Button>
+      }
+    >
+      <UserAvatar user={{ image: null, name: email }} />
+      <span className='flex min-w-0 flex-1 flex-col'>
+        <span className='truncate font-medium'>{email}</span>
+        <span className='truncate text-muted-foreground'>
+          Invited {shortDate(createdAt)}
+        </span>
+      </span>
+    </ListRow>
+  );
+}
+
+export function People() {
+  const people = useQuery(peopleQueryOptions);
+
+  const [inviting, setInviting] = useState(false);
+
+  return (
+    <>
+      <PageHeader
+        actions={
+          <Button onClick={() => setInviting(true)} size='sm'>
+            <Plus aria-hidden='true' />
+            Invite person
+          </Button>
+        }
+        description='Who can use Lab. Everyone’s chats stay private.'
+        title='People'
+      />
+      {people.isPending && <ListSkeleton />}
+      {people.isLoadingError && (
+        <LoadError onRetry={() => people.refetch()} subject='people' />
+      )}
+      {people.data && (
+        <ul className='flex flex-col gap-0.5'>
+          {people.data.people.map((person) => (
+            <PersonRow key={person.email} person={person} />
+          ))}
+        </ul>
+      )}
+      {people.data && people.data.invites.length > 0 && (
+        <section className='flex flex-col gap-2'>
+          <SectionHeading>Invited</SectionHeading>
+          <ul className='flex flex-col gap-0.5'>
+            {people.data.invites.map((invite) => (
+              <InviteRow key={invite.id} invite={invite} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <Dialog onOpenChange={setInviting} open={inviting}>
+        <DialogContent className='sm:max-w-md'>
+          {inviting && <InviteForm onClose={() => setInviting(false)} />}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

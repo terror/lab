@@ -368,6 +368,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
       memory: [
         { id: named<{ id: string; text: string }>(memory.body.memories).id },
       ],
+      people: [{ id: 1 }],
       projects: [{ id: project }],
       providers: [{ id: 'exa' }],
       schedules: [{ id: schedule }],

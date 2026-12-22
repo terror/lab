@@ -26,7 +26,7 @@ export function UserAvatar({
   user,
 }: {
   className?: string;
-  user: User;
+  user: Pick<User, 'image' | 'name'>;
 }) {
   return (
     <Avatar className={className}>

@@ -16,6 +16,15 @@ import {
 
 import { user } from './auth';
 
+export const workspaceMember = pgTable('workspace_member', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  email: text('email').notNull().unique(),
+  invitedBy: text('invited_by').references(() => user.id, {
+    onDelete: 'set null',
+  }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
 export const project = pgTable(
   'project',
   {
