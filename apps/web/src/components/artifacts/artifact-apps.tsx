@@ -26,16 +26,10 @@ import { usePath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { Pin, PinOff } from 'lucide-react';
+import { FolderInput, FolderMinus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-export function AppLink({
-  app,
-  onSelect,
-}: {
-  app: PinnedApp;
-  onSelect?: () => void;
-}) {
+export function AppLink({ app }: { app: PinnedApp }) {
   const path = usePath();
   const presence = useRowPresence();
 
@@ -53,7 +47,6 @@ export function AppLink({
     >
       <Link
         aria-current={active ? 'page' : undefined}
-        onClick={onSelect}
         params={{
           artifactId: app.artifactId,
           conversationId: app.conversationId,
@@ -192,15 +185,7 @@ export function useSeenVersion(
   return from;
 }
 
-function placement(pin: PinnedApp | undefined) {
-  if (!pin) {
-    return '';
-  }
-
-  return pin.projectId === null ? 'sidebar' : String(pin.projectId);
-}
-
-export function PinMenu({
+export function AppProjectMenu({
   artifactId,
   className,
   conversationId,
@@ -213,38 +198,37 @@ export function PinMenu({
   const projects = useProjects();
   const update = usePinUpdate(conversationId, artifactId);
 
+  const projectId = pin.data?.projectId ?? null;
+
+  if ((projects.data?.projects.length ?? 0) === 0) {
+    return null;
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          aria-label={pin.data ? 'Pinned' : 'Pin'}
-          className={className}
-          type='button'
-        >
-          <Pin aria-hidden='true' className='size-4' />
+        <button aria-label='Add to project' className={className} type='button'>
+          <FolderInput aria-hidden='true' className='size-4' />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='max-h-80 overflow-y-auto'>
-        <DropdownMenuLabel>Pin to</DropdownMenuLabel>
+        <DropdownMenuLabel>Add to project</DropdownMenuLabel>
         <DropdownMenuRadioGroup
-          onValueChange={(value) =>
-            update.pin.mutate(value === 'sidebar' ? null : Number(value))
-          }
-          value={placement(pin.data)}
+          onValueChange={(value) => update.pin.mutate(Number(value))}
+          value={projectId === null ? '' : String(projectId)}
         >
-          <DropdownMenuRadioItem value='sidebar'>Sidebar</DropdownMenuRadioItem>
           {projects.data?.projects.map((project) => (
             <DropdownMenuRadioItem key={project.id} value={String(project.id)}>
               <span className='truncate'>{project.name}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        {pin.data && (
+        {projectId !== null && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => update.unpin.mutate()}>
-              <PinOff aria-hidden='true' />
-              Unpin
+              <FolderMinus aria-hidden='true' />
+              Remove from project
             </DropdownMenuItem>
           </>
         )}

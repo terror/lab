@@ -3,7 +3,6 @@ import { LabMark } from '@/components/shared/lab-mark';
 import { AccountMenu } from '@/components/sidebar/account-menu';
 import { SidebarRow } from '@/components/sidebar/sidebar-row';
 import {
-  AppsSection,
   PinnedSection,
   ProjectsSection,
   RecentsSection,
@@ -341,7 +340,6 @@ function SidebarPanel({
           onSelect={onSelect}
           selected={selected}
         />
-        <AppsSection onSelect={onSelect} />
         <PinnedSection onSelect={onSelect} selected={selected} />
         <RecentsSection
           conversations={conversations}

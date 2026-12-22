@@ -1,13 +1,29 @@
-import { artifactCalls } from '@/lib/data/artifacts';
+import { artifactCalls, usePins } from '@/lib/data/artifacts';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
-import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import {
+  renderHookWithQuery,
+  renderWithQuery,
+  stubFetch,
+} from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router';
 import { act } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { useAppStatus } from './artifact-apps';
+import { AppLink, useAppStatus } from './artifact-apps';
+
+function Apps() {
+  const apps = usePins(2);
+
+  return apps.data?.map((app) => <AppLink key={app.artifactId} app={app} />);
+}
 
 function save() {
   return artifactCalls(1, 'foo')(
@@ -103,4 +119,39 @@ test('the first save on an account says it will be here next time, without a pla
     });
 
   expect(statuses).toEqual(['Saved. It’ll be here next time.']);
+});
+
+test('an app in a project links to its page, marked when updated since last opened', async () => {
+  stubFetch(() =>
+    Response.json({
+      pins: [
+        {
+          artifactId: 'foo',
+          conversationId: 1,
+          projectId: 2,
+          seenVersion: 1,
+          title: 'bar',
+          version: 2,
+        },
+      ],
+    })
+  );
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({ component: Apps }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  const link = screen.getByRole('link');
+
+  await expect.element(link).toHaveAttribute('href', '/apps/1/foo');
+
+  expect([
+    link.element().textContent,
+    screen.container
+      .querySelector('[data-slot=dot]')
+      ?.getAttribute('data-tone'),
+  ]).toEqual(['barUpdated', 'attention']);
 });
