@@ -128,7 +128,7 @@ async function createConversation(
   content: string,
   attachments: Attachment[],
   model: ModelChoice | undefined,
-  projectId?: number
+  { people, projectId }: { people?: string[]; projectId?: number }
 ) {
   const { id } = await call(
     client.conversations.$post({
@@ -136,6 +136,7 @@ async function createConversation(
         attachments,
         content,
         model: model && { id: model.id, provider: model.provider },
+        people,
         projectId,
         thinkingLevel: model?.thinkingLevel,
       },
@@ -152,10 +153,12 @@ const backgroundChatKey = [...conversationsQueryKey, 'background'];
 export function useStartChat({
   background = false,
   inlineError = true,
+  people,
   projectId,
 }: {
   background?: boolean;
   inlineError?: boolean;
+  people?: string[];
   projectId?: number;
 } = {}) {
   const queryClient = useQueryClient();
@@ -172,7 +175,8 @@ export function useStartChat({
       attachments: Attachment[];
       content: string;
       model: ModelChoice | undefined;
-    }) => createConversation(content, attachments, model, projectId),
+    }) =>
+      createConversation(content, attachments, model, { people, projectId }),
     onSuccess: async (id) => {
       if (!background) {
         await navigate({ params: { id }, to: '/c/$id' });
@@ -261,7 +265,7 @@ export async function deleteConversation(id: number) {
 
 const draftSchema = z.string();
 
-type DraftId = number | 'new' | 'scheduled' | `project:${number}`;
+type DraftId = number | 'new' | 'scheduled' | 'shared' | `project:${number}`;
 
 function draftKey(id: DraftId) {
   return `draft:${id}`;

@@ -2,11 +2,18 @@ import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
+import { ReadOnly } from '@/lib/chat/read-only';
 import { useAnswer } from '@/lib/data/conversations';
 import { cn } from '@/lib/utils';
 import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
 import { Check, X } from 'lucide-react';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 function ClampedText({ children }: { children: string }) {
   const paragraph = useRef<HTMLParagraphElement>(null);
@@ -56,7 +63,7 @@ function Scope({ summary }: { summary: readonly string[] }) {
 }
 
 export function ApprovalCard({
-  active,
+  active: asking,
   approval,
   approved,
   callId,
@@ -68,6 +75,8 @@ export function ApprovalCard({
   callId: string;
   conversationId: number | undefined;
 }) {
+  const active = !useContext(ReadOnly) && asking;
+
   const send = useAnswer<typeof APPROVED | typeof DENIED>(
     conversationId,
     callId

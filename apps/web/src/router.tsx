@@ -66,7 +66,9 @@ function SignedIn({ userId }: { userId: string }) {
 }
 
 function NewChatPage() {
-  return <NewChat user={useUser()} />;
+  const { people } = newChatRoute.useSearch();
+
+  return <NewChat key={people?.join()} people={people} user={useUser()} />;
 }
 
 function ConversationPage() {
@@ -123,10 +125,15 @@ const chatRoute = createRoute({
   },
 });
 
+const newChatSearchSchema = z.object({
+  people: z.array(z.string()).min(1).optional().catch(undefined),
+});
+
 const newChatRoute = createRoute({
   component: NewChatPage,
   getParentRoute: () => chatRoute,
   path: '/',
+  validateSearch: (search) => newChatSearchSchema.parse(search),
 });
 
 const libraryRoute = createRoute({

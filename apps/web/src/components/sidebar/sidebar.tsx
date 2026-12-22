@@ -6,6 +6,7 @@ import {
   PinnedSection,
   ProjectsSection,
   RecentsSection,
+  SharedSection,
 } from '@/components/sidebar/sidebar-sections';
 import { Dot } from '@/components/ui/dot';
 import { Kbd } from '@/components/ui/kbd';
@@ -344,6 +345,7 @@ function SidebarPanel({
           selected={selected}
         />
         <PinnedSection onSelect={onSelect} selected={selected} />
+        <SharedSection onSelect={onSelect} selected={selected} />
         <RecentsSection
           conversations={conversations}
           error={error}

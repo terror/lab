@@ -1,3 +1,5 @@
+import { useSharedMenu } from '@/components/chat/shared-menu';
+import { UserAvatar } from '@/components/sidebar/account-menu';
 import {
   ChatMenuItems,
   RenameInput,
@@ -5,6 +7,8 @@ import {
   useChatActions,
   useRenaming,
 } from '@/components/sidebar/chat-actions';
+import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +20,7 @@ import {
   useConversationSummary,
 } from '@/lib/data/conversations';
 import { useProject } from '@/lib/data/projects';
+import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Ellipsis, Folder, Pin } from 'lucide-react';
@@ -46,6 +51,37 @@ function ProjectCrumb({ id }: { id: number }) {
   );
 }
 
+const FACES = 4;
+
+function PeopleButton({
+  onClick,
+  people,
+}: {
+  onClick: (() => void) | undefined;
+  people: ChatPerson[];
+}) {
+  return (
+    <Button
+      aria-label='People in this chat'
+      className='ml-auto rounded-full px-1'
+      onClick={onClick}
+      size='sm'
+      variant='ghost'
+    >
+      <AvatarGroup className='-space-x-1'>
+        {people.slice(0, FACES).map((person) => (
+          <UserAvatar key={person.id} className='size-6' user={person} />
+        ))}
+        {people.length > FACES && (
+          <AvatarGroupCount className='size-6 text-xs'>
+            +{people.length - FACES}
+          </AvatarGroupCount>
+        )}
+      </AvatarGroup>
+    </Button>
+  );
+}
+
 export function ChatHeader({ id }: { id: number }) {
   const summary = useConversationSummary(id);
   const options = useRef<HTMLButtonElement>(null);
@@ -59,6 +95,16 @@ export function ChatHeader({ id }: { id: number }) {
   );
 
   const { pinned } = actions.menu;
+
+  const people = summary.data?.shared;
+
+  const reader = summary.data?.owned === false;
+
+  const shared = useSharedMenu(
+    id,
+    people ? summary.data?.owned : undefined,
+    true
+  );
 
   const title = conversationTitle(summary.data?.title);
 
@@ -87,14 +133,16 @@ export function ChatHeader({ id }: { id: number }) {
           {summary.data && title}
         </h1>
       )}
-      <IconButton
-        aria-pressed={pinned}
-        label={pin}
-        onClick={actions.menu.onPin}
-        size='icon-sm'
-      >
-        <Pin aria-hidden='true' className={cn(pinned && 'fill-current')} />
-      </IconButton>
+      {!reader && (
+        <IconButton
+          aria-pressed={pinned}
+          label={pin}
+          onClick={actions.menu.onPin}
+          size='icon-sm'
+        >
+          <Pin aria-hidden='true' className={cn(pinned && 'fill-current')} />
+        </IconButton>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <IconButton label='Chat options' ref={options} size='icon-sm'>
@@ -107,11 +155,19 @@ export function ChatHeader({ id }: { id: number }) {
         >
           <ChatMenuItems
             {...actions.menu}
+            {...shared.items}
             onRename={renaming.start}
             parts={dropdownParts}
           />
         </DropdownMenuContent>
       </DropdownMenu>
+      {people && (
+        <PeopleButton
+          onClick={shared.onPeople}
+          people={[...(people.owner ? [people.owner] : []), ...people.people]}
+        />
+      )}
+      {shared.dialogs}
     </header>
   );
 }

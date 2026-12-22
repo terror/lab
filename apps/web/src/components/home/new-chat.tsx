@@ -3,6 +3,7 @@ import { HomeMark } from '@/components/home/home-mark';
 import { HomeFrame } from '@/components/ui/home-frame';
 import { useBlank } from '@/lib/data/capabilities';
 import { startChatKey } from '@/lib/data/conversations';
+import { useWorkspacePeople } from '@/lib/data/sharing';
 import { holdGlide } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
@@ -12,6 +13,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import {
   Fragment,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -40,15 +42,52 @@ function Words({ text }: { text: string }) {
   ));
 }
 
-export function NewChat({ user }: { user: { id: string } }) {
+const names = new Intl.ListFormat('en-US');
+
+function Followers({ people }: { people: string[] }) {
+  const workspace = useWorkspacePeople();
+
+  const chosen = (workspace.data?.people ?? []).filter(({ id }) =>
+    people.includes(id)
+  );
+
+  if (chosen.length === 0) {
+    return null;
+  }
+
+  return (
+    <p className='max-w-md text-sm text-balance text-muted-foreground'>
+      {names.format(chosen.map(({ name }) => name))} can read this chat as it
+      happens. Lab won’t use your memories, files, or connectors in it.
+    </p>
+  );
+}
+
+export function NewChat({
+  people,
+  user,
+}: {
+  people?: string[];
+  user: { id: string };
+}) {
   const first = useMoment('home.arrive').on;
   const voiced = useMoment('home.prompt').on;
   const [day] = useState(() => new Date().toDateString());
-  const greeting = say('greeting', undefined, `${user.id}:${day}`);
+  const greeting = people
+    ? 'New shared chat'
+    : say('greeting', undefined, `${user.id}:${day}`);
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLDivElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
+
+  const sharing = people !== undefined;
+
+  useEffect(() => {
+    if (sharing) {
+      input.current?.focus();
+    }
+  }, [sharing]);
 
   useBlank(useCallback(() => select(input.current), []));
 
@@ -77,11 +116,17 @@ export function NewChat({ user }: { user: { id: string } }) {
           <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
             {fade ? <Words text={greeting} /> : greeting}
           </h1>
+          {people && <Followers people={people} />}
         </div>
       }
     >
       <div ref={composer}>
-        <StartComposer background draft='new' inputRef={input} />
+        <StartComposer
+          background={!people}
+          draft={people ? 'shared' : 'new'}
+          inputRef={input}
+          people={people}
+        />
       </div>
     </HomeFrame>
   );

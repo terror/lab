@@ -48,6 +48,7 @@ function settle() {
 async function renderHome({
   answer = () => new Response(null, { status: 204 }),
   chats = [],
+  people,
   pins = [],
   projects = [],
   start = () => Response.json({ id: 1 }, { status: 201 }),
@@ -58,6 +59,7 @@ async function renderHome({
 }: {
   answer?: () => Response;
   chats?: object[];
+  people?: string[];
   pins?: object[];
   projects?: object[];
   start?: () => Response | Promise<Response>;
@@ -83,6 +85,9 @@ async function renderHome({
       },
     },
     '/api/conversations': { conversations: chats, next: null },
+    '/api/conversations/people': {
+      people: [{ id: 'bar', image: null, name: 'bar' }],
+    },
     '/api/conversations/pins': { pins },
     '/api/models': { default: null, models: [] },
     '/api/preferences': { preferences: defaultPreferences },
@@ -125,7 +130,7 @@ async function renderHome({
           component: () => (
             <TooltipProvider>
               <div className='flex h-screen flex-col'>
-                <NewChat user={{ id: user }} />
+                <NewChat people={people} user={{ id: user }} />
               </div>
             </TooltipProvider>
           ),
@@ -304,4 +309,31 @@ test('home shows only the mark, the greeting and the message box, even with news
       screen.container.textContent?.includes(text)
     )
   ).toEqual([]);
+});
+
+test('a shared chat says who can read it and starts with them', async () => {
+  const { fetch, screen } = await renderHome({ people: ['bar'] });
+
+  await expect
+    .element(
+      screen.getByText(
+        'bar can read this chat as it happens. Lab won’t use your memories, files, or connectors in it.'
+      )
+    )
+    .toBeVisible();
+
+  await expect.element(screen.getByRole('textbox')).toHaveFocus();
+
+  await screen.getByRole('textbox').fill('baz');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([, init]) =>
+        init?.method === 'POST' && typeof init.body === 'string'
+          ? [JSON.parse(init.body)]
+          : []
+      )
+    )
+    .toEqual([{ attachments: [], content: 'baz', people: ['bar'] }]);
 });

@@ -12,22 +12,26 @@ import { expect, test, vi } from 'vitest';
 
 import { Sidebar } from './sidebar';
 
-function renderSidebar({
+async function renderSidebar({
   chats = [],
   collapsed = false,
   onProject = () => undefined,
   path = '/projects/7',
   pending,
+  people = [],
   pinned = [],
   recents = [],
+  shared = [],
 }: {
   chats?: unknown[];
   collapsed?: boolean;
   onProject?: (id: number) => void;
   path?: string;
   pending?: 'chat' | 'sort' | 'summary';
+  people?: unknown[];
   pinned?: unknown[][];
   recents?: unknown[];
+  shared?: unknown[];
 } = {}) {
   stubFetch(({ pathname, searchParams }) => {
     if (pathname === '/api/projects') {
@@ -42,6 +46,14 @@ function renderSidebar({
         runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
         waiting: [{ id: 2, title: 'baz' }],
       });
+    }
+
+    if (pathname === '/api/conversations/people') {
+      return Response.json({ people });
+    }
+
+    if (pathname === '/api/conversations/shared') {
+      return Response.json({ chats: shared });
     }
 
     if (pathname === '/api/conversations/1') {
@@ -128,7 +140,10 @@ function renderSidebar({
     routeTree: root.addChildren([chat, project]),
   });
 
-  return renderWithQuery(<RouterProvider router={router} />);
+  return {
+    router,
+    ...(await renderWithQuery(<RouterProvider router={router} />)),
+  };
 }
 
 test('clicking the open project collapses and expands its chats', async () => {
@@ -378,4 +393,37 @@ test('the collapsed rail hops once when a chat finishes in the background', asyn
 
   await expect.poll(state).toBe('done');
   await expect.poll(state, { timeout: 3_000 }).toBe('thinking');
+});
+
+test('shared chats are listed and a new one starts with the people chosen', async () => {
+  const { router, screen } = await renderSidebar({
+    people: [{ id: 'qux', image: null, name: 'qux' }],
+    shared: [
+      {
+        id: 3,
+        owned: false,
+        running: false,
+        title: 'corge',
+        unread: false,
+        waiting: false,
+      },
+    ],
+  });
+
+  await expect
+    .element(screen.getByRole('link', { name: 'corge' }))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'New shared chat' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Continue' }))
+    .toBeDisabled();
+
+  await screen.getByRole('checkbox', { name: 'qux' }).click();
+  await screen.getByRole('button', { name: 'Continue' }).click();
+
+  await expect
+    .poll(() => router.state.location.href)
+    .toBe('/?people=%5B%22qux%22%5D');
 });

@@ -25,6 +25,7 @@ import {
   useMessageScroller,
 } from '@/components/ui/message-scroller';
 import { Choose } from '@/lib/chat/choose';
+import { ReadOnly } from '@/lib/chat/read-only';
 import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import { ownsPlan, queuedMessages, versionRows } from '@/lib/chat/transcript';
@@ -269,6 +270,8 @@ function ConversationView({
 
   const summary = useConversationSummary(id);
 
+  const reader = summary.data?.owned === false;
+
   const branch = useBranch(id);
 
   const retry = useMutation({
@@ -328,9 +331,9 @@ function ConversationView({
   const shownPlan = useMemo(
     () =>
       plan && plan.steps.length > 0
-        ? { editable: running, steps: plan.steps }
+        ? { editable: running && !reader, steps: plan.steps }
         : undefined,
-    [plan, running]
+    [plan, reader, running]
   );
 
   const idle = composer.draft === '';
@@ -354,7 +357,7 @@ function ConversationView({
 
   const branching = branch.isPending ? ignore : branch.mutate;
 
-  const onBranch = running ? undefined : branching;
+  const onBranch = running || summary.data?.shared ? undefined : branching;
 
   const retried =
     branch.isPending && branch.variables.kind === 'retry'
@@ -409,103 +412,116 @@ function ConversationView({
     </SubagentPane>
   );
 
+  const retrying = retry.isPending
+    ? ignore
+    : (model?: ModelChoice) => retry.mutate(model);
+
   return (
-    <OpenSubagent value={opener}>
-      <SubagentSplit onClose={() => onSubagent?.(undefined)} pane={pane}>
-        {header}
-        <div className='flex min-h-0 flex-1 flex-col'>
-          <MessageScroller className='flex-1'>
-            <MessageScrollerViewport aria-label='Transcript'>
-              <MessageScrollerContent
-                className='mx-auto max-w-3xl px-6 py-8'
-                spacerClassName={cn(!running && 'hidden!')}
-              >
-                <Choose value={choose}>
-                  <AskCard value={setCard}>
-                    <RunHead value={setHead}>
-                      <Transcript
-                        extras={(row) => ({
-                          hop: row === latest && seen ? hop.mark : undefined,
-                          latest: row === latest && !busy,
-                          onBranch,
-                          plan: ownsPlan(row, plan?.callId)
-                            ? shownPlan
-                            : undefined,
-                          retrying:
-                            row.kind === 'assistant' &&
-                            row.entryId !== undefined &&
-                            row.entryId === retried,
-                          slip: row === failedReply && slip,
-                          versions: versions.get(row),
-                        })}
-                        id={id}
-                        item={({ key, row }, index) => ({
-                          className: cn(
-                            row === anchor &&
-                              arrived(key) &&
-                              'animate-in duration-base fade-in slide-in-from-bottom-1'
-                          ),
-                          eager: index >= rows.length - EAGER_ROWS,
-                          scrollAnchor: row === anchor,
-                        })}
-                        mark={retry.isPending ? 'recover' : broken}
-                        model={chosen}
-                        onRetry={
-                          retry.isPending
-                            ? ignore
-                            : (model) => retry.mutate(model)
-                        }
-                        transcript={transcript}
-                      >
-                        {queued.map(({ bubble, submission }) => (
-                          <QueuedMessage
-                            key={bubble.id}
-                            bubble={bubble}
-                            onCancel={() => cancel.mutate(submission)}
-                          />
-                        ))}
-                      </Transcript>
-                    </RunHead>
-                  </AskCard>
-                </Choose>
-              </MessageScrollerContent>
-            </MessageScrollerViewport>
-            <MessageScrollerButton
-              className='rounded-full shadow-md ring-1 ring-foreground/10'
-              size='icon'
-            />
-          </MessageScroller>
-          <ComposerDock className='relative mx-auto w-full max-w-3xl px-6 pb-6'>
-            <ToolHistory value={history}>
-              <Dock
-                activity={activity}
-                clock={clock}
-                hop={hop.mark}
-                onJump={() => head?.scrollIntoView({ block: 'center' })}
-                progress={progress}
-                results={results}
-                retry={backoff}
-                shown={docked}
-                span={reply?.span}
-                steps={ledger}
-                working={busy}
-                writing={
-                  reply?.streaming === true &&
-                  reply.parts.at(-1)?.type === 'text'
-                }
+    <ReadOnly value={reader}>
+      <OpenSubagent value={opener}>
+        <SubagentSplit onClose={() => onSubagent?.(undefined)} pane={pane}>
+          {header}
+          <div className='flex min-h-0 flex-1 flex-col'>
+            <MessageScroller className='flex-1'>
+              <MessageScrollerViewport aria-label='Transcript'>
+                <MessageScrollerContent
+                  className='mx-auto max-w-3xl px-6 py-8'
+                  spacerClassName={cn(!running && 'hidden!')}
+                >
+                  <Choose value={reader ? undefined : choose}>
+                    <AskCard value={setCard}>
+                      <RunHead value={setHead}>
+                        <Transcript
+                          extras={(row) => ({
+                            hop: row === latest && seen ? hop.mark : undefined,
+                            latest: row === latest && !busy,
+                            onBranch,
+                            plan: ownsPlan(row, plan?.callId)
+                              ? shownPlan
+                              : undefined,
+                            retrying:
+                              row.kind === 'assistant' &&
+                              row.entryId !== undefined &&
+                              row.entryId === retried,
+                            slip: row === failedReply && slip,
+                            versions: versions.get(row),
+                          })}
+                          id={id}
+                          item={({ key, row }, index) => ({
+                            className: cn(
+                              row === anchor &&
+                                arrived(key) &&
+                                'animate-in duration-base fade-in slide-in-from-bottom-1'
+                            ),
+                            eager: index >= rows.length - EAGER_ROWS,
+                            scrollAnchor: row === anchor,
+                          })}
+                          mark={retry.isPending ? 'recover' : broken}
+                          model={chosen}
+                          onRetry={reader ? undefined : retrying}
+                          transcript={transcript}
+                        >
+                          {queued.map(({ bubble, submission }) => (
+                            <QueuedMessage
+                              key={bubble.id}
+                              bubble={bubble}
+                              onCancel={
+                                reader
+                                  ? undefined
+                                  : () => cancel.mutate(submission)
+                              }
+                            />
+                          ))}
+                        </Transcript>
+                      </RunHead>
+                    </AskCard>
+                  </Choose>
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton
+                className='rounded-full shadow-md ring-1 ring-foreground/10'
+                size='icon'
               />
-            </ToolHistory>
-            <Composer
-              {...composer}
-              commandContext={commandContext}
-              disabled={view === undefined}
-              model={chosen}
-              running={running}
-              tips
-            />
-          </ComposerDock>
-        </div>
-      </SubagentSplit>
-    </OpenSubagent>
+            </MessageScroller>
+            <ComposerDock className='relative mx-auto w-full max-w-3xl px-6 pb-6'>
+              <ToolHistory value={history}>
+                <Dock
+                  activity={activity}
+                  clock={clock}
+                  hop={hop.mark}
+                  onJump={() => head?.scrollIntoView({ block: 'center' })}
+                  progress={progress}
+                  results={results}
+                  retry={backoff}
+                  shown={docked}
+                  span={reply?.span}
+                  steps={ledger}
+                  working={busy}
+                  writing={
+                    reply?.streaming === true &&
+                    reply.parts.at(-1)?.type === 'text'
+                  }
+                />
+              </ToolHistory>
+              {reader ? (
+                <p className='py-3 text-center text-sm text-muted-foreground'>
+                  {summary.data?.shared?.owner?.name ?? 'Someone else'} started
+                  this chat, so only they can write in it.
+                </p>
+              ) : (
+                <Composer
+                  {...composer}
+                  commandContext={commandContext}
+                  disabled={view === undefined}
+                  model={chosen}
+                  running={running}
+                  tips
+                />
+              )}
+            </ComposerDock>
+          </div>
+        </SubagentSplit>
+      </OpenSubagent>
+    </ReadOnly>
   );
 }

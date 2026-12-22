@@ -238,7 +238,7 @@ export function QueuedMessage({
   onCancel,
 }: {
   bubble: UserBubble;
-  onCancel: () => void;
+  onCancel?: () => void;
 }) {
   return (
     <div className='flex flex-col items-end gap-1'>
@@ -247,15 +247,17 @@ export function QueuedMessage({
       </div>
       <div className='flex items-center gap-1 text-xs text-muted-foreground'>
         Queued
-        <IconButton
-          className='text-muted-foreground'
-          label='Cancel queued message'
-          onClick={onCancel}
-          size='icon-xs'
-          variant='ghost'
-        >
-          <X aria-hidden='true' />
-        </IconButton>
+        {onCancel && (
+          <IconButton
+            className='text-muted-foreground'
+            label='Cancel queued message'
+            onClick={onCancel}
+            size='icon-xs'
+            variant='ghost'
+          >
+            <X aria-hidden='true' />
+          </IconButton>
+        )}
       </div>
     </div>
   );
