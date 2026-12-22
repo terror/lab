@@ -114,6 +114,7 @@ const task = record({
   description: str(),
   enabled: bool(),
   id: int(),
+  lastError: opt(nullable(str())),
   lastRunAt: nullable(str()),
   nextRunAt: nullable(str()),
   prompt: str(),

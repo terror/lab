@@ -278,6 +278,7 @@ export const scheduledTask = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     nextRunAt: timestamp('next_run_at'),
     lastRunAt: timestamp('last_run_at'),
+    lastError: text('last_error'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [

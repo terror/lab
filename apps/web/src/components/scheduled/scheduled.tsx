@@ -32,6 +32,7 @@ import {
 import { useMoment } from '@/lib/feel/moment';
 import { type EmptyView, emptyCopy } from '@/lib/feel/voice';
 import { untilRun } from '@/lib/time';
+import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
@@ -91,6 +92,21 @@ function progress({ lastRunAt, nextRunAt }: ScheduledTask, now: number) {
   return (now - last) / (Date.parse(nextRunAt) - last);
 }
 
+function MissedRun({ now, task }: { now: number; task: ScheduledTask }) {
+  if (!task.lastError || !task.lastRunAt) {
+    return null;
+  }
+
+  return (
+    <span className='mt-0.5 text-xs text-pretty text-muted-foreground'>
+      <span className='font-medium text-status-attention-ink'>
+        Missed a run {untilRun(task.lastRunAt, now)}
+      </span>
+      {` · ${task.lastError}`}
+    </span>
+  );
+}
+
 function TaskSummary({
   now,
   task,
@@ -108,6 +124,7 @@ function TaskSummary({
         <LiveMark className='size-4' state='thinking' />
       ) : (
         <TaskClock
+          className={cn(task.lastError && 'text-status-attention-ink')}
           paused={!task.enabled}
           progress={progress(task, Math.floor(now / 60_000) * 60_000)}
           since={task.lastRunAt ?? undefined}
@@ -119,6 +136,7 @@ function TaskSummary({
         <span className='truncate text-muted-foreground'>
           {schedule(task, now)}
         </span>
+        <MissedRun now={now} task={task} />
       </span>
       {task.running && <span className='sr-only'>Running</span>}
       {unread && <span className='sr-only'>Unread</span>}

@@ -151,6 +151,44 @@ test('a running task shows the working mark and an unread one its dot', async ()
     .toHaveAttribute('href', '/c/8');
 });
 
+test('a task that missed a run says why', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/schedules'
+      ? Response.json({
+          tasks: [
+            {
+              conversationId: 7,
+              description: 'bar',
+              enabled: true,
+              id: 1,
+              lastError: 'baz',
+              lastRunAt: new Date(Date.now() - 7_200_000).toISOString(),
+              nextRunAt: null,
+              title: 'foo',
+            },
+          ],
+        })
+      : Response.json({ default: null, models: [] })
+  );
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <TooltipProvider>
+          <Scheduled />
+        </TooltipProvider>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await expect
+    .poll(() => screen.getByRole('link').element().textContent)
+    .toBe('foobarMissed a run 2 hours ago · baz');
+});
+
 test('next runs stay current while the page is open', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
