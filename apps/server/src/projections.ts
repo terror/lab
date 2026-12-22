@@ -17,6 +17,7 @@ import { harness } from './harness';
 import { isMessage } from './message-entry';
 import { observe } from './pipeline';
 import { serial } from './records';
+import { storable } from './text';
 
 type Columns = Partial<
   Omit<typeof schema.conversation.$inferInsert, 'id' | 'ownerId'>
@@ -78,7 +79,9 @@ const lastMessage: Projection = {
 };
 
 const projections = [
-  projection(TitleDoc, ({ title }) => ({ title })),
+  projection(TitleDoc, ({ title }) => ({
+    title: title === null ? null : storable(title),
+  })),
   lastMessage,
 ];
 
@@ -101,7 +104,7 @@ const queue = serial();
 
 async function projectEach(ids: readonly ConversationId[]) {
   for (const id of ids) {
-    await project(id);
+    await project(id).catch(console.error);
   }
 }
 

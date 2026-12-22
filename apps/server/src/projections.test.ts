@@ -37,3 +37,17 @@ test('projections are restored from the harness', async () => {
     { lastMessageAt: new Date(message.model[0].timestamp), title: 'foo' },
   ]);
 });
+
+test('a title with a null character is projected without it', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  await call(headers, 'PATCH', `/conversations/${id}`, { title: 'foo\0bar' });
+
+  const { body } = await call(headers, 'GET', '/conversations');
+
+  expect(
+    body.conversations.map(({ title }: { title: string }) => title)
+  ).toEqual(['foobar']);
+});
