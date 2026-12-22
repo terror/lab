@@ -8,7 +8,11 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
-import { readDetails } from '../details';
+import {
+  ARTIFACT_ID_CHARACTERS,
+  ARTIFACT_ID_LENGTH,
+  readDetails,
+} from '../details';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool } from './tool';
@@ -17,7 +21,11 @@ export const ARTIFACT_LENGTH = 300_000;
 
 const ARTIFACT_LIMIT = 50;
 
-const slug = { maxLength: 40, minLength: 1, pattern: '^[a-z0-9-]+$' };
+const slug = {
+  maxLength: ARTIFACT_ID_LENGTH,
+  minLength: 1,
+  pattern: `^${ARTIFACT_ID_CHARACTERS}+$`,
+};
 
 export type Artifact = {
   content: string;

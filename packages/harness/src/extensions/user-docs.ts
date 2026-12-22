@@ -7,7 +7,7 @@ import {
   defineDocFamily,
 } from '@earendil-works/pi-durable';
 
-import type { NetworkMode } from '../network';
+import { type NetworkMode, defaultNetwork } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
 
 type Memory = { createdAt: number; id: string; text: string };
@@ -42,7 +42,7 @@ function userDoc<T extends JsonObject>(name: string, initial: () => T) {
 
 export const userDocs = {
   computer: userDoc<{ network: NetworkMode }>('computer', () => ({
-    network: 'full',
+    network: defaultNetwork,
   })),
   memory: userDoc<MemoryState>('memory', () => ({
     instructions: '',
