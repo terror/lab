@@ -204,7 +204,6 @@
       "files": [
         "apps/web/src/components/sidebar/account-menu.tsx",
         "apps/web/src/components/asks/approval-card.tsx",
-        "apps/web/src/components/artifacts/artifact-apps.tsx",
         "apps/web/src/components/composer/command-menu.tsx",
         "apps/web/src/components/composer/composer-attachments.tsx",
         "apps/web/src/components/sidebar/conversation-item.tsx",

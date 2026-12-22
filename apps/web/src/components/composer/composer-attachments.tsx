@@ -1,5 +1,4 @@
 import { DocumentThumbnail } from '@/components/files/document-card';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +7,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import {
   Sheet,
@@ -161,16 +161,16 @@ function AttachmentPreview({
           <span className='truncate'>{attachment.name}</span>
         </div>
       )}
-      <Button
-        aria-label={`Remove ${attachment.name}`}
+      <IconButton
         className='absolute -top-2 -right-2 rounded-full shadow-xs'
+        label={`Remove ${attachment.name}`}
         onClick={onRemove}
         size='icon-xs'
-        type='button'
+        tip='Remove'
         variant='secondary'
       >
         <X aria-hidden='true' />
-      </Button>
+      </IconButton>
     </div>
   );
 }
@@ -220,16 +220,13 @@ function SourceMenu({
   const [open, setOpen] = useState(false);
 
   const trigger = (
-    <Button
-      aria-label='Add photos and files'
+    <IconButton
       className='rounded-full'
       disabled={disabled}
-      size='icon'
-      type='button'
-      variant='quiet'
+      label='Add photos and files'
     >
       <Plus aria-hidden='true' />
-    </Button>
+    </IconButton>
   );
 
   if (!phone) {

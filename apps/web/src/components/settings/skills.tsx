@@ -21,6 +21,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
@@ -198,13 +199,13 @@ function SkillRow({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={`Options for ${skill.name}`}
+              <IconButton
+                label={`Options for ${skill.name}`}
                 size='icon-sm'
-                variant='quiet'
+                tip='Options'
               >
                 <Ellipsis aria-hidden='true' />
-              </Button>
+              </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem

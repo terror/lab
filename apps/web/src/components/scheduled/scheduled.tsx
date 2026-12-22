@@ -1,7 +1,6 @@
 import { StartComposer } from '@/components/composer/start-composer';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
-import { Button } from '@/components/ui/button';
 import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenu,
@@ -11,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -190,13 +190,13 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={`Options for ${task.title}`}
+          <IconButton
+            label={`Options for ${task.title}`}
             size='icon-sm'
-            variant='quiet'
+            tip='Options'
           >
             <Ellipsis aria-hidden='true' />
-          </Button>
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           <DropdownMenuItem onSelect={() => run.mutate(task.id)}>

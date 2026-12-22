@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { usePeeking } from '@/components/ui/peek';
 import {
   type PinnedApp,
@@ -187,12 +188,12 @@ export function useSeenVersion(
 
 export function AppProjectMenu({
   artifactId,
-  className,
   conversationId,
+  size,
 }: {
   artifactId: string;
-  className: string;
   conversationId: number;
+  size?: 'icon-sm';
 }) {
   const pin = usePin(conversationId, artifactId);
   const projects = useProjects();
@@ -207,9 +208,9 @@ export function AppProjectMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button aria-label='Add to project' className={className} type='button'>
-          <FolderInput aria-hidden='true' className='size-4' />
-        </button>
+        <IconButton label='Add to project' size={size ?? 'icon'}>
+          <FolderInput aria-hidden='true' />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='max-h-80 overflow-y-auto'>
         <DropdownMenuLabel>Add to project</DropdownMenuLabel>

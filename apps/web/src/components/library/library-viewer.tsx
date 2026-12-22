@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
 import { conversationTitle } from '@/lib/data/conversations';
 import {
   type LibraryItem,
@@ -149,24 +150,22 @@ export function Viewer({
         <ItemPreview grow={grow} item={item} />
         <DialogFooter className='sm:justify-between'>
           <div className={cn('flex gap-1', !previous && !next && 'invisible')}>
-            <Button
-              aria-label='Previous'
+            <IconButton
               disabled={!previous}
+              label='Previous'
               onClick={previous}
-              size='icon'
               variant='ghost'
             >
               <ChevronLeft aria-hidden='true' />
-            </Button>
-            <Button
-              aria-label='Next'
+            </IconButton>
+            <IconButton
               disabled={!next}
+              label='Next'
               onClick={next}
-              size='icon'
               variant='ghost'
             >
               <ChevronRight aria-hidden='true' />
-            </Button>
+            </IconButton>
           </div>
           <Button asChild>
             <a download={item.name} href={libraryItemUrl(item.id, true)}>

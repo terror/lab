@@ -33,6 +33,7 @@ import {
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
@@ -300,13 +301,13 @@ function ConnectedProvider({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={`Options for ${provider.name}`}
+              <IconButton
+                label={`Options for ${provider.name}`}
                 size='icon-sm'
-                variant='quiet'
+                tip='Options'
               >
                 <Ellipsis aria-hidden='true' />
-              </Button>
+              </IconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem

@@ -22,6 +22,7 @@ import {
   FieldError,
   FieldLabel,
 } from '@/components/ui/field';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
@@ -198,13 +199,9 @@ function Options({ children, name }: { children: ReactNode; name: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          aria-label={`Options for ${name}`}
-          size='icon-sm'
-          variant='quiet'
-        >
+        <IconButton label={`Options for ${name}`} size='icon-sm' tip='Options'>
           <Ellipsis aria-hidden='true' />
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>{children}</DropdownMenuContent>
     </DropdownMenu>

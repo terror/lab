@@ -16,6 +16,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
+import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -111,9 +112,9 @@ function MemoryRow({ id, text }: { id: string; text: string }) {
   return (
     <ListRow
       actions={
-        <Button
-          aria-label={`Forget ${text}`}
+        <IconButton
           disabled={remove.isPending}
+          label={`Forget ${text}`}
           onClick={() =>
             remove.mutate(id, {
               onSuccess: () =>
@@ -121,10 +122,10 @@ function MemoryRow({ id, text }: { id: string; text: string }) {
             })
           }
           size='icon-sm'
-          variant='quiet'
+          tip='Forget'
         >
           <Trash2 aria-hidden='true' />
-        </Button>
+        </IconButton>
       }
     >
       <span className='min-w-0 flex-1'>{text}</span>

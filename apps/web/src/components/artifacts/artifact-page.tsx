@@ -5,7 +5,7 @@ import {
 } from '@/components/artifacts/artifact-apps';
 import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { Unavailable } from '@/components/shared/unavailable';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
@@ -85,18 +85,13 @@ function AppPage({
         )}
         <StatusNote>{status}</StatusNote>
         <div className='ml-auto flex items-center gap-1'>
-          <Button asChild size='icon' variant='quiet'>
-            <Link
-              aria-label='Open chat'
-              params={{ id: conversationId }}
-              to='/c/$id'
-            >
+          <IconButton asChild label='Open chat'>
+            <Link params={{ id: conversationId }} to='/c/$id'>
               <MessageSquare aria-hidden='true' />
             </Link>
-          </Button>
+          </IconButton>
           <AppProjectMenu
             artifactId={artifactId}
-            className={buttonVariants({ size: 'icon', variant: 'quiet' })}
             conversationId={conversationId}
           />
         </div>
