@@ -15,7 +15,10 @@ test('messages', () => {
               { type: 'thinking' },
               { type: 'text', text: 'bar' },
               { type: 'toolCall' },
-              { type: 'text', text: 'baz' },
+              {
+                type: 'text',
+                text: '```card\nroot = Card([Stats([Stat("baz", "1")])])\n```',
+              },
             ],
           },
         ],
@@ -32,7 +35,7 @@ test('messages', () => {
     ])
   ).toEqual([
     { id: 1, role: 'user', text: 'foo' },
-    { id: 2, role: 'assistant', text: 'bar\n\nbaz' },
+    { id: 2, role: 'assistant', text: 'bar\n\nbaz · 1' },
     { id: 6, role: 'user', text: 'quux' },
   ]);
 });

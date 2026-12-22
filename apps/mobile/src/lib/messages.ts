@@ -1,3 +1,4 @@
+import { withoutCards } from '@lab/server/cards';
 import { z } from 'zod';
 
 type Part = { type: string; text?: string };
@@ -44,7 +45,11 @@ export function messages(entries: readonly Entry[]): Message[] {
       return [];
     }
 
-    const body = text(content).trim();
+    const written = text(content);
+
+    const body = (
+      role === 'assistant' ? withoutCards(written) : written
+    ).trim();
 
     return body ? [{ id, role, text: body }] : [];
   });

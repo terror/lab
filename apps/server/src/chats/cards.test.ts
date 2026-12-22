@@ -1,34 +1,26 @@
-import { type Context, fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { cardExample } from '@lab/harness/cards';
+import { cardExample, cardPrompt } from '@lab/harness/cards';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { signIn } from '../../test/auth';
 import { chat } from '../../test/client';
 import { script } from '../../test/models';
 import { db } from '../core/db';
 
-test('only the admin gets cards, and they are searched as text', async () => {
-  const taught: boolean[] = [];
+test('Lab can answer with cards, which are searched as text', async () => {
+  const taught: unknown[] = [];
 
-  const reply = ({ messages: [system] }: Context) => {
-    taught.push(
-      system?.role === 'system' && system.sections?.cards !== undefined
-    );
+  script(({ messages: [system] }) => {
+    taught.push(system?.role === 'system' && system.sections?.cards);
 
     return fauxAssistantMessage(
       `foo\n\n\`\`\`card\n${cardExample}\n\`\`\`\n\nbar`
     );
-  };
+  });
 
-  script(reply);
-
-  await chat(await signIn(), { content: 'baz' });
-
-  script(reply);
-
-  const id = await chat(await signInAdmin(), { content: 'baz' });
+  const id = await chat(await signIn(), { content: 'baz' });
 
   const [stored] = await db
     .select({ text: schema.messageText.text })
@@ -53,6 +45,6 @@ Compare with last year
 
 bar`,
     },
-    taught: [false, true],
+    taught: [`<cards>\n${cardPrompt}\n</cards>`],
   });
 });
