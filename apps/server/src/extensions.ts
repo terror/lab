@@ -5,19 +5,16 @@ import {
   artifacts,
   ask,
   assistant,
-  chats,
   codemode,
   compaction,
   connectorSettings,
   delegate,
-  history,
   images,
   library,
   memory,
   output,
   plan,
   preferences,
-  project,
   sandbox,
   schedule,
   skills,
@@ -28,14 +25,14 @@ import {
 } from '@lab/harness';
 
 import { artifactStateAccess } from './artifact-state';
-import { chatsAccess } from './chat-access';
+import { chats } from './chat-tools';
 import { connectorAccess } from './connector-access';
 import { harness } from './harness';
 import { recordHelperUsage } from './helper-usage';
-import { historyAccess } from './history-access';
+import { history } from './history-tools';
 import { imageAccess } from './image-access';
 import { libraryAccess } from './library-access';
-import { projectAccess } from './project-tools';
+import { project } from './project-tools';
 import { requireOwner } from './records';
 import { createSandboxAccess } from './sandbox';
 import { scheduleAccess } from './schedule-access';
@@ -57,18 +54,18 @@ export const extensions: readonly Extension[] = [
   artifactApps(artifactStateAccess),
   ask,
   assistant,
-  chats(chatsAccess),
+  chats,
   codemode,
   connectorSettings(connectorAccess),
   output,
   plan,
   preferences(requireOwner),
   compaction(recordHelperUsage),
-  history(historyAccess, requireOwner),
+  history,
   images(imageAccess),
   library(libraryAccess),
   memory(requireOwner),
-  project(projectAccess),
+  project,
   sandbox(sandboxAccess, requireOwner),
   schedule(scheduleAccess, requireOwner),
   skills(requireOwner),

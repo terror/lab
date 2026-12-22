@@ -1,10 +1,10 @@
-import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from './auth';
 import { found } from './found';
+import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from './lengths';
 import {
   createProject,
   listProjects,

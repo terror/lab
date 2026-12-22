@@ -2,17 +2,14 @@ export { artifactApps } from './artifact-apps';
 export { artifacts } from './artifacts';
 export { ask } from './ask';
 export { assistant } from './assistant';
-export { chats } from './chats';
 export { codemode } from './codemode';
 export { compaction } from './compaction';
 export { connectorSettings } from './connector-settings';
 export { delegate } from './delegate';
-export { history } from './history';
 export { images } from './images';
 export { output } from './output';
 export { plan } from './plan';
 export { preferences } from './preferences';
-export { project } from './project';
 export { sandbox } from './sandbox';
 export { schedule } from './schedule';
 export { spend } from './spend';
@@ -38,7 +35,6 @@ export {
   connectorsExtension,
   connectorToolName,
 } from './connector';
-export { type ChatTranscript, type HistoryAccess } from './history';
 export { type ImageAccess } from './images';
 export {
   type LibraryAccess,
@@ -71,19 +67,11 @@ export {
   type SandboxWrite,
 } from './sandbox';
 export {
-  PROJECT_INSTRUCTIONS_LENGTH,
-  PROJECT_NAME_LENGTH,
-  type Project,
-  type ProjectAccess,
-  type ProjectChange,
-} from './project';
-export {
   type ScheduleAccess,
   type ScheduleChange,
   type ScheduleInput,
   type ScheduleUpdate,
 } from './schedule';
-export { type ChatsAccess } from './chats';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export type { Owner } from './docs';
 export { TitleDoc, plainTitle, titleChat } from './title';
@@ -95,3 +83,6 @@ export {
   type WebResult,
   type WebSearch,
 } from './web';
+export { labTool } from './tool';
+export { bool, int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
+export { caught, failure, listing, once, page, text } from './results';
