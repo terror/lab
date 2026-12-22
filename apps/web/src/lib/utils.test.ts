@@ -1,4 +1,4 @@
-import css from '@/index.css?raw';
+import css from '@/styles/theme.css?raw';
 import { expect, test } from 'vitest';
 
 import { cn } from './utils';
