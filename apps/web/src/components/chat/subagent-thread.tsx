@@ -1,5 +1,4 @@
 import { Transcript, useTranscript } from '@/components/chat/transcript';
-import { FooterButton } from '@/components/tools/previews';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import {
   MessageScroller,
@@ -7,6 +6,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
+import { TextButton } from '@/components/ui/text-button';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { cn } from '@/lib/utils';
 import { useCallback, useState } from 'react';
@@ -37,9 +37,9 @@ function Brief({ text }: { text: string }) {
         </BubbleContent>
       </Bubble>
       {(clamped || whole) && (
-        <FooterButton onClick={() => setWhole(!whole)}>
+        <TextButton onClick={() => setWhole(!whole)}>
           {whole ? 'Show less' : 'Show more'}
-        </FooterButton>
+        </TextButton>
       )}
     </div>
   );

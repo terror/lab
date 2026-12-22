@@ -2,6 +2,7 @@ import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
+import { TextButton } from '@/components/ui/text-button';
 import { useAnswer } from '@/lib/data/conversations';
 import { cn } from '@/lib/utils';
 import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
@@ -34,13 +35,9 @@ function ClampedText({ children }: { children: string }) {
         {children}
       </p>
       {(overflowing || expanded) && (
-        <button
-          className='text-xs text-muted-foreground hover:text-foreground'
-          onClick={() => setExpanded(!expanded)}
-          type='button'
-        >
+        <TextButton onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Show less' : 'Show more'}
-        </button>
+        </TextButton>
       )}
     </div>
   );

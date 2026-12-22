@@ -1,8 +1,9 @@
+import { TextButton } from '@/components/ui/text-button';
 import { readError } from '@lab/server/schemas';
 import { useState } from 'react';
 
 import { ToolFailure } from './errors';
-import { FooterButton, PreviewPassage, Raw } from './previews';
+import { PreviewPassage, Raw } from './previews';
 import { toolRenderer } from './registry';
 import { type ToolView } from './types';
 
@@ -36,9 +37,9 @@ export function ToolBody(props: ToolView & { name: string }) {
         (props.output && <PreviewPassage>{props.output}</PreviewPassage>)}
       <div className='flex items-center gap-4'>
         {renderer.actions}
-        <FooterButton onClick={() => setRaw(!raw)}>
+        <TextButton onClick={() => setRaw(!raw)}>
           {raw ? 'Hide raw output' : 'Show raw output'}
-        </FooterButton>
+        </TextButton>
       </div>
       {raw && <Raw {...props} />}
     </>

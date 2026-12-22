@@ -84,7 +84,7 @@ export function CommandMenu({
             <button
               aria-current={command === selected ? 'true' : undefined}
               className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground',
+                'flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground pointer-coarse:min-h-11',
                 command === selected && 'bg-accent text-accent-foreground'
               )}
               id={commandId(id, command)}

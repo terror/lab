@@ -20,11 +20,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   type ConversationSort,
   useConversationSort,
@@ -64,24 +60,14 @@ const sorts: { label: string; value: ConversationSort }[] = [
 
 function HeaderButton({
   className,
-  label,
   ...props
-}: ComponentProps<'button'> & { label: string }) {
+}: ComponentProps<typeof IconButton>) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          aria-label={label}
-          className={cn(
-            'flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
-            className
-          )}
-          type='button'
-          {...props}
-        />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <IconButton
+      className={cn('hover:bg-sidebar-accent', className)}
+      size='icon-xs'
+      {...props}
+    />
   );
 }
 
@@ -115,12 +101,13 @@ function SidebarSection({
   return (
     <div className='flex flex-col gap-1'>
       {header && (
-        <div className='sticky top-0 z-10 flex items-center gap-1 bg-sidebar px-2'>
+        <div className='sticky top-0 z-10 flex items-center gap-1 bg-sidebar px-2 pointer-coarse:min-h-11'>
           <h2 className='text-xs font-medium text-muted-foreground'>{title}</h2>
           {collapsible && (
             <HeaderButton
               aria-controls={list}
               aria-expanded={!collapsed}
+              className='not-hover:aria-expanded:bg-transparent not-hover:aria-expanded:text-muted-foreground'
               label={collapsed ? `Show ${subject}` : `Hide ${subject}`}
               onClick={() => setCollapsed(!collapsed)}
             >

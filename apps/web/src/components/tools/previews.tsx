@@ -1,3 +1,4 @@
+import { TextButton } from '@/components/ui/text-button';
 import { type SettingsSection } from '@/lib/data/settings';
 import { Link, useNavigate } from '@tanstack/react-router';
 
@@ -132,24 +133,6 @@ export function Raw({ args, output }: ToolView) {
   );
 }
 
-export function FooterButton({
-  children,
-  onClick,
-}: {
-  children: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className='text-xs text-muted-foreground transition-colors hover:text-foreground'
-      onClick={onClick}
-      type='button'
-    >
-      {children}
-    </button>
-  );
-}
-
 export function SettingsLink({
   children,
   section,
@@ -160,12 +143,12 @@ export function SettingsLink({
   const navigate = useNavigate();
 
   return (
-    <FooterButton
+    <TextButton
       onClick={() => {
         void navigate({ search: { section }, to: '/settings' });
       }}
     >
       {children}
-    </FooterButton>
+    </TextButton>
   );
 }
