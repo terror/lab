@@ -31,7 +31,7 @@ import { recordUsage } from './helper-usage';
 import { searchChats } from './history-tools';
 import { models } from './models';
 import { conversationOwner } from './records';
-import { createSandboxAccess, useSandboxProvider } from './sandbox';
+import { readComputerFile, useSandboxProvider } from './sandbox';
 import { usagePipeline } from './usage';
 
 type Harness = ReturnType<typeof harness>;
@@ -296,7 +296,7 @@ test('subagents count as part of the chat that started them', async () => {
     write: async () => {},
   });
 
-  await createSandboxAccess(async () => 'full').read(first, 'foo');
+  await readComputerFile(first, 'foo');
 
   const usage = () =>
     db

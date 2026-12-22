@@ -9,19 +9,13 @@ import { rateLimit } from './limits';
 import {
   applyComputerNetwork,
   inspectComputer,
+  networkMode,
   resetComputer,
   stopComputer,
 } from './sandbox';
 import { validator } from './validator';
 
 const settings = validator('json', z.object({ network: z.enum(networkModes) }));
-
-async function networkMode(ownerId: string) {
-  return (
-    (await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT))
-      ?.network ?? 'full'
-  );
-}
 
 async function status(ownerId: string) {
   return {

@@ -7,9 +7,9 @@ import {
   defineDocFamily,
 } from '@earendil-works/pi-durable';
 
+import type { NetworkMode } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
 import type { MemoryState } from './memory';
-import type { NetworkMode } from './sandbox';
 import type { SkillsState } from './skills';
 
 function userDoc<T extends JsonObject>(name: string, initial: () => T) {
