@@ -5,7 +5,7 @@ import { Sigil } from './sigil';
 const meta = preview.meta({
   component: Sigil,
   argTypes: {
-    kind: { control: 'inline-radio', options: ['app', 'project'] },
+    kind: { control: 'inline-radio', options: ['app', 'connector', 'project'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
   },
   decorators: [themes],
@@ -13,7 +13,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          'The face of one made thing: a 5×5 pixel glyph drawn from a seed, mirrored left to right, with 10 to 17 cells lit and the centre always lit. Seed it with a namespaced id, app:{conversationId}:{artifactId} or project:{id}, and never with a title, so a rename keeps the face. An app is a bare glyph and a project sits in a 1px frame. Cells are whole CSS pixels, 3px at sm, 4px at md and 8px at lg, and the size is set in px so that an icon slot can’t rescale it; only the sm app fits a 16px slot. It takes the text color and never a spark. It is hidden from screen readers, so the name always sits beside it. It is still; filled shows only the first cells in the seed’s own order, a mirrored pair at a time, for a face that is being drawn. Leave filled out under Quiet.',
+          'The face of one made thing: a 5×5 pixel glyph drawn from a seed, mirrored left to right, with 10 to 17 cells lit and the centre always lit. Seed it with a namespaced id, app:{conversationId}:{artifactId}, connector:{host} or project:{id}, and never with a title, so a rename keeps the face. An app or a connector is a bare glyph and a project sits in a 1px frame. Cells are whole CSS pixels, 3px at sm, 4px at md and 8px at lg, and the size is set in px so that an icon slot can’t rescale it; only the sm app fits a 16px slot. It takes the text color and never a spark. It is hidden from screen readers, so the name always sits beside it. It is still; filled shows only the first cells in the seed’s own order, a mirrored pair at a time, for a face that is being drawn. Leave filled out under Quiet.',
       },
     },
   },

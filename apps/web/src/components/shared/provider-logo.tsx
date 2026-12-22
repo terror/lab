@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import anthropic from '@lobehub/icons-static-svg/icons/anthropic.svg';
 import baseten from '@lobehub/icons-static-svg/icons/baseten.svg';
 import cerebras from '@lobehub/icons-static-svg/icons/cerebras.svg';
@@ -24,6 +23,9 @@ import vercel from '@lobehub/icons-static-svg/icons/vercel.svg';
 import xai from '@lobehub/icons-static-svg/icons/xai.svg';
 import xiaomimimo from '@lobehub/icons-static-svg/icons/xiaomimimo.svg';
 import zai from '@lobehub/icons-static-svg/icons/zai.svg';
+import type { ComponentProps } from 'react';
+
+import { LogoTile } from './logo-tile';
 
 const logos: [string, string][] = [
   ['anthropic', anthropic],
@@ -53,43 +55,19 @@ const logos: [string, string][] = [
   ['zai', zai],
 ];
 
-const sizes = {
-  default: { icon: 'size-4.5', tile: 'size-9 rounded-xl text-sm' },
-  sm: { icon: 'size-3', tile: 'size-5 rounded-md text-xs' },
-};
-
 export function ProviderLogo({
   id,
   name,
-  size = 'default',
-}: {
+  size,
+}: Pick<ComponentProps<typeof LogoTile>, 'size'> & {
   id: string;
   name: string;
-  size?: keyof typeof sizes;
 }) {
   const logo = logos.find(([prefix]) => id.startsWith(prefix))?.[1];
 
   return (
-    <span
-      aria-hidden='true'
-      className={cn(
-        'flex shrink-0 items-center justify-center bg-muted font-semibold text-muted-foreground',
-        sizes[size].tile
-      )}
-    >
-      {logo ? (
-        <span
-          className={cn('bg-foreground', sizes[size].icon)}
-          style={{
-            maskImage: `url(${JSON.stringify(logo)})`,
-            maskPosition: 'center',
-            maskRepeat: 'no-repeat',
-            maskSize: 'contain',
-          }}
-        />
-      ) : (
-        name.charAt(0)
-      )}
-    </span>
+    <LogoTile className='text-muted-foreground' logo={logo} size={size}>
+      {name.charAt(0)}
+    </LogoTile>
   );
 }

@@ -1,4 +1,5 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { ConnectorLogo } from '@/components/shared/connector-logo';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -42,8 +44,13 @@ import {
 import { cn } from '@/lib/utils';
 import { CONNECTOR_NAME_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Ellipsis, Plug, Plus } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  type SubmitEvent,
+  useState,
+} from 'react';
 
 function AddConnector({ onClose }: { onClose: () => void }) {
   const [fields, setFields] = useState<ConnectorFields>({ name: '', url: '' });
@@ -114,49 +121,103 @@ function AddConnector({ onClose }: { onClose: () => void }) {
   );
 }
 
-const statuses: Record<Connector['status'], (connector: Connector) => string> =
+const statuses: Record<
+  Connector['status'],
   {
-    connected: ({ tools }) =>
+    label: (connector: Connector) => string;
+    tone: ComponentProps<typeof Dot>['tone'];
+  }
+> = {
+  connected: {
+    label: ({ tools }) =>
       `${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`,
-    connecting: () => 'Connecting…',
-    error: ({ error }) => error ?? 'Couldn’t connect',
-    off: () => 'Off',
-    unauthorized: () => 'Sign in to use this connector',
-  };
+    tone: 'on',
+  },
+  connecting: { label: () => 'Connecting…', tone: 'live' },
+  error: { label: ({ error }) => error ?? 'Couldn’t connect', tone: 'failed' },
+  off: { label: () => 'Off', tone: 'off' },
+  unauthorized: {
+    label: () => 'Sign in to use this connector',
+    tone: 'attention',
+  },
+};
 
-function Status({
+function Identity({
+  children,
   connector,
-  onToggle,
-  open,
 }: {
+  children?: ReactNode;
   connector: Connector;
-  onToggle: () => void;
-  open: boolean;
 }) {
-  const status = statuses[connector.status](connector);
+  const { label, tone } = statuses[connector.status];
 
-  if (connector.status === 'error') {
-    return <span className='truncate text-destructive'>{status}</span>;
-  }
+  const { host } = new URL(connector.url);
 
-  if (connector.tools.length === 0) {
-    return <span className='truncate text-muted-foreground'>{status}</span>;
-  }
+  const blocked =
+    connector.status === 'error' || connector.status === 'unauthorized';
+
+  const off = connector.status === 'off';
 
   return (
-    <Button
-      aria-expanded={open}
-      className='-ml-2 self-start'
-      onClick={onToggle}
-      size='sm'
-      variant='quiet'
-    >
-      {status}
-      <ChevronRight
-        aria-hidden='true'
-        className={cn('transition-transform', open && 'rotate-90')}
+    <>
+      <ConnectorLogo
+        className={cn(off && 'text-muted-foreground')}
+        host={host}
       />
-    </Button>
+      <span className='flex min-w-0 flex-1 flex-col'>
+        <span
+          className={cn(
+            'flex items-center gap-1 font-medium',
+            off && 'text-muted-foreground'
+          )}
+        >
+          <span className='truncate'>{connector.name}</span>
+          {children}
+        </span>
+        <span className='flex min-w-0 items-baseline text-muted-foreground sm:items-center'>
+          <Dot className='mr-2' tone={tone} />
+          <span
+            className={cn(
+              blocked ? 'max-sm:line-clamp-2 sm:truncate' : 'shrink-0',
+              connector.status === 'error' && 'text-destructive'
+            )}
+          >
+            {label(connector)}
+          </span>
+          <span className={cn('truncate', blocked && 'max-sm:hidden')}>
+            <span aria-hidden='true' className='mx-1.5'>
+              ·
+            </span>
+            {host}
+          </span>
+        </span>
+      </span>
+    </>
+  );
+}
+
+function Tools({ tools }: Pick<Connector, 'tools'>) {
+  return (
+    <ul className='flex flex-col gap-3 pt-1 pb-3 pl-12 text-sm sm:gap-2.5'>
+      {tools.map((tool) => (
+        <li
+          key={tool.name}
+          className='flex flex-wrap items-baseline gap-x-5 sm:flex-nowrap'
+        >
+          <span className='min-w-0 flex-1 font-mono text-xs wrap-anywhere sm:w-42 sm:flex-none'>
+            {tool.name}
+          </span>
+          <p className='line-clamp-2 text-muted-foreground max-sm:order-last max-sm:w-full sm:min-w-0 sm:flex-1'>
+            {tool.description}
+          </p>
+          {tool.readOnly && (
+            <span className='shrink-0 text-xs text-muted-foreground'>
+              Read-only
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -181,13 +242,61 @@ function ConnectorRow({ connector }: { connector: Connector }) {
 
   return (
     <>
-      <ListRow
-        actions={
-          <>
+      <ListRow className='pr-1.5'>
+        <div className='flex min-w-0 flex-1 items-start gap-3'>
+          <div className='flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3'>
+            {connector.tools.length > 0 ? (
+              <Button
+                aria-expanded={open}
+                className='h-auto min-w-0 flex-1 justify-start gap-3 border-0 p-0 text-left font-normal hover:bg-transparent aria-expanded:bg-transparent'
+                onClick={() => setOpen(!open)}
+                variant='ghost'
+              >
+                <Identity connector={connector}>
+                  <ChevronRight
+                    aria-hidden='true'
+                    className={cn(
+                      'size-3.5 text-muted-foreground transition-transform',
+                      open && 'rotate-90'
+                    )}
+                  />
+                </Identity>
+              </Button>
+            ) : (
+              <div className='flex min-w-0 flex-1 items-center gap-3'>
+                <Identity connector={connector} />
+              </div>
+            )}
+            {connector.status === 'unauthorized' && (
+              <Button
+                asChild
+                className='max-sm:ml-12 max-sm:self-start'
+                size='sm'
+                variant='outline'
+              >
+                <a href={`/api/connectors/${connector.id}/authorize`}>
+                  Sign in
+                </a>
+              </Button>
+            )}
+            {connector.status === 'error' && (
+              <Button
+                className='max-sm:ml-12 max-sm:self-start'
+                disabled={reconnect.isPending}
+                onClick={() => reconnect.mutate(connector.id)}
+                size='sm'
+                variant='outline'
+              >
+                Reconnect
+              </Button>
+            )}
+          </div>
+          <div className='flex h-10 items-center gap-3 pointer-coarse:gap-5'>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   aria-label={`Actions for ${connector.name}`}
+                  className='hover-reveal group-hover/list-row:opacity-100 group-has-focus-visible/list-row:opacity-100'
                   size='icon-sm'
                   variant='quiet'
                 >
@@ -217,73 +326,36 @@ function ConnectorRow({ connector }: { connector: Connector }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <ConfirmDialog
-              action='Delete'
-              description={`Lab will disconnect from ${connector.name} and forget its sign-in. This can’t be undone.`}
-              onConfirm={() => remove.mutate(connector.id)}
-              onOpenChange={setConfirming}
-              open={confirming}
-              title={`Delete ${connector.name}?`}
-            />
-            <ConfirmDialog
-              action='Trust'
-              description={`Lab will use the tools ${connector.name} marks as read-only without asking you first. ${connector.name} decides which of its tools are read-only.`}
-              onConfirm={() =>
-                trust.mutate({ id: connector.id, readOnly: true })
+            <Switch
+              aria-label={`Use ${connector.name}`}
+              checked={connector.enabled}
+              disabled={toggle.isPending}
+              onCheckedChange={(enabled) =>
+                toggle.mutate({ enabled, id: connector.id })
               }
-              onOpenChange={setTrusting}
-              open={trusting}
-              title={`Trust ${connector.name}’s read-only tools?`}
             />
-          </>
-        }
-      >
-        <Plug
-          aria-hidden='true'
-          className='size-4 shrink-0 text-muted-foreground'
+          </div>
+        </div>
+        <ConfirmDialog
+          action='Delete'
+          description={`Lab will disconnect from ${connector.name} and forget its sign-in. This can’t be undone.`}
+          onConfirm={() => remove.mutate(connector.id)}
+          onOpenChange={setConfirming}
+          open={confirming}
+          title={`Delete ${connector.name}?`}
         />
-        <span className='flex min-w-0 flex-1 flex-col'>
-          <span className='truncate font-medium'>{connector.name}</span>
-          <span className='truncate text-muted-foreground'>
-            {connector.url}
-          </span>
-          <Status
-            connector={connector}
-            onToggle={() => setOpen(!open)}
-            open={open}
-          />
-        </span>
-        {connector.status === 'unauthorized' && (
-          <Button asChild size='sm' variant='outline'>
-            <a href={`/api/connectors/${connector.id}/authorize`}>Sign in</a>
-          </Button>
-        )}
-        <Switch
-          aria-label={`Use ${connector.name}`}
-          checked={connector.enabled}
-          disabled={toggle.isPending}
-          onCheckedChange={(enabled) =>
-            toggle.mutate({ enabled, id: connector.id })
-          }
+        <ConfirmDialog
+          action='Trust'
+          description={`Lab will use the tools ${connector.name} marks as read-only without asking you first. ${connector.name} decides which of its tools are read-only.`}
+          onConfirm={() => trust.mutate({ id: connector.id, readOnly: true })}
+          onOpenChange={setTrusting}
+          open={trusting}
+          title={`Trust ${connector.name}’s read-only tools?`}
         />
       </ListRow>
-      {open && (
-        <li className='pb-2 pl-7'>
-          <ul className='flex flex-col gap-1.5 border-l pl-3'>
-            {connector.tools.map((tool) => (
-              <li key={tool.name} className='text-sm'>
-                <span className='font-mono text-xs'>{tool.name}</span>
-                {tool.readOnly && (
-                  <span className='ml-2 text-xs text-muted-foreground'>
-                    Read-only
-                  </span>
-                )}
-                <p className='line-clamp-2 text-muted-foreground'>
-                  {tool.description}
-                </p>
-              </li>
-            ))}
-          </ul>
+      {open && connector.tools.length > 0 && (
+        <li>
+          <Tools tools={connector.tools} />
         </li>
       )}
     </>

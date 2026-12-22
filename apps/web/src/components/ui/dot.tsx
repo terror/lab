@@ -4,7 +4,10 @@ import * as React from 'react';
 const tones = {
   attention: 'bg-status-attention',
   done: 'bg-status-done',
+  failed: 'bg-destructive',
   live: 'bg-status-live',
+  off: 'border border-muted-foreground',
+  on: 'bg-status-live',
 };
 
 function Dot({
