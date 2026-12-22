@@ -1,6 +1,6 @@
-import { DocumentCard } from '@/components/document-card';
-import { FileChip } from '@/components/file-chip';
-import { ImageCard } from '@/components/image-card';
+import { DocumentCard } from '@/components/files/document-card';
+import { FileChip } from '@/components/files/file-chip';
+import { ImageCard } from '@/components/files/image-card';
 import { formatBytes, plural } from '@/lib/format';
 import { uploadUrl } from '@/lib/uploads';
 import {

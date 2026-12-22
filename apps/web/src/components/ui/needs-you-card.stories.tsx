@@ -1,5 +1,5 @@
-import { ApprovalSummary } from '@/components/approval-card';
-import { QuestionOptions } from '@/components/question-card';
+import { ApprovalSummary } from '@/components/asks/approval-card';
+import { QuestionOptions } from '@/components/asks/question-card';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';

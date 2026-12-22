@@ -1,4 +1,4 @@
-import { markOutline } from '@/components/lab-mark';
+import { markOutline } from '@/components/shared/lab-mark';
 import { useMoment } from '@/lib/moment';
 import { story } from '@/lib/motion';
 import { cn } from '@/lib/utils';
