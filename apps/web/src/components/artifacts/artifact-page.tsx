@@ -44,7 +44,7 @@ function AppPage({
 }) {
   const artifact = useArtifact(conversationId, artifactId);
 
-  const html = useLibraryImages(artifact.data?.content ?? '');
+  const html = useLibraryImages(artifact.data?.content ?? '', conversationId);
 
   const { status } = useAppStatus(conversationId, artifactId);
   const from = useSeenVersion(conversationId, artifactId);

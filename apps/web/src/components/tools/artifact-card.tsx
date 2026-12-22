@@ -185,7 +185,7 @@ function FullScreen({
   onClose: () => void;
   status?: string;
 }) {
-  const html = useLibraryImages(artifact.html);
+  const html = useLibraryImages(artifact.html, useContext(ToolConversation));
 
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open>
@@ -306,7 +306,7 @@ export function Live({
 
   const { title, version } = artifact;
 
-  const html = useLibraryImages(artifact.html);
+  const html = useLibraryImages(artifact.html, conversationId);
 
   useEffect(() => {
     built.delete(callId);

@@ -44,7 +44,8 @@ test('artifact image references resolve to the viewer’s library images', async
 
   const { result } = await renderHookWithQuery(() =>
     useLibraryImages(
-      '<img src="lab-image:1"><img src="lab-image:2"><b style="background:url(lab-image:1)">'
+      '<img src="lab-image:1"><img src="lab-image:2"><b style="background:url(lab-image:1)">',
+      7
     )
   );
 
@@ -52,6 +53,6 @@ test('artifact image references resolve to the viewer’s library images', async
 
   expect({ html: result.current, paths: fetchedPaths(fetch) }).toEqual({
     html: '<img src="data:image/png;base64,Zm9v"><img src="lab-image:2"><b style="background:url(data:image/png;base64,Zm9v)">',
-    paths: ['/api/library/1', '/api/library/2'],
+    paths: ['/api/library/1?chat=7', '/api/library/2?chat=7'],
   });
 });

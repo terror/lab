@@ -26,10 +26,13 @@ export type LibraryApp = InferResponseType<
 
 export type LibraryKind = LibraryItem['kind'];
 
-export function libraryItemUrl(id: number, download = false) {
+export function libraryItemUrl(id: number, download = false, chat?: number) {
   return client.library[':id'].$url({
     param: { id: String(id) },
-    query: download ? { download: '1' } : {},
+    query: {
+      ...(download && { download: '1' }),
+      ...(chat !== undefined && { chat: String(chat) }),
+    },
   }).href;
 }
 
@@ -143,11 +146,11 @@ export function libraryTextQueryOptions(id: number) {
 
 const LIBRARY_IMAGE = /lab-image:(\d+)/g;
 
-function libraryImageQueryOptions(id: number) {
+function libraryImageQueryOptions(id: number, chat: number | undefined) {
   return queryOptions({
-    queryKey: ['library-image', id],
+    queryKey: ['library-image', id, chat],
     queryFn: async ({ signal }) => {
-      const response = await fetch(libraryItemUrl(id), { signal });
+      const response = await fetch(libraryItemUrl(id, false, chat), { signal });
 
       const type = response.headers.get('content-type');
 
@@ -164,14 +167,16 @@ function libraryImageQueryOptions(id: number) {
   });
 }
 
-export function useLibraryImages(html: string) {
+export function useLibraryImages(html: string, chat: number | undefined) {
   const ids = [
     ...new Set(
       Array.from(html.matchAll(LIBRARY_IMAGE), ([, id]) => Number(id))
     ),
   ];
 
-  const images = useQueries({ queries: ids.map(libraryImageQueryOptions) });
+  const images = useQueries({
+    queries: ids.map((id) => libraryImageQueryOptions(id, chat)),
+  });
 
   if (images.some(({ isPending }) => isPending)) {
     return undefined;
