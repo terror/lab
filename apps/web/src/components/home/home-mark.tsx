@@ -1,8 +1,11 @@
 import { LiveMark } from '@/components/ui/live-mark';
 import { useDraft, useUnreadChats } from '@/lib/data/conversations';
+import { modelsQueryOptions } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { spring, useMaxFeatures } from '@/lib/feel/motion';
+import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
 import {
   LazyMotion,
   animate,
@@ -13,6 +16,7 @@ import {
   useVelocity,
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 
 const DOZE_MS = 360_000;
 
@@ -75,17 +79,49 @@ function useLean(draft: string) {
   return changes > 0;
 }
 
+const asleepSchema = z.boolean();
+
+function useAsleep() {
+  const models = useQuery(modelsQueryOptions);
+
+  const [asleep, setAsleep] = usePersistentState(
+    'home-asleep',
+    asleepSchema,
+    false
+  );
+
+  const without = models.data && models.data.models.length === 0;
+
+  useEffect(() => {
+    if (without !== undefined) {
+      setAsleep(without);
+    }
+  }, [setAsleep, without]);
+
+  return { asleep: without ?? asleep, before: asleep };
+}
+
 function useDoze(enabled: boolean) {
-  const [pose, setPose] = useState<'doze' | 'idle' | 'wake'>('idle');
+  const { asleep, before } = useAsleep();
+
+  const [slept, setSlept] = useState(before);
+  const [pose, setPose] = useState<'doze' | 'idle' | 'wake'>(
+    before ? 'doze' : 'idle'
+  );
 
   const dozing = pose === 'doze';
 
-  if (dozing && !enabled) {
+  if (slept !== asleep) {
+    setSlept(asleep);
+    setPose(asleep ? 'doze' : 'wake');
+  }
+
+  if (dozing && !enabled && !asleep) {
     setPose('wake');
   }
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || asleep) {
       return undefined;
     }
 
@@ -104,7 +140,7 @@ function useDoze(enabled: boolean) {
       window.clearTimeout(timer);
       stop();
     };
-  }, [dozing, enabled]);
+  }, [asleep, dozing, enabled]);
 
   return pose;
 }

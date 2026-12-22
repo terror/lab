@@ -135,7 +135,7 @@ export const moments = {
   'home.idle': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'The home mark leans in while you type and dozes after six idle minutes.',
+    use: 'The home mark leans in while you type, dozes after six idle minutes, and sleeps until Lab has a model to use.',
   },
   'home.prompt': {
     mark: 'assemble',

@@ -18,8 +18,8 @@ function Home() {
   );
 }
 
-function renderHome() {
-  stubFetch(() => Response.json({ chats: [], runs: [], waiting: [] }));
+function renderHome(models: object[] = [{ id: 'foo' }]) {
+  stubFetch(() => Response.json({ chats: [], models, runs: [], waiting: [] }));
 
   return renderWithQuery(<Home />);
 }
@@ -37,6 +37,22 @@ test('the home mark leans in when the draft changes', async () => {
   await screen.getByRole('button', { name: 'bar' }).click();
 
   await expect.poll(lean).toBe('translateY(1.875px) scaleX(1.06) scaleY(0.94)');
+});
+
+async function meet(models: object[], state: string) {
+  const { screen } = await renderHome(models);
+
+  const mark = screen.container.querySelector('[data-slot=live-mark]');
+
+  await expect.poll(() => mark?.getAttribute('data-state')).toBe(state);
+
+  await screen.unmount();
+}
+
+test('the home mark sleeps until there is a model and wakes once when there is', async () => {
+  await meet([], 'doze');
+  await meet([{ id: 'foo' }], 'wake');
+  await meet([{ id: 'foo' }], 'idle');
 });
 
 test('the home mark dozes after six idle minutes and wakes when the pointer moves', async ({
