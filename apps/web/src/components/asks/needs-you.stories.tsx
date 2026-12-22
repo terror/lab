@@ -37,9 +37,8 @@ export const Approval = meta.story({
     <ApprovalCard
       active
       approval={{
-        action: 'Change a scheduled task',
+        action: 'Change the “Monday motivation” scheduled task',
         summary: [
-          'Task: Monday motivation',
           'Cron: 0 9 * * 1',
           'Prompt: Send a short nudge for the week ahead.',
         ],

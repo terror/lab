@@ -207,10 +207,10 @@ const scheduleUpdate = labTool({
     const { approval, approved } = await requestApproval(api, context, {
       action:
         change.enabled === true
-          ? 'Resume a scheduled task'
-          : 'Change a scheduled task',
+          ? `Resume the “${task.title}” scheduled task`
+          : `Change the “${task.title}” scheduled task`,
       summary: [
-        `Task: ${task.title}`,
+        change.title === undefined ? '' : `Name: ${change.title}`,
         change.description === undefined
           ? ''
           : `Description: ${change.description}`,

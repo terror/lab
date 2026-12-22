@@ -143,9 +143,9 @@ test('scheduled tasks need approval and run once when due', async () => {
         summary: ['Every day at 9am (0 9 * * *, UTC)', 'bar'],
       },
       {
-        action: 'Change a scheduled task',
+        action: 'Change the “foo” scheduled task',
         decision: 'denied',
-        summary: ['Task: foo', 'Cron: * * * * *'],
+        summary: ['Cron: * * * * *'],
       },
     ],
     approved: [
@@ -289,8 +289,8 @@ test('changing when a task runs or how it reads asks first', async () => {
   const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
 
   async function declines(
-    change: { description?: string; timezone?: string },
-    summary: string
+    change: { description?: string; timezone?: string; title?: string },
+    ...summary: string[]
   ) {
     script(
       toolCall('schedule_update', { id: created.id, ...change }),
@@ -315,9 +315,9 @@ test('changing when a task runs or how it reads asks first', async () => {
       details: [
         {
           approval: {
-            action: 'Change a scheduled task',
+            action: 'Change the “foo” scheduled task',
             decision: 'denied',
-            summary: ['Task: foo', summary],
+            summary,
           },
         },
       ],
@@ -326,7 +326,11 @@ test('changing when a task runs or how it reads asks first', async () => {
   }
 
   await declines({ description: 'qux' }, 'Description: qux');
-  await declines({ timezone: 'Asia/Tokyo' }, 'Timezone: Asia/Tokyo');
+  await declines(
+    { timezone: 'Asia/Tokyo', title: 'bar' },
+    'Name: bar',
+    'Timezone: Asia/Tokyo'
+  );
 });
 
 test('running a task with no provider asks for one', async () => {
