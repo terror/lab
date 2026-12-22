@@ -193,7 +193,7 @@ export const moments = {
   'places.wind': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'Resuming a scheduled task winds its clock hand once.',
+    use: 'Approving or resuming a scheduled task winds its clock hand once.',
   },
   'plan.complete': {
     budget: [

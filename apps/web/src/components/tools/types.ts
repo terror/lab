@@ -39,15 +39,16 @@ export type TypedView<Name extends ToolName> = Omit<ToolView, 'details'> & {
   details: ToolDetails<Name> | undefined;
 };
 
+type Render<View> = (view: View) => ReactNode;
+
 type ToolLabel<View> = {
   actions?: ReactNode;
+  approved?: (view: View, live: boolean) => ReactNode;
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
   title: (view: View) => string;
   yields?: 'app' | 'file' | 'source';
 };
-
-type Render<View> = (view: View) => ReactNode;
 
 export type FallbackRenderer = ToolLabel<ToolView> & {
   inline?: Render<ToolView>;

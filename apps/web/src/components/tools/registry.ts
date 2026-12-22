@@ -51,7 +51,7 @@ function typed<Name extends ToolName>(
   name: Name,
   { [name]: renderer }: Pick<ToolRenderers, Name>
 ): FallbackRenderer {
-  const { inline, preview, summary, title } = renderer;
+  const { approved, inline, preview, summary, title } = renderer;
 
   const read = (view: ToolView) => ({
     ...view,
@@ -61,6 +61,7 @@ function typed<Name extends ToolName>(
 
   return {
     ...renderer,
+    approved: approved && ((view, live) => approved(read(view), live)),
     inline: inline && ((view) => inline(read(view))),
     preview: preview && ((view) => preview(read(view))),
     summary: summary && ((view) => summary(read(view))),
