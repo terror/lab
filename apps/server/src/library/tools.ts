@@ -13,6 +13,7 @@ import {
   text,
 } from '@lab/harness';
 
+import { SEARCH_LENGTH } from '../lengths';
 import { readLibrary, searchLibrary } from './service';
 
 const READ_LENGTH = 100_000;
@@ -28,7 +29,10 @@ const search = labTool({
   parameters: obj({
     kind: opt(oneOf(['file', 'image'])),
     query: opt(
-      str({ description: 'Words to match in file names.', maxLength: 200 })
+      str({
+        description: 'Words to match in file names.',
+        maxLength: SEARCH_LENGTH,
+      })
     ),
   }),
   execute: async ({ kind, query }, api) => {

@@ -11,6 +11,7 @@ import { contains } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, validator } from '../http/validator';
+import { SEARCH_LENGTH } from '../lengths';
 import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
@@ -38,7 +39,7 @@ const listing = validator(
       .optional(),
     kind: z.enum(['file', 'image']).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
-    search: z.string().trim().min(1).max(200).optional(),
+    search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
   })
 );
 

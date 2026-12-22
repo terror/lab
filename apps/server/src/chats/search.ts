@@ -7,6 +7,7 @@ import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { contains } from '../core/records';
 import { validator } from '../http/validator';
+import { SEARCH_LENGTH } from '../lengths';
 import { listTasks } from '../schedules/service';
 import { type Segment, searchMessages } from './message-search';
 
@@ -135,7 +136,7 @@ async function files(ownerId: string, query: string) {
 
 const query = validator(
   'query',
-  z.object({ q: z.string().trim().min(1).max(200) })
+  z.object({ q: z.string().trim().min(1).max(SEARCH_LENGTH) })
 );
 
 const search = new Hono().use(requireUser).get('/', query, async (c) => {
