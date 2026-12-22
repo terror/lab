@@ -14,7 +14,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Dot',
+  title: 'Components/Status/Dot',
 });
 
 export const Live = meta.story({

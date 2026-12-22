@@ -15,7 +15,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Page',
+  title: 'Components/Lists/Page',
 });
 
 export const Header = meta.story({

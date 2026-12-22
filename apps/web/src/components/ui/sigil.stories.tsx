@@ -18,7 +18,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Sigil',
+  title: 'Components/Lab at work/Sigil',
 });
 
 const apps = [

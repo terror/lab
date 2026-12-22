@@ -14,7 +14,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Icon button',
+  title: 'Components/Actions/Icon button',
 });
 
 export const Default = meta.story({

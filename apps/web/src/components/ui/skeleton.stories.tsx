@@ -14,7 +14,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Skeleton',
+  title: 'Components/Lists/Skeleton',
 });
 
 export const Rows = meta.story({

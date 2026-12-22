@@ -17,7 +17,7 @@ const meta = preview.meta({
   component: Dissolve,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/Dissolve',
+  title: 'Components/Layout/Dissolve',
 });
 
 const names = ['foo', 'bar', 'baz'];

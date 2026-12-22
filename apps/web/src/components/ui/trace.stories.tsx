@@ -15,7 +15,7 @@ const meta = preview.meta({
   component: Trace,
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
-  title: 'Components/Trace',
+  title: 'Components/Lab at work/Trace',
 });
 
 export const Steps = meta.story({

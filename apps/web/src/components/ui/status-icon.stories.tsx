@@ -14,7 +14,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Status icon',
+  title: 'Components/Status/Status icon',
 });
 
 const rows = [

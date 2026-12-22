@@ -5,7 +5,7 @@ const meta = preview.meta({
   component: Input,
   args: { 'aria-label': 'Name', placeholder: 'Ada Lovelace' },
   tags: ['autodocs'],
-  title: 'Components/Input',
+  title: 'Components/Forms/Input',
 });
 
 export const Default = meta.story({});

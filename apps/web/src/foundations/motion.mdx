@@ -56,8 +56,8 @@ An overlay opens with `duration-base ease-out` and closes with
 
 ## Springs
 
-`src/lib/motion.ts` exports the presets for `motion/react`. The values below are
-read from that module.
+`src/lib/feel/motion.ts` exports the presets for `motion/react`. The values
+below are read from that module.
 
 <Unstyled>
   <TokenTable
@@ -103,8 +103,8 @@ and `fade.base` tweens from the same module, and they never bounce.
 - `LiveMark` is the one working indicator, in the activity line and the sidebar.
   A step or a subagent lane that is running gets a `Dot`. Don't add a spinner.
 - Roll a number that changes in place with `@number-flow/react`.
-- `confetti` in `src/lib/confetti.ts` marks one moment, a plan that completes.
-  It loads on first use and does nothing under reduced motion.
+- `confetti` in `src/lib/feel/confetti.ts` marks one moment, a plan that
+  completes. It loads on first use and does nothing under reduced motion.
 
 ## Reduced motion
 

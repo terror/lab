@@ -9,7 +9,7 @@ const meta = preview.meta({
   component: Meter,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/Meter',
+  title: 'Components/Status/Meter',
 });
 
 export const Bar = meta.story({

@@ -19,7 +19,7 @@ const meta = preview.meta({
     a11y: { config: { rules: [{ enabled: false, id: 'aria-hidden-focus' }] } },
   },
   tags: ['autodocs'],
-  title: 'Components/Dropdown menu',
+  title: 'Components/Actions/Dropdown menu',
 });
 
 export const Actions = meta.story({

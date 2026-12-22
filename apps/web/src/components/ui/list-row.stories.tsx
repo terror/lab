@@ -18,7 +18,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/List row',
+  title: 'Components/Lists/List row',
 });
 
 const memories = [

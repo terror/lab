@@ -10,7 +10,7 @@ const meta = preview.meta({
   component: LayoutScope,
   decorators: [themes],
   tags: ['autodocs'],
-  title: 'Components/Layout scope',
+  title: 'Components/Layout/Layout scope',
 });
 
 const tiles = ['foo', 'bar', 'baz', 'qux', 'quux', 'corge'];

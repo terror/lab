@@ -17,7 +17,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/StatusNote',
+  title: 'Components/Status/Status note',
 });
 
 function Header({ status }: { status?: string }) {

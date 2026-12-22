@@ -18,7 +18,7 @@ const meta = preview.meta({
     },
   },
   tags: ['autodocs'],
-  title: 'Components/Home frame',
+  title: 'Components/Layout/Home frame',
 });
 
 function Frame() {
