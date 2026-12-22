@@ -2,8 +2,54 @@ import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useMoment } from '@/lib/feel/moment';
+import { cn } from '@/lib/utils';
 import { RotateCw, TriangleAlert } from 'lucide-react';
-import { useTransition } from 'react';
+import { type ComponentProps, useTransition } from 'react';
+
+type Retry = () => Promise<unknown>;
+
+export function RetryButton({
+  onRetry,
+  ...props
+}: Omit<ComponentProps<typeof Button>, 'disabled' | 'onClick'> & {
+  onRetry: Retry;
+}) {
+  const [retrying, startRetry] = useTransition();
+
+  return (
+    <Button
+      disabled={retrying}
+      onClick={() =>
+        startRetry(async () => {
+          await onRetry();
+        })
+      }
+      size='sm'
+      variant='outline'
+      {...props}
+    >
+      <RotateCw aria-hidden='true' />
+      {retrying ? 'Retrying…' : 'Retry'}
+    </Button>
+  );
+}
+
+export function CompactLoadError({
+  className,
+  onRetry,
+  subject,
+}: {
+  className?: string;
+  onRetry: Retry;
+  subject: string;
+}) {
+  return (
+    <div className={cn('flex items-center justify-between gap-2', className)}>
+      <ErrorMessage>Couldn’t load {subject}.</ErrorMessage>
+      <RetryButton onRetry={onRetry} variant='quiet' />
+    </div>
+  );
+}
 
 export function LoadError({
   className,
@@ -11,38 +57,15 @@ export function LoadError({
   subject,
 }: {
   className?: string;
-  onRetry?: () => Promise<unknown>;
+  onRetry: Retry;
   subject: string;
 }) {
-  const [retrying, startRetry] = useTransition();
   const pose = useMoment('error.pose').on;
   const warning = <TriangleAlert aria-hidden='true' className='size-5' />;
 
-  if (!onRetry) {
-    return (
-      <ErrorMessage className={className}>
-        Couldn’t load {subject}.
-      </ErrorMessage>
-    );
-  }
-
   return (
     <EmptyState
-      action={
-        <Button
-          disabled={retrying}
-          onClick={() =>
-            startRetry(async () => {
-              await onRetry();
-            })
-          }
-          size='sm'
-          variant='outline'
-        >
-          <RotateCw aria-hidden='true' />
-          {retrying ? 'Retrying…' : 'Retry'}
-        </Button>
-      }
+      action={<RetryButton onRetry={onRetry} />}
       className={className}
       description='Check your connection and try again.'
       glyph={pose ? undefined : warning}

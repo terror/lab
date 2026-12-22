@@ -52,7 +52,7 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
     }
   };
 
-  const { empty, error, items, loadMore, query, search, setSearch } =
+  const { empty, error, items, loadMore, query, refetch, search, setSearch } =
     useLibrarySearch(undefined);
 
   const toggle = (item: LibraryItem) => {
@@ -79,7 +79,9 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
         />
       </InputGroup>
       <div className='-mx-1 max-h-112 min-h-48 overflow-y-auto p-1'>
-        {error && <LoadError subject='your library' />}
+        {error && (
+          <LoadError onRetry={() => refetch()} subject='your library' />
+        )}
         {empty && (
           <p className='py-16 text-center text-sm text-muted-foreground'>
             {query ? `No matches for “${query}”.` : 'Your library is empty.'}
