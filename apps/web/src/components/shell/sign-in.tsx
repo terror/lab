@@ -10,6 +10,10 @@ const errors = new Map([
     'not_allowed',
     'This account isn’t invited to Lab. Ask the admin for an invite.',
   ],
+  [
+    'suspended',
+    'Your access to Lab is suspended. Ask the admin to restore it.',
+  ],
 ]);
 
 export function SignIn() {

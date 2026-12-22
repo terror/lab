@@ -9,7 +9,14 @@ const invite = {
   id: 7,
 };
 
-const person = { admin: true, email: 'baz@bar.com', image: null, name: 'Baz' };
+const person = {
+  admin: true,
+  email: 'baz@bar.com',
+  id: 'baz',
+  image: null,
+  name: 'Baz',
+  suspended: false,
+};
 
 function stubPeople(initial: (typeof invite)[], canEmail = false) {
   let invites = initial;
@@ -104,4 +111,49 @@ test('an emailed invite says so and can be sent again', async () => {
   await expect
     .poll(() => requestUrl(fetch.mock.calls.at(-1)?.[0] ?? '').pathname)
     .toBe('/api/people/invites/7/email');
+});
+
+test('someone can be suspended and let back in', async () => {
+  let suspended = false;
+
+  const fetch = stubFetch((_, init) => {
+    if (init?.method === 'PATCH') {
+      suspended = !suspended;
+    }
+
+    return Response.json({
+      canEmail: false,
+      invites: [],
+      people: [
+        person,
+        { ...person, admin: false, name: 'Foo', id: 'foo', suspended },
+      ],
+    });
+  });
+
+  const { screen } = await renderWithQuery(<People />);
+
+  const options = screen.getByRole('button', { name: 'Options for Foo' });
+
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Suspend' }).click();
+  await screen.getByRole('button', { name: 'Suspend' }).click();
+
+  const label = screen.getByText('Suspended · baz@bar.com');
+
+  await expect.element(label).toBeVisible();
+
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Restore access' }).click();
+
+  await expect.element(label).not.toBeInTheDocument();
+
+  expect(
+    fetch.mock.calls.flatMap(([input, init]) =>
+      init?.method === 'PATCH' ? [[requestUrl(input).pathname, init.body]] : []
+    )
+  ).toEqual([
+    ['/api/people/foo', '{"suspended":true}'],
+    ['/api/people/foo', '{"suspended":false}'],
+  ]);
 });

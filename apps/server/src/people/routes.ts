@@ -4,8 +4,9 @@ import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { found } from '../http/found';
-import { idParam, validator } from '../http/validator';
+import { idParam, keyParam, validator } from '../http/validator';
 import { EMAIL_LENGTH } from '../lengths';
+import { restore, suspend } from './access';
 import { sendInvite } from './email';
 import { cancelInvite, invite, invitedEmail, listPeople } from './service';
 
@@ -22,10 +23,23 @@ const invitation = validator(
   })
 );
 
+const standing = validator('json', z.object({ suspended: z.boolean() }));
+
 const people = new Hono()
   .use(requireUser)
   .use(requireAdmin)
   .get('/', async (c) => c.json(await listPeople()))
+  .patch('/:id', keyParam, standing, async (c) => {
+    const { id } = c.req.valid('param');
+
+    if (c.req.valid('json').suspended) {
+      await suspend(c.get('user').id, id);
+    } else {
+      await restore(id);
+    }
+
+    return c.json(await listPeople());
+  })
   .post('/invites', invitation, async (c) => {
     const { id, name } = c.get('user');
 

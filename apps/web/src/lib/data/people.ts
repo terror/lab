@@ -36,6 +36,18 @@ export function cancelInvite(id: number) {
   );
 }
 
+export function setSuspended({
+  id,
+  suspended,
+}: {
+  id: string;
+  suspended: boolean;
+}) {
+  return call(
+    client.people[':id'].$patch({ json: { suspended }, param: { id } })
+  );
+}
+
 export function usePeopleUpdate<T, R extends PeopleState>(
   mutationFn: (value: T) => Promise<R>,
   inlineError = false

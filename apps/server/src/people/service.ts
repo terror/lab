@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, notExists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { allowed, isAdmin } from '../account/auth';
+import { access, isAdmin } from '../account/auth';
 import { db } from '../core/db';
 import { emailReady } from './email';
 
@@ -13,15 +13,18 @@ async function joined() {
     .select({
       email: schema.user.email,
       emailVerified: schema.user.emailVerified,
+      id: schema.user.id,
       image: schema.user.image,
       name: schema.user.name,
     })
     .from(schema.user)
     .orderBy(asc(schema.user.createdAt));
 
-  const access = await Promise.all(users.map((user) => allowed(user)));
+  const people = await Promise.all(
+    users.map(async (user) => ({ ...user, access: await access(user) }))
+  );
 
-  return users.filter((_, index) => access[index]);
+  return people.filter((person) => person.access !== 'uninvited');
 }
 
 export async function listPeople() {
@@ -42,11 +45,13 @@ export async function listPeople() {
         id,
       })),
     people: users
-      .map(({ email, image, name }) => ({
+      .map(({ access: standing, email, id, image, name }) => ({
         admin: isAdmin({ email }),
         email,
+        id,
         image,
         name,
+        suspended: standing === 'suspended',
       }))
       .toSorted((a, b) => Number(b.admin) - Number(a.admin)),
   };

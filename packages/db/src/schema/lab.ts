@@ -23,6 +23,7 @@ export const workspaceMember = pgTable('workspace_member', {
     onDelete: 'set null',
   }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+  suspendedAt: timestamp('suspended_at'),
 });
 
 export const project = pgTable(

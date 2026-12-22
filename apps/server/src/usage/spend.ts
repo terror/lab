@@ -27,7 +27,11 @@ const dollars = new Intl.NumberFormat('en-US', {
 });
 
 export async function checkSpend(ownerId: string) {
-  const limit = (await policy(ownerId)).spendLimit;
+  const { active, spendLimit: limit } = await policy(ownerId);
+
+  if (!active) {
+    throw new HTTPException(403, { message: 'This account can’t use Lab' });
+  }
 
   if (limit !== undefined && (await monthSpend(ownerId)) >= limit) {
     throw new HTTPException(402, {

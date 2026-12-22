@@ -281,6 +281,13 @@
       "when": 1797958153442,
       "tag": "0039_app",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797959723104,
+      "tag": "0040_member_suspended",
+      "breakpoints": true
     }
   ]
 }
