@@ -31,7 +31,7 @@ export function countdown({ at }: Retry, now: number | undefined) {
 export function facts(calls: readonly Call[], results: Results) {
   const statuses = calls.map(({ id }) => callStatus(results.get(id), false));
 
-  const yielded = (kind: 'file' | 'source') =>
+  const yielded = (kind: 'app' | 'file' | 'source') =>
     calls.filter(
       ({ name }, index) =>
         statuses[index] === 'done' && toolRenderer(name).yields === kind
@@ -41,12 +41,20 @@ export function facts(calls: readonly Call[], results: Results) {
 
   const stopped = statuses.filter((status) => status === 'stopped').length;
 
+  const apps = yielded('app');
+
   const files = yielded('file');
 
   const sources = yielded('source').length;
 
   const found = [
     { count: sources, label: plural(sources, 'source'), rank: 3 },
+    {
+      count: apps.length,
+      label: plural(apps.length, 'app'),
+      rank: 2,
+      target: apps[0]?.id,
+    },
     {
       count: files.length,
       label: plural(files.length, 'file'),

@@ -44,7 +44,7 @@ type ToolLabel<View> = {
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
   title: (view: View) => string;
-  yields?: 'file' | 'source';
+  yields?: 'app' | 'file' | 'source';
 };
 
 type Render<View> = (view: View) => ReactNode;

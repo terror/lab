@@ -74,7 +74,7 @@ export function saveValue(
         STORE_KEY_LIMIT
     ) {
       throw new HTTPException(400, {
-        message: `An artifact can save up to ${STORE_KEY_LIMIT} keys.`,
+        message: `An app can save up to ${STORE_KEY_LIMIT} keys.`,
       });
     }
 
