@@ -13,6 +13,7 @@ import {
   CHAT_SORTS,
   THEMES,
   type Preferences,
+  type Setting,
   defaultPreferences,
 } from '@lab/harness/preferences';
 
@@ -22,8 +23,12 @@ function describe({
   chatSort,
   lineNumbers,
   theme,
-}: Omit<Preferences, 'hints'>) {
-  return `theme ${theme}, code block line numbers ${lineNumbers ? 'on' : 'off'}, chats sorted by ${chatSort}`;
+}: Pick<Preferences, Setting>) {
+  return Object.values({
+    theme: `theme ${theme}`,
+    lineNumbers: `code block line numbers ${lineNumbers ? 'on' : 'off'}`,
+    chatSort: `chats sorted by ${chatSort}`,
+  } satisfies Record<Setting, string>).join(', ');
 }
 
 const preferencesUpdate = labTool({
@@ -42,13 +47,15 @@ const preferencesUpdate = labTool({
     theme: opt(oneOf(THEMES, { description: 'The color theme.' })),
   }),
   execute: async (args, api, context) => {
-    const change: Partial<Preferences> = {
-      ...(args.chat_sort && { chatSort: args.chat_sort }),
-      ...(args.line_numbers !== undefined && {
-        lineNumbers: args.line_numbers,
-      }),
-      ...(args.theme && { theme: args.theme }),
-    };
+    const given = {
+      chatSort: args.chat_sort,
+      lineNumbers: args.line_numbers,
+      theme: args.theme,
+    } satisfies Record<Setting, unknown>;
+
+    const change: Partial<typeof given> = Object.fromEntries(
+      Object.entries(given).filter(([, value]) => value !== undefined)
+    );
 
     if (Object.keys(change).length === 0) {
       return failure('Pass at least one setting to change.');

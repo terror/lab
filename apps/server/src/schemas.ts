@@ -10,7 +10,7 @@ export {
   type PlanStatus,
   type PlanStep,
 } from '@lab/harness/plan';
-export { defaultPreferences } from '@lab/harness/preferences';
+export { type Setting, defaultPreferences } from '@lab/harness/preferences';
 export {
   APPROVED,
   type Approval,
