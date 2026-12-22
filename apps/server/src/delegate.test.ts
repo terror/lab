@@ -25,7 +25,7 @@ import {
 import { prompts, script, toolCall } from '../test/models';
 import { db } from './db';
 import { env } from './env';
-import { extensions } from './extensions';
+import { extensions, grants } from './extensions';
 import { harness } from './harness';
 import { recordUsage } from './helper-usage';
 import { searchChats } from './history-tools';
@@ -417,7 +417,7 @@ test('subagents finish their work after a restart', async () => {
       ...extensions.filter(
         ({ name }) => name !== 'lab.delegate' && name !== 'lab.spend'
       ),
-      delegate(admit),
+      delegate(admit, grants),
       spend(admit),
     ],
     models,

@@ -3,7 +3,7 @@ export { ask } from './ask';
 export { assistant } from './assistant';
 export { codemode } from './codemode';
 export { compaction } from './compaction';
-export { delegate } from './delegate';
+export { type Grant, delegate } from './delegate';
 export { output } from './output';
 export { plan } from './plan';
 export { spend } from './spend';
