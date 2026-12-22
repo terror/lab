@@ -1,3 +1,7 @@
+import airtable from '@/assets/logos/airtable.svg';
+import linear from '@/assets/logos/linear.svg';
+import sentry from '@/assets/logos/sentry.svg';
+import todoist from '@/assets/logos/todoist.svg';
 import { Sigil } from '@/components/ui/sigil';
 import cloudflare from '@lobehub/icons-static-svg/icons/cloudflare.svg';
 import exa from '@lobehub/icons-static-svg/icons/exa.svg';
@@ -13,15 +17,19 @@ import zapier from '@lobehub/icons-static-svg/icons/zapier.svg';
 import { LogoTile } from './logo-tile';
 
 const logos: [string, string][] = [
+  ['airtable.com', airtable],
   ['cloudflare.com', cloudflare],
   ['exa.ai', exa],
   ['figma.com', figma],
   ['github.com', github],
   ['githubcopilot.com', github],
   ['huggingface.co', huggingface],
+  ['linear.app', linear],
   ['notion.com', notion],
   ['railway.com', railway],
+  ['sentry.dev', sentry],
   ['tavily.com', tavily],
+  ['todoist.net', todoist],
   ['vercel.com', vercel],
   ['zapier.com', zapier],
 ];

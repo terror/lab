@@ -93,7 +93,7 @@ const connectors = new Hono()
 
     await refreshConnector(row);
 
-    return c.redirect('/settings');
+    return c.redirect('/settings?section=connectors');
   })
   .get('/callback', callback, async (c) => {
     const user = c.get('user');
@@ -113,7 +113,7 @@ const connectors = new Hono()
     if (error || !code) {
       await finishAuthorization(id);
 
-      return c.redirect('/settings');
+      return c.redirect('/settings?section=connectors');
     }
 
     const issuer = await connectorIssuer(id);
@@ -134,7 +134,7 @@ const connectors = new Hono()
 
     await refreshConnector(row);
 
-    return c.redirect('/settings');
+    return c.redirect('/settings?section=connectors');
   })
   .post('/:id/reconnect', rateLimit('connectors'), idParam, async (c) => {
     const user = c.get('user');

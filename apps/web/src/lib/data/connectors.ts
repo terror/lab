@@ -20,6 +20,14 @@ export function createConnector(json: ConnectorFields) {
   return call(client.connectors.$post({ json }));
 }
 
+export function authorizeUrl(id: number) {
+  return `/api/connectors/${id}/authorize`;
+}
+
+export function openSignIn(id: number) {
+  window.location.assign(authorizeUrl(id));
+}
+
 export function setConnectorEnabled({
   enabled,
   id,

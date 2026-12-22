@@ -1,7 +1,13 @@
+import { openSignIn } from '@/lib/data/connectors';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { Connectors } from './connectors';
+
+vi.mock('@/lib/data/connectors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/connectors')>()),
+  openSignIn: vi.fn(),
+}));
 
 const connector = {
   enabled: true,
@@ -27,6 +33,7 @@ test('a connector is added by its URL and lists its tools', async () => {
   const { screen } = await renderWithQuery(<Connectors />);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByRole('button', { name: 'Add by URL' }).click();
   await screen.getByLabelText('Name').fill('foo');
   await screen.getByLabelText('URL').fill('https://foo.com/mcp');
   await screen.getByRole('button', { name: 'Add' }).click();
@@ -41,6 +48,36 @@ test('a connector is added by its URL and lists its tools', async () => {
     name: 'foo',
     url: 'https://foo.com/mcp',
   });
+});
+
+test('picking a service adds it and goes straight to its sign-in, once', async () => {
+  const url = 'https://mcp.notion.com/mcp';
+
+  const added = { ...connector, status: 'unauthorized', tools: [], url };
+
+  const fetch = stubFetch((_, init) =>
+    Response.json({ connectors: init?.method === 'POST' ? [added] : [] })
+  );
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByText('Notion').click();
+
+  await expect.poll(() => vi.mocked(openSignIn).mock.calls).toEqual([[1]]);
+
+  const [, init] = fetch.mock.calls.at(-1) ?? [];
+
+  expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
+    name: 'Notion',
+    url,
+  });
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'NotionAdded' }))
+    .toBeDisabled();
 });
 
 test('a connector that cannot connect says why and can reconnect', async () => {
