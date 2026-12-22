@@ -75,7 +75,7 @@ function NoComputer() {
   if (!admin) {
     return (
       <EmptyState
-        description='Ask your Lab admin to connect a computer provider such as Vercel Sandbox.'
+        description='Ask your Lab admin to set one up.'
         title='No computer yet'
       />
     );
@@ -166,7 +166,7 @@ export function Computer() {
   return (
     <>
       <PageHeader
-        description='A workspace for code and files.'
+        description='Your own computer for code and files. Nobody else in Lab can use it.'
         title='Computer'
       />
       {status.isPending && <ListSkeleton />}
