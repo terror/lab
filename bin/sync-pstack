@@ -10,7 +10,7 @@ git clone --quiet --depth 1 --filter=blob:none --sparse \
 
 git -C "$source" sparse-checkout set --no-cone /pstack/skills/ /pstack/LICENSE
 
-rm -rf .claude/skills
-mkdir -p .claude/skills
-cp -R "$source/pstack/skills/." .claude/skills/
-cp "$source/pstack/LICENSE" .claude/skills/LICENSE
+rm -rf .agents/skills
+mkdir -p .agents/skills
+cp -R "$source/pstack/skills/." .agents/skills/
+cp "$source/pstack/LICENSE" .agents/skills/LICENSE
