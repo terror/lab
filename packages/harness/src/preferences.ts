@@ -9,6 +9,8 @@ export type Preferences = {
   theme: (typeof THEMES)[number];
 };
 
+export type Setting = Exclude<keyof Preferences, 'hints'>;
+
 export const defaultPreferences: Preferences = {
   chatSort: 'activity',
   hints: [],

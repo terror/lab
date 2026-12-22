@@ -1,11 +1,9 @@
-import type { Preferences } from '@/lib/preferences';
+import type { Setting } from '@lab/server/schemas';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { text } from './format';
 import { PreviewList } from './previews';
 import type { ToolRenderers } from './types';
-
-type Setting = Exclude<keyof Preferences, 'hints'>;
 
 const labels = {
   chatSort: (value) => ['Sort chats by', text(value) ?? ''],
