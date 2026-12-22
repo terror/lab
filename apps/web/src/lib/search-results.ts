@@ -1,0 +1,201 @@
+import { useNavigate } from '@tanstack/react-router';
+import {
+  Clock,
+  File,
+  Folder,
+  type LucideIcon,
+  MessageSquare,
+  Settings,
+  Trash2,
+} from 'lucide-react';
+import { useMemo } from 'react';
+
+import { conversationTitle } from './conversations';
+import { type PagePath, pages } from './pages';
+import { useProjects } from './projects';
+import { type Segment, useWorkspaceSearch } from './search';
+import {
+  type SettingsSection,
+  settingsSectionInfo,
+  useSettingsSections,
+} from './settings';
+import { ago, untilRun } from './time';
+
+export type Scope =
+  | 'chats'
+  | 'files'
+  | 'pages'
+  | 'projects'
+  | 'scheduled'
+  | 'settings';
+
+type Destination = {
+  icon: LucideIcon;
+  key: string;
+  keys?: string[];
+  section?: SettingsSection;
+  title: string;
+  to: PagePath | '/settings';
+};
+
+export const destinations: Destination[] = [
+  ...Object.values(pages)
+    .map(({ icon, title, to }) => ({ icon, key: to.slice(1), title, to }))
+    .toSorted((a, b) => a.title.localeCompare(b.title)),
+  {
+    icon: Trash2,
+    key: 'trash',
+    section: 'trash',
+    title: 'Trash',
+    to: '/settings',
+  },
+  {
+    icon: Settings,
+    key: 'settings',
+    keys: ['⌘', ','],
+    title: 'Settings',
+    to: '/settings',
+  },
+];
+
+export type Row = {
+  chip?: string;
+  icon: LucideIcon;
+  key: string;
+  keys?: string[];
+  meta?: string;
+  onSelect: () => void;
+  snippet?: Segment[] | null;
+  title: string;
+  verb?: string;
+};
+
+export function useGo(onDone: () => void) {
+  const navigate = useNavigate();
+
+  return useMemo(
+    () => ({
+      chat: (id: number) => {
+        onDone();
+        void navigate({ params: { id }, to: '/c/$id' });
+      },
+      project: (id: number) => {
+        onDone();
+        void navigate({
+          params: { projectId: String(id) },
+          to: '/projects/$projectId',
+        });
+      },
+      route: (to: '/' | PagePath | '/settings') => {
+        onDone();
+        void navigate({ to });
+      },
+      settings: (section: SettingsSection) => {
+        onDone();
+        void navigate({ search: { section }, to: '/settings' });
+      },
+    }),
+    [navigate, onDone]
+  );
+}
+
+export function destinationRow(
+  { icon, key, keys, section, title, to }: Destination,
+  go: ReturnType<typeof useGo>
+): Row {
+  return {
+    icon,
+    key: `go-${key}`,
+    keys,
+    onSelect: () => (section ? go.settings(section) : go.route(to)),
+    title,
+  };
+}
+
+function matches(text: string, query: string) {
+  return query !== '' && text.toLowerCase().includes(query.toLowerCase());
+}
+
+export function useProjectNames() {
+  const projects = useProjects();
+
+  return useMemo(
+    () =>
+      new Map(
+        (projects.data?.projects ?? []).map(({ id, name }) => [id, name])
+      ),
+    [projects.data]
+  );
+}
+
+export function useResultGroups(query: string, onDone: () => void) {
+  const results = useWorkspaceSearch(query);
+  const projectNames = useProjectNames();
+  const go = useGo(onDone);
+  const sections = useSettingsSections();
+
+  const data = query ? results.data : undefined;
+
+  const groups = useMemo<Record<Scope, Row[]>>(
+    () => ({
+      chats: (data?.chats ?? []).map((chat) => ({
+        chip:
+          chat.projectId === null
+            ? undefined
+            : projectNames.get(chat.projectId),
+        icon: MessageSquare,
+        key: `chat-${chat.id}`,
+        meta: ago(chat.updatedAt),
+        onSelect: () => go.chat(chat.id),
+        snippet: chat.snippet,
+        title: conversationTitle(chat.title),
+      })),
+      files: (data?.files ?? []).map((file) => ({
+        icon: File,
+        key: `file-${file.id}`,
+        meta: ago(file.createdAt),
+        onSelect: () => go.route('/library'),
+        title: file.name,
+      })),
+      pages: destinations
+        .filter(({ title }) => matches(title, query))
+        .map((destination) => destinationRow(destination, go)),
+      projects: (data?.projects ?? []).map((project) => ({
+        icon: Folder,
+        key: `project-${project.id}`,
+        meta: `${project.chats} ${project.chats === 1 ? 'chat' : 'chats'}`,
+        onSelect: () => go.project(project.id),
+        title: project.name,
+      })),
+      scheduled: (data?.schedules ?? []).map((task) => ({
+        icon: Clock,
+        key: `scheduled-${task.id}`,
+        meta:
+          task.enabled && task.nextRunAt
+            ? untilRun(task.nextRunAt)
+            : task.description,
+        onSelect: () =>
+          task.conversationId === null
+            ? go.route('/scheduled')
+            : go.chat(task.conversationId),
+        title: task.title,
+      })),
+      settings: sections
+        .filter(
+          (id) =>
+            !destinations.some(({ section }) => section === id) &&
+            matches(settingsSectionInfo[id].label, query)
+        )
+        .map((id) => ({
+          icon: settingsSectionInfo[id].icon,
+          key: `settings-${id}`,
+          meta: 'Settings',
+          onSelect: () => go.settings(id),
+          title: settingsSectionInfo[id].label,
+        })),
+    }),
+    [data, go, projectNames, query, sections]
+  );
+
+  return { failed: results.isError, groups, pending: results.isPending };
+}
