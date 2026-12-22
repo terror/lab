@@ -56,6 +56,7 @@ export function toTask(row: Row): ScheduledTask {
     description: row.description,
     enabled: row.enabled,
     id: row.id,
+    lastError: row.lastError,
     lastRunAt: row.lastRunAt?.toISOString() ?? null,
     nextRunAt: row.nextRunAt?.toISOString() ?? null,
     prompt: row.prompt,

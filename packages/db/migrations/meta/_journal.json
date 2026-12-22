@@ -260,6 +260,13 @@
       "when": 1795203342556,
       "tag": "0036_artifact_pin_seen_version",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797949231803,
+      "tag": "0037_scheduled_task_last_error",
+      "breakpoints": true
     }
   ]
 }

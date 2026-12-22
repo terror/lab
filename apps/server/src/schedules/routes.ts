@@ -92,15 +92,11 @@ const schedules = new Hono()
         )
       );
 
-    if (!(await runTask(found(row, MISSING)))) {
-      throw new HTTPException(409, {
-        message: 'This task’s chat is in the Trash',
-      });
-    }
+    await runTask(found(row, MISSING));
 
     const [updated] = await db
       .update(table)
-      .set({ lastRunAt: new Date() })
+      .set({ lastError: null, lastRunAt: new Date() })
       .where(eq(table.id, c.req.valid('param').id))
       .returning();
 

@@ -31,7 +31,9 @@ export async function runTask(row: Row) {
     : [];
 
   if (chat?.deletedAt) {
-    return false;
+    throw new HTTPException(409, {
+      message: 'This task’s chat is in the Trash',
+    });
   }
 
   const conversation =
@@ -39,7 +41,7 @@ export async function runTask(row: Row) {
 
   if (conversation) {
     await submitMessage(conversation, draft);
-    return true;
+    return;
   }
 
   const model = await defaultModel();
@@ -60,8 +62,20 @@ export async function runTask(row: Row) {
     .update(table)
     .set({ conversationId: id })
     .where(eq(table.id, row.id));
+}
 
-  return true;
+async function attempt(row: Row) {
+  try {
+    await runTask(row);
+
+    return null;
+  } catch (error) {
+    console.error(error);
+
+    return error instanceof HTTPException
+      ? error.message
+      : 'Something went wrong';
+  }
 }
 
 async function claim(row: Row, now: Date) {
@@ -96,7 +110,10 @@ export async function runDueTasks(now = new Date()) {
     const claimed = await claim(row, now);
 
     if (claimed) {
-      await runTask(claimed).catch(console.error);
+      await db
+        .update(table)
+        .set({ lastError: await attempt(claimed) })
+        .where(eq(table.id, claimed.id));
     }
   }
 }

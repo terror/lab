@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -195,6 +196,7 @@ test('tasks skip runs while their chat is in the trash', async () => {
     .where(eq(schema.scheduledTask.id, created.id));
 
   const trashed = {
+    lastError: ran?.lastError,
     chats: (await call(headers, 'GET', '/conversations?filter=all')).body
       .conversations,
     listed: (await call(headers, 'GET', '/schedules')).body.tasks[0]
@@ -215,6 +217,7 @@ test('tasks skip runs while their chat is in the trash', async () => {
     restored: id,
     trashed: {
       chats: [],
+      lastError: 'This task’s chat is in the Trash',
       listed: null,
       run: {
         body: { error: 'This task’s chat is in the Trash' },
@@ -295,6 +298,51 @@ test('running a task with no provider asks for one', async () => {
   expect(await call(headers, 'POST', `/schedules/${created.id}/run`)).toEqual({
     body: { error: 'Add a provider in settings to start chatting' },
     status: 400,
+  });
+});
+
+test('a task that could not start says why until it next runs', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  const lastError = async () =>
+    (await call(headers, 'GET', '/schedules')).body.tasks[0].lastError;
+
+  async function miss(conversationId: ConversationId | null) {
+    await db
+      .update(schema.scheduledTask)
+      .set({ conversationId, nextRunAt: new Date('2026-01-01T00:00:00Z') })
+      .where(eq(schema.scheduledTask.id, created.id));
+
+    await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+
+    return lastError();
+  }
+
+  const before = await lastError();
+
+  spyOn(models, 'getAvailable').mockResolvedValueOnce([]);
+
+  const provider = await miss(null);
+
+  spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
+
+  const unexpected = await miss(id);
+
+  await call(headers, 'POST', `/schedules/${created.id}/run`);
+
+  const ran = await lastError();
+
+  await settle(id);
+
+  expect({ before, provider, ran, unexpected }).toEqual({
+    before: null,
+    provider: 'Add a provider in settings to start chatting',
+    ran: null,
+    unexpected: 'Something went wrong',
   });
 });
 
