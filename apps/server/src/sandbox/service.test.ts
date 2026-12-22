@@ -1,4 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp } from 'node:fs/promises';
@@ -8,6 +9,7 @@ import { join } from 'node:path';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat, toolDetails, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { db } from '../core/db';
 import { env } from '../env';
 import { type SandboxProvider, readUpTo, useSandboxProvider } from './service';
 
@@ -368,6 +370,36 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
     },
     stopped: 'stopped',
   });
+});
+
+test('suspending someone stops their computer', async () => {
+  const headers = await signIn({ email: 'foo@corge.com', emailVerified: true });
+
+  const provider = memoryProvider();
+
+  useSandboxProvider(provider);
+
+  script(
+    toolCall('sandbox_write', { content: 'foo', path: 'bar.txt' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  const admin = await signInAdmin();
+
+  const { body } = await call(admin, 'GET', '/people');
+
+  const { id } = body.people.find(
+    ({ email }: { email: string }) => email === 'foo@corge.com'
+  );
+
+  await call(admin, 'PATCH', `/people/${id}`, { suspended: true });
+  await call(admin, 'PATCH', `/people/${id}`, { suspended: false });
+
+  await db.delete(schema.workspaceMember);
+
+  expect([...provider.computers.values()]).toEqual(['stopped']);
 });
 
 async function computerProvider(headers: Headers) {

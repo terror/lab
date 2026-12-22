@@ -26,7 +26,9 @@ export function emailAllowed(email: string, patterns: readonly string[]) {
   );
 }
 
-export async function allowed(
+type Access = 'active' | 'suspended' | 'uninvited';
+
+export async function access(
   {
     email,
     emailVerified,
@@ -35,25 +37,45 @@ export async function allowed(
     emailVerified?: boolean;
   },
   reader: Pick<typeof db, 'select'> = db
-) {
+): Promise<Access> {
   if (emailVerified !== true || typeof email !== 'string') {
-    return false;
+    return 'uninvited';
   }
 
-  if (isAdmin({ email }) || emailAllowed(email, env.LAB_ALLOWED_EMAILS)) {
-    return true;
+  if (isAdmin({ email })) {
+    return 'active';
   }
 
   const [member] = await reader
-    .select({ id: schema.workspaceMember.id })
+    .select({ suspendedAt: schema.workspaceMember.suspendedAt })
     .from(schema.workspaceMember)
     .where(eq(schema.workspaceMember.email, email.toLowerCase()));
 
-  return member !== undefined;
+  if (member?.suspendedAt) {
+    return 'suspended';
+  }
+
+  return member || emailAllowed(email, env.LAB_ALLOWED_EMAILS)
+    ? 'active'
+    : 'uninvited';
 }
 
-const NOT_ALLOWED =
-  'This account isn’t invited to Lab. Ask the admin for an invite.';
+export async function allowed(...user: Parameters<typeof access>) {
+  return (await access(...user)) === 'active';
+}
+
+const refusals = {
+  suspended: {
+    error: 'suspended',
+    errorDescription:
+      'Your access to Lab is suspended. Ask the admin to restore it.',
+  },
+  uninvited: {
+    error: 'not_allowed',
+    errorDescription:
+      'This account isn’t invited to Lab. Ask the admin for an invite.',
+  },
+};
 
 const origin = new URL(env.LAB_ORIGIN).origin;
 
@@ -104,14 +126,9 @@ export const auth = betterAuth({
   trustedOrigins: ['com.scalzulli.lab://'],
   user: {
     validateUserInfo: async ({ user }) => {
-      if (await allowed(user)) {
-        return undefined;
-      }
+      const standing = await access(user);
 
-      return {
-        error: 'not_allowed',
-        errorDescription: NOT_ALLOWED,
-      };
+      return standing === 'active' ? undefined : refusals[standing];
     },
   },
 });
@@ -178,8 +195,12 @@ export const requireUser = createMiddleware<{ Variables: { user: User } }>(
       throw new HTTPException(401, { message: 'Sign in to use Lab' });
     }
 
-    if (!(await allowed(session.user))) {
-      throw new HTTPException(403, { message: NOT_ALLOWED });
+    const standing = await access(session.user);
+
+    if (standing !== 'active') {
+      throw new HTTPException(403, {
+        message: refusals[standing].errorDescription,
+      });
     }
 
     c.set('user', session.user);

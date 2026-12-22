@@ -2,7 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { ScheduledTask } from '@lab/harness';
 import { Cron } from 'croner';
-import { and, asc, eq, getTableColumns, isNull } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { requireOwner } from '../core/records';
@@ -126,6 +126,22 @@ export async function updateTask(
     .returning();
 
   return row ? { kind: 'updated', task: toTask(row) } : { kind: 'missing' };
+}
+
+export async function skipMissedRuns(ownerId: string) {
+  const now = new Date();
+
+  const missed = await db
+    .select()
+    .from(table)
+    .where(and(eq(table.ownerId, ownerId), lte(table.nextRunAt, now)));
+
+  for (const { cron, id, timezone } of missed) {
+    await db
+      .update(table)
+      .set({ nextRunAt: nextRun(cron, timezone, now) })
+      .where(eq(table.id, id));
+  }
 }
 
 export async function deleteTask(ownerId: string, id: number) {

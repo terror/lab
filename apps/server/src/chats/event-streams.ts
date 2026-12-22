@@ -42,6 +42,12 @@ function openStream(userId: string) {
   return stream;
 }
 
+export function closeStreams(userId: string) {
+  for (const stream of open.get(userId) ?? []) {
+    stream.abort();
+  }
+}
+
 type BunServer = {
   timeout(request: Request, seconds: number): void;
 };

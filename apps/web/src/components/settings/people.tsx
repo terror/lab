@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Button } from '@/components/ui/button';
@@ -33,14 +34,16 @@ import {
   invitePerson,
   peopleQueryOptions,
   restoreInvite,
+  setSuspended,
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { undoToast } from '@/lib/data/undo';
 import { shortDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { EMAIL_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Copy, Ellipsis, Plus } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { type ReactNode, type SubmitEvent, useState } from 'react';
 import { toast } from 'sonner';
 
 function CopyLink({ variant }: { variant?: 'ghost' }) {
@@ -189,18 +192,83 @@ function InviteForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PersonRow({ person }: { person: Person }) {
+function Options({ children, name }: { children: ReactNode; name: string }) {
   return (
-    <ListRow className='pr-1.5 hover:bg-transparent'>
-      <UserAvatar user={person} />
-      <span className='flex min-w-0 flex-1 flex-col'>
-        <span className='truncate font-medium'>{person.name}</span>
-        <span className='truncate text-muted-foreground'>{person.email}</span>
-      </span>
-      {person.admin && (
-        <span className='shrink-0 text-muted-foreground'>Admin</span>
-      )}
-    </ListRow>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          aria-label={`Options for ${name}`}
+          size='icon-sm'
+          variant='quiet'
+        >
+          <Ellipsis aria-hidden='true' />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end'>{children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function PersonRow({ person }: { person: Person }) {
+  const { admin, email, id, name, suspended } = person;
+
+  const update = usePeopleUpdate(setSuspended);
+
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <>
+      <ListRow
+        actions={
+          !admin && (
+            <Options name={name}>
+              {suspended ? (
+                <DropdownMenuItem
+                  disabled={update.isPending}
+                  onSelect={() => update.mutate({ id, suspended: false })}
+                >
+                  Restore access
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  disabled={update.isPending}
+                  onSelect={() => setConfirming(true)}
+                  variant='destructive'
+                >
+                  Suspend
+                </DropdownMenuItem>
+              )}
+            </Options>
+          )
+        }
+        className={cn(admin && 'pr-1.5 hover:bg-transparent')}
+      >
+        <UserAvatar user={person} />
+        <span className='flex min-w-0 flex-1 flex-col'>
+          <span
+            className={cn(
+              'truncate font-medium',
+              suspended && 'text-muted-foreground'
+            )}
+          >
+            {name}
+          </span>
+          <span className='truncate text-muted-foreground'>
+            {suspended && 'Suspended · '}
+            {email}
+          </span>
+        </span>
+        {admin && <span className='shrink-0 text-muted-foreground'>Admin</span>}
+      </ListRow>
+      <ConfirmDialog
+        action='Suspend'
+        description='They’re signed out and anything Lab is doing for them stops. Their chats and files are kept, and you can restore their access anytime.'
+        onConfirm={() => update.mutate({ id, suspended: true })}
+        onOpenChange={setConfirming}
+        open={confirming}
+        title={`Suspend ${name}?`}
+      />
+    </>
   );
 }
 
@@ -228,34 +296,23 @@ function InviteRow({
   return (
     <ListRow
       actions={
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={`Options for ${email}`}
-              size='icon-sm'
-              variant='quiet'
-            >
-              <Ellipsis aria-hidden='true' />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            {canEmail && (
-              <DropdownMenuItem
-                disabled={resend.isPending}
-                onSelect={() => resend.mutate(id)}
-              >
-                Resend email
-              </DropdownMenuItem>
-            )}
+        <Options name={email}>
+          {canEmail && (
             <DropdownMenuItem
-              disabled={cancel.isPending}
-              onSelect={onCancel}
-              variant='destructive'
+              disabled={resend.isPending}
+              onSelect={() => resend.mutate(id)}
             >
-              Cancel invite
+              Resend email
             </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
+          <DropdownMenuItem
+            disabled={cancel.isPending}
+            onSelect={onCancel}
+            variant='destructive'
+          >
+            Cancel invite
+          </DropdownMenuItem>
+        </Options>
       }
     >
       <UserAvatar user={{ image: null, name: email }} />
@@ -293,7 +350,7 @@ export function People() {
       {people.data && (
         <ul className='flex flex-col gap-0.5'>
           {people.data.people.map((person) => (
-            <PersonRow key={person.email} person={person} />
+            <PersonRow key={person.id} person={person} />
           ))}
         </ul>
       )}
