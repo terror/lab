@@ -4,7 +4,7 @@ import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 
-import { db } from '../src/db';
+import { db } from '../src/core/db';
 import { env } from '../src/env';
 
 const auth = betterAuth({

@@ -1,12 +1,12 @@
+import { sealOAuthTokens } from './account/auth';
 import app from './app';
-import { sealOAuthTokens } from './auth';
-import { startConnectors } from './connections';
-import { resealSecrets } from './credentials';
+import { startConnectors } from './connectors/connections';
+import { initSentry } from './core/instrument';
+import { closeLabHarness, openLabHarness } from './core/runtime';
 import { env } from './env';
-import { initSentry } from './instrument';
-import { backfillAll, startPipelines } from './pipelines';
-import { closeLabHarness, openLabHarness } from './runtime';
-import { startScheduler } from './scheduler';
+import { resealSecrets } from './models/credentials';
+import { backfillAll, startPipelines } from './pipelines/pipelines';
+import { startScheduler } from './schedules/scheduler';
 
 initSentry();
 

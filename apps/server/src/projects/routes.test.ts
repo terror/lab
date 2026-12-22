@@ -1,0 +1,317 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { expect, test } from 'bun:test';
+
+import { signIn } from '../../test/auth';
+import {
+  answer,
+  call,
+  chat,
+  create,
+  settle,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
+import { prompts, script, toolCall } from '../../test/models';
+
+async function ids(headers: Headers, query: string) {
+  const { body } = await call(headers, 'GET', `/conversations?${query}`);
+
+  return body.conversations.map(({ id }: { id: number }) => id);
+}
+
+test('chats started in a project list there instead of in recents', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const renamed = await call(headers, 'PATCH', `/projects/${body.project.id}`, {
+    name: 'bar',
+  });
+
+  const loose = await create(headers);
+
+  const inside = await chat(headers, {
+    content: 'baz',
+    projectId: body.project.id,
+  });
+
+  const missing = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+    projectId: body.project.id + 1,
+  });
+
+  expect({
+    listed: (await call(headers, 'GET', '/projects')).body,
+    missing,
+    project: await ids(headers, `filter=all&project=${body.project.id}`),
+    recent: await ids(headers, 'filter=recent'),
+    renamed: renamed.body,
+  }).toEqual({
+    listed: {
+      projects: [{ id: body.project.id, instructions: '', name: 'bar' }],
+    },
+    missing: { body: { error: 'Project not found' }, status: 404 },
+    project: [inside],
+    recent: [loose],
+    renamed: {
+      project: { id: body.project.id, instructions: '', name: 'bar' },
+    },
+  });
+});
+
+test('the agent can create, rename, and move chats into projects', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const id = body.project.id;
+
+  script(
+    toolCall('project_create', { name: 'bar' }),
+    toolCall('project_update', { id, name: 'baz' }),
+    toolCall('chat_move', { project_id: id }),
+    toolCall('project_list', {}),
+    fauxAssistantMessage('qux')
+  );
+
+  const moved = await chat(headers, { content: 'foo' });
+
+  const { projects } = (await call(headers, 'GET', '/projects')).body;
+
+  const created = projects[0].id;
+
+  expect({
+    outputs: await toolOutputs(headers, moved),
+    project: await ids(headers, `filter=all&project=${id}`),
+    projects,
+  }).toEqual({
+    outputs: [
+      `Created the new project [${created}] bar.`,
+      `Updated the project [${id}] baz.`,
+      `Moved chat ${moved} into project ${id}.`,
+      `[${created}] bar\n[${id}] baz`,
+    ],
+    project: [moved],
+    projects: [
+      { id: created, instructions: '', name: 'bar' },
+      { id, instructions: '', name: 'baz' },
+    ],
+  });
+});
+
+test('the agent changes project instructions only once the user approves', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const id = body.project.id;
+
+  script(
+    toolCall('project_update', { id, instructions: 'bar' }, 'foo'),
+    toolCall('project_update', { id, instructions: 'baz', name: 'qux' }, 'bar'),
+    fauxAssistantMessage('foo')
+  );
+
+  const chatId = (
+    await call(headers, 'POST', '/conversations', { content: 'foo' })
+  ).body.id;
+
+  await answer(headers, chatId, 'foo', 'denied');
+
+  await answer(headers, chatId, 'bar', 'approved');
+
+  await settle(chatId);
+
+  expect({
+    details: await toolDetails(headers, chatId),
+    outputs: await toolOutputs(headers, chatId),
+    projects: (await call(headers, 'GET', '/projects')).body.projects,
+  }).toEqual({
+    details: [
+      {
+        approval: {
+          action: 'Change the instructions of the “foo” project',
+          decision: 'denied',
+          summary: ['bar'],
+        },
+      },
+      {
+        approval: {
+          action: 'Change the instructions of the “foo” project',
+          decision: 'approved',
+          summary: ['baz', 'New name: qux'],
+        },
+        project: { id, instructions: 'baz', name: 'qux' },
+      },
+    ],
+    outputs: [
+      'The user declined to change the project’s instructions.',
+      `Updated the project [${id}] qux.`,
+    ],
+    projects: [{ id, instructions: 'baz', name: 'qux' }],
+  });
+});
+
+test('project instructions follow the custom instructions in the prompt', async () => {
+  const headers = await signIn();
+
+  await call(headers, 'PATCH', '/memory', { instructions: 'foo' });
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'bar' });
+
+  await call(headers, 'PATCH', `/projects/${body.project.id}`, {
+    instructions: 'baz',
+  });
+
+  prompts.length = 0;
+
+  await chat(headers, { content: 'qux', projectId: body.project.id });
+
+  const [prompt = {}] = prompts;
+
+  const order = Object.keys(prompt);
+
+  expect({
+    memory: prompt.memory,
+    order: order.indexOf('memory') < order.indexOf('project'),
+    project: prompt.project,
+  }).toEqual({
+    memory: "<memory>\nThe user's custom instructions:\nfoo\n</memory>",
+    order: true,
+    project: `<project>\nThis chat is in the user's project [${body.project.id}] bar. You can list, create, rename, change the instructions of, and delete projects and move chats between them with project_list, project_create, project_update, project_delete, and chat_move.\n\nThe project's instructions apply to every chat in it and take precedence over the user's general custom instructions:\nbaz\n</project>`,
+  });
+});
+
+test('chats can be moved into and out of projects', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const id = await create(headers);
+
+  const into = await call(headers, 'PATCH', `/conversations/${id}`, {
+    projectId: body.project.id,
+  });
+
+  const inside = await ids(headers, `filter=all&project=${body.project.id}`);
+
+  const missing = await call(headers, 'PATCH', `/conversations/${id}`, {
+    projectId: body.project.id + 1,
+  });
+
+  await call(headers, 'PATCH', `/conversations/${id}`, { projectId: null });
+
+  expect({
+    inside,
+    into,
+    missing,
+    recent: await ids(headers, 'filter=recent'),
+  }).toEqual({
+    inside: [id],
+    into: { body: null, status: 204 },
+    missing: { body: { error: 'Project not found' }, status: 404 },
+    recent: [id],
+  });
+});
+
+test('deleting a project trashes its chats and restores only those', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const project = body.project.id;
+
+  const kept = await chat(headers, { content: 'bar', projectId: project });
+
+  const earlier = await chat(headers, { content: 'baz', projectId: project });
+
+  await call(headers, 'DELETE', `/conversations/${earlier}`);
+
+  await call(headers, 'DELETE', `/projects/${project}`);
+
+  async function trash() {
+    const { items } = (await call(headers, 'GET', '/trash')).body;
+
+    return items.map(({ id, kind }: { id: number; kind: string }) => [
+      kind,
+      id,
+    ]);
+  }
+
+  const deleted = {
+    projects: (await call(headers, 'GET', '/projects')).body.projects,
+    trash: await trash(),
+  };
+
+  await call(headers, 'POST', `/trash/project/${project}/restore`);
+
+  const restored = {
+    chats: await ids(headers, `filter=all&project=${project}`),
+    trash: await trash(),
+  };
+
+  await call(headers, 'DELETE', `/projects/${project}`);
+
+  const purge = await call(headers, 'DELETE', `/trash/project/${project}`);
+
+  expect({ deleted, purge, purged: await trash(), restored }).toEqual({
+    deleted: { projects: [], trash: [['project', project]] },
+    purge: { body: { chats: [kept, earlier] }, status: 200 },
+    purged: [],
+    restored: { chats: [kept], trash: [['conversation', earlier]] },
+  });
+});
+
+test('the agent can delete projects', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  script(
+    toolCall('project_delete', { id: body.project.id }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'baz' });
+
+  expect({
+    outputs: await toolOutputs(headers, id),
+    projects: (await call(headers, 'GET', '/projects')).body.projects,
+  }).toEqual({
+    outputs: [`Moved project ${body.project.id} and its chats to the Trash.`],
+    projects: [],
+  });
+});
+
+test('concurrent creates and restores stay within the project limit', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  await call(headers, 'DELETE', `/projects/${body.project.id}`);
+
+  const statuses = await Promise.all(
+    Array.from(
+      { length: 110 },
+      async () =>
+        (await call(headers, 'POST', '/projects', { name: 'bar' })).status
+    )
+  );
+
+  expect({
+    created: statuses.filter((status) => status === 201).length,
+    listed: (await call(headers, 'GET', '/projects')).body.projects.length,
+    restored: await call(
+      headers,
+      'POST',
+      `/trash/project/${body.project.id}/restore`
+    ),
+  }).toEqual({
+    created: 100,
+    listed: 100,
+    restored: {
+      body: { error: 'You can have up to 100 projects' },
+      status: 400,
+    },
+  });
+});

@@ -13,22 +13,22 @@ import {
   title,
 } from '@lab/harness';
 
-import { artifactApps } from './artifact-tools';
-import { chats } from './chat-tools';
-import { connectorSettings } from './connector-tools';
-import { recordHelperUsage } from './helper-usage';
-import { history } from './history-tools';
-import { images } from './image-tools';
-import { library } from './library-tools';
-import { memory } from './memory-tools';
-import { preferences } from './preference-tools';
-import { project } from './project-tools';
-import { requireOwner } from './records';
-import { sandbox } from './sandbox-tools';
-import { schedule } from './schedule-tools';
-import { skills } from './skill-tools';
-import { checkSpend } from './spend';
-import { web } from './web-tools';
+import { artifactApps } from './artifacts/tools';
+import { history } from './chats/history-tools';
+import { chats } from './chats/tools';
+import { connectorSettings } from './connectors/tools';
+import { requireOwner } from './core/records';
+import { images } from './images/tools';
+import { library } from './library/tools';
+import { memory } from './memory/tools';
+import { preferences } from './preferences/tools';
+import { project } from './projects/tools';
+import { sandbox } from './sandbox/tools';
+import { schedule } from './schedules/tools';
+import { skills } from './skills/tools';
+import { recordHelperUsage } from './usage/helpers';
+import { checkSpend } from './usage/spend';
+import { web } from './web/tools';
 
 async function admit(conversationId: ConversationId) {
   await checkSpend(await requireOwner(conversationId));

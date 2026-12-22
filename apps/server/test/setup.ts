@@ -94,14 +94,14 @@ afterEach(() => {
 
 faux.setResponses(Array.from({ length: 10_000 }, () => respond));
 
-const server = await import('../src/models');
+const server = await import('../src/models/models');
 
 server.models.setProvider(faux.provider);
 
-const { openLabHarness } = await import('../src/runtime');
+const { openLabHarness } = await import('../src/core/runtime');
 
 await openLabHarness();
 
-const { startPipelines } = await import('../src/pipelines');
+const { startPipelines } = await import('../src/pipelines/pipelines');
 
 startPipelines();

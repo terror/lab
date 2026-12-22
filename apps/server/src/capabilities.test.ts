@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { signIn } from '../test/auth';
 import { call, chat, settle } from '../test/client';
 import { script, toolCall } from '../test/models';
-import { db } from './db';
+import { db } from './core/db';
 
 test('a capability counts as tried once a chat has used it', async () => {
   const headers = await signIn();
