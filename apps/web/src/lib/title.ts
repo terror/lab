@@ -1,4 +1,4 @@
-import { markShapes } from '@/components/lab-mark';
+import { markShapes } from '@/components/shared/lab-mark';
 import { useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useEffect, useState, useSyncExternalStore } from 'react';

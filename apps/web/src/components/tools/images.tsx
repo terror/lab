@@ -1,4 +1,4 @@
-import { ImageCard } from '@/components/image-card';
+import { ImageCard } from '@/components/files/image-card';
 import { uploadUrl } from '@/lib/uploads';
 import { ImagePlus } from 'lucide-react';
 

@@ -2,8 +2,11 @@ import {
   PinMenu,
   useAppStatus,
   useSeenVersion,
-} from '@/components/artifact-apps';
-import { type FrameCall, SandboxFrame } from '@/components/sandbox-frame';
+} from '@/components/artifacts/artifact-apps';
+import {
+  type FrameCall,
+  SandboxFrame,
+} from '@/components/artifacts/sandbox-frame';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {

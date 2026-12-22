@@ -1,0 +1,181 @@
+import { PdfPages } from '@/components/files/pdf-pages';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { conversationTitle } from '@/lib/conversations';
+import { formatBytes, shortDate } from '@/lib/format';
+import {
+  type LibraryItem,
+  libraryItemUrl,
+  libraryOriginalUrl,
+  libraryTextQueryOptions,
+} from '@/lib/library';
+import { spring } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { m } from 'motion/react';
+import { type KeyboardEvent } from 'react';
+
+function FilePreview({ id }: { id: number }) {
+  const text = useQuery(libraryTextQueryOptions(id));
+
+  return (
+    <pre className='max-h-128 min-h-48 overflow-auto rounded-xl bg-muted p-4 font-mono text-xs/relaxed whitespace-pre-wrap'>
+      {text.data ?? (text.isError ? 'Couldn’t load this file.' : '')}
+    </pre>
+  );
+}
+
+function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
+  if (item.kind === 'image') {
+    return (
+      <div className='flex justify-center rounded-xl bg-muted'>
+        <m.img
+          alt={item.name}
+          className='max-h-128 rounded-xl object-contain'
+          layoutId={grow ? `library-${item.id}` : undefined}
+          src={libraryItemUrl(item.id)}
+          transition={spring.glide}
+        />
+      </div>
+    );
+  }
+
+  if (item.upload?.mimeType === 'application/pdf') {
+    return (
+      <PdfPages
+        className='max-h-128 overflow-y-auto rounded-xl bg-muted p-3'
+        url={libraryOriginalUrl(item.id)}
+      />
+    );
+  }
+
+  return <FilePreview id={item.id} />;
+}
+
+export function Viewer({
+  grow,
+  hasMore,
+  id,
+  items,
+  onClose,
+  onLoadMore,
+  onOpen,
+}: {
+  grow: boolean;
+  hasMore: boolean;
+  id: number;
+  items: LibraryItem[];
+  onClose: () => void;
+  onLoadMore: () => Promise<LibraryItem[]>;
+  onOpen: (id: number) => void;
+}) {
+  const index = items.findIndex((candidate) => candidate.id === id);
+
+  const item = items[index];
+
+  if (!item) {
+    return null;
+  }
+
+  const before = items[index - 1];
+  const after = items[index + 1];
+
+  const previous = before ? () => onOpen(before.id) : undefined;
+
+  const advance = async () => {
+    const loaded = await onLoadMore();
+    const following = loaded[loaded.findIndex((other) => other.id === id) + 1];
+
+    if (following) {
+      onOpen(following.id);
+    }
+  };
+
+  const next = (() => {
+    if (after) {
+      return () => onOpen(after.id);
+    }
+
+    if (hasMore) {
+      return () => void advance();
+    }
+
+    return undefined;
+  })();
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') {
+      previous?.();
+    }
+
+    if (event.key === 'ArrowRight') {
+      next?.();
+    }
+  };
+
+  return (
+    <Dialog
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      open
+    >
+      <DialogContent className='sm:max-w-3xl' onKeyDown={onKeyDown}>
+        <DialogHeader>
+          <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
+          <DialogDescription>
+            {shortDate(item.createdAt)} · {formatBytes(item.size)} · From{' '}
+            <Link
+              className='text-foreground underline-offset-4 hover:underline'
+              onClick={onClose}
+              params={{ id: item.conversation.id }}
+              to='/c/$id'
+            >
+              {conversationTitle(item.conversation.title)}
+            </Link>
+          </DialogDescription>
+        </DialogHeader>
+        <ItemPreview grow={grow} item={item} />
+        <DialogFooter className='sm:justify-between'>
+          <div className={cn('flex gap-1', !previous && !next && 'invisible')}>
+            <Button
+              aria-label='Previous'
+              disabled={!previous}
+              onClick={previous}
+              size='icon'
+              variant='ghost'
+            >
+              <ChevronLeft aria-hidden='true' />
+            </Button>
+            <Button
+              aria-label='Next'
+              disabled={!next}
+              onClick={next}
+              size='icon'
+              variant='ghost'
+            >
+              <ChevronRight aria-hidden='true' />
+            </Button>
+          </div>
+          <Button asChild>
+            <a download={item.name} href={libraryItemUrl(item.id, true)}>
+              <Download aria-hidden='true' />
+              Download
+            </a>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

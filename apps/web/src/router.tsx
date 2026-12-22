@@ -1,12 +1,12 @@
-import { BudgetAlert } from '@/components/budget';
-import { Conversation } from '@/components/conversation';
-import { ErrorPage } from '@/components/error-page';
-import { loadMarkdown } from '@/components/markdown';
-import { NewChat } from '@/components/new-chat';
-import { SearchProvider } from '@/components/search';
-import { SignIn } from '@/components/sign-in';
-import { Updates } from '@/components/updates';
-import { Workspace } from '@/components/workspace';
+import { Conversation } from '@/components/chat/conversation';
+import { NewChat } from '@/components/home/new-chat';
+import { SearchProvider } from '@/components/search/search';
+import { BudgetAlert } from '@/components/settings/budget';
+import { loadMarkdown } from '@/components/shared/markdown';
+import { ErrorPage } from '@/components/shell/error-page';
+import { SignIn } from '@/components/shell/sign-in';
+import { Updates } from '@/components/shell/updates';
+import { Workspace } from '@/components/shell/workspace';
 import { artifactIdParam } from '@/lib/artifacts';
 import { authClient, useUser } from '@/lib/auth';
 import { prefetchSidebar } from '@/lib/conversations';
@@ -129,7 +129,7 @@ const newChatRoute = createRoute({
 
 const libraryRoute = createRoute({
   component: lazyRouteComponent(
-    () => import('@/components/library'),
+    () => import('@/components/library/library'),
     'Library'
   ),
   getParentRoute: () => chatRoute,
@@ -138,7 +138,7 @@ const libraryRoute = createRoute({
 
 const scheduledRoute = createRoute({
   component: lazyRouteComponent(
-    () => import('@/components/scheduled'),
+    () => import('@/components/scheduled/scheduled'),
     'Scheduled'
   ),
   getParentRoute: () => chatRoute,
@@ -147,7 +147,7 @@ const scheduledRoute = createRoute({
 
 const projectRoute = createRoute({
   component: lazyRouteComponent(
-    () => import('@/components/project'),
+    () => import('@/components/projects/project'),
     'Project'
   ),
   getParentRoute: () => chatRoute,
@@ -168,7 +168,7 @@ const conversationRoute = createRoute({
 
 const appRoute = createRoute({
   component: lazyRouteComponent(
-    () => import('@/components/artifact-page'),
+    () => import('@/components/artifacts/artifact-page'),
     'ArtifactPage'
   ),
   getParentRoute: () => chatRoute,
@@ -187,7 +187,7 @@ const appRoute = createRoute({
 
 const settingsRoute = createRoute({
   component: lazyRouteComponent(
-    () => import('@/components/settings'),
+    () => import('@/components/settings/settings'),
     'Settings'
   ),
   getParentRoute: () => rootRoute,

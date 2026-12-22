@@ -1,4 +1,4 @@
-import { QuestionCard } from '@/components/question-card';
+import { QuestionCard } from '@/components/asks/question-card';
 import { MessageCircleQuestion } from 'lucide-react';
 import { useContext } from 'react';
 
