@@ -1,5 +1,6 @@
 import type { ConversationId, Extension } from '@earendil-works/pi-durable';
 import {
+  type Grant,
   artifacts,
   ask,
   assistant,
@@ -33,6 +34,21 @@ async function admit(conversationId: ConversationId) {
   await checkSpend(await requireOwner(conversationId));
 }
 
+const compact = compaction(recordHelperUsage);
+
+const limitSpend = spend(admit);
+
+export const grants: readonly Grant[] = [
+  { extension: assistant, tools: [] },
+  { extension: compact, tools: [] },
+  { extension: history, tools: ['chat_read', 'chat_search'] },
+  { extension: library, tools: ['library_read', 'library_search'] },
+  { extension: output, tools: ['tool_output_read'] },
+  { extension: sandbox, tools: ['sandbox_list', 'sandbox_read'] },
+  { extension: limitSpend, tools: [] },
+  { extension: web, tools: ['web_fetch', 'web_search'] },
+];
+
 export const extensions: readonly Extension[] = [
   artifacts,
   artifactApps,
@@ -44,7 +60,7 @@ export const extensions: readonly Extension[] = [
   output,
   plan,
   preferences,
-  compaction(recordHelperUsage),
+  compact,
   history,
   images,
   library,
@@ -55,6 +71,6 @@ export const extensions: readonly Extension[] = [
   skills,
   title(recordHelperUsage),
   web,
-  delegate(admit),
-  spend(admit),
+  delegate(admit, grants),
+  limitSpend,
 ];
