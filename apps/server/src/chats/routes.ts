@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
+import {
+  AgentDoc,
+  type Conversation,
+  ConversationBusy,
+} from '@earendil-works/pi-durable';
 import {
   DENIED,
   QuestionsDoc,
@@ -126,6 +130,8 @@ const answering = validator(
 const planning = validator('json', z.object({ steps: planStepsSchema }));
 
 const modelSelection = validator('json', modelSchema);
+
+const retrying = validator('json', z.object({ model: modelSchema.optional() }));
 
 const branching = validator('json', branchSchema, MESSAGE_BYTES);
 
@@ -325,6 +331,44 @@ const conversations = new Hono()
       );
 
       return c.json({ id }, 201);
+    }
+  )
+  .post(
+    '/:id/retry',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    retrying,
+    async (c) => {
+      const { conversation } = c.var;
+
+      const { model } = c.req.valid('json');
+
+      await checkSpend(c.get('user').id);
+
+      if (model) {
+        await conversation.configure(
+          modelChange(
+            await findModel(model.provider, model.id),
+            model.thinkingLevel
+          ),
+          BACKGROUND_CONTEXT
+        );
+      }
+
+      try {
+        await conversation.submit({ type: 'continue' }, BACKGROUND_CONTEXT);
+      } catch (error) {
+        if (error instanceof ConversationBusy) {
+          throw new HTTPException(409, {
+            message: 'Lab is already answering',
+          });
+        }
+
+        throw error;
+      }
+
+      return c.body(null, 202);
     }
   )
   .delete(

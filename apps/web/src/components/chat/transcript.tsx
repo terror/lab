@@ -5,12 +5,14 @@ import {
   type ToolProgress,
   type ToolResult,
 } from '@/components/chat/assistant-message';
+import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Summarizing } from '@/components/chat/run';
 import type { Retry as Backoff } from '@/components/chat/run-facts';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import { LoadMore } from '@/components/shared/load-more';
 import { ToolConversation, ToolHistory } from '@/components/tools';
 import { Button } from '@/components/ui/button';
+import { Message, MessageContent } from '@/components/ui/message';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
 import type { Clock } from '@/lib/chat/presence';
 import { runPhase } from '@/lib/chat/run-phase';
@@ -293,6 +295,8 @@ export function Transcript({
   id,
   item,
   mark,
+  model,
+  onRetry,
   renderUser,
   transcript,
 }: {
@@ -304,6 +308,8 @@ export function Transcript({
     index: number
   ) => Omit<ComponentProps<typeof MessageScrollerItem>, 'children'>;
   mark?: ComponentProps<typeof RunFailure>['mark'];
+  model?: ModelChoice;
+  onRetry?: Retry;
   renderUser?: (row: Extract<Row, { kind: 'user' }>) => ReactNode;
   transcript: ReturnType<typeof useTranscript>;
 }) {
@@ -358,7 +364,21 @@ export function Transcript({
         ))}
         {summarizing && <Summarizing />}
         {failure !== undefined && failedReply === undefined && (
-          <RunFailure mark={mark} reason={failure} />
+          <Message>
+            <MessageContent className='gap-3 text-base'>
+              <RunFailure mark={mark} reason={failure} />
+              {onRetry && failure !== 'nothing_to_answer' && (
+                <MessageActions
+                  latest
+                  model={model}
+                  onRetry={onRetry}
+                  spin={failure === 'aborted'}
+                  text=''
+                  versions={undefined}
+                />
+              )}
+            </MessageContent>
+          </Message>
         )}
         {children}
       </ToolHistory>
