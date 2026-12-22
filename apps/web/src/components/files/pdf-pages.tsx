@@ -1,4 +1,5 @@
 import { ErrorMessage } from '@/components/shared/error-message';
+import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/pdf';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
@@ -87,7 +88,10 @@ export function PdfPages({
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       {status === 'loading' && (
-        <p className='text-sm text-muted-foreground'>Loading PDF…</p>
+        <>
+          <span className='sr-only'>Loading PDF</span>
+          <Skeleton className='aspect-3/4 h-auto w-full rounded-md' />
+        </>
       )}
       {status === 'error' && (
         <ErrorMessage>Couldn’t load this PDF.</ErrorMessage>

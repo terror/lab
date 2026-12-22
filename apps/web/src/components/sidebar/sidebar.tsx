@@ -18,7 +18,7 @@ import {
 import type { User } from '@/lib/data/auth';
 import { useConversations, useUnreadChats } from '@/lib/data/conversations';
 import { useMoment } from '@/lib/feel/moment';
-import { spring } from '@/lib/feel/motion';
+import { fade, spring } from '@/lib/feel/motion';
 import { usePath } from '@/lib/location';
 import { pages } from '@/lib/pages';
 import { cn } from '@/lib/utils';
@@ -50,7 +50,7 @@ function RailButton({
           aria-keyshortcuts={shortcut?.keys}
           aria-label={label}
           className={cn(
-            'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-accent',
+            'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent',
             active && 'bg-sidebar-accent text-sidebar-accent-foreground'
           )}
           onClick={onClick}
@@ -137,7 +137,7 @@ function RailMark({
       <TooltipTrigger asChild>
         <button
           aria-label='Expand sidebar'
-          className='group/mark relative flex size-9 items-center justify-center rounded-lg hover:bg-sidebar-accent'
+          className='group/mark relative flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-sidebar-accent'
           onClick={onToggle}
           type='button'
         >
@@ -240,7 +240,7 @@ export function Sidebar({
         className='h-full bg-sidebar'
         exit={{ opacity: 0 }}
         initial={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
+        transition={fade.fast}
       >
         <SidebarContent
           conversations={conversations.data}

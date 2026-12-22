@@ -30,9 +30,10 @@ import {
   useAdmin,
   usePictureUpdate,
 } from '@/lib/data/profile';
+import { cn } from '@/lib/utils';
 import { INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
 
 function useInstructionsUpdate() {
@@ -117,15 +118,14 @@ function Picture() {
         >
           <span aria-hidden='true'>
             <UserAvatar
-              className='size-10 transition-opacity group-hover/button:opacity-80'
+              className={cn(
+                'size-10 transition-opacity group-hover/button:opacity-80',
+                pending && 'motion-safe:animate-pulse'
+              )}
               user={user}
             />
             <span className='absolute -right-0.5 -bottom-0.5 flex size-4.5 items-center justify-center rounded-full bg-background text-muted-foreground shadow-xs ring-2 ring-background group-hover/button:text-foreground'>
-              {pending ? (
-                <LoaderCircle className='size-3 animate-spin' />
-              ) : (
-                <Camera className='size-3' />
-              )}
+              <Camera className='size-3' />
             </span>
           </span>
         </IconButton>

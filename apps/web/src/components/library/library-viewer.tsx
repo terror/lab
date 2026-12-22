@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { conversationTitle } from '@/lib/data/conversations';
 import {
   type LibraryItem,
@@ -28,9 +29,13 @@ import { type KeyboardEvent } from 'react';
 function FilePreview({ id }: { id: number }) {
   const text = useQuery(libraryTextQueryOptions(id));
 
+  if (text.isPending) {
+    return <Skeleton className='h-48 rounded-xl' />;
+  }
+
   return (
     <pre className='max-h-128 min-h-48 overflow-auto rounded-xl bg-muted p-4 font-mono text-xs/relaxed whitespace-pre-wrap'>
-      {text.data ?? (text.isError ? 'Couldn’t load this file.' : '')}
+      {text.data ?? 'Couldn’t load this file.'}
     </pre>
   );
 }
