@@ -1,0 +1,38 @@
+import { ModelPicker } from '@/components/composer/model-picker';
+import { People } from '@/components/settings/people';
+import { SettingRow } from '@/components/settings/setting-row';
+import { PageHeader } from '@/components/ui/page';
+import { modelsQueryOptions, useSetDefaultModel } from '@/lib/data/models';
+import { useQuery } from '@tanstack/react-query';
+
+export function Workspace() {
+  const models = useQuery(modelsQueryOptions);
+  const save = useSetDefaultModel();
+
+  return (
+    <>
+      <PageHeader
+        description='Who can use Lab, what they’ve spent this month, and the model they start with. Everyone’s chats stay private.'
+        title='Workspace'
+      />
+      <ul className='flex flex-col gap-0.5'>
+        <SettingRow
+          control={
+            <ModelPicker
+              onChange={(model) => save.mutate(model)}
+              side='bottom'
+              value={
+                save.isPending
+                  ? save.variables
+                  : (models.data?.default ?? undefined)
+              }
+            />
+          }
+          description='For scheduled tasks and anyone who hasn’t picked their own.'
+          label='Default model'
+        />
+      </ul>
+      <People />
+    </>
+  );
+}

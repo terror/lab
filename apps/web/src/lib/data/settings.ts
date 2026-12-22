@@ -17,7 +17,6 @@ import { z } from 'zod';
 const settingsSections = [
   'appearance',
   'profile',
-  'people',
   'computer',
   'connectors',
   'memory',
@@ -25,6 +24,7 @@ const settingsSections = [
   'providers',
   'usage',
   'trash',
+  'workspace',
 ] as const;
 
 export type SettingsSection = (typeof settingsSections)[number];
@@ -37,12 +37,12 @@ export const settingsSectionInfo: Record<
   computer: { icon: Monitor, label: 'Computer' },
   connectors: { icon: Plug, label: 'Connectors' },
   memory: { icon: Brain, label: 'Memory' },
-  people: { admin: true, icon: UsersRound, label: 'People' },
   profile: { icon: UserRound, label: 'Profile' },
   providers: { admin: true, icon: KeyRound, label: 'Providers' },
   skills: { icon: WandSparkles, label: 'Skills' },
   trash: { icon: Trash2, label: 'Trash' },
   usage: { icon: Gauge, label: 'Usage' },
+  workspace: { admin: true, icon: UsersRound, label: 'Workspace' },
 };
 
 export function useSettingsSections() {
@@ -54,5 +54,8 @@ export function useSettingsSections() {
 }
 
 export const settingsSearchSchema = z.object({
-  section: z.enum(settingsSections).optional().catch(undefined),
+  section: z
+    .enum(settingsSections)
+    .optional()
+    .catch(({ value }) => (value === 'people' ? 'workspace' : undefined)),
 });

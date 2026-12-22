@@ -1,13 +1,13 @@
 import { Computer } from '@/components/settings/computer';
 import { Connectors } from '@/components/settings/connectors';
 import { Memory } from '@/components/settings/memory';
-import { People } from '@/components/settings/people';
 import { Profile } from '@/components/settings/profile';
 import { Providers } from '@/components/settings/providers';
 import { SettingRow } from '@/components/settings/setting-row';
 import { Skills } from '@/components/settings/skills';
 import { Trash } from '@/components/settings/trash';
 import { UsagePanel } from '@/components/settings/usage';
+import { Workspace } from '@/components/settings/workspace';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -78,12 +78,12 @@ const panels: Record<SettingsSection, ComponentType> = {
   computer: Computer,
   connectors: Connectors,
   memory: Memory,
-  people: People,
   profile: Profile,
   providers: Providers,
   skills: Skills,
   trash: Trash,
   usage: UsagePanel,
+  workspace: Workspace,
 };
 
 function SettingsNav({

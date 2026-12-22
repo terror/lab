@@ -25,7 +25,6 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
-import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import {
   type Invite,
@@ -424,27 +423,29 @@ export function People() {
 
   return (
     <>
-      <PageHeader
-        actions={
-          <Button onClick={() => setInviting(true)} size='sm'>
-            <Plus aria-hidden='true' />
-            Invite person
-          </Button>
-        }
-        description='Who can use Lab, and what they’ve spent this month. Everyone’s chats stay private.'
-        title='People'
-      />
-      {people.isPending && <ListSkeleton />}
-      {people.isLoadingError && (
-        <LoadError onRetry={() => people.refetch()} subject='people' />
-      )}
-      {people.data && (
-        <ul className='flex flex-col gap-0.5'>
-          {people.data.people.map((person) => (
-            <PersonRow key={person.id} person={person} />
-          ))}
-        </ul>
-      )}
+      <section className='flex flex-col gap-2'>
+        <SectionHeading
+          actions={
+            <Button onClick={() => setInviting(true)} size='sm'>
+              <Plus aria-hidden='true' />
+              Invite person
+            </Button>
+          }
+        >
+          People
+        </SectionHeading>
+        {people.isPending && <ListSkeleton />}
+        {people.isLoadingError && (
+          <LoadError onRetry={() => people.refetch()} subject='people' />
+        )}
+        {people.data && (
+          <ul className='flex flex-col gap-0.5'>
+            {people.data.people.map((person) => (
+              <PersonRow key={person.id} person={person} />
+            ))}
+          </ul>
+        )}
+      </section>
       {people.data && people.data.invites.length > 0 && (
         <section className='flex flex-col gap-2'>
           <SectionHeading>Invited</SectionHeading>

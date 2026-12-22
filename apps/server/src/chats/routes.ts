@@ -187,7 +187,7 @@ const conversations = new Hono()
     } = c.req.valid('json');
 
     const chosen = model
-      ? await findModel(model.provider, model.id)
+      ? { model: await findModel(model.provider, model.id), thinkingLevel }
       : await defaultModel();
 
     if (!chosen) {
@@ -196,10 +196,10 @@ const conversations = new Hono()
       });
     }
 
-    checkAttachments(chosen, attachments);
+    checkAttachments(chosen.model, attachments);
 
     const id = await createChat(user.id, {
-      change: modelChange(chosen, thinkingLevel),
+      change: modelChange(chosen.model, thinkingLevel ?? chosen.thinkingLevel),
       draft: { attachments, content: text },
       projectId,
     });

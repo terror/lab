@@ -4,9 +4,13 @@ import {
   getSupportedThinkingLevels,
 } from '@earendil-works/pi-ai/models';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+import { schema } from '@lab/db';
 import { HTTPException } from 'hono/http-exception';
+import type { z } from 'zod';
 
+import { db } from '../core/db';
 import { env } from '../env';
+import type { modelSchema } from '../schemas';
 import { credentials } from './credentials';
 
 export const models = builtinModels({
@@ -62,11 +66,46 @@ async function availableModels() {
 }
 
 export async function defaultModel() {
-  const available = await availableModels();
+  const [available, [saved]] = await Promise.all([
+    availableModels(),
+    db.select().from(schema.workspace),
+  ]);
 
-  return (
-    available.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? available[0]
+  const chosen = available.find(
+    ({ id, provider }) =>
+      id === saved?.defaultModelId && provider === saved.defaultModelProvider
   );
+
+  if (chosen) {
+    return {
+      model: chosen,
+      thinkingLevel: saved?.defaultThinkingLevel ?? undefined,
+    };
+  }
+
+  const model =
+    available.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? available[0];
+
+  return model && { model, thinkingLevel: undefined };
+}
+
+export async function setDefaultModel({
+  id,
+  provider,
+  thinkingLevel,
+}: z.infer<typeof modelSchema>) {
+  await findModel(provider, id);
+
+  const values = {
+    defaultModelId: id,
+    defaultModelProvider: provider,
+    defaultThinkingLevel: thinkingLevel ?? null,
+  };
+
+  await db
+    .insert(schema.workspace)
+    .values(values)
+    .onConflictDoUpdate({ set: values, target: schema.workspace.id });
 }
 
 export async function listModels() {

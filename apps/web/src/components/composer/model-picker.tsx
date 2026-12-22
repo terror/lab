@@ -38,7 +38,12 @@ function triggerLabel(
   return `${model.name} (${levelLabels[level]})`;
 }
 
-function ModelMenu({ menu, trigger, value }: Picker) {
+function ModelMenu({
+  menu,
+  side,
+  trigger,
+  value,
+}: Picker & { side: 'bottom' | 'top' }) {
   const option = (model: Model) => (
     <ModelOption
       key={`${model.provider}:${model.id}`}
@@ -57,7 +62,7 @@ function ModelMenu({ menu, trigger, value }: Picker) {
       <DropdownMenuContent
         align='end'
         className='w-72 p-0'
-        side='top'
+        side={side}
         sideOffset={8}
       >
         <SearchField className='sticky top-0 z-10' focus menu={menu} />
@@ -77,11 +82,13 @@ function ModelMenu({ menu, trigger, value }: Picker) {
 export function ModelPicker({
   disabled,
   onChange,
+  side = 'top',
   trigger,
   value,
 }: {
   disabled?: boolean;
   onChange: (model: ModelChoice) => void;
+  side?: 'bottom' | 'top';
   trigger?: ReactElement;
   value: ModelChoice | undefined;
 }) {
@@ -93,6 +100,7 @@ export function ModelPicker({
   return (
     <Picker
       menu={menu}
+      side={side}
       trigger={
         trigger ?? (
           <Button
