@@ -20,16 +20,6 @@ export function invitePerson(email: string) {
   return call(client.people.invites.$post({ json: { email } }));
 }
 
-export function restoreInvite(email: string) {
-  return call(client.people.invites.$post({ json: { email, send: false } }));
-}
-
-export function emailInvite(id: number) {
-  return call(
-    client.people.invites[':id'].email.$post({ param: { id: String(id) } })
-  );
-}
-
 export function cancelInvite(id: number) {
   return call(
     client.people.invites[':id'].$delete({ param: { id: String(id) } })

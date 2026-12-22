@@ -8,7 +8,6 @@ import { memberLimit } from '../core/policy';
 import { flushHelperUsage } from '../usage/helpers';
 import { flushUsage } from '../usage/routes';
 import { monthSpends } from '../usage/spend';
-import { emailReady } from './email';
 
 const table = schema.workspaceMember;
 
@@ -47,7 +46,6 @@ export async function listPeople() {
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));
 
   return {
-    canEmail: emailReady(),
     invites: members
       .filter(({ email }) => !emails.has(email))
       .map(({ createdAt, email, id }) => ({
@@ -88,15 +86,6 @@ export async function invite(invitedBy: string, email: string) {
   if (!member) {
     throw new HTTPException(409, { message: 'They’re already invited' });
   }
-}
-
-export async function invitedEmail(id: number) {
-  const [member] = await db
-    .select({ email: table.email })
-    .from(table)
-    .where(eq(table.id, id));
-
-  return member?.email;
 }
 
 export async function cancelInvite(id: number) {

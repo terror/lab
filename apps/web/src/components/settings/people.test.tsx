@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
@@ -20,7 +21,7 @@ const person = {
   suspended: false,
 };
 
-function stubPeople(initial: (typeof invite)[], canEmail = false) {
+function stubPeople(initial: (typeof invite)[]) {
   let invites = initial;
 
   return stubFetch((_, init) => {
@@ -33,36 +34,39 @@ function stubPeople(initial: (typeof invite)[], canEmail = false) {
     }
 
     return Response.json({
-      canEmail,
-      emailed: canEmail,
       invites,
       people: [person],
     });
   });
 }
 
-test('inviting someone lists them and offers the link to send', async () => {
+test('inviting someone lists them and offers a link to copy', async () => {
   const copy = vi
     .spyOn(navigator.clipboard, 'writeText')
     .mockResolvedValue(undefined);
 
   const fetch = stubPeople([]);
 
-  const { screen } = await renderWithQuery(<People />);
+  const { screen } = await renderWithQuery(
+    <>
+      <People />
+      <Toaster />
+    </>
+  );
 
   await expect.element(screen.getByText('Admin · baz@bar.com')).toBeVisible();
 
   await screen.getByRole('button', { name: 'Invite person' }).click();
   await screen.getByLabelText('Email').fill('foo@bar.com');
   await screen.getByRole('button', { exact: true, name: 'Invite' }).click();
-  await screen.getByRole('button', { name: 'Copy link' }).click();
 
   await expect
-    .element(screen.getByRole('button', { name: 'Copied' }))
+    .element(screen.getByText('foo@bar.com can now sign in.'))
     .toBeVisible();
 
-  await screen.getByRole('button', { name: 'Done' }).click();
+  await screen.getByRole('button', { name: 'Copy link' }).click();
 
+  await expect.element(screen.getByText('Link copied.')).toBeVisible();
   await expect.element(screen.getByText('Invited Jan 2')).toBeVisible();
 
   const [, init] = fetch.mock.calls.at(-1) ?? [];
@@ -91,30 +95,6 @@ test('canceling an invite removes it', async () => {
   ).toEqual(['/api/people/invites/7']);
 });
 
-test('an emailed invite says so and can be sent again', async () => {
-  const fetch = stubPeople([], true);
-
-  const { screen } = await renderWithQuery(<People />);
-
-  await screen.getByRole('button', { name: 'Invite person' }).click();
-  await screen.getByLabelText('Email').fill('foo@bar.com');
-  await screen.getByRole('button', { exact: true, name: 'Invite' }).click();
-
-  await expect
-    .element(
-      screen.getByText('Lab emailed foo@bar.com a link to sign in with Google.')
-    )
-    .toBeVisible();
-
-  await screen.getByRole('button', { name: 'Done' }).click();
-  await screen.getByRole('button', { name: 'Options for foo@bar.com' }).click();
-  await screen.getByRole('menuitem', { name: 'Resend email' }).click();
-
-  await expect
-    .poll(() => requestUrl(fetch.mock.calls.at(-1)?.[0] ?? '').pathname)
-    .toBe('/api/people/invites/7/email');
-});
-
 test('someone can be suspended and let back in', async () => {
   let suspended = false;
 
@@ -124,7 +104,6 @@ test('someone can be suspended and let back in', async () => {
     }
 
     return Response.json({
-      canEmail: false,
       invites: [],
       people: [
         person,
@@ -169,7 +148,6 @@ test('a person’s spending is shown and their limit can be changed', async () =
     }
 
     return Response.json({
-      canEmail: false,
       invites: [],
       people: [
         person,

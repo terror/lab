@@ -1,15 +1,12 @@
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
-import { found } from '../http/found';
 import { idParam, keyParam, validator } from '../http/validator';
 import { EMAIL_LENGTH } from '../lengths';
 import { spendSchema } from '../usage/spend';
 import { restore, setLimit, suspend } from './access';
-import { sendInvite } from './email';
-import { cancelInvite, invite, invitedEmail, listPeople } from './service';
+import { cancelInvite, invite, listPeople } from './service';
 
 const invitation = validator(
   'json',
@@ -20,7 +17,6 @@ const invitation = validator(
       .toLowerCase()
       .max(EMAIL_LENGTH)
       .pipe(z.email('Enter an email address')),
-    send: z.boolean().default(true),
   })
 );
 
@@ -58,27 +54,9 @@ const people = new Hono()
     return c.json(await listPeople());
   })
   .post('/invites', invitation, async (c) => {
-    const { id, name } = c.get('user');
+    await invite(c.get('user').id, c.req.valid('json').email);
 
-    const { email, send } = c.req.valid('json');
-
-    await invite(id, email);
-
-    const emailed = send && (await sendInvite(name, email));
-
-    return c.json({ ...(await listPeople()), emailed }, 201);
-  })
-  .post('/invites/:id/email', idParam, async (c) => {
-    const email = found(
-      await invitedEmail(c.req.valid('param').id),
-      'Invite not found'
-    );
-
-    if (!(await sendInvite(c.get('user').name, email))) {
-      throw new HTTPException(502, { message: 'Couldn’t send the email' });
-    }
-
-    return c.body(null, 204);
+    return c.json(await listPeople(), 201);
   })
   .delete('/invites/:id', idParam, async (c) => {
     await cancelInvite(c.req.valid('param').id);
