@@ -28,7 +28,7 @@ import { env } from './env';
 import { extensions } from './extensions';
 import { harness } from './harness';
 import { recordUsage } from './helper-usage';
-import { historyAccess } from './history-access';
+import { searchChats } from './history-tools';
 import { models } from './models';
 import { conversationOwner } from './records';
 import { createSandboxAccess, useSandboxProvider } from './sandbox';
@@ -334,7 +334,7 @@ test('subagents count as part of the chat that started them', async () => {
     owners: await Promise.all(ids.map(conversationOwner)),
     paths,
     recorded,
-    search: await historyAccess.search(first, 'foo'),
+    search: await searchChats(first, 'foo'),
   }).toEqual({
     backfilled: rows,
     owners: [ownerId, ownerId],
