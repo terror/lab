@@ -288,6 +288,13 @@
       "when": 1797959723104,
       "tag": "0040_member_suspended",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797960882612,
+      "tag": "0041_member_limit",
+      "breakpoints": true
     }
   ]
 }

@@ -133,9 +133,9 @@ test('a monthly budget tracks spend this month', async () => {
     await call(headers, 'PUT', '/usage/budget', { limit: 2 }),
     await call(headers, 'PUT', '/usage/budget', { limit: null }),
   ]).toEqual([
-    { body: { limit: null, spent: 1.5 }, status: 200 },
-    { body: { limit: 2, spent: 1.5 }, status: 200 },
-    { body: { limit: null, spent: 1.5 }, status: 200 },
+    { body: { cap: 20, limit: null, spent: 1.5 }, status: 200 },
+    { body: { cap: 20, limit: 2, spent: 1.5 }, status: 200 },
+    { body: { cap: 20, limit: null, spent: 1.5 }, status: 200 },
   ]);
 });
 
@@ -190,7 +190,10 @@ test('users other than the admin stop at the monthly limit', async () => {
     }).toEqual({
       admin: 201,
       user: {
-        body: { error: 'You’ve used this month’s $1.00 limit' },
+        body: {
+          error:
+            'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
+        },
         status: 402,
       },
     });

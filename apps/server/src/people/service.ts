@@ -4,6 +4,10 @@ import { HTTPException } from 'hono/http-exception';
 
 import { access, isAdmin } from '../account/auth';
 import { db } from '../core/db';
+import { memberLimit } from '../core/policy';
+import { flushHelperUsage } from '../usage/helpers';
+import { flushUsage } from '../usage/routes';
+import { monthSpends } from '../usage/spend';
 import { emailReady } from './email';
 
 const table = schema.workspaceMember;
@@ -28,10 +32,17 @@ async function joined() {
 }
 
 export async function listPeople() {
-  const [users, members] = await Promise.all([
+  await Promise.all([flushUsage(), flushHelperUsage()]);
+
+  const [users, members, spends] = await Promise.all([
     joined(),
     db.select().from(table).orderBy(asc(table.createdAt)),
+    monthSpends(),
   ]);
+
+  const limits = new Map(
+    members.map(({ email, monthlyLimit }) => [email, monthlyLimit])
+  );
 
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));
 
@@ -50,7 +61,11 @@ export async function listPeople() {
         email,
         id,
         image,
+        limit: isAdmin({ email })
+          ? null
+          : memberLimit(limits.get(email.toLowerCase())),
         name,
+        spent: spends.get(id) ?? 0,
         suspended: standing === 'suspended',
       }))
       .toSorted((a, b) => Number(b.admin) - Number(a.admin)),

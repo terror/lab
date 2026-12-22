@@ -415,7 +415,10 @@ test('an approval can be denied but not approved over the monthly limit', async 
       tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
     }).toEqual({
       approved: {
-        body: { error: 'You’ve used this month’s $1.00 limit' },
+        body: {
+          error:
+            'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
+        },
         status: 402,
       },
       denied: 204,

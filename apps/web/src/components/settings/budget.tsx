@@ -162,7 +162,7 @@ export function BudgetPanel() {
     return null;
   }
 
-  const { limit, spent } = budget.data;
+  const { cap, limit, spent } = budget.data;
 
   return (
     <Card className='gap-4' variant='outline'>
@@ -172,6 +172,8 @@ export function BudgetPanel() {
             <h2 className='text-sm font-medium'>Monthly budget</h2>
             <p className='text-sm text-muted-foreground'>
               Get an alert at 80% and 100% of a monthly spend limit.
+              {cap !== null &&
+                ` Lab stops answering at ${formatSpend(cap)} a month.`}
             </p>
           </div>
           {limit !== null && <Spent limit={limit} spent={spent} />}

@@ -51,7 +51,7 @@ async function haltComputer(ownerId: string) {
   }
 }
 
-async function member(id: string) {
+async function member(id: string, refusal: string) {
   const [user] = await db
     .select({ email: schema.user.email })
     .from(schema.user)
@@ -60,14 +60,29 @@ async function member(id: string) {
   const { email } = found(user, 'Person not found');
 
   if (isAdmin({ email })) {
-    throw new HTTPException(403, { message: 'The admin can’t be suspended' });
+    throw new HTTPException(403, { message: refusal });
   }
 
   return email.toLowerCase();
 }
 
+export async function setLimit(
+  admin: string,
+  id: string,
+  monthlyLimit: number
+) {
+  const email = await member(id, 'The admin has no limit');
+
+  await db
+    .insert(table)
+    .values({ email, invitedBy: admin, monthlyLimit })
+    .onConflictDoUpdate({ set: { monthlyLimit }, target: table.email });
+}
+
+const UNSUSPENDABLE = 'The admin can’t be suspended';
+
 export async function suspend(admin: string, id: string) {
-  const email = await member(id);
+  const email = await member(id, UNSUSPENDABLE);
 
   const suspendedAt = new Date();
 
@@ -88,7 +103,7 @@ export async function suspend(admin: string, id: string) {
 }
 
 export async function restore(id: string) {
-  const email = await member(id);
+  const email = await member(id, UNSUSPENDABLE);
 
   await skipMissedRuns(id);
 

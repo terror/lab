@@ -14,7 +14,9 @@ const person = {
   email: 'baz@bar.com',
   id: 'baz',
   image: null,
+  limit: null,
   name: 'Baz',
+  spent: 42,
   suspended: false,
 };
 
@@ -48,7 +50,7 @@ test('inviting someone lists them and offers the link to send', async () => {
 
   const { screen } = await renderWithQuery(<People />);
 
-  await expect.element(screen.getByText('baz@bar.com')).toBeVisible();
+  await expect.element(screen.getByText('Admin · baz@bar.com')).toBeVisible();
 
   await screen.getByRole('button', { name: 'Invite person' }).click();
   await screen.getByLabelText('Email').fill('foo@bar.com');
@@ -156,4 +158,34 @@ test('someone can be suspended and let back in', async () => {
     ['/api/people/foo', '{"suspended":true}'],
     ['/api/people/foo', '{"suspended":false}'],
   ]);
+});
+
+test('a person’s spending is shown and their limit can be changed', async () => {
+  let limit = 20;
+
+  stubFetch((_, init) => {
+    if (typeof init?.body === 'string') {
+      ({ limit } = JSON.parse(init.body));
+    }
+
+    return Response.json({
+      canEmail: false,
+      invites: [],
+      people: [
+        person,
+        { ...person, admin: false, id: 'foo', limit, name: 'Foo', spent: 3 },
+      ],
+    });
+  });
+
+  const { screen } = await renderWithQuery(<People />);
+
+  await expect.element(screen.getByText('$3.00 of $20.00')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Options for Foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Change limit' }).click();
+  await screen.getByLabelText('Monthly limit in US dollars').fill('30');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect.element(screen.getByText('$3.00 of $30.00')).toBeVisible();
 });

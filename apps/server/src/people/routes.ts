@@ -6,7 +6,8 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { found } from '../http/found';
 import { idParam, keyParam, validator } from '../http/validator';
 import { EMAIL_LENGTH } from '../lengths';
-import { restore, suspend } from './access';
+import { spendSchema } from '../usage/spend';
+import { restore, setLimit, suspend } from './access';
 import { sendInvite } from './email';
 import { cancelInvite, invite, invitedEmail, listPeople } from './service';
 
@@ -23,18 +24,34 @@ const invitation = validator(
   })
 );
 
-const standing = validator('json', z.object({ suspended: z.boolean() }));
+const change = validator(
+  'json',
+  z.object({
+    limit: spendSchema.optional(),
+    suspended: z.boolean().optional(),
+  })
+);
 
 const people = new Hono()
   .use(requireUser)
   .use(requireAdmin)
   .get('/', async (c) => c.json(await listPeople()))
-  .patch('/:id', keyParam, standing, async (c) => {
+  .patch('/:id', keyParam, change, async (c) => {
     const { id } = c.req.valid('param');
 
-    if (c.req.valid('json').suspended) {
-      await suspend(c.get('user').id, id);
-    } else {
+    const { limit, suspended } = c.req.valid('json');
+
+    const admin = c.get('user').id;
+
+    if (limit !== undefined) {
+      await setLimit(admin, id, limit);
+    }
+
+    if (suspended === true) {
+      await suspend(admin, id);
+    }
+
+    if (suspended === false) {
       await restore(id);
     }
 

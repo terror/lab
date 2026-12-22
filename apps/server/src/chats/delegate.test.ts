@@ -566,7 +566,9 @@ test('delegating stops at the monthly limit', async () => {
     outputs: await toolOutputs(headers, id),
     subagents: await subagents(harness(), id),
   }).toEqual({
-    outputs: ['You’ve used this month’s $1.00 limit'],
+    outputs: [
+      'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
+    ],
     subagents: [],
   });
 });

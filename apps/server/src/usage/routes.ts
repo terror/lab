@@ -6,12 +6,13 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { policy } from '../core/policy';
 import { chatOf } from '../core/records';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
 import { entryPipeline } from '../pipelines/pipeline';
 import { flushHelperUsage, usageFields } from './helpers';
-import { monthSpend } from './spend';
+import { monthSpend, spendSchema } from './spend';
 
 const table = schema.usageEvent;
 
@@ -72,7 +73,7 @@ function total<T>(expression: ReturnType<typeof sql<T>>) {
 
 const budgetBody = validator(
   'json',
-  z.object({ limit: z.number().positive().max(1_000_000).nullable() })
+  z.object({ limit: spendSchema.nullable() })
 );
 
 async function budget(ownerId: string) {
@@ -81,7 +82,13 @@ async function budget(ownerId: string) {
     .from(schema.spendBudget)
     .where(eq(schema.spendBudget.ownerId, ownerId));
 
-  return { limit: row?.limit ?? null, spent: await monthSpend(ownerId) };
+  const { spendLimit } = await policy(ownerId);
+
+  return {
+    cap: spendLimit ?? null,
+    limit: row?.limit ?? null,
+    spent: await monthSpend(ownerId),
+  };
 }
 
 const usage = new Hono()

@@ -393,7 +393,7 @@ test('branches are refused like messages', async () => {
       headers,
       { entryId: reply!.id, kind: 'retry' },
       402,
-      'You’ve used this month’s $1.00 limit'
+      'You’ve used this month’s $1.00 limit. Ask the admin to raise it.'
     );
   } finally {
     env.LAB_MONTHLY_LIMIT = undefined;
