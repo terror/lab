@@ -21,6 +21,7 @@ import {
 } from '@/lib/conversations';
 import { useSeen } from '@/lib/hints';
 import { useChatModel } from '@/lib/models';
+import { type PagePath, pages } from '@/lib/pages';
 import { useProjects } from '@/lib/projects';
 import { type Segment, useWorkspaceSearch } from '@/lib/search';
 import {
@@ -37,7 +38,6 @@ import {
   File,
   Folder,
   FolderPlus,
-  LibraryBig,
   type LucideIcon,
   MessageSquare,
   MessageSquarePlus,
@@ -101,12 +101,13 @@ type Destination = {
   keys?: string[];
   section?: SettingsSection;
   title: string;
-  to: '/library' | '/scheduled' | '/settings';
+  to: PagePath | '/settings';
 };
 
 const destinations: Destination[] = [
-  { icon: LibraryBig, key: 'library', title: 'Library', to: '/library' },
-  { icon: Clock, key: 'scheduled', title: 'Scheduled', to: '/scheduled' },
+  ...Object.values(pages)
+    .map(({ icon, title, to }) => ({ icon, key: to.slice(1), title, to }))
+    .toSorted((a, b) => a.title.localeCompare(b.title)),
   {
     icon: Trash2,
     key: 'trash',
@@ -227,7 +228,7 @@ function useGo(onDone: () => void) {
           to: '/projects/$projectId',
         });
       },
-      route: (to: '/' | '/library' | '/scheduled' | '/settings') => {
+      route: (to: '/' | PagePath | '/settings') => {
         onDone();
         void navigate({ to });
       },

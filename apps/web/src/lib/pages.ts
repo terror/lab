@@ -1,0 +1,16 @@
+import type { RegisteredRouter } from '@tanstack/react-router';
+import { Clock, LibraryBig, type LucideIcon } from 'lucide-react';
+
+type StaticPath = Exclude<
+  keyof RegisteredRouter['routesByPath'],
+  '' | '/' | '/settings' | `${string}$${string}`
+>;
+
+export const pages = {
+  '/scheduled': { icon: Clock, title: 'Scheduled', to: '/scheduled' },
+  '/library': { icon: LibraryBig, title: 'Library', to: '/library' },
+} as const satisfies {
+  [Path in StaticPath]: { icon: LucideIcon; title: string; to: Path };
+};
+
+export type PagePath = keyof typeof pages;

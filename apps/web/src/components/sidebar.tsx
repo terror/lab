@@ -21,15 +21,9 @@ import { useConversations, useUnreadChats } from '@/lib/conversations';
 import { usePath } from '@/lib/location';
 import { useMoment } from '@/lib/moment';
 import { spring } from '@/lib/motion';
+import { pages } from '@/lib/pages';
 import { cn } from '@/lib/utils';
-import {
-  Clock,
-  LibraryBig,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  SquarePen,
-} from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Search, SquarePen } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 
@@ -90,9 +84,8 @@ function SearchButton({ side }: { side?: Side }) {
 }
 
 const navPages = [
-  { icon: SquarePen, label: 'New chat', to: '/' },
-  { icon: Clock, label: 'Scheduled', to: '/scheduled' },
-  { icon: LibraryBig, label: 'Library', to: '/library' },
+  { icon: SquarePen, title: 'New chat', to: '/' },
+  ...Object.values(pages),
 ] as const;
 
 export type NavPath = (typeof navPages)[number]['to'];
@@ -196,11 +189,11 @@ function SidebarRail({
     <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar py-3 text-sidebar-foreground'>
       <RailMark onToggle={onToggle} selected={selected} />
       <SearchButton side='right' />
-      {navPages.map(({ icon: Icon, label, to }) => (
+      {navPages.map(({ icon: Icon, title, to }) => (
         <RailButton
           key={to}
           active={path === to}
-          label={label}
+          label={title}
           onClick={() => onNavigate(to)}
           side='right'
         >
@@ -329,7 +322,7 @@ function SidebarPanel({
         </div>
       </div>
       <ul className='flex flex-col gap-0.5'>
-        {navPages.map(({ icon: Icon, label, to }) => (
+        {navPages.map(({ icon: Icon, title, to }) => (
           <SidebarRow key={to} asChild selected={path === to}>
             <button
               aria-current={path === to ? 'page' : undefined}
@@ -337,7 +330,7 @@ function SidebarPanel({
               type='button'
             >
               <Icon aria-hidden='true' />
-              {label}
+              {title}
             </button>
           </SidebarRow>
         ))}
