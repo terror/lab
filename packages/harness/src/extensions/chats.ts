@@ -1,26 +1,19 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
 } from '@earendil-works/pi-durable';
 import { bool, int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 
-import { type ApprovalRequest, requestApproval } from './host-input';
+import {
+  type Approval,
+  type ChatSummary,
+  type TrashEntry,
+  type TrashKind,
+  trashKinds,
+} from '../details';
+import { requestApproval } from './host-input';
 import { failure, listing, text } from './results';
-
-export type ChatSummary = { id: number; pinned: boolean; title: string | null };
-
-export const trashKinds = ['conversation', 'project'] as const;
-
-export type TrashKind = (typeof trashKinds)[number];
-
-export type TrashEntry = {
-  deletedAt: string;
-  id: number;
-  kind: TrashKind;
-  title: string | null;
-};
+import { labTool } from './tool';
 
 export type ChatsAccess = {
   pin(
@@ -67,12 +60,9 @@ const kind = oneOf(trashKinds, {
 
 const trashId = int({ description: 'The id from trash_list.', minimum: 1 });
 
-type Purged = {
-  approval: ApprovalRequest & { decision: string };
-  item: TrashEntry;
-};
+type Purged = { approval: Approval; item: TrashEntry };
 
-function purgedResult(purged: Purged): ToolExecutionResult {
+function purgedResult(purged: Purged) {
   return {
     details: purged,
     output: text(`Permanently deleted ${purged.item.kind} ${purged.item.id}.`),
@@ -82,14 +72,14 @@ function purgedResult(purged: Purged): ToolExecutionResult {
 function chatResult(
   chat: ChatSummary | undefined,
   done: (chat: ChatSummary) => string
-): ToolExecutionResult {
+) {
   return chat
     ? { details: { chat }, output: text(done(chat)) }
     : failure(missingChat);
 }
 
 export function chats(access: ChatsAccess) {
-  const chatRename = defineTool({
+  const chatRename = labTool({
     name: 'chat_rename',
     description: 'Rename a chat in the sidebar.',
     parameters: obj({
@@ -100,7 +90,7 @@ export function chats(access: ChatsAccess) {
         minLength: 1,
       }),
     }),
-    execute: async (args, api): Promise<ToolExecutionResult> =>
+    execute: async (args, api) =>
       chatResult(
         await access.rename(
           api.conversationId,
@@ -111,14 +101,14 @@ export function chats(access: ChatsAccess) {
       ),
   });
 
-  const chatPin = defineTool({
+  const chatPin = labTool({
     name: 'chat_pin',
     description: 'Pin a chat to the top of the sidebar, or unpin it.',
     parameters: obj({
       chat_id: opt(chatId),
       pinned: bool({ description: 'True pins the chat, false unpins it.' }),
     }),
-    execute: async (args, api): Promise<ToolExecutionResult> =>
+    execute: async (args, api) =>
       chatResult(
         await access.pin(
           api.conversationId,
@@ -130,38 +120,43 @@ export function chats(access: ChatsAccess) {
       ),
   });
 
-  const chatDelete = defineTool({
+  const chatDelete = labTool({
     name: 'chat_delete',
     description:
       'Move a chat to the Trash. The user can restore it from Settings → Trash or with trash_restore.',
     parameters: obj({
       chat_id: int({ description: 'The chat id.', minimum: 1 }),
     }),
-    execute: async (args, api): Promise<ToolExecutionResult> =>
+    execute: async (args, api) =>
       chatResult(
         await access.trash(api.conversationId, args.chat_id),
         (chat) => `Moved "${name(chat.title)}" to the Trash.`
       ),
   });
 
-  const trashList = defineTool({
+  const trashList = labTool({
     name: 'trash_list',
     description: 'List the chats and projects in the Trash.',
     parameters: obj({}),
-    execute: async (_args, api) =>
-      listing(await access.trashed(api.conversationId), {
-        empty: 'The Trash is empty.',
-        key: 'items',
-        line: (item) =>
-          `[${item.kind} ${item.id}] ${name(item.title)} (deleted ${item.deletedAt.slice(0, 10)})`,
-      }),
+    execute: async (_args, api) => {
+      const items = await access.trashed(api.conversationId);
+
+      return {
+        details: { count: items.length, items },
+        output: listing(items, {
+          empty: 'The Trash is empty.',
+          line: (item) =>
+            `[${item.kind} ${item.id}] ${name(item.title)} (deleted ${item.deletedAt.slice(0, 10)})`,
+        }),
+      };
+    },
   });
 
-  const trashRestore = defineTool({
+  const trashRestore = labTool({
     name: 'trash_restore',
     description: 'Restore a chat or project from the Trash.',
     parameters: obj({ id: trashId, kind }),
-    execute: async (args, api): Promise<ToolExecutionResult> => {
+    execute: async (args, api) => {
       const item = (await access.trashed(api.conversationId)).find(
         (entry) => entry.kind === args.kind && entry.id === args.id
       );
@@ -176,14 +171,14 @@ export function chats(access: ChatsAccess) {
     },
   });
 
-  const trashPurge = defineTool({
+  const trashPurge = labTool({
     name: 'trash_purge',
     description:
       'Permanently delete a chat or project from the Trash. This cannot be undone, so the user must approve it.',
     callers: ['model'],
     replay: 'safe',
     parameters: obj({ id: trashId, kind }),
-    execute: async (args, api, context): Promise<ToolExecutionResult> => {
+    execute: async (args, api, context) => {
       const purged = await api.memo<Purged>('purged', context);
 
       if (purged) {

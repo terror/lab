@@ -2,24 +2,22 @@ import { conversationTitle } from '@/lib/conversations';
 import { plural, shortDate } from '@/lib/format';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 
-import { count, field, quoted, readRange, text, times } from './format';
+import { counted, quoted, readRange, text, times } from './format';
 import { PreviewList, PreviewPassage } from './previews';
-import { type ToolRenderer } from './types';
-
-type ChatMatch = { id: number; title: string | null; updatedAt: string };
+import type { ToolRenderers } from './types';
 
 export const chatRenderers = {
   chat_read: {
     icon: MessageSquareText,
     preview: ({ details }) => {
-      const passage = text(field(details, 'passage'));
+      const passage = text(details?.passage);
 
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
     summary: ({ details }) => readRange(details),
     tally: (chats) => `read ${plural(chats, 'chat')}`,
     title: ({ active, details }) => {
-      const title = text(field(details, 'title'));
+      const title = text(details?.title);
 
       if (active) {
         return 'Reading a chat';
@@ -32,9 +30,9 @@ export const chatRenderers = {
   chat_search: {
     icon: MessagesSquare,
     preview: ({ details }) => {
-      const matches = field(details, 'matches') as ChatMatch[] | undefined;
+      const matches = details?.matches ?? [];
 
-      if (!matches?.length) {
+      if (matches.length === 0) {
         return undefined;
       }
 
@@ -49,13 +47,9 @@ export const chatRenderers = {
         />
       );
     },
-    summary: ({ details }) => {
-      const found = count(field(details, 'count'));
-
-      return found === undefined ? undefined : plural(found, 'chat');
-    },
+    summary: ({ details }) => counted(details?.count, 'chat'),
     tally: times('searched your chats'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`,
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

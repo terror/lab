@@ -1,13 +1,10 @@
-import {
-  defineExtension,
-  defineTool,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
 import { randomUUID } from 'node:crypto';
 
 import type { Owner } from './docs';
 import { failure, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
 
 export const MEMORY_LIMIT = 100;
@@ -47,7 +44,7 @@ function render({
 }
 
 export function memory(owner: Owner) {
-  const remember = defineTool({
+  const remember = labTool({
     name: 'remember',
     description:
       'Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later.',
@@ -94,7 +91,7 @@ export function memory(owner: Owner) {
     },
   });
 
-  const forget = defineTool({
+  const forget = labTool({
     name: 'forget',
     description:
       'Forget a remembered fact by its id. Use it when the user asks you to forget something or a remembered fact is no longer true.',

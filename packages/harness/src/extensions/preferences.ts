@@ -1,9 +1,4 @@
-import {
-  type ToolExecutionResult,
-  defineExtension,
-  defineTool,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import { bool, obj, oneOf, opt } from '@earendil-works/pi-schema';
 
 import {
@@ -14,6 +9,7 @@ import {
 } from '../preferences';
 import type { Owner } from './docs';
 import { failure, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
 
 function describe({
@@ -25,7 +21,7 @@ function describe({
 }
 
 export function preferences(owner: Owner) {
-  const preferencesUpdate = defineTool({
+  const preferencesUpdate = labTool({
     name: 'preferences_update',
     description:
       "Change the user's Lab settings: the color theme, line numbers in code blocks, and how chats are sorted in the sidebar. Only the fields you pass change.",
@@ -41,7 +37,7 @@ export function preferences(owner: Owner) {
       ),
       theme: opt(oneOf(THEMES, { description: 'The color theme.' })),
     }),
-    execute: async (args, api, context): Promise<ToolExecutionResult> => {
+    execute: async (args, api, context) => {
       const change: Partial<Preferences> = {
         ...(args.chat_sort && { chatSort: args.chat_sort }),
         ...(args.line_numbers !== undefined && {

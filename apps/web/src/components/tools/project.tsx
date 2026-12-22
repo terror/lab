@@ -1,55 +1,50 @@
 import { conversationTitle } from '@/lib/conversations';
 import { plural } from '@/lib/format';
+import type { ToolDetails } from '@lab/server/schemas';
 import { Folder } from 'lucide-react';
 
-import { count, declined, field, namedTitle, text } from './format';
+import { counted, declined, namedTitle, text } from './format';
 import { PreviewList } from './previews';
-import type { ToolRenderer, ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
-function projectItem(project: unknown, index: number) {
-  const id = count(field(project, 'id'));
+type Project = ToolDetails<'project_create'>['project'];
 
+type View = TypedView<'project_create' | 'project_update'>;
+
+function projectItem({ id, name }: Project) {
   return {
-    key: String(id ?? index),
-    label: text(field(project, 'name')) ?? 'Untitled project',
+    key: String(id),
+    label: text(name) ?? 'Untitled project',
     projectId: id,
   };
 }
 
-function projectPreview({ details }: ToolView) {
-  const project = field(details, 'project');
-
-  return project ? (
-    <PreviewList items={[projectItem(project, 0)]} />
+function projectPreview({ details }: View) {
+  return details?.project ? (
+    <PreviewList items={[projectItem(details.project)]} />
   ) : undefined;
 }
 
-const projectTitle = namedTitle(({ details }) =>
-  field(field(details, 'project'), 'name')
-);
+const projectTitle = namedTitle(({ details }: View) => details?.project?.name);
 
 export const projectRenderers = {
   chat_move: {
     icon: Folder,
     preview: ({ details }) => {
-      const chat = field(details, 'chat');
-
-      const id = count(field(chat, 'id'));
-
-      if (id === undefined) {
+      if (!details) {
         return undefined;
       }
 
-      const project = field(details, 'project');
+      const { chat, project } = details;
 
       return (
         <PreviewList
           items={[
             {
-              chatId: id,
-              key: String(id),
-              label: conversationTitle(text(field(chat, 'title')) ?? null),
-              meta: text(field(project, 'name')) ?? 'No project',
+              chatId: chat.id,
+              key: String(chat.id),
+              label: conversationTitle(text(chat.title)),
+              meta: text(project?.name) ?? 'No project',
             },
           ]}
         />
@@ -60,7 +55,7 @@ export const projectRenderers = {
         return 'Moving a chat';
       }
 
-      return field(details, 'project') === null
+      return details?.project === null
         ? 'Moved a chat out of its project'
         : 'Moved a chat into a project';
     },
@@ -73,42 +68,33 @@ export const projectRenderers = {
   project_delete: {
     icon: Folder,
     preview: ({ details }) => {
-      const project = field(details, 'project');
+      if (!details) {
+        return undefined;
+      }
 
-      const chats = count(field(details, 'chats'));
-
-      return project ? (
+      return (
         <PreviewList
           items={[
             {
-              ...projectItem(project, 0),
+              ...projectItem(details.project),
               meta:
-                chats === undefined
+                details.chats === undefined
                   ? 'In Trash'
-                  : `${plural(chats, 'chat')} in Trash`,
+                  : `${plural(details.chats, 'chat')} in Trash`,
               projectId: undefined,
             },
           ]}
         />
-      ) : undefined;
+      );
     },
     title: ({ active }) =>
       active ? 'Deleting a project' : 'Moved a project to Trash',
   },
   project_list: {
     icon: Folder,
-    preview: ({ details }) => {
-      const projects = field(details, 'projects');
-
-      return Array.isArray(projects) ? (
-        <PreviewList items={projects.map(projectItem)} />
-      ) : undefined;
-    },
-    summary: ({ details }) => {
-      const found = count(field(details, 'count'));
-
-      return found === undefined ? undefined : plural(found, 'project');
-    },
+    preview: ({ details }) =>
+      details && <PreviewList items={details.projects.map(projectItem)} />,
+    summary: ({ details }) => counted(details?.count, 'project'),
     title: ({ active }) => (active ? 'Listing projects' : 'Listed projects'),
   },
   project_update: {
@@ -119,4 +105,4 @@ export const projectRenderers = {
       'Didn’t change a project'
     ),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

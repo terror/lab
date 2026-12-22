@@ -12,11 +12,11 @@ import {
   Upload,
 } from 'lucide-react';
 
-import { count, field, pathTitle, readRange, seconds, text } from './format';
+import { pathTitle, readRange, seconds, text } from './format';
 import { PreviewCode, PreviewList, PreviewPassage } from './previews';
-import { type ToolRenderer, type ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
-function Terminal({ active, args, output }: ToolView) {
+function Terminal({ active, args, output }: TypedView<'sandbox_exec'>) {
   const command = text(args.command) ?? '';
 
   const body = active ? output : output.replace(/^Exit code[^\n]*\n*/, '');
@@ -30,33 +30,27 @@ function Terminal({ active, args, output }: ToolView) {
   );
 }
 
-export function SavedFile({ details }: ToolView) {
-  const uploadId = text(field(details, 'uploadId'));
-
-  const name = text(field(details, 'name')) ?? 'file';
-
-  const type = text(field(details, 'mimeType')) ?? '';
-
-  const size = count(field(details, 'size'));
-
-  if (!uploadId) {
+function SavedFile({ details }: TypedView<'sandbox_save'>) {
+  if (!details) {
     return undefined;
   }
 
-  if (type.startsWith('image/')) {
+  const { mimeType, name, size, uploadId } = details;
+
+  if (mimeType.startsWith('image/')) {
     return (
       <ImageCard className='max-h-72' name={name} src={uploadUrl(uploadId)} />
     );
   }
 
-  if (type === 'application/pdf') {
+  if (mimeType === 'application/pdf') {
     return <DocumentCard name={name} uploadId={uploadId} />;
   }
 
   return <FileChip href={uploadUrl(uploadId)} name={name} size={size} />;
 }
 
-function Listing({ output }: ToolView) {
+function Listing({ output }: TypedView<'sandbox_list'>) {
   return output ? (
     <pre className='max-h-64 overflow-auto rounded-card bg-foreground/4 px-3.5 py-3 font-mono text-xs/relaxed whitespace-pre-wrap text-foreground/80'>
       {output}
@@ -64,12 +58,10 @@ function Listing({ output }: ToolView) {
   ) : undefined;
 }
 
-function filePreview({ details }: ToolView) {
-  const filePath = text(field(details, 'path'));
-
-  const size = count(field(details, 'size'));
-
-  if (!filePath) {
+function filePreview({
+  details,
+}: TypedView<'sandbox_upload' | 'sandbox_write'>) {
+  if (!details) {
     return undefined;
   }
 
@@ -77,9 +69,9 @@ function filePreview({ details }: ToolView) {
     <PreviewList
       items={[
         {
-          key: filePath,
-          label: filePath,
-          meta: size === undefined ? undefined : formatBytes(size),
+          key: details.path,
+          label: details.path,
+          meta: formatBytes(details.size),
         },
       ]}
     />
@@ -91,13 +83,13 @@ export const sandboxRenderers = {
     icon: SquareTerminal,
     preview: (view) => <Terminal {...view} />,
     summary: ({ details }) => {
-      const code = count(field(details, 'exitCode'));
+      if (!details) {
+        return undefined;
+      }
 
-      const time = seconds(field(details, 'durationMs'));
+      const time = seconds(details.durationMs);
 
-      return code === undefined
-        ? undefined
-        : `exit ${code}${time ? ` · ${time}` : ''}`;
+      return `exit ${details.exitCode}${time ? ` · ${time}` : ''}`;
     },
     tally: (commands) => `ran ${plural(commands, 'command')}`,
     title: ({ active, args }) => {
@@ -115,7 +107,7 @@ export const sandboxRenderers = {
   sandbox_read: {
     icon: FileText,
     preview: ({ details }) => {
-      const passage = text(field(details, 'passage'));
+      const passage = text(details?.passage);
 
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
@@ -126,7 +118,7 @@ export const sandboxRenderers = {
     icon: Download,
     inline: (view) => <SavedFile {...view} />,
     title: ({ active, details }) => {
-      const name = text(field(details, 'name'));
+      const name = text(details?.name);
 
       if (active) {
         return 'Saving a file';
@@ -144,15 +136,11 @@ export const sandboxRenderers = {
   sandbox_write: {
     icon: FilePen,
     preview: (view) => {
-      const content = text(field(view.args, 'content'));
+      const content = text(view.args.content);
 
       return content ? <PreviewCode>{content}</PreviewCode> : filePreview(view);
     },
-    summary: ({ details }) => {
-      const size = count(field(details, 'size'));
-
-      return size === undefined ? undefined : formatBytes(size);
-    },
+    summary: ({ details }) => details && formatBytes(details.size),
     title: pathTitle('Writing a file', 'Wrote'),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

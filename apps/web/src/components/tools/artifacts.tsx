@@ -22,6 +22,7 @@ import { useDraft } from '@/lib/conversations';
 import { plural } from '@/lib/format';
 import { useLibraryImages } from '@/lib/library';
 import { useMoment } from '@/lib/moment';
+import { readDetails } from '@lab/server/schemas';
 import { Link } from '@tanstack/react-router';
 import {
   AppWindow,
@@ -41,9 +42,15 @@ import {
   useState,
 } from 'react';
 
-import { count, field, namedTitle, text } from './format';
+import { namedTitle, text } from './format';
 import { PreviewCode, PreviewList } from './previews';
-import { type ToolRenderer, type ToolView, ToolConversation } from './types';
+import {
+  ToolConversation,
+  type ToolRecord,
+  type ToolRenderers,
+  type ToolView,
+  type TypedView,
+} from './types';
 
 function download(title: string, html: string) {
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -59,35 +66,25 @@ function download(title: string, html: string) {
 
 type Shown = { html: string; id: string; title: string; version: number };
 
-function shown({ args, details, name }: ToolView & { name: string }) {
-  const id = text(field(args, 'id')) ?? '';
-
-  const version = count(field(details, 'version'));
-
-  if (version === undefined) {
-    return undefined;
-  }
-
-  const fromArgs = name === 'artifact_create';
-
-  return {
-    html: text(field(fromArgs ? args : details, 'content')) ?? '',
-    id,
-    title: text(field(details, 'title')) ?? 'Artifact',
-    version,
-  };
+function shown({ args, details }: TypedView<'artifact_update'>) {
+  return (
+    details && {
+      html: text(details.content ?? args.content) ?? '',
+      id: text(args.id) ?? '',
+      title: text(details.title) ?? 'Artifact',
+      version: details.version,
+    }
+  );
 }
 
-function latestVersion(history: ToolView['history'], id: string) {
+function latestVersion(history: readonly ToolRecord[], id: string) {
   return Math.max(
     0,
     ...history
       .filter(
-        (record) =>
-          record.name.startsWith('artifact_') &&
-          text(field(record.args, 'id')) === id
+        ({ args, name }) => name.startsWith('artifact_') && text(args.id) === id
       )
-      .map((record) => count(field(record.details, 'version')) ?? 0)
+      .map(({ details }) => readDetails('artifact_read', details)?.version ?? 0)
   );
 }
 
@@ -432,60 +429,62 @@ function Live({ artifact, callId }: { artifact: Shown; callId: string }) {
   );
 }
 
-function artifactCard(name: string) {
-  return (view: ToolView) => {
-    if (view.active) {
-      const title = text(field(view.args, 'title')) ?? 'an artifact';
+function artifactCard(view: TypedView<'artifact_update'>) {
+  if (view.active) {
+    const title = text(view.args.title) ?? 'an artifact';
 
-      return (
-        <Building
-          callId={view.callId}
-          html={text(field(view.args, 'content')) ?? ''}
-          id={text(field(view.args, 'id'))}
-          title={title}
-        />
-      );
-    }
-
-    const artifact = shown({ ...view, name });
-
-    if (!artifact) {
-      return undefined;
-    }
-
-    return artifact.version < latestVersion(view.history, artifact.id) ? (
-      <Superseded artifact={artifact} />
-    ) : (
-      <Live artifact={artifact} callId={view.callId} />
+    return (
+      <Building
+        callId={view.callId}
+        html={text(view.args.content) ?? ''}
+        id={text(view.args.id)}
+        title={title}
+      />
     );
-  };
+  }
+
+  const artifact = shown(view);
+
+  if (!artifact) {
+    return undefined;
+  }
+
+  return artifact.version < latestVersion(view.history, artifact.id) ? (
+    <Superseded artifact={artifact} />
+  ) : (
+    <Live artifact={artifact} callId={view.callId} />
+  );
 }
 
 const artifactTitle = namedTitle(
-  ({ args, details }) =>
-    text(field(details, 'title')) ?? text(field(args, 'title')),
+  ({
+    args,
+    details,
+  }: Pick<ToolView, 'active' | 'args'> & {
+    details: { title: string } | undefined;
+  }) => text(details?.title) ?? text(args.title),
   { unnamed: 'an artifact' }
 );
 
 export const artifactRenderers = {
   artifact_create: {
     icon: LayoutTemplate,
-    inline: artifactCard('artifact_create'),
+    inline: artifactCard,
     title: artifactTitle('Building an artifact', 'Built'),
     yields: 'file',
   },
   artifact_read: {
     icon: LayoutTemplate,
     preview: ({ details }) => {
-      const title = text(field(details, 'title'));
+      const title = text(details?.title);
 
-      return title ? (
+      return details && title ? (
         <PreviewList
           items={[
             {
               key: title,
               label: title,
-              meta: `version ${count(field(details, 'version')) ?? 1}`,
+              meta: `version ${details.version}`,
             },
           ]}
         />
@@ -496,15 +495,15 @@ export const artifactRenderers = {
   artifact_state_read: {
     icon: LayoutTemplate,
     preview: ({ details }) => {
-      const title = text(field(details, 'title'));
+      const title = text(details?.title);
 
-      return title ? (
+      return details && title ? (
         <PreviewList
           items={[
             {
               key: title,
               label: title,
-              meta: plural(count(field(details, 'keys')) ?? 0, 'saved value'),
+              meta: plural(details.keys, 'saved value'),
             },
           ]}
         />
@@ -514,7 +513,7 @@ export const artifactRenderers = {
   },
   artifact_update: {
     icon: LayoutTemplate,
-    inline: artifactCard('artifact_update'),
+    inline: artifactCard,
     title: artifactTitle('Updating an artifact', 'Updated'),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

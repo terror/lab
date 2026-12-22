@@ -1,4 +1,4 @@
-import { ApprovalCard, approvalOf } from '@/components/approval-card';
+import { ApprovalCard } from '@/components/approval-card';
 import {
   failedTitle,
   ToolBody,
@@ -23,6 +23,7 @@ import {
 import { NOTABLE_MS, type Step } from '@/lib/spans';
 import { duration } from '@/lib/time';
 import type { Part, Span } from '@/lib/transcript';
+import { readApproval } from '@lab/server/schemas';
 import { useContext, useState } from 'react';
 
 export type CallStatus = ToolResult['status'] | 'running';
@@ -171,7 +172,7 @@ export function ToolCards({ call, progress, result, working }: CallProps) {
 
   const conversationId = useContext(ToolConversation);
 
-  const approval = approvalOf(view.details);
+  const approval = readApproval(view.details);
 
   const inline = toolRenderer(call.name).inline?.(view);
 

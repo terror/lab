@@ -1,5 +1,5 @@
-import { approvalOf } from '@/components/approval-card';
 import type { ToolResult } from '@/components/tools';
+import { readApproval } from '@lab/server/schemas';
 
 import type { Part, Round, Row, Span } from './transcript';
 
@@ -137,7 +137,7 @@ function asks(calls: readonly Call[], results: Results) {
     const result = results.get(call.id);
 
     const asked =
-      call.name === 'ask_user' || approvalOf(result?.details) !== undefined;
+      call.name === 'ask_user' || readApproval(result?.details) !== undefined;
 
     return asked && result?.span ? [result.span] : [];
   });

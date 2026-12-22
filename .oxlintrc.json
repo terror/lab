@@ -39,6 +39,11 @@
             "importNames": ["defineDocFamily"],
             "message": "Add a per-user doc to userDocs in packages/harness/src/extensions/user-docs.ts, so account export and deletion cover it.",
             "name": "@earendil-works/pi-durable"
+          },
+          {
+            "importNames": ["defineTool"],
+            "message": "Use labTool from packages/harness/src/extensions/tool.ts, so the details a tool stores are typed.",
+            "name": "@earendil-works/pi-durable"
           }
         ]
       }
@@ -107,7 +112,11 @@
   },
   "overrides": [
     {
-      "files": ["packages/harness/src/extensions/user-docs.ts"],
+      "files": [
+        "packages/harness/src/extensions/connector.ts",
+        "packages/harness/src/extensions/tool.ts",
+        "packages/harness/src/extensions/user-docs.ts"
+      ],
       "rules": {
         "eslint/no-restricted-imports": "off"
       }

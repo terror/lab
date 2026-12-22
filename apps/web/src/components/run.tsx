@@ -1,4 +1,3 @@
-import { approvalOf } from '@/components/approval-card';
 import {
   approvalId,
   type Call,
@@ -48,6 +47,7 @@ import { duration } from '@/lib/time';
 import type { Span } from '@/lib/transcript';
 import { cn } from '@/lib/utils';
 import { say } from '@/lib/voice';
+import { awaitsUser, readApproval } from '@lab/server/schemas';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,
@@ -160,12 +160,12 @@ function useLive({
     current &&
     toolView(current, progress.get(current.id), undefined, true, history);
 
-  const approval = approvalOf(view?.details);
+  const approval = readApproval(view?.details);
 
   const pending = approval !== undefined && approval.decision === undefined;
 
   const asking =
-    current !== undefined && (current.name === 'ask_user' || pending);
+    current !== undefined && awaitsUser(current.name, view?.details);
 
   const asked = asking ? current.id : undefined;
 
@@ -527,12 +527,9 @@ export function asks(
 ) {
   const current = callsOf(steps).findLast(({ id }) => !results.has(id));
 
-  const approval = approvalOf(current && progress.get(current.id)?.details);
-
   return (
     current !== undefined &&
-    (current.name === 'ask_user' ||
-      (approval !== undefined && approval.decision === undefined))
+    awaitsUser(current.name, progress.get(current.id)?.details)
   );
 }
 

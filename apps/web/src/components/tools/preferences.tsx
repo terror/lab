@@ -1,9 +1,9 @@
 import type { Preferences } from '@/lib/preferences';
 import { SlidersHorizontal } from 'lucide-react';
 
-import { field, text } from './format';
+import { text } from './format';
 import { PreviewList } from './previews';
-import type { ToolRenderer } from './types';
+import type { ToolRenderers } from './types';
 
 type Setting = Exclude<keyof Preferences, 'hints'>;
 
@@ -21,15 +21,13 @@ export const preferencesRenderers = {
   preferences_update: {
     icon: SlidersHorizontal,
     preview: ({ details }) => {
-      const change = field(details, 'change');
-
-      if (typeof change !== 'object' || change === null) {
+      if (!details) {
         return undefined;
       }
 
       return (
         <PreviewList
-          items={Object.entries(change).flatMap(([key, value]) => {
+          items={Object.entries(details.change).flatMap(([key, value]) => {
             if (!isPreference(key)) {
               return [];
             }
@@ -44,4 +42,4 @@ export const preferencesRenderers = {
     title: ({ active }) =>
       active ? 'Changing your settings' : 'Changed your settings',
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

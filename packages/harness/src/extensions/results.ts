@@ -1,12 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import type {
-  JsonObject,
   ToolExecutionApi,
   ToolExecutionResult,
 } from '@earendil-works/pi-durable';
 
-import type { ToolError } from '../errors';
+import type { FailureDetails } from '../details';
+
+type FailureResult = ToolExecutionResult<FailureDetails>;
 
 export function text(value: string) {
   return [{ text: value, type: 'text' as const }];
@@ -14,29 +15,20 @@ export function text(value: string) {
 
 export function failure(
   message: string,
-  details: JsonObject = {}
-): ToolExecutionResult {
-  const error = { issues: [], kind: 'failed', message } satisfies ToolError;
-
+  details: Omit<FailureDetails, 'error'> = {}
+): FailureResult {
   return {
-    details: { ...details, error },
+    details: { ...details, error: { issues: [], kind: 'failed', message } },
     isError: true,
     output: text(message),
   };
 }
 
-export function listing<T extends JsonValue>(
-  items: T[],
-  {
-    empty,
-    key,
-    line,
-  }: { empty: string; key: string; line: (item: T) => string }
-): ToolExecutionResult {
-  return {
-    details: { count: items.length, [key]: items },
-    output: text(items.length > 0 ? items.map(line).join('\n') : empty),
-  };
+export function listing<T>(
+  items: readonly T[],
+  { empty, line }: { empty: string; line: (item: T) => string }
+) {
+  return text(items.length > 0 ? items.map(line).join('\n') : empty);
 }
 
 export function page(
@@ -65,9 +57,9 @@ export function page(
   };
 }
 
-export async function caught(
-  run: () => Promise<ToolExecutionResult>
-): Promise<ToolExecutionResult> {
+export async function caught<T extends JsonValue>(
+  run: () => Promise<FailureResult | ToolExecutionResult<T>>
+): Promise<FailureResult | ToolExecutionResult<T>> {
   try {
     return await run();
   } catch (error) {

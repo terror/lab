@@ -1,10 +1,11 @@
-import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import { defineExtension } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
 
 import { waitForAnswer } from './host-input';
 import { failure, text } from './results';
+import { labTool } from './tool';
 
-const askUser = defineTool({
+const askUser = labTool({
   name: 'ask_user',
   description:
     "Ask the user a multiple-choice question and wait for their answer. Use it when you need the user's decision to continue and the choices are clear. The user can also type their own answer.",

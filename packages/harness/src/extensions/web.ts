@@ -1,12 +1,12 @@
 import {
   type ConversationId,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 
 import { caught, once, page, text } from './results';
+import { labTool } from './tool';
 
 export const WEB_READ_LENGTH = 100_000;
 
@@ -64,7 +64,7 @@ function listing(results: readonly WebResult[]) {
 }
 
 export function web(access: WebAccess) {
-  const webSearch = defineTool({
+  const webSearch = labTool({
     name: 'web_search',
     description:
       'Search the web. Returns numbered results with their URLs, dates, and snippets. Read a result in full with web_fetch.',
@@ -115,7 +115,7 @@ export function web(access: WebAccess) {
       }),
   });
 
-  const webFetch = defineTool({
+  const webFetch = labTool({
     name: 'web_fetch',
     description: 'Read a web page as text.',
     parameters: obj({

@@ -1,3 +1,4 @@
+import { readDetails } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 
 import { failedTitle, type ToolRecord, toolRenderer } from './tools';
@@ -20,22 +21,37 @@ function line(
 test('tools describe themselves while running and when done', () => {
   expect([
     line('chat_search', true, { query: 'foo' }),
-    line('chat_search', false, { query: 'foo' }, { count: 2 }),
-    line('chat_read', false, {}, { end: 3, start: 0, title: 'foo', total: 3 }),
-    line('codemode', false, {}, { calls: [{}] }),
+    line('chat_search', false, { query: 'foo' }, { count: 2, matches: [] }),
+    line(
+      'chat_read',
+      false,
+      {},
+      { end: 3, id: 1, passage: 'bar', start: 0, title: 'foo', total: 3 }
+    ),
+    line(
+      'codemode',
+      false,
+      {},
+      { calls: [{ args: '{}', id: 1, name: 'foo', status: 'ok' }] }
+    ),
     line('delegate', true, { tasks: [{ title: 'foo' }, { title: 'bar' }] }),
     line(
       'delegate',
       false,
       {},
-      { subagents: [{ status: 'done' }, { status: 'failed' }] }
+      {
+        subagents: [
+          { status: 'done', title: 'foo' },
+          { status: 'failed', title: 'bar' },
+        ],
+      }
     ),
     line('library_search', false, { query: 'foo' }, { count: 1 }),
     line(
       'library_read',
       false,
       {},
-      { end: 4, name: 'foo', start: 2, total: 9 }
+      { end: 4, id: 1, name: 'foo', start: 2, total: 9 }
     ),
     line('remember', false, { text: 'foo' }),
     line('forget', true),
@@ -45,10 +61,35 @@ test('tools describe themselves while running and when done', () => {
     ]),
     line('forget', false, { id: 'bar' }, { id: 'bar' }),
     line('skill_create', true),
-    line('skill_read', false, { id: 'bar' }, { name: 'foo' }),
+    line(
+      'skill_read',
+      false,
+      { id: 'bar' },
+      {
+        createdAt: 1,
+        description: 'baz',
+        id: 'bar',
+        instructions: 'qux',
+        name: 'foo',
+        updatedAt: 1,
+      }
+    ),
     line('skill_delete', false, { id: 'bar' }),
-    line('web_search', false, { query: 'foo' }, { count: 2 }),
-    line('web_fetch', false, {}, { domain: 'bar.com', title: 'foo' }),
+    line('web_search', false, { query: 'foo' }, { count: 2, results: [] }),
+    line(
+      'web_fetch',
+      false,
+      {},
+      {
+        domain: 'bar.com',
+        end: 3,
+        passage: 'baz',
+        start: 0,
+        title: 'foo',
+        total: 3,
+        url: 'https://bar.com',
+      }
+    ),
     line('ask_user', true),
     line('plan_update', true),
     line('plan_update', false),
@@ -58,11 +99,44 @@ test('tools describe themselves while running and when done', () => {
       { command: 'ls\npwd' },
       { durationMs: 1500, exitCode: 0 }
     ),
-    line('sandbox_write', false, { path: 'bar.txt' }, { size: 3 }),
-    line('sandbox_save', false, {}, { name: 'bar.csv' }),
+    line(
+      'sandbox_write',
+      false,
+      { path: 'bar.txt' },
+      { path: 'bar.txt', size: 3 }
+    ),
+    line(
+      'sandbox_save',
+      false,
+      {},
+      { mimeType: 'text/csv', name: 'bar.csv', size: 3, uploadId: 'baz' }
+    ),
     line('image_generate', true, { images: [1] }),
-    line('image_generate', false, {}, { name: 'foo.png' }),
-    line('schedule_create', false, {}, { task: { title: 'foo' } }),
+    line(
+      'image_generate',
+      false,
+      {},
+      { mimeType: 'image/png', name: 'foo.png', size: 3, uploadId: 'baz' }
+    ),
+    line(
+      'schedule_create',
+      false,
+      {},
+      {
+        task: {
+          conversationId: null,
+          cron: '0 9 * * *',
+          description: 'bar',
+          enabled: true,
+          id: 1,
+          lastRunAt: null,
+          nextRunAt: null,
+          prompt: 'baz',
+          timezone: 'UTC',
+          title: 'foo',
+        },
+      }
+    ),
     line('foo', false),
     line('tool_search', true),
     line('mcp__foo__bar', false),
@@ -101,7 +175,9 @@ test('tools describe themselves while running and when done', () => {
 });
 
 test('a tool the user declined says what it didn’t do', () => {
-  const details = { approval: { decision: 'denied' } };
+  const details = {
+    approval: { action: 'foo', decision: 'denied', summary: [] },
+  };
 
   expect([
     line('project_update', false, {}, details),
@@ -156,5 +232,47 @@ test('validation issues read as plain language', () => {
     'Query 3 is not expected',
     'bar is invalid (foo)',
     'The request is invalid (foo)',
+  ]);
+});
+
+test('results stored by older versions can still be read', () => {
+  const connector = {
+    enabled: true,
+    error: null,
+    id: 1,
+    name: 'foo',
+    status: 'off',
+    tools: 0,
+    url: 'https://foo.example',
+  };
+
+  const project = { id: 1, name: 'foo' };
+
+  const change = { personality: 'foo' };
+
+  const results = [{ title: 'foo', url: 'https://foo.example' }];
+
+  const subagents = [{ status: 'done', summary: 'foo', title: 'bar' }];
+
+  expect([
+    readDetails('connector_list', { connectors: [connector], count: 1 }),
+    readDetails('delegate', { subagents }),
+    readDetails('forget', { id: 'foo' }),
+    readDetails('library_read', { id: 1 }),
+    readDetails('library_search', { count: 1 }),
+    readDetails('preferences_update', { change }),
+    readDetails('project_create', { project }),
+    readDetails('remember', { id: 'foo' }),
+    readDetails('web_search', { results }),
+  ]).toEqual([
+    { connectors: [connector], count: 1 },
+    { subagents },
+    { id: 'foo' },
+    { id: 1 },
+    { count: 1 },
+    { change },
+    { project },
+    { id: 'foo' },
+    { results },
   ]);
 });

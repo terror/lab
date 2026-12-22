@@ -5,13 +5,15 @@ import type {
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 
+import {
+  APPROVED,
+  type Approval,
+  type ApprovalRequest,
+  DENIED,
+} from '../details';
 import { conversationDoc } from './docs';
 
 export const ANSWER_LENGTH = 1_000;
-
-export const APPROVED = 'approved';
-
-export const DENIED = 'denied';
 
 type Answers = {
   answers: Record<string, string>;
@@ -75,8 +77,6 @@ export async function waitForAnswer(
   }
 }
 
-export type ApprovalRequest = { action: string; summary: string[] };
-
 export async function requestApproval(
   api: ToolExecutionApi,
   context: Context,
@@ -84,7 +84,7 @@ export async function requestApproval(
 ) {
   const answer = await waitForAnswer(api, context, { approval: request });
 
-  const approval = {
+  const approval: Approval = {
     ...request,
     decision: answer === APPROVED ? APPROVED : DENIED,
   };

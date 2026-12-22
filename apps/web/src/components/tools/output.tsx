@@ -2,7 +2,7 @@ import { ScrollText } from 'lucide-react';
 
 import { readRange, text } from './format';
 import { PreviewPassage } from './previews';
-import type { ToolRenderer } from './types';
+import type { ToolRenderers } from './types';
 
 export const outputRenderers = {
   tool_output_read: {
@@ -16,4 +16,4 @@ export const outputRenderers = {
     title: ({ active }) =>
       active ? 'Reading more of a result' : 'Read more of a result',
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

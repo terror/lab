@@ -1,29 +1,16 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { bool, int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import type { ScheduledTask } from '../details';
 import type { Owner } from './docs';
 import { requestApproval } from './host-input';
 import { failure, listing, once, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
-
-export type ScheduledTask = {
-  conversationId: number | null;
-  cron: string;
-  description: string;
-  enabled: boolean;
-  id: number;
-  lastRunAt: string | null;
-  nextRunAt: string | null;
-  prompt: string;
-  timezone: string;
-  title: string;
-};
 
 export type ScheduleInput = Pick<
   ScheduledTask,
@@ -100,7 +87,7 @@ const id = int({ description: 'The scheduled task id.', minimum: 1 });
 
 const missing = 'No scheduled task has that id.';
 
-function updateResult(result: ScheduleUpdate): ToolExecutionResult {
+function updateResult(result: ScheduleUpdate) {
   if (result.kind === 'invalid') {
     return failure(result.message);
   }
@@ -116,7 +103,7 @@ function updateResult(result: ScheduleUpdate): ToolExecutionResult {
 }
 
 export function schedule(access: ScheduleAccess, owner: Owner) {
-  const scheduleCreate = defineTool({
+  const scheduleCreate = labTool({
     name: 'schedule_create',
     description:
       'Schedule a task that runs a prompt on a recurring schedule in this chat. The user must approve it first.',
@@ -129,7 +116,7 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
       timezone: opt(timezone),
       title,
     }),
-    execute: async (args, api, context): Promise<ToolExecutionResult> => {
+    execute: async (args, api, context) => {
       const zone =
         args.timezone ??
         (
@@ -170,19 +157,24 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
     },
   });
 
-  const scheduleList = defineTool({
+  const scheduleList = labTool({
     name: 'schedule_list',
     description: "List the user's scheduled tasks.",
     parameters: obj({}),
-    execute: async (_args, api) =>
-      listing(await access.list(api.conversationId), {
-        empty: 'No scheduled tasks.',
-        key: 'tasks',
-        line,
-      }),
+    execute: async (_args, api) => {
+      const tasks = await access.list(api.conversationId);
+
+      return {
+        details: { count: tasks.length, tasks },
+        output: listing(tasks, {
+          empty: 'No scheduled tasks.',
+          line,
+        }),
+      };
+    },
   });
 
-  const scheduleUpdate = defineTool({
+  const scheduleUpdate = labTool({
     name: 'schedule_update',
     callers: ['model'],
     description:
@@ -198,11 +190,7 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
       timezone: opt(timezone),
       title: opt(title),
     }),
-    execute: async (
-      { id: taskId, ...change },
-      api,
-      context
-    ): Promise<ToolExecutionResult> => {
+    execute: async ({ id: taskId, ...change }, api, context) => {
       if (change.cron !== undefined) {
         const invalid = access.invalid(change.cron, change.timezone ?? 'UTC');
 
@@ -266,11 +254,11 @@ export function schedule(access: ScheduleAccess, owner: Owner) {
     },
   });
 
-  const scheduleDelete = defineTool({
+  const scheduleDelete = labTool({
     name: 'schedule_delete',
     description: 'Delete a scheduled task.',
     parameters: obj({ id }),
-    execute: async (args, api): Promise<ToolExecutionResult> => {
+    execute: async (args, api) => {
       const task = await access.delete(api.conversationId, args.id);
 
       return task

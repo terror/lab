@@ -1,14 +1,13 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { requestApproval } from './host-input';
 import { failure, listing, text } from './results';
+import { labTool } from './tool';
 
 export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;
 
@@ -60,7 +59,7 @@ const projectId = int({ description: 'The project id.', minimum: 1 });
 
 const missing = 'No project has that id.';
 
-function updated(changed: Project | undefined): ToolExecutionResult {
+function updated(changed: Project | undefined) {
   return changed
     ? {
         details: { project: changed },
@@ -70,25 +69,30 @@ function updated(changed: Project | undefined): ToolExecutionResult {
 }
 
 export function project(access: ProjectAccess) {
-  const projectList = defineTool({
+  const projectList = labTool({
     name: 'project_list',
     description:
       "List the user's projects. Projects group related chats in the sidebar.",
     parameters: obj({}),
-    execute: async (_args, api) =>
-      listing(await access.list(api.conversationId), {
-        empty: 'The user has no projects.',
-        key: 'projects',
-        line,
-      }),
+    execute: async (_args, api) => {
+      const projects = await access.list(api.conversationId);
+
+      return {
+        details: { count: projects.length, projects },
+        output: listing(projects, {
+          empty: 'The user has no projects.',
+          line,
+        }),
+      };
+    },
   });
 
-  const projectCreate = defineTool({
+  const projectCreate = labTool({
     name: 'project_create',
     description:
       'Create a new project. Use chat_move afterwards to put chats in it.',
     parameters: obj({ name }),
-    execute: async (args, api, context): Promise<ToolExecutionResult> => {
+    execute: async (args, api, context) => {
       const created =
         (await api.memo<Project>('project', context)) ??
         (await access.create(api.conversationId, args.name));
@@ -106,7 +110,7 @@ export function project(access: ProjectAccess) {
     },
   });
 
-  const projectUpdate = defineTool({
+  const projectUpdate = labTool({
     name: 'project_update',
     callers: ['model'],
     description:
@@ -122,11 +126,7 @@ export function project(access: ProjectAccess) {
       ),
       name: opt(name),
     }),
-    execute: async (
-      { id, ...change },
-      api,
-      context
-    ): Promise<ToolExecutionResult> => {
+    execute: async ({ id, ...change }, api, context) => {
       if (change.instructions === undefined && change.name === undefined) {
         return failure('Pass a name or instructions to change.');
       }
@@ -169,12 +169,12 @@ export function project(access: ProjectAccess) {
     },
   });
 
-  const projectDelete = defineTool({
+  const projectDelete = labTool({
     name: 'project_delete',
     description:
       'Move a project and every chat in it to the Trash. The user can restore them from Settings → Trash.',
     parameters: obj({ id: projectId }),
-    execute: async (args, api): Promise<ToolExecutionResult> => {
+    execute: async (args, api) => {
       const trashed = await access.trash(api.conversationId, args.id);
 
       return trashed
@@ -188,7 +188,7 @@ export function project(access: ProjectAccess) {
     },
   });
 
-  const chatMove = defineTool({
+  const chatMove = labTool({
     name: 'chat_move',
     description:
       'Move a chat into a project, or out of its project when project_id is omitted. Moves this chat unless chat_id is given.',
@@ -201,7 +201,7 @@ export function project(access: ProjectAccess) {
       ),
       project_id: opt(projectId),
     }),
-    execute: async (args, api): Promise<ToolExecutionResult> => {
+    execute: async (args, api) => {
       const chat = args.chat_id ?? api.conversationId;
 
       const target = args.project_id ?? null;

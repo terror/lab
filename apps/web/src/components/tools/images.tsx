@@ -2,10 +2,12 @@ import { ImageCard } from '@/components/image-card';
 import { uploadUrl } from '@/lib/uploads';
 import { ImagePlus } from 'lucide-react';
 
-import { field, namedTitle, text } from './format';
-import { type ToolRenderer, type ToolView } from './types';
+import { namedTitle, text } from './format';
+import type { ToolRenderers, TypedView } from './types';
 
-const imageTitle = namedTitle(({ details }) => field(details, 'name'), {
+type View = TypedView<'image_generate'>;
+
+const imageTitle = namedTitle(({ details }: View) => details?.name, {
   named: (name) => name,
   unnamed: 'an image',
 });
@@ -15,14 +17,14 @@ const titles = {
   edit: imageTitle('Editing an image', 'Edited'),
 };
 
-function mode({ args }: ToolView) {
+function mode({ args }: View) {
   return Array.isArray(args.images) && args.images.length > 0
     ? 'edit'
     : 'create';
 }
 
-function Generated({ active, details }: ToolView) {
-  const uploadId = text(field(details, 'uploadId'));
+function Generated({ active, details }: View) {
+  const uploadId = text(details?.uploadId);
 
   if (!active && !uploadId) {
     return undefined;
@@ -32,7 +34,7 @@ function Generated({ active, details }: ToolView) {
     <ImageCard
       className='max-h-72'
       frame='aspect-square h-72'
-      name={text(field(details, 'name')) ?? 'Image'}
+      name={text(details?.name) ?? 'Image'}
       src={uploadId ? uploadUrl(uploadId) : undefined}
     />
   );
@@ -45,4 +47,4 @@ export const imageRenderers = {
     title: (view) => titles[mode(view)](view),
     yields: 'file',
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

@@ -13,16 +13,12 @@ import {
 import { StatusIcon } from '@/components/ui/status-icon';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
+import { readDetails } from '@lab/server/schemas';
 import { ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { ToolProgress, ToolResult } from './tools';
-import {
-  laneState,
-  reportedSubagents,
-  states,
-  type Subagent,
-} from './tools/delegate';
+import { laneState, states, type Subagent } from './tools/delegate';
 
 type Lanes = { active: boolean; lanes: Subagent[] };
 
@@ -38,7 +34,7 @@ function holding(
   calls: Iterable<{ details?: unknown }>
 ): Subagent[] | undefined {
   return [...calls]
-    .map(({ details }) => reportedSubagents(details))
+    .map(({ details }) => readDetails('delegate', details)?.subagents)
     .find((lanes) => lanes?.some(({ id }) => id === agent));
 }
 

@@ -640,7 +640,14 @@ test('a short one-step turn’s receipt is the step itself', async () => {
         progress={new Map()}
         results={
           new Map([
-            ['a', { details: { count: 3 }, output: 'baz', status: 'done' }],
+            [
+              'a',
+              {
+                details: { count: 3, results: [] },
+                output: 'baz',
+                status: 'done',
+              },
+            ],
           ])
         }
         span={{ end: 2_000, start: 0 }}
@@ -681,7 +688,12 @@ test('a receipt links to what the turn read and made, and washes the result it m
             [
               'c',
               {
-                details: { name: 'foo.png', uploadId: 'baz' },
+                details: {
+                  mimeType: 'image/png',
+                  name: 'foo.png',
+                  size: 1,
+                  uploadId: 'baz',
+                },
                 output: '',
                 status: 'done',
               },

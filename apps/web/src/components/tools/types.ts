@@ -1,3 +1,4 @@
+import type { Approval, ToolDetails, ToolName } from '@lab/server/schemas';
 import { type LucideIcon } from 'lucide-react';
 import { createContext, type ReactNode } from 'react';
 
@@ -33,21 +34,31 @@ export type ToolView = {
   output: string;
 };
 
-type Render = (view: ToolView) => ReactNode;
+export type TypedView<Name extends ToolName> = Omit<ToolView, 'details'> & {
+  approval: Approval | undefined;
+  details: ToolDetails<Name> | undefined;
+};
 
-type ToolLabel = {
+type ToolLabel<View> = {
   actions?: ReactNode;
   icon: LucideIcon;
-  summary?: (view: ToolView) => string | undefined;
+  summary?: (view: View) => string | undefined;
   tally?: (count: number) => string;
-  title: (view: ToolView) => string;
+  title: (view: View) => string;
   yields?: 'file' | 'source';
 };
 
-export type ToolRenderer = ToolLabel &
-  ({ inline: Render; preview?: Render } | { inline?: Render; preview: Render });
+type Render<View> = (view: View) => ReactNode;
 
-export type FallbackRenderer = ToolLabel & {
-  inline?: Render;
-  preview?: Render;
+export type FallbackRenderer = ToolLabel<ToolView> & {
+  inline?: Render<ToolView>;
+  preview?: Render<ToolView>;
 };
+
+export type ToolRenderer<Name extends ToolName> = ToolLabel<TypedView<Name>> &
+  (
+    | { inline: Render<TypedView<Name>>; preview?: Render<TypedView<Name>> }
+    | { inline?: Render<TypedView<Name>>; preview: Render<TypedView<Name>> }
+  );
+
+export type ToolRenderers = { [Name in ToolName]: ToolRenderer<Name> };

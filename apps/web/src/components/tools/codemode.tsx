@@ -2,16 +2,9 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import { plural } from '@/lib/format';
 import { Code } from 'lucide-react';
 
-import { field, parse, text } from './format';
+import { counted, parse, text } from './format';
 import { Block } from './previews';
-import { type ToolRenderer, type ToolView } from './types';
-
-type NestedCall = {
-  args: string;
-  id: number;
-  name: string;
-  status: 'cancelled' | 'error' | 'ok' | 'running';
-};
+import type { ToolRenderers, ToolView, TypedView } from './types';
 
 const statuses = {
   cancelled: 'stopped',
@@ -27,8 +20,8 @@ function Script({
   details,
   nestedTitle,
   output,
-}: ToolView & { nestedTitle: NestedTitle }) {
-  const calls = (field(details, 'calls') as NestedCall[] | undefined) ?? [];
+}: TypedView<'codemode'> & { nestedTitle: NestedTitle }) {
+  const calls = details?.calls ?? [];
 
   return (
     <>
@@ -66,16 +59,9 @@ export const codemodeRenderers = (nestedTitle: NestedTitle) =>
     codemode: {
       preview: (view) => <Script {...view} nestedTitle={nestedTitle} />,
       icon: Code,
-      summary: ({ details }) => {
-        const calls = field(details, 'calls');
-
-        if (!Array.isArray(calls) || calls.length === 0) {
-          return undefined;
-        }
-
-        return plural(calls.length, 'tool call');
-      },
+      summary: ({ details }) =>
+        counted(details?.calls?.length || undefined, 'tool call'),
       tally: (scripts) => `ran ${plural(scripts, 'script')}`,
       title: ({ active }) => (active ? 'Running a script' : 'Ran a script'),
     },
-  }) satisfies Record<string, ToolRenderer>;
+  }) satisfies Partial<ToolRenderers>;

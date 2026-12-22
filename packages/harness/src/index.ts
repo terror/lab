@@ -14,6 +14,7 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { type ExtensionDeps, extensions } from './extensions';
 import { toolErrors } from './extensions/errors';
 
+export * from './details';
 export * from './extensions';
 export {
   type HelperKind,

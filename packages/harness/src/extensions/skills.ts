@@ -1,14 +1,12 @@
-import {
-  defineExtension,
-  defineTool,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { randomUUID } from 'node:crypto';
 
+import type { Approval } from '../details';
 import type { Owner } from './docs';
-import { type ApprovalRequest, requestApproval } from './host-input';
+import { requestApproval } from './host-input';
 import { failure, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
 
 export const SKILL_LIMIT = 50;
@@ -116,8 +114,6 @@ const notes = {
   Updated: 'Your list of saved skills now shows this version.',
 };
 
-type Approval = ApprovalRequest & { decision: string };
-
 function result(
   change: SkillChange,
   verb: keyof typeof notes,
@@ -175,7 +171,7 @@ const instructions = str({
 const id = str({ description: 'The id of the skill.' });
 
 export function skills(owner: Owner) {
-  const skillRead = defineTool({
+  const skillRead = labTool({
     name: 'skill_read',
     description:
       "Read a saved skill's full instructions. Read a skill before following it.",
@@ -200,7 +196,7 @@ export function skills(owner: Owner) {
     },
   });
 
-  const skillCreate = defineTool({
+  const skillCreate = labTool({
     name: 'skill_create',
     callers: ['model'],
     description:
@@ -237,7 +233,7 @@ export function skills(owner: Owner) {
     },
   });
 
-  const skillUpdate = defineTool({
+  const skillUpdate = labTool({
     name: 'skill_update',
     callers: ['model'],
     description:
@@ -292,7 +288,7 @@ export function skills(owner: Owner) {
     },
   });
 
-  const skillDelete = defineTool({
+  const skillDelete = labTool({
     name: 'skill_delete',
     description:
       'Delete a saved skill. Use it when the user asks to remove one.',

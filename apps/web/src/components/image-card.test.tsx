@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
 import { ImageCard } from './image-card';
-import { imageRenderers } from './tools/images';
+import { toolRenderer } from './tools';
 
 const pixel =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -38,7 +38,7 @@ test('a generated image keeps the square frame it reserved while it was being ma
   };
 
   const { screen } = await renderWithQuery(
-    imageRenderers.image_generate.inline(view)
+    toolRenderer('image_generate').inline?.(view)
   );
 
   const frame = () => {
@@ -54,10 +54,15 @@ test('a generated image keeps the square frame it reserved while it was being ma
   const reserved = frame();
 
   await screen.rerender(
-    imageRenderers.image_generate.inline({
+    toolRenderer('image_generate').inline?.({
       ...view,
       active: false,
-      details: { name: 'bar', uploadId: 'baz' },
+      details: {
+        mimeType: 'image/png',
+        name: 'bar',
+        size: 1,
+        uploadId: 'baz',
+      },
     })
   );
 

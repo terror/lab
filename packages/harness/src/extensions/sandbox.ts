@@ -1,14 +1,14 @@
 import {
   type ConversationId,
-  type ToolExecutionResult,
   defineExtension,
-  defineTool,
   section,
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import type { SavedFile, ToolDetails } from '../details';
 import type { Owner } from './docs';
 import { caught, failure, once, page, text } from './results';
+import { labTool } from './tool';
 import { userDocs } from './user-docs';
 
 export const SANDBOX_OUTPUT_LENGTH = 100_000;
@@ -46,13 +46,6 @@ export type SandboxFile =
 
 export type SandboxWrite = { path: string; size: number };
 
-export type SavedFile = {
-  mimeType: string;
-  name: string;
-  size: number;
-  uploadId: string;
-};
-
 export type SandboxAccess = {
   available(conversationId: ConversationId): Promise<boolean>;
   exec(
@@ -89,7 +82,7 @@ const path = str({
 });
 
 export function sandbox(access: SandboxAccess, owner: Owner) {
-  const sandboxExec = defineTool({
+  const sandboxExec = labTool({
     name: 'sandbox_exec',
     description:
       "Run a shell command on the user's persistent Linux computer. Each chat has its own working directory, and installed packages and files persist between chats. Returns the exit code and the command's output.",
@@ -130,7 +123,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       }),
   });
 
-  const sandboxRead = defineTool({
+  const sandboxRead = labTool({
     name: 'sandbox_read',
     description:
       "Read a text file from the user's computer, in pages of characters.",
@@ -141,7 +134,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       path,
     }),
     execute: (args, api) =>
-      caught(async (): Promise<ToolExecutionResult> => {
+      caught<ToolDetails<'sandbox_read'>>(async () => {
         const file = await access.read(api.conversationId, args.path);
 
         if (!file) {
@@ -184,7 +177,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       }),
   });
 
-  const sandboxWrite = defineTool({
+  const sandboxWrite = labTool({
     name: 'sandbox_write',
     description:
       "Write a text file on the user's computer, creating folders as needed and replacing any existing file.",
@@ -210,7 +203,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       }),
   });
 
-  const sandboxList = defineTool({
+  const sandboxList = labTool({
     name: 'sandbox_list',
     description:
       "List files on the user's computer, two levels deep, with their sizes.",
@@ -228,7 +221,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       }),
   });
 
-  const sandboxUpload = defineTool({
+  const sandboxUpload = labTool({
     name: 'sandbox_upload',
     description:
       "Copy a file from the user's library onto the computer. Find library ids with library_search.",
@@ -253,7 +246,7 @@ export function sandbox(access: SandboxAccess, owner: Owner) {
       }),
   });
 
-  const sandboxSave = defineTool({
+  const sandboxSave = labTool({
     name: 'sandbox_save',
     description:
       "Save a file from the computer to the user's library and show it in the chat. Use it for files the user should get, such as reports, images, or exports.",

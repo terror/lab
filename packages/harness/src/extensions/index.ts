@@ -46,16 +46,11 @@ export {
   connectorsExtension,
   connectorToolName,
 } from './connector';
-export {
-  type ChatMatch,
-  type ChatTranscript,
-  type HistoryAccess,
-} from './history';
+export { type ChatTranscript, type HistoryAccess } from './history';
 export { type ImageAccess } from './images';
 export {
   type LibraryAccess,
   type LibraryContent,
-  type LibraryEntry,
   READ_LENGTH,
   library,
 } from './library';
@@ -72,14 +67,7 @@ export {
   skills,
   updateSkill,
 } from './skills';
-export {
-  ANSWER_LENGTH,
-  APPROVED,
-  type ApprovalRequest,
-  DENIED,
-  QuestionsDoc,
-  requestApproval,
-} from './host-input';
+export { ANSWER_LENGTH, QuestionsDoc, requestApproval } from './host-input';
 export {
   type NetworkMode,
   SANDBOX_OUTPUT_LENGTH,
@@ -89,7 +77,6 @@ export {
   type SandboxFile,
   type SandboxRun,
   type SandboxWrite,
-  type SavedFile,
 } from './sandbox';
 export {
   PROJECT_INSTRUCTIONS_LENGTH,
@@ -103,15 +90,8 @@ export {
   type ScheduleChange,
   type ScheduleInput,
   type ScheduleUpdate,
-  type ScheduledTask,
 } from './schedule';
-export {
-  type ChatSummary,
-  type ChatsAccess,
-  type TrashEntry,
-  type TrashKind,
-  trashKinds,
-} from './chats';
+export { type ChatsAccess } from './chats';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export type { Owner } from './docs';
 export { TitleDoc, plainTitle, titleChat } from './title';

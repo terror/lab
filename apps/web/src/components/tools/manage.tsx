@@ -1,20 +1,23 @@
 import { conversationTitle } from '@/lib/conversations';
 import { shortDate } from '@/lib/format';
+import type { ToolDetails } from '@lab/server/schemas';
 import { ArchiveRestore, Pencil, Pin, Trash2 } from 'lucide-react';
 
-import { count, declined, field, text } from './format';
+import { declined, text } from './format';
 import { PreviewList } from './previews';
-import type { ToolRenderer, ToolView } from './types';
+import type { ToolRenderers, TypedView } from './types';
+
+type ChatView = TypedView<'chat_delete' | 'chat_pin' | 'chat_rename'>;
+
+type TrashEntry = ToolDetails<'trash_restore'>['item'];
 
 function chatPreview(meta: string, linked: boolean) {
-  return ({ details }: ToolView) => {
-    const chat = field(details, 'chat');
-
-    const id = count(field(chat, 'id'));
-
-    if (id === undefined) {
+  return ({ details }: ChatView) => {
+    if (!details) {
       return undefined;
     }
+
+    const { id, title } = details.chat;
 
     return (
       <PreviewList
@@ -22,7 +25,7 @@ function chatPreview(meta: string, linked: boolean) {
           {
             chatId: linked ? id : undefined,
             key: String(id),
-            label: conversationTitle(text(field(chat, 'title')) ?? null),
+            label: conversationTitle(text(title)),
             meta,
           },
         ]}
@@ -31,32 +34,26 @@ function chatPreview(meta: string, linked: boolean) {
   };
 }
 
-function trashItem(item: unknown, index: number) {
-  const kind = text(field(item, 'kind'));
+function trashItem({ deletedAt, id, kind, title }: TrashEntry) {
+  const deleted = shortDate(deletedAt);
 
-  const deletedAt = text(field(item, 'deletedAt'));
-
-  const title = text(field(item, 'title')) ?? null;
-
-  return {
-    key: `${kind ?? ''}-${count(field(item, 'id')) ?? index}`,
-    label:
-      kind === 'project'
-        ? (title ?? 'Untitled project')
-        : conversationTitle(title),
-    meta: [
-      kind === 'project' ? 'Project' : 'Chat',
-      deletedAt && shortDate(deletedAt),
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  };
+  return kind === 'project'
+    ? {
+        key: `${kind}-${id}`,
+        label: text(title) ?? 'Untitled project',
+        meta: `Project · ${deleted}`,
+      }
+    : {
+        key: `${kind}-${id}`,
+        label: conversationTitle(text(title)),
+        meta: `Chat · ${deleted}`,
+      };
 }
 
-function itemPreview({ details }: ToolView) {
-  const item = field(details, 'item');
-
-  return item ? <PreviewList items={[trashItem(item, 0)]} /> : undefined;
+function itemPreview({ details }: TypedView<'trash_purge' | 'trash_restore'>) {
+  return details?.item ? (
+    <PreviewList items={[trashItem(details.item)]} />
+  ) : undefined;
 }
 
 export const manageRenderers = {
@@ -74,7 +71,7 @@ export const manageRenderers = {
         return 'Pinning a chat';
       }
 
-      return field(field(details, 'chat'), 'pinned') === false
+      return details?.chat.pinned === false
         ? 'Unpinned a chat'
         : 'Pinned a chat';
     },
@@ -86,13 +83,8 @@ export const manageRenderers = {
   },
   trash_list: {
     icon: Trash2,
-    preview: ({ details }) => {
-      const items = field(details, 'items');
-
-      return Array.isArray(items) ? (
-        <PreviewList items={items.map(trashItem)} />
-      ) : undefined;
-    },
+    preview: ({ details }) =>
+      details && <PreviewList items={details.items.map(trashItem)} />,
     title: ({ active }) =>
       active ? 'Checking the Trash' : 'Checked the Trash',
   },
@@ -110,4 +102,4 @@ export const manageRenderers = {
     title: ({ active }) =>
       active ? 'Restoring from Trash' : 'Restored from Trash',
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

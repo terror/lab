@@ -2,9 +2,13 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { WandSparkles } from 'lucide-react';
 
-import { declined, field, namedTitle, text } from './format';
+import { declined, namedTitle, text } from './format';
 import { PreviewPassage, SettingsLink } from './previews';
-import { type ToolRenderer } from './types';
+import type { ToolRenderers, TypedView } from './types';
+
+type View = TypedView<
+  'skill_create' | 'skill_delete' | 'skill_read' | 'skill_update'
+>;
 
 const manageSkills = (
   <SettingsLink section='skills'>Manage skills</SettingsLink>
@@ -15,11 +19,11 @@ function SkillCard({
   details,
 }: {
   deleted?: boolean;
-  details: unknown;
+  details: View['details'];
 }) {
-  const name = text(field(details, 'name'));
+  const name = text(details?.name);
 
-  const description = text(field(details, 'description'));
+  const description = text(details?.description);
 
   if (!name) {
     return undefined;
@@ -41,7 +45,7 @@ function SkillCard({
   );
 }
 
-const skillTitle = namedTitle(({ details }) => field(details, 'name'), {
+const skillTitle = namedTitle(({ details }: View) => details?.name, {
   named: (name) => `the “${name}” skill`,
   unnamed: 'a skill',
 });
@@ -66,7 +70,7 @@ export const skillRenderers = {
     actions: manageSkills,
     icon: WandSparkles,
     preview: ({ details }) => {
-      const instructions = text(field(details, 'instructions'));
+      const instructions = text(details?.instructions);
 
       return instructions ? (
         <PreviewPassage>{instructions}</PreviewPassage>
@@ -83,4 +87,4 @@ export const skillRenderers = {
       'Didn’t change a skill'
     ),
   },
-} satisfies Record<string, ToolRenderer>;
+} satisfies Partial<ToolRenderers>;

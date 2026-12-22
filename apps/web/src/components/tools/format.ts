@@ -1,6 +1,7 @@
 import { plural } from '@/lib/format';
+import type { ToolName } from '@lab/server/schemas';
 
-import { type ToolView } from './types';
+import type { ToolView, TypedView } from './types';
 
 export function text(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -12,8 +13,8 @@ export function field(value: unknown, key: string) {
     : undefined;
 }
 
-export function count(value: unknown) {
-  return typeof value === 'number' ? value : undefined;
+export function counted(value: number | undefined, noun: string) {
+  return value === undefined ? undefined : plural(value, noun);
 }
 
 export function times(verb: string) {
@@ -40,7 +41,7 @@ export function parse(args: string) {
 }
 
 export function pathTitle(running: string, done: string) {
-  return ({ active, args }: ToolView) => {
+  return ({ active, args }: Pick<ToolView, 'active' | 'args'>) => {
     const target = text(args.path);
 
     if (active) {
@@ -51,21 +52,22 @@ export function pathTitle(running: string, done: string) {
   };
 }
 
-export function declined(title: (view: ToolView) => string, refused: string) {
-  return (view: ToolView) =>
-    text(field(field(view.details, 'approval'), 'decision')) === 'denied'
-      ? refused
-      : title(view);
+export function declined<Name extends ToolName>(
+  title: (view: TypedView<Name>) => string,
+  refused: string
+) {
+  return (view: TypedView<Name>) =>
+    view.approval?.decision === 'denied' ? refused : title(view);
 }
 
-export function namedTitle(
-  name: (view: ToolView) => unknown,
+export function namedTitle<View extends { active: boolean }>(
+  name: (view: View) => string | undefined,
   {
     named = (value) => `“${value}”`,
     unnamed,
   }: { named?: (value: string) => string; unnamed?: string } = {}
 ) {
-  return (running: string, done: string) => (view: ToolView) => {
+  return (running: string, done: string) => (view: View) => {
     const value = text(name(view));
 
     if (view.active) {
@@ -118,17 +120,15 @@ export function failedTitle(active: string) {
   return base ? `Couldn’t ${[base, ...rest].join(' ')}` : `${active} failed`;
 }
 
-export function seconds(value: unknown) {
-  const ms = count(value);
-
+export function seconds(ms: number | undefined) {
   return ms === undefined ? undefined : `${(ms / 1_000).toFixed(1)}s`;
 }
 
-export function readRange(details: unknown) {
-  const start = count(field(details, 'start'));
-  const end = count(field(details, 'end'));
-  const total = count(field(details, 'total'));
-
+export function readRange({
+  end,
+  start,
+  total,
+}: { end?: number; start?: number; total?: number } = {}) {
   if (start === undefined || end === undefined || total === undefined) {
     return undefined;
   }
