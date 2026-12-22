@@ -4,6 +4,7 @@ import {
 } from '@earendil-works/chord/context';
 import type { Models } from '@earendil-works/pi-ai';
 import {
+  type Extension,
   Harness,
   type Registry,
   type Report,
@@ -11,8 +12,8 @@ import {
 } from '@earendil-works/pi-durable';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 
-import { type ExtensionDeps, extensions } from './extensions';
 import { toolErrors } from './extensions/errors';
+import { ownLimits } from './extensions/output';
 
 export * from './details';
 export * from './extensions';
@@ -26,7 +27,8 @@ export { adoptGlobalDocs } from './adopt';
 export { purgeConversations } from './purge';
 export { createRegistry } from '@earendil-works/pi-durable';
 
-export type HarnessOptions = ExtensionDeps & {
+export type HarnessOptions = {
+  extensions: readonly Extension[];
   models: Models;
   onReport?: (report: Report) => void;
   path: string;
@@ -35,15 +37,15 @@ export type HarnessOptions = ExtensionDeps & {
 
 export async function openHarness(
   {
+    extensions,
     models,
     onReport,
     path,
     registry = createRegistry(),
-    ...deps
   }: HarnessOptions,
   context: Context = BACKGROUND_CONTEXT
 ): Promise<Harness> {
-  const builtins = [...extensions(deps), toolErrors(registry)];
+  const builtins = [...extensions.map(ownLimits), toolErrors(registry)];
 
   for (const extension of builtins) {
     registry.install(extension);

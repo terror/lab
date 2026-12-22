@@ -1,10 +1,10 @@
-import { extensions, toolNames } from '@lab/harness';
+import { toolNames } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
-import { emptyDeps } from '../test/harness';
+import { extensions } from './extensions';
 
 test('the web app has a preview for every tool the model can call', () => {
-  const callable = extensions(emptyDeps())
+  const callable = extensions
     .flatMap((extension) => extension.tools ?? [])
     .filter(({ callers }) => callers === undefined || callers.includes('model'))
     .map(({ name }) => name)
