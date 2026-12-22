@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 import type { ToolDetails } from '@lab/server/schemas';
 import { Plug } from 'lucide-react';
 
-import { namedTitle } from './format';
+import { declined, namedTitle } from './format';
 import { SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -42,7 +42,10 @@ export const connectorRenderers = {
     actions: manageConnectors,
     icon: Plug,
     preview: card,
-    title: connectorTitle('Adding a connector', 'Added'),
+    title: declined(
+      connectorTitle('Adding a connector', 'Added'),
+      'Didn’t add a connector'
+    ),
   },
   connector_list: {
     icon: Plug,
@@ -61,12 +64,18 @@ export const connectorRenderers = {
     actions: manageConnectors,
     icon: Plug,
     preview: card,
-    title: connectorTitle('Removing a connector', 'Removed'),
+    title: declined(
+      connectorTitle('Removing a connector', 'Removed'),
+      'Didn’t remove a connector'
+    ),
   },
   connector_update: {
     actions: manageConnectors,
     icon: Plug,
     preview: card,
-    title: connectorTitle('Updating a connector', 'Updated'),
+    title: declined(
+      connectorTitle('Updating a connector', 'Updated'),
+      'Didn’t turn on a connector'
+    ),
   },
 } satisfies Partial<ToolRenderers>;
