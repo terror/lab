@@ -1,0 +1,101 @@
+@utility focus-ring-inset {
+  outline-offset: -2px;
+}
+
+@utility focus-ring-within {
+  & :where(input, textarea):focus-visible {
+    outline-style: none;
+  }
+  &:has(:where(input, textarea):focus-visible) {
+    outline-style: solid;
+  }
+  :where([data-modality='pointer'])
+    &:has(:where(input, textarea):focus-visible) {
+    outline-style: none;
+  }
+}
+
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::after {
+      position: absolute;
+      inset-block: min(0px, calc((100% - 2.75rem) / 2));
+      inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+      content: '';
+    }
+  }
+}
+
+@utility strike-sweep {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 55%;
+  background-repeat: no-repeat;
+  background-size: 0 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-size 240ms var(--ease-out) 200ms,
+    color var(--motion-base) var(--ease-out) 200ms;
+  &[data-done] {
+    background-size: 100% 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0ms;
+  }
+}
+
+@utility hover-reveal {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+  &:focus-visible,
+  &:has(:focus-visible),
+  &[data-state='open'],
+  &:has([data-state='open']) {
+    opacity: 1;
+  }
+  @media (pointer: coarse), (hover: none) {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-in'],
+  [class*='animate-out'] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+  }
+  [class*='animate-accordion'],
+  [class*='animate-collapsible'] {
+    animation-duration: 1ms !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    outline: 2px none var(--ring);
+    outline-offset: 2px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+  }
+  [data-modality='pointer'] :focus-visible {
+    outline-style: none;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  select:not(:disabled),
+  summary {
+    @apply cursor-pointer;
+  }
+}
