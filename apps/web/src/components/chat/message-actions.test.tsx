@@ -53,3 +53,32 @@ test('copy folds into a check and retry spins once', async () => {
     text: [['foo']],
   });
 });
+
+test('reading aloud can be stopped and started again when the browser never says it stopped', async () => {
+  vi.spyOn(window.speechSynthesis, 'cancel').mockReturnValue();
+
+  const speak = vi.spyOn(window.speechSynthesis, 'speak').mockReturnValue();
+
+  const { screen } = await renderWithQuery(
+    <TooltipProvider>
+      <MessageActions
+        latest
+        model={undefined}
+        onRetry={undefined}
+        spin={false}
+        text='foo'
+        versions={null}
+      />
+    </TooltipProvider>
+  );
+
+  await screen.getByRole('button', { name: 'Read aloud' }).click();
+  await screen.getByRole('button', { name: 'Stop reading' }).click();
+  await screen.getByRole('button', { name: 'Read aloud' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Stop reading' }))
+    .toBeVisible();
+
+  expect(speak.mock.calls.map(([{ text }]) => text)).toEqual(['foo', 'foo']);
+});
