@@ -6,8 +6,9 @@ import {
 import { obj, str } from '@earendil-works/pi-schema';
 import { randomUUID } from 'node:crypto';
 
-import { type Owner, userDoc } from './docs';
+import type { Owner } from './docs';
 import { failure, text } from './results';
+import { userDocs } from './user-docs';
 
 export const MEMORY_LIMIT = 100;
 
@@ -20,11 +21,6 @@ export type MemoryState = {
   memories: Memory[];
   referenceChats?: boolean;
 };
-
-export const MemoryDoc = userDoc<MemoryState>('lab.user.memory', () => ({
-  instructions: '',
-  memories: [],
-}));
 
 function render({
   instructions,
@@ -68,7 +64,7 @@ export function memory(owner: Owner) {
       const key = await owner(api.conversationId);
 
       const saved = await api.commit(async (tx) => {
-        const doc = await tx.doc(MemoryDoc, key, null);
+        const doc = await tx.doc(userDocs.memory, key, null);
 
         if (doc.memories.some((entry) => entry.id === id)) {
           return true;
@@ -109,7 +105,7 @@ export function memory(owner: Owner) {
       const key = await owner(api.conversationId);
 
       const removed = await api.commit(async (tx) => {
-        const doc = await tx.doc(MemoryDoc, key, null);
+        const doc = await tx.doc(userDocs.memory, key, null);
 
         const index = doc.memories.findIndex((entry) => entry.id === id);
 
@@ -132,7 +128,7 @@ export function memory(owner: Owner) {
     sections: [
       section('memory', async ({ conversationId, read }, context) => {
         const doc = await read.snapshot(
-          MemoryDoc,
+          userDocs.memory,
           await owner(conversationId),
           context
         );

@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import {
-  ComputerDoc,
   type ExtensionDeps,
   adoptGlobalDocs,
   openHarness,
   purgeConversations,
+  userDocs,
 } from '@lab/harness';
 import { inArray, sql } from 'drizzle-orm';
 
@@ -62,8 +62,13 @@ export function harnessDeps(): ExtensionDeps {
     project: projectAccess,
     sandbox: createSandboxAccess(
       async (ownerId) =>
-        (await harness().snapshot(ComputerDoc, ownerId, BACKGROUND_CONTEXT))
-          ?.network ?? 'full'
+        (
+          await harness().snapshot(
+            userDocs.computer,
+            ownerId,
+            BACKGROUND_CONTEXT
+          )
+        )?.network ?? 'full'
     ),
     schedule: scheduleAccess,
     web: webAccess(),

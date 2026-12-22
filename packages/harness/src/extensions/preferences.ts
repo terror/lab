@@ -12,13 +12,9 @@ import {
   type Preferences,
   defaultPreferences,
 } from '../preferences';
-import { type Owner, userDoc } from './docs';
+import type { Owner } from './docs';
 import { failure, text } from './results';
-
-export const PreferencesDoc = userDoc<Preferences>(
-  'lab.user.preferences',
-  () => defaultPreferences
-);
+import { userDocs } from './user-docs';
 
 function describe({
   chatSort,
@@ -61,7 +57,7 @@ export function preferences(owner: Owner) {
       const key = await owner(api.conversationId);
 
       const updated = await api.commit(async (tx) => {
-        const doc = await tx.doc(PreferencesDoc, key, null);
+        const doc = await tx.doc(userDocs.preferences, key, null);
 
         Object.assign(doc, change);
 
@@ -85,7 +81,7 @@ export function preferences(owner: Owner) {
       section('preferences', async ({ conversationId, read }, context) => {
         const current =
           (await read.snapshot(
-            PreferencesDoc,
+            userDocs.preferences,
             await owner(conversationId),
             context
           )) ?? defaultPreferences;

@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { PreferencesDoc } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
@@ -79,7 +79,7 @@ test('preferences saved before a setting existed get its default', async () => {
   const { body } = await call(headers, 'GET', '/auth/get-session');
 
   await harness().commit(async (tx) => {
-    const doc = await tx.doc(PreferencesDoc, body.user.id, null);
+    const doc = await tx.doc(userDocs.preferences, body.user.id, null);
 
     Object.assign(doc, { theme: 'dark' });
     delete (doc as Partial<typeof doc>).lineNumbers;

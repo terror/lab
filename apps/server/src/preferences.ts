@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { PreferencesDoc } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { defaultPreferences } from '@lab/harness/preferences';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -25,7 +25,11 @@ const hint = validator('json', z.object({ id: z.string().min(1).max(64) }));
 async function current(ownerId: string) {
   const { chatSort, hints, lineNumbers, theme } = {
     ...defaultPreferences,
-    ...(await harness().snapshot(PreferencesDoc, ownerId, BACKGROUND_CONTEXT)),
+    ...(await harness().snapshot(
+      userDocs.preferences,
+      ownerId,
+      BACKGROUND_CONTEXT
+    )),
   };
 
   return { chatSort, hints, lineNumbers, theme };
@@ -39,7 +43,7 @@ const preferences = new Hono()
   .patch('/', change, async (c) => {
     await harness().commit(async (tx) => {
       Object.assign(
-        await tx.doc(PreferencesDoc, c.get('user').id, null),
+        await tx.doc(userDocs.preferences, c.get('user').id, null),
         c.req.valid('json')
       );
     }, BACKGROUND_CONTEXT);
@@ -50,7 +54,7 @@ const preferences = new Hono()
     const { id } = c.req.valid('json');
 
     const fresh = await harness().commit(async (tx) => {
-      const doc = await tx.doc(PreferencesDoc, c.get('user').id, null);
+      const doc = await tx.doc(userDocs.preferences, c.get('user').id, null);
 
       const seen = doc.hints ?? [];
 

@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
-import { ProfileDoc } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -56,7 +56,7 @@ const schedules = new Hono()
   })
   .put('/timezone', timezone, async (c) => {
     await harness().commit(async (tx) => {
-      (await tx.doc(ProfileDoc, c.get('user').id, null)).timezone =
+      (await tx.doc(userDocs.profile, c.get('user').id, null)).timezone =
         c.req.valid('json').timezone;
     }, BACKGROUND_CONTEXT);
 

@@ -6,9 +6,10 @@ import {
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { randomUUID } from 'node:crypto';
 
-import { type Owner, userDoc } from './docs';
+import type { Owner } from './docs';
 import { type ApprovalRequest, requestApproval } from './host-input';
 import { failure, text } from './results';
+import { userDocs } from './user-docs';
 
 export const SKILL_LIMIT = 50;
 
@@ -27,7 +28,7 @@ export type Skill = {
   updatedAt: number;
 };
 
-type SkillsState = { skills: Skill[] };
+export type SkillsState = { skills: Skill[] };
 
 type SkillFields = Pick<Skill, 'description' | 'instructions' | 'name'>;
 
@@ -36,10 +37,6 @@ export type SkillChange =
   | { kind: 'full' }
   | { kind: 'missing' }
   | { kind: 'saved'; skill: Skill };
-
-export const SkillsDoc = userDoc<SkillsState>('lab.user.skills', () => ({
-  skills: [],
-}));
 
 function taken(state: SkillsState, name: string, except?: string) {
   const key = name.trim().toLowerCase();
@@ -185,7 +182,7 @@ export function skills(owner: Owner) {
     parameters: obj({ id }),
     execute: async (args, api, context) => {
       const doc = await api.snapshot(
-        SkillsDoc,
+        userDocs.skills,
         await owner(api.conversationId),
         context
       );
@@ -228,7 +225,7 @@ export function skills(owner: Owner) {
 
       const change = await api.commit(
         async (tx) =>
-          createSkill(await tx.doc(SkillsDoc, key, null), {
+          createSkill(await tx.doc(userDocs.skills, key, null), {
             ...fields,
             id: skillId,
             now: api.now(),
@@ -255,7 +252,7 @@ export function skills(owner: Owner) {
       const key = await owner(api.conversationId);
 
       const current = (
-        await api.snapshot(SkillsDoc, key, context)
+        await api.snapshot(userDocs.skills, key, context)
       )?.skills.find((skill) => skill.id === fields.id);
 
       if (!current) {
@@ -284,7 +281,7 @@ export function skills(owner: Owner) {
 
       const change = await api.commit(
         async (tx) =>
-          updateSkill(await tx.doc(SkillsDoc, key, null), {
+          updateSkill(await tx.doc(userDocs.skills, key, null), {
             ...fields,
             now: api.now(),
           }),
@@ -304,7 +301,8 @@ export function skills(owner: Owner) {
       const key = await owner(api.conversationId);
 
       const removed = await api.commit(
-        async (tx) => deleteSkill(await tx.doc(SkillsDoc, key, null), args.id),
+        async (tx) =>
+          deleteSkill(await tx.doc(userDocs.skills, key, null), args.id),
         context
       );
 
@@ -324,7 +322,7 @@ export function skills(owner: Owner) {
     sections: [
       section('skills', async ({ conversationId, read }, context) => {
         const doc = await read.snapshot(
-          SkillsDoc,
+          userDocs.skills,
           await owner(conversationId),
           context
         );
