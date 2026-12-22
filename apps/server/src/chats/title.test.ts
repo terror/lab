@@ -1,3 +1,4 @@
+import { contentText } from '@earendil-works/pi-ai';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
@@ -19,9 +20,14 @@ test('titles are written by the helper model from a short transcript', async () 
   const [model, request] = complete.mock.calls.at(-1) ?? [];
 
   expect({
-    length: request?.messages[0]?.content.length,
     model: model?.id,
-  }).toEqual({ length: 2_022, model: 'anthropic/claude-haiku-5.5' });
+    transcript: contentText(request?.messages[0]?.content ?? '', '').split(
+      '\n\n'
+    )[0],
+  }).toEqual({
+    model: 'anthropic/claude-haiku-5.5',
+    transcript: `user: ${'foo'.repeat(1_000).slice(0, 2_000)}`,
+  });
 
   complete.mockRestore();
 });
@@ -81,14 +87,6 @@ test('a chat stopped before it answers still gets a title', async () => {
 test('stopping a chat over and over asks for one title', async () => {
   const headers = await signIn();
 
-  script(toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }));
-
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await pendingToolCall(headers, body.id);
-
   const complete = models.completeSimple.bind(models);
 
   const helper = spyOn(models, 'completeSimple').mockImplementation(
@@ -99,6 +97,14 @@ test('stopping a chat over and over asks for one title', async () => {
     }
   );
 
+  script(toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await pendingToolCall(headers, body.id);
+
   for (let stop = 0; stop < 3; stop++) {
     await call(headers, 'POST', `/conversations/${body.id}/abort`);
   }
@@ -106,6 +112,8 @@ test('stopping a chat over and over asks for one title', async () => {
   await idle(body.id);
 
   expect(helper).toHaveBeenCalledTimes(1);
+
+  helper.mockRestore();
 });
 
 function plain(value: string, expected: string) {

@@ -145,7 +145,11 @@ export async function titleChat(
     if (!doc.title && !doc.requested) {
       doc.requested = true;
 
-      await tx.createTask(task, {}, { ownership: { kind: 'conversation' } });
+      await tx.createTask(
+        task,
+        {},
+        { background: true, ownership: { kind: 'conversation' } }
+      );
     }
   }, context);
 }
