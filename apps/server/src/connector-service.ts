@@ -99,7 +99,11 @@ function valid<T>(shape: z.ZodType<T>, value: unknown) {
 export const connectorChange = connectorFields
   .pick({ name: true })
   .partial()
-  .extend({ enabled: z.boolean().optional() });
+  .extend({ enabled: z.boolean().optional() })
+  .refine(
+    ({ enabled, name }) => enabled !== undefined || name !== undefined,
+    'Nothing to change'
+  );
 
 export async function addConnector(
   owner: Owner,

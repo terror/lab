@@ -120,6 +120,19 @@ test('connectors can be turned off, renamed only to unique names, and deleted', 
   ).toEqual(['Bar']);
 });
 
+test('a connector change needs a field to change', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  expect(
+    await call(headers, 'PATCH', `/connectors/${body.connectors[0].id}`, {})
+  ).toEqual({ body: { error: '✖ Nothing to change' }, status: 400 });
+});
+
 test('unreachable connectors report why', async () => {
   const headers = await signInAdmin();
 
