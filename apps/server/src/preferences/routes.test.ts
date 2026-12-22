@@ -73,7 +73,7 @@ test('preferences are shared by the settings and the agent', async () => {
   });
 });
 
-test('preferences saved before a setting existed get its default', async () => {
+test('saved preferences gain new settings and lose removed ones', async () => {
   const headers = await signIn();
 
   const { body } = await call(headers, 'GET', '/auth/get-session');
@@ -81,7 +81,7 @@ test('preferences saved before a setting existed get its default', async () => {
   await harness().commit(async (tx) => {
     const doc = await tx.doc(userDocs.preferences, body.user.id, null);
 
-    Object.assign(doc, { theme: 'dark' });
+    Object.assign(doc, { foo: 'bar', theme: 'dark' });
     delete (doc as Partial<typeof doc>).lineNumbers;
   }, BACKGROUND_CONTEXT);
 

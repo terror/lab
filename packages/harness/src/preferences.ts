@@ -1,15 +1,23 @@
+import { type Static, bool, obj, oneOf, opt } from '@earendil-works/pi-schema';
+
 export const THEMES = ['system', 'light', 'dark'] as const;
 
 export const CHAT_SORTS = ['activity', 'created', 'title'] as const;
 
-export type Preferences = {
-  chatSort: (typeof CHAT_SORTS)[number];
-  hints: string[];
-  lineNumbers: boolean;
-  theme: (typeof THEMES)[number];
-};
+export const settings = obj(
+  {
+    chatSort: opt(oneOf(CHAT_SORTS)),
+    lineNumbers: opt(bool()),
+    theme: opt(oneOf(THEMES)),
+  },
+  { open: true }
+);
 
-export type Setting = Exclude<keyof Preferences, 'hints'>;
+type Settings = Required<Static<typeof settings>>;
+
+export type Setting = keyof Settings;
+
+export type Preferences = Settings & { hints: string[] };
 
 export const defaultPreferences: Preferences = {
   chatSort: 'activity',

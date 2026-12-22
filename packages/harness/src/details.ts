@@ -16,7 +16,7 @@ import {
 } from '@earendil-works/pi-schema';
 
 import { PLAN_STATUSES } from './plan';
-import type { Setting } from './preferences';
+import { settings } from './preferences';
 
 export const ANSWER_LENGTH = 1_000;
 
@@ -85,12 +85,6 @@ const savedFile = record({
   size: int(),
   uploadId: str(),
 });
-
-const settings = record({
-  chatSort: opt(str()),
-  lineNumbers: opt(bool()),
-  theme: opt(str()),
-} satisfies Record<Setting, unknown>);
 
 const skill = {
   createdAt: num(),
