@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { conversationTitle } from '@/lib/data/conversations';
 import {
   type LibraryItem,
   libraryItemUrl,
@@ -20,6 +19,7 @@ import {
 import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { conversationTitle } from '@lab/client/chats';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';

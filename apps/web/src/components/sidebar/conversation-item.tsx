@@ -24,53 +24,31 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
-import { conversationTitle } from '@/lib/data/conversations';
 import { useHandoff } from '@/lib/feel/handoff';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
+import {
+  activityLabels,
+  chatActivity,
+  conversationTitle,
+} from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { type CSSProperties, Fragment, type ReactNode, useRef } from 'react';
 
-type Activity = 'idle' | 'running' | 'unread' | 'waiting';
-
 const indicators: Record<
-  Activity,
-  { attention: boolean; label: string; mark: ReactNode } | undefined
+  ReturnType<typeof chatActivity>,
+  { attention: boolean; mark: ReactNode } | undefined
 > = {
   idle: undefined,
   running: {
     attention: false,
-    label: 'Running',
     mark: <LiveMark className='size-3.5' state='thinking' />,
   },
-  unread: { attention: true, label: 'Unread', mark: <Dot tone='attention' /> },
-  waiting: {
-    attention: true,
-    label: 'Needs you',
-    mark: <Dot tone='attention' />,
-  },
+  unread: { attention: true, mark: <Dot tone='attention' /> },
+  waiting: { attention: true, mark: <Dot tone='attention' /> },
 };
-
-function activity(
-  {
-    running,
-    unread,
-    waiting,
-  }: { running: boolean; unread: boolean; waiting: boolean },
-  selected: boolean
-): Activity {
-  if (waiting) {
-    return 'waiting';
-  }
-
-  if (running) {
-    return 'running';
-  }
-
-  return unread && !selected ? 'unread' : 'idle';
-}
 
 function Title({ arrived, title }: { arrived: boolean; title: string }) {
   if (!arrived) {
@@ -119,7 +97,7 @@ export function ConversationItem({
   const actions = useChatActions(conversation, options);
   const shared = useSharedMenu(conversation);
 
-  const current = activity(conversation, selected);
+  const current = chatActivity(conversation, selected);
 
   const handoff = useHandoff(current);
 
@@ -209,7 +187,9 @@ export function ConversationItem({
               to='/c/$id'
             >
               <Title arrived={arrived} title={title} />
-              {indicator && <span className='sr-only'>{indicator.label}</span>}
+              {indicator && (
+                <span className='sr-only'>{activityLabels[current]}</span>
+              )}
             </Link>
           </MotionSidebarRow>
         </ContextMenuTrigger>

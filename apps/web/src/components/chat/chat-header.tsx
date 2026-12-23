@@ -15,13 +15,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  conversationTitle,
-  useConversationSummary,
-} from '@/lib/data/conversations';
+import { useConversationSummary } from '@/lib/data/conversations';
 import { useProject } from '@/lib/data/projects';
 import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';
+import { conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Ellipsis, Folder, Pin } from 'lucide-react';
 import { useRef } from 'react';

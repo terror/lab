@@ -1,5 +1,5 @@
-import { conversationTitle } from '@/lib/data/conversations';
 import { shortDate } from '@/lib/format';
+import { conversationTitle } from '@lab/client/chats';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 
 import { counted, quoted, readRange, text } from './format';

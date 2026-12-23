@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./chats": "./src/chats.ts",
     "./phone": "./src/phone.ts"
   },
   "scripts": {

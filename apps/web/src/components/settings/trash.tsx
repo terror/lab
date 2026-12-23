@@ -12,7 +12,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
-import { conversationTitle } from '@/lib/data/conversations';
 import {
   type TrashItem,
   deleteForever,
@@ -25,6 +24,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { dissolve } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { shortDate } from '@/lib/format';
+import { conversationTitle } from '@lab/client/chats';
 import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 import {

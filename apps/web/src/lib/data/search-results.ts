@@ -1,5 +1,6 @@
 import { type PagePath, pages } from '@/lib/pages';
 import { ago, untilRun } from '@/lib/time';
+import { conversationTitle } from '@lab/client/chats';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Clock,
@@ -13,7 +14,6 @@ import {
 import { useMemo } from 'react';
 
 import { appSeed } from './artifacts';
-import { conversationTitle } from './conversations';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
 import {
