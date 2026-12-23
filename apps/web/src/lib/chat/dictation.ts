@@ -83,16 +83,18 @@ export function useDictation({
     current.interimResults = true;
     current.lang = navigator.language;
 
+    const live = () => recognition.current === current;
+
     current.addEventListener('result', (event) => {
       const text = transcript(event.results);
 
-      if (text) {
+      if (live() && text) {
         onDraftChange(`${prefix}${text}`);
       }
     });
 
     current.addEventListener('error', (event) => {
-      if (!quiet.has(event.error)) {
+      if (live() && !quiet.has(event.error)) {
         setState({
           kind: 'failed',
           message:
@@ -102,8 +104,10 @@ export function useDictation({
     });
 
     current.addEventListener('end', () => {
-      recognition.current = undefined;
-      setState((now) => (now.kind === 'listening' ? idle : now));
+      if (live()) {
+        recognition.current = undefined;
+        setState((now) => (now.kind === 'listening' ? idle : now));
+      }
     });
 
     recognition.current = current;
@@ -113,7 +117,13 @@ export function useDictation({
 
   const stop = () => recognition.current?.stop();
 
-  const cancel = () => recognition.current?.abort();
+  const cancel = () => {
+    const current = recognition.current;
+
+    recognition.current = undefined;
+    setState(idle);
+    current?.abort();
+  };
 
   return {
     cancel,

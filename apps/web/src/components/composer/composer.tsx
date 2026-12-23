@@ -348,12 +348,17 @@ export function Composer({
 
   const blocked = empty || submitting === true || intake.reading;
 
+  const sending = () => {
+    dictation.cancel();
+    setAttachError(undefined);
+  };
+
   const submit = (steer: boolean) => {
     if (blocked) {
       return;
     }
 
-    dictation.cancel();
+    sending();
 
     if (steer && onSteer) {
       onSteer(content);
@@ -368,7 +373,7 @@ export function Composer({
       return;
     }
 
-    dictation.cancel();
+    sending();
     onBackground(content);
   };
 
