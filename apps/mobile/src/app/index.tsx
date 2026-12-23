@@ -18,6 +18,7 @@ import {
   useWorkspacePeople,
 } from '@/lib/chats';
 import { pages } from '@/lib/pages';
+import { useWaitingShare } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -204,6 +205,8 @@ function ChatList() {
 }
 
 export default function Home() {
+  useWaitingShare();
+
   const [search, setSearch] = useState('');
 
   const query = useDeferredValue(search.trim());

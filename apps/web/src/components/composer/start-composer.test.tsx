@@ -7,10 +7,55 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { StartComposer } from './start-composer';
+
+afterEach(() => {
+  delete window.ReactNativeWebView;
+});
+
+test('what the phone shares joins the draft', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const postMessage = vi.fn();
+
+  window.ReactNativeWebView = { postMessage };
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <TooltipProvider>
+          <StartComposer draft='new' />
+        </TooltipProvider>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('foo');
+
+  await expect
+    .poll(() => postMessage.mock.calls)
+    .toEqual([[JSON.stringify({ type: 'composing' })]]);
+
+  window.dispatchEvent(
+    new CustomEvent('lab:shared', {
+      detail: JSON.stringify({
+        files: [{ data: btoa('baz'), mimeType: 'text/plain', name: 'baz.txt' }],
+        text: 'bar',
+      }),
+    })
+  );
+
+  await expect.element(message).toHaveValue('foo\n\nbar');
+  await expect.element(screen.getByText('baz.txt')).toBeVisible();
+});
 
 test('starting a chat sends the prompt and clears the draft', async () => {
   const fetch = stubFetch(({ pathname }, init) =>

@@ -132,6 +132,7 @@ export function useAttachmentIntake({
     ),
     onPaste,
     reading: reading > 0,
+    ready: catalog !== undefined,
     room,
   };
 }

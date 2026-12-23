@@ -27,6 +27,7 @@ import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
 import { useAdmin } from '@/lib/data/profile';
 import { fade, spring } from '@/lib/feel/motion';
 import { useMediaQuery } from '@/lib/media';
+import { usePhoneShare } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -344,6 +345,14 @@ export function Composer({
     model,
     onAttachmentsChange,
     onError: setAttachError,
+  });
+
+  usePhoneShare(intake.ready, (files, text) => {
+    void intake.addFiles(files);
+
+    if (text && !draft.split('\n\n').includes(text)) {
+      onDraftChange([draft, text].filter(Boolean).join('\n\n'));
+    }
   });
 
   const blocked = empty || submitting === true || intake.reading;
