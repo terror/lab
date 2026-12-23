@@ -10,7 +10,14 @@ git clone --quiet --depth 1 --filter=blob:none --sparse \
 
 git -C "$source" sparse-checkout set --no-cone /pstack/skills/ /pstack/LICENSE
 
-rm -rf .agents/skills
 mkdir -p .agents/skills
+
+for skill in .agents/skills/*; do
+  case "${skill##*/}" in
+    pull-request | record-demo) ;;
+    *) rm -rf "$skill" ;;
+  esac
+done
+
 cp -R "$source/pstack/skills/." .agents/skills/
 cp "$source/pstack/LICENSE" .agents/skills/LICENSE

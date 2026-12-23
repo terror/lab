@@ -1,0 +1,84 @@
+---
+name: record-demo
+description: Record a polished demo video of Lab for a pull request description, with a visible cursor and clicks, captions, keycaps, zooms and a fade. Use when a PR changes what Lab shows or fixes a bug people could see, and needs a before and after. Only for PR descriptions, not for the README or release posts.
+---
+
+# Record a demo
+
+`record.ts` builds Lab from a checkout and serves it on a free port, with its own
+database, a signed-in demo admin and a scripted model, then drives a headless
+browser through a script and records it. Nothing appears on screen, and it cleans up
+after itself. It needs `ffmpeg`, the local Postgres from `just services`, and
+Playwright's browser (`bunx playwright install chromium-headless-shell` in
+`apps/web`).
+
+```sh
+bun .agents/skills/record-demo/record.ts demo.ts after.mp4
+bun .agents/skills/record-demo/record.ts demo.ts before.mp4 --repo ../lab-before
+```
+
+`--repo` is the checkout to record. For the before, add a worktree of
+`origin/master` and run `bun install` in it. Keep scripts and videos in a
+temporary directory; never commit them.
+
+## Script
+
+```ts
+export default {
+  replies: [
+    { tools: [{ name: 'ask_user', arguments: { question: 'When?', options: ['March', 'April'] } }] },
+    'April it is.',
+  ],
+  setup: async ({ api }) => {
+    const { id } = await api('POST', '/conversations', { content: 'Plan a trip' });
+
+    return `/c/${id}`;
+  },
+  run: async (demo) => {
+    await demo.caption('Answer right from the chat');
+    await demo.zoom(demo.app.getByRole('button', { name: 'April' }));
+    await demo.click(demo.app.getByRole('button', { name: 'April' }));
+    await demo.zoom();
+  },
+};
+```
+
+- `setup` runs before recording. It may return the path to open.
+- `replies` are the model's turns, in order: a string, or an object with
+  `text`, `tools`, `wait` (ms before it starts) or `error`. When they run out it
+  says "Done."
+
+| Option | Default | |
+| --- | --- | --- |
+| `path` | `/` | where to start |
+| `size` | `{ width: 1120, height: 720 }` | use a width of 390 for a phone |
+| `speed` | `90` | tokens per second |
+| `theme` | `light` | or `dark` |
+| `title` | `Weekend trip` | the title new chats get |
+
+| Action | |
+| --- | --- |
+| `app` | the Playwright frame Lab runs in; find elements with it |
+| `click`, `move` | glide the cursor to a locator |
+| `type`, `press` | type text; press keys such as `Meta+Enter`, shown as keycaps |
+| `caption`, `zoom` | show text or zoom to a locator; call with nothing to end it |
+| `wait` | pause, in ms |
+| `open` | go to a path |
+| `api` | call Lab's API as the demo admin |
+| `offline`, `online` | stop and start answering requests |
+| `restart` | restart the server and chat engine, as a deploy does |
+| `page`, `context` | Playwright's, for `context.route` to slow or fail a request |
+
+## Make it good
+
+- Show one change in 5 to 10 seconds, starting just before it.
+- Write captions of two to six words that say what the viewer gets. Use the
+  same steps for the before, and captions that are true of both.
+- Zoom once, only where the change is small. Leave 0.5 s between a result
+  appearing and the next step.
+- If the bug needs bad timing, make it with `context.route`, `offline` or
+  `wait`, and record the before first to prove it shows the bug.
+- Look at the contact sheet written beside the video (`after.png`) and fix what
+  is wrong before attaching it.
+
+The `pull-request` skill says how to attach it.
