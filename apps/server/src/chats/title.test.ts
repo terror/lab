@@ -1,4 +1,4 @@
-import { contentText } from '@earendil-works/pi-ai';
+import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
@@ -27,6 +27,31 @@ test('titles are written by the helper model from a short transcript', async () 
   }).toEqual({
     model: 'anthropic/claude-haiku-5.5',
     transcript: `user: ${'foo'.repeat(1_000).slice(0, 2_000)}`,
+  });
+
+  complete.mockRestore();
+});
+
+test('the chat’s own model writes the title when the helper model fails', async () => {
+  const complete = spyOn(models, 'completeSimple').mockResolvedValueOnce(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+    model: { id: 'alibaba/qwen3-coder', provider: 'vercel-ai-gateway' },
+  });
+
+  await idle(body.id);
+
+  expect({
+    models: complete.mock.calls.map(([model]) => model.id),
+    title: (await call(headers, 'GET', `/conversations/${body.id}`)).body.title,
+  }).toEqual({
+    models: ['anthropic/claude-haiku-5.5', 'alibaba/qwen3-coder'],
+    title: 'foo',
   });
 
   complete.mockRestore();

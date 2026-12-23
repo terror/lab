@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
-import { completeHelper, helperModel } from '@lab/harness';
+import { completeHelper, helperModels } from '@lab/harness';
 import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
@@ -25,28 +25,30 @@ export async function askModel(
     BACKGROUND_CONTEXT
   );
 
-  const model = helperModel(models, agent?.model);
+  const answer = await completeHelper(
+    models,
+    helperModels(models, agent?.model),
+    {
+      input: prompt,
+      maxTokens: ASK_TOKENS,
+      onUsage: (message) =>
+        recordHelperUsage(conversationId, 'artifact', message),
+      prompt: PROMPT,
+      signal,
+    }
+  );
 
-  if (!model) {
+  if (!answer) {
     throw new HTTPException(400, {
       message: 'Add a provider in settings to start chatting',
     });
   }
 
-  const { message, text } = await completeHelper(models, model, {
-    input: prompt,
-    maxTokens: ASK_TOKENS,
-    prompt: PROMPT,
-    signal,
-  });
-
-  recordHelperUsage(conversationId, 'artifact', message);
-
-  if (message.stopReason === 'error') {
+  if (answer.message.stopReason === 'error') {
     throw new HTTPException(502, {
       message: 'The model couldn’t answer. Try again.',
     });
   }
 
-  return text;
+  return answer.text;
 }

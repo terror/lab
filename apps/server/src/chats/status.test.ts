@@ -1,5 +1,5 @@
 import type { ConversationView } from '@earendil-works/pi-durable';
-import { helperModel } from '@lab/harness';
+import { helperModels } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
 import { toConversationId } from '../core/ids';
@@ -59,7 +59,7 @@ test('thinking is summarized once for every tab watching a chat', async () => {
 });
 
 function helper(provider: string, modelId: string) {
-  return helperModel(models, { modelId, provider })?.id;
+  return helperModels(models, { modelId, provider }).map(({ id }) => id);
 }
 
 test('helper models stay on the conversation provider', () => {
@@ -69,5 +69,9 @@ test('helper models stay on the conversation provider', () => {
     helper('vercel-ai-gateway', 'alibaba/qwen3-coder'),
     helper('groq', groq?.id ?? ''),
     helper('groq', 'foo'),
-  ]).toEqual(['anthropic/claude-haiku-5.5', groq?.id, undefined]);
+  ]).toEqual([
+    ['anthropic/claude-haiku-5.5', 'alibaba/qwen3-coder'],
+    [groq?.id ?? ''],
+    [],
+  ]);
 });
