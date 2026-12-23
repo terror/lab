@@ -1,6 +1,11 @@
 import { MODEL_THINKING_LEVELS } from '@earendil-works/pi-ai/providers/model-schema';
 import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from '@lab/harness/plan';
-import { CHAT_SORTS, type Preferences, THEMES } from '@lab/harness/preferences';
+import {
+  CHAT_SORTS,
+  type Preferences,
+  type ShortcutCommand,
+  THEMES,
+} from '@lab/harness/preferences';
 
 export {
   PLAN_LIMIT,
@@ -16,7 +21,13 @@ export {
   cardText,
   withoutCards,
 } from '@lab/harness/cards';
-export { type Setting, defaultPreferences } from '@lab/harness/preferences';
+export {
+  SHORTCUT_COMMANDS,
+  type Setting,
+  type ShortcutCommand,
+  type Shortcuts,
+  defaultPreferences,
+} from '@lab/harness/preferences';
 export {
   APPROVED,
   type Approval,
@@ -87,10 +98,25 @@ export const sortSchema = z.enum(CHAT_SORTS);
 
 export const HINT_LIMIT = 100;
 
+export const shortcutSchema = z
+  .string()
+  .regex(
+    /^CmdOrCtrl\+(Alt\+)?(Shift\+)?(Key[A-Z]|Digit[0-9]|Backslash|BracketLeft|BracketRight|Comma|Equal|Minus|Period|Quote|Semicolon|Slash)$/
+  );
+
+const shortcutsSchema = z
+  .object({
+    'new-chat': shortcutSchema,
+    search: shortcutSchema,
+    settings: shortcutSchema,
+  } satisfies Record<ShortcutCommand, z.ZodType<string>>)
+  .partial();
+
 export const preferencesSchema = z.object({
   chatSort: sortSchema,
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),
   lineNumbers: z.boolean(),
+  shortcuts: shortcutsSchema,
   theme: z.enum(THEMES),
 }) satisfies z.ZodType<Preferences>;
 

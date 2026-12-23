@@ -18,10 +18,12 @@ import {
 } from '@/components/ui/tooltip';
 import type { User } from '@/lib/data/auth';
 import { useConversations, useUnreadChats } from '@/lib/data/conversations';
+import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { usePath } from '@/lib/location';
 import { pages } from '@/lib/pages';
+import { ariaShortcut } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 import { PanelLeftClose, PanelLeftOpen, Search, SquarePen } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
@@ -41,14 +43,14 @@ function RailButton({
   children: ReactNode;
   label: string;
   onClick: () => void;
-  shortcut?: { keys: string; label: string };
+  shortcut?: string[];
   side?: Side;
 }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
-          aria-keyshortcuts={shortcut?.keys}
+          aria-keyshortcuts={shortcut && ariaShortcut(shortcut)}
           aria-label={label}
           className={cn(
             'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent',
@@ -62,7 +64,7 @@ function RailButton({
       </TooltipTrigger>
       <TooltipContent side={side}>
         {label}
-        {shortcut && <Kbd>{shortcut.label}</Kbd>}
+        {shortcut && <Kbd>{shortcut.join('')}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );
@@ -70,14 +72,10 @@ function RailButton({
 
 function SearchButton({ side }: { side?: Side }) {
   const { openSearch } = useSearch();
+  const keys = useShortcutKeys().search;
 
   return (
-    <RailButton
-      label='Search'
-      onClick={openSearch}
-      shortcut={{ keys: 'Meta+K', label: '⌘K' }}
-      side={side}
-    >
+    <RailButton label='Search' onClick={openSearch} shortcut={keys} side={side}>
       <Search aria-hidden='true' className='size-4' />
     </RailButton>
   );

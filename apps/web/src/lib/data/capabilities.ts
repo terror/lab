@@ -16,6 +16,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { call, client } from './client';
 import { writeDraft } from './conversations';
 import { useHint, useLedger } from './hints';
+import { useShortcutKeys } from './shortcuts';
 
 const TIPS = 3;
 
@@ -72,7 +73,6 @@ const catalog: Capability[] = [
     icon: Search,
     id: 'palette',
     label: 'Search everything',
-    tip: 'Press ⌘K to search chats, files and settings',
   },
 ];
 
@@ -87,6 +87,7 @@ const capabilitiesQueryOptions = queryOptions({
 export function useCapabilities(enabled = true) {
   const { data } = useQuery({ ...capabilitiesQueryOptions, enabled });
   const { loaded, seen } = useLedger();
+  const searchKeys = useShortcutKeys().search.join('');
 
   if (!data || !loaded) {
     return undefined;
@@ -96,6 +97,10 @@ export function useCapabilities(enabled = true) {
 
   return catalog.map((capability) => ({
     ...capability,
+    tip:
+      capability.id === 'palette'
+        ? `Press ${searchKeys} to search chats, files and settings`
+        : capability.tip,
     tried: tried[capability.id],
   }));
 }

@@ -2,6 +2,7 @@
 
 use {
   self::{command::Command, menu::menu, updates::Updates},
+  std::collections::BTreeMap,
   tauri::{
     AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent, Wry,
@@ -54,6 +55,7 @@ fn main() {
     )
     .manage(Updates::default())
     .invoke_handler(tauri::generate_handler![
+      menu::set_shortcuts,
       notifications::notification_permission,
       notifications::notify,
       notifications::request_notifications,

@@ -1,4 +1,5 @@
 import { tellPhone } from '@/lib/native';
+import { currentShortcuts } from '@/lib/shortcuts';
 import { readStored, writeStored } from '@/lib/storage';
 import { defaultPreferences, preferencesSchema } from '@lab/server/schemas';
 import {
@@ -44,6 +45,16 @@ export function useStoredPreferences() {
       tellPhone({ theme, type: 'theme' });
     }
   }, [theme]);
+
+  const shortcuts = data?.shortcuts;
+
+  useEffect(() => {
+    if (shortcuts) {
+      void window.labDesktop
+        ?.invoke('set_shortcuts', { shortcuts: currentShortcuts(shortcuts) })
+        .catch(() => undefined);
+    }
+  }, [shortcuts]);
 }
 
 export function usePreference<K extends keyof Preferences>(key: K) {

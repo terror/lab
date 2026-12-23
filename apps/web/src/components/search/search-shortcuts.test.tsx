@@ -1,4 +1,7 @@
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { type Shortcuts, defaultPreferences } from '@lab/server/schemas';
+import { QueryClient } from '@tanstack/react-query';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -14,8 +17,15 @@ afterEach(() => {
   delete window.labDesktop;
 });
 
-async function openLab() {
+async function openLab(shortcuts: Shortcuts = {}) {
   stubFetch(() => Response.json({ projects: [] }));
+
+  const client = new QueryClient();
+
+  client.setQueryData(preferencesQueryOptions.queryKey, {
+    ...defaultPreferences,
+    shortcuts,
+  });
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ['/foo'] }),
@@ -24,7 +34,7 @@ async function openLab() {
     }),
   });
 
-  await renderWithQuery(<RouterProvider router={router} />);
+  await renderWithQuery(<RouterProvider router={router} />, client);
 
   return router;
 }
@@ -51,6 +61,18 @@ test('command-n starts a new chat only in the desktop app', async () => {
   window.labDesktop = { invoke: vi.fn() };
 
   await userEvent.keyboard('{Meta>}n{/Meta}');
+
+  await expect.poll(() => router.state.location.pathname).toBe('/');
+});
+
+test('a changed shortcut replaces the default', async () => {
+  const router = await openLab({ 'new-chat': 'CmdOrCtrl+KeyJ' });
+
+  await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+
+  expect(router.state.location.pathname).toBe('/foo');
+
+  await userEvent.keyboard('{Control>}j{/Control}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });

@@ -1,4 +1,5 @@
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import { defaultPreferences } from '@lab/server/schemas';
 import { expect, test, vi } from 'vitest';
 
 import { usePreference, useStoredPreferences } from './preferences';
@@ -37,4 +38,36 @@ test('the phone app hears about the saved theme and not the default', async () =
     .toEqual([[JSON.stringify({ theme: 'dark', type: 'theme' })]]);
 
   delete window.ReactNativeWebView;
+});
+
+test('the desktop menu hears about changed shortcuts', async () => {
+  const invoke = vi.fn(async () => {});
+
+  window.labDesktop = { invoke };
+
+  stubFetch(() =>
+    Response.json({
+      preferences: {
+        ...defaultPreferences,
+        shortcuts: { search: 'CmdOrCtrl+KeyJ' },
+      },
+    })
+  );
+
+  await renderHookWithQuery(() => useStoredPreferences());
+
+  await expect
+    .poll(() => invoke.mock.lastCall)
+    .toEqual([
+      'set_shortcuts',
+      {
+        shortcuts: {
+          'new-chat': 'CmdOrCtrl+KeyN',
+          search: 'CmdOrCtrl+KeyJ',
+          settings: 'CmdOrCtrl+Comma',
+        },
+      },
+    ]);
+
+  delete window.labDesktop;
 });

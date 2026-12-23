@@ -22,6 +22,7 @@ import {
 } from '@/lib/data/conversations';
 import { useSeen } from '@/lib/data/hints';
 import { useChatModel } from '@/lib/data/models';
+import { usePreference } from '@/lib/data/preferences';
 import { useProjects } from '@/lib/data/projects';
 import { type Segment } from '@/lib/data/search';
 import {
@@ -32,9 +33,10 @@ import {
   useProjectNames,
   useResultGroups,
 } from '@/lib/data/search-results';
+import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useDark, useTheme } from '@/lib/feel/theme';
 import { onNative } from '@/lib/native';
-import { newChatKeys, shortcutCommand } from '@/lib/shortcuts';
+import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import {
   type SearchScope,
@@ -170,6 +172,7 @@ function EmptyQuery({
   const projects = useProjects();
   const projectNames = useProjectNames();
   const go = useGo(onDone);
+  const shortcutKeys = useShortcutKeys();
   const [, setTheme] = useTheme();
 
   const dark = useDark();
@@ -195,7 +198,9 @@ function EmptyQuery({
     }));
 
   const destinationRows: Row[] = [
-    ...destinations.map((destination) => destinationRow(destination, go)),
+    ...destinations.map((destination) =>
+      destinationRow(destination, go, shortcutKeys)
+    ),
     ...(projects.data?.projects ?? []).slice(0, PROJECTS).map((project) => ({
       icon: Folder,
       key: `go-project-${project.id}`,
@@ -208,7 +213,7 @@ function EmptyQuery({
     {
       icon: Plus,
       key: 'new-chat',
-      keys: newChatKeys(),
+      keys: shortcutKeys['new-chat'],
       onSelect: () => go.route('/'),
       title: 'New chat',
     },
@@ -516,6 +521,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
   useSeen('palette', open);
 
+  const [shortcuts] = usePreference('shortcuts');
+
   useEffect(() => {
     const commands: Record<string, () => void> = {
       'new-chat': () => {
@@ -530,7 +537,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const run = commands[shortcutCommand(event) ?? ''];
+      const run = commands[shortcutCommand(event, shortcuts) ?? ''];
 
       if (run) {
         event.preventDefault();
@@ -548,7 +555,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       stopCommands();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [navigate]);
+  }, [navigate, shortcuts]);
 
   const value = useMemo(() => ({ openSearch }), [openSearch]);
 

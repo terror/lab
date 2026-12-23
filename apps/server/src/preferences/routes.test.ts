@@ -19,12 +19,16 @@ test('preferences are shared by the settings and the agent', async () => {
   ];
 
   const patched = await call(headers, 'PATCH', '/preferences', {
+    shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
     theme: 'light',
   });
 
-  const invalid = await call(headers, 'PATCH', '/preferences', {
-    theme: 'foo',
-  });
+  const invalid = [
+    await call(headers, 'PATCH', '/preferences', { theme: 'foo' }),
+    await call(headers, 'PATCH', '/preferences', {
+      shortcuts: { search: 'KeyJ' },
+    }),
+  ];
 
   script(
     toolCall('preferences_update', { chat_sort: 'title', line_numbers: true }),
@@ -37,7 +41,7 @@ test('preferences are shared by the settings and the agent', async () => {
     claims: claims.map(({ body }) => body.fresh),
     final: (await call(headers, 'GET', '/preferences')).body,
     initial: initial.body,
-    invalid: invalid.status,
+    invalid: invalid.map(({ status }) => status),
     outputs: await toolOutputs(headers, id),
     patched: patched.body,
   }).toEqual({
@@ -47,6 +51,7 @@ test('preferences are shared by the settings and the agent', async () => {
         chatSort: 'title',
         hints: ['foo'],
         lineNumbers: true,
+        shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
         theme: 'light',
       },
     },
@@ -55,10 +60,11 @@ test('preferences are shared by the settings and the agent', async () => {
         chatSort: 'activity',
         hints: [],
         lineNumbers: false,
+        shortcuts: {},
         theme: 'system',
       },
     },
-    invalid: 400,
+    invalid: [400, 400],
     outputs: [
       "Changed chatSort, lineNumbers. The user's settings are now: theme light, code block line numbers on, chats sorted by title.",
     ],
@@ -67,6 +73,7 @@ test('preferences are shared by the settings and the agent', async () => {
         chatSort: 'activity',
         hints: ['foo'],
         lineNumbers: false,
+        shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
         theme: 'light',
       },
     },
@@ -90,6 +97,7 @@ test('saved preferences gain new settings and lose removed ones', async () => {
       chatSort: 'activity',
       hints: [],
       lineNumbers: false,
+      shortcuts: {},
       theme: 'dark',
     },
   });
