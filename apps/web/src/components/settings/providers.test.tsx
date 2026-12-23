@@ -39,28 +39,30 @@ test('deleting a provider asks first', async () => {
     .toEqual(['/api/providers/foo']);
 });
 
-test('a provider is picked by searching for it', async () => {
-  stubFetch(() =>
-    Response.json({
-      providers: [
-        {
-          configured: false,
-          fields: [{ id: 'apiKey', label: 'API key', secret: true }],
-          id: 'foo',
-          kind: 'model',
-          kindLabel: 'bar',
-          name: 'Foo',
-        },
-        {
-          configured: false,
-          fields: [],
-          id: 'baz',
-          kind: 'model',
-          kindLabel: 'bar',
-          name: 'Baz',
-        },
-      ],
-    })
+test('a provider is picked by searching for it, and picking another clears an error', async () => {
+  stubFetch((_, init) =>
+    init?.method === 'PUT'
+      ? Response.json({ error: 'qux' }, { status: 400 })
+      : Response.json({
+          providers: [
+            {
+              configured: false,
+              fields: [{ id: 'apiKey', label: 'API key', secret: true }],
+              id: 'foo',
+              kind: 'model',
+              kindLabel: 'bar',
+              name: 'Foo',
+            },
+            {
+              configured: false,
+              fields: [],
+              id: 'baz',
+              kind: 'model',
+              kindLabel: 'bar',
+              name: 'Baz',
+            },
+          ],
+        })
   );
 
   const { screen } = await renderWithQuery(<Providers />);
@@ -74,5 +76,13 @@ test('a provider is picked by searching for it', async () => {
 
   await screen.getByRole('option', { name: 'Foo' }).click();
 
-  await expect.element(screen.getByLabelText('API key')).toBeVisible();
+  await screen.getByLabelText('API key').fill('bar');
+  await screen.getByRole('button', { name: 'Add', exact: true }).click();
+
+  await expect.element(screen.getByText('qux')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Change' }).click();
+  await screen.getByRole('option', { name: 'Baz' }).click();
+
+  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
 });

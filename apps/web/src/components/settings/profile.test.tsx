@@ -247,3 +247,26 @@ test('instructions typed during a save stay unsaved', async () => {
   await expect.element(save).toBeEnabled();
   await expect.element(field).toHaveValue('bar');
 });
+
+test('a picture that failed to upload stops being mentioned once it is removed', async () => {
+  respond(false, {
+    picture: Promise.resolve(Response.json({ error: 'baz' }, { status: 400 })),
+  });
+
+  const { screen } = await renderWithQuery(<Profile />);
+
+  await screen
+    .getByLabelText('Upload picture')
+    .upload(new File(['bar'], 'foo.png', { type: 'image/png' }));
+
+  await expect.element(screen.getByText('baz')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Edit profile picture' }).click();
+  await screen.getByRole('menuitem', { name: 'Remove picture' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Remove' })
+    .click();
+
+  await expect.element(screen.getByText('baz')).not.toBeInTheDocument();
+});
