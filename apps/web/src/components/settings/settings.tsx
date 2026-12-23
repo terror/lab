@@ -23,6 +23,7 @@ import {
 } from '@/lib/data/settings';
 import { type Theme, useTheme } from '@/lib/feel/theme';
 import { useDocumentTitle } from '@/lib/feel/title';
+import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import {
   Link,
@@ -135,7 +136,11 @@ function SettingsList({ sections }: { sections: SettingsSection[] }) {
 
             return (
               <ListRow key={id} asChild>
-                <Link replace search={{ section: id }} to='/settings'>
+                <Link
+                  replace={!inPhoneApp()}
+                  search={{ section: id }}
+                  to='/settings'
+                >
                   <Icon
                     aria-hidden='true'
                     className='size-4 shrink-0 text-muted-foreground'
@@ -191,27 +196,35 @@ export function Settings() {
 
   const Panel = panels[section ?? 'appearance'];
 
+  const phone = inPhoneApp();
+
+  usePhoneTitle(section ? settingsSectionInfo[section].label : 'Settings');
+
   return (
     <div className='@container flex h-svh flex-col bg-background'>
-      <header className='flex shrink-0 items-center px-2 py-2'>
-        <BackToChat />
-      </header>
+      {!phone && (
+        <header className='flex shrink-0 items-center px-2 py-2'>
+          <BackToChat />
+        </header>
+      )}
       <div className='min-h-0 flex-1 overflow-y-auto'>
         <div className='mx-auto flex w-full max-w-5xl'>
           <SettingsNav current={section ?? 'appearance'} sections={sections} />
           {!section && <SettingsList sections={sections} />}
           <Page className={cn(!section && 'hidden @2xl:flex')}>
-            <Button
-              asChild
-              className='-mb-4 -ml-2 self-start @2xl:hidden'
-              size='sm'
-              variant='quiet'
-            >
-              <Link replace to='/settings'>
-                <ChevronLeft aria-hidden='true' />
-                Settings
-              </Link>
-            </Button>
+            {!phone && (
+              <Button
+                asChild
+                className='-mb-4 -ml-2 self-start @2xl:hidden'
+                size='sm'
+                variant='quiet'
+              >
+                <Link replace to='/settings'>
+                  <ChevronLeft aria-hidden='true' />
+                  Settings
+                </Link>
+              </Button>
+            )}
             <Panel />
           </Page>
         </div>

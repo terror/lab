@@ -1,0 +1,125 @@
+import { origin, shareSession } from '@/lib/auth';
+import { leavesLab, onLab, screenPath, signedInScript } from '@/lib/pages';
+import { useColors } from '@/lib/theme';
+import { phoneMessageSchema } from '@lab/client/phone';
+import { useMutation } from '@tanstack/react-query';
+import { Stack, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+
+import { LoadError } from './load-error';
+
+export function WebPage({ path }: { path: string }) {
+  const colors = useColors();
+
+  const { bottom } = useSafeAreaInsets();
+
+  const top = useHeaderHeight();
+
+  const router = useRouter();
+
+  const page = useRef<WebView<object>>(null);
+
+  const address = useRef(origin);
+
+  const [title, setTitle] = useState('');
+
+  const [failed, setFailed] = useState(false);
+
+  const share = useMutation({
+    mutationFn: shareSession,
+    onError: () => setFailed(true),
+    onSuccess: (token) =>
+      page.current?.injectJavaScript(signedInScript(token, origin)),
+  });
+
+  const open = (next: string) => {
+    if (next.startsWith('/?') || next === '/') {
+      router.replace(screenPath(next));
+    } else {
+      router.push(next);
+    }
+  };
+
+  const receive = ({ nativeEvent }: WebViewMessageEvent) => {
+    if (!onLab(nativeEvent.url, origin)) {
+      return;
+    }
+
+    const message = phoneMessageSchema.parse(JSON.parse(nativeEvent.data));
+
+    switch (message.type) {
+      case 'open':
+        open(message.path);
+        break;
+      case 'sign-in':
+        share.mutate(message.challenge);
+        break;
+      case 'title':
+        setTitle(message.title);
+        break;
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior='padding'
+      keyboardVerticalOffset={-bottom}
+      style={styles.page}
+    >
+      <View
+        style={[
+          styles.page,
+          {
+            backgroundColor: colors.background,
+            paddingBottom: bottom,
+            paddingTop: top,
+          },
+        ]}
+      >
+        <Stack.Screen options={{ title }} />
+        {failed ? (
+          <LoadError onRetry={() => setFailed(false)} subject='Lab' />
+        ) : (
+          <WebView<object>
+            ref={page}
+            allowsInlineMediaPlayback
+            hideKeyboardAccessoryView
+            mediaCapturePermissionGrantType='grantIfSameHostElsePrompt'
+            onContentProcessDidTerminate={() => page.current?.reload()}
+            onError={() => setFailed(true)}
+            onHttpError={() => setFailed(true)}
+            onMessage={receive}
+            onNavigationStateChange={({ url }) => {
+              address.current = url;
+            }}
+            onOpenWindow={({ nativeEvent }) =>
+              void openBrowserAsync(nativeEvent.targetUrl)
+            }
+            onShouldStartLoadWithRequest={(request) => {
+              const leaving = leavesLab(request, address.current, origin);
+
+              if (leaving) {
+                void openBrowserAsync(request.url);
+              }
+
+              return !leaving;
+            }}
+            source={{ uri: new URL(path, origin).href }}
+            style={{ backgroundColor: colors.background }}
+          />
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+  },
+});

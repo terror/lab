@@ -14,7 +14,11 @@ const LIFETIME_MS = 2 * 60_000;
 
 const digestSchema = z.string().regex(/^[\w-]{43}$/);
 
-const handoffSchema = z.object({ challenge: digestSchema, userId: z.string() });
+const handoffSchema = z.object({
+  challenge: digestSchema,
+  session: z.string().optional(),
+  userId: z.string(),
+});
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest('base64url');
@@ -22,6 +26,12 @@ function digest(value: string) {
 
 function identifier(token: string) {
   return `handoff:${digest(token)}`;
+}
+
+function expired() {
+  return new APIError('BAD_REQUEST', {
+    message: 'This sign-in expired. Try again.',
+  });
 }
 
 export function handoff() {
@@ -54,12 +64,16 @@ export function handoff() {
               : null;
 
           if (!user) {
-            throw new APIError('BAD_REQUEST', {
-              message: 'This sign-in expired. Try again.',
-            });
+            throw expired();
           }
 
-          const session = await internalAdapter.createSession(user.id);
+          const session = offer?.session
+            ? (await internalAdapter.findSession(offer.session))?.session
+            : await internalAdapter.createSession(user.id);
+
+          if (!session) {
+            throw expired();
+          }
 
           await setSessionCookie(ctx, { session, user });
 
@@ -69,19 +83,25 @@ export function handoff() {
       offerHandoff: createAuthEndpoint(
         '/handoff/offer',
         {
-          body: z.object({ challenge: digestSchema }),
+          body: z.object({
+            challenge: digestSchema,
+            share: z.boolean().default(false),
+          }),
           method: 'POST',
           use: [sessionMiddleware],
         },
         async (ctx) => {
           const token = generateRandomString(32);
 
+          const { session, user } = ctx.context.session;
+
           await ctx.context.internalAdapter.createVerificationValue({
             expiresAt: new Date(Date.now() + LIFETIME_MS),
             identifier: identifier(token),
             value: JSON.stringify({
               challenge: ctx.body.challenge,
-              userId: ctx.context.session.user.id,
+              session: ctx.body.share ? session.token : undefined,
+              userId: user.id,
             }),
           });
 

@@ -9,9 +9,9 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
-import { inDesktopApp } from './lib/desktop';
 import { installDesktopNotifications } from './lib/desktop-notifications';
 import { watchModality } from './lib/modality';
+import { inDesktopApp } from './lib/native';
 import { initSentry, reportReactError } from './lib/sentry';
 import { router } from './router';
 

@@ -21,8 +21,8 @@ function post(path: string, body: unknown, headers = new Headers()) {
   });
 }
 
-async function offer(headers: Headers) {
-  const response = await post('offer', { challenge }, headers);
+async function offer(headers: Headers, share = false) {
+  const response = await post('offer', { challenge, share }, headers);
 
   const { token } = (await response.json()) as { token: string };
 
@@ -63,6 +63,36 @@ test('a sign-in handed to the app works once, in a session of its own', async ()
     app: expect.stringContaining('@'),
     browser: undefined,
     status: 200,
+  });
+});
+
+test('a shared sign-in ends with the session it came from', async () => {
+  const headers = await signIn();
+
+  const accepted = await post('accept', {
+    token: await offer(headers, true),
+    verifier,
+  });
+
+  const cookie = accepted.headers.get('set-cookie')?.split(';')[0] ?? '';
+
+  const before = await email(new Headers({ cookie }));
+
+  const late = await offer(headers, true);
+
+  await app.request('/api/auth/sign-out', {
+    headers: { ...Object.fromEntries(headers), origin: env.LAB_ORIGIN },
+    method: 'POST',
+  });
+
+  expect({
+    after: await email(new Headers({ cookie })),
+    before,
+    late: (await post('accept', { token: late, verifier })).status,
+  }).toEqual({
+    after: undefined,
+    before: expect.stringContaining('@'),
+    late: 400,
   });
 });
 
