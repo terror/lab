@@ -200,10 +200,21 @@ async function serve(port) {
 
   (await source('src/models/models.ts')).models.setProvider(faux.provider);
 
-  const { signInAdmin } = await source('test/auth.ts');
+  const { signIn, signInAdmin } = await source('test/auth.ts');
   const headers = await signInAdmin();
 
-  await new SQL(url).unsafe(`update "user" set name = 'Sam Doe'`);
+  const users = new SQL(url);
+
+  await users`update "user" set name = 'Sam Doe'`;
+
+  for (const [index, name] of (demo.people ?? []).entries()) {
+    const email = `person-${index}@example.com`;
+
+    await signIn({ email, emailVerified: true });
+    await users`update "user" set name = ${name} where email = ${email}`;
+  }
+
+  await users.close();
 
   const { default: server } = await source('src/server.ts');
 
