@@ -11,10 +11,6 @@
   "prConcurrentLimit": 5,
   "packageRules": [
     {
-      "groupName": "earendil-works",
-      "matchPackageNames": ["@earendil-works/**"]
-    },
-    {
       "groupName": "storybook",
       "matchPackageNames": ["storybook", "@storybook/**"]
     },
@@ -25,6 +21,11 @@
     {
       "automerge": true,
       "matchUpdateTypes": ["patch"]
+    },
+    {
+      "automerge": false,
+      "groupName": "earendil-works",
+      "matchPackageNames": ["@earendil-works/**"]
     },
     {
       "allowedVersions": "<4",
