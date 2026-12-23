@@ -50,16 +50,17 @@ test('the backfill skips a row the database rejects and continues', async () => 
   }).backfill();
 
   expect({
-    reports: report.mock.calls.filter(
-      ([message]) =>
-        typeof message === 'string' && message.startsWith('Skipped')
+    reports: report.mock.calls.flatMap(([message, failure]) =>
+      typeof message === 'string' && message.startsWith('Skipped')
+        ? [[message, String(failure)]]
+        : []
     ),
     saved: [foo, bar].filter((id) => saved.has(id)),
   }).toEqual({
     reports: [
       [
         `Skipped entry ${failing} of conversation ${foo} in the qux backfill`,
-        error,
+        'Error: Failed query: select $1::integer',
       ],
     ],
     saved: [foo, bar],

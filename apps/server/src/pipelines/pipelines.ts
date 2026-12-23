@@ -1,5 +1,6 @@
 import { appPipeline } from '../artifacts/apps';
 import { historyPipeline } from '../chats/history';
+import { report } from '../core/report';
 import { libraryPipeline } from '../library/items';
 import { flushHelperUsage } from '../usage/helpers';
 import { usagePipeline } from '../usage/routes';
@@ -24,7 +25,7 @@ const pipelines: readonly Pipeline[] = [
 
 export function backfillAll() {
   for (const { backfill } of pipelines) {
-    void backfill?.().catch(console.error);
+    void backfill?.().catch(report);
   }
 }
 

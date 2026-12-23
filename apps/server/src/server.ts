@@ -1,8 +1,10 @@
 import { sealOAuthTokens } from './account/auth';
 import app from './app';
 import { startConnectors } from './connectors/connections';
+import { harness } from './core/harness';
 import { initSentry } from './core/instrument';
-import { closeLabHarness, openLabHarness } from './core/runtime';
+import { report } from './core/report';
+import { closeLabHarness, exitOnFailure, openLabHarness } from './core/runtime';
 import { env } from './env';
 import { resealSecrets } from './models/credentials';
 import { startRemovals } from './people/removal';
@@ -13,12 +15,14 @@ initSentry();
 
 await openLabHarness();
 
+void exitOnFailure(harness().closed, (code) => process.exit(code));
+
 startPipelines();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     void closeLabHarness()
-      .catch(console.error)
+      .catch(report)
       .finally(() => process.exit());
   });
 }
@@ -26,9 +30,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 backfillAll();
 startScheduler();
 startRemovals();
-void resealSecrets().catch(console.error);
-void sealOAuthTokens().catch(console.error);
-void startConnectors().catch(console.error);
+void resealSecrets().catch(report);
+void sealOAuthTokens().catch(report);
+void startConnectors().catch(report);
 
 export default {
   hostname: env.LAB_HOST,

@@ -8,6 +8,7 @@ import { submitMessage } from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
+import { report } from '../core/report';
 import { defaultModel, modelChange } from '../models/models';
 import { nextRun } from './service';
 
@@ -70,11 +71,13 @@ async function attempt(row: Row) {
 
     return null;
   } catch (error) {
-    console.error(error);
+    if (error instanceof HTTPException) {
+      return error.message;
+    }
 
-    return error instanceof HTTPException
-      ? error.message
-      : 'Something went wrong';
+    report(error);
+
+    return 'Something went wrong';
   }
 }
 
@@ -120,10 +123,10 @@ export async function runDueTasks(now = new Date()) {
 
 export function startScheduler() {
   const timer = setInterval(() => {
-    void runDueTasks().catch(console.error);
+    void runDueTasks().catch(report);
   }, POLL_MS);
 
-  void runDueTasks().catch(console.error);
+  void runDueTasks().catch(report);
 
   return () => clearInterval(timer);
 }

@@ -16,6 +16,7 @@ import { isMessage } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { serial } from '../core/records';
+import { report } from '../core/report';
 import { storable } from '../core/text';
 import { observe } from './pipeline';
 
@@ -104,7 +105,7 @@ const queue = serial();
 
 async function projectEach(ids: readonly ConversationId[]) {
   for (const id of ids) {
-    await project(id).catch(console.error);
+    await project(id).catch(report);
   }
 }
 

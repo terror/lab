@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { ping } from '@lab/db';
-import * as Sentry from '@sentry/bun';
 import { Hono } from 'hono';
 import { generateSpecs } from 'hono-openapi';
 import { bodyLimit } from 'hono/body-limit';
@@ -21,6 +20,7 @@ import { clientMetadata, clientMetadataUrl } from './connectors/auth';
 import connectors from './connectors/routes';
 import { db } from './core/db';
 import { harness } from './core/harness';
+import { report } from './core/report';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
@@ -214,9 +214,7 @@ app.onError((error, c) => {
     return c.json({ error: error.message }, error.status);
   }
 
-  console.error(error);
-
-  Sentry.captureException(error);
+  report(error);
 
   return c.json({ error: 'Couldn’t finish that. Try again.' }, 500);
 });
