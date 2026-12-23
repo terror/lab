@@ -114,23 +114,24 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => <Navigate replace to='/' />,
 });
 
+async function loadSidebar() {
+  const { chatSort } = await queryClient
+    .query({ ...preferencesQueryOptions, staleTime: 'static' })
+    .catch(() => defaultPreferences);
+
+  await prefetchSidebar(queryClient, chatSort);
+}
+
 const chatRoute = createRoute({
   component: Workspace,
   getParentRoute: () => rootRoute,
   id: 'chat',
   loader: async () => {
-    const [, preferences] = await Promise.allSettled([
+    await Promise.allSettled([
       queryClient.query({ ...modelsQueryOptions, staleTime: 'static' }),
-      queryClient.query({ ...preferencesQueryOptions, staleTime: 'static' }),
       queryClient.query(projectsQueryOptions),
+      loadSidebar(),
     ]);
-
-    await prefetchSidebar(
-      queryClient,
-      preferences.status === 'fulfilled'
-        ? preferences.value.chatSort
-        : defaultPreferences.chatSort
-    );
   },
 });
 
