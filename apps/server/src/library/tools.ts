@@ -7,7 +7,7 @@ import {
   str,
   type LibraryEntry,
   failure,
-  labTool,
+  readTool,
   listing,
   page,
   text,
@@ -22,7 +22,7 @@ function line({ chat, createdAt, id, kind, name, size }: LibraryEntry) {
   return `[${id}] ${name} (${kind}, ${size} bytes, ${createdAt.slice(0, 10)}${chat ? `, from "${chat}"` : ''})`;
 }
 
-const search = labTool({
+const search = readTool({
   name: 'library_search',
   description:
     'Search the images and files the user has attached in any chat. Returns ids to pass to library_read.',
@@ -48,7 +48,7 @@ const search = labTool({
   },
 });
 
-const read = labTool({
+const read = readTool({
   name: 'library_read',
   description: `Read a file or image from the user's library by id. Text is returned ${READ_LENGTH} characters at a time; pass offset to read further into long files such as PDFs.`,
   parameters: obj({

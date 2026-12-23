@@ -7,6 +7,7 @@ import {
   type Skill,
   failure,
   labTool,
+  readTool,
   requestApproval,
   text,
   userDocs,
@@ -96,7 +97,7 @@ const instructions = str({
 
 const id = str({ description: 'The id of the skill.' });
 
-const skillRead = labTool({
+const skillRead = readTool({
   name: 'skill_read',
   description:
     "Read a saved skill's full instructions. Read a skill before following it.",

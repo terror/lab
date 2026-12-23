@@ -1,16 +1,21 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { defineExtension } from '@earendil-works/pi-durable';
+import {
+  type FauxResponseStep,
+  fauxAssistantMessage,
+} from '@earendil-works/pi-ai';
+import { type Extension, defineExtension } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
+  type Connector,
   QuestionsDoc,
+  connectorsExtension,
   obj,
   openHarness,
   requestApproval,
   text,
   waitingTool,
 } from '@lab/harness';
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -447,39 +452,30 @@ test('an approval can be denied but not approved over the monthly limit', async 
   }
 });
 
-test('an approval can still be given after a restart', async () => {
-  const asked = Promise.withResolvers<void>();
-
+async function afterRestart(
+  extension: Extension,
+  steps: readonly FauxResponseStep[],
+  ready: Promise<void>,
+  answers: { after?: string; before?: string }
+) {
   const options = {
-    extensions: [
-      defineExtension({
-        name: 'foo',
-        tools: [
-          waitingTool({
-            description: 'foo',
-            execute: async (_args, api, context) => {
-              asked.resolve();
-
-              const { approved } = await requestApproval(api, context, {
-                action: 'foo',
-                summary: [],
-              });
-
-              return { output: text(String(approved)) };
-            },
-            name: 'skill_update',
-            parameters: obj({}),
-          }),
-        ],
-      }),
-    ],
+    extensions: [extension],
     models,
     path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
   };
 
   const first = await openHarness(options);
 
-  script(toolCall('skill_update', {}, 'bar'), fauxAssistantMessage('baz'));
+  const answer = async (
+    chat: Awaited<ReturnType<typeof first.createConversation>>,
+    value: string
+  ) => {
+    await chat.commit(async (tx) => {
+      (await tx.doc(QuestionsDoc, chat.id)).answers.bar = value;
+    }, BACKGROUND_CONTEXT);
+  };
+
+  script(...steps, fauxAssistantMessage('baz'));
 
   const conversation = await first.createConversation(
     {
@@ -494,12 +490,16 @@ test('an approval can still be given after a restart', async () => {
     BACKGROUND_CONTEXT
   );
 
+  if (answers.before) {
+    await answer(conversation, answers.before);
+  }
+
   await conversation.submit(
     { content: 'foo', type: 'input' },
     BACKGROUND_CONTEXT
   );
 
-  await asked.promise;
+  await ready;
   await first.close(BACKGROUND_CONTEXT);
 
   const second = await openHarness(options);
@@ -509,9 +509,9 @@ test('an approval can still be given after a restart', async () => {
     BACKGROUND_CONTEXT
   );
 
-  await reopened?.commit(async (tx) => {
-    (await tx.doc(QuestionsDoc, conversation.id)).answers.bar = 'approved';
-  }, BACKGROUND_CONTEXT);
+  if (reopened && answers.after) {
+    await answer(reopened, answers.after);
+  }
 
   await reopened?.waitForIdle(BACKGROUND_CONTEXT);
 
@@ -524,9 +524,102 @@ test('an approval can still be given after a restart', async () => {
 
   await second.close(BACKGROUND_CONTEXT);
 
+  return (page?.items ?? []).flatMap(({ model: [message] = [] }) =>
+    message?.role === 'toolResult' ? [message.content] : []
+  );
+}
+
+test('an approval can still be given after a restart', async () => {
+  const asked = Promise.withResolvers<void>();
+
+  const extension = defineExtension({
+    name: 'foo',
+    tools: [
+      waitingTool({
+        description: 'foo',
+        execute: async (_args, api, context) => {
+          asked.resolve();
+
+          const { approved } = await requestApproval(api, context, {
+            action: 'foo',
+            summary: [],
+          });
+
+          return { output: text(String(approved)) };
+        },
+        name: 'skill_update',
+        parameters: obj({}),
+      }),
+    ],
+  });
+
   expect(
-    (page?.items ?? []).flatMap(({ model: [message] = [] }) =>
-      message?.role === 'toolResult' ? [message.content] : []
+    await afterRestart(
+      extension,
+      [toolCall('skill_update', {}, 'bar')],
+      asked.promise,
+      { after: 'approved' }
     )
   ).toEqual([[{ text: 'true', type: 'text' }]]);
+});
+
+async function cutOff(readOnly: boolean) {
+  const started = Promise.withResolvers<void>();
+
+  const run = mock<Connector['call']>(async (_tool, _args, signal) => {
+    started.resolve();
+
+    if (run.mock.calls.length === 1) {
+      await new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+      });
+    }
+
+    return { isError: false, text: 'qux' };
+  });
+
+  const connectors = connectorsExtension('foo', [
+    {
+      call: run,
+      name: 'Foo',
+      slug: 'foo',
+      tools: [
+        {
+          description: 'foo',
+          name: 'foo',
+          parameters: obj({}),
+          readOnly,
+          title: 'foo',
+        },
+      ],
+      trustReadOnly: true,
+    },
+  ]);
+
+  const outputs = await afterRestart(
+    connectors,
+    [
+      toolCall('tool_search', { query: 'foo' }),
+      toolCall('mcp__foo__foo', {}, 'bar'),
+    ],
+    started.promise,
+    { before: 'approved' }
+  );
+
+  return { calls: run.mock.calls.length, output: outputs.at(-1) };
+}
+
+test('a connector call cut off by a restart runs again only when it just reads', async () => {
+  expect([await cutOff(true), await cutOff(false)]).toEqual([
+    { calls: 2, output: [{ text: 'qux', type: 'text' }] },
+    {
+      calls: 1,
+      output: [
+        {
+          text: 'Lab restarted while this was running, so it may or may not have finished. Check before running it again.',
+          type: 'text',
+        },
+      ],
+    },
+  ]);
 });

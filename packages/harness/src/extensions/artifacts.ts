@@ -15,7 +15,7 @@ import {
 } from '../details';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
-import { labTool } from './tool';
+import { labTool, readTool } from './tool';
 
 export const ARTIFACT_LENGTH = 300_000;
 
@@ -284,7 +284,7 @@ const artifactUpdate = labTool({
   },
 });
 
-const artifactRead = labTool({
+const artifactRead = readTool({
   name: 'artifact_read',
   description:
     'Read the current HTML of an artifact in this chat, for example before editing one created earlier.',

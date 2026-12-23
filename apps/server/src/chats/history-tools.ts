@@ -7,7 +7,7 @@ import {
 import { schema } from '@lab/db';
 import {
   failure,
-  labTool,
+  readTool,
   listing,
   page,
   text,
@@ -123,7 +123,7 @@ function name(title: string | null) {
   return title ?? 'Untitled chat';
 }
 
-const search = labTool({
+const search = readTool({
   name: 'chat_search',
   description:
     "Search the user's other chats for earlier discussions. Returns chat ids to pass to chat_read. Only works when the user has turned on referencing other chats.",
@@ -152,7 +152,7 @@ const search = labTool({
   },
 });
 
-const read = labTool({
+const read = readTool({
   name: 'chat_read',
   description: `Read one of the user's other chats by id, ${HISTORY_READ_LENGTH} characters at a time; pass offset to continue. Only works when the user has turned on referencing other chats.`,
   parameters: obj({

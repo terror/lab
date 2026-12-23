@@ -7,6 +7,7 @@ import { schema } from '@lab/db';
 import {
   failure,
   labTool,
+  readTool,
   listing,
   requestApproval,
   text,
@@ -101,7 +102,7 @@ function updated(changed: Project | undefined) {
     : failure(missing);
 }
 
-const projectList = labTool({
+const projectList = readTool({
   name: 'project_list',
   description:
     "List the user's projects. Projects group related chats in the sidebar.",

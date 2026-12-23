@@ -10,7 +10,7 @@ import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { conversationDoc } from './docs';
 import { failure, page } from './results';
-import { labTool } from './tool';
+import { readTool } from './tool';
 
 export const TOOL_OUTPUT_LENGTH = 100_000;
 
@@ -66,7 +66,7 @@ export async function limitOutput(
   };
 }
 
-const toolOutputRead = labTool({
+const toolOutputRead = readTool({
   name: 'tool_output_read',
   description:
     'Read more of a tool result that was too long to show in full, using the call id from its note.',

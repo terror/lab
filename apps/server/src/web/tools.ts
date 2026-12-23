@@ -7,7 +7,7 @@ import {
   opt,
   str,
   caught,
-  labTool,
+  readTool,
   once,
   page,
   text,
@@ -38,7 +38,7 @@ function listing(results: readonly WebResult[]) {
     .join('\n\n');
 }
 
-const webSearch = labTool({
+const webSearch = readTool({
   name: 'web_search',
   description:
     'Search the web. Returns numbered results with their URLs, dates, and snippets. Read a result in full with web_fetch.',
@@ -89,7 +89,7 @@ const webSearch = labTool({
     }),
 });
 
-const webFetch = labTool({
+const webFetch = readTool({
   name: 'web_fetch',
   description: 'Read a web page as text.',
   parameters: obj({
