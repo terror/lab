@@ -2,11 +2,13 @@ import { ChatLink } from '@/components/chat-link';
 import { ListLink, ListRow } from '@/components/list-link';
 import { SearchResults } from '@/components/search-results';
 import { SectionHeading } from '@/components/section-heading';
+import { followTheme } from '@/lib/appearance';
 import { signOut } from '@/lib/auth';
 import {
   type Chat,
   useChatSort,
   useChats,
+  usePreferences,
   useProjects,
   useSharedChats,
 } from '@/lib/chats';
@@ -15,7 +17,7 @@ import { useColors } from '@/lib/theme';
 import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text } from 'react-native';
 
 type Row = Chat | { href: string; label: string };
@@ -177,6 +179,14 @@ export default function Home() {
   const [search, setSearch] = useState('');
 
   const query = useDeferredValue(search.trim());
+
+  const theme = usePreferences().data?.theme;
+
+  useEffect(() => {
+    if (theme) {
+      followTheme(theme);
+    }
+  }, [theme]);
 
   return (
     <>

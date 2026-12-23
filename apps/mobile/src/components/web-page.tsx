@@ -1,3 +1,4 @@
+import { followTheme } from '@/lib/appearance';
 import { origin, shareSession } from '@/lib/auth';
 import { leavesLab, onLab, screenPath, signedInScript } from '@/lib/pages';
 import { useColors } from '@/lib/theme';
@@ -59,14 +60,19 @@ export function WebPage({ path }: { path: string }) {
       return;
     }
 
-    const message = phoneMessageSchema.parse(JSON.parse(nativeEvent.data));
+    const { data: message } = phoneMessageSchema.safeParse(
+      JSON.parse(nativeEvent.data)
+    );
 
-    switch (message.type) {
+    switch (message?.type) {
       case 'open':
         open(message.path);
         break;
       case 'sign-in':
         share.mutate(message.challenge);
+        break;
+      case 'theme':
+        followTheme(message.theme);
         break;
       case 'title':
         setStatus('ready');

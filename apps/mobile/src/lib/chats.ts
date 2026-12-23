@@ -33,18 +33,22 @@ function pollWhileRunning(chats: Chat[] | undefined) {
   return chats?.some(({ running }) => running) ? RUNNING_INTERVAL : false;
 }
 
-export function useChatSort() {
-  const queryClient = useQueryClient();
-
+export function usePreferences() {
   const subscribed = useIsFocused();
 
-  const { data } = useQuery({
+  return useQuery({
     queryKey: preferencesKey,
     queryFn: async ({ signal }) =>
       (await call(client.preferences.$get(undefined, { init: { signal } })))
         .preferences,
     subscribed,
   });
+}
+
+export function useChatSort() {
+  const queryClient = useQueryClient();
+
+  const { data } = usePreferences();
 
   const save = useMutation({
     mutationFn: (chatSort: Preferences['chatSort']) =>
