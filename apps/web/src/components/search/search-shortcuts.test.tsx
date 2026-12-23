@@ -1,3 +1,4 @@
+import { NewChat } from '@/components/home/new-chat';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { type Shortcuts, defaultPreferences } from '@lab/server/schemas';
@@ -8,8 +9,9 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search';
 
@@ -17,8 +19,10 @@ afterEach(() => {
   delete window.labDesktop;
 });
 
-async function openLab(shortcuts: Shortcuts = {}) {
-  stubFetch(() => Response.json({ projects: [] }));
+async function openLab(shortcuts: Shortcuts = {}, children?: ReactNode) {
+  stubFetch(() =>
+    Response.json({ conversations: [], models: [], pins: [], projects: [] })
+  );
 
   const client = new QueryClient();
 
@@ -30,7 +34,7 @@ async function openLab(shortcuts: Shortcuts = {}) {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ['/foo'] }),
     routeTree: createRootRoute({
-      component: () => <SearchProvider>{null}</SearchProvider>,
+      component: () => <SearchProvider>{children}</SearchProvider>,
     }),
   });
 
@@ -63,6 +67,26 @@ test('command-n starts a new chat only in the desktop app', async () => {
   await userEvent.keyboard('{Meta>}n{/Meta}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
+});
+
+test('a new chat puts the cursor in the message box', async () => {
+  await openLab({}, <NewChat user={{ id: 'foo' }} />);
+
+  const message = page.getByLabelText('Message');
+
+  await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+
+  await expect.element(message).toHaveFocus();
+
+  await userEvent.keyboard('{Control>}k{/Control}');
+
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+
+  await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+
+  await expect.element(message).toHaveFocus();
 });
 
 test('a changed shortcut replaces the default', async () => {

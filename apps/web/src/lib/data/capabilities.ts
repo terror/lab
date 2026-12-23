@@ -164,9 +164,13 @@ function subscribeBlank(listener: () => void) {
   };
 }
 
+export function focusNewChat() {
+  setBlank(true);
+}
+
 export function tryPrompt(prompt: string) {
   writeDraft('new', prompt);
-  setBlank(true);
+  focusNewChat();
 }
 
 export function useBlank(select: () => void) {
