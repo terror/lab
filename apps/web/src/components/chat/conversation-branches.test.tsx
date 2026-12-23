@@ -169,6 +169,23 @@ test('a reply keeps its spinning retry button while it branches', async () => {
   branch.resolve(Response.json({ id: 2 }, { status: 201 }));
 });
 
+test('a branch that arrives late leaves you where you went', async () => {
+  const branch = Promise.withResolvers<Response>();
+
+  const { fetch, router, screen } = await open([], () => branch.promise);
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+  await router.navigate({ to: '/library' });
+
+  const before = fetch.mock.calls.length;
+
+  branch.resolve(Response.json({ id: 2 }, { status: 201 }));
+
+  await expect.poll(() => fetch.mock.calls.length).toBeGreaterThan(before);
+
+  expect(router.state.location.pathname).toBe('/library');
+});
+
 test('versions link the chats that branch at a message', async () => {
   const { screen } = await open([
     { after: null, chats: [3, 1] },

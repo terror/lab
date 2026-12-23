@@ -89,10 +89,11 @@ export function ChatHeader({ id }: { id: number }) {
 
   const projectId = summary.data?.projectId ?? null;
 
-  const actions = useChatActions(
-    { id, pinned: summary.data?.pinned ?? false, projectId },
-    true
-  );
+  const actions = useChatActions({
+    id,
+    pinned: summary.data?.pinned ?? false,
+    projectId,
+  });
 
   const { pinned } = actions.menu;
 
@@ -100,10 +101,7 @@ export function ChatHeader({ id }: { id: number }) {
 
   const reader = summary.data?.owned === false;
 
-  const shared = useSharedMenu(
-    { id, owned: !reader, shared: Boolean(people) },
-    true
-  );
+  const shared = useSharedMenu({ id, owned: !reader, shared: Boolean(people) });
 
   const title = conversationTitle(summary.data?.title);
 

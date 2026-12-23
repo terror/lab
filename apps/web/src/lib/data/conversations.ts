@@ -1,3 +1,4 @@
+import { useCurrentPath } from '@/lib/location';
 import {
   readStored,
   removeStored,
@@ -177,6 +178,7 @@ export function useStartChat({
 } = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const currentPath = useCurrentPath();
 
   return useMutation({
     meta: { inlineError },
@@ -191,8 +193,9 @@ export function useStartChat({
       model: ModelChoice | undefined;
     }) =>
       createConversation(content, attachments, model, { people, projectId }),
-    onSuccess: async (id) => {
-      if (!background) {
+    onMutate: currentPath,
+    onSuccess: async (id, _variables, from) => {
+      if (!background && currentPath() === from) {
         await navigate({ params: { id }, to: '/c/$id' });
       }
 
@@ -213,6 +216,7 @@ export type BranchRequest = InferRequestType<
 export function useBranch(id: number) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const currentPath = useCurrentPath();
 
   return useMutation({
     mutationFn: async (json: BranchRequest) => {
@@ -225,8 +229,12 @@ export function useBranch(id: number) {
 
       return branch.id;
     },
-    onSuccess: async (branch) => {
-      await navigate({ params: { id: branch }, to: '/c/$id' });
+    onMutate: currentPath,
+    onSuccess: async (branch, _json, from) => {
+      if (currentPath() === from) {
+        await navigate({ params: { id: branch }, to: '/c/$id' });
+      }
+
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
     },
   });

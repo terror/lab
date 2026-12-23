@@ -23,6 +23,7 @@ import {
   useChatPeopleUpdate,
   useWorkspacePeople,
 } from '@/lib/data/sharing';
+import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
@@ -280,14 +281,13 @@ export function LeaveChat({
   id,
   onClose,
   open,
-  selected,
 }: {
   id: number;
   onClose: () => void;
   open: boolean;
-  selected: boolean;
 }) {
   const navigate = useNavigate();
+  const currentPath = useCurrentPath();
   const queryClient = useQueryClient();
 
   const leave = useMutation({
@@ -295,7 +295,7 @@ export function LeaveChat({
     onSuccess: async () => {
       toast('You left the chat.');
 
-      if (selected) {
+      if (currentPath() === `/c/${id}`) {
         await navigate({ to: '/' });
       }
 

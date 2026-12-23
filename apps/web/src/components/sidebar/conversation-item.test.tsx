@@ -11,6 +11,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
@@ -464,4 +465,59 @@ test('a shared chat offers its people wherever it is listed', async () => {
   await expect
     .element(screen.getByRole('menuitem', { name: 'People' }))
     .toBeVisible();
+});
+
+async function visited(then: string) {
+  const deleted = Promise.withResolvers<Response>();
+
+  const fetch = stubFetch(() => deleted.promise);
+
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/c/1'] }),
+    routeTree: createRootRoute({
+      component: () => (
+        <ul>
+          <ConversationItem
+            conversation={{
+              id: 1,
+              owned: true,
+              pinned: false,
+              projectId: null,
+              running: false,
+              shared: false,
+              title: 'foo',
+              unread: false,
+              waiting: false,
+            }}
+            selected
+          />
+          <Toaster />
+        </ul>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect
+    .poll(() => fetch.mock.calls.some(([, init]) => init?.method === 'DELETE'))
+    .toBe(true);
+  await router.navigate({ href: then });
+
+  deleted.resolve(new Response(null, { status: 204 }));
+
+  await expect.element(screen.getByText('Chat moved to Trash.')).toBeVisible();
+
+  const { pathname } = router.state.location;
+
+  toast.dismiss();
+  await screen.unmount();
+
+  return pathname;
+}
+
+test('deleting a chat only leaves the page if you are still on it', async () => {
+  expect([await visited('/c/1'), await visited('/c/2')]).toEqual(['/', '/c/2']);
 });
