@@ -12,6 +12,7 @@ import {
   spend,
   title,
 } from '@lab/harness';
+import { HTTPException } from 'hono/http-exception';
 
 import { artifactApps } from './artifacts/tools';
 import { cards } from './chats/cards';
@@ -20,6 +21,7 @@ import { sharedExtensions } from './chats/sharing';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
 import { isShared, requireOwner } from './core/records';
+import { report } from './core/report';
 import { userTimezone } from './core/timezone';
 import { images } from './images/tools';
 import { library } from './library/tools';
@@ -37,11 +39,27 @@ async function admit(conversationId: ConversationId) {
   await checkSpend(await requireOwner(conversationId));
 }
 
+export async function blocked(conversationId: ConversationId) {
+  try {
+    await admit(conversationId);
+
+    return false;
+  } catch (error) {
+    if (error instanceof HTTPException) {
+      return true;
+    }
+
+    report(error);
+
+    return false;
+  }
+}
+
 const compact = compaction(recordHelperUsage);
 
 const identity = assistant(userTimezone);
 
-const limitSpend = spend(admit);
+const limitSpend = spend(blocked);
 
 export const grants: readonly Grant[] = [
   { extension: identity, tools: [] },

@@ -416,7 +416,7 @@ test('subagents finish their work after a restart', async () => {
         ({ name }) => name !== 'lab.delegate' && name !== 'lab.spend'
       ),
       delegate(admit, async () => grants),
-      spend(admit),
+      spend(async () => false),
     ],
     models,
     path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
