@@ -353,6 +353,12 @@ test('pasted files fill the attachment slots that are left', async () => {
     .element(screen.getByText('You can attach up to 8 files'))
     .toBeVisible();
 
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .element(screen.getByText('You can attach up to 8 files'))
+    .not.toBeInTheDocument();
+
   expect(onAttachmentsChange.mock.calls.map(([update]) => update([]))).toEqual([
     [{ name: 'bar', text: 'bar', type: 'file' }],
   ]);

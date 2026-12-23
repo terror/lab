@@ -154,3 +154,26 @@ test('during a run the mic stays until dictation stops, then hands focus to the 
 
   expect(screen.getByRole('button', { name: 'Dictate' }).query()).toBeNull();
 });
+
+test('sending clears why dictation stopped and ignores what it hears late', async () => {
+  const screen = await render(FakeRecognition);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+
+  FakeRecognition.current?.emit('error', { error: 'not-allowed' });
+
+  await expect.element(screen.getByText(/^Couldn’t use/)).toBeVisible();
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('{Enter}');
+
+  await expect
+    .element(screen.getByText(/^Couldn’t use/))
+    .not.toBeInTheDocument();
+
+  FakeRecognition.current?.emit('result', {
+    results: [[{ transcript: 'bar' }]],
+  });
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
+});
