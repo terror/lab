@@ -60,7 +60,14 @@ import { cn } from '@/lib/utils';
 import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 export function Conversation({
   agent,
@@ -168,15 +175,20 @@ function useChatComposer(id: number, queued: Queued) {
     onSuccess: (_, model) => setPreferredModel(model),
   });
 
+  const { mutate: sendDraft } = send;
+
   const submit = (content: string, steer: boolean) => {
     scrollToEnd({ behavior: 'smooth' });
-    send.mutate({ content, sent: attachments, steer });
+    sendDraft({ content, sent: attachments, steer });
   };
 
-  const choose = (content: string) => {
-    scrollToEnd({ behavior: 'smooth' });
-    send.mutate({ content, sent: [], steer: false });
-  };
+  const choose = useCallback(
+    (content: string) => {
+      scrollToEnd({ behavior: 'smooth' });
+      sendDraft({ content, sent: [], steer: false });
+    },
+    [scrollToEnd, sendDraft]
+  );
 
   return {
     attachments,
