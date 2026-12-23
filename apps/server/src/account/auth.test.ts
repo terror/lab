@@ -161,3 +161,37 @@ test('google tokens are stored encrypted, including ones saved before', async ()
     sealed: { accessToken: envelope, refreshToken: envelope },
   });
 });
+
+async function attempt(address: string) {
+  const { status } = await app.request('/api/auth/sign-in/social', {
+    body: JSON.stringify({ provider: 'google' }),
+    headers: { 'content-type': 'application/json', 'x-real-ip': address },
+    method: 'POST',
+  });
+
+  return status;
+}
+
+test('one person signing in too often does not hold up anyone else', async () => {
+  const { rateLimit } = await auth.$context;
+
+  rateLimit.enabled = true;
+
+  try {
+    const statuses = [];
+
+    for (const address of [
+      '192.0.2.1',
+      '192.0.2.1',
+      '192.0.2.1',
+      '192.0.2.1',
+      '192.0.2.2',
+    ]) {
+      statuses.push(await attempt(address));
+    }
+
+    expect(statuses).toEqual([200, 200, 200, 429, 200]);
+  } finally {
+    rateLimit.enabled = false;
+  }
+});
