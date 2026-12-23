@@ -101,8 +101,7 @@ export function ChatHeader({ id }: { id: number }) {
   const reader = summary.data?.owned === false;
 
   const shared = useSharedMenu(
-    id,
-    people ? summary.data?.owned : undefined,
+    { id, owned: !reader, shared: Boolean(people) },
     true
   );
 

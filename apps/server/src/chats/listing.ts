@@ -253,6 +253,7 @@ export async function listConversations(
       pinnedAt: schema.conversation.pinnedAt,
       position,
       projectId: schema.conversation.projectId,
+      sharedAt: schema.conversation.sharedAt,
       title: schema.conversation.title,
       unread: unreadColumn,
     })
@@ -290,14 +291,16 @@ export async function listConversations(
   );
 
   return {
-    conversations: page.map(({ id, pinnedAt, projectId, title, unread }) => ({
-      id,
-      pinned: pinnedAt !== null,
-      projectId,
-      running: busy.has(id),
-      title,
-      unread: unread && !busy.has(id),
-      waiting: asking.has(id),
+    conversations: page.map((row) => ({
+      id: row.id,
+      owned: true,
+      pinned: row.pinnedAt !== null,
+      projectId: row.projectId,
+      running: busy.has(row.id),
+      shared: row.sharedAt !== null,
+      title: row.title,
+      unread: row.unread && !busy.has(row.id),
+      waiting: asking.has(row.id),
     })),
     next: next ?? null,
   };
@@ -351,6 +354,7 @@ export async function listShared(userId: string) {
     id,
     owned: ownerId === userId,
     running: busy.has(id),
+    shared: true,
     title,
     unread: unread && !busy.has(id),
     waiting: ownerId === userId && asking.has(id),

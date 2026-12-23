@@ -29,9 +29,11 @@ async function row(
           <ConversationItem
             conversation={{
               id: 1,
+              owned: true,
               pinned: false,
               projectId: null,
               running: false,
+              shared: false,
               title: 'foo',
               unread: false,
               waiting: false,
@@ -88,9 +90,11 @@ function Naming() {
         <ConversationItem
           conversation={{
             id: 1,
+            owned: true,
             pinned: false,
             projectId: null,
             running: false,
+            shared: false,
             title,
             unread: false,
             waiting: false,
@@ -146,9 +150,11 @@ function Finishing() {
             key={id}
             conversation={{
               id,
+              owned: true,
               pinned: false,
               projectId: null,
               running,
+              shared: false,
               title: 'foo',
               unread: !running,
               waiting: false,
@@ -223,9 +229,11 @@ test('leaving a rename returns focus to the chat’s options', async () => {
           <ConversationItem
             conversation={{
               id: 1,
+              owned: true,
               pinned: false,
               projectId: null,
               running: false,
+              shared: false,
               title: 'foo',
               unread: false,
               waiting: false,
@@ -274,9 +282,11 @@ test('undoing an undone move puts the chat back in the project', async () => {
           <ConversationItem
             conversation={{
               id: 1,
+              owned: true,
               pinned: false,
               projectId: null,
               running: false,
+              shared: false,
               title: 'foo',
               unread: false,
               waiting: false,
@@ -338,9 +348,11 @@ function Pinning({ landing }: { landing: Landing }) {
     <ConversationItem
       conversation={{
         id: 1,
+        owned: true,
         pinned: chat.data ?? false,
         projectId: 7,
         running: false,
+        shared: false,
         title: 'foo',
         unread: false,
         waiting: false,
@@ -416,4 +428,40 @@ test('pinning a chat from its row moves focus to where the chat lands', async ()
     await focused('stays'),
     await focused('leaves'),
   ]).toEqual([1, 2, 0]);
+});
+
+test('a shared chat offers its people wherever it is listed', async () => {
+  stubFetch(() => new Response(null, { status: 204 }));
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <ul>
+          <ConversationItem
+            conversation={{
+              id: 1,
+              owned: true,
+              pinned: true,
+              projectId: null,
+              running: false,
+              shared: true,
+              title: 'foo',
+              unread: false,
+              waiting: false,
+            }}
+            selected={false}
+          />
+        </ul>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'People' }))
+    .toBeVisible();
 });

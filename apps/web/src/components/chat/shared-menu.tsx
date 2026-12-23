@@ -2,15 +2,14 @@ import { ChatPeople, LeaveChat } from '@/components/chat/chat-people';
 import { useState } from 'react';
 
 export function useSharedMenu(
-  id: number,
-  owned: boolean | undefined,
+  { id, owned, shared }: { id: number; owned: boolean; shared: boolean },
   selected: boolean
 ) {
   const [open, setOpen] = useState<'leave' | 'people'>();
 
   const onClose = () => setOpen(undefined);
 
-  if (owned === undefined) {
+  if (!shared) {
     return { dialogs: undefined, items: {}, onPeople: undefined };
   }
 
