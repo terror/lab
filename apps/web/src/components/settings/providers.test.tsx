@@ -47,7 +47,10 @@ test('a provider is picked by searching for it, and picking another clears an er
           providers: [
             {
               configured: false,
-              fields: [{ id: 'apiKey', label: 'API key', secret: true }],
+              fields: [
+                { id: 'apiKey', label: 'API key', secret: true },
+                { id: 'token', label: 'Access token', secret: true },
+              ],
               id: 'foo',
               kind: 'model',
               kindLabel: 'bar',
@@ -76,7 +79,14 @@ test('a provider is picked by searching for it, and picking another clears an er
 
   await screen.getByRole('option', { name: 'Foo' }).click();
 
+  expect(
+    ['API key', 'Access token'].map((label) =>
+      screen.getByLabelText(label).element().getAttribute('placeholder')
+    )
+  ).toEqual(['Paste your Foo API key', 'Paste your Foo access token']);
+
   await screen.getByLabelText('API key').fill('bar');
+  await screen.getByLabelText('Access token').fill('bar');
   await screen.getByRole('button', { name: 'Add', exact: true }).click();
 
   await expect.element(screen.getByText('qux')).toBeVisible();
