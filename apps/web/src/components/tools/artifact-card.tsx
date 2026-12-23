@@ -54,7 +54,9 @@ function download(title: string, html: string) {
 
   link.href = url;
   link.download = `${title.replaceAll(/[^\w-]+/g, '-').toLowerCase()}.html`;
+  document.body.append(link);
   link.click();
+  link.remove();
 
   URL.revokeObjectURL(url);
 }
