@@ -358,6 +358,59 @@ test('pasted files fill the attachment slots that are left', async () => {
   ]);
 });
 
+test('a message waits for the files still being read', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onSubmit = vi.fn();
+
+  const { screen } = await renderWithQuery(
+    <TooltipProvider>
+      <Composer
+        attachments={[]}
+        draft='foo'
+        model={undefined}
+        onAttachmentsChange={() => undefined}
+        onDraftChange={() => undefined}
+        onModelChange={() => undefined}
+        onSubmit={onSubmit}
+      />
+    </TooltipProvider>
+  );
+
+  const text = Promise.withResolvers<string>();
+
+  vi.spyOn(File.prototype, 'text').mockReturnValue(text.promise);
+
+  const clipboardData = new DataTransfer();
+
+  clipboardData.items.add(new File(['bar'], 'bar'));
+
+  const message = screen.getByLabelText('Message');
+  const send = screen.getByRole('button', { name: 'Send' });
+
+  await message.click();
+
+  message.element().dispatchEvent(
+    new ClipboardEvent('paste', {
+      bubbles: true,
+      cancelable: true,
+      clipboardData,
+    })
+  );
+
+  await expect.element(send).toBeDisabled();
+  await userEvent.keyboard('{Enter}');
+
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  text.resolve('bar');
+
+  await expect.element(send).toBeEnabled();
+  await userEvent.keyboard('{Enter}');
+
+  expect(onSubmit.mock.calls).toEqual([['foo']]);
+});
+
 test('on a phone the attach menu opens as a sheet', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 

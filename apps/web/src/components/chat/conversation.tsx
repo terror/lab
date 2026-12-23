@@ -41,6 +41,7 @@ import {
   readConversation,
   retryChat,
   sendMessage,
+  settleDraft,
   useBranch,
   useConversationSummary,
   useDraft,
@@ -129,9 +130,7 @@ function useChatComposer(id: number, queued: Queued) {
       steer: boolean;
     }) => sendMessage(id, content, sent, steer),
     onSuccess: (_, { content, sent }) => {
-      if (draft.trim() === content) {
-        setDraft('');
-      }
+      settleDraft(id, content);
 
       setAttachments((current) =>
         current.filter((attachment) => !sent.includes(attachment))
@@ -192,7 +191,7 @@ function useChatComposer(id: number, queued: Queued) {
       setDraft(value);
     },
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
-    onStop: () => abort.mutate(queued),
+    onStop: abort.isPending ? ignore : () => abort.mutate(queued),
     onSteer: (content: string) => submit(content, true),
     onSubmit: (content: string) => submit(content, false),
     submitting: send.isPending,

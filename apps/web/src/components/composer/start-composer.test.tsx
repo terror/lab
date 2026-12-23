@@ -130,3 +130,40 @@ test('option-enter or the menu starts a chat in the background and stays on the 
     '/',
   ]);
 });
+
+test('what you type while a chat starts in the background stays', async () => {
+  const started = Promise.withResolvers<Response>();
+
+  stubFetch(({ pathname }, init) =>
+    pathname === '/api/conversations' && init?.method === 'POST'
+      ? started.promise
+      : Response.json({ default: null, models: [] })
+  );
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <TooltipProvider>
+          <StartComposer background draft='scheduled' />
+        </TooltipProvider>
+      ),
+    }),
+  });
+
+  const { client, screen } = await renderWithQuery(
+    <RouterProvider router={router} />
+  );
+
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('foo');
+  await message.click();
+  await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+  await message.fill('bar');
+
+  started.resolve(Response.json({ id: 1 }, { status: 201 }));
+
+  await expect.poll(() => client.isMutating()).toBe(0);
+  await expect.element(message).toHaveValue('bar');
+});

@@ -37,27 +37,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
 
-function useInstructionsUpdate() {
-  return useMemoryUpdate((instructions: string) =>
-    updateMemory({ instructions })
-  );
-}
-
-function Instructions({
-  initial,
-  save,
-}: {
-  initial: string;
-  save: ReturnType<typeof useInstructionsUpdate>;
-}) {
-  const [value, setValue] = useState(initial);
+function Instructions({ saved }: { saved: string }) {
+  const [edited, setEdited] = useState<string>();
   const description = useId();
 
-  const dirty = value !== initial;
+  const save = useMemoryUpdate((instructions: string) =>
+    updateMemory({ instructions })
+  );
+
+  const value = edited ?? saved;
+
+  const dirty = value !== saved;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate(value);
+    save.mutate(value, {
+      onSuccess: () =>
+        setEdited((current) => (current === value ? undefined : current)),
+    });
   };
 
   return (
@@ -87,7 +84,7 @@ function Instructions({
         className='max-h-80 min-h-24 resize-none'
         id='instructions'
         maxLength={INSTRUCTIONS_LENGTH}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => setEdited(event.target.value)}
         placeholder='I’m a software engineer. Keep answers short and show code first.'
         value={value}
       />
@@ -286,7 +283,6 @@ export function YourData() {
 
 export function Profile() {
   const memory = useQuery(memoryQueryOptions);
-  const save = useInstructionsUpdate();
 
   return (
     <>
@@ -303,13 +299,7 @@ export function Profile() {
             subject='your instructions'
           />
         )}
-        {memory.data && (
-          <Instructions
-            key={memory.data.instructions}
-            initial={memory.data.instructions}
-            save={save}
-          />
-        )}
+        {memory.data && <Instructions saved={memory.data.instructions} />}
       </div>
       <YourData />
     </>

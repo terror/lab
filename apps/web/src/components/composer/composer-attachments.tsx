@@ -71,6 +71,8 @@ export function useAttachmentIntake({
     )
   );
 
+  const [reading, setReading] = useState(0);
+
   const room = ATTACHMENT_LIMIT - attachments.length;
 
   const attach = async <T,>(
@@ -78,8 +80,11 @@ export function useAttachmentIntake({
     read: (source: T) => Promise<Attachment>
   ) => {
     onError(undefined);
+    setReading((count) => count + 1);
 
     const results = await Promise.allSettled(sources.slice(0, room).map(read));
+
+    setReading((count) => count - 1);
 
     const added = results.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value] : []
@@ -126,6 +131,7 @@ export function useAttachmentIntake({
       )
     ),
     onPaste,
+    reading: reading > 0,
     room,
   };
 }
