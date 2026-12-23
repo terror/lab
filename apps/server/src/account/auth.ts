@@ -114,6 +114,7 @@ function fromElsewhere(request: Request) {
 
 export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
+  advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip'] } },
   baseURL: env.LAB_ORIGIN,
   basePath: '/api/auth',
   database: drizzleAdapter(db, { provider: 'pg', schema }),
