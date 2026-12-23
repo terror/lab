@@ -20,6 +20,7 @@ import { sharedExtensions } from './chats/sharing';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
 import { isShared, requireOwner } from './core/records';
+import { userTimezone } from './core/timezone';
 import { images } from './images/tools';
 import { library } from './library/tools';
 import { memory } from './memory/tools';
@@ -38,10 +39,12 @@ async function admit(conversationId: ConversationId) {
 
 const compact = compaction(recordHelperUsage);
 
+const identity = assistant(userTimezone);
+
 const limitSpend = spend(admit);
 
 export const grants: readonly Grant[] = [
-  { extension: assistant, tools: [] },
+  { extension: identity, tools: [] },
   { extension: compact, tools: [] },
   { extension: history, tools: ['chat_read', 'chat_search'] },
   { extension: library, tools: ['library_read', 'library_search'] },
@@ -63,7 +66,7 @@ export const extensions: readonly Extension[] = [
   artifacts,
   artifactApps,
   ask,
-  assistant,
+  identity,
   cards,
   chats,
   codemode,

@@ -1,6 +1,6 @@
 export { artifacts } from './artifacts';
 export { ask } from './ask';
-export { assistant } from './assistant';
+export { type Timezone, assistant } from './assistant';
 export { codemode } from './codemode';
 export { compaction } from './compaction';
 export { type Grant, delegate } from './delegate';

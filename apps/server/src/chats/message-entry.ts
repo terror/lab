@@ -1,4 +1,9 @@
-import type { EntryRecord } from '@earendil-works/pi-durable';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type {
+  Conversation,
+  Cursor,
+  EntryRecord,
+} from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
 import { MESSAGE_KIND } from '../schemas';
@@ -27,4 +32,19 @@ export function messageData(entry: EntryRecord) {
   return isMessage(entry)
     ? messageDataSchema.safeParse(entry.data).data
     : undefined;
+}
+
+export async function latestMessage(
+  conversation: Conversation,
+  cursor?: Cursor
+): Promise<EntryRecord | undefined> {
+  const page = await conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT);
+
+  const entry = page.items.find(isMessage);
+
+  if (entry || page.next === undefined) {
+    return entry;
+  }
+
+  return latestMessage(conversation, page.next);
 }

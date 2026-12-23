@@ -3,7 +3,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { QuestionsDoc } from '@lab/harness';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -15,7 +15,7 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
-import { script, toolCall } from '../../test/models';
+import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -545,4 +545,41 @@ test('runs do not pile up behind a question', async () => {
     null,
     'Skipped because the last run is still waiting',
   ]);
+});
+
+test('Lab is told the time once per message, in the person’s timezone', async () => {
+  try {
+    setSystemTime(new Date('2030-01-01T12:00:00Z'));
+
+    const headers = await signIn();
+
+    await call(headers, 'PUT', '/schedules/timezone', {
+      timezone: 'Pacific/Kiritimati',
+    });
+
+    script(() => {
+      setSystemTime(new Date('2030-01-01T12:05:00Z'));
+
+      return toolCall('schedule_list', {});
+    });
+
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+    });
+
+    await settle(body.id);
+
+    const told = [
+      '<date>\nToday is Wednesday, January 2, 2030.\n</date>',
+      "<schedule>\nThe user's timezone is Pacific/Kiritimati, where it was Wednesday, January 2, 2030 at 2:00 AM when they last wrote",
+    ];
+
+    expect(
+      prompts
+        .slice(-2)
+        .map(({ date, schedule }) => [date, schedule?.split('. ')[0]])
+    ).toEqual([told, told]);
+  } finally {
+    setSystemTime();
+  }
 });
