@@ -30,7 +30,7 @@ test('the conversation follows its event stream', async () => {
 
   const running = {
     live: result.current.view?.docs['pi.live'],
-    status: result.current.status,
+    status: result.current.pulse.status,
   };
 
   await act(() => {
@@ -45,7 +45,7 @@ test('the conversation follows its event stream', async () => {
     ),
     running,
     source: { closed: source?.closed, url: String(source?.url) },
-    status: result.current.status,
+    status: result.current.pulse.status,
   }).toEqual({
     items: [2],
     running: { live: { run: {} }, status: 'bar' },
@@ -72,7 +72,34 @@ test('a status that arrives after the run ends is dropped', async () => {
 
   await unmount();
 
-  expect(result.current.status).toBe(undefined);
+  expect(result.current.pulse.status).toBe(undefined);
+});
+
+test('a status does not carry over to the run that follows', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const { act, result, unmount } = await renderHook(() => useConversation(1));
+
+  const source = FakeEventSource.current;
+
+  await act(() => {
+    source?.emit('value', {
+      conversation: { id: 1 },
+      docs: { 'pi.live': { run: { inputs: [7] } } },
+      entries: [],
+    });
+    source?.emit('status', 'foo');
+  });
+
+  const first = result.current.pulse.status;
+
+  await act(() => {
+    source?.emit('ops', [['s', ['docs', 'pi.live'], { run: { inputs: [8] } }]]);
+  });
+
+  await unmount();
+
+  expect([first, result.current.pulse.status]).toEqual(['foo', undefined]);
 });
 
 test('the stream stamps when each run was seen starting, when it last spoke and whether it is still connected', async ({
