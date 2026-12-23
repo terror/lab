@@ -1,6 +1,7 @@
 import {
   callsOf,
   countdown,
+  currentCall,
   facts,
   type Progress,
   type Results,
@@ -119,7 +120,7 @@ function useLive({
 
   const done = calls.filter(({ id }) => results.has(id));
 
-  const current = calls.findLast(({ id }) => !results.has(id));
+  const current = currentCall(calls, progress, results);
 
   const view =
     current &&

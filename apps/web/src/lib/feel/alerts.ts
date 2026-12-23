@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 
-import { useAway } from './away';
+import { finishedKey, useAway, waitingKey } from './away';
 
 type Away = NonNullable<ReturnType<typeof useAway>>;
 
@@ -48,17 +48,17 @@ function wanted(ask: Away['needsYou'][number]['ask']) {
 
 function alertsFor({ finished, needsYou }: Away): Alert[] {
   return [
-    ...needsYou.map(({ ask, id, title }) => ({
-      body: wanted(ask),
-      id,
-      key: `${id} ${ask?.callId}`,
-      title: `Needs you · ${conversationTitle(title)}`,
+    ...needsYou.map((chat) => ({
+      body: wanted(chat.ask),
+      id: chat.id,
+      key: waitingKey(chat),
+      title: `Needs you · ${conversationTitle(chat.title)}`,
     })),
-    ...finished.map(({ finishedAt, id, preview, title }) => ({
-      body: preview,
-      id,
-      key: `${id} ${finishedAt}`,
-      title: `Done · ${conversationTitle(title)}`,
+    ...finished.map((chat) => ({
+      body: chat.preview,
+      id: chat.id,
+      key: finishedKey(chat),
+      title: `Done · ${conversationTitle(chat.title)}`,
     })),
   ];
 }

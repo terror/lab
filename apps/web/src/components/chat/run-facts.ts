@@ -95,12 +95,25 @@ export function cheerOf(
   return cheers[cheerFor(worked(span, calls, results) ?? 0, calls.length)];
 }
 
+export function currentCall(
+  calls: readonly Call[],
+  progress: Progress,
+  results: Results
+) {
+  const open = calls.filter(({ id }) => !results.has(id));
+
+  return (
+    open.find(({ id, name }) => awaitsUser(name, progress.get(id)?.details)) ??
+    open.at(-1)
+  );
+}
+
 export function asks(
   steps: readonly Step[],
   progress: Progress,
   results: Results
 ) {
-  const current = callsOf(steps).findLast(({ id }) => !results.has(id));
+  const current = currentCall(callsOf(steps), progress, results);
 
   return (
     current !== undefined &&
