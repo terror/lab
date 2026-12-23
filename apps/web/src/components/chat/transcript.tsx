@@ -50,6 +50,8 @@ import {
 
 const noParts: readonly Part[] = [];
 
+const noProgress: ReadonlyMap<string, ToolProgress> = new Map();
+
 const TranscriptRow = memo(function TranscriptRow({
   activity,
   backoff,
@@ -357,7 +359,7 @@ export function Transcript({
                 loading={earlier.isPending || gap.isPending}
                 onEarlier={onEarlier}
                 onGap={onGap}
-                progress={progress}
+                progress={row === last ? progress : noProgress}
                 results={results}
                 row={row}
                 working={busy && row === last}
