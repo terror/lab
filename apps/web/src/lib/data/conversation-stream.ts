@@ -12,7 +12,8 @@ import {
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
 import type { Plan } from '@lab/server/schemas';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 
 import { call, client } from './client';
 import { followEvents } from './event-source';
@@ -73,24 +74,58 @@ type Pulse = {
   status?: string;
 };
 
+class KeptChat {
+  plan?: Plan;
+  readonly transcript: ConversationTranscript;
+  view?: TranscriptView;
+
+  constructor(id: number, agent: number | undefined) {
+    this.transcript = new ConversationTranscript((query, limit) =>
+      loadEntries(id, agent, query, limit)
+    );
+  }
+
+  keepPlan(plan: Plan) {
+    this.plan = plan;
+
+    return plan;
+  }
+
+  keepView(view: TranscriptView) {
+    this.view = view;
+
+    return view;
+  }
+}
+
+function useKept(id: number, agent: number | undefined) {
+  return useQuery({
+    enabled: false,
+    initialData: () => new KeptChat(id, agent),
+    queryKey: ['transcript', id, agent],
+    staleTime: 'static',
+  }).data;
+}
+
 export function useConversation(id: number, agent?: number) {
-  const [view, setView] = useState<TranscriptView>();
-  const [plan, setPlan] = useState<Plan>();
+  const kept = useKept(id, agent);
+  const [view, setView] = useState(kept.view);
+  const [plan, setPlan] = useState(kept.plan);
   const [pulse, setPulse] = useState<Pulse>(() => ({
     at: Date.now(),
     began: Date.now(),
     fresh: false,
     open: true,
   }));
-  const transcript = useRef<ConversationTranscript>(undefined);
+
+  const show = useCallback(
+    (next: TranscriptView) => {
+      setView(kept.keepView(next));
+    },
+    [kept]
+  );
 
   useEffect(() => {
-    const current = new ConversationTranscript((query, limit) =>
-      loadEntries(id, agent, query, limit)
-    );
-
-    transcript.current = current;
-
     let base: ConversationView | undefined;
 
     let run: {
@@ -136,7 +171,7 @@ export function useConversation(id: number, agent?: number) {
             const before = live();
 
             base = applyImmutable(base, JSON.parse(data) as Op[]);
-            setView(current.merge(base));
+            show(kept.transcript.merge(base));
 
             if (live() !== before) {
               beat(true);
@@ -144,7 +179,7 @@ export function useConversation(id: number, agent?: number) {
           }
         },
         plan: (data) => {
-          setPlan(JSON.parse(data));
+          setPlan(kept.keepPlan(JSON.parse(data)));
         },
         status: (data) => {
           if (live()?.run) {
@@ -153,26 +188,27 @@ export function useConversation(id: number, agent?: number) {
           }
         },
         value: (data) => {
-          base = JSON.parse(data);
-          setView(base && current.merge(base));
+          const value = JSON.parse(data) as ConversationView;
+
+          base = value;
+          show(kept.transcript.merge(value));
           beat(false);
         },
       },
       () => setPulse((last) => ({ ...last, open: false }))
     );
-  }, [agent, id]);
+  }, [agent, id, kept, show]);
 
   const loadEarlier = useCallback(async () => {
-    if (transcript.current) {
-      setView(await transcript.current.loadEarlier(BACKGROUND_CONTEXT));
-    }
-  }, []);
+    show(await kept.transcript.loadEarlier(BACKGROUND_CONTEXT));
+  }, [kept, show]);
 
-  const fillGap = useCallback(async (gap: Gap) => {
-    if (transcript.current) {
-      setView(await transcript.current.fillGap(gap, BACKGROUND_CONTEXT));
-    }
-  }, []);
+  const fillGap = useCallback(
+    async (gap: Gap) => {
+      show(await kept.transcript.fillGap(gap, BACKGROUND_CONTEXT));
+    },
+    [kept, show]
+  );
 
   return { view, plan, pulse, loadEarlier, fillGap };
 }

@@ -1,13 +1,20 @@
-import { FakeEventSource, fetchedPaths, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  fetchedPaths,
+  renderHookWithQuery,
+  stubFetch,
+} from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
-import { renderHook } from 'vitest-browser-react';
 
 import { useConversation } from './conversation-stream';
 
 test('the conversation follows its event stream', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const { act, result, unmount } = await renderHook(() => useConversation(1));
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
 
   const source = FakeEventSource.current;
 
@@ -60,7 +67,9 @@ test('the conversation follows its event stream', async () => {
 test('a status that arrives after the run ends is dropped', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const { act, result, unmount } = await renderHook(() => useConversation(1));
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
 
   const source = FakeEventSource.current;
 
@@ -78,7 +87,9 @@ test('a status that arrives after the run ends is dropped', async () => {
 test('a status does not carry over to the run that follows', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const { act, result, unmount } = await renderHook(() => useConversation(1));
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
 
   const source = FakeEventSource.current;
 
@@ -114,7 +125,9 @@ test('the stream stamps when each run was seen starting, when it last spoke and 
 
   vi.setSystemTime(1_000);
 
-  const { act, result, unmount } = await renderHook(() => useConversation(1));
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
 
   const source = FakeEventSource.current;
 
@@ -163,7 +176,7 @@ test('a subagent’s transcript streams and pages through its chat', async () =>
 
   const fetch = stubFetch(() => Response.json({ items: [] }));
 
-  const { act, result, unmount } = await renderHook(() =>
+  const { act, result, unmount } = await renderHookWithQuery(() =>
     useConversation(1, 2)
   );
 
@@ -200,7 +213,9 @@ test('a refused stream opens again after a wait, or as soon as the network retur
     vi.useRealTimers();
   });
 
-  const { act, result, unmount } = await renderHook(() => useConversation(1));
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
 
   const sources = [FakeEventSource.current];
 
@@ -242,4 +257,47 @@ test('a refused stream opens again after a wait, or as soon as the network retur
     down,
     opened: sources.map((source) => [...new Set(sources)].indexOf(source)),
   }).toEqual({ closed: true, down: false, opened: [0, 0, 1, 1, 2, 3] });
+});
+
+test('a chat you come back to shows what it had, then what it missed', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const client = new QueryClient();
+
+  const seen: (number | string)[][] = [];
+
+  for (const ids of [[1], [1, 2]]) {
+    const { act, result, unmount } = await renderHookWithQuery(
+      () => useConversation(1),
+      client
+    );
+
+    const items = () =>
+      seen.push(
+        (result.current.view?.items ?? []).map((item) =>
+          item.kind === 'entry' ? item.entry.id : item.kind
+        )
+      );
+
+    items();
+
+    await act(() =>
+      FakeEventSource.current?.emit('value', {
+        conversation: { id: 1 },
+        docs: {},
+        entries: ids.map((id) => ({
+          conversationId: 1,
+          data: { text: 'foo' },
+          id,
+          kind: 'lab.message',
+        })),
+      })
+    );
+
+    items();
+
+    await unmount();
+  }
+
+  expect(seen).toEqual([[], [1], [1], [1, 2]]);
 });
