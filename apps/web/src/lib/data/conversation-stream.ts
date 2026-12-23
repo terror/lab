@@ -15,6 +15,7 @@ import type { Plan } from '@lab/server/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { call, client } from './client';
+import { followEvents } from './event-source';
 
 function entriesRequest(
   id: number,
@@ -85,8 +86,6 @@ export function useConversation(id: number, agent?: number) {
 
     transcript.current = current;
 
-    const source = new EventSource(eventsUrl(id, agent));
-
     let base: ConversationView | undefined;
 
     let run: {
@@ -117,45 +116,42 @@ export function useConversation(id: number, agent?: number) {
       setPulse({ at, began: run.began, fresh: run.fresh, open: true });
     };
 
-    source.addEventListener('error', () => {
-      setPulse((last) => ({ ...last, open: false }));
-    });
+    return followEvents(
+      eventsUrl(id, agent),
+      {
+        ops: (data) => {
+          if (base) {
+            const before = live();
 
-    source.addEventListener('value', (event) => {
-      base = JSON.parse(event.data);
-      setView(base && current.merge(base));
-      beat(false);
-    });
+            base = applyImmutable(base, JSON.parse(data) as Op[]);
+            setView(current.merge(base));
 
-    source.addEventListener('ops', (event) => {
-      if (base) {
-        const before = live();
+            if (live() !== before) {
+              beat(true);
+            }
 
-        base = applyImmutable(base, JSON.parse(event.data) as Op[]);
-        setView(current.merge(base));
-
-        if (live() !== before) {
-          beat(true);
-        }
-
-        if (!live()?.run) {
-          setStatus(undefined);
-        }
-      }
-    });
-
-    source.addEventListener('status', (event) => {
-      if (live()?.run) {
-        setStatus(event.data);
-        beat(true);
-      }
-    });
-
-    source.addEventListener('plan', (event) => {
-      setPlan(JSON.parse(event.data));
-    });
-
-    return () => source.close();
+            if (!live()?.run) {
+              setStatus(undefined);
+            }
+          }
+        },
+        plan: (data) => {
+          setPlan(JSON.parse(data));
+        },
+        status: (data) => {
+          if (live()?.run) {
+            setStatus(data);
+            beat(true);
+          }
+        },
+        value: (data) => {
+          base = JSON.parse(data);
+          setView(base && current.merge(base));
+          beat(false);
+        },
+      },
+      () => setPulse((last) => ({ ...last, open: false }))
+    );
   }, [agent, id]);
 
   const loadEarlier = useCallback(async () => {

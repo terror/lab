@@ -270,6 +270,16 @@ function ConversationView({
 
   const summary = useConversationSummary(id);
 
+  const { refetch } = summary;
+
+  const { open } = stream.pulse;
+
+  useEffect(() => {
+    if (!open) {
+      void refetch();
+    }
+  }, [open, refetch]);
+
   const reader = summary.data?.owned === false;
 
   const branch = useBranch(id);

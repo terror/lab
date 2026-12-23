@@ -56,10 +56,12 @@ export function renderHookWithQuery<T>(
 type Listener = (event: { data: string }) => void;
 
 export class FakeEventSource {
+  static readonly CLOSED = 2;
   static current: FakeEventSource | undefined;
 
   closed = false;
   listeners = new Map<string, Listener>();
+  readyState = 1;
   url: string | URL;
 
   constructor(url: string | URL) {
@@ -73,6 +75,11 @@ export class FakeEventSource {
 
   close() {
     this.closed = true;
+  }
+
+  refuse() {
+    this.readyState = FakeEventSource.CLOSED;
+    this.emit('error', '');
   }
 
   emit(type: string, data: unknown) {
