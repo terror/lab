@@ -1,5 +1,5 @@
 import { queryClient } from '@/lib/data/query-client';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { fetchedPaths, renderWithQuery, stubFetch } from '@/test/helpers';
 import { RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 
@@ -32,4 +32,26 @@ test('an unreachable server offers a retry instead of signing in again', async (
   await expect
     .element(screen.getByRole('button', { name: 'Continue with Google' }))
     .toBeVisible();
+});
+
+test('the chat lists load without waiting for models or projects', async () => {
+  queryClient.clear();
+
+  const never = new Promise<Response>(() => undefined);
+
+  const fetch = stubFetch(({ pathname }) =>
+    ['/api/models', '/api/projects'].includes(pathname)
+      ? never
+      : Response.json({})
+  );
+
+  void router.load();
+
+  await expect
+    .poll(() =>
+      fetchedPaths(fetch).filter((path) =>
+        path.startsWith('/api/conversations?')
+      )
+    )
+    .toHaveLength(2);
 });
