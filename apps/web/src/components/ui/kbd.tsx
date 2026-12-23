@@ -23,4 +23,14 @@ function KbdGroup({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-export { Kbd, KbdGroup };
+function Keys({ keys }: { keys: readonly string[] }) {
+  return (
+    <span className='flex gap-0.5'>
+      {keys.map((key) => (
+        <Kbd key={key}>{key}</Kbd>
+      ))}
+    </span>
+  );
+}
+
+export { Kbd, KbdGroup, Keys };

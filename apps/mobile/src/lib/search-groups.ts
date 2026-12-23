@@ -78,7 +78,7 @@ export function searchGroups(
         title,
       })
     ),
-    settings: visibleSections(admin)
+    settings: visibleSections({ admin, phone: true })
       .filter((id) => id !== 'trash' && matches(settingsLabels[id], query))
       .map((id) => ({
         href: `/settings?section=${id}`,

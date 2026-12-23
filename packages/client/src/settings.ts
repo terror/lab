@@ -1,6 +1,7 @@
 export const settingsSections = [
   'appearance',
   'notifications',
+  'shortcuts',
   'profile',
   'computer',
   'connectors',
@@ -22,6 +23,7 @@ export const settingsLabels: Record<SettingsSection, string> = {
   notifications: 'Notifications',
   profile: 'Profile',
   providers: 'Providers',
+  shortcuts: 'Shortcuts',
   skills: 'Skills',
   trash: 'Trash',
   usage: 'Usage',
@@ -30,8 +32,16 @@ export const settingsLabels: Record<SettingsSection, string> = {
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 
-export function visibleSections(admin: boolean) {
+export function visibleSections({
+  admin,
+  phone,
+}: {
+  admin: boolean;
+  phone: boolean;
+}) {
   return settingsSections.filter(
-    (section) => admin || !adminSections.includes(section)
+    (section) =>
+      (admin || !adminSections.includes(section)) &&
+      !(phone && section === 'shortcuts')
   );
 }

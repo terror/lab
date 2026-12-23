@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
 import { Sigil } from '@/components/ui/sigil';
 import { tryPrompt, useCapabilities } from '@/lib/data/capabilities';
@@ -34,6 +34,7 @@ import {
 } from '@/lib/data/search-results';
 import { useDark, useTheme } from '@/lib/feel/theme';
 import { onNative } from '@/lib/native';
+import { newChatKeys, shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import {
   type SearchScope,
@@ -89,16 +90,6 @@ function Highlighted({ segments }: { segments: readonly Segment[] }) {
     ) : (
       text
     )
-  );
-}
-
-function Keys({ keys }: { keys: readonly string[] }) {
-  return (
-    <span className='flex gap-0.5'>
-      {keys.map((key) => (
-        <Kbd key={key}>{key}</Kbd>
-      ))}
-    </span>
   );
 }
 
@@ -217,7 +208,7 @@ function EmptyQuery({
     {
       icon: Plus,
       key: 'new-chat',
-      keys: ['⌘', '⇧', 'O'],
+      keys: newChatKeys(),
       onSelect: () => go.route('/'),
       title: 'New chat',
     },
@@ -497,12 +488,6 @@ function Palette({
   );
 }
 
-const shortcuts: Record<string, string> = {
-  Comma: 'settings',
-  KeyK: 'search',
-  'shift+KeyO': 'new-chat',
-};
-
 export function SearchProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
@@ -545,11 +530,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const run =
-        (event.metaKey || event.ctrlKey) &&
-        commands[
-          shortcuts[`${event.shiftKey ? 'shift+' : ''}${event.code}`] ?? ''
-        ];
+      const run = commands[shortcutCommand(event) ?? ''];
 
       if (run) {
         event.preventDefault();

@@ -1,4 +1,5 @@
 import { type PagePath, pages } from '@/lib/pages';
+import { settingsKeys } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
 import { type SettingsSection, settingsLabels } from '@lab/client/settings';
@@ -43,7 +44,7 @@ export const destinations: Destination[] = [
   {
     icon: Settings,
     key: 'settings',
-    keys: ['⌘', ','],
+    keys: settingsKeys,
     title: 'Settings',
     to: '/settings',
   },
