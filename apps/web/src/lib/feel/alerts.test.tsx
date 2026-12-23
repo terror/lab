@@ -52,7 +52,13 @@ test('turning notifications on tells you about chats while Lab is in the backgro
   const quiet = {
     chats: [],
     runs: [{ id: 1, startedAt: null, step: null, title: null, tool: null }],
-    waiting: [],
+    waiting: [
+      {
+        ask: { action: 'quux', callId: 'b', kind: 'approval', summary: [] },
+        id: 3,
+        title: null,
+      },
+    ],
   };
 
   let unread: object = quiet;
