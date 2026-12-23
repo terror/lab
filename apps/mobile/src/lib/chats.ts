@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
+import { Alert } from 'react-native';
 
 import { call, client } from './client';
 
@@ -18,14 +19,11 @@ type Preferences = InferResponseType<
   200
 >['preferences'];
 
-export type Chat = Omit<
-  ChatPage['conversations'][number],
-  'pinned' | 'projectId'
->;
+export type Chat = ChatPage['conversations'][number];
 
 const RUNNING_INTERVAL = 2_000;
 
-export const chatsKey = ['conversations'];
+const chatsKey = ['conversations'];
 
 const preferencesKey = ['preferences'];
 
@@ -99,7 +97,7 @@ export function useSharedChats() {
         await call(
           client.conversations.shared.$get(undefined, { init: { signal } })
         )
-      ).chats,
+      ).chats.map((chat) => ({ ...chat, pinned: false, projectId: null })),
     refetchInterval: ({ state }) => pollWhileRunning(state.data) || 30_000,
     subscribed,
   });
@@ -115,4 +113,51 @@ export function useProjects() {
         .projects,
     subscribed,
   });
+}
+
+export function useChatActions({ id, pinned }: Chat) {
+  const queryClient = useQueryClient();
+
+  const param = { id: String(id) };
+
+  const chat = client.conversations[':id'];
+
+  const { mutate } = useMutation({
+    mutationFn: (action: () => Promise<unknown>) => action(),
+    onError: ({ message }) => Alert.alert(message),
+    onSettled: () =>
+      Promise.all(
+        [chatsKey, projectsKey].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey })
+        )
+      ),
+  });
+
+  const update = (json: InferRequestType<typeof chat.$patch>['json']) =>
+    mutate(() => call(chat.$patch({ json, param })));
+
+  const restore = () =>
+    mutate(() =>
+      call(
+        client.trash[':kind'][':id'].restore.$post({
+          param: { ...param, kind: 'conversation' },
+        })
+      )
+    );
+
+  return {
+    leave: () => mutate(() => call(chat.leave.$post({ param }))),
+    move: (projectId: number | null) => update({ projectId }),
+    pin: () => update({ pinned: !pinned }),
+    remove: () =>
+      mutate(async () => {
+        await call(chat.$delete({ param }));
+
+        Alert.alert('Chat moved to Trash.', undefined, [
+          { onPress: restore, text: 'Undo' },
+          { isPreferred: true, text: 'OK' },
+        ]);
+      }),
+    rename: (title: string) => update({ title }),
+  };
 }
