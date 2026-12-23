@@ -13,12 +13,17 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
-import { serveEndlessMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
+import {
+  serveEndlessMcp,
+  serveExpiringMcp,
+  serveMcp,
+  serveProtectedMcp,
+} from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
-import { refreshConnector } from './connections';
+import { refreshConnector, retryConnectors } from './connections';
 
 const servers: { stop: () => void }[] = [];
 
@@ -213,6 +218,69 @@ test('the agent finds connector tools and asks before using them, even ones that
       'wrote qux',
     ],
   });
+});
+
+test('a connector whose session expired connects again and still answers', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveExpiringMcp();
+
+  servers.push(server);
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
+
+  server.expire();
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'qux' }, 'baz'),
+    fauxAssistantMessage('bar')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'baz', 'approved');
+
+  await settle(body.id);
+
+  expect((await toolOutputs(headers, body.id)).at(-1)).toBe('wrote qux');
+});
+
+test('a connector that couldn’t connect is tried again', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveMcp();
+
+  servers.push(server);
+
+  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
+    .user;
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: 'http://127.0.0.1:1/mcp',
+  });
+
+  const [{ id, status }] = body.connectors;
+
+  await db
+    .update(schema.connector)
+    .set({ url: server.url })
+    .where(eq(schema.connector.ownerId, ownerId));
+
+  await retryConnectors();
+
+  const { connectors } = (await call(headers, 'GET', '/connectors')).body;
+
+  expect([
+    status,
+    connectors.map((connector: { id: number; status: string }) => [
+      connector.id,
+      connector.status,
+    ]),
+  ]).toEqual(['error', [[id, 'connected']]]);
 });
 
 test('connector approvals show every argument in full', async () => {

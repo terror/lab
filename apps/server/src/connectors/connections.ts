@@ -6,13 +6,17 @@ import {
 } from '@lab/harness';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {
+  StreamableHTTPClientTransport,
+  StreamableHTTPError,
+} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
+import { report } from '../core/report';
 import { connectorAuth } from './auth';
 
 type Row = typeof schema.connector.$inferSelect;
@@ -33,6 +37,8 @@ type Entry = { ownerId: string } & (
   | { kind: 'off' }
   | { kind: 'unauthorized' }
 );
+
+const RETRY_MS = 5 * 60_000;
 
 const TIMEOUT = 15_000;
 
@@ -152,6 +158,57 @@ async function disconnect(id: number) {
   return entry?.ownerId;
 }
 
+const rejections = new Set<number | undefined>([400, 401, 404]);
+
+function dropped(error: unknown) {
+  return (
+    error instanceof UnauthorizedError ||
+    (error instanceof StreamableHTTPError && rejections.has(error.code))
+  );
+}
+
+async function connection(id: number) {
+  await queues.get(id);
+
+  const entry = entries.get(id);
+
+  return entry?.kind === 'connected' ? entry : undefined;
+}
+
+async function callTool(
+  id: number,
+  tool: string,
+  args: Record<string, unknown>,
+  signal: AbortSignal | undefined
+) {
+  const run = (client: Client) =>
+    client.callTool({ arguments: args, name: tool }, undefined, { signal });
+
+  const entry = await connection(id);
+
+  if (!entry) {
+    throw new Error('This connector isn’t connected');
+  }
+
+  try {
+    return await run(entry.client);
+  } catch (error) {
+    if (!dropped(error)) {
+      throw error;
+    }
+
+    await reconnect(id, entry);
+
+    const next = await connection(id);
+
+    if (!next) {
+      throw error;
+    }
+
+    return run(next.client);
+  }
+}
+
 async function connect({
   id,
   name,
@@ -179,10 +236,11 @@ async function connect({
           args: Record<string, unknown>,
           signal: AbortSignal | undefined
         ) => {
-          const result = (await client.callTool(
-            { arguments: args, name: tool },
-            undefined,
-            { signal }
+          const result = (await callTool(
+            id,
+            tool,
+            args,
+            signal
           )) as CallToolResult;
 
           return {
@@ -209,23 +267,41 @@ async function connect({
   }
 }
 
+async function replace(id: number, ownerId: string) {
+  await disconnect(id);
+
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.id, id));
+
+  if (row) {
+    const active = row.enabled && (await policy(ownerId)).active;
+
+    entries.set(id, active ? await connect(row) : { kind: 'off', ownerId });
+  }
+
+  syncOwner(ownerId);
+}
+
 export function refreshConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
+  return locked(id, () => replace(id, ownerId));
+}
+
+function reconnect(id: number, entry: Entry) {
   return locked(id, async () => {
-    await disconnect(id);
-
-    const [row] = await db
-      .select()
-      .from(schema.connector)
-      .where(eq(schema.connector.id, id));
-
-    if (row) {
-      const active = row.enabled && (await policy(ownerId)).active;
-
-      entries.set(id, active ? await connect(row) : { kind: 'off', ownerId });
+    if (entries.get(id) === entry) {
+      await replace(id, entry.ownerId);
     }
-
-    syncOwner(ownerId);
   });
+}
+
+export async function retryConnectors() {
+  await Promise.all(
+    [...entries].flatMap(([id, entry]) =>
+      entry.kind === 'error' ? [reconnect(id, entry)] : []
+    )
+  );
 }
 
 export function removeConnector(id: number) {
@@ -267,4 +343,6 @@ export async function startConnectors() {
   const rows = await db.select().from(schema.connector);
 
   await Promise.all(rows.map(refreshConnector));
+
+  setInterval(() => void retryConnectors().catch(report), RETRY_MS);
 }
