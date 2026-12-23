@@ -7,6 +7,10 @@
     "plugins": ["expo-router"],
     "ios": {
       "bundleIdentifier": "com.scalzulli.lab",
+      "icon": {
+        "dark": "./assets/icon-dark.png",
+        "light": "./assets/icon.png"
+      },
       "infoPlist": {
         "NSCameraUsageDescription": "Lab uses the camera when you add a photo to a message.",
         "NSMicrophoneUsageDescription": "Lab listens while you dictate a message.",
