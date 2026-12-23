@@ -16,8 +16,7 @@ import { Pills } from '@/components/ui/pills';
 import { Switch } from '@/components/ui/switch';
 import { usePreference } from '@/lib/data/preferences';
 import {
-  type SettingsSection,
-  settingsSectionInfo,
+  settingsIcons,
   settingsSearchSchema,
   useSettingsSections,
 } from '@/lib/data/settings';
@@ -25,6 +24,7 @@ import { type Theme, useTheme } from '@/lib/feel/theme';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { cn } from '@/lib/utils';
+import { type SettingsSection, settingsLabels } from '@lab/client/settings';
 import {
   Link,
   useCanGoBack,
@@ -102,7 +102,7 @@ function SettingsNav({
       className='sticky top-0 hidden w-48 shrink-0 flex-col gap-0.5 self-start py-8 pl-4 @2xl:flex'
     >
       {sections.map((id) => {
-        const { icon: Icon, label } = settingsSectionInfo[id];
+        const Icon = settingsIcons[id];
 
         return (
           <Link
@@ -117,7 +117,7 @@ function SettingsNav({
             to='/settings'
           >
             <Icon aria-hidden='true' className='size-4' />
-            {label}
+            {settingsLabels[id]}
           </Link>
         );
       })}
@@ -132,7 +132,7 @@ function SettingsList({ sections }: { sections: SettingsSection[] }) {
       <nav aria-label='Settings'>
         <ul className='flex flex-col gap-0.5'>
           {sections.map((id) => {
-            const { icon: Icon, label } = settingsSectionInfo[id];
+            const Icon = settingsIcons[id];
 
             return (
               <ListRow key={id} asChild>
@@ -145,7 +145,7 @@ function SettingsList({ sections }: { sections: SettingsSection[] }) {
                     aria-hidden='true'
                     className='size-4 shrink-0 text-muted-foreground'
                   />
-                  <span className='flex-1 truncate'>{label}</span>
+                  <span className='flex-1 truncate'>{settingsLabels[id]}</span>
                   <ChevronRight
                     aria-hidden='true'
                     className='size-4 shrink-0 text-muted-foreground'
@@ -198,7 +198,7 @@ export function Settings() {
 
   const phone = inPhoneApp();
 
-  usePhoneTitle(section ? settingsSectionInfo[section].label : 'Settings');
+  usePhoneTitle(section ? settingsLabels[section] : 'Settings');
 
   return (
     <div className='@container flex h-svh flex-col bg-background'>

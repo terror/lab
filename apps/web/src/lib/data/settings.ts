@@ -1,5 +1,10 @@
 import { useAdmin } from '@/lib/data/profile';
 import {
+  type SettingsSection,
+  settingsSections,
+  visibleSections,
+} from '@lab/client/settings';
+import {
   Bell,
   Brain,
   Gauge,
@@ -15,45 +20,22 @@ import {
 } from 'lucide-react';
 import { z } from 'zod';
 
-const settingsSections = [
-  'appearance',
-  'notifications',
-  'profile',
-  'computer',
-  'connectors',
-  'memory',
-  'skills',
-  'providers',
-  'usage',
-  'trash',
-  'workspace',
-] as const;
-
-export type SettingsSection = (typeof settingsSections)[number];
-
-export const settingsSectionInfo: Record<
-  SettingsSection,
-  { admin?: true; icon: LucideIcon; label: string }
-> = {
-  appearance: { icon: Palette, label: 'Appearance' },
-  computer: { icon: Monitor, label: 'Computer' },
-  connectors: { icon: Plug, label: 'Connectors' },
-  memory: { icon: Brain, label: 'Memory' },
-  notifications: { icon: Bell, label: 'Notifications' },
-  profile: { icon: UserRound, label: 'Profile' },
-  providers: { admin: true, icon: KeyRound, label: 'Providers' },
-  skills: { icon: WandSparkles, label: 'Skills' },
-  trash: { icon: Trash2, label: 'Trash' },
-  usage: { icon: Gauge, label: 'Usage' },
-  workspace: { admin: true, icon: UsersRound, label: 'Workspace' },
+export const settingsIcons: Record<SettingsSection, LucideIcon> = {
+  appearance: Palette,
+  computer: Monitor,
+  connectors: Plug,
+  memory: Brain,
+  notifications: Bell,
+  profile: UserRound,
+  providers: KeyRound,
+  skills: WandSparkles,
+  trash: Trash2,
+  usage: Gauge,
+  workspace: UsersRound,
 };
 
 export function useSettingsSections() {
-  const admin = useAdmin();
-
-  return settingsSections.filter(
-    (section) => admin || !settingsSectionInfo[section].admin
-  );
+  return visibleSections(useAdmin());
 }
 
 export const settingsSearchSchema = z.object({

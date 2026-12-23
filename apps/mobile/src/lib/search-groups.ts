@@ -1,0 +1,90 @@
+import { conversationTitle } from '@lab/client/chats';
+import { type SearchScope, matches } from '@lab/client/search';
+import { settingsLabels, visibleSections } from '@lab/client/settings';
+import { ago, untilRun } from '@lab/client/time';
+import type { InferResponseType } from 'hono/client';
+
+import type { client } from './client';
+import { pages } from './pages';
+
+type SearchResults = InferResponseType<typeof client.search.$get, 200>;
+
+export type Result = {
+  chip?: string;
+  href: string;
+  key: string;
+  meta?: string;
+  snippet?: SearchResults['chats'][number]['snippet'];
+  title: string;
+};
+
+const destinations = [
+  ...pages,
+  { href: '/settings', label: 'Settings' },
+  { href: '/settings?section=trash', label: settingsLabels.trash },
+];
+
+export function searchGroups(
+  query: string,
+  {
+    admin,
+    projectNames,
+    results,
+  }: {
+    admin: boolean;
+    projectNames: Map<number, string>;
+    results: SearchResults | undefined;
+  }
+): Record<SearchScope, Result[]> {
+  return {
+    apps: (results?.apps ?? []).map(
+      ({ artifactId, conversationId, title, updatedAt }) => ({
+        href: `/apps/${conversationId}/${artifactId}`,
+        key: `app-${conversationId}-${artifactId}`,
+        meta: ago(updatedAt),
+        title,
+      })
+    ),
+    chats: (results?.chats ?? []).map(
+      ({ id, projectId, snippet, title, updatedAt }) => ({
+        chip: projectId === null ? undefined : projectNames.get(projectId),
+        href: `/c/${id}`,
+        key: `chat-${id}`,
+        meta: ago(updatedAt),
+        snippet,
+        title: conversationTitle(title),
+      })
+    ),
+    files: (results?.files ?? []).map(({ createdAt, id, name }) => ({
+      href: '/library',
+      key: `file-${id}`,
+      meta: ago(createdAt),
+      title: name,
+    })),
+    pages: destinations
+      .filter(({ label }) => matches(label, query))
+      .map(({ href, label }) => ({ href, key: href, title: label })),
+    projects: (results?.projects ?? []).map(({ chats, id, name }) => ({
+      href: `/projects/${id}`,
+      key: `project-${id}`,
+      meta: `${chats} ${chats === 1 ? 'chat' : 'chats'}`,
+      title: name,
+    })),
+    scheduled: (results?.schedules ?? []).map(
+      ({ conversationId, description, enabled, id, nextRunAt, title }) => ({
+        href: conversationId === null ? '/scheduled' : `/c/${conversationId}`,
+        key: `scheduled-${id}`,
+        meta: enabled && nextRunAt ? untilRun(nextRunAt) : description,
+        title,
+      })
+    ),
+    settings: visibleSections(admin)
+      .filter((id) => id !== 'trash' && matches(settingsLabels[id], query))
+      .map((id) => ({
+        href: `/settings?section=${id}`,
+        key: `settings-${id}`,
+        meta: 'Settings',
+        title: settingsLabels[id],
+      })),
+  };
+}
