@@ -1,4 +1,9 @@
-import { removeStored, usePersistentState, writeStored } from '@/lib/storage';
+import {
+  readStored,
+  removeStored,
+  usePersistentState,
+  writeStored,
+} from '@/lib/storage';
 import type { PlanStep, sortSchema } from '@lab/server/schemas';
 import {
   hashKey,
@@ -271,8 +276,14 @@ function draftKey(id: DraftId) {
   return `draft:${id}`;
 }
 
-export function clearDraft(id: number) {
+export function clearDraft(id: DraftId) {
   removeStored(draftKey(id));
+}
+
+export function settleDraft(id: DraftId, sent: string) {
+  if (readStored(draftKey(id), draftSchema, '').trim() === sent) {
+    clearDraft(id);
+  }
 }
 
 export function writeDraft(id: DraftId, text: string) {

@@ -1,6 +1,6 @@
 import { Composer } from '@/components/composer/composer';
 import type { Attachment } from '@/lib/data/attachments';
-import { useDraft, useStartChat } from '@/lib/data/conversations';
+import { settleDraft, useDraft, useStartChat } from '@/lib/data/conversations';
 import { useChatModel } from '@/lib/data/models';
 import { type Ref, useState } from 'react';
 
@@ -30,18 +30,19 @@ export function StartComposer({
   const behind = useStartChat({ background: true, people, projectId });
 
   const send = async (via: typeof start, content: string) => {
-    const sent = await via
+    start.reset();
+    behind.reset();
+
+    return via
       .mutateAsync({ attachments, content: prompt(content), model })
       .then(
-        () => true,
+        () => {
+          settleDraft(draftKey, content);
+
+          return true;
+        },
         () => false
       );
-
-    if (sent && draft.trim() === content) {
-      setDraft('');
-    }
-
-    return sent;
   };
 
   return (
@@ -56,7 +57,11 @@ export function StartComposer({
         background
           ? async (content) => {
               if (await send(behind, content)) {
-                setAttachments([]);
+                setAttachments((current) =>
+                  current.filter(
+                    (attachment) => !attachments.includes(attachment)
+                  )
+                );
               }
             }
           : undefined

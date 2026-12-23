@@ -20,9 +20,12 @@ vi.mock('@/lib/data/auth', async (importOriginal) => ({
 
 function respond(
   admin: boolean,
-  picture = Promise.resolve(Response.json({ image: '/bar.png' }))
+  {
+    memory = Promise.resolve(),
+    picture = Promise.resolve(Response.json({ image: '/bar.png' })),
+  } = {}
 ) {
-  return stubFetch(({ pathname }, init) => {
+  return stubFetch(async ({ pathname }, init) => {
     if (pathname === '/api/auth/get-session') {
       return Response.json({ session: { id: 'bar', userId: 'foo' }, user });
     }
@@ -40,6 +43,8 @@ function respond(
     }
 
     if (init?.method === 'PATCH' && typeof init.body === 'string') {
+      await memory;
+
       return Response.json({
         instructions: JSON.parse(init.body).instructions,
         memories: [],
@@ -142,7 +147,7 @@ test('removing the profile picture asks first', async () => {
 
 test('the picture menu opens by keyboard and shows an upload in progress', async () => {
   const picture = Promise.withResolvers<Response>();
-  const fetch = respond(false, picture.promise);
+  const fetch = respond(false, { picture: picture.promise });
   const choose = vi.spyOn(HTMLInputElement.prototype, 'click');
 
   const { screen } = await renderWithQuery(<Profile />);
@@ -220,4 +225,25 @@ test('instructions offer Save once edited and say when they are saved', async ()
     .poll(() => screen.getByRole('status').element().textContent)
     .toBe('');
   await expect.element(save).toBeEnabled();
+});
+
+test('instructions typed during a save stay unsaved', async () => {
+  const memory = Promise.withResolvers<void>();
+
+  respond(false, { memory: memory.promise });
+
+  const { client, screen } = await renderWithQuery(<Profile />);
+
+  const field = screen.getByRole('textbox', { name: 'Instructions' });
+  const save = screen.getByRole('button', { name: 'Save' });
+
+  await field.fill('foo');
+  await save.click();
+  await field.fill('bar');
+
+  memory.resolve();
+
+  await expect.poll(() => client.isMutating()).toBe(0);
+  await expect.element(save).toBeEnabled();
+  await expect.element(field).toHaveValue('bar');
 });

@@ -1,5 +1,10 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  renderWithQuery,
+  requestUrl,
+  stubFetch,
+} from '@/test/helpers';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -153,9 +158,11 @@ test('sending a message posts it and empties the composer', async () => {
 test('stopping puts queued messages back in the composer', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  stubFetch(({ pathname }) => {
+  const aborted = Promise.withResolvers<Response>();
+
+  const fetch = stubFetch(({ pathname }) => {
     if (pathname === '/api/conversations/2/abort') {
-      return new Response(null, { status: 204 });
+      return aborted.promise;
     }
 
     return Response.json(
@@ -205,6 +212,9 @@ test('stopping puts queued messages back in the composer', async () => {
   });
 
   await screen.getByRole('button', { name: 'Stop' }).click();
+  await screen.getByRole('button', { name: 'Stop' }).click();
+
+  aborted.resolve(new Response(null, { status: 204 }));
 
   await expect
     .element(screen.getByRole('textbox', { name: 'Message' }))
@@ -212,4 +222,10 @@ test('stopping puts queued messages back in the composer', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Remove bar.txt' }))
     .toBeVisible();
+
+  expect(
+    fetch.mock.calls.filter(
+      ([input]) => requestUrl(input).pathname === '/api/conversations/2/abort'
+    )
+  ).toHaveLength(1);
 });

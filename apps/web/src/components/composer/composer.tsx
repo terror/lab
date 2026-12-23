@@ -346,8 +346,10 @@ export function Composer({
     onError: setAttachError,
   });
 
+  const blocked = empty || submitting === true || intake.reading;
+
   const submit = (steer: boolean) => {
-    if (empty || submitting) {
+    if (blocked) {
       return;
     }
 
@@ -362,7 +364,7 @@ export function Composer({
   };
 
   const background = () => {
-    if (empty || submitting || !onBackground) {
+    if (blocked || !onBackground) {
       return;
     }
 
@@ -501,7 +503,7 @@ export function Composer({
             {steering && (
               <DraftAction
                 aria-keyshortcuts='Meta+Enter'
-                disabled={disabled || submitting === true}
+                disabled={disabled || blocked}
                 hint='Steer the current answer'
                 keys='⌘↵'
                 onClick={() => submit(true)}
@@ -513,7 +515,7 @@ export function Composer({
             )}
             {stoppable && !empty && (
               <DraftAction
-                disabled={disabled || submitting === true}
+                disabled={disabled || blocked}
                 hint='Send after this answer'
                 keys='↵'
                 type='submit'
@@ -522,7 +524,7 @@ export function Composer({
               </DraftAction>
             )}
             <SendOrStop
-              disabled={disabled || empty || submitting === true}
+              disabled={disabled || blocked}
               onStop={onStop}
               stopping={stoppable}
             />
