@@ -15,7 +15,7 @@ function App() {
 }
 
 test('the desktop app signs in with what the browser hands back', async () => {
-  window.labDesktop = true;
+  window.labDesktop = { invoke: vi.fn() };
 
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
 
