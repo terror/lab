@@ -1,4 +1,5 @@
 import { useAdmin } from '@/lib/data/profile';
+import { inPhoneApp } from '@/lib/native';
 import {
   type SettingsSection,
   settingsSections,
@@ -8,6 +9,7 @@ import {
   Bell,
   Brain,
   Gauge,
+  Keyboard,
   KeyRound,
   type LucideIcon,
   Monitor,
@@ -28,6 +30,7 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   notifications: Bell,
   profile: UserRound,
   providers: KeyRound,
+  shortcuts: Keyboard,
   skills: WandSparkles,
   trash: Trash2,
   usage: Gauge,
@@ -35,7 +38,7 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
 };
 
 export function useSettingsSections() {
-  return visibleSections(useAdmin());
+  return visibleSections({ admin: useAdmin(), phone: inPhoneApp() });
 }
 
 export const settingsSearchSchema = z.object({

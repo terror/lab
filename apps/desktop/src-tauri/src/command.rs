@@ -27,7 +27,7 @@ impl Command {
       Self::Back => Some("CmdOrCtrl+["),
       Self::CheckForUpdates => None,
       Self::Forward => Some("CmdOrCtrl+]"),
-      Self::NewChat => Some("CmdOrCtrl+Shift+O"),
+      Self::NewChat => Some("CmdOrCtrl+N"),
       Self::Reload => Some("CmdOrCtrl+R"),
       Self::Search => Some("CmdOrCtrl+K"),
       Self::Settings => Some("CmdOrCtrl+,"),

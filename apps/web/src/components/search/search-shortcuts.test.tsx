@@ -5,10 +5,14 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search';
+
+afterEach(() => {
+  delete window.labDesktop;
+});
 
 async function openLab() {
   stubFetch(() => Response.json({ projects: [] }));
@@ -33,6 +37,20 @@ test('keyboard shortcuts open settings and a new chat', async () => {
   await expect.poll(() => router.state.location.pathname).toBe('/settings');
 
   await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+
+  await expect.poll(() => router.state.location.pathname).toBe('/');
+});
+
+test('command-n starts a new chat only in the desktop app', async () => {
+  const router = await openLab();
+
+  await userEvent.keyboard('{Meta>}n{/Meta}');
+
+  expect(router.state.location.pathname).toBe('/foo');
+
+  window.labDesktop = { invoke: vi.fn() };
+
+  await userEvent.keyboard('{Meta>}n{/Meta}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });

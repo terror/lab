@@ -5,6 +5,7 @@ import { Notifications } from '@/components/settings/notifications';
 import { Profile } from '@/components/settings/profile';
 import { Providers } from '@/components/settings/providers';
 import { SettingRow } from '@/components/settings/setting-row';
+import { Shortcuts } from '@/components/settings/shortcuts';
 import { Skills } from '@/components/settings/skills';
 import { Trash } from '@/components/settings/trash';
 import { UsagePanel } from '@/components/settings/usage';
@@ -83,6 +84,7 @@ const panels: Record<SettingsSection, ComponentType> = {
   notifications: Notifications,
   profile: Profile,
   providers: Providers,
+  shortcuts: Shortcuts,
   skills: Skills,
   trash: Trash,
   usage: UsagePanel,
