@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+set -euxo pipefail
+
+DIST=$PWD/dist
+ORIGIN=https://lab.scalzulli.com
+
+cd apps/desktop
+
+VERSION=$(cargo metadata --format-version 1 --manifest-path src-tauri/Cargo.toml --no-deps | jq -r '.packages[0].version')
+
+if [[ ${GITHUB_REF_TYPE:-} == tag && $GITHUB_REF_NAME != "$VERSION" ]]; then
+  echo "error: tag \`$GITHUB_REF_NAME\` does not match version \`$VERSION\`" >&2
+  exit 1
+fi
+
+rustup target add "$TARGET"
+
+bun run tauri build \
+  --bundles app,dmg \
+  --ci \
+  --config "{\"build\":{\"frontendDist\":\"$ORIGIN\"}}" \
+  --target "$TARGET" \
+  -- --locked
+
+BUNDLE=src-tauri/target/$TARGET/release/bundle
+
+codesign --verify --strict "$BUNDLE/macos/Lab.app"
+
+mkdir -p "$DIST"
+cp "$BUNDLE"/dmg/*.dmg "$DIST/lab-$VERSION-$TARGET.dmg"
