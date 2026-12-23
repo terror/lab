@@ -1,7 +1,7 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { LabMark } from '@/components/shared/lab-mark';
-import { LoadError } from '@/components/shared/load-error';
 import { GoogleLogo } from '@/components/shell/google-logo';
+import { PageLoadError } from '@/components/shell/page-load-error';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser, signInFromPhone } from '@/lib/data/handoff';
@@ -129,13 +129,7 @@ function PhoneSignIn() {
     retry: false,
   });
 
-  return (
-    signIn.isError && (
-      <main className='flex min-h-svh items-center justify-center bg-background p-6'>
-        <LoadError onRetry={() => signIn.refetch()} subject='Lab' />
-      </main>
-    )
-  );
+  return signIn.isError && <PageLoadError onRetry={() => signIn.refetch()} />;
 }
 
 export function SignIn() {

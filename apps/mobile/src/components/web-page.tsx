@@ -7,7 +7,12 @@ import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
@@ -28,11 +33,15 @@ export function WebPage({ path }: { path: string }) {
 
   const [title, setTitle] = useState('');
 
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<'failed' | 'loading' | 'ready'>(
+    'loading'
+  );
+
+  const fail = () => setStatus('failed');
 
   const share = useMutation({
     mutationFn: shareSession,
-    onError: () => setFailed(true),
+    onError: fail,
     onSuccess: (token) =>
       page.current?.injectJavaScript(signedInScript(token, origin)),
   });
@@ -60,6 +69,7 @@ export function WebPage({ path }: { path: string }) {
         share.mutate(message.challenge);
         break;
       case 'title':
+        setStatus('ready');
         setTitle(message.title);
         break;
     }
@@ -82,8 +92,8 @@ export function WebPage({ path }: { path: string }) {
         ]}
       >
         <Stack.Screen options={{ title }} />
-        {failed ? (
-          <LoadError onRetry={() => setFailed(false)} subject='Lab' />
+        {status === 'failed' ? (
+          <LoadError onRetry={() => setStatus('loading')} subject='Lab' />
         ) : (
           <WebView<object>
             ref={page}
@@ -91,8 +101,8 @@ export function WebPage({ path }: { path: string }) {
             hideKeyboardAccessoryView
             mediaCapturePermissionGrantType='grantIfSameHostElsePrompt'
             onContentProcessDidTerminate={() => page.current?.reload()}
-            onError={() => setFailed(true)}
-            onHttpError={() => setFailed(true)}
+            onError={fail}
+            onHttpError={fail}
             onMessage={receive}
             onNavigationStateChange={({ url }) => {
               address.current = url;
@@ -113,12 +123,22 @@ export function WebPage({ path }: { path: string }) {
             style={{ backgroundColor: colors.background }}
           />
         )}
+        {status === 'loading' && (
+          <View pointerEvents='none' style={styles.loading}>
+            <ActivityIndicator accessibilityLabel='Loading' />
+          </View>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  loading: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   page: {
     flex: 1,
   },

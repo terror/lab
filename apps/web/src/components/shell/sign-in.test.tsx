@@ -92,3 +92,26 @@ test('a page in the phone app signs in with the phone’s own session', async ()
       { token: 'foo', verifier: secret },
     ]);
 });
+
+test('a page in the phone app that can’t sign in shows its error', async () => {
+  const sent = new Array<unknown>();
+
+  window.ReactNativeWebView = {
+    postMessage: (message) => {
+      sent.push(JSON.parse(message));
+
+      window.dispatchEvent(new CustomEvent('lab:signed-in', { detail: 'foo' }));
+    },
+  };
+
+  stubFetch(() => Response.json({}, { status: 500 }));
+
+  await renderWithQuery(<SignIn />);
+
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      { challenge: expect.any(String), type: 'sign-in' },
+      { title: 'Lab', type: 'title' },
+    ]);
+});
