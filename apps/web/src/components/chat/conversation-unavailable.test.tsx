@@ -10,7 +10,7 @@ import { expect, test, vi } from 'vitest';
 
 import { Conversation } from './conversation';
 
-test('a chat stays open when a refresh fails', async () => {
+async function openChat(down: boolean) {
   vi.stubGlobal(
     'EventSource',
     class {
@@ -19,10 +19,10 @@ test('a chat stays open when a refresh fails', async () => {
     }
   );
 
-  let failing = false;
+  const server = { down };
 
   stubFetch(({ pathname }) => {
-    if (failing) {
+    if (server.down) {
       return Response.json({ error: 'foo' }, { status: 502 });
     }
 
@@ -44,15 +44,20 @@ test('a chat stays open when a refresh fails', async () => {
     }),
   });
 
-  const { client, screen } = await renderWithQuery(
-    <RouterProvider router={router} />
-  );
+  return {
+    server,
+    ...(await renderWithQuery(<RouterProvider router={router} />)),
+  };
+}
+
+test('a chat stays open when a refresh fails', async () => {
+  const { client, screen, server } = await openChat(false);
 
   await expect
     .element(screen.getByRole('heading', { name: 'bar' }))
     .toBeInTheDocument();
 
-  failing = true;
+  server.down = true;
 
   await client.refetchQueries();
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -63,4 +68,20 @@ test('a chat stays open when a refresh fails', async () => {
   await expect
     .element(screen.getByText('This chat isn’t available'))
     .not.toBeInTheDocument();
+});
+
+test('a chat that fails to load can be retried', async () => {
+  const { screen, server } = await openChat(true);
+
+  await expect
+    .element(screen.getByText('Couldn’t load this chat'))
+    .toBeInTheDocument();
+
+  server.down = false;
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'bar' }))
+    .toBeInTheDocument();
 });

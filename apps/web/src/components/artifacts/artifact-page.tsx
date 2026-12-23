@@ -4,6 +4,7 @@ import {
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { IconButton } from '@/components/ui/icon-button';
 import { RollingNumber } from '@/components/ui/rolling-number';
@@ -54,7 +55,15 @@ function AppPage({
     [artifactId, conversationId]
   );
 
-  if (artifact.data === null || artifact.isLoadingError) {
+  if (artifact.isLoadingError) {
+    return (
+      <div className='flex flex-1 items-center justify-center px-6'>
+        <LoadError onRetry={() => artifact.refetch()} subject='this app' />
+      </div>
+    );
+  }
+
+  if (artifact.data === null) {
     return <Unavailable subject='app' />;
   }
 

@@ -13,6 +13,7 @@ import { Transcript, useTranscript } from '@/components/chat/transcript';
 import { QueuedMessage } from '@/components/chat/user-message';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
+import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { ToolHistory } from '@/components/tools';
 import { OpenSubagent } from '@/components/tools/delegate';
@@ -78,7 +79,15 @@ export function Conversation({
     setRan(true);
   }
 
-  if (summary.data === null || summary.isLoadingError) {
+  if (summary.isLoadingError) {
+    return (
+      <div className='flex flex-1 items-center justify-center px-6'>
+        <LoadError onRetry={() => summary.refetch()} subject='this chat' />
+      </div>
+    );
+  }
+
+  if (summary.data === null) {
     return <Unavailable subject='chat' />;
   }
 
