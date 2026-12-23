@@ -1,6 +1,7 @@
 import { followTheme } from '@/lib/appearance';
 import { origin, shareSession } from '@/lib/auth';
-import { leavesLab, onLab, screenPath, signedInScript } from '@/lib/pages';
+import { eventScript, leavesLab, onLab, screenPath } from '@/lib/pages';
+import { takeShared } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { phoneMessageSchema } from '@lab/client/phone';
 import { useMutation } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   StyleSheet,
   View,
@@ -19,7 +21,13 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { LoadError } from './load-error';
 
-export function WebPage({ path }: { path: string }) {
+export function WebPage({
+  path,
+  shared = false,
+}: {
+  path: string;
+  shared?: boolean;
+}) {
   const colors = useColors();
 
   const { bottom } = useSafeAreaInsets();
@@ -40,11 +48,19 @@ export function WebPage({ path }: { path: string }) {
 
   const fail = () => setStatus('failed');
 
+  const send = (type: Parameters<typeof eventScript>[0], detail: string) =>
+    page.current?.injectJavaScript(eventScript(type, detail, origin));
+
   const share = useMutation({
     mutationFn: shareSession,
     onError: fail,
-    onSuccess: (token) =>
-      page.current?.injectJavaScript(signedInScript(token, origin)),
+    onSuccess: (token) => send('lab:signed-in', token),
+  });
+
+  const attach = useMutation({
+    mutationFn: takeShared,
+    onError: ({ message }) => Alert.alert(message),
+    onSuccess: (taken) => send('lab:shared', JSON.stringify(taken)),
   });
 
   const open = (next: string) => {
@@ -65,6 +81,12 @@ export function WebPage({ path }: { path: string }) {
     );
 
     switch (message?.type) {
+      case 'composing':
+        if (shared) {
+          attach.mutate();
+        }
+
+        break;
       case 'open':
         open(message.path);
         break;

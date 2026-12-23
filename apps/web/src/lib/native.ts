@@ -1,10 +1,11 @@
-import type { PhoneMessage } from '@lab/client/phone';
+import { type PhoneMessage, sharedSchema } from '@lab/client/phone';
 import type { RouterHistory } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 type NativeEvents = {
   'lab:command': CustomEvent<string>;
   'lab:notification': CustomEvent<string>;
+  'lab:shared': CustomEvent<string>;
   'lab:signed-in': CustomEvent<string>;
 };
 
@@ -78,4 +79,37 @@ export function onNative(
   window.addEventListener(type, handle);
 
   return () => window.removeEventListener(type, handle);
+}
+
+export function usePhoneShare(
+  ready: boolean,
+  receive: (files: File[], text: string) => void
+) {
+  const onShared = useEffectEvent((detail: string) => {
+    const { files, text } = sharedSchema.parse(JSON.parse(detail));
+
+    receive(
+      files.map(
+        ({ data, mimeType, name }) =>
+          new File(
+            [Uint8Array.from(atob(data), (char) => char.charCodeAt(0))],
+            name,
+            { type: mimeType }
+          )
+      ),
+      text
+    );
+  });
+
+  useEffect(() => {
+    if (!ready) {
+      return undefined;
+    }
+
+    const stop = onNative('lab:shared', (detail) => onShared(detail));
+
+    tellPhone({ type: 'composing' });
+
+    return stop;
+  }, [ready]);
 }

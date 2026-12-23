@@ -30,9 +30,21 @@ export function screenPath(path: string) {
   return path.replace(/^\/(?=\?|$)/, '/new');
 }
 
-export function signedInScript(token: string, origin: string) {
+export function sharePath(url: string, initial: boolean, now: number) {
+  if (!URL.canParse(url) || new URL(url).hostname !== 'expo-sharing') {
+    return url;
+  }
+
+  return initial ? '/' : `/new?shared=${now}`;
+}
+
+export function eventScript(
+  type: 'lab:shared' | 'lab:signed-in',
+  detail: string,
+  origin: string
+) {
   return `if (location.origin === ${JSON.stringify(origin)}) {
-  dispatchEvent(new CustomEvent('lab:signed-in', { detail: ${JSON.stringify(token)} }));
+  dispatchEvent(new CustomEvent('${type}', { detail: ${JSON.stringify(detail)} }));
 }
 true;`;
 }
