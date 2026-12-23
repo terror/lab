@@ -1,9 +1,9 @@
 import { type PagePath, pages } from '@/lib/pages';
-import { settingsKeys } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
 import { type SettingsSection, settingsLabels } from '@lab/client/settings';
 import { ago, untilRun } from '@lab/client/time';
+import type { ShortcutCommand } from '@lab/server/schemas';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Clock,
@@ -20,12 +20,13 @@ import { appSeed } from './artifacts';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
 import { settingsIcons, useSettingsSections } from './settings';
+import { useShortcutKeys } from './shortcuts';
 
 type Destination = {
   icon: LucideIcon;
   key: string;
-  keys?: string[];
   section?: SettingsSection;
+  shortcut?: ShortcutCommand;
   title: string;
   to: PagePath | '/settings';
 };
@@ -44,7 +45,7 @@ export const destinations: Destination[] = [
   {
     icon: Settings,
     key: 'settings',
-    keys: settingsKeys,
+    shortcut: 'settings',
     title: 'Settings',
     to: '/settings',
   },
@@ -99,13 +100,14 @@ export function useGo(onDone: () => void) {
 }
 
 export function destinationRow(
-  { icon, key, keys, section, title, to }: Destination,
-  go: ReturnType<typeof useGo>
+  { icon, key, section, shortcut, title, to }: Destination,
+  go: ReturnType<typeof useGo>,
+  shortcutKeys: ReturnType<typeof useShortcutKeys>
 ): Row {
   return {
     icon,
     key: `go-${key}`,
-    keys,
+    keys: shortcut && shortcutKeys[shortcut],
     onSelect: () => (section ? go.settings(section) : go.route(to)),
     title,
   };
@@ -128,6 +130,7 @@ export function useResultGroups(query: string, onDone: () => void) {
   const projectNames = useProjectNames();
   const go = useGo(onDone);
   const sections = useSettingsSections();
+  const shortcutKeys = useShortcutKeys();
 
   const data = query ? results.data : undefined;
 
@@ -163,7 +166,7 @@ export function useResultGroups(query: string, onDone: () => void) {
       })),
       pages: destinations
         .filter(({ title }) => matches(title, query))
-        .map((destination) => destinationRow(destination, go)),
+        .map((destination) => destinationRow(destination, go, shortcutKeys)),
       projects: (data?.projects ?? []).map((project) => ({
         icon: Folder,
         key: `project-${project.id}`,
@@ -198,7 +201,7 @@ export function useResultGroups(query: string, onDone: () => void) {
           title: settingsLabels[id],
         })),
     }),
-    [data, go, projectNames, query, sections]
+    [data, go, projectNames, query, sections, shortcutKeys]
   );
 
   return {

@@ -58,3 +58,29 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     .items(&[&lab, &file, &edit, &view, &window])
     .build()
 }
+
+#[tauri::command]
+pub(crate) fn set_shortcuts(
+  app: AppHandle,
+  shortcuts: BTreeMap<String, String>,
+) -> tauri::Result<()> {
+  let Some(menu) = app.menu() else {
+    return Ok(());
+  };
+
+  for item in menu.items()? {
+    let Some(submenu) = item.as_submenu() else {
+      continue;
+    };
+
+    for (id, shortcut) in &shortcuts {
+      if let Some(item) = submenu.get(id.as_str())
+        && let Some(item) = item.as_menuitem()
+      {
+        item.set_accelerator(Some(shortcut))?;
+      }
+    }
+  }
+
+  Ok(())
+}

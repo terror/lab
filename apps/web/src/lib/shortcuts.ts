@@ -1,30 +1,149 @@
+import {
+  SHORTCUT_COMMANDS,
+  type ShortcutCommand,
+  type Shortcuts,
+  shortcutSchema,
+} from '@lab/server/schemas';
+
 import { inDesktopApp } from './native';
 
-export function newChatKeys() {
-  return inDesktopApp() ? ['⌘', 'N'] : ['⌘', '⇧', 'O'];
-}
-
-export const searchKeys = ['⌘', 'K'];
-
-export const settingsKeys = ['⌘', ','];
-
-const commands: Record<string, string> = {
-  Comma: 'settings',
-  KeyK: 'search',
-  'shift+KeyO': 'new-chat',
+export const shortcutLabels: Record<ShortcutCommand, string> = {
+  'new-chat': 'New chat',
+  search: 'Search',
+  settings: 'Settings',
 };
 
-export function shortcutCommand({
+const symbols: Record<string, string> = {
+  Alt: '⌥',
+  Backslash: '\\',
+  BracketLeft: '[',
+  BracketRight: ']',
+  CmdOrCtrl: '⌘',
+  Comma: ',',
+  Equal: '=',
+  Minus: '-',
+  Period: '.',
+  Quote: "'",
+  Semicolon: ';',
+  Shift: '⇧',
+  Slash: '/',
+};
+
+const reserved =
+  /^CmdOrCtrl\+(BracketLeft|BracketRight|Key[ACHMNQRTVWXZ]|Alt\+KeyH|Shift\+(Key[NQTWZ]|Digit[345]))$/;
+
+const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift']);
+
+function defaultShortcuts(command: ShortcutCommand) {
+  const defaults: Record<ShortcutCommand, [string, ...string[]]> = {
+    'new-chat': inDesktopApp()
+      ? ['CmdOrCtrl+KeyN', 'CmdOrCtrl+Shift+KeyO']
+      : ['CmdOrCtrl+Shift+KeyO'],
+    search: ['CmdOrCtrl+KeyK'],
+    settings: ['CmdOrCtrl+Comma'],
+  };
+
+  return defaults[command];
+}
+
+function activeShortcuts(
+  command: ShortcutCommand,
+  changed: Shortcuts
+): [string, ...string[]] {
+  const shortcut = changed[command];
+
+  return shortcut ? [shortcut] : defaultShortcuts(command);
+}
+
+function commandFor(shortcut: string, changed: Shortcuts) {
+  return SHORTCUT_COMMANDS.find((command) =>
+    activeShortcuts(command, changed).includes(shortcut)
+  );
+}
+
+function pressedShortcut({
+  altKey,
   code,
   ctrlKey,
   metaKey,
   shiftKey,
 }: KeyboardEvent) {
-  const key = `${shiftKey ? 'shift+' : ''}${code}`;
+  const command = inDesktopApp() ? metaKey && !ctrlKey : metaKey || ctrlKey;
 
-  if (metaKey && key === 'KeyN' && inDesktopApp()) {
-    return 'new-chat';
+  return shortcutSchema.safeParse(
+    [
+      ...(command ? ['CmdOrCtrl'] : []),
+      ...(altKey ? ['Alt'] : []),
+      ...(shiftKey ? ['Shift'] : []),
+      code,
+    ].join('+')
+  ).data;
+}
+
+export function currentShortcuts(
+  changed: Shortcuts
+): Record<ShortcutCommand, string> {
+  return {
+    'new-chat': activeShortcuts('new-chat', changed)[0],
+    search: activeShortcuts('search', changed)[0],
+    settings: activeShortcuts('settings', changed)[0],
+  };
+}
+
+export function shortcutKeys(shortcut: string) {
+  return shortcut
+    .split('+')
+    .map((part) => symbols[part] ?? part.replace(/^(Key|Digit)/, ''));
+}
+
+const ariaNames: Record<string, string> = {
+  '⇧': 'Shift',
+  '⌘': 'Meta',
+  '⌥': 'Alt',
+};
+
+export function ariaShortcut(keys: string[]) {
+  return keys.map((key) => ariaNames[key] ?? key).join('+');
+}
+
+export function shortcutCommand(event: KeyboardEvent, changed: Shortcuts) {
+  const shortcut = pressedShortcut(event);
+
+  return shortcut && commandFor(shortcut, changed);
+}
+
+export function changeShortcut(
+  command: ShortcutCommand,
+  event: KeyboardEvent,
+  changed: Shortcuts
+): { error?: string; shortcuts?: Shortcuts } {
+  if (modifiers.has(event.key)) {
+    return {};
   }
 
-  return metaKey || ctrlKey ? commands[key] : undefined;
+  const shortcut = pressedShortcut(event);
+
+  if (!shortcut) {
+    return { error: 'Use ⌘ with a letter, number or symbol.' };
+  }
+
+  const keys = shortcutKeys(shortcut).join('');
+
+  const { [command]: _, ...others } = changed;
+
+  const taken = commandFor(shortcut, changed);
+
+  if (taken && taken !== command) {
+    return { error: `${keys} is already used for ${shortcutLabels[taken]}.` };
+  }
+
+  if (shortcut === defaultShortcuts(command)[0]) {
+    return { shortcuts: others };
+  }
+
+  if (reserved.test(shortcut)) {
+    return { error: `${keys} is already used by your Mac or browser.` };
+  }
+
+  return { shortcuts: { ...others, [command]: shortcut } };
 }
