@@ -9,6 +9,13 @@
   "app": {
     "windows": []
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["com.scalzulli.lab.desktop"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
