@@ -1,16 +1,21 @@
 import { ChatLink } from '@/components/chat-link';
 import { ListLink, ListRow } from '@/components/list-link';
 import { SearchResults } from '@/components/search-results';
-import { SectionHeading } from '@/components/section-heading';
+import {
+  type SectionAction,
+  SectionHeading,
+} from '@/components/section-heading';
 import { followTheme } from '@/lib/appearance';
 import { signOut } from '@/lib/auth';
 import {
   type Chat,
   useChatSort,
   useChats,
+  useNewProject,
   usePreferences,
   useProjects,
   useSharedChats,
+  useWorkspacePeople,
 } from '@/lib/chats';
 import { pages } from '@/lib/pages';
 import { useColors } from '@/lib/theme';
@@ -22,7 +27,12 @@ import { Pressable, SectionList, StyleSheet, Text } from 'react-native';
 
 type Row = Chat | { href: string; label: string };
 
-type Section = { data: Row[]; more?: () => void; title: string };
+type Section = {
+  action?: SectionAction;
+  data: Row[];
+  more?: () => void;
+  title: string;
+};
 
 const PREVIEW = 5;
 
@@ -107,6 +117,12 @@ function ChatList() {
 
   const recent = useChats('recent', sort);
 
+  const people = useWorkspacePeople();
+
+  const newProject = useNewProject();
+
+  const router = useRouter();
+
   const [expanded, setExpanded] = useState(false);
 
   const refresh = useMutation({
@@ -120,17 +136,29 @@ function ChatList() {
 
   const collapsed = !expanded && projectRows.length > PREVIEW;
 
-  const sections = [
+  const all: Section[] = [
     { data: pages, title: '' },
     {
+      action: { label: 'New project', onPress: newProject },
       data: collapsed ? projectRows.slice(0, PREVIEW) : projectRows,
       more: collapsed ? () => setExpanded(true) : undefined,
       title: 'Projects',
     },
     { data: pinned.data ?? [], title: 'Pinned' },
-    { data: shared.data ?? [], title: 'Shared' },
+    {
+      action: people.data?.length
+        ? {
+            label: 'New shared chat',
+            onPress: () => router.push('/new-shared'),
+          }
+        : undefined,
+      data: shared.data ?? [],
+      title: 'Shared',
+    },
     { data: recent.data ?? [], title: 'Recents' },
-  ].filter(({ data }) => data.length > 0);
+  ];
+
+  const sections = all.filter(({ action, data }) => action || data.length > 0);
 
   const chats = [pinned, shared, recent];
 
@@ -166,8 +194,8 @@ function ChatList() {
       renderSectionFooter={({ section: { more } }) =>
         more ? <ShowMore onPress={more} /> : null
       }
-      renderSectionHeader={({ section: { title } }) =>
-        title ? <SectionHeading title={title} /> : null
+      renderSectionHeader={({ section: { action, title } }) =>
+        title ? <SectionHeading action={action} title={title} /> : null
       }
       sections={sections}
       stickySectionHeadersEnabled={false}

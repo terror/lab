@@ -32,6 +32,10 @@ export default function Layout() {
             <Stack.Screen name='index' options={{ title: 'Chats' }} />
             <Stack.Screen name='[...path]' options={{ title: '' }} />
             <Stack.Screen name='new' options={{ title: '' }} />
+            <Stack.Screen
+              name='new-shared'
+              options={{ presentation: 'modal', title: 'New shared chat' }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name='sign-in' options={{ headerShown: false }} />
