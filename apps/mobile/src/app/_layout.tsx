@@ -1,4 +1,5 @@
 import { refetchOnForeground } from '@/lib/app-state';
+import { restoreTheme } from '@/lib/appearance';
 import { authClient } from '@/lib/auth';
 import { useNavigationTheme } from '@/lib/theme';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +8,8 @@ import { Stack, ThemeProvider } from 'expo-router';
 const queryClient = new QueryClient();
 
 refetchOnForeground();
+
+restoreTheme();
 
 export default function Layout() {
   const theme = useNavigationTheme();
@@ -22,7 +25,9 @@ export default function Layout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={theme}>
-        <Stack>
+        <Stack
+          screenOptions={{ statusBarStyle: theme.dark ? 'light' : 'dark' }}
+        >
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name='index' options={{ title: 'Chats' }} />
             <Stack.Screen name='[...path]' options={{ title: '' }} />

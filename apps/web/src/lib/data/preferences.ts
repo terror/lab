@@ -1,3 +1,4 @@
+import { tellPhone } from '@/lib/native';
 import { readStored, writeStored } from '@/lib/storage';
 import { defaultPreferences, preferencesSchema } from '@lab/server/schemas';
 import {
@@ -28,13 +29,21 @@ export const preferencesQueryOptions = queryOptions({
 });
 
 export function useStoredPreferences() {
-  const { data } = useQuery(preferencesQueryOptions);
+  const { data, isPlaceholderData } = useQuery(preferencesQueryOptions);
 
   useEffect(() => {
     if (data) {
       writeStored(CACHE, data);
     }
   }, [data]);
+
+  const theme = isPlaceholderData ? undefined : data?.theme;
+
+  useEffect(() => {
+    if (theme) {
+      tellPhone({ theme, type: 'theme' });
+    }
+  }, [theme]);
 }
 
 export function usePreference<K extends keyof Preferences>(key: K) {
