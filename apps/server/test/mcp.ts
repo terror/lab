@@ -158,3 +158,31 @@ export function serveProtectedMcp() {
 
   return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
 }
+
+export function serveExpiringMcp() {
+  const sessions = ['foo'];
+
+  const server = Bun.serve({
+    fetch: async (request) => {
+      const session = request.headers.get('mcp-session-id');
+
+      if (session !== null && session !== sessions.at(-1)) {
+        return new Response('Session not found', { status: 404 });
+      }
+
+      const response = await handleMcp(request);
+
+      response.headers.set('mcp-session-id', sessions.at(-1) ?? '');
+
+      return response;
+    },
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  return {
+    expire: () => sessions.push('bar'),
+    stop: () => server.stop(true),
+    url: `${server.url.href}mcp`,
+  };
+}
