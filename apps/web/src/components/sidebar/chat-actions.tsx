@@ -20,6 +20,7 @@ import {
 import { projectsQueryOptions, useProjects } from '@/lib/data/projects';
 import { useUndoTrash } from '@/lib/data/trash';
 import { undoToast } from '@/lib/data/undo';
+import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -354,11 +355,11 @@ function close(event: Event, id: number) {
 
 export function useChatActions(
   chat: { id: number; pinned: boolean; projectId: number | null },
-  selected: boolean,
   trigger?: RefObject<HTMLElement | null>
 ) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const currentPath = useCurrentPath();
   const present = useIsPresent();
 
   useLayoutEffect(() => {
@@ -437,15 +438,17 @@ export function useChatActions(
   const remove = useMutation({
     mutationFn: () => deleteConversation(chat.id),
     onSuccess: async () => {
+      const viewing = currentPath() === `/c/${chat.id}`;
+
       undoToast('Chat moved to Trash.', () =>
         undo({ id: chat.id, kind: 'conversation' }, async () => {
-          if (selected) {
+          if (viewing) {
             await navigate({ params: { id: chat.id }, to: '/c/$id' });
           }
         })
       );
 
-      if (selected) {
+      if (viewing) {
         await navigate({ to: '/' });
       }
 

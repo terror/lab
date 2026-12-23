@@ -116,8 +116,8 @@ export function ConversationItem({
   const presence = useRowPresence();
   const options = useRef<HTMLButtonElement>(null);
   const renaming = useRenaming(options);
-  const actions = useChatActions(conversation, selected, options);
-  const shared = useSharedMenu(conversation, selected);
+  const actions = useChatActions(conversation, options);
+  const shared = useSharedMenu(conversation);
 
   const current = activity(conversation, selected);
 

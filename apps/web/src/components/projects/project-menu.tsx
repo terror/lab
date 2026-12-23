@@ -15,7 +15,7 @@ import {
 } from '@/lib/data/projects';
 import { useUndoTrash } from '@/lib/data/trash';
 import { undoToast } from '@/lib/data/undo';
-import { usePath } from '@/lib/location';
+import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
@@ -32,7 +32,7 @@ export function ProjectMenu({
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const path = usePath();
+  const currentPath = useCurrentPath();
   const chat = useConversationSummary(useParams({ strict: false }).id);
 
   const page = `/projects/${project.id}`;
@@ -50,7 +50,11 @@ export function ProjectMenu({
   const remove = useMutation({
     mutationFn: () => deleteProject(project.id),
     onSuccess: async () => {
-      const viewing = path === page || chat.data?.projectId === project.id;
+      const path = currentPath();
+
+      const viewing =
+        path === page ||
+        (chat.data?.projectId === project.id && path === `/c/${chat.data.id}`);
 
       undoToast('Project moved to Trash.', () =>
         undo({ id: project.id, kind: 'project' }, async () => {
