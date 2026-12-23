@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { refreshAgentWrites } from './agent-writes';
 
-test('a finished run refreshes every query a tool can write', async () => {
+test('a finished run refreshes every query it can change', async () => {
   const queryClient = new QueryClient();
 
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
@@ -20,5 +20,6 @@ test('a finished run refreshes every query a tool can write', async () => {
     ['projects'],
     ['schedules'],
     ['skills'],
+    ['usage'],
   ]);
 });
