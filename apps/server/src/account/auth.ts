@@ -28,16 +28,17 @@ export function emailAllowed(email: string, patterns: readonly string[]) {
 
 type Access = 'active' | 'removed' | 'suspended' | 'uninvited';
 
-export async function access(
-  {
-    email,
-    emailVerified,
-  }: {
-    email?: string | null;
-    emailVerified?: boolean;
-  },
-  reader: Pick<typeof db, 'select'> = db
-): Promise<Access> {
+type Identity = { email?: string | null; emailVerified?: boolean };
+
+type Membership = Pick<
+  typeof schema.workspaceMember.$inferSelect,
+  'removedAt' | 'suspendedAt'
+>;
+
+export function standing(
+  { email, emailVerified }: Identity,
+  member: Membership | null | undefined
+): Access {
   if (emailVerified !== true || typeof email !== 'string') {
     return 'uninvited';
   }
@@ -45,14 +46,6 @@ export async function access(
   if (isAdmin({ email })) {
     return 'active';
   }
-
-  const [member] = await reader
-    .select({
-      removedAt: schema.workspaceMember.removedAt,
-      suspendedAt: schema.workspaceMember.suspendedAt,
-    })
-    .from(schema.workspaceMember)
-    .where(eq(schema.workspaceMember.email, email.toLowerCase()));
 
   if (member?.removedAt) {
     return 'removed';
@@ -67,8 +60,17 @@ export async function access(
     : 'uninvited';
 }
 
-export async function allowed(...user: Parameters<typeof access>) {
-  return (await access(...user)) === 'active';
+export async function access(user: Identity) {
+  const [member] = await db
+    .select()
+    .from(schema.workspaceMember)
+    .where(eq(schema.workspaceMember.email, user.email?.toLowerCase() ?? ''));
+
+  return standing(user, member);
+}
+
+export async function allowed(user: Identity) {
+  return (await access(user)) === 'active';
 }
 
 const refusals = {
@@ -138,9 +140,9 @@ export const auth = betterAuth({
   trustedOrigins: ['com.scalzulli.lab://'],
   user: {
     validateUserInfo: async ({ user }) => {
-      const standing = await access(user);
+      const current = await access(user);
 
-      return standing === 'active' ? undefined : refusals[standing];
+      return current === 'active' ? undefined : refusals[current];
     },
   },
 });
@@ -207,11 +209,11 @@ export const requireUser = createMiddleware<{ Variables: { user: User } }>(
       throw new HTTPException(401, { message: 'Sign in to use Lab' });
     }
 
-    const standing = await access(session.user);
+    const current = await access(session.user);
 
-    if (standing !== 'active') {
+    if (current !== 'active') {
       throw new HTTPException(403, {
-        message: refusals[standing].errorDescription,
+        message: refusals[current].errorDescription,
       });
     }
 
