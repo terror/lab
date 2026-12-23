@@ -20,6 +20,10 @@ function isPdf(file: File) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
+function isHeic(file: File) {
+  return file.type === 'image/heic' || file.type === 'image/heif';
+}
+
 export type TextLimit = { chars: number; model: string };
 
 export function textLimit(
@@ -98,7 +102,7 @@ async function shrink(file: File) {
     MAX_DIMENSION / Math.max(bitmap.width, bitmap.height)
   );
 
-  if (scale === 1 && file.size <= MAX_IMAGE_BYTES) {
+  if (scale === 1 && file.size <= MAX_IMAGE_BYTES && isImageType(file.type)) {
     bitmap.close();
     return file;
   }
@@ -111,17 +115,24 @@ async function shrink(file: File) {
   canvas.getContext('2d')?.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  return canvas.convertToBlob({ quality: 0.85, type: 'image/webp' });
+  const blob = await canvas.convertToBlob({
+    quality: 0.85,
+    type: 'image/webp',
+  });
+
+  return blob.size <= MAX_IMAGE_BYTES
+    ? blob
+    : canvas.convertToBlob({ quality: 0.85, type: 'image/jpeg' });
 }
 
 export async function readAttachment(
   file: File,
   limit: TextLimit
 ): Promise<Attachment> {
-  if (isImageType(file.type)) {
-    const blob = await shrink(file);
+  if (isImageType(file.type) || isHeic(file)) {
+    const blob = await shrink(file).catch(() => undefined);
 
-    if (!isImageType(blob.type)) {
+    if (!blob || !isImageType(blob.type)) {
       throw new Error(
         `Couldn’t convert ${file.name}. Try a PNG or JPEG instead.`
       );
