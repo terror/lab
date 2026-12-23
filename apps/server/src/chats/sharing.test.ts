@@ -439,3 +439,15 @@ test('a private chat can’t be shared, and a shared chat’s messages can’t b
     share: { body: { error: 'This chat isn’t shared' }, status: 404 },
   });
 });
+
+test('someone added to a chat that is not shared cannot open it', async () => {
+  const [owner, member] = [await person(), await person()];
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  await db
+    .insert(schema.conversationMember)
+    .values({ conversationId: id, userId: member.id });
+
+  expect(await status(member.headers, 'GET', `/conversations/${id}`)).toBe(404);
+});

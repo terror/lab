@@ -76,16 +76,19 @@ export function liveChat(ownerId: string, id: ConversationId) {
 export function follows(userId: string) {
   const member = schema.conversationMember;
 
-  return exists(
-    db
-      .select({ id: member.userId })
-      .from(member)
-      .where(
-        and(
-          eq(member.conversationId, schema.conversation.id),
-          eq(member.userId, userId)
+  return and(
+    isNotNull(schema.conversation.sharedAt),
+    exists(
+      db
+        .select({ id: member.userId })
+        .from(member)
+        .where(
+          and(
+            eq(member.conversationId, schema.conversation.id),
+            eq(member.userId, userId)
+          )
         )
-      )
+    )
   );
 }
 

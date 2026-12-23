@@ -16,6 +16,7 @@ import {
 import { artifactApps } from './artifacts/tools';
 import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
+import { sharedExtensions } from './chats/sharing';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
 import { isShared, requireOwner } from './core/records';
@@ -50,11 +51,11 @@ export const grants: readonly Grant[] = [
   { extension: web, tools: ['web_fetch', 'web_search'] },
 ];
 
-const personal = new Set(['lab.history', 'lab.library', 'lab.sandbox']);
+const shareable = new Set<string>(sharedExtensions);
 
 async function granted(conversationId: ConversationId) {
   return (await isShared(conversationId))
-    ? grants.filter(({ extension }) => !personal.has(extension.name))
+    ? grants.filter(({ extension }) => shareable.has(extension.name))
     : grants;
 }
 
