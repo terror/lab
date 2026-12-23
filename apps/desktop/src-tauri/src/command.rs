@@ -67,10 +67,10 @@ impl Command {
     match self {
       Self::Back => window.eval("history.back();"),
       Self::Forward => window.eval("history.forward();"),
-      Self::NewChat | Self::Search | Self::Settings => window.eval(format!(
-        "window.dispatchEvent(new CustomEvent('lab:command', {{ detail: '{}' }}));",
-        self.id(),
-      )),
+      Self::NewChat | Self::Search | Self::Settings => {
+        show(window)?;
+        emit(window, "lab:command", self.id())
+      }
       Self::Reload => window.reload(),
     }
   }

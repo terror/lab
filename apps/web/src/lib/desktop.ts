@@ -1,18 +1,24 @@
 type DesktopEvents = {
   'lab:command': CustomEvent<string>;
+  'lab:notification': CustomEvent<string>;
   'lab:signed-in': CustomEvent<string>;
 };
 
 declare global {
   interface Window {
-    labDesktop?: true;
+    labDesktop?: {
+      invoke: (
+        command: string,
+        args?: Record<string, unknown>
+      ) => Promise<unknown>;
+    };
   }
 
   interface WindowEventMap extends DesktopEvents {}
 }
 
 export function inDesktopApp() {
-  return window.labDesktop === true;
+  return window.labDesktop !== undefined;
 }
 
 export function onDesktop(

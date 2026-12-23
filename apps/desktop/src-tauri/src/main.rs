@@ -3,21 +3,32 @@
 use {
   self::{command::Command, menu::menu},
   tauri::{
-    AppHandle, Config, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry,
+    AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent, Wry,
     menu::{
       AboutMetadata, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder,
       WINDOW_SUBMENU_ID,
     },
-    utils::config::FrontendDist,
+    utils::config::{BackgroundThrottlingPolicy, FrontendDist},
     webview::NewWindowResponse,
   },
   tauri_plugin_deep_link::DeepLinkExt,
+  tauri_plugin_window_state::StateFlags,
 };
 
 mod command;
 mod menu;
+mod notifications;
 
 const WINDOW: &str = "main";
+
+fn emit(window: &WebviewWindow, event: &str, detail: &str) -> tauri::Result<()> {
+  window.eval(format!(
+    "window.dispatchEvent(new CustomEvent({}, {{ detail: {} }}));",
+    serde_json::Value::from(event),
+    serde_json::Value::from(detail),
+  ))
+}
 
 fn external(url: &Url) -> bool {
   matches!(url.scheme(), "http" | "https" | "mailto")
@@ -35,7 +46,16 @@ fn handed_over(url: &Url) -> Option<String> {
 fn main() {
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
-    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .plugin(
+      tauri_plugin_window_state::Builder::default()
+        .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+        .build(),
+    )
+    .invoke_handler(tauri::generate_handler![
+      notifications::notification_permission,
+      notifications::notify,
+      notifications::request_notifications,
+    ])
     .menu(menu)
     .on_menu_event(|app, event| {
       if let Some(command) = Command::from_id(event.id().as_ref())
@@ -45,14 +65,28 @@ fn main() {
         eprintln!("error: failed to run `{command:?}`: {error}");
       }
     })
+    .on_window_event(|window, event| {
+      if let WindowEvent::CloseRequested { api, .. } = event {
+        api.prevent_close();
+
+        if let Err(error) = window.hide() {
+          eprintln!("error: failed to hide the window: {error}");
+        }
+      }
+    })
     .setup(|app| {
+      notifications::listen(app.handle());
+
       let origin = origin(app.config()).ok_or("the Lab server origin is not a URL")?;
 
       WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
         .title("Lab")
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 480.0)
-        .initialization_script("window.labDesktop = true;")
+        .background_throttling(BackgroundThrottlingPolicy::Throttle)
+        .initialization_script(
+          "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
+        )
         .on_navigation(move |url| {
           let inside = stays(url, &origin);
 
@@ -80,8 +114,16 @@ fn main() {
 
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error: failed to run lab");
+    .build(tauri::generate_context!())
+    .expect("error: failed to run lab")
+    .run(|app, event| {
+      if let RunEvent::Reopen { .. } = event
+        && let Some(window) = app.get_webview_window(WINDOW)
+        && let Err(error) = show(&window)
+      {
+        eprintln!("error: failed to show the window: {error}");
+      }
+    });
 }
 
 fn open(url: &Url) {
@@ -108,10 +150,14 @@ fn sign_in(app: &AppHandle, token: &str) -> tauri::Result<()> {
     return Ok(());
   };
 
-  window.eval(format!(
-    "window.dispatchEvent(new CustomEvent('lab:signed-in', {{ detail: '{token}' }}));"
-  ))?;
+  show(&window)?;
 
+  emit(&window, "lab:signed-in", token)
+}
+
+fn show(window: &WebviewWindow) -> tauri::Result<()> {
+  window.show()?;
+  window.unminimize()?;
   window.set_focus()
 }
 

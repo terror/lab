@@ -1,13 +1,15 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
+import { inDesktopApp } from '@/lib/desktop';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
 import { useState } from 'react';
 
 const descriptions: Record<ReturnType<typeof alertPermission>, string> = {
   default: 'On this device, while Lab is open in the background.',
-  denied:
-    'Your browser is blocking notifications. Allow them for Lab in its site settings.',
+  denied: inDesktopApp()
+    ? 'Your Mac is blocking notifications. Allow them for Lab in System Settings.'
+    : 'Your browser is blocking notifications. Allow them for Lab in its site settings.',
   granted: 'On this device, while Lab is open in the background.',
   unsupported: 'This browser can’t show notifications.',
 };
