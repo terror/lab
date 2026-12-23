@@ -3,8 +3,8 @@ import { schema } from '@lab/db';
 import { and, eq, notInArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { allowed } from '../account/auth';
 import { db } from '../core/db';
+import { roster } from '../people/roster';
 import { closeStreams } from './event-streams';
 
 const table = schema.conversationMember;
@@ -36,21 +36,10 @@ export const sharedAgent = {
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function workspacePeople() {
-  const users = await db
-    .select({
-      email: schema.user.email,
-      emailVerified: schema.user.emailVerified,
-      id: schema.user.id,
-      image: schema.user.image,
-      name: schema.user.name,
-    })
-    .from(schema.user)
-    .orderBy(schema.user.name, schema.user.id);
-
-  const active = await Promise.all(users.map((user) => allowed(user)));
+  const users = await roster(schema.user.name, schema.user.id);
 
   return users
-    .filter((_, index) => active[index])
+    .filter(({ access }) => access === 'active')
     .map(({ id, image, name }) => ({ id, image, name }));
 }
 

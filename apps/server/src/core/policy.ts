@@ -1,7 +1,7 @@
 import { schema } from '@lab/db';
 import { eq, sql } from 'drizzle-orm';
 
-import { allowed, isAdmin } from '../account/auth';
+import { isAdmin, standing } from '../account/auth';
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { db } from './db';
@@ -19,7 +19,7 @@ export async function policy(ownerId: string, reader: Reader = db) {
     .select({
       email: schema.user.email,
       emailVerified: schema.user.emailVerified,
-      monthlyLimit: schema.workspaceMember.monthlyLimit,
+      member: schema.workspaceMember,
     })
     .from(schema.user)
     .leftJoin(
@@ -28,7 +28,8 @@ export async function policy(ownerId: string, reader: Reader = db) {
     )
     .where(eq(schema.user.id, ownerId));
 
-  const active = owner !== undefined && (await allowed(owner, reader));
+  const active =
+    owner !== undefined && standing(owner, owner.member) === 'active';
 
   const admin = active && isAdmin(owner);
 
@@ -37,7 +38,7 @@ export async function policy(ownerId: string, reader: Reader = db) {
     computer: admin || env.LAB_COMPUTER_USERS === 'everyone',
     fetch: limitResponses(admin ? fetch : publicFetch),
     privateNetwork: admin,
-    spendLimit: admin ? undefined : memberLimit(owner?.monthlyLimit),
+    spendLimit: admin ? undefined : memberLimit(owner?.member?.monthlyLimit),
     storageLimit: admin ? undefined : env.LAB_STORAGE_LIMIT,
   };
 }

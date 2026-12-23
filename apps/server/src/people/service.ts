@@ -2,33 +2,21 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, notExists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { access, isAdmin } from '../account/auth';
+import { isAdmin } from '../account/auth';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { flushHelperUsage } from '../usage/helpers';
 import { flushUsage } from '../usage/routes';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
+import { roster } from './roster';
 
 const table = schema.workspaceMember;
 
 async function joined() {
-  const users = await db
-    .select({
-      email: schema.user.email,
-      emailVerified: schema.user.emailVerified,
-      id: schema.user.id,
-      image: schema.user.image,
-      name: schema.user.name,
-    })
-    .from(schema.user)
-    .orderBy(asc(schema.user.createdAt));
+  const people = await roster(schema.user.createdAt);
 
-  const people = await Promise.all(
-    users.map(async (user) => ({ ...user, access: await access(user) }))
-  );
-
-  return people.filter((person) => person.access !== 'uninvited');
+  return people.filter(({ access }) => access !== 'uninvited');
 }
 
 export async function listPeople() {
@@ -39,8 +27,6 @@ export async function listPeople() {
     db.select().from(table).orderBy(asc(table.createdAt)),
     monthSpends(),
   ]);
-
-  const records = new Map(members.map((member) => [member.email, member]));
 
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));
 
@@ -54,23 +40,21 @@ export async function listPeople() {
       })),
     people: users
       .filter((user) => user.access !== 'removed')
-      .map(({ access: standing, email, id, image, name }) => ({
+      .map(({ access, email, id, image, member, name }) => ({
         admin: isAdmin({ email }),
         email,
         id,
         image,
-        limit: isAdmin({ email })
-          ? null
-          : memberLimit(records.get(email.toLowerCase())?.monthlyLimit),
+        limit: isAdmin({ email }) ? null : memberLimit(member?.monthlyLimit),
         name,
         spent: spends.get(id) ?? 0,
-        suspended: standing === 'suspended',
+        suspended: access === 'suspended',
       }))
       .toSorted((a, b) => Number(b.admin) - Number(a.admin)),
-    removed: users.flatMap(({ access: standing, email, id, image, name }) => {
-      const removedAt = records.get(email.toLowerCase())?.removedAt;
+    removed: users.flatMap(({ access, email, id, image, member, name }) => {
+      const removedAt = member?.removedAt;
 
-      return standing === 'removed' && removedAt
+      return access === 'removed' && removedAt
         ? [
             {
               deletesAt: deletionDate(removedAt).toISOString(),
