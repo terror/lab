@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { InboxDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -8,6 +9,7 @@ import { submitMessage } from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
+import { serial } from '../core/records';
 import { report } from '../core/report';
 import { defaultModel, modelChange } from '../models/models';
 import { nextRun } from './service';
@@ -18,8 +20,8 @@ type Row = typeof table.$inferSelect;
 
 const POLL_MS = 30_000;
 
-export async function runTask(row: Row) {
-  const draft = { attachments: [], content: row.prompt };
+export async function runTask(row: Row, requestId?: string) {
+  const draft = { attachments: [], content: row.prompt, requestId };
 
   const [chat] = row.conversationId
     ? await db
@@ -65,9 +67,22 @@ export async function runTask(row: Row) {
     .where(eq(table.id, row.id));
 }
 
-async function attempt(row: Row) {
+async function queued({ conversationId }: Row) {
+  const inbox =
+    conversationId === null
+      ? undefined
+      : await harness().snapshot(InboxDoc, conversationId, BACKGROUND_CONTEXT);
+
+  return inbox?.items.some(({ mode }) => mode !== 'write') === true;
+}
+
+async function attempt(row: Row, requestId: string) {
   try {
-    await runTask(row);
+    if (await queued(row)) {
+      return 'Skipped because the last run is still waiting';
+    }
+
+    await runTask(row, requestId);
 
     return null;
   } catch (error) {
@@ -81,52 +96,49 @@ async function attempt(row: Row) {
   }
 }
 
-async function claim(row: Row, now: Date) {
-  const [claimed] = await db
-    .update(table)
-    .set({
-      lastRunAt: now,
-      nextRunAt: nextRun(row.cron, row.timezone, now),
-    })
-    .where(
-      and(
-        eq(table.id, row.id),
-        row.nextRunAt ? eq(table.nextRunAt, row.nextRunAt) : undefined
-      )
-    )
-    .returning();
-
-  return claimed;
-}
-
-export async function runDueTasks(now = new Date()) {
+async function runDue(now: Date) {
   const due = await db
     .select()
     .from(table)
     .where(and(eq(table.enabled, true), lte(table.nextRunAt, now)));
 
   for (const row of due) {
-    if (!(await policy(row.ownerId)).active) {
+    if (!row.nextRunAt || !(await policy(row.ownerId)).active) {
       continue;
     }
 
-    const claimed = await claim(row, now);
+    const lastError = await attempt(
+      row,
+      `schedule:${row.id}:${row.nextRunAt.getTime()}`
+    );
 
-    if (claimed) {
-      await db
-        .update(table)
-        .set({ lastError: await attempt(claimed) })
-        .where(eq(table.id, claimed.id));
-    }
+    await db
+      .update(table)
+      .set({
+        lastError,
+        lastRunAt: now,
+        nextRunAt: nextRun(row.cron, row.timezone, now),
+      })
+      .where(and(eq(table.id, row.id), eq(table.nextRunAt, row.nextRunAt)));
   }
 }
 
+const queue = serial();
+
+export function runDueTasks(now = new Date()) {
+  queue.run(() => runDue(now));
+
+  return queue.flush();
+}
+
 export function startScheduler() {
-  const timer = setInterval(() => {
-    void runDueTasks().catch(report);
-  }, POLL_MS);
+  const timer = setInterval(() => void runDueTasks(), POLL_MS);
 
-  void runDueTasks().catch(report);
+  void runDueTasks();
 
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+
+    return queue.flush();
+  };
 }
