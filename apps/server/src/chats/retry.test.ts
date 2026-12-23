@@ -55,3 +55,41 @@ test('a chat that got no answer is answered in place', async () => {
     ],
   });
 });
+
+test('a retried answer is unread, and finished when it arrived', async () => {
+  const headers = await signIn();
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  const id = await chat(headers, { content: 'bar' });
+
+  await call(headers, 'POST', `/conversations/${id}/read`);
+
+  const read = (await call(headers, 'GET', '/conversations/unread')).body.chats;
+
+  const timestamp = Date.now() + 60_000;
+
+  script(fauxAssistantMessage('baz', { timestamp }));
+
+  await call(headers, 'POST', `/conversations/${id}/retry`, {});
+
+  await settle(id);
+
+  expect([
+    read,
+    (await call(headers, 'GET', '/conversations/unread')).body.chats,
+  ]).toEqual([
+    [],
+    [
+      {
+        finishedAt: new Date(timestamp).toISOString(),
+        id,
+        preview: 'baz',
+        scheduled: false,
+        title: 'foo',
+      },
+    ],
+  ]);
+});

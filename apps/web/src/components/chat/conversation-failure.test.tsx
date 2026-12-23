@@ -71,7 +71,9 @@ async function openChat(entries: unknown[]) {
     }),
   });
 
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { client, screen } = await renderWithQuery(
+    <RouterProvider router={router} />
+  );
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -81,7 +83,7 @@ async function openChat(entries: unknown[]) {
     entries,
   });
 
-  return { fetch, screen };
+  return { client, fetch, screen };
 }
 
 async function failTwice(entries: unknown[]) {
@@ -135,4 +137,24 @@ test('a message that got no answer can be retried', async () => {
       )
     )
     .toContain('/api/conversations/1/retry');
+});
+
+test('retrying refreshes the chat lists', async () => {
+  const { client, screen } = await openChat([user]);
+
+  const list = ['conversations', 'foo'];
+
+  const stale = () => client.getQueryState(list)?.isInvalidated;
+
+  client.setQueryData(list, 'bar');
+
+  live(failed);
+
+  await expect.poll(stale).toBe(true);
+
+  client.setQueryData(list, 'baz');
+
+  await screen.getByRole('button', { exact: true, name: 'Retry' }).click();
+
+  await expect.poll(stale).toBe(true);
 });
