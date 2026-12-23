@@ -34,26 +34,30 @@ import {
   createRouter,
   notFound,
 } from '@tanstack/react-router';
+import { useState } from 'react';
 import { z } from 'zod';
 
 function Root() {
   const session = authClient.useSession();
+  const [checked, setChecked] = useState(false);
 
-  if (session.isPending) {
-    return null;
+  if (!checked && !session.isPending && !session.error) {
+    setChecked(true);
   }
 
-  if (!session.data && session.error) {
-    return <PageLoadError onRetry={() => session.refetch()} />;
+  if (session.data) {
+    const { id } = session.data.user;
+
+    return <SignedIn key={id} userId={id} />;
   }
 
-  if (!session.data) {
+  if (checked) {
     return <SignIn />;
   }
 
-  const { id } = session.data.user;
-
-  return <SignedIn key={id} userId={id} />;
+  return session.error ? (
+    <PageLoadError onRetry={() => session.refetch()} />
+  ) : null;
 }
 
 function SignedIn({ userId }: { userId: string }) {
