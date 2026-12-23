@@ -15,7 +15,6 @@ import { Pills } from '@/components/ui/pills';
 import { Sigil } from '@/components/ui/sigil';
 import { tryPrompt, useCapabilities } from '@/lib/data/capabilities';
 import {
-  conversationTitle,
   useDraft,
   useLatestChats,
   usePinnedConversations,
@@ -36,6 +35,7 @@ import {
 } from '@/lib/data/search-results';
 import { useDark, useTheme } from '@/lib/feel/theme';
 import { onNative } from '@/lib/native';
+import { conversationTitle } from '@lab/client/chats';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
 import {

@@ -14,10 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { appSeed, useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
-import {
-  conversationTitle,
-  useConversationSummary,
-} from '@/lib/data/conversations';
+import { useConversationSummary } from '@/lib/data/conversations';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
@@ -27,6 +24,7 @@ import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { pages } from '@/lib/pages';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { conversationTitle } from '@lab/client/chats';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 import { PanelLeft, Search, SquarePen } from 'lucide-react';
 import { useState } from 'react';

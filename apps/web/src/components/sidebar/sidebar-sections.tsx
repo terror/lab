@@ -27,7 +27,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-  type ConversationSort,
   useConversationSort,
   useConversationSummary,
   useConversations,
@@ -38,6 +37,7 @@ import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { chatSorts } from '@lab/client/chats';
 import { useParams } from '@tanstack/react-router';
 import {
   ArrowDownUp,
@@ -57,12 +57,6 @@ import {
 import { z } from 'zod';
 
 const collapsedSchema = z.boolean();
-
-const sorts: { label: string; value: ConversationSort }[] = [
-  { label: 'Recent activity', value: 'activity' },
-  { label: 'Date created', value: 'created' },
-  { label: 'Title', value: 'title' },
-];
 
 function HeaderButton({
   className,
@@ -159,7 +153,9 @@ function SortMenu() {
         <DropdownMenuLabel>Sort by</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           onValueChange={(value) => {
-            const choice = sorts.find((candidate) => candidate.value === value);
+            const choice = chatSorts.find(
+              (candidate) => candidate.value === value
+            );
 
             if (choice) {
               setSort(choice.value);
@@ -167,7 +163,7 @@ function SortMenu() {
           }}
           value={sort}
         >
-          {sorts.map(({ label, value }) => (
+          {chatSorts.map(({ label, value }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               {label}
             </DropdownMenuRadioItem>

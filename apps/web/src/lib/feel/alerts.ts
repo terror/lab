@@ -1,5 +1,5 @@
-import { conversationTitle } from '@/lib/data/conversations';
 import { usePersistentState } from '@/lib/storage';
+import { conversationTitle } from '@lab/client/chats';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';

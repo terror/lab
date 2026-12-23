@@ -1,63 +1,37 @@
+import { ChatLink } from '@/components/chat-link';
+import { ListLink, ListRow } from '@/components/list-link';
 import { signOut } from '@/lib/auth';
-import { call, client } from '@/lib/client';
-import { useColors } from '@/lib/theme';
 import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import { Link, Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+  type Chat,
+  useChatSort,
+  useChats,
+  useProjects,
+  useSharedChats,
+} from '@/lib/chats';
+import { useColors } from '@/lib/theme';
+import { chatSorts } from '@lab/client/chats';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text } from 'react-native';
 
-type Row = { bold?: boolean; href: string; label: string };
+type Row = Chat | { href: string; label: string };
+
+type Section = { data: Row[]; more?: () => void; title: string };
+
+const PREVIEW = 5;
 
 const pages: Row[] = [
   { href: '/scheduled', label: 'Scheduled' },
   { href: '/library', label: 'Library' },
 ];
 
-function useProjectRows() {
-  return useQuery({
-    queryKey: ['projects'],
-    queryFn: ({ signal }) =>
-      call(client.projects.$get(undefined, { init: { signal } })),
-    select: ({ projects }) =>
-      projects.map(({ id, name }): Row => ({
-        href: `/projects/${id}`,
-        label: name,
-      })),
-  });
-}
-
-function useChatRows() {
-  return useInfiniteQuery({
-    queryKey: ['conversations'],
-    queryFn: ({ pageParam, signal }) =>
-      call(
-        client.conversations.$get(
-          { query: { cursor: pageParam } },
-          { init: { signal } }
-        )
-      ),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: ({ next }) => next ?? undefined,
-    select: ({ pages: loaded }) =>
-      loaded.flatMap((page) =>
-        page.conversations.map(({ id, title, unread }): Row => ({
-          bold: unread,
-          href: `/c/${id}`,
-          label: title ?? 'Untitled chat',
-        }))
-      ),
-  });
-}
-
 function HomeToolbar() {
   const queryClient = useQueryClient();
 
   const router = useRouter();
+
+  const [sort, setSort] = useChatSort();
 
   return (
     <>
@@ -72,6 +46,17 @@ function HomeToolbar() {
           >
             Settings
           </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.Menu icon='arrow.up.arrow.down' title='Sort chats'>
+            {chatSorts.map(({ label, value }) => (
+              <Stack.Toolbar.MenuAction
+                key={value}
+                isOn={value === sort}
+                onPress={() => setSort(value)}
+              >
+                {label}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             icon='rectangle.portrait.and.arrow.right'
             onPress={() => void signOut(queryClient)}
@@ -91,92 +76,113 @@ function HomeToolbar() {
   );
 }
 
-function ListLink({ bold = false, href, label }: Row) {
+function SectionHeading({ title }: { title: string }) {
   const colors = useColors();
 
   return (
-    <Link href={href} asChild>
-      <Pressable accessibilityRole='link'>
-        {({ pressed }) => (
-          <View
-            style={[styles.row, pressed && { backgroundColor: colors.muted }]}
-          >
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.label,
-                { color: colors.foreground, fontWeight: bold ? '600' : '400' },
-              ]}
-            >
-              {label}
-            </Text>
-          </View>
-        )}
-      </Pressable>
-    </Link>
+    <Text
+      accessibilityRole='header'
+      style={[styles.heading, { color: colors.mutedForeground }]}
+    >
+      {title}
+    </Text>
+  );
+}
+
+function ShowMore({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+
+  return (
+    <Pressable accessibilityRole='button' onPress={onPress}>
+      {({ pressed }) => (
+        <ListRow
+          color={colors.mutedForeground}
+          label='Show more'
+          pressed={pressed}
+        />
+      )}
+    </Pressable>
   );
 }
 
 export default function Home() {
   const colors = useColors();
 
-  const projects = useProjectRows();
+  const queryClient = useQueryClient();
 
-  const chats = useChatRows();
+  const [sort] = useChatSort();
 
-  const { refetch: refetchProjects } = projects;
+  const projects = useProjects();
 
-  const { refetch: refetchChats } = chats;
+  const pinned = useChats('pinned', sort);
 
-  const reload = useCallback(
-    () => Promise.all([refetchChats(), refetchProjects()]),
-    [refetchChats, refetchProjects]
-  );
+  const shared = useSharedChats();
 
-  const refresh = useMutation({ mutationFn: reload });
+  const recent = useChats('recent', sort);
 
-  useFocusEffect(
-    useCallback(() => {
-      void reload();
-    }, [reload])
-  );
+  const [expanded, setExpanded] = useState(false);
+
+  const refresh = useMutation({
+    mutationFn: () => queryClient.refetchQueries({ type: 'active' }),
+  });
+
+  const projectRows = (projects.data ?? []).map(({ id, name }) => ({
+    href: `/projects/${id}`,
+    label: name,
+  }));
+
+  const collapsed = !expanded && projectRows.length > PREVIEW;
 
   const sections = [
     { data: pages, title: '' },
-    { data: projects.data ?? [], title: 'Projects' },
-    { data: chats.data ?? [], title: 'Recents' },
+    {
+      data: collapsed ? projectRows.slice(0, PREVIEW) : projectRows,
+      more: collapsed ? () => setExpanded(true) : undefined,
+      title: 'Projects',
+    },
+    { data: pinned.data ?? [], title: 'Pinned' },
+    { data: shared.data ?? [], title: 'Shared' },
+    { data: recent.data ?? [], title: 'Recents' },
   ].filter(({ data }) => data.length > 0);
+
+  const chats = [pinned, shared, recent];
+
+  const failed = chats.find(({ error }) => error)?.error;
+
+  const empty = chats.every(({ data }) => data?.length === 0)
+    ? 'No chats yet'
+    : undefined;
+
+  const message = failed?.message ?? empty;
 
   return (
     <>
       <HomeToolbar />
-      <SectionList
+      <SectionList<Row, Section>
         contentInsetAdjustmentBehavior='automatic'
-        keyExtractor={({ href }) => href}
+        keyExtractor={(row) => ('href' in row ? row.href : String(row.id))}
         ListFooterComponent={
-          chats.data?.length ? undefined : (
+          message ? (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              {chats.error?.message ?? (chats.isPending ? '' : 'No chats yet')}
+              {message}
             </Text>
-          )
+          ) : undefined
         }
         onEndReached={() => {
-          if (chats.hasNextPage && !chats.isFetchingNextPage) {
-            void chats.fetchNextPage();
+          if (recent.hasNextPage && !recent.isFetchingNextPage) {
+            void recent.fetchNextPage();
           }
         }}
         onRefresh={() => refresh.mutate()}
         refreshing={refresh.isPending}
-        renderItem={({ item }) => <ListLink {...item} />}
+        renderItem={({ item }) =>
+          'href' in item ? <ListLink {...item} /> : <ChatLink chat={item} />
+        }
+        renderSectionFooter={({ section: { more } }) =>
+          more ? <ShowMore onPress={more} /> : null
+        }
         renderSectionHeader={({ section: { title } }) =>
-          title ? (
-            <Text
-              accessibilityRole='header'
-              style={[styles.heading, { color: colors.mutedForeground }]}
-            >
-              {title}
-            </Text>
-          ) : null
+          title ? <SectionHeading title={title} /> : null
         }
         sections={sections}
         stickySectionHeadersEnabled={false}
@@ -196,12 +202,5 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     paddingHorizontal: 16,
     paddingTop: 20,
-  },
-  label: {
-    fontSize: 16,
-  },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
   },
 });

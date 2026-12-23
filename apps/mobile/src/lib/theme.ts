@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 const palettes = {
   dark: {
+    attention: '#f09082',
     background: '#0a0a0a',
     border: '#262626',
     foreground: '#fafafa',
@@ -12,6 +13,7 @@ const palettes = {
     primaryForeground: '#171717',
   },
   light: {
+    attention: '#f09082',
     background: '#ffffff',
     border: '#e5e5e5',
     foreground: '#0a0a0a',

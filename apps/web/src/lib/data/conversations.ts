@@ -27,11 +27,7 @@ import type { ModelChoice } from './models';
 import { useRefreshMutation } from './mutations';
 import { usePreference } from './preferences';
 
-export type ConversationSort = z.infer<typeof sortSchema>;
-
-export function conversationTitle(title: string | null | undefined) {
-  return title ?? 'Untitled chat';
-}
+type ConversationSort = z.infer<typeof sortSchema>;
 
 export function useConversationSort() {
   return usePreference('chatSort');
