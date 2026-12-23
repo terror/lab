@@ -162,3 +162,57 @@ test('a subagent’s transcript streams and pages through its chat', async () =>
     url: `${window.location.origin}/api/conversations/1/subagents/2/events`,
   });
 });
+
+test('a refused stream opens again after a wait, or as soon as the network returns', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+  vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
+
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+
+  const { act, result, unmount } = await renderHook(() => useConversation(1));
+
+  const sources = [FakeEventSource.current];
+
+  const refuse = (then: () => unknown) =>
+    act(() => {
+      FakeEventSource.current?.refuse();
+      then();
+      sources.push(FakeEventSource.current);
+    });
+
+  await refuse(() => vi.advanceTimersByTime(999));
+  await act(() => vi.advanceTimersByTime(1));
+
+  sources.push(FakeEventSource.current);
+
+  await refuse(() => vi.advanceTimersByTime(1_999));
+  await act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+
+  sources.push(FakeEventSource.current);
+
+  const down = result.current.pulse.open;
+
+  await act(() => {
+    FakeEventSource.current?.emit('value', {
+      conversation: { id: 1 },
+      docs: {},
+      entries: [],
+    });
+  });
+
+  await refuse(() => vi.advanceTimersByTime(1_000));
+
+  await unmount();
+
+  expect({
+    closed: FakeEventSource.current?.closed,
+    down,
+    opened: sources.map((source) => [...new Set(sources)].indexOf(source)),
+  }).toEqual({ closed: true, down: false, opened: [0, 0, 1, 1, 2, 3] });
+});
