@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
 const sizes = {
+  bare: { icon: 'size-5', tile: 'size-5 bg-transparent text-sm' },
   default: { icon: 'size-4.5', tile: 'size-9 rounded-xl text-sm' },
   sm: { icon: 'size-3', tile: 'size-5 rounded-md text-xs' },
 };

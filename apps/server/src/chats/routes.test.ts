@@ -64,6 +64,27 @@ test('conversations are created with the chosen model', async () => {
   ]);
 });
 
+test('choosing a model without a level goes back to its default', async () => {
+  const headers = await signIn();
+
+  const model = {
+    id: 'anthropic/claude-haiku-5.5',
+    provider: 'vercel-ai-gateway',
+  };
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+    model,
+    thinkingLevel: 'off',
+  });
+
+  await call(headers, 'PUT', `/conversations/${body.id}/model`, model);
+
+  const agent = await harness().snapshot(AgentDoc, body.id, BACKGROUND_CONTEXT);
+
+  expect(agent?.thinkingLevel).toBeUndefined();
+});
+
 test('messages longer than the limit are rejected', async () => {
   const headers = await signIn();
 

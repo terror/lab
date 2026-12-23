@@ -1,14 +1,3 @@
-import { ProviderLogo } from '@/components/shared/provider-logo';
-import {
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   type Model,
   type ModelChoice,
@@ -21,19 +10,17 @@ import {
 import { cn } from '@/lib/utils';
 import { thinkingLevelSchema } from '@lab/server/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Search, Star } from 'lucide-react';
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  useState,
-} from 'react';
+import { Search } from 'lucide-react';
+import { type ReactElement, useState } from 'react';
 
 const levels = thinkingLevelSchema.options;
 
 const RECENT_LIMIT = 5;
 
-export const levelLabels: Record<ThinkingLevel, string> = {
+export type LevelOption = ThinkingLevel | 'default';
+
+export const levelLabels: Record<LevelOption, string> = {
+  default: 'Default',
   high: 'High',
   low: 'Low',
   max: 'Max',
@@ -43,8 +30,11 @@ export const levelLabels: Record<ThinkingLevel, string> = {
   xhigh: 'Extra high',
 };
 
-export function supportedLevels(model: Model) {
-  return levels.filter((level) => model.thinkingLevels.includes(level));
+export function levelOptions(model: Model): LevelOption[] {
+  return [
+    'default',
+    ...levels.filter((level) => model.thinkingLevels.includes(level)),
+  ];
 }
 
 export function hasLevels(model: Model) {
@@ -64,8 +54,43 @@ function clamp(model: Model, level: ThinkingLevel) {
   );
 }
 
-export function currentLevel(model: Model, choice: ModelChoice | undefined) {
-  return clamp(model, choice?.thinkingLevel ?? 'off');
+export function currentLevel(
+  model: Model,
+  choice: ModelChoice | undefined
+): LevelOption {
+  return choice?.thinkingLevel ? clamp(model, choice.thinkingLevel) : 'default';
+}
+
+export function withLevel(
+  { id, provider }: ModelKey,
+  level: LevelOption
+): ModelChoice {
+  return level === 'default'
+    ? { id, provider }
+    : { id, provider, thinkingLevel: level };
+}
+
+export function switchModel(
+  model: Model,
+  current: Model | undefined,
+  choice: ModelChoice | undefined
+) {
+  if (!hasLevels(model)) {
+    return withLevel(model, 'off');
+  }
+
+  return withLevel(
+    model,
+    current && hasLevels(current) ? currentLevel(model, choice) : 'default'
+  );
+}
+
+export function levelNote(model: Model, choice: ModelChoice | undefined) {
+  const level = currentLevel(model, choice);
+
+  return level === 'default' || level === 'off'
+    ? undefined
+    : levelLabels[level];
 }
 
 function groupByProvider(models: Model[]) {
@@ -91,164 +116,8 @@ function matches(model: Model, search: string) {
   return terms.every((term) => haystack.includes(term));
 }
 
-function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-
-    event.currentTarget
-      .closest('[role=menu]')
-      ?.querySelector<HTMLElement>('[role^=menuitem]')
-      ?.focus();
-
-    return;
-  }
-
-  if (event.key !== 'Escape' && event.key !== 'Tab') {
-    event.stopPropagation();
-  }
-}
-
-function same(a: ModelKey, b: ModelKey) {
+export function same(a: ModelKey, b: ModelKey) {
   return a.id === b.id && a.provider === b.provider;
-}
-
-function focusOnMount(element: HTMLInputElement | null) {
-  element?.focus();
-}
-
-function FavoriteButton({
-  favorite,
-  name,
-  onToggle,
-}: {
-  favorite: boolean;
-  name: string;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      aria-label={favorite ? `Unfavorite ${name}` : `Favorite ${name}`}
-      aria-pressed={favorite}
-      className={cn(
-        'flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:text-foreground',
-        !favorite &&
-          'hover-reveal group-hover/model:opacity-100 group-focus/model:opacity-100'
-      )}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onToggle();
-      }}
-      tabIndex={-1}
-      type='button'
-    >
-      <Star
-        aria-hidden='true'
-        className={cn('size-3.5', favorite && 'fill-current')}
-      />
-    </button>
-  );
-}
-
-export function ModelOption({
-  current,
-  favorite,
-  model,
-  onFavorite,
-  onSelect,
-  value,
-}: {
-  current: boolean;
-  favorite: boolean;
-  model: Model;
-  onFavorite: () => void;
-  onSelect: (choice: ModelChoice) => void;
-  value: ModelChoice | undefined;
-}) {
-  const label = (
-    <>
-      <ProviderLogo id={model.provider} name={model.providerName} size='sm' />
-      <span className='min-w-0 flex-1 truncate'>{model.name}</span>
-      {current && <Check aria-hidden='true' className='size-4' />}
-      <FavoriteButton
-        favorite={favorite}
-        name={model.name}
-        onToggle={onFavorite}
-      />
-    </>
-  );
-
-  if (!hasLevels(model)) {
-    return (
-      <DropdownMenuItem
-        className='group/model'
-        onSelect={() =>
-          onSelect({
-            id: model.id,
-            provider: model.provider,
-            thinkingLevel: 'off',
-          })
-        }
-      >
-        {label}
-      </DropdownMenuItem>
-    );
-  }
-
-  const level = current ? currentLevel(model, value) : '';
-
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger className='group/model'>
-        {label}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className='min-w-40'>
-        <DropdownMenuLabel className='text-xs text-muted-foreground'>
-          Thinking
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          aria-label={`Thinking for ${model.name}`}
-          onValueChange={(next) => {
-            const thinkingLevel = supportedLevels(model).find(
-              (candidate) => candidate === next
-            );
-
-            if (thinkingLevel) {
-              onSelect({
-                id: model.id,
-                provider: model.provider,
-                thinkingLevel,
-              });
-            }
-          }}
-          value={level}
-        >
-          {supportedLevels(model).map((option) => (
-            <DropdownMenuRadioItem key={option} value={option}>
-              {levelLabels[option]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  );
-}
-
-export function Section({
-  children,
-  title,
-}: {
-  children: ReactNode;
-  title: string;
-}) {
-  return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel className='text-xs text-muted-foreground'>
-        {title}
-      </DropdownMenuLabel>
-      {children}
-    </DropdownMenuGroup>
-  );
 }
 
 export function useModelMenu(
@@ -262,9 +131,10 @@ export function useModelMenu(
 
   const options = models.data?.models ?? [];
 
-  const current = options.find(
-    ({ id, provider }) => id === value?.id && provider === value.provider
-  );
+  const find = (choice: ModelChoice | undefined) =>
+    options.find((model) => choice && same(model, choice));
+
+  const current = find(value);
 
   const searching = search.trim().length > 0;
 
@@ -313,8 +183,11 @@ export function useModelMenu(
   return {
     current,
     empty,
+    favoriteModels,
     favorite: (model: Model) => favorites.some((key) => same(key, model)),
+    find,
     options,
+    recentModels,
     search,
     searching,
     sections,
@@ -332,11 +205,9 @@ export type Picker = {
 
 export function SearchField({
   className,
-  focus = false,
   menu,
 }: {
   className?: string;
-  focus?: boolean;
   menu: Picker['menu'];
 }) {
   return (
@@ -354,9 +225,7 @@ export function SearchField({
         aria-label='Search models'
         className='h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground'
         onChange={(event) => menu.setSearch(event.target.value)}
-        onKeyDown={onSearchKeyDown}
         placeholder={`Search ${menu.options.length} models`}
-        ref={focus ? focusOnMount : undefined}
         value={menu.search}
       />
     </div>

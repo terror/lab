@@ -123,7 +123,11 @@ test('messages and replies branch into a new chat', async () => {
       await screen
         .getByRole('button', { name: 'Retry with another model' })
         .click();
-      await screen.getByRole('menuitem', { name: /^Foo/ }).click();
+      await screen.getByRole('option', { name: /^Foo/ }).click();
+      await screen
+        .getByRole('dialog', { name: 'Model' })
+        .getByRole('button', { name: 'Retry' })
+        .click();
     },
     {
       entryId: 7,

@@ -159,6 +159,7 @@ function RetryActions({
         />
       </IconButton>
       <ModelPicker
+        action='Retry'
         onChange={onRetry}
         trigger={
           <IconButton label='Retry with another model'>

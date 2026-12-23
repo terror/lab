@@ -143,7 +143,7 @@ export function modelChange(
     model: { provider: model.provider, modelId: model.id },
     thinkingLevel:
       thinkingLevel === undefined
-        ? undefined
+        ? null
         : clampThinkingLevel(model, thinkingLevel),
   };
 }

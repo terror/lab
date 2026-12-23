@@ -35,7 +35,7 @@ test('the admin picks the model new chats start with', async () => {
 
   await screen.getByRole('button', { name: 'Model: Foo 0' }).click();
   await screen.getByLabelText('Search models').fill('foo 1');
-  await screen.getByRole('menuitem', { name: /^Foo 1/ }).click();
+  await screen.getByRole('option', { name: /^Foo 1/ }).click();
 
   await expect
     .element(screen.getByRole('button', { name: 'Model: Foo 1' }))

@@ -2,10 +2,12 @@ import {
   currentLevel,
   hasLevels,
   levelLabels,
+  type LevelOption,
+  levelOptions,
   Notes,
   type Picker,
   SearchField,
-  supportedLevels,
+  withLevel,
 } from '@/components/composer/model-options';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
@@ -19,11 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import {
-  type Model,
-  type ModelChoice,
-  type ThinkingLevel,
-} from '@/lib/data/models';
+import { type Model, type ModelChoice } from '@/lib/data/models';
 import { cn } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useState } from 'react';
@@ -112,7 +110,7 @@ function SheetLevels({
   current: Model | undefined;
   model: Model;
   onBack: () => void;
-  onChoose: (level: ThinkingLevel) => void;
+  onChoose: (level: LevelOption) => void;
   value: ModelChoice | undefined;
 }) {
   const selected = model === current ? currentLevel(model, value) : undefined;
@@ -136,7 +134,7 @@ function SheetLevels({
       <div className='px-4 pb-4'>
         <SectionHeading>Thinking</SectionHeading>
         <ul>
-          {supportedLevels(model).map((level) => (
+          {levelOptions(model).map((level) => (
             <ListRow key={level} asChild>
               <button
                 aria-current={level === selected ? 'true' : undefined}
@@ -171,7 +169,7 @@ export function ModelSheet({ menu, trigger, value }: Picker) {
       return;
     }
 
-    choose({ id: model.id, provider: model.provider, thinkingLevel: 'off' });
+    choose(withLevel(model, 'off'));
   };
 
   return (
@@ -195,13 +193,7 @@ export function ModelSheet({ menu, trigger, value }: Picker) {
             current={menu.current}
             model={leveled}
             onBack={() => setLeveled(undefined)}
-            onChoose={(thinkingLevel) =>
-              choose({
-                id: leveled.id,
-                provider: leveled.provider,
-                thinkingLevel,
-              })
-            }
+            onChoose={(level) => choose(withLevel(leveled, level))}
             value={value}
           />
         )}
