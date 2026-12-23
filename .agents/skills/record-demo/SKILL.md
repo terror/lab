@@ -52,6 +52,7 @@ export default {
 | --- | --- | --- |
 | `path` | `/` | where to start |
 | `size` | `{ width: 1120, height: 720 }` | use a width of 390 for a phone |
+| `people` | none | names of other people, for shared chats |
 | `speed` | `90` | tokens per second |
 | `theme` | `light` | or `dark` |
 | `title` | `Weekend trip` | the title new chats get |
