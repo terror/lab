@@ -2,6 +2,7 @@ import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
 import { SearchProvider } from '@/components/search/search';
 import { BudgetAlert } from '@/components/settings/budget';
+import { LoadError } from '@/components/shared/load-error';
 import { loadMarkdown } from '@/components/shared/markdown';
 import { ErrorPage } from '@/components/shell/error-page';
 import { SignIn } from '@/components/shell/sign-in';
@@ -38,6 +39,14 @@ function Root() {
 
   if (session.isPending) {
     return null;
+  }
+
+  if (!session.data && session.error) {
+    return (
+      <main className='flex min-h-svh items-center justify-center bg-background p-6'>
+        <LoadError onRetry={() => session.refetch()} subject='Lab' />
+      </main>
+    );
   }
 
   if (!session.data) {
