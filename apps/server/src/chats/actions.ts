@@ -156,6 +156,17 @@ export async function readChat(userId: string, id: ConversationId) {
     .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
 }
 
+export async function markUnread(id: ConversationId) {
+  const member = schema.conversationMember;
+
+  await db.update(table).set({ readAt: null }).where(eq(table.id, id));
+
+  await db
+    .update(member)
+    .set({ readAt: null })
+    .where(eq(member.conversationId, id));
+}
+
 export async function startChat(
   ownerId: string,
   conversation: Conversation,

@@ -33,6 +33,7 @@ import { moveToTrash } from '../trash/service';
 import { checkSpend } from '../usage/spend';
 import {
   createChat,
+  markUnread,
   ownedChat,
   ownedSubagent,
   pinChat,
@@ -400,6 +401,8 @@ const conversations = new Hono()
           BACKGROUND_CONTEXT
         );
       }
+
+      await markUnread(conversation.id);
 
       try {
         await conversation.submit({ type: 'continue' }, BACKGROUND_CONTEXT);

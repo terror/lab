@@ -415,6 +415,7 @@ export async function listUnread(user: User) {
   const [previews, scheduled, starts, plans] = await Promise.all([
     db
       .selectDistinctOn([text.conversationId], {
+        createdAt: text.createdAt,
         id: text.conversationId,
         preview: sql<string>`left(${text.text}, ${PREVIEW_LENGTH})`,
       })
@@ -438,7 +439,7 @@ export async function listUnread(user: User) {
     ),
   ]);
 
-  const texts = new Map(previews.map(({ id, preview }) => [id, preview]));
+  const answers = new Map(previews.map((answer) => [answer.id, answer]));
 
   const tasks = new Set(scheduled.map(({ id }) => id));
 
@@ -446,9 +447,9 @@ export async function listUnread(user: User) {
 
   return {
     chats: finished.map(({ finishedAt, id, title }) => ({
-      finishedAt: finishedAt.toISOString(),
+      finishedAt: (answers.get(id)?.createdAt ?? finishedAt).toISOString(),
       id,
-      preview: plain(texts.get(id) ?? ''),
+      preview: plain(answers.get(id)?.preview ?? ''),
       scheduled: tasks.has(id),
       title,
     })),

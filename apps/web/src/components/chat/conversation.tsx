@@ -301,6 +301,8 @@ function ConversationView({
     running,
   } = transcript;
 
+  const queryClient = useQueryClient();
+
   const summary = useConversationSummary(id);
 
   const { refetch } = summary;
@@ -319,6 +321,7 @@ function ConversationView({
 
   const retry = useMutation({
     mutationFn: (model?: ModelChoice) => retryChat(id, model),
+    onSuccess: () => refreshChatLists(queryClient),
   });
 
   const cancel = useMutation({
