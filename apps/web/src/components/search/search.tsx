@@ -34,6 +34,7 @@ import {
   useProjectNames,
   useResultGroups,
 } from '@/lib/data/search-results';
+import { onDesktop } from '@/lib/desktop';
 import { useDark, useTheme } from '@/lib/feel/theme';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
@@ -509,6 +510,12 @@ function Palette({
   );
 }
 
+const shortcuts: Record<string, string> = {
+  Comma: 'settings',
+  KeyK: 'search',
+  'shift+KeyO': 'new-chat',
+};
+
 export function SearchProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
 
@@ -538,22 +545,24 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   useSeen('palette', open);
 
   useEffect(() => {
-    const shortcuts: Record<string, () => void> = {
-      Comma: () => {
-        setOpen(false);
-        void navigate({ to: '/settings' });
-      },
-      KeyK: () => setOpen((current) => !current),
-      'shift+KeyO': () => {
+    const commands: Record<string, () => void> = {
+      'new-chat': () => {
         setOpen(false);
         void navigate({ to: '/' });
+      },
+      search: () => setOpen((current) => !current),
+      settings: () => {
+        setOpen(false);
+        void navigate({ to: '/settings' });
       },
     };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const run =
         (event.metaKey || event.ctrlKey) &&
-        shortcuts[`${event.shiftKey ? 'shift+' : ''}${event.code}`];
+        commands[
+          shortcuts[`${event.shiftKey ? 'shift+' : ''}${event.code}`] ?? ''
+        ];
 
       if (run) {
         event.preventDefault();
@@ -561,9 +570,16 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    const stopCommands = onDesktop('lab:command', (command) =>
+      commands[command]?.()
+    );
+
     window.addEventListener('keydown', onKeyDown);
 
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      stopCommands();
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [navigate]);
 
   const value = useMemo(() => ({ openSearch }), [openSearch]);

@@ -1,12 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use {
+  self::{command::Command, menu::menu},
   tauri::{
-    AppHandle, Config, Manager, Url, WebviewUrl, WebviewWindowBuilder, utils::config::FrontendDist,
+    AppHandle, Config, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry,
+    menu::{
+      AboutMetadata, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder,
+      WINDOW_SUBMENU_ID,
+    },
+    utils::config::FrontendDist,
     webview::NewWindowResponse,
   },
   tauri_plugin_deep_link::DeepLinkExt,
 };
+
+mod command;
+mod menu;
 
 const WINDOW: &str = "main";
 
@@ -26,11 +35,21 @@ fn handed_over(url: &Url) -> Option<String> {
 fn main() {
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
+    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .menu(menu)
+    .on_menu_event(|app, event| {
+      if let Some(command) = Command::from_id(event.id().as_ref())
+        && let Some(window) = app.get_webview_window(WINDOW)
+        && let Err(error) = command.run(&window)
+      {
+        eprintln!("error: failed to run `{command:?}`: {error}");
+      }
+    })
     .setup(|app| {
       let origin = origin(app.config()).ok_or("the Lab server origin is not a URL")?;
 
       WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
-        .title("lab")
+        .title("Lab")
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 480.0)
         .initialization_script("window.labDesktop = true;")

@@ -2,22 +2,6 @@ import { authClient } from './auth';
 
 const SCHEME = 'com.scalzulli.lab.desktop';
 
-const SIGNED_IN = 'lab:signed-in';
-
-declare global {
-  interface Window {
-    labDesktop?: true;
-  }
-
-  interface WindowEventMap {
-    [SIGNED_IN]: CustomEvent<string>;
-  }
-}
-
-export function inDesktopApp() {
-  return window.labDesktop === true;
-}
-
 function encode(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
@@ -66,13 +50,4 @@ export async function acceptHandoff(token: string, verifier: string) {
   }
 
   authClient.$store.notify('$sessionSignal');
-}
-
-export function onSignedIn(listener: (token: string) => void) {
-  const handle = ({ detail }: WindowEventMap[typeof SIGNED_IN]) =>
-    listener(detail);
-
-  window.addEventListener(SIGNED_IN, handle);
-
-  return () => window.removeEventListener(SIGNED_IN, handle);
 }

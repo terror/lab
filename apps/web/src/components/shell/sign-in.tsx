@@ -3,12 +3,8 @@ import { LabMark } from '@/components/shared/lab-mark';
 import { GoogleLogo } from '@/components/shell/google-logo';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/data/auth';
-import {
-  acceptHandoff,
-  askBrowser,
-  inDesktopApp,
-  onSignedIn,
-} from '@/lib/data/handoff';
+import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
+import { inDesktopApp, onDesktop } from '@/lib/desktop';
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
 
@@ -99,7 +95,7 @@ function DesktopSignIn() {
     () =>
       verifier === undefined
         ? undefined
-        : onSignedIn((token) => mutate({ token, verifier })),
+        : onDesktop('lab:signed-in', (token) => mutate({ token, verifier })),
     [mutate, verifier]
   );
 
