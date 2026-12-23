@@ -4,6 +4,7 @@ import { and, eq, lte, sql } from 'drizzle-orm';
 import { emailAllowed, isAdmin } from '../account/auth';
 import { deleteAccount } from '../account/service';
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { env } from '../env';
 import { found } from '../http/found';
 import { REMOVAL_DAYS } from '../lengths';
@@ -52,16 +53,16 @@ export async function eraseDue(now = new Date()) {
     .where(lte(table.removedAt, before));
 
   for (const { id } of due) {
-    await erase(id, before).catch(console.error);
+    await erase(id, before).catch(report);
   }
 }
 
 export function startRemovals() {
   const timer = setInterval(() => {
-    void eraseDue().catch(console.error);
+    void eraseDue().catch(report);
   }, POLL_MS);
 
-  void eraseDue().catch(console.error);
+  void eraseDue().catch(report);
 
   return () => clearInterval(timer);
 }

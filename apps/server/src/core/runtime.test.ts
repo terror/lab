@@ -8,7 +8,7 @@ import { create } from '../../test/client';
 import { recordHelperUsage } from '../usage/helpers';
 import { db } from './db';
 import { harness } from './harness';
-import { closeLabHarness } from './runtime';
+import { closeLabHarness, exitOnFailure } from './runtime';
 
 test('shutting down saves queued usage before the database closes', async () => {
   const id = await create(await signIn());
@@ -36,4 +36,18 @@ test('shutting down saves queued usage before the database closes', async () => 
   await closeLabHarness();
 
   expect(await saved.promise).toEqual([{ model: 'bar' }]);
+});
+
+test('the server exits when the chat engine fails, but not when it closes', async () => {
+  const codes: number[] = [];
+
+  const exit = (code: number) => codes.push(code);
+
+  await exitOnFailure(Promise.resolve({ kind: 'closed' }), exit);
+  await exitOnFailure(
+    Promise.resolve({ error: new Error('foo'), kind: 'failed' }),
+    exit
+  );
+
+  expect(codes).toEqual([1]);
 });

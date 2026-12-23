@@ -5,6 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
@@ -33,7 +34,7 @@ const picture = validator(
 async function setImage(userId: string, image: string | null) {
   await db.update(schema.user).set({ image }).where(eq(schema.user.id, userId));
 
-  void pruneUploads(userId).catch(console.error);
+  void pruneUploads(userId).catch(report);
 }
 
 const profile = new Hono()

@@ -15,6 +15,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from './db';
 import { harness } from './harness';
+import { report } from './report';
 import { storable } from './text';
 
 export function serial() {
@@ -23,7 +24,7 @@ export function serial() {
   return {
     flush: () => pending,
     run: (task: () => Promise<void>) => {
-      pending = pending.then(() => task().catch(console.error));
+      pending = pending.then(() => task().catch(report));
     },
   };
 }

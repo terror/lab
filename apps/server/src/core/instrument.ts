@@ -1,13 +1,12 @@
 import * as Sentry from '@sentry/bun';
 
 import { env } from '../env';
-
-const failedQuery = /^(Failed query: [\s\S]*?)\nparams: [\s\S]*$/;
+import { withoutParams } from './report';
 
 export const sentryOptions = {
   beforeSend: (event) => {
     for (const exception of event.exception?.values ?? []) {
-      exception.value = exception.value?.replace(failedQuery, '$1');
+      exception.value = exception.value && withoutParams(exception.value);
     }
 
     return event;

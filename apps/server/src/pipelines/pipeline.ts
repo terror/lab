@@ -7,13 +7,13 @@ import type {
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import * as Sentry from '@sentry/bun';
 import { SQL } from 'bun';
 import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { owners, serial } from '../core/records';
+import { report } from '../core/report';
 
 export function observe<T>(
   select: (changes: readonly CommitChange[]) => readonly T[],
@@ -142,12 +142,11 @@ function rejected(error: unknown) {
 }
 
 function skip(pipeline: string, row: Keyed, error: unknown) {
-  console.error(
+  report(
+    error,
     `Skipped entry ${row.entryId} of conversation ${row.conversationId} in the ${pipeline} backfill`,
-    error
+    { ...row, pipeline }
   );
-
-  Sentry.captureException(error, { extra: { ...row, pipeline } });
 }
 
 function defer(
@@ -155,12 +154,11 @@ function defer(
   conversationId: ConversationId,
   error: unknown
 ) {
-  console.error(
+  report(
+    error,
     `Stopped the ${pipeline} backfill of conversation ${conversationId}`,
-    error
+    { conversationId, pipeline }
   );
-
-  Sentry.captureException(error, { extra: { conversationId, pipeline } });
 }
 
 export function entryPipeline<Row extends Keyed>({

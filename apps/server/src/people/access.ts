@@ -9,6 +9,7 @@ import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
+import { report } from '../core/report';
 import { found } from '../http/found';
 import { inspectComputer, stopComputer } from '../sandbox/service';
 import { skipMissedRuns } from '../schedules/service';
@@ -98,7 +99,7 @@ async function lockOut(
 
   await Promise.all(
     [stopChats, refreshConnectors, haltComputer].map((stop) =>
-      stop(id).catch(console.error)
+      stop(id).catch(report)
     )
   );
 }
@@ -135,5 +136,5 @@ export async function restore(
 
   await db.update(table).set(change).where(eq(table.email, email));
 
-  void refreshConnectors(id).catch(console.error);
+  void refreshConnectors(id).catch(report);
 }

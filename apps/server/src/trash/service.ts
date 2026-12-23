@@ -8,6 +8,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
+import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { restoreProject, trashProject } from '../projects/service';
 import { removeChatFolder } from '../sandbox/service';
@@ -94,7 +95,7 @@ async function purgeChat(ownerId: string, id: ConversationId) {
     };
   });
 
-  await pruneUploads(ownerId, released).catch(console.error);
+  await pruneUploads(ownerId, released).catch(report);
 
   if (
     typeof parent === 'number' &&
