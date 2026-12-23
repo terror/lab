@@ -93,6 +93,7 @@ fn main() {
         .title("Lab")
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 480.0)
+        .hidden_title(true)
         .background_throttling(BackgroundThrottlingPolicy::Throttle)
         .initialization_script(
           "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
