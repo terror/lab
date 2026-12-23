@@ -19,16 +19,18 @@ void exitOnFailure(harness().closed, (code) => process.exit(code));
 
 startPipelines();
 
+const stopScheduler = startScheduler();
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void closeLabHarness()
+    void stopScheduler()
+      .then(closeLabHarness)
       .catch(report)
       .finally(() => process.exit());
   });
 }
 
 backfillAll();
-startScheduler();
 startRemovals();
 void resealSecrets().catch(report);
 void sealOAuthTokens().catch(report);

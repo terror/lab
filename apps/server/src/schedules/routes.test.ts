@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { QuestionsDoc } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -461,4 +462,87 @@ test('a task says whether its chat is running', async () => {
       running,
     })),
   }).toEqual({ before: false, during: [{ id: created.id, running: true }] });
+});
+
+test('a run that was sent before a crash is not sent again', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const due = async () => {
+    await db
+      .update(schema.scheduledTask)
+      .set({ nextRunAt: new Date('2026-01-01T00:00:00Z') })
+      .where(eq(schema.scheduledTask.conversationId, id));
+
+    await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+    await settle(id);
+  };
+
+  await due();
+  await due();
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/entries?order=ascending`
+  );
+
+  expect(
+    body.items.flatMap(({ data, kind }: { data: unknown; kind: string }) =>
+      kind === 'lab.message' ? [data] : []
+    )
+  ).toEqual([
+    { files: [], text: 'foo' },
+    { files: [], text: 'bar' },
+  ]);
+});
+
+test('runs do not pile up behind a question', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux'),
+    fauxAssistantMessage('foo'),
+    fauxAssistantMessage('foo')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  const asked = async () =>
+    (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
+      ?.qux;
+
+  while (!(await asked())) {
+    await Bun.sleep(10);
+  }
+
+  const run = async (day: number) => {
+    await db
+      .update(schema.scheduledTask)
+      .set({ nextRunAt: new Date(Date.UTC(2026, 0, day)) })
+      .where(eq(schema.scheduledTask.conversationId, id));
+
+    await runDueTasks(new Date(Date.UTC(2026, 0, day, 1)));
+
+    return (await call(headers, 'GET', '/schedules')).body.tasks[0].lastError;
+  };
+
+  const errors = [await run(1), await run(2)];
+
+  await call(headers, 'POST', `/conversations/${id}/answers`, {
+    answer: 'foo',
+    callId: 'qux',
+  });
+
+  await settle(id);
+
+  expect(errors).toEqual([
+    null,
+    'Skipped because the last run is still waiting',
+  ]);
 });
