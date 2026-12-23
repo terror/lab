@@ -35,7 +35,9 @@ export default function Chat() {
 
   return (
     <>
-      <Stack.Screen options={{ title: summary.data?.title ?? 'New chat' }} />
+      <Stack.Screen
+        options={{ title: summary.data?.title ?? 'Untitled chat' }}
+      />
       <FlatList
         contentContainerStyle={styles.list}
         data={transcript.data}
