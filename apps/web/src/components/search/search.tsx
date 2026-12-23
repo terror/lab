@@ -13,7 +13,11 @@ import {
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
 import { Sigil } from '@/components/ui/sigil';
-import { tryPrompt, useCapabilities } from '@/lib/data/capabilities';
+import {
+  focusNewChat,
+  tryPrompt,
+  useCapabilities,
+} from '@/lib/data/capabilities';
 import {
   useDraft,
   useLatestChats,
@@ -159,10 +163,12 @@ function Group({ heading, rows }: { heading: string; rows: readonly Row[] }) {
 
 function EmptyQuery({
   onDone,
+  onNewChat,
   onNewProject,
   onTry,
 }: {
   onDone: () => void;
+  onNewChat: () => void;
   onNewProject: () => void;
   onTry: ((prompt: string) => void) | undefined;
 }) {
@@ -214,7 +220,7 @@ function EmptyQuery({
       icon: Plus,
       key: 'new-chat',
       keys: shortcutKeys['new-chat'],
-      onSelect: () => go.route('/'),
+      onSelect: onNewChat,
       title: 'New chat',
     },
     {
@@ -310,11 +316,13 @@ function Footer({ ask, scope }: { ask: boolean; scope: boolean }) {
 function Palette({
   drafted,
   onDone,
+  onNewChat,
   onNewProject,
   onTry,
 }: {
   drafted: boolean;
   onDone: () => void;
+  onNewChat: () => void;
   onNewProject: () => void;
   onTry: (prompt: string) => void;
 }) {
@@ -444,6 +452,7 @@ function Palette({
         {!query && (
           <EmptyQuery
             onDone={onDone}
+            onNewChat={onNewChat}
             onNewProject={onNewProject}
             onTry={tryable ? onTry : undefined}
           />
@@ -506,6 +515,13 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const openSearch = useCallback(() => setOpen(true), []);
   const close = useCallback(() => setOpen(false), []);
 
+  const newChat = useCallback(() => {
+    focusNewChat();
+    trying.current = open;
+    setOpen(false);
+    void navigate({ to: '/' });
+  }, [navigate, open]);
+
   const onTry = useCallback(
     (prompt: string) => {
       tryPrompt(prompt);
@@ -525,10 +541,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const commands: Record<string, () => void> = {
-      'new-chat': () => {
-        setOpen(false);
-        void navigate({ to: '/' });
-      },
+      'new-chat': newChat,
       search: () => setOpen((current) => !current),
       settings: () => {
         setOpen(false);
@@ -555,7 +568,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       stopCommands();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [navigate, shortcuts]);
+  }, [navigate, newChat, shortcuts]);
 
   const value = useMemo(() => ({ openSearch }), [openSearch]);
 
@@ -578,6 +591,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
         <Palette
           drafted={draft.trim() !== ''}
           onDone={close}
+          onNewChat={newChat}
           onNewProject={() => {
             close();
             setEditing({ kind: 'new' });
