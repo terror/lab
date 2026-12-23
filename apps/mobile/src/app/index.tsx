@@ -75,7 +75,7 @@ export default function Chats() {
                   },
                 ]}
               >
-                {item.title ?? 'New chat'}
+                {item.title ?? 'Untitled chat'}
               </Text>
             </Pressable>
           </Link>
