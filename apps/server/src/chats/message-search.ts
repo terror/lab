@@ -71,24 +71,35 @@ export async function searchMessages(
     title: string | null;
     updated_at: string;
   }>(sql`
+    with best as (
+      select
+        ${table.conversationId} as id,
+        ${schema.conversation.title} as title,
+        ${schema.conversation.projectId} as project_id,
+        max(${table.createdAt})::text as updated_at,
+        max(ts_rank(${table.search}, ${terms})) as score,
+        (array_agg(
+          ${table.entryId} order by ts_rank(${table.search}, ${terms}) desc
+        ))[1] as entry_id
+      from ${table}
+      join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
+      where ${table.ownerId} = ${ownerId}
+        and ${table.conversationId} <> ${exclude ?? 0}
+        and ${schema.conversation.deletedAt} is null
+        and ${table.search} @@ ${terms}
+      group by ${table.conversationId}, ${schema.conversation.title}, ${schema.conversation.projectId}
+      order by score desc
+      limit ${limit}
+    )
     select
-      ${table.conversationId} as id,
-      ${schema.conversation.title} as title,
-      ${schema.conversation.projectId} as project_id,
-      max(${table.createdAt})::text as updated_at,
-      (array_agg(
-        ts_headline('english', ${table.text}, ${terms}, ${options})
-        order by ts_rank(${table.search}, ${terms}) desc
-      ))[1] as snippet
-    from ${table}
-    join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
-    where ${table.ownerId} = ${ownerId}
-      and ${table.conversationId} <> ${exclude ?? 0}
-      and ${schema.conversation.deletedAt} is null
-      and ${table.search} @@ ${terms}
-    group by ${table.conversationId}, ${schema.conversation.title}, ${schema.conversation.projectId}
-    order by max(ts_rank(${table.search}, ${terms})) desc
-    limit ${limit}
+      best.id,
+      best.title,
+      best.project_id,
+      best.updated_at,
+      ts_headline('english', ${table.text}, ${terms}, ${options}) as snippet
+    from best
+    join ${table} on ${table.entryId} = best.entry_id
+    order by best.score desc
   `);
 
   return [...rows].map((row) => ({
