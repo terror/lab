@@ -5,6 +5,7 @@ import { BudgetAlert } from '@/components/settings/budget';
 import { LoadError } from '@/components/shared/load-error';
 import { loadMarkdown } from '@/components/shared/markdown';
 import { ErrorPage } from '@/components/shell/error-page';
+import { OpenDesktop } from '@/components/shell/open-desktop';
 import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
 import { Workspace } from '@/components/shell/workspace';
@@ -214,6 +215,27 @@ const settingsRoute = createRoute({
   validateSearch: (search) => settingsSearchSchema.parse(search),
 });
 
+const desktopSearchSchema = z.object({
+  challenge: z.string().optional().catch(undefined),
+});
+
+function DesktopPage() {
+  const { challenge } = desktopRoute.useSearch();
+
+  return challenge ? (
+    <OpenDesktop challenge={challenge} />
+  ) : (
+    <Navigate replace to='/' />
+  );
+}
+
+const desktopRoute = createRoute({
+  component: DesktopPage,
+  getParentRoute: () => rootRoute,
+  path: '/desktop',
+  validateSearch: (search) => desktopSearchSchema.parse(search),
+});
+
 const routeTree = rootRoute.addChildren([
   chatRoute.addChildren([
     newChatRoute,
@@ -223,6 +245,7 @@ const routeTree = rootRoute.addChildren([
     conversationRoute,
     appRoute,
   ]),
+  desktopRoute,
   settingsRoute,
 ]);
 

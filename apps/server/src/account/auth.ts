@@ -10,6 +10,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { env } from '../env';
+import { handoff } from './handoff';
 
 export function isAdmin({ email }: { email?: string | null }) {
   return email?.toLowerCase() === env.LAB_ADMIN_EMAIL.toLowerCase();
@@ -130,7 +131,7 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [expo()],
+  plugins: [expo(), handoff()],
   secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     google: {
