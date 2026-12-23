@@ -130,6 +130,8 @@ export async function backfill(
 
 type Keyed = { conversationId: ConversationId; entryId: EntryId };
 
+const RETRY_MS = 500;
+
 const rejections = ['22', '54'];
 
 function rejected(error: unknown) {
@@ -144,7 +146,7 @@ function rejected(error: unknown) {
 function skip(pipeline: string, row: Keyed, error: unknown) {
   report(
     error,
-    `Skipped entry ${row.entryId} of conversation ${row.conversationId} in the ${pipeline} backfill`,
+    `Skipped entry ${row.entryId} of conversation ${row.conversationId} in the ${pipeline} pipeline`,
     { ...row, pipeline }
   );
 }
@@ -185,14 +187,6 @@ export function entryPipeline<Row extends Keyed>({
     return rows(entries, owned);
   };
 
-  const record = async (entries: readonly EntryRecord[]) => {
-    const built = await build(entries);
-
-    if (built.length > 0) {
-      await store(built);
-    }
-  };
-
   const visit = async (page: readonly EntryRecord[]) => {
     const built = await build(page.filter(keep));
 
@@ -222,6 +216,13 @@ export function entryPipeline<Row extends Keyed>({
       }
     }
   };
+
+  const record = (entries: readonly EntryRecord[]) =>
+    visit(entries).catch(async () => {
+      await Bun.sleep(RETRY_MS);
+
+      await visit(entries);
+    });
 
   const catchUp = async (id: ConversationId) => {
     await backfill(name, id, visit);
