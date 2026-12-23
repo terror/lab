@@ -18,6 +18,7 @@ import {
   oneOf,
   opt,
   str,
+  waitingTool,
 } from '@lab/harness';
 
 import { toConversationId } from '../core/ids';
@@ -173,12 +174,10 @@ const trashRestore = labTool({
   },
 });
 
-const trashPurge = labTool({
+const trashPurge = waitingTool({
   name: 'trash_purge',
   description:
     'Permanently delete a chat or project from the Trash. This cannot be undone, so the user must approve it.',
-  callers: ['model'],
-  replay: 'safe',
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api, context) => {
     const purged = await api.memo<Purged>('purged', context);

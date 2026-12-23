@@ -3,14 +3,12 @@ import { arr, obj, str } from '@earendil-works/pi-schema';
 
 import { waitForAnswer } from './host-input';
 import { failure, text } from './results';
-import { labTool } from './tool';
+import { waitingTool } from './tool';
 
-const askUser = labTool({
+const askUser = waitingTool({
   name: 'ask_user',
   description:
     "Ask the user a multiple-choice question and wait for their answer. Use it when you need the user's decision to continue and the choices are clear. The user can also type their own answer.",
-  callers: ['model'],
-  replay: 'safe',
   parameters: obj({
     options: arr(str({ maxLength: 200, minLength: 1 }), {
       description: 'Two to six short answers to choose from.',

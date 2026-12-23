@@ -14,6 +14,7 @@ import {
   obj,
   opt,
   str,
+  waitingTool,
 } from '@lab/harness';
 import { and, eq, isNull } from 'drizzle-orm';
 
@@ -142,10 +143,9 @@ const projectCreate = labTool({
   },
 });
 
-const projectUpdate = labTool({
+const projectUpdate = waitingTool({
   name: 'project_update',
   trims: ['name'],
-  callers: ['model'],
   description:
     'Rename a project or replace its instructions, which apply to every chat in it. Only the fields you pass change. The user approves new instructions first.',
   parameters: obj({
