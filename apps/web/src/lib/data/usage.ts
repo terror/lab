@@ -5,9 +5,11 @@ import { call, client } from './client';
 
 export type Usage = InferResponseType<typeof client.usage.$get, 200>;
 
+export const usageQueryKey = ['usage'];
+
 export function usageQueryOptions(days: number) {
   return queryOptions({
-    queryKey: ['usage', days],
+    queryKey: [...usageQueryKey, days],
     queryFn: ({ signal }) =>
       call(
         client.usage.$get(
@@ -21,7 +23,7 @@ export function usageQueryOptions(days: number) {
 export type Budget = InferResponseType<typeof client.usage.budget.$get, 200>;
 
 export const budgetQueryOptions = queryOptions({
-  queryKey: ['usage', 'budget'],
+  queryKey: [...usageQueryKey, 'budget'],
   queryFn: ({ signal }) =>
     call(client.usage.budget.$get(undefined, { init: { signal } })),
   refetchInterval: 300_000,
