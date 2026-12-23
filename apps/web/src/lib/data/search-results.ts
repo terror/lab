@@ -1,6 +1,8 @@
 import { type PagePath, pages } from '@/lib/pages';
-import { ago, untilRun } from '@/lib/time';
 import { conversationTitle } from '@lab/client/chats';
+import { type SearchScope, matches } from '@lab/client/search';
+import { type SettingsSection, settingsLabels } from '@lab/client/settings';
+import { ago, untilRun } from '@lab/client/time';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Clock,
@@ -16,20 +18,7 @@ import { useMemo } from 'react';
 import { appSeed } from './artifacts';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
-import {
-  type SettingsSection,
-  settingsSectionInfo,
-  useSettingsSections,
-} from './settings';
-
-export type Scope =
-  | 'apps'
-  | 'chats'
-  | 'files'
-  | 'pages'
-  | 'projects'
-  | 'scheduled'
-  | 'settings';
+import { settingsIcons, useSettingsSections } from './settings';
 
 type Destination = {
   icon: LucideIcon;
@@ -121,10 +110,6 @@ export function destinationRow(
   };
 }
 
-function matches(text: string, query: string) {
-  return query !== '' && text.toLowerCase().includes(query.toLowerCase());
-}
-
 export function useProjectNames() {
   const projects = useProjects();
 
@@ -145,7 +130,7 @@ export function useResultGroups(query: string, onDone: () => void) {
 
   const data = query ? results.data : undefined;
 
-  const groups = useMemo<Record<Scope, Row[]>>(
+  const groups = useMemo<Record<SearchScope, Row[]>>(
     () => ({
       apps: (data?.apps ?? []).map(
         ({ artifactId, conversationId, title, updatedAt }) => ({
@@ -202,14 +187,14 @@ export function useResultGroups(query: string, onDone: () => void) {
         .filter(
           (id) =>
             !destinations.some(({ section }) => section === id) &&
-            matches(settingsSectionInfo[id].label, query)
+            matches(settingsLabels[id], query)
         )
         .map((id) => ({
-          icon: settingsSectionInfo[id].icon,
+          icon: settingsIcons[id],
           key: `settings-${id}`,
           meta: 'Settings',
           onSelect: () => go.settings(id),
-          title: settingsSectionInfo[id].label,
+          title: settingsLabels[id],
         })),
     }),
     [data, go, projectNames, query, sections]

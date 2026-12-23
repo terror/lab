@@ -28,7 +28,6 @@ import {
   destinationRow,
   destinations,
   type Row,
-  type Scope,
   useGo,
   useProjectNames,
   useResultGroups,
@@ -36,6 +35,11 @@ import {
 import { useDark, useTheme } from '@/lib/feel/theme';
 import { onNative } from '@/lib/native';
 import { conversationTitle } from '@lab/client/chats';
+import {
+  type SearchScope,
+  previewRows,
+  searchScopes,
+} from '@lab/client/search';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
@@ -69,18 +73,6 @@ const SearchContext = createContext<{ openSearch: () => void }>({
 export function useSearch() {
   return useContext(SearchContext);
 }
-
-const scopes: { id: Scope; label: string }[] = [
-  { id: 'pages', label: 'Go to' },
-  { id: 'chats', label: 'Chats' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'apps', label: 'Apps' },
-  { id: 'scheduled', label: 'Scheduled' },
-  { id: 'files', label: 'Files' },
-  { id: 'settings', label: 'Settings' },
-];
-
-const PREVIEW = 3;
 
 const RECENT = 5;
 
@@ -272,15 +264,15 @@ function ScopePills({
   onScope,
   scope,
 }: {
-  counts: Record<Scope, number>;
-  onScope: (scope: Scope | 'all') => void;
-  scope: Scope | 'all';
+  counts: Record<SearchScope, number>;
+  onScope: (scope: SearchScope | 'all') => void;
+  scope: SearchScope | 'all';
 }) {
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
   const pills = [
     { count: total, label: 'All', value: 'all' as const },
-    ...scopes
+    ...searchScopes
       .filter(({ id }) => counts[id] > 0)
       .map(({ id, label }) => ({ count: counts[id], label, value: id })),
   ];
@@ -336,14 +328,14 @@ function Palette({
   const start = useStartChat({ inlineError: false });
 
   const [search, setSearch] = useState('');
-  const [scope, setScope] = useState<Scope | 'all'>('all');
+  const [scope, setScope] = useState<SearchScope | 'all'>('all');
   const [selected, setSelected] = useState('');
 
   const query = useDeferredValue(search.trim());
 
   const { failed, groups, pending, retry } = useResultGroups(query, onDone);
 
-  const counts: Record<Scope, number> = {
+  const counts: Record<SearchScope, number> = {
     apps: groups.apps.length,
     chats: groups.chats.length,
     files: groups.files.length,
@@ -353,17 +345,12 @@ function Palette({
     settings: groups.settings.length,
   };
 
-  const shown = scopes.filter(
+  const shown = searchScopes.filter(
     ({ id }) => counts[id] > 0 && (scope === 'all' || scope === id)
   );
 
   const sections = shown.map(({ id, label }) => {
-    const rows =
-      scope === 'all' && groups[id].length > PREVIEW + 1
-        ? groups[id].slice(0, PREVIEW)
-        : groups[id];
-
-    return { hidden: groups[id].length - rows.length, id, label, rows };
+    return { ...previewRows(groups[id], scope !== 'all'), id, label };
   });
 
   const keys = [
@@ -376,9 +363,9 @@ function Palette({
 
   const current = keys.includes(selected) ? selected : (keys[0] ?? '');
 
-  const visible: (Scope | 'all')[] = [
+  const visible: (SearchScope | 'all')[] = [
     'all',
-    ...scopes.filter(({ id }) => counts[id] > 0).map(({ id }) => id),
+    ...searchScopes.filter(({ id }) => counts[id] > 0).map(({ id }) => id),
   ];
 
   const scoped = visible.length > 1;

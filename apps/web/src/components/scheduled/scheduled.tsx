@@ -31,8 +31,8 @@ import {
 } from '@/lib/data/schedules';
 import { useMoment } from '@/lib/feel/moment';
 import { type EmptyView, emptyCopy } from '@/lib/feel/voice';
-import { untilRun } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { untilRun } from '@lab/client/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';

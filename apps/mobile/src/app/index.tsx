@@ -1,5 +1,7 @@
 import { ChatLink } from '@/components/chat-link';
 import { ListLink, ListRow } from '@/components/list-link';
+import { SearchResults } from '@/components/search-results';
+import { SectionHeading } from '@/components/section-heading';
 import { signOut } from '@/lib/auth';
 import {
   type Chat,
@@ -8,11 +10,12 @@ import {
   useProjects,
   useSharedChats,
 } from '@/lib/chats';
+import { pages } from '@/lib/pages';
 import { useColors } from '@/lib/theme';
 import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text } from 'react-native';
 
 type Row = Chat | { href: string; label: string };
@@ -20,11 +23,6 @@ type Row = Chat | { href: string; label: string };
 type Section = { data: Row[]; more?: () => void; title: string };
 
 const PREVIEW = 5;
-
-const pages: Row[] = [
-  { href: '/scheduled', label: 'Scheduled' },
-  { href: '/library', label: 'Library' },
-];
 
 function HomeToolbar() {
   const queryClient = useQueryClient();
@@ -76,19 +74,6 @@ function HomeToolbar() {
   );
 }
 
-function SectionHeading({ title }: { title: string }) {
-  const colors = useColors();
-
-  return (
-    <Text
-      accessibilityRole='header'
-      style={[styles.heading, { color: colors.mutedForeground }]}
-    >
-      {title}
-    </Text>
-  );
-}
-
 function ShowMore({ onPress }: { onPress: () => void }) {
   const colors = useColors();
 
@@ -105,7 +90,7 @@ function ShowMore({ onPress }: { onPress: () => void }) {
   );
 }
 
-export default function Home() {
+function ChatList() {
   const colors = useColors();
 
   const queryClient = useQueryClient();
@@ -156,37 +141,52 @@ export default function Home() {
   const message = failed?.message ?? empty;
 
   return (
+    <SectionList<Row, Section>
+      contentInsetAdjustmentBehavior='automatic'
+      keyExtractor={(row) => ('href' in row ? row.href : String(row.id))}
+      ListFooterComponent={
+        message ? (
+          <Text style={[styles.empty, { color: colors.mutedForeground }]}>
+            {message}
+          </Text>
+        ) : undefined
+      }
+      onEndReached={() => {
+        if (recent.hasNextPage && !recent.isFetchingNextPage) {
+          void recent.fetchNextPage();
+        }
+      }}
+      onRefresh={() => refresh.mutate()}
+      refreshing={refresh.isPending}
+      renderItem={({ item }) =>
+        'href' in item ? <ListLink {...item} /> : <ChatLink chat={item} />
+      }
+      renderSectionFooter={({ section: { more } }) =>
+        more ? <ShowMore onPress={more} /> : null
+      }
+      renderSectionHeader={({ section: { title } }) =>
+        title ? <SectionHeading title={title} /> : null
+      }
+      sections={sections}
+      stickySectionHeadersEnabled={false}
+    />
+  );
+}
+
+export default function Home() {
+  const [search, setSearch] = useState('');
+
+  const query = useDeferredValue(search.trim());
+
+  return (
     <>
       <HomeToolbar />
-      <SectionList<Row, Section>
-        contentInsetAdjustmentBehavior='automatic'
-        keyExtractor={(row) => ('href' in row ? row.href : String(row.id))}
-        ListFooterComponent={
-          message ? (
-            <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              {message}
-            </Text>
-          ) : undefined
-        }
-        onEndReached={() => {
-          if (recent.hasNextPage && !recent.isFetchingNextPage) {
-            void recent.fetchNextPage();
-          }
-        }}
-        onRefresh={() => refresh.mutate()}
-        refreshing={refresh.isPending}
-        renderItem={({ item }) =>
-          'href' in item ? <ListLink {...item} /> : <ChatLink chat={item} />
-        }
-        renderSectionFooter={({ section: { more } }) =>
-          more ? <ShowMore onPress={more} /> : null
-        }
-        renderSectionHeader={({ section: { title } }) =>
-          title ? <SectionHeading title={title} /> : null
-        }
-        sections={sections}
-        stickySectionHeadersEnabled={false}
+      <Stack.SearchBar
+        onCancelButtonPress={() => setSearch('')}
+        onChangeText={({ nativeEvent }) => setSearch(nativeEvent.text)}
+        placeholder='Search Lab'
       />
+      {query ? <SearchResults query={query} /> : <ChatList />}
     </>
   );
 }
@@ -195,12 +195,5 @@ const styles = StyleSheet.create({
   empty: {
     padding: 24,
     textAlign: 'center',
-  },
-  heading: {
-    fontSize: 13,
-    fontWeight: '500',
-    paddingBottom: 4,
-    paddingHorizontal: 16,
-    paddingTop: 20,
   },
 });
