@@ -65,11 +65,16 @@ async function loadEntries(
   return page as unknown as Page<EntryRecord, Cursor>;
 }
 
-type Pulse = { at: number; began: number; fresh: boolean; open: boolean };
+type Pulse = {
+  at: number;
+  began: number;
+  fresh: boolean;
+  open: boolean;
+  status?: string;
+};
 
 export function useConversation(id: number, agent?: number) {
   const [view, setView] = useState<TranscriptView>();
-  const [status, setStatus] = useState<string>();
   const [plan, setPlan] = useState<Plan>();
   const [pulse, setPulse] = useState<Pulse>(() => ({
     at: Date.now(),
@@ -93,6 +98,7 @@ export function useConversation(id: number, agent?: number) {
       fresh: boolean;
       id?: number | string;
       running: boolean;
+      status?: string;
     } = { began: Date.now(), fresh: false, running: false };
 
     const live = () => base?.docs['pi.live'] as LiveState | undefined;
@@ -113,7 +119,13 @@ export function useConversation(id: number, agent?: number) {
 
       run.id ??= input;
 
-      setPulse({ at, began: run.began, fresh: run.fresh, open: true });
+      setPulse({
+        at,
+        began: run.began,
+        fresh: run.fresh,
+        open: true,
+        status: run.status,
+      });
     };
 
     return followEvents(
@@ -129,10 +141,6 @@ export function useConversation(id: number, agent?: number) {
             if (live() !== before) {
               beat(true);
             }
-
-            if (!live()?.run) {
-              setStatus(undefined);
-            }
           }
         },
         plan: (data) => {
@@ -140,7 +148,7 @@ export function useConversation(id: number, agent?: number) {
         },
         status: (data) => {
           if (live()?.run) {
-            setStatus(data);
+            run.status = data;
             beat(true);
           }
         },
@@ -166,5 +174,5 @@ export function useConversation(id: number, agent?: number) {
     }
   }, []);
 
-  return { view, status, plan, pulse, loadEarlier, fillGap };
+  return { view, plan, pulse, loadEarlier, fillGap };
 }

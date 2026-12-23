@@ -183,7 +183,7 @@ const TranscriptRow = memo(function TranscriptRow({
 });
 
 export function useTranscript(stream: ReturnType<typeof useConversation>) {
-  const { fillGap, loadEarlier, pulse, status, view } = stream;
+  const { fillGap, loadEarlier, pulse, view } = stream;
 
   const earlier = useMutation({ mutationFn: loadEarlier });
   const gap = useMutation({ mutationFn: fillGap });
@@ -263,7 +263,7 @@ export function useTranscript(stream: ReturnType<typeof useConversation>) {
   const failure = live?.runFailure?.reason;
 
   return {
-    activity: phase.kind === 'thinking' ? status : undefined,
+    activity: phase.kind === 'thinking' ? pulse.status : undefined,
     backoff: phase.kind === 'retrying' ? phase.retry : undefined,
     busy: running && phase.kind !== 'finishing',
     clock,
