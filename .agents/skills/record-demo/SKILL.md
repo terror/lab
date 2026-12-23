@@ -45,8 +45,8 @@ export default {
 
 - `setup` runs before recording. It may return the path to open.
 - `replies` are the model's turns, in order: a string, or an object with
-  `text`, `tools`, `wait` (ms before it starts) or `error`. When they run out it
-  says "Done."
+  `text`, `thinking`, `tools`, `wait` (ms before it starts) or `error`. When
+  they run out it says "Done."
 
 | Option | Default | |
 | --- | --- | --- |
