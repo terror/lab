@@ -75,7 +75,7 @@ jobs:
 
       - name: Release
         run: |
-          notes=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.url | xargs gh api --jq .message)
+          notes=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.url | xargs gh api --jq '.message | split("\n-----BEGIN ")[0]')
 
           gh release create "$GITHUB_REF_NAME" dist/* --notes "$notes" --title "$GITHUB_REF_NAME" --verify-tag
         env:
