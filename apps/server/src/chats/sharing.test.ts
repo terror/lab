@@ -9,7 +9,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, raw, settle } from '../../test/client';
+import { call, chat, create, raw, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import app from '../app';
 import { db } from '../core/db';
@@ -324,6 +324,36 @@ test('someone taken out of a shared chat stops watching at once', async () => {
   });
 
   expect(await closed()).toBe(true);
+});
+
+test('a chat list says which chats are shared', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const hidden = await create(owner.headers);
+
+  const id = await share(owner, [member]);
+
+  await call(owner.headers, 'PATCH', `/conversations/${id}`, { pinned: true });
+
+  const { body } = await call(
+    owner.headers,
+    'GET',
+    '/conversations?filter=all'
+  );
+
+  expect(
+    new Map(
+      body.conversations.map((row: { id: number; shared: boolean }) => [
+        row.id,
+        row.shared,
+      ])
+    )
+  ).toEqual(
+    new Map([
+      [hidden, false],
+      [id, true],
+    ])
+  );
 });
 
 test('a shared chat is unread until each person opens it', async () => {

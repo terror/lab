@@ -113,9 +113,11 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
     answered: [
       {
         id: body.id,
+        owned: true,
         pinned: false,
         projectId: null,
         running: false,
+        shared: false,
         title: 'foo',
         unread: true,
         waiting: false,
@@ -126,9 +128,11 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
         conversations: [
           {
             id: body.id,
+            owned: true,
             pinned: false,
             projectId: null,
             running: true,
+            shared: false,
             title: 'foo',
             unread: false,
             waiting: true,

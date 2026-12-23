@@ -31,9 +31,11 @@ test('created conversations are listed with their generated title', async () => 
       conversations: [
         {
           id,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -234,18 +236,22 @@ test('conversations are listed by their latest message', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
         },
         {
           id: second,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -270,9 +276,11 @@ test('conversations are listed in pages', async () => {
       conversations: [
         {
           id: second,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -294,9 +302,11 @@ test('conversations are listed in pages', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -353,9 +363,11 @@ test('paging continues after the cursor chat is deleted', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -388,9 +400,11 @@ test('conversations can be listed by creation', async () => {
       conversations: [
         {
           id: second,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -412,9 +426,11 @@ test('conversations can be listed by creation', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: true,
           waiting: false,
@@ -473,18 +489,22 @@ test('conversations can be listed by title', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'bar',
           unread: true,
           waiting: false,
         },
         {
           id: second,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'Qux',
           unread: true,
           waiting: false,
@@ -506,9 +526,11 @@ test('conversations can be listed by title', async () => {
       conversations: [
         {
           id: third,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: null,
           unread: true,
           waiting: false,
@@ -534,9 +556,11 @@ test('conversations can be searched by title', async () => {
       conversations: [
         {
           id: first,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'Foo%',
           unread: true,
           waiting: false,
@@ -570,9 +594,11 @@ test('running conversations are marked in the list', async () => {
       conversations: [
         {
           id,
+          owned: true,
           pinned: false,
           projectId: null,
           running: true,
+          shared: false,
           title: 'foo',
           unread: false,
           waiting: false,
@@ -599,9 +625,11 @@ test('read conversations are not unread', async () => {
       conversations: [
         {
           id,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'foo',
           unread: false,
           waiting: false,
@@ -724,9 +752,11 @@ test('conversations can be renamed', async () => {
       conversations: [
         {
           id,
+          owned: true,
           pinned: false,
           projectId: null,
           running: false,
+          shared: false,
           title: 'bar',
           unread: true,
           waiting: false,

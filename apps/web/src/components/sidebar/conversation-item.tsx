@@ -101,10 +101,11 @@ export function ConversationItem({
 }: {
   conversation: {
     id: number;
-    owned?: boolean;
+    owned: boolean;
     pinned: boolean;
     projectId: number | null;
     running: boolean;
+    shared: boolean;
     title: string | null;
     unread: boolean;
     waiting: boolean;
@@ -116,7 +117,7 @@ export function ConversationItem({
   const options = useRef<HTMLButtonElement>(null);
   const renaming = useRenaming(options);
   const actions = useChatActions(conversation, selected, options);
-  const shared = useSharedMenu(conversation.id, conversation.owned, selected);
+  const shared = useSharedMenu(conversation, selected);
 
   const current = activity(conversation, selected);
 
