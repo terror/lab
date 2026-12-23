@@ -69,6 +69,10 @@ function useRefresh() {
   };
 }
 
+function withinSentence(label: string) {
+  return label.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase());
+}
+
 function ProviderFields({
   onChange,
   provider,
@@ -90,7 +94,7 @@ function ProviderFields({
             onChange={(event) => onChange(id, event.target.value)}
             placeholder={
               secret
-                ? `Paste your ${provider.name} ${label.toLowerCase()}`
+                ? `Paste your ${provider.name} ${withinSentence(label)}`
                 : undefined
             }
             type={secret ? 'password' : 'text'}
