@@ -1,0 +1,14 @@
+{
+  "name": "@lab/client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./phone": "./src/phone.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

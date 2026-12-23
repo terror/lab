@@ -23,6 +23,7 @@ import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { usePath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
+import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { pages } from '@/lib/pages';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
@@ -204,6 +205,16 @@ function MobileWorkspace({
   );
 }
 
+function PhoneWorkspace({ selected }: { selected: number | undefined }) {
+  usePhoneTitle(usePageTitle(selected));
+
+  return (
+    <div className='flex h-svh flex-col'>
+      <Content />
+    </div>
+  );
+}
+
 function usePageTitle(selected: number | undefined) {
   const path = usePath();
   const conversation = useConversationSummary(selected);
@@ -246,6 +257,10 @@ function WorkspaceLayout({
   selected: number | undefined;
   user: User;
 }) {
+  if (inPhoneApp()) {
+    return <PhoneWorkspace selected={selected} />;
+  }
+
   if (desktop) {
     return <DesktopWorkspace selected={selected} user={user} />;
   }

@@ -1,8 +1,8 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
-import { inDesktopApp } from '@/lib/desktop';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
+import { inDesktopApp } from '@/lib/native';
 import { useState } from 'react';
 
 const descriptions: Record<ReturnType<typeof alertPermission>, string> = {

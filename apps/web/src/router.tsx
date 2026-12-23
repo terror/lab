@@ -22,6 +22,7 @@ import { queryClient } from '@/lib/data/query-client';
 import { settingsSearchSchema } from '@/lib/data/settings';
 import { Alerts } from '@/lib/feel/alerts';
 import { useThemeClass } from '@/lib/feel/theme';
+import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import { setStorageUser } from '@/lib/storage';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
@@ -253,6 +254,10 @@ export const router = createRouter({
   defaultErrorComponent: ErrorPage,
   routeTree,
 });
+
+if (inPhoneApp()) {
+  openPagesOnPhone(router);
+}
 
 declare module '@tanstack/react-router' {
   interface Register {

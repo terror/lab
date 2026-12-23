@@ -25,7 +25,8 @@ export default function Layout() {
         <Stack>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name='index' options={{ title: 'Chats' }} />
-            <Stack.Screen name='chats/[id]' options={{ title: '' }} />
+            <Stack.Screen name='[...path]' options={{ title: '' }} />
+            <Stack.Screen name='new' options={{ title: '' }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name='sign-in' options={{ headerShown: false }} />

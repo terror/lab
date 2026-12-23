@@ -6,6 +6,7 @@ import { SignIn } from './sign-in';
 
 afterEach(() => {
   delete window.labDesktop;
+  delete window.ReactNativeWebView;
 });
 
 function App() {
@@ -56,4 +57,38 @@ test('the desktop app signs in with what the browser hands back', async () => {
       sent: [{ token: 'foo', verifier }],
     }
   );
+});
+
+test('a page in the phone app signs in with the phone’s own session', async () => {
+  const sent = new Array<unknown>();
+
+  window.ReactNativeWebView = {
+    postMessage: (message) => {
+      sent.push(JSON.parse(message));
+
+      window.dispatchEvent(new CustomEvent('lab:signed-in', { detail: 'foo' }));
+    },
+  };
+
+  stubFetch(({ pathname }, init) => {
+    if (
+      pathname === '/api/auth/handoff/accept' &&
+      typeof init?.body === 'string'
+    ) {
+      sent.push(JSON.parse(init.body));
+    }
+
+    return Response.json(null);
+  });
+
+  await renderWithQuery(<SignIn />);
+
+  const secret = expect.stringMatching(/^[\w-]{43}$/);
+
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      { challenge: secret, type: 'sign-in' },
+      { token: 'foo', verifier: secret },
+    ]);
 });

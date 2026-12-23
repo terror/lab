@@ -1,3 +1,5 @@
+import { onNative, tellPhone } from '@/lib/native';
+
 import { authClient } from './auth';
 
 const SCHEME = 'com.scalzulli.lab.desktop';
@@ -9,7 +11,7 @@ function encode(bytes: Uint8Array) {
     .replaceAll('=', '');
 }
 
-export async function askBrowser() {
+async function pair() {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
 
   const digest = await crypto.subtle.digest(
@@ -17,9 +19,15 @@ export async function askBrowser() {
     new TextEncoder().encode(verifier)
   );
 
+  return { challenge: encode(new Uint8Array(digest)), verifier };
+}
+
+export async function askBrowser() {
+  const { challenge, verifier } = await pair();
+
   const url = new URL('/desktop', window.location.origin);
 
-  url.searchParams.set('challenge', encode(new Uint8Array(digest)));
+  url.searchParams.set('challenge', challenge);
 
   window.open(url, '_blank');
 
@@ -50,4 +58,21 @@ export async function acceptHandoff(token: string, verifier: string) {
   }
 
   authClient.$store.notify('$sessionSignal');
+}
+
+export async function signInFromPhone() {
+  const { challenge, verifier } = await pair();
+
+  const token = await new Promise<string>((resolve) => {
+    const stop = onNative('lab:signed-in', (offered) => {
+      stop();
+      resolve(offered);
+    });
+
+    tellPhone({ challenge, type: 'sign-in' });
+  });
+
+  await acceptHandoff(token, verifier);
+
+  return true;
 }

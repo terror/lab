@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { onDesktop } from './desktop';
+import { onNative } from './native';
 
 const permissionSchema = z.enum(['default', 'denied', 'granted']);
 
@@ -47,7 +47,7 @@ export async function installDesktopNotifications() {
     writable: true,
   });
 
-  onDesktop('lab:notification', (tag) =>
+  onNative('lab:notification', (tag) =>
     shown.get(tag)?.dispatchEvent(new Event('click'))
   );
 

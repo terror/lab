@@ -34,8 +34,8 @@ import {
   useProjectNames,
   useResultGroups,
 } from '@/lib/data/search-results';
-import { onDesktop } from '@/lib/desktop';
 import { useDark, useTheme } from '@/lib/feel/theme';
+import { onNative } from '@/lib/native';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
@@ -570,7 +570,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const stopCommands = onDesktop('lab:command', (command) =>
+    const stopCommands = onNative('lab:command', (command) =>
       commands[command]?.()
     );
 

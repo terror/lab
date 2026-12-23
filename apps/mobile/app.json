@@ -6,7 +6,12 @@
     "userInterfaceStyle": "automatic",
     "plugins": ["expo-router"],
     "ios": {
-      "bundleIdentifier": "com.scalzulli.lab"
+      "bundleIdentifier": "com.scalzulli.lab",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Lab uses the camera when you add a photo to a message.",
+        "NSMicrophoneUsageDescription": "Lab listens while you dictate a message.",
+        "NSSpeechRecognitionUsageDescription": "Lab turns what you say into text while you dictate."
+      }
     },
     "android": {
       "package": "com.scalzulli.lab"
