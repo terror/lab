@@ -39,6 +39,7 @@ import {
   conversationsQueryKey,
   type Fork,
   readConversation,
+  refreshChatLists,
   retryChat,
   sendMessage,
   settleDraft,
@@ -198,48 +199,60 @@ function useChatComposer(id: number, queued: Queued) {
   };
 }
 
-function useRunEnd(id: number, running: boolean) {
+type RunStage = 'connecting' | 'idle' | 'running';
+
+function useRunEnd(id: number, stage: RunStage) {
   const queryClient = useQueryClient();
 
-  const wasRunning = useRef(running);
-
-  useEffect(() => {
-    if (wasRunning.current && !running) {
-      void refreshAgentWrites(queryClient);
-    }
-
-    wasRunning.current = running;
-  }, [queryClient, running]);
+  const ran = useRef(false);
 
   const { mutate: markRead } = useMutation({
     meta: { inlineError: true },
-    mutationFn: () => readConversation(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: conversationsQueryKey }),
+    mutationFn: (_ended: boolean) => readConversation(id),
+    onSettled: (_data, _error, ended) =>
+      ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),
   });
 
   useEffect(() => {
-    if (running) {
+    if (stage !== 'idle') {
+      ran.current = ran.current || stage === 'running';
+
       return undefined;
     }
 
+    const ended = ran.current;
+
+    ran.current = false;
+
     if (!document.hidden) {
-      markRead();
+      markRead(ended);
 
       return undefined;
+    }
+
+    if (ended) {
+      void refreshAgentWrites(queryClient);
     }
 
     const read = () => {
       if (!document.hidden) {
         document.removeEventListener('visibilitychange', read);
-        markRead();
+        markRead(false);
       }
     };
 
     document.addEventListener('visibilitychange', read);
 
     return () => document.removeEventListener('visibilitychange', read);
-  }, [markRead, running]);
+  }, [markRead, queryClient, stage]);
+}
+
+function runStage(ready: boolean, running: boolean): RunStage {
+  if (!ready) {
+    return 'connecting';
+  }
+
+  return running ? 'running' : 'idle';
 }
 
 function ConversationView({
@@ -382,7 +395,7 @@ function ConversationView({
       ? branch.variables.entryId
       : undefined;
 
-  useRunEnd(id, running);
+  useRunEnd(id, runStage(view !== undefined, running));
 
   const slipped = useSlip(running, failure);
 
