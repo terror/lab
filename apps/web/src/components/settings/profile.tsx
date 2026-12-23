@@ -165,6 +165,7 @@ function Picture() {
           const [file] = event.target.files ?? [];
 
           if (file) {
+            remove.reset();
             upload.mutate(file);
           }
 
@@ -176,7 +177,10 @@ function Picture() {
       <ConfirmDialog
         action='Remove'
         description='Lab will delete your picture and show your initials instead. This can’t be undone.'
-        onConfirm={() => remove.mutate(undefined)}
+        onConfirm={() => {
+          upload.reset();
+          remove.mutate(undefined);
+        }}
         onOpenChange={setConfirming}
         open={confirming}
         title='Remove your picture?'
@@ -258,7 +262,10 @@ export function YourData() {
       <ConfirmDialog
         action='Leave Lab'
         description={`You’ll be signed out right away. The admin can restore your access within ${REMOVAL_DAYS} days. After that, everything you have in Lab is permanently deleted.`}
-        onConfirm={() => depart.mutate()}
+        onConfirm={() => {
+          remove.reset();
+          depart.mutate();
+        }}
         onOpenChange={setLeaving}
         open={leaving}
         title='Leave Lab?'
@@ -272,7 +279,10 @@ export function YourData() {
       <ConfirmDialog
         action='Delete account'
         description='Your chats, projects, files, memories, connectors, and computer will be permanently deleted. This can’t be undone.'
-        onConfirm={() => remove.mutate()}
+        onConfirm={() => {
+          depart.reset();
+          remove.mutate();
+        }}
         onOpenChange={setConfirming}
         open={confirming}
         title='Delete your account?'

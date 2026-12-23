@@ -230,6 +230,7 @@ function ConnectDialog({
             <ProviderPicker
               editing={initial !== undefined}
               onChange={(id) => {
+                connect.reset();
                 setSelected(id);
                 setValues({});
               }}
