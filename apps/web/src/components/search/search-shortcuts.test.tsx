@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search';
 
-test('keyboard shortcuts open settings and a new chat', async () => {
+async function openLab() {
   stubFetch(() => Response.json({ projects: [] }));
 
   const router = createRouter({
@@ -22,11 +22,33 @@ test('keyboard shortcuts open settings and a new chat', async () => {
 
   await renderWithQuery(<RouterProvider router={router} />);
 
+  return router;
+}
+
+test('keyboard shortcuts open settings and a new chat', async () => {
+  const router = await openLab();
+
   await userEvent.keyboard('{Control>},{/Control}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/settings');
 
   await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+
+  await expect.poll(() => router.state.location.pathname).toBe('/');
+});
+
+function run(detail: string) {
+  window.dispatchEvent(new CustomEvent('lab:command', { detail }));
+}
+
+test('the desktop menu runs the same commands as the shortcuts', async () => {
+  const router = await openLab();
+
+  run('settings');
+
+  await expect.poll(() => router.state.location.pathname).toBe('/settings');
+
+  run('new-chat');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
