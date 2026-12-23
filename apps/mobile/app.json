@@ -10,6 +10,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Lab uses the camera when you add a photo to a message.",
         "NSMicrophoneUsageDescription": "Lab listens while you dictate a message.",
+        "NSPhotoLibraryAddUsageDescription": "Lab adds pictures you save to your photos.",
         "NSSpeechRecognitionUsageDescription": "Lab turns what you say into text while you dictate."
       }
     },

@@ -11,7 +11,8 @@ import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { installDesktopNotifications } from './lib/desktop-notifications';
 import { watchModality } from './lib/modality';
-import { inDesktopApp } from './lib/native';
+import { inDesktopApp, inPhoneApp } from './lib/native';
+import { installPhoneDownloads } from './lib/phone-downloads';
 import { initSentry, reportReactError } from './lib/sentry';
 import { router } from './router';
 
@@ -27,6 +28,10 @@ watchModality();
 
 if (inDesktopApp()) {
   void installDesktopNotifications();
+}
+
+if (inPhoneApp()) {
+  installPhoneDownloads();
 }
 
 createRoot(root, {
