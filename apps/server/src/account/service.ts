@@ -16,14 +16,14 @@ import { flushHelperUsage } from '../usage/helpers';
 import { flushUsage } from '../usage/routes';
 
 type Owned = {
-  [Name in keyof typeof schema]: (typeof schema)[Name] extends {
-    ownerId: unknown;
-  }
+  [Name in keyof typeof schema]: (typeof schema)[Name] extends
+    | { ownerId: unknown }
+    | { userId: unknown }
     ? Name
     : never;
 }[keyof typeof schema];
 
-type Unexported = 'conversationDeletion' | 'toolUse';
+type Unexported = 'account' | 'conversationDeletion' | 'session' | 'toolUse';
 
 async function ownedRows(ownerId: string) {
   await Promise.all([
@@ -75,6 +75,19 @@ async function ownedRows(ownerId: string) {
       .from(schema.conversation)
       .where(eq(schema.conversation.ownerId, ownerId))
       .orderBy(asc(schema.conversation.createdAt)),
+    conversationMember: await db
+      .select({
+        conversationId: schema.conversationMember.conversationId,
+        joinedAt: schema.conversationMember.joinedAt,
+        title: schema.conversation.title,
+      })
+      .from(schema.conversationMember)
+      .innerJoin(
+        schema.conversation,
+        eq(schema.conversation.id, schema.conversationMember.conversationId)
+      )
+      .where(eq(schema.conversationMember.userId, ownerId))
+      .orderBy(asc(schema.conversationMember.joinedAt)),
     libraryItem: await db
       .select({
         conversationId: schema.libraryItem.conversationId,
@@ -145,6 +158,7 @@ export async function exportAccount(user: {
     artifactState: state,
     connector: connectors,
     conversation: conversations,
+    conversationMember: sharedChats,
     libraryItem: library,
     messageText: messages,
     project: projects,
@@ -173,6 +187,7 @@ export async function exportAccount(user: {
     library,
     projects,
     schedules,
+    sharedChats,
     uploads,
     usage: { events, monthlyLimit: budget?.limit ?? null },
     ...rest,
@@ -180,12 +195,16 @@ export async function exportAccount(user: {
   };
 }
 
+async function ownedChats(client: Pick<typeof db, 'select'>, ownerId: string) {
+  return client
+    .select({ id: schema.conversation.id })
+    .from(schema.conversation)
+    .where(eq(schema.conversation.ownerId, ownerId));
+}
+
 export async function deleteAccount(ownerId: string) {
   const [conversations, connectors] = await Promise.all([
-    db
-      .select({ id: schema.conversation.id })
-      .from(schema.conversation)
-      .where(eq(schema.conversation.ownerId, ownerId)),
+    ownedChats(db, ownerId),
     db
       .select({ id: schema.connector.id })
       .from(schema.connector)
@@ -211,14 +230,22 @@ export async function deleteAccount(ownerId: string) {
 
   await db.transaction(async (tx) => {
     await tx
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.id, ownerId))
+      .for('update');
+
+    const deleted = await ownedChats(tx, ownerId);
+
+    await tx
       .update(schema.conversationDeletion)
       .set({ ownerId: null })
       .where(eq(schema.conversationDeletion.ownerId, ownerId));
 
-    if (conversations.length > 0) {
+    if (deleted.length > 0) {
       await tx
         .insert(schema.conversationDeletion)
-        .values(conversations.map(({ id }) => ({ id, ownerId: null })))
+        .values(deleted.map(({ id }) => ({ id, ownerId: null })))
         .onConflictDoNothing();
     }
 

@@ -1,8 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { expect, spyOn, test } from 'bun:test';
+import { eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { artifactChat, call, chat, settle } from '../../test/client';
@@ -10,6 +11,7 @@ import app from '../app';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
+import * as sandbox from '../sandbox/service';
 
 test('users can export their chats and settings', async () => {
   const headers = await signIn();
@@ -139,6 +141,52 @@ test('users can export their artifacts, files and usage', async () => {
       `${id} title`,
     ].toSorted(),
   });
+});
+
+test('users can export which shared chats they are in', async () => {
+  const [owner, member] = [await signIn(), await signIn()];
+
+  const { id: memberId } = (await call(member, 'GET', '/auth/get-session')).body
+    .user;
+
+  const id = await chat(owner, { content: 'foo', people: [memberId] });
+
+  await settle();
+
+  const { body } = await call(member, 'GET', '/profile/export');
+
+  expect(
+    body.sharedChats.map(
+      ({
+        conversationId,
+        title,
+      }: {
+        conversationId: number;
+        title: string;
+      }) => [conversationId, title]
+    )
+  ).toEqual([[id, 'foo']]);
+});
+
+test('a chat started while its account is deleted is still purged from storage', async () => {
+  const headers = await signIn();
+
+  const started: ConversationId[] = [];
+
+  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+    started.push(await chat(headers, { content: 'foo' }));
+  });
+
+  await call(headers, 'DELETE', '/profile');
+
+  expect(
+    await db
+      .select({ id: schema.conversationDeletion.id })
+      .from(schema.conversationDeletion)
+      .where(inArray(schema.conversationDeletion.id, started))
+  ).toEqual(started.map((id) => ({ id })));
+
+  expect(started).toHaveLength(1);
 });
 
 test('deleting an account removes its data and signs it out', async () => {
