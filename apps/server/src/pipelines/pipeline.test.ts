@@ -2,7 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { create } from '../../test/client';
+import { chat, create } from '../../test/client';
 import { db } from '../core/db';
 import { entryPipeline } from './pipeline';
 
@@ -59,7 +59,7 @@ test('the backfill skips a row the database rejects and continues', async () => 
   }).toEqual({
     reports: [
       [
-        `Skipped entry ${failing} of conversation ${foo} in the qux backfill`,
+        `Skipped entry ${failing} of conversation ${foo} in the qux pipeline`,
         'Error: Failed query: select $1::integer',
       ],
     ],
@@ -110,4 +110,37 @@ test('the backfill retries a row that failed for another reason', async () => {
     reports: [[`Stopped the quux backfill of conversation ${foo}`, error]],
     saved: [[bar], [foo]],
   });
+});
+
+test('a new row that could not be saved is tried again', async () => {
+  const headers = await signIn();
+
+  const attempts: number[][] = [];
+
+  const pipeline = entryPipeline({
+    keep: () => true,
+    name: 'corge',
+    rows: (entries) =>
+      entries.map(({ conversationId, id }) => ({
+        conversationId,
+        entryId: id,
+      })),
+    store: async (rows) => {
+      attempts.push(rows.map(({ entryId }) => entryId));
+
+      if (attempts.length === 1) {
+        throw new Error('foo');
+      }
+    },
+  });
+
+  pipeline.start();
+
+  await chat(headers, { content: 'bar' });
+
+  await pipeline.flush();
+
+  expect(attempts[0]).not.toHaveLength(0);
+
+  expect(attempts[1]).toEqual(attempts[0] ?? []);
 });
