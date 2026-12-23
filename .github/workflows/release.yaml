@@ -43,11 +43,12 @@ jobs:
         run: bin/package
         env:
           TARGET: ${{ matrix.target }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ matrix.target }}
-          path: dist/*.dmg
+          path: dist/*
           if-no-files-found: error
 
   release:
@@ -68,6 +69,30 @@ jobs:
         with:
           merge-multiple: true
           path: dist
+
+      - name: Describe the update
+        working-directory: dist
+        run: |
+          jq --null-input \
+            --arg base "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME" \
+            --arg version "$GITHUB_REF_NAME" \
+            --rawfile arm "lab-$GITHUB_REF_NAME-aarch64-apple-darwin.app.tar.gz.sig" \
+            --rawfile intel "lab-$GITHUB_REF_NAME-x86_64-apple-darwin.app.tar.gz.sig" \
+            '{
+              version: $version,
+              platforms: {
+                "darwin-aarch64": {
+                  signature: $arm,
+                  url: "\($base)/lab-\($version)-aarch64-apple-darwin.app.tar.gz"
+                },
+                "darwin-x86_64": {
+                  signature: $intel,
+                  url: "\($base)/lab-\($version)-x86_64-apple-darwin.app.tar.gz"
+                }
+              }
+            }' > latest.json
+
+          rm -- *.sig
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:

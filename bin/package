@@ -3,7 +3,6 @@
 set -euxo pipefail
 
 DIST=$PWD/dist
-ORIGIN=https://lab.scalzulli.com
 
 cd apps/desktop
 
@@ -19,7 +18,7 @@ rustup target add "$TARGET"
 bun run tauri build \
   --bundles app,dmg \
   --ci \
-  --config "{\"build\":{\"frontendDist\":\"$ORIGIN\"}}" \
+  --config src-tauri/release.conf.json \
   --target "$TARGET" \
   -- --locked
 
@@ -29,3 +28,5 @@ codesign --verify --strict "$BUNDLE/macos/Lab.app"
 
 mkdir -p "$DIST"
 cp "$BUNDLE"/dmg/*.dmg "$DIST/lab-$VERSION-$TARGET.dmg"
+cp "$BUNDLE/macos/Lab.app.tar.gz" "$DIST/lab-$VERSION-$TARGET.app.tar.gz"
+cp "$BUNDLE/macos/Lab.app.tar.gz.sig" "$DIST/lab-$VERSION-$TARGET.app.tar.gz.sig"
