@@ -162,7 +162,11 @@ async function serve(port) {
     );
 
     return ai.fauxAssistantMessage(
-      [...(reply.text ? [ai.fauxText(reply.text)] : []), ...calls],
+      [
+        ...(reply.thinking ? [ai.fauxThinking(reply.thinking)] : []),
+        ...(reply.text ? [ai.fauxText(reply.text)] : []),
+        ...calls,
+      ],
       calls.length > 0 ? { stopReason: 'toolUse' } : {}
     );
   };
