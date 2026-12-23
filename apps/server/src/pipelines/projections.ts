@@ -1,18 +1,15 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   CommitChange,
-  Conversation,
   ConversationDocToken,
   ConversationId,
-  Cursor,
-  EntryRecord,
   JsonObject,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
-import { isMessage } from '../chats/message-entry';
+import { isMessage, latestMessage } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { serial } from '../core/records';
@@ -44,21 +41,6 @@ function projection<T extends JsonObject>(
         ? change.conversationId
         : undefined,
   };
-}
-
-async function latestMessage(
-  conversation: Conversation,
-  cursor?: Cursor
-): Promise<EntryRecord | undefined> {
-  const page = await conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT);
-
-  const entry = page.items.find(isMessage);
-
-  if (entry || page.next === undefined) {
-    return entry;
-  }
-
-  return latestMessage(conversation, page.next);
 }
 
 const lastMessage: Projection = {

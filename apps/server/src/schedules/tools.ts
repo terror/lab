@@ -12,11 +12,13 @@ import {
   once,
   requestApproval,
   text,
-  userDocs,
   waitingTool,
 } from '@lab/harness';
 
+import { latestMessage } from '../chats/message-entry';
+import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
+import { userTimezone } from '../core/timezone';
 import { TIMEZONE_LENGTH } from '../lengths';
 import {
   type ScheduleUpdate,
@@ -101,15 +103,7 @@ const scheduleCreate = waitingTool({
   }),
   execute: async (args, api, context) => {
     const zone =
-      args.timezone ??
-      (
-        await api.snapshot(
-          userDocs.profile,
-          await requireOwner(api.conversationId),
-          context
-        )
-      )?.timezone ??
-      'UTC';
+      args.timezone ?? (await userTimezone(api.conversationId, api, context));
 
     const invalid = cronError(args.cron, zone);
 
@@ -267,22 +261,22 @@ export const schedule = defineExtension({
   name: 'lab.schedule',
   sections: [
     section('schedule', async ({ conversationId, read }, context) => {
-      const zone =
-        (
-          await read.snapshot(
-            userDocs.profile,
-            await requireOwner(conversationId),
-            context
-          )
-        )?.timezone ?? 'UTC';
+      const zone = await userTimezone(conversationId, read, context);
 
-      const now = new Intl.DateTimeFormat('en-US', {
+      const conversation = await harness().conversation(
+        conversationId,
+        context
+      );
+
+      const message = conversation && (await latestMessage(conversation));
+
+      const wrote = new Intl.DateTimeFormat('en-US', {
         dateStyle: 'full',
         timeStyle: 'short',
         timeZone: zone,
-      }).format(new Date());
+      }).format(message?.model?.[0]?.timestamp);
 
-      return `The user's timezone is ${zone}, where it is now ${now}. You can schedule recurring tasks with schedule_create (the user approves each one), and list, change, pause, or delete them with schedule_list, schedule_update, and schedule_delete.`;
+      return `The user's timezone is ${zone}, where it was ${wrote} when they last wrote. You can schedule recurring tasks with schedule_create (the user approves each one), and list, change, pause, or delete them with schedule_list, schedule_update, and schedule_delete.`;
     }),
   ],
   tools: [scheduleCreate, scheduleDelete, scheduleList, scheduleUpdate],
