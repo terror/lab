@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use {
-  self::{command::Command, menu::menu},
+  self::{command::Command, menu::menu, updates::Updates},
   tauri::{
     AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent, Wry,
@@ -19,6 +19,7 @@ use {
 mod command;
 mod menu;
 mod notifications;
+mod updates;
 
 const WINDOW: &str = "main";
 
@@ -51,10 +52,13 @@ fn main() {
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build(),
     )
+    .manage(Updates::default())
     .invoke_handler(tauri::generate_handler![
       notifications::notification_permission,
       notifications::notify,
       notifications::request_notifications,
+      updates::check_for_update,
+      updates::install_update,
     ])
     .menu(menu)
     .on_menu_event(|app, event| {
@@ -76,6 +80,12 @@ fn main() {
     })
     .setup(|app| {
       notifications::listen(app.handle());
+
+      if updates::configured(app.config()) {
+        app
+          .handle()
+          .plugin(tauri_plugin_updater::Builder::new().build())?;
+      }
 
       let origin = origin(app.config()).ok_or("the Lab server origin is not a URL")?;
 

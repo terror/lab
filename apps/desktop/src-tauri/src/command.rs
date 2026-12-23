@@ -3,6 +3,7 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Command {
   Back,
+  CheckForUpdates,
   Forward,
   NewChat,
   Reload,
@@ -11,8 +12,9 @@ pub(crate) enum Command {
 }
 
 impl Command {
-  const ALL: [Self; 6] = [
+  const ALL: [Self; 7] = [
     Self::Back,
+    Self::CheckForUpdates,
     Self::Forward,
     Self::NewChat,
     Self::Reload,
@@ -20,14 +22,15 @@ impl Command {
     Self::Settings,
   ];
 
-  fn accelerator(self) -> &'static str {
+  fn accelerator(self) -> Option<&'static str> {
     match self {
-      Self::Back => "CmdOrCtrl+[",
-      Self::Forward => "CmdOrCtrl+]",
-      Self::NewChat => "CmdOrCtrl+Shift+O",
-      Self::Reload => "CmdOrCtrl+R",
-      Self::Search => "CmdOrCtrl+K",
-      Self::Settings => "CmdOrCtrl+,",
+      Self::Back => Some("CmdOrCtrl+["),
+      Self::CheckForUpdates => None,
+      Self::Forward => Some("CmdOrCtrl+]"),
+      Self::NewChat => Some("CmdOrCtrl+Shift+O"),
+      Self::Reload => Some("CmdOrCtrl+R"),
+      Self::Search => Some("CmdOrCtrl+K"),
+      Self::Settings => Some("CmdOrCtrl+,"),
     }
   }
 
@@ -38,6 +41,7 @@ impl Command {
   fn id(self) -> &'static str {
     match self {
       Self::Back => "back",
+      Self::CheckForUpdates => "check-for-updates",
       Self::Forward => "forward",
       Self::NewChat => "new-chat",
       Self::Reload => "reload",
@@ -47,14 +51,19 @@ impl Command {
   }
 
   pub(crate) fn item(self, app: &AppHandle) -> tauri::Result<MenuItem<Wry>> {
-    MenuItemBuilder::with_id(self.id(), self.label())
-      .accelerator(self.accelerator())
-      .build(app)
+    let item = MenuItemBuilder::with_id(self.id(), self.label());
+
+    match self.accelerator() {
+      Some(accelerator) => item.accelerator(accelerator),
+      None => item,
+    }
+    .build(app)
   }
 
   fn label(self) -> &'static str {
     match self {
       Self::Back => "Back",
+      Self::CheckForUpdates => "Check for updates…",
       Self::Forward => "Forward",
       Self::NewChat => "New chat",
       Self::Reload => "Reload",
@@ -67,7 +76,7 @@ impl Command {
     match self {
       Self::Back => window.eval("history.back();"),
       Self::Forward => window.eval("history.forward();"),
-      Self::NewChat | Self::Search | Self::Settings => {
+      Self::CheckForUpdates | Self::NewChat | Self::Search | Self::Settings => {
         show(window)?;
         emit(window, "lab:command", self.id())
       }

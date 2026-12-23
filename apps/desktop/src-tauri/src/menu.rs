@@ -1,8 +1,15 @@
 use super::*;
 
 pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-  let lab = SubmenuBuilder::new(app, "Lab")
-    .about(Some(AboutMetadata::default()))
+  let lab = SubmenuBuilder::new(app, "Lab").about(Some(AboutMetadata::default()));
+
+  let lab = if updates::configured(app.config()) {
+    lab.item(&Command::CheckForUpdates.item(app)?)
+  } else {
+    lab
+  };
+
+  let lab = lab
     .separator()
     .item(&Command::Settings.item(app)?)
     .separator()

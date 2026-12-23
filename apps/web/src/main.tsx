@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import './index.css';
+import { AppUpdates } from './components/shell/app-updates';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { installDesktopNotifications } from './lib/desktop-notifications';
@@ -46,6 +47,7 @@ createRoot(root, {
           <TooltipProvider>
             <RouterProvider router={router} />
             <Toaster position='bottom-center' />
+            {inDesktopApp() && <AppUpdates />}
           </TooltipProvider>
         </QueryClientProvider>
       </MotionConfig>
