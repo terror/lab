@@ -38,6 +38,15 @@ export function useConversationSort() {
 
 export const conversationsQueryKey = ['conversations'];
 
+const summaryKey = 'summary';
+
+export function refreshChatLists(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[1] !== summaryKey,
+    queryKey: conversationsQueryKey,
+  });
+}
+
 export type ChatScope =
   | { filter: 'all' }
   | { filter: 'pinned' }
@@ -94,7 +103,7 @@ function loadSummary(id: number, signal: AbortSignal) {
 
 export function useConversationSummary(id: number | undefined) {
   return useQuery({
-    queryKey: [...conversationsQueryKey, 'summary', id],
+    queryKey: [...conversationsQueryKey, summaryKey, id],
     queryFn:
       id === undefined ? skipToken : ({ signal }) => loadSummary(id, signal),
     refetchInterval: ({ state }) => (state.data?.running ? 2_000 : false),
@@ -187,7 +196,7 @@ export function useStartChat({
         await navigate({ params: { id }, to: '/c/$id' });
       }
 
-      await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      await refreshChatLists(queryClient);
     },
   });
 }
