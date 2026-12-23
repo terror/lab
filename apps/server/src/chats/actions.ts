@@ -172,20 +172,20 @@ export async function startChat(
   },
   start: () => Promise<unknown>
 ) {
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.conversation).values({
-      id: conversation.id,
-      ownerId,
-      parentEntryId: parent?.entryId,
-      parentId: parent?.conversationId,
-      sharedAt: people && new Date(),
-      title,
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.conversation).values({
+        id: conversation.id,
+        ownerId,
+        parentEntryId: parent?.entryId,
+        parentId: parent?.conversationId,
+        sharedAt: people && new Date(),
+        title,
+      });
+
+      await addPeople(tx, conversation.id, people ?? []);
     });
 
-    await addPeople(tx, conversation.id, people ?? []);
-  });
-
-  try {
     if (
       projectId !== undefined &&
       !(await moveChat(ownerId, conversation.id, projectId))
