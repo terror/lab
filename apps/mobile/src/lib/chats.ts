@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { Alert } from 'react-native';
 
@@ -164,4 +164,46 @@ export function useChatActions({ id, pinned }: Chat) {
       }),
     rename: (title: string) => update({ title }),
   };
+}
+
+export function useWorkspacePeople() {
+  return useQuery({
+    queryKey: ['chat-people'],
+    queryFn: async ({ signal }) =>
+      (
+        await call(
+          client.conversations.people.$get(undefined, { init: { signal } })
+        )
+      ).people,
+    staleTime: 60_000,
+  });
+}
+
+export function useNewProject() {
+  const queryClient = useQueryClient();
+
+  const router = useRouter();
+
+  const { mutate } = useMutation({
+    mutationFn: (name: string) =>
+      call(client.projects.$post({ json: { name } })),
+    onError: ({ message }) => Alert.alert(message),
+    onSuccess: async ({ project }) => {
+      router.push(`/projects/${project.id}`);
+
+      await queryClient.invalidateQueries({ queryKey: projectsKey });
+    },
+  });
+
+  const submit = (name: string | undefined) => {
+    if (name?.trim()) {
+      mutate(name);
+    }
+  };
+
+  return () =>
+    Alert.prompt('New project', 'Projects keep related chats together.', [
+      { style: 'cancel', text: 'Cancel' },
+      { onPress: submit, text: 'Create' },
+    ]);
 }
