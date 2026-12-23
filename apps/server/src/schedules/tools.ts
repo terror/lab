@@ -13,6 +13,7 @@ import {
   requestApproval,
   text,
   userDocs,
+  waitingTool,
 } from '@lab/harness';
 
 import { requireOwner } from '../core/records';
@@ -87,12 +88,10 @@ function updateResult(result: ScheduleUpdate) {
   };
 }
 
-const scheduleCreate = labTool({
+const scheduleCreate = waitingTool({
   name: 'schedule_create',
   description:
     'Schedule a task that runs a prompt on a recurring schedule in this chat. The user must approve it first.',
-  callers: ['model'],
-  replay: 'safe',
   parameters: obj({
     cron,
     description,
@@ -162,9 +161,8 @@ const scheduleList = labTool({
   },
 });
 
-const scheduleUpdate = labTool({
+const scheduleUpdate = waitingTool({
   name: 'schedule_update',
-  callers: ['model'],
   description:
     "Change a scheduled task's title, prompt, schedule, or pause and resume it. Only the fields you pass change.",
   parameters: obj({

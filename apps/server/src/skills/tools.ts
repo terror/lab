@@ -10,6 +10,7 @@ import {
   requestApproval,
   text,
   userDocs,
+  waitingTool,
 } from '@lab/harness';
 import { randomUUID } from 'node:crypto';
 
@@ -120,10 +121,9 @@ const skillRead = labTool({
   },
 });
 
-const skillCreate = labTool({
+const skillCreate = waitingTool({
   name: 'skill_create',
   trims: ['description', 'instructions', 'name'],
-  callers: ['model'],
   description:
     'Save a new skill: reusable instructions to follow whenever a matching request comes up. Use it when the user asks you to create or save a skill. The user approves it first.',
   parameters: obj({ description, instructions, name }),
@@ -158,10 +158,9 @@ const skillCreate = labTool({
   },
 });
 
-const skillUpdate = labTool({
+const skillUpdate = waitingTool({
   name: 'skill_update',
   trims: ['description', 'instructions', 'name'],
-  callers: ['model'],
   description:
     "Change a saved skill's name, description, or instructions. Only the fields you pass change. The user approves it first.",
   parameters: obj({

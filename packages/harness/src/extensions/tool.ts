@@ -20,17 +20,28 @@ export function trimmed<Args>(args: Args, keys: readonly (keyof Args)[]): Args {
   return Object.assign({}, args, Object.fromEntries(texts));
 }
 
+type LabTool<
+  Name extends ToolName,
+  TParameters extends object,
+> = ToolRegistration<TParameters, StoredDetails<Name>> & {
+  name: Name;
+  trims?: readonly (keyof ToolArgs<TParameters>)[];
+};
+
 export function labTool<Name extends ToolName, TParameters extends object>({
   trims,
   ...definition
-}: ToolRegistration<TParameters, StoredDetails<Name>> & {
-  name: Name;
-  trims?: readonly (keyof ToolArgs<TParameters>)[];
-}) {
+}: LabTool<Name, TParameters>) {
   return defineTool<TParameters, StoredDetails<Name>>({
     ...definition,
     ...(trims && {
       prepareArguments: (args: ToolArgs<TParameters>) => trimmed(args, trims),
     }),
   });
+}
+
+export function waitingTool<Name extends ToolName, TParameters extends object>(
+  definition: LabTool<Name, TParameters>
+) {
+  return labTool({ ...definition, callers: ['model'], replay: 'safe' });
 }

@@ -1,6 +1,19 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { defineExtension } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import {
+  QuestionsDoc,
+  obj,
+  openHarness,
+  requestApproval,
+  text,
+  waitingTool,
+} from '@lab/harness';
 import { expect, test } from 'bun:test';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, pendingToolCall, settle, toolOutputs } from '../../test/client';
@@ -8,6 +21,7 @@ import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
+import { models } from '../models/models';
 
 test('the agent waits for the user to answer its question', async () => {
   const headers = await signIn();
@@ -427,4 +441,88 @@ test('an approval can be denied but not approved over the monthly limit', async 
   } finally {
     env.LAB_MONTHLY_LIMIT = undefined;
   }
+});
+
+test('an approval can still be given after a restart', async () => {
+  const asked = Promise.withResolvers<void>();
+
+  const options = {
+    extensions: [
+      defineExtension({
+        name: 'foo',
+        tools: [
+          waitingTool({
+            description: 'foo',
+            execute: async (_args, api, context) => {
+              asked.resolve();
+
+              const { approved } = await requestApproval(api, context, {
+                action: 'foo',
+                summary: [],
+              });
+
+              return { output: text(String(approved)) };
+            },
+            name: 'skill_update',
+            parameters: obj({}),
+          }),
+        ],
+      }),
+    ],
+    models,
+    path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
+  };
+
+  const first = await openHarness(options);
+
+  script(toolCall('skill_update', {}, 'bar'), fauxAssistantMessage('baz'));
+
+  const conversation = await first.createConversation(
+    {
+      agent: {
+        model: {
+          modelId: 'anthropic/claude-sonnet-5.5',
+          provider: 'vercel-ai-gateway',
+        },
+      },
+      ownership: { kind: 'ownerless' },
+    },
+    BACKGROUND_CONTEXT
+  );
+
+  await conversation.submit(
+    { content: 'foo', type: 'input' },
+    BACKGROUND_CONTEXT
+  );
+
+  await asked.promise;
+  await first.close(BACKGROUND_CONTEXT);
+
+  const second = await openHarness(options);
+
+  const reopened = await second.conversation(
+    conversation.id,
+    BACKGROUND_CONTEXT
+  );
+
+  await reopened?.commit(async (tx) => {
+    (await tx.doc(QuestionsDoc, conversation.id)).answers.bar = 'approved';
+  }, BACKGROUND_CONTEXT);
+
+  await reopened?.waitForIdle(BACKGROUND_CONTEXT);
+
+  const page = await reopened?.entries(
+    { order: 'ascending' },
+    20,
+    undefined,
+    BACKGROUND_CONTEXT
+  );
+
+  await second.close(BACKGROUND_CONTEXT);
+
+  expect(
+    (page?.items ?? []).flatMap(({ model: [message] = [] }) =>
+      message?.role === 'toolResult' ? [message.content] : []
+    )
+  ).toEqual([[{ text: 'true', type: 'text' }]]);
 });

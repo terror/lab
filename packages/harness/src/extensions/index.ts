@@ -34,7 +34,7 @@ export {
   retireUserDocs,
   userDocs,
 } from './user-docs';
-export { labTool } from './tool';
+export { labTool, waitingTool } from './tool';
 export {
   arr,
   bool,
