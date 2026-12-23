@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { expect, jest, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, create, raw } from '../../test/client';
+import { call, create, raw, settle } from '../../test/client';
 import { auth } from '../account/auth';
 import { harness } from '../core/harness';
 
@@ -133,4 +133,41 @@ test('event streams close once their session ends or their chat is trashed', asy
       call(headers, 'DELETE', `/conversations/${id}`)
     ),
   }).toEqual({ kept: false, signedOut: true, trashed: true });
+});
+
+test('a photo you send is not streamed back to you', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const reader = await follow(headers, id);
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+    ],
+    content: 'bar',
+  });
+
+  await settle(id);
+
+  const decoder = new TextDecoder();
+
+  const read = async (seen: string): Promise<string> =>
+    seen.includes('"stopReason"')
+      ? seen
+      : read(seen + decoder.decode((await reader.read()).value));
+
+  const streamed = await read('');
+
+  await reader.cancel();
+
+  const entry = streamed
+    .split('\n')
+    .find((line) => line.includes('"entries"') && line.includes('"image"'));
+
+  expect([entry?.includes('"data":""'), entry?.includes('Zm9v')]).toEqual([
+    true,
+    false,
+  ]);
 });

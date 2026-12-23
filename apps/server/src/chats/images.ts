@@ -1,3 +1,4 @@
+import type { Op } from '@earendil-works/chord/delta';
 import type { ConversationView, EntryRecord } from '@earendil-works/pi-durable';
 
 type Part = { data?: string; type: string };
@@ -28,6 +29,28 @@ export function stripImages(entry: EntryRecord): EntryRecord {
 
 export function stripView(view: ConversationView): ConversationView {
   return { ...view, entries: view.entries.map(stripImages) };
+}
+
+function isImage(value: unknown) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    value.type === 'image' &&
+    'data' in value
+  );
+}
+
+export function stripOps(ops: readonly Op[]) {
+  const encoded = ops.map((op) =>
+    op[0] !== 'r' && op[1][0] === 'entries'
+      ? JSON.stringify(op, (_key, value: unknown) =>
+          isImage(value) ? Object.assign({}, value, { data: '' }) : value
+        )
+      : JSON.stringify(op)
+  );
+
+  return `[${encoded.join(',')}]`;
 }
 
 export function imageAt(entry: EntryRecord | undefined, index: number) {

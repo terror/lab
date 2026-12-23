@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { applyImmutable } from '@earendil-works/chord/delta';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
 import { PlanDoc } from '@lab/harness';
@@ -9,7 +8,7 @@ import { streamSSE } from 'hono/streaming';
 import { allowed, auth } from '../account/auth';
 import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
-import { stripView } from './images';
+import { stripOps, stripView } from './images';
 import { subscribeStatus } from './status';
 
 const LIMIT = 20;
@@ -115,18 +114,17 @@ export function streamEvents(
       data: JSON.stringify(stripView(watch.value)),
     });
 
-    let view = watch.value;
-
     watch.start(async (call) => {
       if (call.kind === 'value') {
-        view = applyImmutable(view, call.ops);
+        const replaced = call.ops.some(([kind]) => kind === 'r');
 
-        await stream.writeSSE({
-          event: 'ops',
-          data: JSON.stringify(call.ops),
-        });
+        await stream.writeSSE(
+          replaced
+            ? { event: 'value', data: JSON.stringify(stripView(call.value)) }
+            : { event: 'ops', data: stripOps(call.ops) }
+        );
 
-        void status.report(view);
+        void status.report(call.value);
       }
     });
 
