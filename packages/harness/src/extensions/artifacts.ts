@@ -167,7 +167,13 @@ export async function artifactVersions(
         ? entry.data.at
         : (entry.model?.[0]?.timestamp ?? 0);
 
-      return { rewind: next, versions: [...versions, { ...artifact, at }] };
+      return {
+        rewind: next,
+        versions: [
+          ...versions.filter(({ version }) => version !== artifact.version),
+          { ...artifact, at },
+        ],
+      };
     },
     { rewind: unwound, versions: [] }
   );
@@ -179,7 +185,7 @@ export async function changeArtifact(
   tx: Tx,
   conversationId: ConversationId,
   id: string,
-  change: (current: Artifact) => Omit<Artifact, 'version'>
+  change: (current: Artifact) => Omit<Artifact, 'kind' | 'version'>
 ) {
   const { artifacts } = await tx.doc(ArtifactsDoc, conversationId);
 
@@ -194,7 +200,7 @@ export async function changeArtifact(
   const changed = {
     content,
     title,
-    version: current.version + 1,
+    version: current.version + (content === current.content ? 0 : 1),
     ...(kit === undefined ? {} : { kit }),
   };
 

@@ -203,3 +203,59 @@ test('an earlier version of an app opens and comes back as the newest', async ()
     ],
   });
 });
+
+test('an app is renamed without a new version and copied without its data', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const path = `/conversations/${id}/artifacts/bar`;
+
+  await call(headers, 'PUT', `${path}/state?key=foo`, { value: '1' });
+  await call(headers, 'PATCH', path, { title: 'Foo' });
+
+  const { body: copy } = await call(headers, 'POST', `${path}/copy`);
+
+  const copied = `/conversations/${copy.id}/artifacts/bar`;
+
+  await settle();
+
+  script(
+    toolCall('artifact_update', {
+      edits: [{ new: 'qux', old: 'foo' }],
+      id: 'bar',
+    }),
+    fauxAssistantMessage('baz')
+  );
+
+  await call(headers, 'POST', `/conversations/${copy.id}/messages`, {
+    content: 'foo',
+  });
+
+  await settle(copy.id);
+
+  const read = async (target: string) =>
+    (await call(headers, 'GET', target)).body;
+
+  const { apps } = await read('/library/apps');
+
+  expect({
+    apps: apps.map((app: Record<string, unknown>) => [
+      app.conversationId,
+      app.title,
+    ]),
+    copy: await read(copied),
+    original: await read(path),
+    saved: await read(`${copied}/state?key=foo`),
+    versions: (await read(`${path}/versions`)).versions.length,
+  }).toEqual({
+    apps: [
+      [copy.id, 'Foo'],
+      [id, 'Foo'],
+    ],
+    copy: { content: '<p>qux</p>', kit: 1, title: 'Foo', version: 2 },
+    original: { content: '<p>foo</p>', kit: 1, title: 'Foo', version: 1 },
+    saved: { value: null },
+    versions: 1,
+  });
+});

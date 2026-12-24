@@ -51,6 +51,10 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
       });
     }
 
+    if (pathname === '/api/conversations/1/artifacts/bar/copy') {
+      return Response.json({ id: 2 }, { status: 201 });
+    }
+
     if (pathname === '/api/conversations/1/artifacts/bar') {
       return Response.json({ content: '<p>foo</p>', title: 'baz', version });
     }
@@ -288,4 +292,35 @@ test('an earlier version of an app is previewed and restored', async () => {
       init?.method === 'POST' ? [requestUrl(input).pathname] : []
     )
   ).toEqual(['/api/conversations/1/artifacts/bar/versions/1/restore']);
+});
+
+test('an app is renamed or copied from its menu', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  const menu = screen.getByRole('button', { name: 'Options for baz' });
+
+  await menu.click();
+  await screen.getByRole('menuitem', { name: 'Rename' }).click();
+  await screen.getByRole('textbox', { name: 'Name' }).fill('foo');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  await menu.click();
+  await screen.getByRole('menuitem', { name: 'Make your own' }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([input, init]) =>
+        init?.method === 'PATCH' || init?.method === 'POST'
+          ? [[init.method, requestUrl(input).pathname, init.body]]
+          : []
+      )
+    )
+    .toEqual([
+      ['PATCH', '/api/conversations/1/artifacts/bar', '{"title":"foo"}'],
+      ['POST', '/api/conversations/1/artifacts/bar/copy', undefined],
+    ]);
 });

@@ -299,3 +299,31 @@ export function useRestoreVersion(conversationId: number, artifactId: string) {
     { invalidate: [conversationsQueryKey, libraryQueryKey] }
   );
 }
+
+export function useRenameArtifact(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    (title: string) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].$patch({
+          json: { title },
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    {
+      inlineError: true,
+      invalidate: [conversationsQueryKey, libraryQueryKey],
+    }
+  );
+}
+
+export function useCopyArtifact(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    () =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].copy.$post({
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+  );
+}

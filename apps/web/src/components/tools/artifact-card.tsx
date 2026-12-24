@@ -272,7 +272,7 @@ function FullScreen({
 function useCurrent(made: Shown): Shown {
   const current = useArtifact(useContext(ToolConversation), made.id).data;
 
-  return current && current.version > made.version
+  return current && current.version >= made.version
     ? { ...current, html: current.content, id: made.id }
     : made;
 }
