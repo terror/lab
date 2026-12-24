@@ -658,7 +658,7 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
   });
 });
 
-async function signInConnector(headers: Headers, url: string) {
+async function startSignIn(headers: Headers, url: string) {
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
     url,
@@ -670,13 +670,43 @@ async function signInConnector(headers: Headers, url: string) {
 
   const { searchParams } = new URL(authorize.headers.get('location') ?? '');
 
-  await raw(
-    headers,
-    `/connectors/callback?code=baz&state=${searchParams.get('state')}`
-  );
-
-  return id as number;
+  return { id: id as number, state: searchParams.get('state') };
 }
+
+async function signInConnector(headers: Headers, url: string) {
+  const { id, state } = await startSignIn(headers, url);
+
+  await raw(headers, `/connectors/callback?code=baz&state=${state}`);
+
+  return id;
+}
+
+test('a sign-in only comes back from the server it started with', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveProtectedMcp('/');
+
+  servers.push(server);
+
+  const { state } = await startSignIn(headers, server.url);
+
+  const finish = async (issuer: string) => {
+    const response = await raw(
+      headers,
+      `/connectors/callback?code=baz&state=${state}&iss=${issuer}`
+    );
+
+    return [response.status, await response.text()];
+  };
+
+  expect([
+    await finish('https://foo.test'),
+    await finish(new URL(server.url).origin),
+  ]).toEqual([
+    [400, '{"error":"The sign-in came back from an unexpected server."}'],
+    [302, ''],
+  ]);
+});
 
 test('calls that need a new token at the same time share it', async () => {
   const headers = await signInAdmin();

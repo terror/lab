@@ -43,6 +43,10 @@ const change = validator('json', connectorChange);
 
 const trust = validator('json', z.object({ readOnly: z.boolean() }));
 
+function withoutSlash(issuer: string) {
+  return issuer.replace(/\/$/, '');
+}
+
 const connectors = new Hono()
   .use(requireUser)
   .get('/', async (c) => c.json(await listConnectors(c.get('user').id)))
@@ -118,7 +122,7 @@ const connectors = new Hono()
 
     const issuer = await connectorIssuer(id);
 
-    if (iss && issuer && iss !== issuer) {
+    if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
       throw new HTTPException(400, {
         message: 'The sign-in came back from an unexpected server.',
       });
