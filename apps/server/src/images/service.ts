@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { requireOwner } from '../core/records';
 import { env } from '../env';
-import { storeUpload } from '../files/storage';
+import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
 import { credentials } from '../models/credentials';
 import { imageTypes } from '../schemas';
@@ -192,6 +192,7 @@ export async function generateImage(
   const ownerId = await requireOwner(conversationId);
 
   await checkSpend(ownerId);
+  await checkStorage(ownerId, 1);
 
   const sources = await Promise.all(
     images.map((id) => source(conversationId, id))
