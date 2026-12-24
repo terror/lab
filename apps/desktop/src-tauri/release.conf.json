@@ -2,9 +2,6 @@
   "build": {
     "frontendDist": "https://lab.scalzulli.com"
   },
-  "bundle": {
-    "createUpdaterArtifacts": true
-  },
   "plugins": {
     "updater": {
       "endpoints": [
