@@ -1,27 +1,110 @@
+import { AppMenu } from '@/components/artifacts/app-menu';
+import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { Sigil } from '@/components/ui/sigil';
-import { appSeed } from '@/lib/data/artifacts';
-import type { LibraryApp } from '@/lib/data/library';
+import {
+  appSeed,
+  artifactCalls,
+  previewCalls,
+  useArtifact,
+} from '@/lib/data/artifacts';
+import { type LibraryApp, useLibraryImages } from '@/lib/data/library';
 import { Link } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
 
-export function AppTile({
+const COVER_SCALE = 3;
+
+function useReached(element: Element | null) {
+  const [reached, setReached] = useState(false);
+
+  useEffect(() => {
+    if (!element) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setReached(true);
+        observer.disconnect();
+      }
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [element]);
+
+  return reached;
+}
+
+function AppCover({
   app: { artifactId, conversationId, title },
 }: {
   app: LibraryApp;
 }) {
+  const artifact = useArtifact(conversationId, artifactId).data;
+
+  const html = useLibraryImages(artifact?.content ?? '', conversationId);
+
+  const onCall = useMemo(
+    () => previewCalls(artifactCalls(conversationId, artifactId)),
+    [artifactId, conversationId]
+  );
+
   return (
-    <Link
-      className='group flex aspect-square min-w-0 flex-col rounded-xl bg-muted p-3 focus-ring-inset'
-      params={{ artifactId, conversationId }}
-      to='/apps/$conversationId/$artifactId'
-    >
-      <span className='flex min-h-0 flex-1 items-center justify-center text-foreground/80 transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'>
-        <Sigil
-          kind='app'
-          seed={appSeed(conversationId, artifactId)}
-          size='lg'
+    artifact &&
+    html !== undefined && (
+      <span
+        className='pointer-events-none absolute top-0 left-0 block origin-top-left animate-in bg-background p-4 duration-slow fade-in'
+        inert
+        style={{
+          height: `${COVER_SCALE * 100}%`,
+          scale: 1 / COVER_SCALE,
+          width: `${COVER_SCALE * 100}%`,
+        }}
+      >
+        <SandboxFrame
+          fill
+          html={html}
+          kit={artifact.kit}
+          onCall={onCall}
+          title={title}
         />
       </span>
-      <span className='truncate text-sm font-medium'>{title}</span>
-    </Link>
+    )
+  );
+}
+
+export function AppTile({ app }: { app: LibraryApp }) {
+  const { artifactId, conversationId, title } = app;
+
+  const [tile, setTile] = useState<HTMLElement | null>(null);
+  const reached = useReached(tile);
+
+  return (
+    <div ref={setTile} className='group relative min-w-0'>
+      <Link
+        className='flex aspect-square min-w-0 flex-col overflow-hidden rounded-xl border bg-muted focus-ring-inset'
+        params={{ artifactId, conversationId }}
+        to='/apps/$conversationId/$artifactId'
+      >
+        <span className='relative flex min-h-0 flex-1 items-center justify-center overflow-hidden text-foreground/80'>
+          <Sigil
+            kind='app'
+            seed={appSeed(conversationId, artifactId)}
+            size='lg'
+          />
+          {reached && <AppCover app={app} />}
+        </span>
+        <span className='flex h-10 shrink-0 items-center pr-10 pl-3 text-sm font-medium'>
+          <span className='truncate'>{title}</span>
+        </span>
+      </Link>
+      <AppMenu
+        app={app}
+        className='absolute right-1.5 bottom-1 hover-reveal group-focus-within:opacity-100 group-hover:opacity-100'
+        owned
+        size='icon-sm'
+      />
+    </div>
   );
 }
