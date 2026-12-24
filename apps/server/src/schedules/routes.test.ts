@@ -372,6 +372,73 @@ test('only retiming a due task moves its run', async () => {
   ]).toEqual([false, false, false, true]);
 });
 
+test('a running task can’t be given an invalid schedule', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [row] = await db
+    .select()
+    .from(schema.scheduledTask)
+    .where(
+      eq(
+        schema.scheduledTask.id,
+        (await call(headers, 'GET', '/schedules')).body.tasks[0].id
+      )
+    );
+
+  expect([
+    await updateTask(row!.ownerId, row!.id, { cron: 'foo' }),
+    await updateTask(row!.ownerId, row!.id, { timezone: 'Foo/Bar' }),
+  ]).toEqual([
+    {
+      kind: 'invalid',
+      message:
+        "Invalid schedule: CronPattern: invalid configuration format ('foo'), exactly five, six, or seven space separated parts are required.",
+    },
+    { kind: 'invalid', message: 'Unknown timezone: Foo/Bar' },
+  ]);
+});
+
+test('retiming a task while it resumes keeps its next run', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const { id } = (await call(headers, 'GET', '/schedules')).body.tasks[0];
+
+  const paused = await call(headers, 'PATCH', `/schedules/${id}`, {
+    enabled: false,
+  });
+
+  const [row] = await db
+    .select()
+    .from(schema.scheduledTask)
+    .where(eq(schema.scheduledTask.id, id));
+
+  const { retimed } = await db.transaction(async (tx) => {
+    await tx
+      .update(schema.scheduledTask)
+      .set({ enabled: true, nextRunAt: new Date('2030-01-01T09:00:00Z') })
+      .where(eq(schema.scheduledTask.id, id));
+
+    const update = updateTask(row?.ownerId ?? '', id, { cron: '0 0 1 1 *' });
+
+    await Bun.sleep(100);
+
+    return { retimed: update };
+  });
+
+  await retimed;
+
+  const { tasks } = (await call(headers, 'GET', '/schedules')).body;
+
+  expect([paused.body.task.nextRunAt, tasks[0].nextRunAt]).toEqual([
+    null,
+    `${new Date().getUTCFullYear() + 1}-01-01T00:00:00.000Z`,
+  ]);
+});
+
 test('running a task with no provider asks for one', async () => {
   const headers = await signIn();
 

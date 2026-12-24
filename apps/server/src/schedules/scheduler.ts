@@ -12,7 +12,7 @@ import { policy } from '../core/policy';
 import { serial } from '../core/records';
 import { report } from '../core/report';
 import { defaultModel, modelChange } from '../models/models';
-import { nextRun } from './service';
+import { transitionTask } from './service';
 
 const table = schema.scheduledTask;
 
@@ -112,14 +112,11 @@ async function runDue(now: Date) {
       `schedule:${row.id}:${row.nextRunAt.getTime()}`
     );
 
-    await db
-      .update(table)
-      .set({
-        lastError,
-        lastRunAt: now,
-        nextRunAt: nextRun(row.cron, row.timezone, now),
-      })
-      .where(and(eq(table.id, row.id), eq(table.nextRunAt, row.nextRunAt)));
+    await transitionTask(
+      row,
+      { dueAt: row.nextRunAt, kind: 'ran', lastError },
+      now
+    );
   }
 }
 
