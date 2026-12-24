@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./app-kit": "./src/app-kit.ts",
     "./cards": "./src/cards.ts",
     "./details": "./src/details.ts",
     "./plan": "./src/plan.ts",

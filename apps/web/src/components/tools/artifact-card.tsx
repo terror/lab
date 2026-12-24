@@ -26,6 +26,7 @@ import { appSeed, artifactCalls } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
+import { APP_KIT } from '@lab/server/app-kit';
 import { Link } from '@tanstack/react-router';
 import { AppWindow, Code, Download, Eye, Maximize2 } from 'lucide-react';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -47,7 +48,13 @@ function download(title: string, html: string) {
   URL.revokeObjectURL(url);
 }
 
-type Shown = { html: string; id: string; title: string; version: number };
+type Shown = {
+  html: string;
+  id: string;
+  kit?: number;
+  title: string;
+  version: number;
+};
 
 const PREVIEW_HEIGHT = 360;
 
@@ -125,6 +132,7 @@ export function Building({
           <SandboxFrame
             height={PREVIEW_HEIGHT}
             html={partial}
+            kit={APP_KIT}
             preview
             scripts={false}
             title={`${title} preview`}
@@ -206,6 +214,7 @@ function FullScreen({
             <SandboxFrame
               fill
               html={html}
+              kit={artifact.kit}
               onCall={onCall}
               onError={onError}
               onSend={onSend}
@@ -324,6 +333,7 @@ export function Live({
                 from={arrival ? PREVIEW_HEIGHT : undefined}
                 glide={glide}
                 html={html}
+                kit={artifact.kit}
                 onCall={onCall}
                 onError={onError}
                 onSend={onSend}

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { fileURLToPath } from 'node:url';
 
 import { env } from './env';
+import { chartTheme, iconScript } from './frame-vendor';
 
 const bridge = `<script>
 (() => {
@@ -167,8 +168,13 @@ export function framePolicy(origin: string) {
 }
 
 const frameLibraries = new Map([
-  ['chart.js', 'chart.js/dist/chart.umd.min.js'],
-  ['d3.js', 'd3/dist/d3.min.js'],
+  [
+    'chart.js',
+    async () =>
+      `${await libraryFile('chart.js/dist/chart.umd.min.js').text()}\n${chartTheme}`,
+  ],
+  ['d3.js', () => libraryFile('d3/dist/d3.min.js').text()],
+  ['icons.js', async () => iconScript],
 ]);
 
 export const framePaths = new Set([
@@ -184,13 +190,13 @@ function libraryFile(path: string) {
 
 const frame = new Hono()
   .get('/vendor/:name', async (c) => {
-    const path = frameLibraries.get(c.req.param('name'));
+    const library = frameLibraries.get(c.req.param('name'));
 
-    if (!path) {
+    if (!library) {
       return c.notFound();
     }
 
-    return c.body(await libraryFile(path).arrayBuffer(), 200, {
+    return c.body(await library(), 200, {
       'cache-control': 'public, max-age=86400',
       'content-type': 'text/javascript; charset=utf-8',
       'cross-origin-resource-policy': 'cross-origin',

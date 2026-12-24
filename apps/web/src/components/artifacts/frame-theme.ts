@@ -1,11 +1,19 @@
+import { appColors } from '@lab/server/app-kit';
+
+import kitStyle from './kit.css?raw';
+
 const variables = [
+  ...appColors,
   '--background',
   '--border',
+  '--card',
   '--destructive',
   '--foreground',
   '--input',
   '--muted',
   '--muted-foreground',
+  '--popover',
+  '--popover-foreground',
   '--primary',
   '--primary-foreground',
   '--radius',
@@ -54,11 +62,14 @@ export function frameTheme(dark: boolean) {
   return `:root{${values};color-scheme:${dark ? 'dark' : 'light'}}`;
 }
 
-export function framed(
-  html: string,
-  { dark, fill }: { dark: boolean; fill: boolean }
-) {
-  const size = fill ? '' : ':root:root{height:auto!important}';
+export type FrameView = { dark: boolean; fill: boolean; kit?: number };
 
-  return `<style id="lab-theme">${frameTheme(dark)}</style><style>${base}${size}</style>${fill ? html : inline(html)}`;
+const icons = '<script src="/frame/vendor/icons.js"></script>';
+
+export function framed(html: string, { dark, fill, kit }: FrameView) {
+  const size = fill ? '' : ':root:root{height:auto!important}';
+  const style = kit === undefined ? base : kitStyle;
+  const script = kit !== undefined && html.includes('data-lucide') ? icons : '';
+
+  return `<style id="lab-theme">${frameTheme(dark)}</style><style>${style}${size}</style>${script}${fill ? html : inline(html)}`;
 }

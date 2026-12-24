@@ -119,6 +119,24 @@ screen, use a status token, or a component that carries the color, such as
 `LiveMark` or `Dot`. Inside `components/ui`, lint rejects raw or wash as a text
 color and any spark on a border, ring, or outline.
 
+## Apps
+
+An app Lab makes may use these six colors, in this order, for data and accents.
+Each one also works as text.
+
+<Unstyled>
+  <Swatches
+    tokens={[
+      { description: 'First series.', name: 'chart-1' },
+      { description: 'Second series.', name: 'chart-2' },
+      { description: 'Third series.', name: 'chart-3' },
+      { description: 'Fourth series.', name: 'chart-4' },
+      { description: 'Fifth series.', name: 'chart-5' },
+      { description: 'Sixth series.', name: 'chart-6' },
+    ]}
+  />
+</Unstyled>
+
 ## Status
 
 Feature code names what a color means, never the hue. Three status tokens alias

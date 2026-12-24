@@ -8,6 +8,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import { APP_KIT, appGuide } from '../app-kit';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
@@ -30,6 +31,7 @@ const slug = {
 export type Artifact = {
   content: string;
   kind: 'html';
+  kit?: number;
   title: string;
   version: number;
 };
@@ -77,12 +79,15 @@ function rewound({ artifacts, created }: Rewind, message?: Message): Rewind {
     id,
     title,
     version,
+    ...rest
   } = details;
+
+  const kit = rest.kit === undefined ? {} : { kit: rest.kit };
 
   return {
     artifacts: {
       ...artifacts,
-      [id]: { content, kind: 'html', title, version },
+      [id]: { content, kind: 'html', title, version, ...kit },
     },
     created,
   };
@@ -149,7 +154,13 @@ const artifactCreate = labTool({
         return 'full';
       }
 
-      doc.artifacts[id] = { content, kind: 'html', title, version: 1 };
+      doc.artifacts[id] = {
+        content,
+        kind: 'html',
+        kit: APP_KIT,
+        title,
+        version: 1,
+      };
 
       return 'created';
     }, context);
@@ -163,7 +174,7 @@ const artifactCreate = labTool({
     }
 
     return {
-      details: { id, size: content.length, title, version: 1 },
+      details: { id, kit: APP_KIT, size: content.length, title, version: 1 },
       output: text(
         `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.`
       ),
@@ -273,6 +284,7 @@ const artifactUpdate = labTool({
 
       const updated = {
         ...current,
+        ...(args.content === undefined ? {} : { kit: APP_KIT }),
         content: next.content,
         title: args.title ?? current.title,
         version: current.version + 1,
@@ -287,10 +299,17 @@ const artifactUpdate = labTool({
       return failure(result.error);
     }
 
-    const { content, title, version } = result.artifact;
+    const { content, kit, title, version } = result.artifact;
 
     return {
-      details: { content, id: args.id, size: content.length, title, version },
+      details: {
+        content,
+        id: args.id,
+        size: content.length,
+        title,
+        version,
+        ...(kit === undefined ? {} : { kit }),
+      },
       output: text(
         `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.`
       ),
@@ -332,12 +351,6 @@ const artifactRead = readTool({
 
 export const artifacts = defineExtension({
   name: 'lab.artifacts',
-  sections: [
-    section(
-      'artifacts',
-      () =>
-        'Use artifact_create when an interactive app, tool, chart, game, or visual would help more than text, and artifact_update with small edits to change one; use a ```mermaid code block for simple diagrams. Artifacts run in a sandbox with no network access, so put all data, CSS, and JavaScript inline and never load external scripts, fonts, or images; the only libraries available are Chart.js 4 at <script src="/frame/vendor/chart.js"></script> and D3 7 at <script src="/frame/vendor/d3.js"></script>. They sit on the chat background, so keep the background transparent and style with the CSS variables --background, --foreground, --muted, --muted-foreground, --border, --primary, --primary-foreground, --destructive, and --radius, which follow the user\'s theme. For color, such as in charts, use --spark-blue, --spark-coral, and --spark-yellow, each with an -ink variable for text and a -wash variable for backgrounds. Buttons and form fields already match Lab, so restyle one only when it needs to stand out, such as a main button on --primary. Use semantic, labelled HTML and make it work at phone width. From a click handler, lab.send(text) puts a follow-up message in the user\'s message box, for example to ask about a selected item. To show an image from the user\'s library, write lab-image: and its library id literally as the URL, such as <img src="lab-image:42" alt="…"> or url(lab-image:42) in CSS. The user knows artifacts as apps, so call them apps when you talk to them.'
-    ),
-  ],
+  sections: [section('artifacts', () => appGuide)],
   tools: [artifactCreate, artifactRead, artifactUpdate],
 });

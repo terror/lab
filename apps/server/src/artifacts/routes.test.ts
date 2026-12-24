@@ -1,4 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { appGuide } from '@lab/harness/app-kit';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -72,9 +73,7 @@ test('the prompt explains artifacts once', async () => {
 
   const [prompt = {}] = prompts;
 
-  expect(prompt.artifacts).toEqual(
-    '<artifacts>\nUse artifact_create when an interactive app, tool, chart, game, or visual would help more than text, and artifact_update with small edits to change one; use a ```mermaid code block for simple diagrams. Artifacts run in a sandbox with no network access, so put all data, CSS, and JavaScript inline and never load external scripts, fonts, or images; the only libraries available are Chart.js 4 at <script src="/frame/vendor/chart.js"></script> and D3 7 at <script src="/frame/vendor/d3.js"></script>. They sit on the chat background, so keep the background transparent and style with the CSS variables --background, --foreground, --muted, --muted-foreground, --border, --primary, --primary-foreground, --destructive, and --radius, which follow the user\'s theme. For color, such as in charts, use --spark-blue, --spark-coral, and --spark-yellow, each with an -ink variable for text and a -wash variable for backgrounds. Buttons and form fields already match Lab, so restyle one only when it needs to stand out, such as a main button on --primary. Use semantic, labelled HTML and make it work at phone width. From a click handler, lab.send(text) puts a follow-up message in the user\'s message box, for example to ask about a selected item. To show an image from the user\'s library, write lab-image: and its library id literally as the URL, such as <img src="lab-image:42" alt="…"> or url(lab-image:42) in CSS. The user knows artifacts as apps, so call them apps when you talk to them.\n</artifacts>'
-  );
+  expect(prompt.artifacts).toEqual(`<artifacts>\n${appGuide}\n</artifacts>`);
 });
 
 test('a retried reply starts from the artifacts it had before it', async () => {

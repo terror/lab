@@ -153,6 +153,7 @@ const written = record({ path: str(), size: int() });
 const validators = {
   artifact_create: details({
     id: str(),
+    kit: opt(int()),
     size: opt(int()),
     title: str(),
     version: int(),
@@ -162,6 +163,7 @@ const validators = {
   artifact_update: details({
     content: opt(str()),
     id: str(),
+    kit: opt(int()),
     size: opt(int()),
     title: str(),
     version: int(),

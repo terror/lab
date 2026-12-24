@@ -4,7 +4,7 @@ import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { frameTheme, framed } from './frame-theme';
+import { type FrameView, frameTheme, framed } from './frame-theme';
 
 const MIN_HEIGHT = 48;
 
@@ -47,9 +47,7 @@ async function answer(
   }
 }
 
-type View = {
-  dark: boolean;
-  fill: boolean;
+type View = FrameView & {
   html: string;
   scripts: boolean;
   title: string;
@@ -66,6 +64,7 @@ export function SandboxFrame({
   glide = true,
   height: fixed,
   html,
+  kit,
   onCall,
   onError,
   onSend,
@@ -79,6 +78,7 @@ export function SandboxFrame({
   glide?: boolean;
   height?: number;
   html: string;
+  kit?: number;
   onCall?: FrameCall;
   onError?: (message: string) => void;
   onSend?: (text: string) => void;
@@ -90,7 +90,7 @@ export function SandboxFrame({
 
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort>(undefined);
-  const latest = useRef<View>({ dark, fill, html, scripts, title });
+  const latest = useRef<View>({ dark, fill, html, kit, scripts, title });
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
@@ -108,9 +108,9 @@ export function SandboxFrame({
   }, [onCall, onError, onSend]);
 
   useEffect(() => {
-    latest.current = { ...latest.current, fill, html, scripts, title };
+    latest.current = { ...latest.current, fill, html, kit, scripts, title };
     port.current?.postMessage(renderMessage(latest.current));
-  }, [fill, html, scripts, title]);
+  }, [fill, html, kit, scripts, title]);
 
   useEffect(() => {
     latest.current = { ...latest.current, dark };
