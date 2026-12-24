@@ -5,9 +5,11 @@ import {
   ArtifactsDoc,
   artifactVersions,
   changeArtifact,
+  setTweaks,
 } from '@lab/harness';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { ownedChat, readableChat } from '../chats/actions';
@@ -48,9 +50,12 @@ const versionParams = validator(
   })
 );
 
-const renaming = validator(
+const changing = validator(
   'json',
-  z.object({ title: z.string().trim().min(1).max(100) })
+  z.object({
+    title: z.string().trim().min(1).max(100).optional(),
+    tweaks: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+  })
 );
 
 const stateKey = validator(
@@ -108,11 +113,17 @@ const artifacts = new Hono()
     artifactParams,
     ownedChat,
     artifact,
-    renaming,
+    changing,
     async (c) => {
       const { conversation } = c.var;
 
-      const { title } = c.req.valid('json');
+      const { title, tweaks } = c.req.valid('json');
+
+      if (tweaks && !setTweaks(c.var.artifact.content, tweaks)) {
+        throw new HTTPException(400, {
+          message: 'The app doesn’t have those tweaks',
+        });
+      }
 
       await conversation.commit(
         (tx) =>
@@ -120,7 +131,13 @@ const artifacts = new Hono()
             tx,
             conversation.id,
             c.req.valid('param').artifactId,
-            (current) => ({ ...current, title })
+            (current) => ({
+              ...current,
+              content:
+                (tweaks && setTweaks(current.content, tweaks)) ??
+                current.content,
+              title: title ?? current.title,
+            })
           ),
         BACKGROUND_CONTEXT
       );

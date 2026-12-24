@@ -259,3 +259,40 @@ test('an app is renamed without a new version and copied without its data', asyn
     versions: 1,
   });
 });
+
+function tweakable(value: number) {
+  return `<script type="application/json" id="lab-tweaks">${JSON.stringify([
+    { label: 'Foo', max: 9, min: 1, name: 'foo', type: 'range', value },
+  ])}</script>`;
+}
+
+test('an app’s own controls are changed within what they allow', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('artifact_create', {
+      content: tweakable(1),
+      id: 'bar',
+      title: 'Baz',
+    }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const path = `/conversations/${id}/artifacts/bar`;
+
+  const change = async (tweaks: Record<string, number | string>) =>
+    (await call(headers, 'PATCH', path, { tweaks })).status;
+
+  expect([await change({ foo: 5 }), await change({ foo: 10 })]).toEqual([
+    204, 400,
+  ]);
+
+  expect((await call(headers, 'GET', path)).body).toEqual({
+    content: tweakable(5),
+    kit: 1,
+    title: 'Baz',
+    version: 2,
+  });
+});

@@ -1,4 +1,5 @@
 import { appIcons, renamedAppIcons } from './app-icons';
+import { readTweaks } from './app-tweaks';
 
 const icons = new Set([...appIcons, ...Object.keys(renamedAppIcons)]);
 
@@ -30,6 +31,9 @@ function broken(html: string) {
 
   return [
     ...errors.map((error) => `A script does not parse: ${error}.`),
+    ...(readTweaks(html) === undefined
+      ? ['The lab-tweaks list is not valid, so its controls do not show.']
+      : []),
     ...(remote.test(html)
       ? [
           'It loads something from the network, which is blocked. Put it inline.',

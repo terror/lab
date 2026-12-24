@@ -1,6 +1,7 @@
 import { AppComposer } from '@/components/artifacts/app-composer';
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import { AppMenu } from '@/components/artifacts/app-menu';
+import { AppTweaks } from '@/components/artifacts/app-tweaks';
 import { VersionBar, VersionMenu } from '@/components/artifacts/app-versions';
 import {
   AppProjectMenu,
@@ -21,6 +22,7 @@ import {
   useArtifact,
   useArtifactVersion,
   useRestoreVersion,
+  useSaveTweaks,
 } from '@/lib/data/artifacts';
 import {
   addToDraft,
@@ -28,9 +30,10 @@ import {
   useDraft,
 } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
+import { type TweakValues, readTweaks } from '@lab/server/app-kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { MessageSquare, Pencil } from 'lucide-react';
+import { MessageSquare, Pencil, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 function AppPage({
@@ -49,6 +52,9 @@ function AppPage({
   const shown = (picked === undefined ? undefined : past.data) ?? artifact.data;
 
   const html = useLibraryImages(shown?.content ?? '', conversationId);
+
+  const [tweaked, setTweaked] = useState<TweakValues>();
+  const save = useSaveTweaks(conversationId, artifactId);
 
   const { status } = useAppStatus(conversationId, artifactId);
   const from = useSeenVersion(conversationId, artifactId);
@@ -115,6 +121,7 @@ function AppPage({
   const { version } = artifact.data;
   const { kit, title, version: showing } = shown ?? artifact.data;
   const old = showing !== version;
+  const tweaks = owned && !old ? (readTweaks(artifact.data.content) ?? []) : [];
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
@@ -125,13 +132,25 @@ function AppPage({
             artifactId={artifactId}
             conversationId={conversationId}
             from={Math.min(from ?? showing, showing)}
-            onSelect={(next) => setPicked(next === version ? undefined : next)}
+            onSelect={(next) => {
+              setPicked(next === version ? undefined : next);
+              setTweaked(undefined);
+            }}
             shown={showing}
             version={version}
           />
         )}
         <StatusNote>{status}</StatusNote>
         <div className='ml-auto flex items-center gap-1'>
+          {tweaks.length > 0 && (
+            <IconButton
+              aria-pressed={tweaked !== undefined}
+              label='Tweak app'
+              onClick={() => setTweaked(tweaked ? undefined : {})}
+            >
+              <SlidersHorizontal aria-hidden='true' />
+            </IconButton>
+          )}
           {owned && !old && (
             <IconButton
               aria-pressed={changing}
@@ -157,6 +176,18 @@ function AppPage({
           />
         </div>
       </header>
+      {tweaked && tweaks.length > 0 && (
+        <AppTweaks
+          onCancel={() => setTweaked(undefined)}
+          onChange={setTweaked}
+          onSave={() =>
+            save.mutate(tweaked, { onSuccess: () => setTweaked(undefined) })
+          }
+          saving={save.isPending || running}
+          tweaks={tweaks}
+          values={tweaked}
+        />
+      )}
       {old && (
         <VersionBar
           onLatest={() => setPicked(undefined)}
@@ -181,6 +212,7 @@ function AppPage({
           onError={onError}
           onSend={old ? undefined : onSend}
           title={title}
+          tweaks={tweaked}
         />
       </div>
       <AppErrors

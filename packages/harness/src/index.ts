@@ -16,6 +16,7 @@ import { toolErrors } from './extensions/errors';
 import { ownLimits } from './extensions/output';
 
 export * from './app-icons';
+export { setTweaks } from './app-tweaks';
 export * from './details';
 export * from './extensions';
 export {

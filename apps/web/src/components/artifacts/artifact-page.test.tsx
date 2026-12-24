@@ -56,7 +56,11 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
     }
 
     if (pathname === '/api/conversations/1/artifacts/bar') {
-      return Response.json({ content: '<p>foo</p>', title: 'baz', version });
+      return Response.json({
+        content: `<script type="application/json" id="lab-tweaks">[{"type":"color","name":"foo","label":"Foo","value":0}]</script><p>foo</p>`,
+        title: 'baz',
+        version,
+      });
     }
 
     if (pathname === '/api/conversations/1/artifacts/bar/versions') {
@@ -323,4 +327,24 @@ test('an app is renamed or copied from its menu', async () => {
       ['PATCH', '/api/conversations/1/artifacts/bar', '{"title":"foo"}'],
       ['POST', '/api/conversations/1/artifacts/bar/copy', undefined],
     ]);
+});
+
+test('an app’s controls are tried out and then saved', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Tweak app' }).click();
+  await screen.getByRole('button', { name: 'Green' }).click();
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect
+    .element(screen.getByRole('region', { name: 'Tweaks' }))
+    .not.toBeInTheDocument();
+
+  expect(
+    fetch.mock.calls.flatMap(([, init]) =>
+      init?.method === 'PATCH' ? [init.body] : []
+    )
+  ).toEqual(['{"tweaks":{"foo":3}}']);
 });

@@ -1,7 +1,7 @@
 import '@/index.css';
 import { expect, test } from 'vitest';
 
-import { framed } from './frame-theme';
+import { frameTheme, framed } from './frame-theme';
 
 test('controls match Lab until an app styles them itself', async () => {
   const frame = document.createElement('iframe');
@@ -57,5 +57,30 @@ test('viewport heights become fixed only where the frame grows with its app', ()
   expect([content(false), content(true)]).toEqual([
     '<p style="height:560px;min-height:calc(280px - 1px)">1vh</p>',
     html,
+  ]);
+});
+
+test('an app’s controls become variables it can use', () => {
+  const html = `<script type="application/json" id="lab-tweaks">${JSON.stringify(
+    [
+      { label: 'Foo', name: 'foo', type: 'color', value: 0 },
+      {
+        label: 'Bar',
+        max: 9,
+        min: 1,
+        name: 'bar',
+        type: 'range',
+        unit: 'px',
+        value: 5,
+      },
+    ]
+  )}</script>`;
+
+  const variables = (tweaks?: Record<string, number>) =>
+    frameTheme(html, { dark: false, tweaks }).match(/--tweak-[^;]+/g);
+
+  expect([variables(), variables({ bar: 7, foo: 3 })]).toEqual([
+    ['--tweak-foo:var(--primary)', '--tweak-bar:5px'],
+    ['--tweak-foo:var(--chart-3)', '--tweak-bar:7px'],
   ]);
 });

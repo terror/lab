@@ -1,3 +1,4 @@
+import type { TweakValues } from '@lab/server/app-kit';
 import { ARTIFACT_ID_CHARACTERS } from '@lab/server/lengths';
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { notFound } from '@tanstack/react-router';
@@ -313,6 +314,19 @@ export function useRenameArtifact(conversationId: number, artifactId: string) {
       inlineError: true,
       invalidate: [conversationsQueryKey, libraryQueryKey],
     }
+  );
+}
+
+export function useSaveTweaks(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    (tweaks: TweakValues) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].$patch({
+          json: { tweaks },
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    { invalidate: [conversationsQueryKey, libraryQueryKey] }
   );
 }
 

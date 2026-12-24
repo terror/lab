@@ -95,6 +95,17 @@ export const appGuide = [
 - Chart.js already has Lab's fonts and colors, so set only the data and what the chart needs. Put its canvas in a chart box with maintainAspectRatio: false.
 - Put style first and script last.`,
   "A game, an invitation or a poster may have its own look. Keep Lab's buttons and text around it, and read colors for a canvas with getComputedStyle, again on the window's themechange event. If the user asks for a look, that always wins over these rules.",
+  `When someone may want to adjust how an app looks or a number it starts from, list 1 to 6 controls in it. Lab draws them, so never build a settings panel for this:
+
+\`\`\`html
+<script type="application/json" id="lab-tweaks">
+[{"type":"color","name":"accent","label":"Accent","value":0},
+{"type":"choice","name":"gap","label":"Spacing","value":"16px","options":[{"label":"Compact","value":"8px"},{"label":"Roomy","value":"16px"}]},
+{"type":"range","name":"goal","label":"Daily goal","value":20,"min":5,"max":100,"step":5}]
+</script>
+\`\`\`
+
+Each one sets a CSS variable, here --tweak-accent, --tweak-gap and --tweak-goal. A color is 0 for plain black, or white in dark mode, or 1 to 6 for a chart color, and a range can have a unit of px, rem or %. Use them in CSS, such as :root{--tint:var(--tweak-accent)} to color the main button and progress, or read one in a script with getComputedStyle, again on themechange.`,
   `For example, a reading log:
 
 \`\`\`html
