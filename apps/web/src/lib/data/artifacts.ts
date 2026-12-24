@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { call, callIfFound, client } from './client';
 import { conversationsQueryKey } from './conversations';
+import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
 
 type Method = (args: unknown, active: boolean) => Promise<unknown>;
@@ -66,6 +67,11 @@ export function useArtifactActivity(
     conversationId === undefined ? '' : appSeed(conversationId, artifactId);
 
   return useSyncExternalStore(watch, () => activities.get(key) ?? idle);
+}
+
+export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
+  return async (name: string, args: unknown, active: boolean) =>
+    name === 'store.get' ? calls(name, args, active) : undefined;
 }
 
 export function artifactCalls(conversationId: number, artifactId: string) {
@@ -205,12 +211,7 @@ export function useArtifact(
   artifactId: string | undefined
 ) {
   return useQuery({
-    queryKey: [
-      ...conversationsQueryKey,
-      conversationId,
-      'artifacts',
-      artifactId,
-    ],
+    queryKey: artifactKey(conversationId, artifactId),
     queryFn:
       conversationId === undefined || artifactId === undefined
         ? skipToken
@@ -223,4 +224,78 @@ export function useArtifact(
             ),
     retry: false,
   });
+}
+
+function artifactKey(
+  conversationId: number | undefined,
+  artifactId: string | undefined
+) {
+  return [...conversationsQueryKey, conversationId, 'artifacts', artifactId];
+}
+
+export function useArtifactVersions(
+  conversationId: number,
+  artifactId: string,
+  enabled: boolean
+) {
+  return useQuery({
+    enabled,
+    queryKey: [...artifactKey(conversationId, artifactId), 'versions'],
+    queryFn: async ({ signal }) =>
+      (
+        await call(
+          client.conversations[':id'].artifacts[':artifactId'].versions.$get(
+            { param: { artifactId, id: String(conversationId) } },
+            { init: { signal } }
+          )
+        )
+      ).versions,
+  });
+}
+
+export function useArtifactVersion(
+  conversationId: number,
+  artifactId: string,
+  version: number | undefined
+) {
+  return useQuery({
+    queryKey: [...artifactKey(conversationId, artifactId), 'versions', version],
+    queryFn:
+      version === undefined
+        ? skipToken
+        : ({ signal }) =>
+            call(
+              client.conversations[':id'].artifacts[':artifactId'].versions[
+                ':version'
+              ].$get(
+                {
+                  param: {
+                    artifactId,
+                    id: String(conversationId),
+                    version: String(version),
+                  },
+                },
+                { init: { signal } }
+              )
+            ),
+    staleTime: Infinity,
+  });
+}
+
+export function useRestoreVersion(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    (version: number) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].versions[
+          ':version'
+        ].restore.$post({
+          param: {
+            artifactId,
+            id: String(conversationId),
+            version: String(version),
+          },
+        })
+      ),
+    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+  );
 }

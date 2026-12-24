@@ -22,7 +22,7 @@ import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
-import { appSeed, artifactCalls } from '@/lib/data/artifacts';
+import { appSeed, artifactCalls, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
@@ -275,13 +275,22 @@ function FullScreen({
   );
 }
 
+function useCurrent(made: Shown): Shown {
+  const current = useArtifact(useContext(ToolConversation), made.id).data;
+
+  return current && current.version > made.version
+    ? { ...current, html: current.content, id: made.id }
+    : made;
+}
+
 export function Live({
-  artifact,
+  artifact: made,
   callId,
 }: {
   artifact: Shown;
   callId: string;
 }) {
+  const artifact = useCurrent(made);
   const [arrival] = useState(() => built.has(callId));
   const develop = useMoment('apps.develop').on;
   const glide = useMoment('apps.glide').on;

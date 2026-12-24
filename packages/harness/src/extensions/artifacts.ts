@@ -3,6 +3,7 @@ import {
   type Cursor,
   type EntryRecord,
   type Tx,
+  defineEntry,
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
@@ -41,7 +42,16 @@ export const ArtifactsDoc = conversationDoc<{
   artifacts: Record<string, Artifact>;
 }>('lab.artifacts', () => ({ artifacts: {} }));
 
-type Message = NonNullable<EntryRecord['model']>[number];
+type AppChange = {
+  at: number;
+  content: string;
+  id: string;
+  kit?: number;
+  title: string;
+  version: number;
+};
+
+export const AppEntry = defineEntry<AppChange>('lab.app');
 
 type Rewind = {
   artifacts: Record<string, Artifact>;
@@ -50,7 +60,18 @@ type Rewind = {
 
 const artifactTools = new Set(['artifact_create', 'artifact_update']);
 
-function rewound({ artifacts, created }: Rewind, message?: Message): Rewind {
+function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
+  if (AppEntry.is(entry)) {
+    const { at: _, id, ...change } = entry.data;
+
+    return {
+      artifacts: { ...artifacts, [id]: { ...change, kind: 'html' } },
+      created,
+    };
+  }
+
+  const message = entry.model?.[0];
+
   if (message?.role === 'assistant') {
     const calls = message.content.flatMap((part) =>
       part.type === 'toolCall' && part.name === 'artifact_create'
@@ -94,31 +115,96 @@ function rewound({ artifacts, created }: Rewind, message?: Message): Rewind {
   };
 }
 
-async function artifactsBefore(
+async function foldEntries<T>(
   tx: Tx,
   conversationId: ConversationId,
-  rewind: Rewind = { artifacts: {}, created: {} },
+  step: (state: T, entry: EntryRecord) => T,
+  state: T,
   cursor?: Cursor
-): Promise<Record<string, Artifact>> {
+): Promise<T> {
   const page = await tx.scanEntries(
     { conversationId, order: 'ascending' },
     100,
     cursor
   );
 
-  const next = page.items.reduce(
-    (current, { model }) => rewound(current, model?.[0]),
-    rewind
-  );
+  const next = page.items.reduce(step, state);
 
   return page.next === undefined
-    ? next.artifacts
-    : artifactsBefore(tx, conversationId, next, page.next);
+    ? next
+    : foldEntries(tx, conversationId, step, next, page.next);
 }
 
+const unwound: Rewind = { artifacts: {}, created: {} };
+
 export async function rewindArtifacts(tx: Tx, conversationId: ConversationId) {
-  (await tx.doc(ArtifactsDoc, conversationId)).artifacts =
-    await artifactsBefore(tx, conversationId);
+  const { artifacts } = await foldEntries(tx, conversationId, rewound, unwound);
+
+  (await tx.doc(ArtifactsDoc, conversationId)).artifacts = artifacts;
+}
+
+export async function artifactVersions(
+  tx: Tx,
+  conversationId: ConversationId,
+  id: string
+) {
+  const history = await foldEntries<{
+    rewind: Rewind;
+    versions: (Artifact & { at: number })[];
+  }>(
+    tx,
+    conversationId,
+    ({ rewind, versions }, entry) => {
+      const next = rewound(rewind, entry);
+
+      const artifact = next.artifacts[id];
+
+      if (!artifact || artifact === rewind.artifacts[id]) {
+        return { rewind: next, versions };
+      }
+
+      const at = AppEntry.is(entry)
+        ? entry.data.at
+        : (entry.model?.[0]?.timestamp ?? 0);
+
+      return { rewind: next, versions: [...versions, { ...artifact, at }] };
+    },
+    { rewind: unwound, versions: [] }
+  );
+
+  return history.versions;
+}
+
+export async function changeArtifact(
+  tx: Tx,
+  conversationId: ConversationId,
+  id: string,
+  change: (current: Artifact) => Omit<Artifact, 'version'>
+) {
+  const { artifacts } = await tx.doc(ArtifactsDoc, conversationId);
+
+  const current = artifacts[id];
+
+  if (!current) {
+    return undefined;
+  }
+
+  const { content, kit, title } = change({ ...current });
+
+  const changed = {
+    content,
+    title,
+    version: current.version + 1,
+    ...(kit === undefined ? {} : { kit }),
+  };
+
+  artifacts[id] = { ...changed, kind: 'html' };
+
+  await tx.appendEntry(AppEntry, conversationId, {
+    data: { ...changed, at: Date.now(), id },
+  });
+
+  return changed;
 }
 
 const artifactCreate = labTool({

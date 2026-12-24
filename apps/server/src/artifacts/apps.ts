@@ -1,6 +1,6 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { readDetails } from '@lab/harness';
+import { AppEntry, readDetails } from '@lab/harness';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -13,6 +13,16 @@ const table = schema.app;
 const makingTools = new Set(['artifact_create', 'artifact_update']);
 
 function made(entry: EntryRecord) {
+  if (AppEntry.is(entry)) {
+    const { at, id, title } = entry.data;
+
+    return {
+      artifactId: id,
+      title: storable(title),
+      updatedAt: new Date(at),
+    };
+  }
+
   const message = entry.model?.[0];
 
   if (

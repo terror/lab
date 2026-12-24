@@ -1,6 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
-import { type Artifact, ArtifactsDoc } from '@lab/harness';
+import {
+  type Artifact,
+  ArtifactsDoc,
+  artifactVersions,
+  changeArtifact,
+} from '@lab/harness';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
@@ -30,6 +35,15 @@ const artifactParams = validator(
   z.object({
     artifactId: z.string().regex(artifactIds),
     id: positiveId,
+  })
+);
+
+const versionParams = validator(
+  'param',
+  z.object({
+    artifactId: z.string().regex(artifactIds),
+    id: positiveId,
+    version: positiveId,
   })
 );
 
@@ -70,12 +84,84 @@ const artifact = createMiddleware<{
   await next();
 });
 
+function versionsOf(conversation: Conversation, artifactId: string) {
+  return conversation.commit(
+    (tx) => artifactVersions(tx, conversation.id, artifactId),
+    BACKGROUND_CONTEXT
+  );
+}
+
 const artifacts = new Hono()
   .get('/:artifactId', artifactParams, readableChat, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 
     return c.json({ content, kit, title, version });
   })
+  .get(
+    '/:artifactId/versions',
+    artifactParams,
+    readableChat,
+    artifact,
+    async (c) => {
+      const versions = await versionsOf(
+        c.var.conversation,
+        c.req.valid('param').artifactId
+      );
+
+      return c.json({
+        versions: versions
+          .map(({ at, title, version }) => ({
+            at: new Date(at).toISOString(),
+            title,
+            version,
+          }))
+          .toReversed(),
+      });
+    }
+  )
+  .get(
+    '/:artifactId/versions/:version',
+    versionParams,
+    readableChat,
+    artifact,
+    async (c) => {
+      const { artifactId, version } = c.req.valid('param');
+
+      const versions = await versionsOf(c.var.conversation, artifactId);
+
+      const { content, kit, title } = found(
+        versions.find((item) => item.version === version),
+        'Version not found'
+      );
+
+      return c.json({ content, kit, title, version });
+    }
+  )
+  .post(
+    '/:artifactId/versions/:version/restore',
+    versionParams,
+    ownedChat,
+    artifact,
+    async (c) => {
+      const { artifactId, version } = c.req.valid('param');
+
+      const { conversation } = c.var;
+
+      const versions = await versionsOf(conversation, artifactId);
+
+      const restored = found(
+        versions.find((item) => item.version === version),
+        'Version not found'
+      );
+
+      await conversation.commit(
+        (tx) => changeArtifact(tx, conversation.id, artifactId, () => restored),
+        BACKGROUND_CONTEXT
+      );
+
+      return c.body(null, 204);
+    }
+  )
   .put(
     '/:artifactId/pin',
     artifactParams,

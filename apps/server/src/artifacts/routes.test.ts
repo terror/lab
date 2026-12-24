@@ -138,3 +138,68 @@ test('a retried reply starts from the artifacts it had before it', async () => {
     ],
   ]);
 });
+
+test('an earlier version of an app opens and comes back as the newest', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('artifact_create', {
+      content: '<p>foo</p>',
+      id: 'bar',
+      title: 'Baz',
+    }),
+    toolCall('artifact_update', {
+      content: '<p>qux</p>',
+      id: 'bar',
+      title: 'Bob',
+    }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const path = `/conversations/${id}/artifacts/bar`;
+
+  const read = async (suffix = '') =>
+    (await call(headers, 'GET', `${path}${suffix}`)).body;
+
+  const second = await read();
+
+  const first = await read('/versions/1');
+
+  const restore = (version: number) =>
+    call(headers, 'POST', `${path}/versions/${version}/restore`);
+
+  const { status } = await restore(1);
+
+  const missing = await restore(9);
+
+  const { versions } = await read('/versions');
+
+  const { body: library } = await call(headers, 'GET', '/library/apps');
+
+  expect({
+    first,
+    listed: library.apps.map(({ title }: { title: string }) => title),
+    missing: missing.body,
+    now: await read(),
+    second,
+    status,
+    versions: versions.map(({ title, version }: Record<string, unknown>) => [
+      version,
+      title,
+    ]),
+  }).toEqual({
+    first: { content: '<p>foo</p>', kit: 1, title: 'Baz', version: 1 },
+    listed: ['Baz'],
+    missing: { error: 'Version not found' },
+    now: { content: '<p>foo</p>', kit: 1, title: 'Baz', version: 3 },
+    second: { content: '<p>qux</p>', kit: 1, title: 'Bob', version: 2 },
+    status: 204,
+    versions: [
+      [3, 'Baz'],
+      [2, 'Bob'],
+      [1, 'Baz'],
+    ],
+  });
+});
