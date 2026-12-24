@@ -2,6 +2,10 @@
 
 use {
   self::{command::Command, menu::menu, updates::Updates},
+  objc2::{MainThreadMarker, msg_send, rc::Retained, sel},
+  objc2_app_kit::NSWritingToolsBehavior,
+  objc2_foundation::NSObjectProtocol,
+  objc2_web_kit::WKWebViewConfiguration,
   std::collections::BTreeMap,
   tauri::{
     AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -91,12 +95,15 @@ fn main() {
 
       let origin = origin(app.config()).ok_or("the Lab server origin is not a URL")?;
 
+      let main_thread = MainThreadMarker::new().ok_or("setup must run on the main thread")?;
+
       WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
         .title("Lab")
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 480.0)
         .hidden_title(true)
         .background_throttling(BackgroundThrottlingPolicy::Throttle)
+        .with_webview_configuration(webview_configuration(main_thread))
         .initialization_script(
           "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
         )
@@ -176,6 +183,17 @@ fn show(window: &WebviewWindow) -> tauri::Result<()> {
 
 fn stays(url: &Url, origin: &Url) -> bool {
   matches!(url.scheme(), "about" | "blob" | "data") || url.origin() == origin.origin()
+}
+
+fn webview_configuration(main_thread: MainThreadMarker) -> Retained<WKWebViewConfiguration> {
+  let configuration = unsafe { WKWebViewConfiguration::new(main_thread) };
+
+  if configuration.respondsToSelector(sel!(setWritingToolsBehavior:)) {
+    let () =
+      unsafe { msg_send![&configuration, setWritingToolsBehavior: NSWritingToolsBehavior::None] };
+  }
+
+  configuration
 }
 
 #[cfg(test)]
