@@ -4,16 +4,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  conversationsQueryKey,
-  useConversationSummary,
-} from '@/lib/data/conversations';
-import {
-  type Project,
-  deleteProject,
-  projectsQueryOptions,
-} from '@/lib/data/projects';
-import { useUndoTrash } from '@/lib/data/trash';
+import { useConversationSummary } from '@/lib/data/conversations';
+import { invalidateAll } from '@/lib/data/mutations';
+import { type Project, deleteProject } from '@/lib/data/projects';
+import { trashedQueryKeys, useUndoTrash } from '@/lib/data/trash';
 import { undoToast } from '@/lib/data/undo';
 import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
@@ -36,14 +30,6 @@ export function ProjectMenu({
   const chat = useConversationSummary(useParams({ strict: false }).id);
 
   const page = `/projects/${project.id}`;
-
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: projectsQueryOptions.queryKey,
-      }),
-      queryClient.invalidateQueries({ queryKey: conversationsQueryKey }),
-    ]);
 
   const undo = useUndoTrash();
 
@@ -68,7 +54,7 @@ export function ProjectMenu({
         await navigate({ to: '/' });
       }
 
-      await refresh();
+      await invalidateAll(queryClient, trashedQueryKeys);
     },
   });
 

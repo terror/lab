@@ -13,17 +13,13 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  conversationsQueryKey,
-  deleteConversation,
-  updateConversation,
-} from '@/lib/data/conversations';
-import { projectsQueryOptions, useProjects } from '@/lib/data/projects';
-import { useUndoTrash } from '@/lib/data/trash';
-import { undoToast } from '@/lib/data/undo';
-import { useCurrentPath } from '@/lib/location';
+  useDeleteChat,
+  useMoveChat,
+  usePinChat,
+  useRenameChat,
+} from '@/lib/data/chat-changes';
+import { useProjects } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import {
   Folder,
   FolderInput,
@@ -44,7 +40,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
 
 export function RenameInput({
   className,
@@ -357,9 +352,6 @@ export function useChatActions(
   chat: { id: number; pinned: boolean; projectId: number | null },
   trigger?: RefObject<HTMLElement | null>
 ) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const currentPath = useCurrentPath();
   const present = useIsPresent();
 
   useLayoutEffect(() => {
@@ -391,70 +383,12 @@ export function useChatActions(
     }
   };
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+  const listed = () => landed(chat.id);
 
-  const update = useMutation({
-    mutationFn: (change: Parameters<typeof updateConversation>[1]) =>
-      updateConversation(chat.id, change),
-    onSettled: async () => {
-      await refresh();
-      landed(chat.id);
-    },
-    scope: { id: `chat:${chat.id}` },
-  });
-
-  const pinned =
-    update.isPending && update.variables.pinned !== undefined
-      ? update.variables.pinned
-      : chat.pinned;
-
-  const move = useMutation({
-    mutationFn: ({ to }: { from: number | null; to: number | null }) =>
-      updateConversation(chat.id, { projectId: to }),
-    onSettled: async () => {
-      await refresh();
-      landed(chat.id);
-      await queryClient.invalidateQueries({
-        queryKey: projectsQueryOptions.queryKey,
-      });
-    },
-    onSuccess: (_, { from, to }) => {
-      const name = queryClient
-        .getQueryData(projectsQueryOptions.queryKey)
-        ?.projects.find((project) => project.id === to)?.name;
-
-      toast(name ? `Moved to ${name}.` : 'Removed from project.', {
-        action: {
-          label: 'Undo',
-          onClick: () => move.mutate({ from: to, to: from }),
-        },
-      });
-    },
-  });
-
-  const undo = useUndoTrash();
-
-  const remove = useMutation({
-    mutationFn: () => deleteConversation(chat.id),
-    onSuccess: async () => {
-      const viewing = currentPath() === `/c/${chat.id}`;
-
-      undoToast('Chat moved to Trash.', () =>
-        undo({ id: chat.id, kind: 'conversation' }, async () => {
-          if (viewing) {
-            await navigate({ params: { id: chat.id }, to: '/c/$id' });
-          }
-        })
-      );
-
-      if (viewing) {
-        await navigate({ to: '/' });
-      }
-
-      await refresh();
-    },
-  });
+  const { pin, pinned } = usePinChat(chat, listed);
+  const rename = useRenameChat(chat.id);
+  const move = useMoveChat(chat.id, listed);
+  const remove = useDeleteChat(chat.id);
 
   return {
     closed: (event: Event) => close(event, chat.id),
@@ -466,11 +400,11 @@ export function useChatActions(
       },
       onPin: () => {
         land(chat.projectId);
-        update.mutate({ pinned: !pinned });
+        pin(!pinned);
       },
       pinned,
       projectId: chat.projectId,
     },
-    rename: (title: string) => update.mutate({ title }),
+    rename: rename.mutate,
   };
 }
