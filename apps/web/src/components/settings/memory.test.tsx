@@ -17,6 +17,7 @@ test('a memory is added from a dialog', async () => {
     Response.json({
       instructions: '',
       memories: init?.method === 'POST' ? [memory] : [],
+      merges: [],
       referenceChats: false,
     })
   );
@@ -50,6 +51,7 @@ test('a memory is edited from a dialog', async () => {
       memories: [
         init?.method === 'PATCH' ? { ...memory, text: 'baz' } : memory,
       ],
+      merges: [],
       referenceChats: false,
     })
   );
@@ -93,6 +95,7 @@ test('a deleted memory comes back with Undo', async () => {
     Response.json({
       instructions: '',
       memories: init?.method === 'DELETE' ? [] : [memory],
+      merges: [],
       referenceChats: false,
     })
   );
@@ -138,4 +141,41 @@ test('a deleted memory comes back with Undo', async () => {
         JSON.stringify({ chatId: 7, projectId: 8, text: 'foo' }),
       ],
     ]);
+});
+
+test('merged memories can be undone or kept', async () => {
+  const fetch = stubFetch((_, init) =>
+    Response.json({
+      instructions: '',
+      memories: [{ createdAt: 0, id: 'foo', stale: true, text: 'foo' }],
+      merges:
+        init?.method === 'DELETE'
+          ? []
+          : [{ from: ['bar', 'baz'], id: 'foo', text: 'qux' }],
+      referenceChats: false,
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Memory />);
+
+  await expect.element(screen.getByText('From “bar” and “baz”')).toBeVisible();
+  await expect.element(screen.getByText('May be out of date')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Undo' }).click();
+  await screen.getByRole('button', { name: 'Keep' }).click();
+
+  await expect
+    .element(screen.getByText('Lab merged some memories'))
+    .not.toBeInTheDocument();
+
+  expect(
+    fetch.mock.calls.flatMap(([url, init]) =>
+      init?.method === 'POST' || init?.method === 'DELETE'
+        ? [[init.method, requestUrl(url).pathname]]
+        : []
+    )
+  ).toEqual([
+    ['POST', '/api/memory/merges/undo'],
+    ['DELETE', '/api/memory/merges'],
+  ]);
 });

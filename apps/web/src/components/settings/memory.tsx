@@ -1,4 +1,5 @@
 import { MemoryDialog, MemoryList } from '@/components/settings/memory-list';
+import { MemoryMerges } from '@/components/settings/memory-merges';
 import { SettingRow } from '@/components/settings/setting-row';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
@@ -68,6 +69,7 @@ export function Memory() {
             {memory.data.memories.length === 0 && (
               <EmptyState {...emptyState} />
             )}
+            <MemoryMerges merges={memory.data.merges} />
             <MemoryList memories={memory.data.memories} />
           </section>
         </>

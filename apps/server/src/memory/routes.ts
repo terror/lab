@@ -15,7 +15,15 @@ import {
   MEMORY_LENGTH,
 } from '../lengths';
 import { listProjects } from '../projects/service';
-import { addMemory, editMemory, listMemories, removeMemory } from './service';
+import {
+  addMemory,
+  editMemory,
+  keepMerges,
+  listMemories,
+  listMerges,
+  removeMemory,
+  undoMerges,
+} from './service';
 
 async function read(ownerId: string) {
   const doc = await harness().snapshot(
@@ -27,6 +35,7 @@ async function read(ownerId: string) {
   return {
     instructions: doc?.instructions ?? '',
     memories: await listMemories(ownerId, doc?.memories ?? []),
+    merges: doc ? listMerges(doc) : [],
     referenceChats: doc?.referenceChats ?? false,
   };
 }
@@ -104,6 +113,27 @@ const memory = new Hono()
     }
 
     return c.json(await read(c.get('user').id), 201);
+  })
+  .post('/merges/undo', async (c) => {
+    await harness().commit(
+      async (tx) =>
+        undoMerges(
+          await tx.doc(userDocs.memory, c.get('user').id, null),
+          Date.now()
+        ),
+      BACKGROUND_CONTEXT
+    );
+
+    return c.json(await read(c.get('user').id));
+  })
+  .delete('/merges', async (c) => {
+    await harness().commit(
+      async (tx) =>
+        keepMerges(await tx.doc(userDocs.memory, c.get('user').id, null)),
+      BACKGROUND_CONTEXT
+    );
+
+    return c.json(await read(c.get('user').id));
   })
   .patch('/:id', keyParam, content, async (c) => {
     const { id } = c.req.valid('param');

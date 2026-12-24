@@ -167,6 +167,7 @@ export const usageEvent = pgTable(
         'artifact',
         'compaction',
         'image',
+        'memory',
         'response',
         'status',
         'title',

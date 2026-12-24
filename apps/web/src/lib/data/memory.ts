@@ -53,6 +53,14 @@ export function removeMemory(id: string) {
   return call(client.memory[':id'].$delete({ param: { id } }));
 }
 
+export function keepMerges() {
+  return call(client.memory.merges.$delete());
+}
+
+export function undoMerges() {
+  return call(client.memory.merges.undo.$post());
+}
+
 export function useMemoryUpdate<T>(
   mutationFn: (value: T) => Promise<MemoryState>,
   inlineError = false

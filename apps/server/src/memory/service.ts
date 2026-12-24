@@ -1,10 +1,11 @@
 import { schema } from '@lab/db';
 import type { MemoryState } from '@lab/harness';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { MEMORY_LIMIT } from '../lengths';
+import { MEMORY_DETAILS_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { listProjects } from '../projects/service';
 
 type Memory = MemoryState['memories'][number];
@@ -102,6 +103,8 @@ export function editMemory(
     memory.text = text;
   }
 
+  delete memory.stale;
+
   memory.updatedAt = now;
 
   return true;
@@ -122,5 +125,124 @@ export function removeMemory(state: MemoryState, id: string) {
 
   const removed = index < 0 ? undefined : state.memories.splice(index, 1)[0];
 
+  const merge =
+    state.tidied?.merges.findIndex((entry) => entry.id === id) ?? -1;
+
+  if (merge >= 0) {
+    state.tidied?.merges.splice(merge, 1);
+  }
+
   return removed && { ...removed };
+}
+
+export type TidyPlan = {
+  merge: { ids: string[]; text: string }[];
+  stale: string[];
+};
+
+export function changedAt({ createdAt, updatedAt }: Memory) {
+  return updatedAt ?? createdAt;
+}
+
+function mergeMemories(from: readonly Memory[], text: string) {
+  const [newest] = from.toSorted((a, b) => changedAt(b) - changedAt(a));
+
+  const details = from.flatMap((memory) => memory.details ?? []).join('\n\n');
+
+  if (
+    !newest ||
+    from.length < 2 ||
+    from.some(
+      ({ apart, projectId }) => apart || projectId !== newest.projectId
+    ) ||
+    details.length > MEMORY_DETAILS_LENGTH
+  ) {
+    return undefined;
+  }
+
+  return {
+    createdAt: Math.min(...from.map(({ createdAt }) => createdAt)),
+    id: randomUUID().slice(0, 8),
+    text,
+    updatedAt: changedAt(newest),
+    ...(details && { details }),
+    ...(newest.chatId !== undefined && { chatId: newest.chatId }),
+    ...(newest.projectId !== undefined && { projectId: newest.projectId }),
+  };
+}
+
+export function tidyMemories(
+  state: MemoryState,
+  {
+    now,
+    plan,
+    seen,
+  }: { now: number; plan: TidyPlan; seen: ReadonlyMap<string, number> }
+) {
+  const unchanged = (id: string) =>
+    state.memories.find(
+      (memory) => memory.id === id && seen.get(id) === changedAt(memory)
+    ) ?? [];
+
+  const merges = plan.merge.flatMap(({ ids, text }) => {
+    const unique = [...new Set(ids)];
+
+    const from = unique.flatMap(unchanged).map((memory) => ({ ...memory }));
+
+    const merged =
+      from.length === unique.length ? mergeMemories(from, text) : undefined;
+
+    if (!merged) {
+      return [];
+    }
+
+    for (const id of unique) {
+      removeMemory(state, id);
+    }
+
+    state.memories.push(merged);
+
+    return { from, id: merged.id };
+  });
+
+  for (const memory of plan.stale.flatMap(unchanged)) {
+    memory.stale = true;
+  }
+
+  if (merges.length > 0 || !state.tidied) {
+    state.tidied = { at: now, merges };
+  } else {
+    state.tidied.at = now;
+  }
+}
+
+export function listMerges({ memories, tidied }: MemoryState) {
+  return (tidied?.merges ?? []).flatMap(({ from, id }) => {
+    const merged = memories.find((memory) => memory.id === id);
+
+    return merged
+      ? { from: from.map(({ text }) => text), id, text: merged.text }
+      : [];
+  });
+}
+
+export function keepMerges(state: MemoryState) {
+  if (state.tidied) {
+    state.tidied.merges = [];
+  }
+}
+
+export function undoMerges(state: MemoryState, now: number) {
+  const merges = (state.tidied?.merges ?? []).map(({ from, id }) => ({
+    from: from.map((memory) => ({ ...memory, apart: true })),
+    id,
+  }));
+
+  for (const { from, id } of merges) {
+    removeMemory(state, id);
+
+    state.memories.push(...from);
+  }
+
+  state.tidied = { at: now, merges: [] };
 }
