@@ -32,6 +32,31 @@ test('memories and instructions can be managed', async () => {
   await call(headers, 'PATCH', '/memory', { instructions: '' });
 });
 
+test('a memory can be edited', async () => {
+  const headers = await signIn();
+
+  const added = await call(headers, 'POST', '/memory', { text: 'foo' });
+
+  const [entry] = added.body.memories;
+
+  expect([
+    await call(headers, 'PATCH', `/memory/${entry.id}`, { text: 'bar' }),
+    await call(headers, 'PATCH', '/memory/baz', { text: 'bar' }),
+  ]).toEqual([
+    {
+      body: {
+        instructions: '',
+        memories: [{ ...entry, text: 'bar' }],
+        referenceChats: false,
+      },
+      status: 200,
+    },
+    { body: { error: 'Memory not found' }, status: 404 },
+  ]);
+
+  await call(headers, 'DELETE', `/memory/${entry.id}`);
+});
+
 test('the agent remembers and forgets facts', async () => {
   const headers = await signIn();
 

@@ -34,6 +34,43 @@ test('a memory is added from a dialog', async () => {
   });
 });
 
+test('a memory is edited from a dialog', async () => {
+  const memory = { createdAt: 0, id: 'bar', text: 'foo' };
+
+  const fetch = stubFetch((_, init) =>
+    Response.json({
+      instructions: '',
+      memories: [
+        init?.method === 'PATCH' ? { ...memory, text: 'baz' } : memory,
+      ],
+      referenceChats: false,
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Memory />);
+
+  await screen.getByRole('button', { name: 'Edit foo' }).click();
+
+  const input = screen.getByRole('textbox', { name: 'Memory' });
+
+  await expect.element(input).toHaveValue('foo');
+
+  await input.fill('baz');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect.element(screen.getByText('baz')).toBeVisible();
+
+  await expect
+    .element(screen.getByRole('form', { name: 'Edit memory' }))
+    .not.toBeInTheDocument();
+
+  expect(
+    fetch.mock.calls.flatMap(([url, init]) =>
+      init?.method === 'PATCH' ? [[requestUrl(url).pathname, init.body]] : []
+    )
+  ).toEqual([['/api/memory/bar', JSON.stringify({ text: 'baz' })]]);
+});
+
 test('a deleted memory comes back with Undo', async () => {
   const memory = { createdAt: 0, id: 'bar', text: 'foo' };
 

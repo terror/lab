@@ -19,6 +19,18 @@ export function addMemory(
   return true;
 }
 
+export function editMemory(state: MemoryState, id: string, text: string) {
+  const memory = state.memories.find((entry) => entry.id === id);
+
+  if (!memory) {
+    return false;
+  }
+
+  memory.text = text;
+
+  return true;
+}
+
 export function removeMemory(state: MemoryState, id: string) {
   const index = state.memories.findIndex((memory) => memory.id === id);
 

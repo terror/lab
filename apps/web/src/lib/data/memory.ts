@@ -23,6 +23,10 @@ export function addMemory(text: string) {
   return call(client.memory.$post({ json: { text } }));
 }
 
+export function editMemory({ id, text }: { id: string; text: string }) {
+  return call(client.memory[':id'].$patch({ json: { text }, param: { id } }));
+}
+
 export function removeMemory(id: string) {
   return call(client.memory[':id'].$delete({ param: { id } }));
 }
