@@ -1,4 +1,4 @@
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -656,6 +656,61 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
     ],
     finished: [302, '/settings?section=connectors'],
   });
+});
+
+async function signInConnector(headers: Headers, url: string) {
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url,
+  });
+
+  const [{ id }] = body.connectors;
+
+  const authorize = await raw(headers, `/connectors/${id}/authorize`);
+
+  const { searchParams } = new URL(authorize.headers.get('location') ?? '');
+
+  await raw(
+    headers,
+    `/connectors/callback?code=baz&state=${searchParams.get('state')}`
+  );
+
+  return id as number;
+}
+
+test('calls that need a new token at the same time share it', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveProtectedMcp();
+
+  servers.push(server);
+
+  const id = await signInConnector(headers, server.url);
+
+  await call(headers, 'PUT', `/connectors/${id}/trust`, { readOnly: true });
+
+  server.expire();
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    fauxAssistantMessage(
+      [
+        fauxToolCall('mcp__foo__read', { value: 'foo' }),
+        fauxToolCall('mcp__foo__read', { value: 'foo' }),
+      ],
+      { stopReason: 'toolUse' }
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  const chatId = await chat(headers, { content: 'foo' });
+
+  const { connectors } = (await call(headers, 'GET', '/connectors')).body;
+
+  expect({
+    outputs: (await toolOutputs(headers, chatId)).slice(1),
+    status: connectors[0].status,
+  }).toEqual({ outputs: ['read foo', 'read foo'], status: 'connected' });
 });
 
 test('authorization servers can read Lab’s client metadata without signing in', async () => {

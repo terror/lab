@@ -73,7 +73,10 @@ const NULL_BODY = new Set([204, 205, 304]);
 
 const RESPONSE_LIMIT = 10_000_000;
 
-type Fetch = (url: string | URL, init?: RequestInit) => Promise<Response>;
+export type Fetch = (
+  url: string | URL,
+  init?: RequestInit
+) => Promise<Response>;
 
 export function limitResponses(fetcher: Fetch): Fetch {
   return async (url, init) => {

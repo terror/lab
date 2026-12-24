@@ -17,7 +17,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
-import { connectorAuth } from './auth';
+import { connectorAuth, connectorFetch } from './auth';
 
 type Row = typeof schema.connector.$inferSelect;
 
@@ -221,7 +221,7 @@ async function connect({
   try {
     const transport = new StreamableHTTPClientTransport(new URL(url), {
       authProvider: connectorAuth(id),
-      fetch: (await policy(ownerId)).fetch,
+      fetch: await connectorFetch({ id, ownerId }),
     });
 
     await client.connect(transport, { timeout: TIMEOUT });
