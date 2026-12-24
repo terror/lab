@@ -53,8 +53,8 @@ async function loadEntries(
   agent: number | undefined,
   { maxEntryId, minEntryId, order }: Omit<EntryQuery, 'conversationId'>,
   limit: number
-) {
-  const page = await call(
+): Promise<Page<EntryRecord, Cursor>> {
+  const { items, next } = await call(
     entriesRequest(id, agent, {
       limit: String(limit),
       maxEntryId: maxEntryId?.toString(),
@@ -63,7 +63,7 @@ async function loadEntries(
     })
   );
 
-  return page as unknown as Page<EntryRecord, Cursor>;
+  return { items, next };
 }
 
 type Pulse = {
