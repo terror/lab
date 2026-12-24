@@ -427,3 +427,25 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
     .poll(() => router.state.location.href)
     .toBe('/?people=%5B%22qux%22%5D');
 });
+
+async function middle(collapsed: boolean, name: string) {
+  const { screen } = await renderSidebar({ collapsed });
+
+  const { height, top } = screen
+    .getByRole('button', { name })
+    .element()
+    .getBoundingClientRect();
+
+  await screen.unmount();
+
+  return top + height / 2;
+}
+
+test('the top row lines up with the chat header', async () => {
+  await import('@/index.css');
+
+  expect([
+    await middle(false, 'Collapse sidebar'),
+    await middle(true, 'Expand sidebar'),
+  ]).toEqual([24, 24]);
+});

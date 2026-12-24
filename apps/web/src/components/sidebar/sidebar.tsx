@@ -191,8 +191,10 @@ function SidebarRail({
   const path = usePath();
 
   return (
-    <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar py-3 text-sidebar-foreground'>
-      <RailMark onToggle={onToggle} selected={selected} />
+    <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar pb-3 text-sidebar-foreground'>
+      <div className='flex h-12 shrink-0 items-center'>
+        <RailMark onToggle={onToggle} selected={selected} />
+      </div>
       <SearchButton side='right' />
       {navPages.map(({ icon: Icon, title, to }) => (
         <RailButton
@@ -296,8 +298,8 @@ function SidebarPanel({
   const path = usePath();
 
   return (
-    <aside className='flex h-full min-w-52 flex-col gap-4 bg-sidebar p-3 text-sidebar-foreground'>
-      <div className='flex items-center justify-between px-1'>
+    <aside className='flex h-full min-w-52 flex-col gap-4 bg-sidebar px-3 pb-3 text-sidebar-foreground'>
+      <div className='flex h-12 shrink-0 items-center justify-between px-1'>
         <button
           aria-label='New chat'
           className='flex rounded-md'
