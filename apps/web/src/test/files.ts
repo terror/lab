@@ -100,3 +100,57 @@ export function wordFile(
     parts
   );
 }
+
+function pdf(objects: string[]) {
+  const header = '%PDF-1.4\n';
+
+  const bodies = objects.map(
+    (object, index) => `${index + 1} 0 obj\n${object}\nendobj\n`
+  );
+
+  const offsets = bodies.map(
+    (_, index) =>
+      header.length +
+      bodies.slice(0, index).reduce((total, body) => total + body.length, 0)
+  );
+
+  const start = header.length + bodies.join('').length;
+
+  const xref = [
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`,
+    ...offsets.map(
+      (offset) => `${String(offset).padStart(10, '0')} 00000 n \n`
+    ),
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`,
+  ].join('');
+
+  return new Blob([header, ...bodies, xref], { type: 'application/pdf' });
+}
+
+export function textPdf(lines: string[]) {
+  const stream = lines
+    .map(
+      (line, index) => `BT /F1 12 Tf 20 ${180 - index * 20} Td (${line}) Tj ET`
+    )
+    .join('\n');
+
+  return pdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+}
+
+export function scannedPdf(pages: number) {
+  const kids = Array.from({ length: pages }, () => '3 0 R').join(' ');
+
+  return pdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${kids}] /Count ${pages} >>`,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Contents 4 0 R /Resources << /XObject << /Foo 5 0 R >> >> >>',
+    '<< /Length 25 >>\nstream\n100 0 0 200 0 0 cm /Foo Do\nendstream',
+    '<< /Type /XObject /Subtype /Image /Width 8 /Height 1 /BitsPerComponent 1 /ColorSpace /DeviceGray /Filter [/ASCIIHexDecode /CCITTFaxDecode] /DecodeParms [null << /K -1 /Columns 8 /Rows 1 >>] /Length 7 >>\nstream\n26A280>\nendstream',
+  ]);
+}

@@ -1,5 +1,6 @@
 import '@/index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { scannedPdf } from '@/test/files';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
@@ -362,6 +363,59 @@ test('pasted files fill the attachment slots that are left', async () => {
   expect(onAttachmentsChange.mock.calls.map(([update]) => update([]))).toEqual([
     [{ name: 'bar', text: 'bar', type: 'file' }],
   ]);
+});
+
+test('a scan with more pages than there is room for is left out', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onAttachmentsChange = vi.fn();
+
+  const attachments = Array.from({ length: 7 }, () => ({
+    name: 'foo',
+    text: 'foo',
+    type: 'file' as const,
+  }));
+
+  const { screen } = await renderWithQuery(
+    <TooltipProvider>
+      <Composer
+        attachments={attachments}
+        draft=''
+        model={undefined}
+        onAttachmentsChange={onAttachmentsChange}
+        onDraftChange={() => undefined}
+        onModelChange={() => undefined}
+        onSubmit={() => undefined}
+      />
+    </TooltipProvider>
+  );
+
+  const clipboardData = new DataTransfer();
+
+  clipboardData.items.add(new File([scannedPdf(2)], 'bar.pdf'));
+
+  screen
+    .getByLabelText('Message')
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData,
+      })
+    );
+
+  await expect
+    .element(
+      screen.getByText(
+        'Couldn’t attach bar.pdf because each of its 2 scanned pages counts as a file, and you can attach up to 8 files. Try fewer pages.'
+      )
+    )
+    .toBeVisible();
+
+  expect(
+    onAttachmentsChange.mock.calls.map(([update]) => update(attachments))
+  ).toEqual([attachments]);
 });
 
 test('a message waits for the files still being read', async () => {

@@ -1,4 +1,4 @@
-import { wordFile } from '@/test/files';
+import { scannedPdf, wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { documentTypes } from '@lab/server/schemas';
 import { expect, test, vi } from 'vitest';
@@ -44,12 +44,14 @@ test('photos stay small in browsers that can’t make webp', async () => {
         new File([photo], 'foo.png', { type: 'image/png' }),
         textLimit(undefined)
       )
-    ).toEqual({
-      data: btoa('foo'),
-      mimeType: 'image/jpeg',
-      name: 'foo.png',
-      type: 'image',
-    });
+    ).toEqual([
+      {
+        data: btoa('foo'),
+        mimeType: 'image/jpeg',
+        name: 'foo.png',
+        type: 'image',
+      },
+    ]);
   } finally {
     convert.mockRestore();
   }
@@ -75,7 +77,7 @@ test('the original of a Word file is uploaded with its text', async () => {
 
   expect(
     await readAttachment(new File([content], 'foo.docx'), textLimit(undefined))
-  ).toEqual({ name: 'foo.docx', text: 'foo', type: 'file', uploadId: 'bar' });
+  ).toEqual([{ name: 'foo.docx', text: 'foo', type: 'file', uploadId: 'bar' }]);
 
   expect(uploads).toEqual([['foo.docx', documentTypes.docx, content.size]]);
 });
@@ -86,7 +88,19 @@ test('spreadsheets saved as text stay text', async () => {
       new File(['foo'], 'foo.csv', { type: 'application/vnd.ms-excel' }),
       textLimit(undefined)
     )
-  ).toEqual({ name: 'foo.csv', text: 'foo', type: 'file' });
+  ).toEqual([{ name: 'foo.csv', text: 'foo', type: 'file' }]);
+});
+
+test('each page of a scanned pdf is attached as an image', async () => {
+  const attachments = await readAttachment(
+    new File([scannedPdf(2)], 'foo.pdf'),
+    textLimit(undefined)
+  );
+
+  expect(attachments.map(({ name, type }) => [name, type])).toEqual([
+    ['foo page 1.jpg', 'image'],
+    ['foo page 2.jpg', 'image'],
+  ]);
 });
 
 async function refused(
@@ -142,5 +156,10 @@ test('files that can’t be attached say why', async () => {
     'foo.docx',
     [await wordFile(' '.repeat(200_000_000))],
     'Couldn’t attach foo.docx because it’s too large. Try a smaller file.'
+  );
+  await refused(
+    'foo.pdf',
+    [scannedPdf(9)],
+    'Couldn’t attach foo.pdf because each of its 9 scanned pages counts as a file, and you can attach up to 8 files. Try fewer pages.'
   );
 });
