@@ -3,6 +3,7 @@ import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { Dock, RunHead } from '@/components/chat/run';
 import { asks, cheerOf } from '@/components/chat/run-facts';
+import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
   SubagentPane,
   SubagentSplit,
@@ -26,6 +27,7 @@ import {
   useMessageScroller,
 } from '@/components/ui/message-scroller';
 import { Choose } from '@/lib/chat/choose';
+import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
@@ -125,20 +127,28 @@ function useChatComposer(id: number, queued: Queued) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useDraft(id);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [quotes, setQuotes] = useState<string[]>([]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const send = useMutation({
     meta: { inlineError: true },
     mutationFn: ({
       content,
+      quoted,
       sent,
       steer,
     }: {
       content: string;
+      quoted: string[];
       sent: Attachment[];
       steer: boolean;
-    }) => sendMessage(id, content, sent, steer),
-    onSuccess: (_, { content, sent }) => {
+    }) => sendMessage(id, withQuotes(quoted, content), sent, steer),
+    onSuccess: (_, { content, quoted, sent }) => {
       settleDraft(id, content);
+
+      setQuotes((current) =>
+        current.filter((quote) => !quoted.includes(quote))
+      );
 
       setAttachments((current) =>
         current.filter((attachment) => !sent.includes(attachment))
@@ -155,8 +165,15 @@ function useChatComposer(id: number, queued: Queued) {
         return;
       }
 
+      const messages = withdrawn.map(({ bubble }) => splitQuotes(bubble.text));
+
+      setQuotes((current) => [
+        ...messages.flatMap((message) => message.quotes),
+        ...current,
+      ]);
+
       setDraft(
-        [...withdrawn.map(({ bubble }) => bubble.text), draft.trim()]
+        [...messages.map(({ text }) => text), draft.trim()]
           .filter(Boolean)
           .join('\n\n')
       );
@@ -179,13 +196,13 @@ function useChatComposer(id: number, queued: Queued) {
 
   const submit = (content: string, steer: boolean) => {
     scrollToEnd({ behavior: 'smooth' });
-    sendDraft({ content, sent: attachments, steer });
+    sendDraft({ content, quoted: quotes, sent: attachments, steer });
   };
 
   const choose = useCallback(
     (content: string) => {
       scrollToEnd({ behavior: 'smooth' });
-      sendDraft({ content, sent: [], steer: false });
+      sendDraft({ content, quoted: [], sent: [], steer: false });
     },
     [scrollToEnd, sendDraft]
   );
@@ -195,6 +212,7 @@ function useChatComposer(id: number, queued: Queued) {
     choose: send.isPending ? undefined : choose,
     draft,
     error: send.error?.message,
+    inputRef,
     onAttachmentsChange: setAttachments,
     onDraftChange: (value: string) => {
       if (send.isError) {
@@ -204,9 +222,15 @@ function useChatComposer(id: number, queued: Queued) {
       setDraft(value);
     },
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
+    onQuotesChange: setQuotes,
     onStop: abort.isPending ? ignore : () => abort.mutate(queued),
     onSteer: (content: string) => submit(content, true),
     onSubmit: (content: string) => submit(content, false),
+    quote: (text: string) => {
+      setQuotes((current) => [...current, text]);
+      inputRef.current?.focus();
+    },
+    quotes,
     submitting: send.isPending,
   };
 }
@@ -372,7 +396,7 @@ function ConversationView({
 
   const queued = queuedMessages(inbox);
 
-  const { choose, ...composer } = useChatComposer(id, queued);
+  const { choose, quote, ...composer } = useChatComposer(id, queued);
 
   const shownPlan = useMemo(
     () =>
@@ -467,6 +491,7 @@ function ConversationView({
       <OpenSubagent value={opener}>
         <SubagentSplit onClose={() => onSubagent?.(undefined)} pane={pane}>
           {header}
+          {!reader && <SelectionMenu onQuote={quote} />}
           <div className='flex min-h-0 flex-1 flex-col'>
             <MessageScroller className='flex-1'>
               <MessageScrollerViewport aria-label='Transcript'>

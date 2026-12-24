@@ -9,6 +9,7 @@ import {
   MessageContent,
   MessageFooter,
 } from '@/components/ui/message';
+import { splitQuotes } from '@/lib/chat/quotes';
 import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
 import { uploadUrl } from '@/lib/data/uploads';
 import { useMediaQuery } from '@/lib/media';
@@ -164,6 +165,8 @@ export function UserMessage({
 }) {
   const [editing, setEditing] = useState(false);
 
+  const { quotes, text } = splitQuotes(bubble.text);
+
   const cancelled = useRef(false);
 
   const editButton = useCallback((node: HTMLButtonElement | null) => {
@@ -207,8 +210,16 @@ export function UserMessage({
         )}
         {!editing && bubble.text && (
           <Bubble align='end' variant='muted'>
-            <BubbleContent className='rounded-2xl px-4 text-base whitespace-pre-wrap'>
-              {bubble.text}
+            <BubbleContent className='flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap'>
+              {quotes.map((quote, index) => (
+                <blockquote
+                  key={index}
+                  className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
+                >
+                  {quote}
+                </blockquote>
+              ))}
+              {text && <div>{text}</div>}
             </BubbleContent>
           </Bubble>
         )}

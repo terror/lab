@@ -18,3 +18,14 @@ test('a queued message says so after its text and can be cancelled', async () =>
     text: screen.container.textContent,
   }).toEqual({ cancels: 1, text: 'barQueued' });
 });
+
+test('a quote shows apart from the message under it', async () => {
+  const { screen } = await renderWithQuery(
+    <QueuedMessage bubble={{ id: 'foo', text: '> bar\n\nbaz' }} />
+  );
+
+  expect({
+    quote: screen.container.querySelector('blockquote')?.textContent,
+    text: screen.container.textContent,
+  }).toEqual({ quote: 'bar', text: 'barbazQueued' });
+});

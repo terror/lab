@@ -7,6 +7,7 @@ import {
   AttachmentPreviews,
   useAttachmentIntake,
 } from '@/components/composer/composer-attachments';
+import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,10 @@ import TextareaAutosize from 'react-textarea-autosize';
 import { toast } from 'sonner';
 
 const IDLE_MS = 5000;
+
+const noQuotes: string[] = [];
+
+const ignoreQuotes = () => undefined;
 
 const noCommandContext: CommandContext = {
   conversationId: undefined,
@@ -278,10 +283,12 @@ export function Composer({
   onBackground,
   onDraftChange,
   onModelChange,
+  onQuotesChange = ignoreQuotes,
   onSteer,
   onStop,
   onSubmit,
   placeholder = 'Ask anything…',
+  quotes = noQuotes,
   running,
   submitting,
   tips,
@@ -297,10 +304,12 @@ export function Composer({
   onBackground?: (content: string) => void;
   onDraftChange: (draft: string) => void;
   onModelChange: (model: ModelChoice) => void;
+  onQuotesChange?: (quotes: string[]) => void;
   onSteer?: (content: string) => void;
   onStop?: () => void;
   onSubmit: (content: string) => void;
   placeholder?: string;
+  quotes?: string[];
   running?: boolean;
   submitting?: boolean;
   tips?: boolean;
@@ -459,6 +468,7 @@ export function Composer({
         />
       )}
       <div className='flex flex-col rounded-3xl border bg-background shadow-sm focus-ring-within'>
+        <ComposerQuotes onQuotesChange={onQuotesChange} quotes={quotes} />
         <AttachmentPreviews
           attachments={attachments}
           onAttachmentsChange={onAttachmentsChange}

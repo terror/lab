@@ -1,0 +1,135 @@
+import { Button } from '@/components/ui/button';
+import { useMediaQuery } from '@/lib/media';
+import { TextQuote } from 'lucide-react';
+import { Popover } from 'radix-ui';
+import { useEffect, useMemo, useState } from 'react';
+
+type Selected = { range: Range; root: Element; text: string };
+
+function quotable(node: Node) {
+  const element = node instanceof Element ? node : node.parentElement;
+
+  return element?.closest('[data-quotable]');
+}
+
+function readSelection(): Selected | undefined {
+  const selection = window.getSelection();
+
+  const text = selection?.toString().trim();
+
+  if (!selection || !text) {
+    return undefined;
+  }
+
+  const range = selection.getRangeAt(0).cloneRange();
+
+  const root = quotable(range.startContainer);
+
+  if (!root) {
+    return undefined;
+  }
+
+  if (!root.contains(range.endContainer)) {
+    const whole = range.toString().trim();
+
+    range.setEnd(root, root.childNodes.length);
+
+    if (range.toString().trim() !== whole) {
+      return undefined;
+    }
+  }
+
+  return { range, root, text };
+}
+
+function useSelected() {
+  const [selected, setSelected] = useState<Selected>();
+
+  useEffect(() => {
+    let pressed = false;
+
+    const read = () => setSelected(pressed ? undefined : readSelection());
+
+    const press = () => {
+      pressed = true;
+    };
+
+    const release = () => {
+      pressed = false;
+      read();
+    };
+
+    document.addEventListener('pointerdown', press);
+    document.addEventListener('pointerup', release);
+    document.addEventListener('pointercancel', release);
+    document.addEventListener('selectionchange', read);
+
+    return () => {
+      document.removeEventListener('pointerdown', press);
+      document.removeEventListener('pointerup', release);
+      document.removeEventListener('pointercancel', release);
+      document.removeEventListener('selectionchange', read);
+    };
+  }, []);
+
+  return [selected, () => setSelected(undefined)] as const;
+}
+
+export function SelectionMenu({
+  onQuote,
+}: {
+  onQuote: (text: string) => void;
+}) {
+  const [selected, dismiss] = useSelected();
+  const touch = useMediaQuery('(pointer: coarse)');
+
+  const anchor = useMemo(
+    () =>
+      selected && {
+        current: {
+          contextElement: selected.root,
+          getBoundingClientRect: () => selected.range.getBoundingClientRect(),
+        },
+      },
+    [selected]
+  );
+
+  if (!selected || !anchor) {
+    return null;
+  }
+
+  return (
+    <Popover.Root onOpenChange={dismiss} open>
+      <Popover.Anchor virtualRef={anchor} />
+      <Popover.Portal>
+        <Popover.Content
+          aria-label='Selected text'
+          className='z-50 animate-in rounded-menu bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-base ease-out fade-in-0 zoom-in-95'
+          collisionPadding={8}
+          hideWhenDetached
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onMouseDown={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          role='toolbar'
+          side={touch ? 'bottom' : 'top'}
+          sideOffset={6}
+          updatePositionStrategy='always'
+        >
+          <Button
+            onClick={() => {
+              window.getSelection()?.removeAllRanges();
+              dismiss();
+              onQuote(selected.text);
+            }}
+            size='sm'
+            type='button'
+            variant='ghost'
+          >
+            <TextQuote aria-hidden='true' />
+            Quote
+          </Button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
