@@ -1,11 +1,19 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type ConversationId,
+  InboxDoc,
   LiveDoc,
-  type LiveState,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { PlanDoc, awaitsUser, readApproval, readDetails } from '@lab/harness';
+import {
+  type LiveCall,
+  PlanDoc,
+  asksUser,
+  chatActivity,
+  liveCalls,
+  readApproval,
+  readDetails,
+} from '@lab/harness';
 import {
   type AnyColumn,
   type SQL,
@@ -169,15 +177,7 @@ export async function running() {
   );
 }
 
-type Slot =
-  | NonNullable<LiveState['nestedTools']>[number]
-  | NonNullable<LiveState['tools']>[number];
-
-function asksUser({ details, name, status }: Slot) {
-  return status === 'running' && awaitsUser(name, details);
-}
-
-function ask({ callId, details }: Slot) {
+function ask({ callId, details }: LiveCall) {
   const approval = readApproval(details);
 
   if (approval && approval.decision === undefined) {
@@ -198,30 +198,31 @@ function ask({ callId, details }: Slot) {
     : null;
 }
 
-function slots(live: LiveState | null | undefined): Slot[] {
-  return [...(live?.tools ?? []), ...(live?.nestedTools ?? [])];
+async function chatState(id: ConversationId) {
+  const [live, inbox] = await Promise.all([
+    harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT),
+    harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT),
+  ]);
+
+  return { activity: chatActivity(live, inbox), calls: liveCalls(live) };
 }
 
-async function snapshots(ids: ConversationId[]) {
-  const live = await Promise.all(
-    ids.map((id) => harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT))
-  );
+async function chatStates(ids: ConversationId[]) {
+  const states = await Promise.all(ids.map(chatState));
 
-  return new Map(ids.map((id, index) => [id, slots(live[index])]));
+  return new Map(ids.map((id, index) => [id, states[index]]));
 }
 
 async function waiting(ids: ConversationId[]) {
-  const live = await snapshots(ids);
+  const states = await chatStates(ids);
 
-  return new Set(ids.filter((id) => live.get(id)?.some(asksUser)));
+  return new Set(ids.filter((id) => states.get(id)?.activity === 'asking'));
 }
 
 export async function awaited(id: ConversationId, callId: string) {
-  const live = await snapshots([id]);
+  const { calls } = await chatState(id);
 
-  return (live.get(id) ?? []).some(
-    (slot) => slot.callId === callId && slot.status !== 'done'
-  );
+  return calls.some((call) => call.callId === callId && call.status !== 'done');
 }
 
 function planStep(steps: readonly { status: string; text: string }[]) {
@@ -401,11 +402,14 @@ export async function listUnread(user: User) {
 
   const busy = new Set(active.map(({ id }) => id));
 
-  const live = await snapshots([...busy]);
+  const states = await chatStates([...busy]);
 
-  const asking = active.filter(({ id }) => live.get(id)?.some(asksUser));
+  const asks = ({ id }: { id: ConversationId }) =>
+    states.get(id)?.activity === 'asking';
 
-  const going = active.filter(({ id }) => !live.get(id)?.some(asksUser));
+  const asking = active.filter(asks);
+
+  const going = active.filter((chat) => !asks(chat));
 
   const finished = rows.filter(({ id }) => !busy.has(id));
 
@@ -466,11 +470,11 @@ export async function listUnread(user: User) {
       step: planStep(plans[index]?.steps ?? []),
       title,
       tool:
-        (live.get(id) ?? []).filter(({ status }) => status === 'running').at(-1)
+        states.get(id)?.calls.findLast(({ status }) => status === 'running')
           ?.name ?? null,
     })),
     waiting: asking.map(({ id, projectId, title }) => ({
-      ask: (live.get(id) ?? []).filter(asksUser).map(ask).at(0) ?? null,
+      ask: states.get(id)?.calls.filter(asksUser).map(ask).at(0) ?? null,
       id,
       projectId,
       title,

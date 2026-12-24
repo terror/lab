@@ -244,6 +244,7 @@ function ConversationView({
     results,
     rows,
     running,
+    stalled,
   } = transcript;
 
   const queryClient = useQueryClient();
@@ -453,7 +454,7 @@ function ConversationView({
                           onRetry={reader ? undefined : retrying}
                           transcript={transcript}
                         >
-                          {queued.map(({ bubble, submission }) => (
+                          {queued.map(({ bubble, submission }, index) => (
                             <QueuedMessage
                               key={bubble.id}
                               bubble={bubble}
@@ -462,6 +463,12 @@ function ConversationView({
                                   ? undefined
                                   : () => cancel.mutate(submission)
                               }
+                              onSend={
+                                reader || index > 0
+                                  ? undefined
+                                  : () => retrying()
+                              }
+                              stalled={stalled}
                             />
                           ))}
                         </Transcript>

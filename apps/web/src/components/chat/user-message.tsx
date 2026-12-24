@@ -247,9 +247,13 @@ export function UserMessage({
 export function QueuedMessage({
   bubble,
   onCancel,
+  onSend,
+  stalled = false,
 }: {
   bubble: UserBubble;
   onCancel?: () => void;
+  onSend?: () => void;
+  stalled?: boolean;
 }) {
   return (
     <div className='flex flex-col items-end gap-1'>
@@ -257,7 +261,12 @@ export function QueuedMessage({
         <UserMessage bubble={bubble} />
       </div>
       <div className='flex items-center gap-1 text-xs text-muted-foreground'>
-        Queued
+        {stalled ? 'Not sent' : 'Queued'}
+        {stalled && onSend && (
+          <Button onClick={onSend} size='sm' variant='ghost'>
+            Send
+          </Button>
+        )}
         {onCancel && (
           <IconButton
             className='text-muted-foreground'

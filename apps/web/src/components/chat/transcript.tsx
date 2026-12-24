@@ -36,7 +36,8 @@ import {
 import { useConversation } from '@/lib/data/conversation-stream';
 import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
-import type { LiveState } from '@earendil-works/pi-durable';
+import type { InboxState, LiveState } from '@earendil-works/pi-durable';
+import { chatActivity } from '@lab/server/schemas';
 import type { RunEnding } from '@lab/server/schemas';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -231,7 +232,12 @@ export function useTranscript(
 
   const phase = runPhase(live, visible(partial));
 
-  const running = phase.kind !== 'idle';
+  const state = chatActivity(
+    live,
+    view?.docs['pi.inbox'] as InboxState | undefined
+  );
+
+  const running = state === 'asking' || state === 'running';
 
   const rows = useMemo(
     () => streamRows(keyed, partial, running),
@@ -308,6 +314,7 @@ export function useTranscript(
     results,
     rows,
     running,
+    stalled: state === 'stalled',
     summarizing: !running && (live?.compactions?.length ?? 0) > 0,
   };
 }

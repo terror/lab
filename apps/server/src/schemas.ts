@@ -19,6 +19,7 @@ export {
   type PlanStatus,
   type PlanStep,
 } from '@lab/harness/plan';
+export { chatActivity } from '@lab/harness/activity';
 export {
   cardExample,
   cardSignatures,

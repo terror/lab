@@ -2,6 +2,7 @@ import '@/index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
+  fetchedPaths,
   renderWithQuery,
   requestUrl,
   stubFetch,
@@ -196,6 +197,36 @@ test('a message that got no answer can be retried', async () => {
         init?.method === 'POST' ? [requestUrl(input).pathname] : []
       )
     )
+    .toContain('/api/conversations/1/retry');
+});
+
+test('a message left behind by a failed run can be sent', async () => {
+  const { fetch, screen } = await openChat([user, reply]);
+
+  FakeEventSource.current?.emit('ops', [
+    [
+      's',
+      ['docs', 'pi.inbox'],
+      { items: [{ content: 'foo', id: 4, mode: 'followUp' }] },
+    ],
+  ]);
+
+  await expect.element(screen.getByText('Queued')).toBeVisible();
+
+  live(failed);
+
+  const transcript = screen.getByLabelText('Transcript');
+
+  await expect
+    .element(transcript)
+    .toHaveTextContent(
+      'foobarCouldn’t get an answer from the model · the partial answer is keptfooNot sentSend'
+    );
+
+  await transcript.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .poll(() => fetchedPaths(fetch))
     .toContain('/api/conversations/1/retry');
 });
 
