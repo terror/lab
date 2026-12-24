@@ -1,6 +1,10 @@
 use {
   super::*,
-  std::sync::{Mutex, PoisonError},
+  std::{
+    os::unix::process::CommandExt,
+    process,
+    sync::{Mutex, PoisonError},
+  },
   tauri::State,
   tauri_plugin_updater::{Update, UpdaterExt},
 };
@@ -40,6 +44,19 @@ impl Updates {
   }
 }
 
+fn after_exit(pid: u32, program: &str) -> process::Command {
+  let mut command = process::Command::new("/bin/sh");
+
+  command
+    .arg("-c")
+    .arg(r#"while kill -0 "$0" 2>/dev/null; do sleep 0.1; done; exec "$@""#)
+    .arg(pid.to_string())
+    .arg(program)
+    .process_group(0);
+
+  command
+}
+
 #[tauri::command]
 pub(crate) async fn check_for_update(
   app: AppHandle,
@@ -74,8 +91,29 @@ pub(crate) async fn install_update(
   updates: State<'_, Updates>,
 ) -> tauri_plugin_updater::Result<()> {
   if updates.install()? {
-    app.request_restart();
+    relaunch(&app)?;
   }
+
+  Ok(())
+}
+
+fn relaunch(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
+  let executable = tauri::process::current_binary(&app.env())?;
+
+  let bundle = executable
+    .ancestors()
+    .nth(3)
+    .ok_or(tauri_plugin_updater::Error::FailedToDetermineExtractPath)?;
+
+  after_exit(process::id(), "/usr/bin/open")
+    .arg("-n")
+    .arg(bundle)
+    .stdin(process::Stdio::null())
+    .stdout(process::Stdio::null())
+    .stderr(process::Stdio::null())
+    .spawn()?;
+
+  app.exit(0);
 
   Ok(())
 }
@@ -83,6 +121,29 @@ pub(crate) async fn install_update(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn after_exit_waits_for_the_process() {
+    let mut foo = process::Command::new("cat")
+      .stdin(process::Stdio::piped())
+      .spawn()
+      .unwrap();
+
+    let mut bar = after_exit(foo.id(), "echo")
+      .arg("bar baz")
+      .stdout(process::Stdio::piped())
+      .spawn()
+      .unwrap();
+
+    std::thread::sleep(std::time::Duration::from_millis(300));
+
+    assert_eq!(bar.try_wait().unwrap(), None);
+
+    foo.kill().unwrap();
+    foo.wait().unwrap();
+
+    assert_eq!(bar.wait_with_output().unwrap().stdout, b"bar baz\n");
+  }
 
   #[test]
   fn only_released_builds_update() {
