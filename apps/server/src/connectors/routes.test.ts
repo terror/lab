@@ -743,6 +743,32 @@ test('calls that need a new token at the same time share it', async () => {
   }).toEqual({ outputs: ['read foo', 'read foo'], status: 'connected' });
 });
 
+test('a connector that couldn’t renew its sign-in is tried again', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveProtectedMcp();
+
+  servers.push(server);
+
+  const id = await signInConnector(headers, server.url);
+
+  server.expire();
+  server.setDown(true);
+
+  const { body } = await call(headers, 'POST', `/connectors/${id}/reconnect`);
+
+  server.setDown(false);
+
+  await retryConnectors();
+
+  const { connectors } = (await call(headers, 'GET', '/connectors')).body;
+
+  expect([body.connectors[0].status, connectors[0].status]).toEqual([
+    'unauthorized',
+    'connected',
+  ]);
+});
+
 test('authorization servers can read Lab’s client metadata without signing in', async () => {
   expect(
     await call(new Headers(), 'GET', '/connectors/client-metadata.json')
