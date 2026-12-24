@@ -9,6 +9,7 @@ import {
   type Connector,
   QuestionsDoc,
   connectorsExtension,
+  createRegistry,
   obj,
   openHarness,
   requestApproval,
@@ -460,13 +461,27 @@ async function afterRestart(
   ready: Promise<void>,
   answers: { after?: string; before?: string }
 ) {
-  const options = {
-    extensions: [extension],
-    models,
-    path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
+  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+
+  const open = async () => {
+    const registry = createRegistry();
+
+    const opened = await openHarness({
+      extensions: [],
+      models,
+      path,
+      registry,
+    });
+
+    await Bun.sleep(10);
+
+    registry.install(extension);
+    opened.resume();
+
+    return opened;
   };
 
-  const first = await openHarness(options);
+  const first = await open();
 
   const answer = async (
     chat: Awaited<ReturnType<typeof first.createConversation>>,
@@ -482,6 +497,7 @@ async function afterRestart(
   const conversation = await first.createConversation(
     {
       agent: {
+        extensions: { add: [extension] },
         model: {
           modelId: 'anthropic/claude-sonnet-5.5',
           provider: 'vercel-ai-gateway',
@@ -504,7 +520,7 @@ async function afterRestart(
   await ready;
   await first.close(BACKGROUND_CONTEXT);
 
-  const second = await openHarness(options);
+  const second = await open();
 
   const reopened = await second.conversation(
     conversation.id,

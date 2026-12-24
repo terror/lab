@@ -23,7 +23,12 @@ import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
-import { refreshConnector, retryConnectors } from './connections';
+import {
+  connectorState,
+  refreshConnector,
+  retryConnectors,
+  startConnectors,
+} from './connections';
 
 const servers: { stop: () => void }[] = [];
 
@@ -811,4 +816,31 @@ test('refreshing a deleted connector does not bring it back', async () => {
   expect(
     registry.snapshot().extension(`connectors-${row?.ownerId}`)
   ).toBeUndefined();
+});
+
+test('a connector that doesn’t answer holds up starting only for a while', async () => {
+  const headers = await signInAdmin();
+
+  const server = Bun.serve({
+    fetch: () => new Promise<Response>(() => {}),
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  const [owner] = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
+
+  const [row] = await db
+    .insert(schema.connector)
+    .values({ name: 'Foo', ownerId: owner!.id, url: server.url.href })
+    .returning();
+
+  await startConnectors(10);
+
+  expect(connectorState(row!.id)).toEqual({ kind: 'connecting' });
+
+  await server.stop(true);
+  await call(headers, 'DELETE', `/connectors/${row!.id}`);
 });

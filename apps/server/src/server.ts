@@ -11,6 +11,8 @@ import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines/pipelines';
 import { startScheduler } from './schedules/scheduler';
 
+const CONNECTORS_MS = 5_000;
+
 initSentry();
 
 await openLabHarness();
@@ -18,6 +20,10 @@ await openLabHarness();
 void exitOnFailure(harness().closed, (code) => process.exit(code));
 
 startPipelines();
+
+await startConnectors(CONNECTORS_MS).catch(report);
+
+harness().resume();
 
 const stopScheduler = startScheduler();
 
@@ -34,7 +40,6 @@ backfillAll();
 startRemovals();
 void resealSecrets().catch(report);
 void sealOAuthTokens().catch(report);
-void startConnectors().catch(report);
 
 export default {
   hostname: env.LAB_HOST,

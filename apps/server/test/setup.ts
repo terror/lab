@@ -105,3 +105,7 @@ await openLabHarness();
 const { startPipelines } = await import('../src/pipelines/pipelines');
 
 startPipelines();
+
+const { harness } = await import('../src/core/harness');
+
+harness().resume();
