@@ -9,6 +9,7 @@ import { PageLoadError } from '@/components/shell/page-load-error';
 import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
 import { Workspace } from '@/components/shell/workspace';
+import { enterAccount } from '@/lib/data/account';
 import { artifactIdParam } from '@/lib/data/artifacts';
 import { authClient, useUser } from '@/lib/data/auth';
 import { prefetchSidebar } from '@/lib/data/conversations';
@@ -24,7 +25,6 @@ import { Alerts } from '@/lib/feel/alerts';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
-import { setStorageUser } from '@/lib/storage';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   Navigate,
@@ -62,7 +62,7 @@ function Root() {
 }
 
 function SignedIn({ userId }: { userId: string }) {
-  setStorageUser(userId);
+  enterAccount(userId, queryClient);
 
   useStoredPreferences();
   useThemeClass();
