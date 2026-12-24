@@ -8,7 +8,7 @@ import { ProjectDrop } from '@/components/projects/project-drop';
 import { ProjectHeader } from '@/components/projects/project-header';
 import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
 import { LoadError } from '@/components/shared/load-error';
-import { LoadMore } from '@/components/shared/load-more';
+import { MorePages } from '@/components/shared/load-more';
 import { Unavailable } from '@/components/shared/unavailable';
 import { ConversationItem } from '@/components/sidebar/conversation-item';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,8 +17,9 @@ import { Page } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePins } from '@/lib/data/artifacts';
-import { useConversations } from '@/lib/data/conversations';
+import { type ListedChat, useConversations } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
+import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import { useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
@@ -39,20 +40,20 @@ function ProjectChatList({
   chats,
   earlier,
 }: {
-  chats: ReturnType<typeof useConversations>;
-  earlier: NonNullable<ReturnType<typeof useConversations>['data']>;
+  chats: PagedList<ListedChat>;
+  earlier: ListedChat[];
 }) {
   const emptyState = emptyCopy('project');
 
-  if (chats.isPending) {
+  if (chats.status === 'loading') {
     return <ListSkeleton />;
   }
 
-  if (chats.isLoadingError) {
-    return <LoadError onRetry={() => chats.refetch()} subject='chats' />;
+  if (chats.status === 'failed') {
+    return <LoadError onRetry={chats.retry} subject='chats' />;
   }
 
-  if (chats.data?.length === 0) {
+  if (chats.items.length === 0) {
     return <EmptyState {...emptyState} />;
   }
 
@@ -67,9 +68,7 @@ function ProjectChatList({
           />
         ))}
       </ul>
-      {chats.hasNextPage && !chats.isFetchingNextPage && (
-        <LoadMore onLoadMore={() => void chats.fetchNextPage()} />
-      )}
+      <MorePages className='pl-2' list={chats} subject='more chats' />
     </nav>
   );
 }
@@ -82,11 +81,14 @@ function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
     [...now.chats, ...now.runs, ...now.waiting].map((chat) => chat.id)
   );
 
-  const earlier = chats.data?.filter((chat) => !listed.has(chat.id)) ?? [];
+  const loaded = loadedItems(chats);
+  const earlier = loaded.filter((chat) => !listed.has(chat.id));
 
-  useNote('project', !instructed && (chats.data?.length ?? 0) >= 3);
+  const more = chats.status === 'ready' && chats.next.status !== 'none';
 
-  if (listed.size > 0 && earlier.length === 0 && !chats.hasNextPage) {
+  useNote('project', !instructed && loaded.length >= 3);
+
+  if (listed.size > 0 && earlier.length === 0 && !more) {
     return null;
   }
 

@@ -11,6 +11,7 @@ import type { InferResponseType } from 'hono/client';
 import { useEffect, useState } from 'react';
 
 import { call, client } from './client';
+import { pagedList } from './paged-list';
 
 export const libraryQueryKey = ['library'];
 
@@ -104,25 +105,15 @@ export function useLibrarySearch(kind: LibraryKind | undefined) {
     libraryQueryOptions(kind, query || undefined)
   );
 
-  const items = library.data ?? [];
-
-  const loadMore =
-    library.hasNextPage && !library.isFetchingNextPage
-      ? () => void library.fetchNextPage()
-      : undefined;
+  const list = pagedList(library);
 
   return {
     empty:
-      library.isSuccess && !library.isPlaceholderData && items.length === 0,
-    error: library.isLoadingError,
-    fetchNextPage: library.fetchNextPage,
-    hasNextPage: library.hasNextPage,
-    items,
-    loadMore,
-    pageError: library.isFetchNextPageError,
-    pending: library.isPending,
+      list.status === 'ready' &&
+      !library.isPlaceholderData &&
+      list.items.length === 0,
+    list,
     query,
-    refetch: library.refetch,
     search,
     setSearch,
   };

@@ -25,6 +25,7 @@ import type { Attachment } from './attachments';
 import { call, callIfFound, client } from './client';
 import type { ModelChoice } from './models';
 import { useRefreshMutation } from './mutations';
+import { pagedList } from './paged-list';
 import { usePreference } from './preferences';
 
 type ConversationSort = z.infer<typeof sortSchema>;
@@ -130,14 +131,21 @@ export function useUnreadChats() {
 export function useConversations(scope = recent) {
   const [sort] = useConversationSort();
 
-  return useInfiniteQuery(conversationsQueryOptions(scope, sort));
+  return pagedList(useInfiniteQuery(conversationsQueryOptions(scope, sort)));
 }
 
+export type ListedChat = InferResponseType<
+  typeof client.conversations.$get,
+  200
+>['conversations'][number];
+
 export function useLatestChats() {
-  return useInfiniteQuery({
-    ...conversationsQueryOptions(everything, 'activity'),
-    refetchInterval: false,
-  });
+  return pagedList(
+    useInfiniteQuery({
+      ...conversationsQueryOptions(everything, 'activity'),
+      refetchInterval: false,
+    })
+  );
 }
 
 async function createConversation(

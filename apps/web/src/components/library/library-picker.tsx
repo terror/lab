@@ -1,6 +1,6 @@
 import { Tile } from '@/components/library/library-tile';
 import { LoadError } from '@/components/shared/load-error';
-import { LoadMore } from '@/components/shared/load-more';
+import { MorePages } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group';
 import { type LibraryItem, useLibrarySearch } from '@/lib/data/library';
+import { loadedItems } from '@/lib/data/paged-list';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 
@@ -52,8 +53,7 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
     }
   };
 
-  const { empty, error, items, loadMore, query, refetch, search, setSearch } =
-    useLibrarySearch(undefined);
+  const { empty, list, query, search, setSearch } = useLibrarySearch(undefined);
 
   const toggle = (item: LibraryItem) => {
     const others = selected.filter(({ id }) => id !== item.id);
@@ -79,8 +79,8 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
         />
       </InputGroup>
       <div className='-mx-1 max-h-112 min-h-48 overflow-y-auto p-1'>
-        {error && (
-          <LoadError onRetry={() => refetch()} subject='your library' />
+        {list.status === 'failed' && (
+          <LoadError onRetry={list.retry} subject='your library' />
         )}
         {empty && (
           <p className='py-16 text-center text-sm text-muted-foreground'>
@@ -88,7 +88,7 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
           </p>
         )}
         <div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
-          {items.map((item) => {
+          {loadedItems(list).map((item) => {
             const chosen = selected.some(({ id }) => id === item.id);
 
             return (
@@ -102,7 +102,7 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
             );
           })}
         </div>
-        {loadMore && <LoadMore onLoadMore={loadMore} />}
+        <MorePages list={list} subject='more of your library' />
       </div>
       <DialogFooter>
         <Button onClick={onCancel} variant='ghost'>

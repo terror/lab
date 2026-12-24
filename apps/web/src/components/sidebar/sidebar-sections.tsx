@@ -6,7 +6,7 @@ import {
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectMenu } from '@/components/projects/project-menu';
 import { CompactLoadError } from '@/components/shared/load-error';
-import { LoadMore } from '@/components/shared/load-more';
+import { MorePages } from '@/components/shared/load-more';
 import { ConversationItem } from '@/components/sidebar/conversation-item';
 import {
   MotionSidebarRow,
@@ -28,11 +28,13 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
+  type ListedChat,
   useConversationSort,
   useConversationSummary,
   useConversations,
   usePinnedConversations,
 } from '@/lib/data/conversations';
+import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useProjects } from '@/lib/data/projects';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath } from '@/lib/location';
@@ -203,23 +205,25 @@ function ProjectChats({
 }) {
   const chats = useConversations({ project: id });
 
-  const all = chats.data ?? [];
+  if (chats.status !== 'ready') {
+    return null;
+  }
+
+  const { items, next } = chats;
 
   return (
     <ul className='flex flex-col gap-0.5 pl-6'>
-      {chats.data && (
-        <AnimatePresence initial={false}>
-          {all.slice(0, PREVIEW).map((conversation) => (
-            <ConversationItem
-              key={conversation.id}
-              conversation={conversation}
-              onSelect={onSelect}
-              selected={conversation.id === selected}
-            />
-          ))}
-        </AnimatePresence>
-      )}
-      {(all.length > PREVIEW || chats.hasNextPage) && (
+      <AnimatePresence initial={false}>
+        {items.slice(0, PREVIEW).map((conversation) => (
+          <ConversationItem
+            key={conversation.id}
+            conversation={conversation}
+            onSelect={onSelect}
+            selected={conversation.id === selected}
+          />
+        ))}
+      </AnimatePresence>
+      {(items.length > PREVIEW || next.status !== 'none') && (
         <ShowMore onClick={() => onProject(id)} />
       )}
     </ul>
@@ -379,22 +383,19 @@ export function PinnedSection({
 }) {
   const pinned = usePinnedConversations();
 
-  const loadMore =
-    pinned.hasNextPage && !pinned.isFetchingNextPage
-      ? () => void pinned.fetchNextPage()
-      : undefined;
-
-  if (pinned.isError) {
+  if (pinned.status === 'failed') {
     return (
       <CompactLoadError
         className='pl-2'
-        onRetry={() => pinned.refetch()}
+        onRetry={pinned.retry}
         subject='pinned chats'
       />
     );
   }
 
-  if ((pinned.data?.length ?? 0) === 0) {
+  const chats = loadedItems(pinned);
+
+  if (chats.length === 0) {
     return null;
   }
 
@@ -408,7 +409,7 @@ export function PinnedSection({
     >
       <ul className='flex flex-col gap-0.5'>
         <AnimatePresence initial={false}>
-          {pinned.data?.map((conversation) => (
+          {chats.map((conversation) => (
             <ConversationItem
               key={conversation.id}
               conversation={conversation}
@@ -418,7 +419,7 @@ export function PinnedSection({
           ))}
         </AnimatePresence>
       </ul>
-      {loadMore && <LoadMore onLoadMore={loadMore} />}
+      <MorePages className='pl-2' list={pinned} subject='more pinned chats' />
     </SidebarSection>
   );
 }
@@ -495,36 +496,34 @@ export function SharedSection({
 }
 
 export function RecentsSection({
-  conversations,
-  error,
-  onLoadMore,
-  onRetry,
   onSelect,
+  recents,
   selected,
 }: {
-  conversations: ReturnType<typeof useConversations>['data'];
-  error: boolean;
-  onLoadMore: (() => void) | undefined;
-  onRetry: () => Promise<unknown>;
   onSelect?: () => void;
+  recents: PagedList<ListedChat>;
   selected: number | undefined;
 }) {
   return (
     <SidebarSection
       actions={<SortMenu />}
-      header={error || (conversations?.length ?? 0) > 0}
+      header={recents.status === 'failed' || loadedItems(recents).length > 0}
       label='Chats'
       storageKey='recents-collapsed'
       subject='chats'
       title='Recents'
     >
-      {error && (
-        <CompactLoadError className='pl-2' onRetry={onRetry} subject='chats' />
+      {recents.status === 'failed' && (
+        <CompactLoadError
+          className='pl-2'
+          onRetry={recents.retry}
+          subject='chats'
+        />
       )}
       <ul className='flex flex-col gap-0.5'>
-        {conversations && (
+        {recents.status === 'ready' && (
           <AnimatePresence initial={false}>
-            {conversations.map((conversation) => (
+            {recents.items.map((conversation) => (
               <ConversationItem
                 key={conversation.id}
                 conversation={conversation}
@@ -535,7 +534,7 @@ export function RecentsSection({
           </AnimatePresence>
         )}
       </ul>
-      {onLoadMore && <LoadMore onLoadMore={onLoadMore} />}
+      <MorePages className='pl-2' list={recents} subject='more chats' />
     </SidebarSection>
   );
 }
