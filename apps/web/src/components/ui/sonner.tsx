@@ -13,6 +13,7 @@ function Toaster(props: ToasterProps) {
           '--normal-bg': 'var(--popover)',
           '--normal-border': 'var(--border)',
           '--normal-text': 'var(--popover-foreground)',
+          pointerEvents: 'auto',
         } as CSSProperties
       }
       theme={dark ? 'dark' : 'light'}
