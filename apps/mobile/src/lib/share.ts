@@ -17,25 +17,37 @@ async function read(uri: string, mimeType: string) {
   return { data: await file.base64(), mimeType, name: file.name };
 }
 
-export async function takeShared(): Promise<Shared> {
+export async function takeShared(): Promise<{
+  failures: string[];
+  shared: Shared;
+}> {
   const payloads = getSharedPayloads();
 
   const words = payloads.filter(
     ({ shareType }) => shareType === 'text' || shareType === 'url'
   );
 
-  try {
-    return {
-      files: await Promise.all(
-        payloads
-          .filter((payload) => !words.includes(payload))
-          .map(({ mimeType = '', value }) => read(value, mimeType))
+  const results = await Promise.allSettled(
+    payloads
+      .filter((payload) => !words.includes(payload))
+      .map(({ mimeType = '', value }) => read(value, mimeType))
+  );
+
+  clearSharedPayloads();
+
+  return {
+    failures: results
+      .filter((result) => result.status === 'rejected')
+      .map(({ reason }) =>
+        reason instanceof Error ? reason.message : String(reason)
       ),
+    shared: {
+      files: results
+        .filter((result) => result.status === 'fulfilled')
+        .map(({ value }) => value),
       text: words.map(({ value }) => value).join('\n'),
-    };
-  } finally {
-    clearSharedPayloads();
-  }
+    },
+  };
 }
 
 export function useWaitingShare() {
