@@ -1,0 +1,130 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { AssistantEntry, ToolResultEntry } from '@earendil-works/pi-durable';
+import { type Artifact, ArtifactsDoc } from '@lab/harness';
+import { HTTPException } from 'hono/http-exception';
+
+import { readChat, startChat } from '../chats/actions';
+import type { MessageData } from '../chats/message-entry';
+import { harness } from '../core/harness';
+import { defaultModel, modelChange } from '../models/models';
+import { MESSAGE_KIND } from '../schemas';
+
+const free = {
+  cacheRead: 0,
+  cacheWrite: 0,
+  cost: { cacheRead: 0, cacheWrite: 0, input: 0, output: 0, total: 0 },
+  input: 0,
+  output: 0,
+  totalTokens: 0,
+};
+
+const CALL_ID = 'copy';
+
+export async function copyArtifact(
+  userId: string,
+  id: string,
+  { content, kit, title }: Artifact
+) {
+  const chosen = await defaultModel();
+
+  if (!chosen) {
+    throw new HTTPException(400, {
+      message: 'Lab doesn’t have any models yet',
+    });
+  }
+
+  const { model, thinkingLevel } = chosen;
+
+  const conversation = await harness().createConversation(
+    {
+      agent: modelChange(model, thinkingLevel),
+      ownership: { kind: 'ownerless' },
+    },
+    BACKGROUND_CONTEXT
+  );
+
+  const timestamp = Date.now();
+
+  const reply = {
+    api: model.api,
+    model: model.id,
+    provider: model.provider,
+    role: 'assistant' as const,
+    timestamp,
+    usage: free,
+  };
+
+  const request = `Make my own copy of the app “${title}”.`;
+
+  await startChat(userId, conversation, { title }, () =>
+    conversation.commit(async (tx) => {
+      const version = { ...(kit === undefined ? {} : { kit }), version: 1 };
+
+      (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
+        [id]: { content, kind: 'html', title, ...version },
+      };
+
+      await tx.appendEntry(conversation.id, {
+        data: { files: [], text: request } satisfies MessageData,
+        kind: MESSAGE_KIND,
+        model: [{ content: request, role: 'user', timestamp }],
+      });
+
+      await tx.appendEntry(AssistantEntry, conversation.id, {
+        model: [
+          {
+            ...reply,
+            content: [
+              {
+                arguments: { content, id, title },
+                id: CALL_ID,
+                name: 'artifact_create',
+                type: 'toolCall',
+              },
+            ],
+            stopReason: 'toolUse',
+          },
+        ],
+      });
+
+      await tx.appendEntry(ToolResultEntry, conversation.id, {
+        data: { diagnostics: [] },
+        model: [
+          {
+            content: [
+              {
+                text: `Showed a copy of the artifact "${title}" (${id}, version 1) to the user.`,
+                type: 'text',
+              },
+            ],
+            details: { id, size: content.length, title, ...version },
+            isError: false,
+            role: 'toolResult',
+            timestamp,
+            toolCallId: CALL_ID,
+            toolName: 'artifact_create',
+          },
+        ],
+      });
+
+      await tx.appendEntry(AssistantEntry, conversation.id, {
+        model: [
+          {
+            ...reply,
+            content: [
+              {
+                text: 'Here’s your own copy. What would you like to change?',
+                type: 'text',
+              },
+            ],
+            stopReason: 'stop',
+          },
+        ],
+      });
+    }, BACKGROUND_CONTEXT)
+  );
+
+  await readChat(userId, conversation.id);
+
+  return conversation.id;
+}

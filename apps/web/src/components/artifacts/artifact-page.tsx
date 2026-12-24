@@ -1,5 +1,6 @@
 import { AppComposer } from '@/components/artifacts/app-composer';
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
+import { AppMenu } from '@/components/artifacts/app-menu';
 import { VersionBar, VersionMenu } from '@/components/artifacts/app-versions';
 import {
   AppProjectMenu,
@@ -145,6 +146,10 @@ function AppPage({
           <AppProjectMenu
             artifactId={artifactId}
             conversationId={conversationId}
+          />
+          <AppMenu
+            app={{ artifactId, conversationId, title: artifact.data.title }}
+            owned={owned}
           />
         </div>
       </header>

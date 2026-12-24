@@ -23,6 +23,7 @@ import {
 } from '../lengths';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
+import { copyArtifact } from './copy';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { deleteValue, readValue, saveValue } from './state';
 
@@ -45,6 +46,11 @@ const versionParams = validator(
     id: positiveId,
     version: positiveId,
   })
+);
+
+const renaming = validator(
+  'json',
+  z.object({ title: z.string().trim().min(1).max(100) })
 );
 
 const stateKey = validator(
@@ -97,6 +103,47 @@ const artifacts = new Hono()
 
     return c.json({ content, kit, title, version });
   })
+  .patch(
+    '/:artifactId',
+    artifactParams,
+    ownedChat,
+    artifact,
+    renaming,
+    async (c) => {
+      const { conversation } = c.var;
+
+      const { title } = c.req.valid('json');
+
+      await conversation.commit(
+        (tx) =>
+          changeArtifact(
+            tx,
+            conversation.id,
+            c.req.valid('param').artifactId,
+            (current) => ({ ...current, title })
+          ),
+        BACKGROUND_CONTEXT
+      );
+
+      return c.body(null, 204);
+    }
+  )
+  .post(
+    '/:artifactId/copy',
+    rateLimit('messages'),
+    artifactParams,
+    readableChat,
+    artifact,
+    async (c) => {
+      const id = await copyArtifact(
+        c.get('user').id,
+        c.req.valid('param').artifactId,
+        c.var.artifact
+      );
+
+      return c.json({ id }, 201);
+    }
+  )
   .get(
     '/:artifactId/versions',
     artifactParams,
