@@ -4,7 +4,7 @@ export { type Timezone, assistant } from './assistant';
 export { codemode } from './codemode';
 export { compaction } from './compaction';
 export { type Grant, delegate } from './delegate';
-export { output } from './output';
+export { installExtension, output } from './output';
 export { plan } from './plan';
 export { spend } from './spend';
 export { title } from './title';

@@ -3,6 +3,7 @@ import { contentText } from '@earendil-works/pi-ai';
 import {
   type Extension,
   LiveDoc,
+  type Registry,
   type ToolExecutionApi,
   type ToolExecutionResult,
   defineExtension,
@@ -148,7 +149,7 @@ const outputLimits = {
   maxLines: Number.MAX_SAFE_INTEGER,
 };
 
-export function ownLimits(extension: Extension): Extension {
+function ownLimits(extension: Extension): Extension {
   return {
     ...extension,
     tools: extension.tools?.map((tool) => ({
@@ -158,4 +159,12 @@ export function ownLimits(extension: Extension): Extension {
       outputLimits,
     })),
   };
+}
+
+export function installExtension(registry: Registry, extension: Extension) {
+  const limited = ownLimits(extension);
+
+  registry.install(limited);
+
+  return limited;
 }
