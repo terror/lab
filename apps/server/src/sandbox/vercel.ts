@@ -42,7 +42,55 @@ const policies = {
 
 type VercelCredentials = { projectId: string; teamId: string; token: string };
 
-const desired = new Map<string, NetworkMode>();
+type Computer = {
+  confirmed: NetworkMode | undefined;
+  enqueue: <T>(task: () => Promise<T>) => Promise<T>;
+  opening: Promise<Sandbox> | undefined;
+  wanted: NetworkMode;
+};
+
+const computers = new Map<string, Computer>();
+
+function computerState(key: string) {
+  const known = computers.get(key);
+
+  if (known) {
+    return known;
+  }
+
+  let pending: Promise<unknown> = Promise.resolve();
+
+  const state: Computer = {
+    confirmed: undefined,
+    enqueue: (task) => {
+      const next = pending.then(task, task);
+
+      pending = next;
+
+      return next;
+    },
+    opening: undefined,
+    wanted: defaultNetwork,
+  };
+
+  computers.set(key, state);
+
+  return state;
+}
+
+async function confirmNetwork(state: Computer, sandbox: Sandbox) {
+  const mode = state.wanted;
+
+  if (state.confirmed === mode) {
+    return;
+  }
+
+  state.confirmed = undefined;
+
+  await sandbox.update({ networkPolicy: policies[mode] });
+
+  state.confirmed = mode;
+}
 
 export async function readUpTo(
   stream: AsyncIterable<Uint8Array | string>,
@@ -92,12 +140,20 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
 }
 
 export function vercel(auth: VercelCredentials): SandboxProvider {
-  const open = async (computer: string) => {
+  const stateOf = (computer: string) =>
+    computerState(`${auth.teamId}/${auth.projectId}/${computer}`);
+
+  const start = async (computer: string, state: Computer) => {
+    const mode = state.wanted;
+
     const sandbox = await Sandbox.getOrCreate({
       ...auth,
       ...retention,
       name: computer,
-      networkPolicy: policies[desired.get(computer) ?? defaultNetwork],
+      networkPolicy: policies[mode],
+      onCreate: async () => {
+        state.confirmed = mode;
+      },
       resume: true,
       timeout: IDLE_TIMEOUT_MS,
     });
@@ -108,7 +164,21 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       await sandbox.update(retention);
     }
 
+    await confirmNetwork(state, sandbox);
+
     return sandbox;
+  };
+
+  const open = (computer: string) => {
+    const state = stateOf(computer);
+
+    state.opening ??= state
+      .enqueue(() => start(computer, state))
+      .finally(() => {
+        state.opening = undefined;
+      });
+
+    return state.opening;
   };
 
   const find = async (computer: string) => {
@@ -139,9 +209,21 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
     },
     label: 'Vercel Sandbox',
     network: async (computer, mode) => {
-      desired.set(computer, mode);
+      const state = stateOf(computer);
 
-      await (await find(computer))?.update({ networkPolicy: policies[mode] });
+      state.wanted = mode;
+
+      await state.enqueue(async () => {
+        if (state.confirmed === state.wanted) {
+          return;
+        }
+
+        const sandbox = await find(computer);
+
+        if (sandbox) {
+          await confirmNetwork(state, sandbox);
+        }
+      });
     },
     read: async (computer, path, limit) => {
       const stream = await (await open(computer)).readFile({ path });

@@ -61,11 +61,8 @@ async function activeProvider() {
   return override.provider ?? configuredVercel();
 }
 
-const applied = new Map<string, NetworkMode>();
-
 export function useSandboxProvider(provider: SandboxProvider | undefined) {
   override.provider = provider;
-  applied.clear();
 }
 
 function computerName(ownerId: string) {
@@ -109,17 +106,6 @@ type Computer = {
   provider: SandboxProvider;
 };
 
-async function applyNetwork(
-  provider: SandboxProvider,
-  computer: string,
-  mode: NetworkMode
-) {
-  if (applied.get(computer) !== mode) {
-    await provider.network(computer, mode);
-    applied.set(computer, mode);
-  }
-}
-
 async function providerFor(ownerId: string) {
   return (await policy(ownerId)).computer ? activeProvider() : undefined;
 }
@@ -138,7 +124,7 @@ async function computerFor(conversationId: ConversationId): Promise<Computer> {
 
   const name = computerName(ownerId);
 
-  await applyNetwork(provider, name, await networkMode(ownerId));
+  await provider.network(name, await networkMode(ownerId));
 
   return { chat: `chats/${id}`, name, ownerId, provider };
 }
@@ -496,9 +482,7 @@ export async function inspectComputer(ownerId: string) {
 export async function applyComputerNetwork(ownerId: string, mode: NetworkMode) {
   const provider = await providerFor(ownerId);
 
-  if (provider) {
-    await applyNetwork(provider, computerName(ownerId), mode);
-  }
+  await provider?.network(computerName(ownerId), mode);
 }
 
 async function requireProvider(ownerId: string) {

@@ -4,7 +4,7 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { Sandbox } from '@vercel/sandbox';
+import { APIError, Sandbox } from '@vercel/sandbox';
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { existsSync } from 'node:fs';
@@ -911,14 +911,92 @@ test('restoring waits for a delete that is finishing', async () => {
   expect(statuses).toEqual([404, 404]);
 });
 
-test('a computer outlives a long command, keeps one saved copy, and leaves none when reset', async () => {
-  const headers = await signIn();
-
+async function useVercel() {
   await credentials.modify('vercel-sandbox', async () => ({
     env: { projectId: 'foo', teamId: 'bar' },
     key: 'baz',
     type: 'api_key',
   }));
+}
+
+test('a computer is created once, and turning its internet off meanwhile is not lost', async () => {
+  const headers = await signIn();
+
+  await useVercel();
+
+  const [started, finished] = [
+    Promise.withResolvers<void>(),
+    Promise.withResolvers<void>(),
+  ];
+
+  const [created, updated] = [mock(), mock()];
+
+  const state = { exists: false };
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    update: updated,
+    writeFiles: async () => undefined,
+  });
+
+  Object.defineProperty(sandbox, 'keepLastSnapshots', { value: { count: 1 } });
+
+  spyOn(Sandbox, 'get').mockRejectedValue(
+    new APIError(new Response(null, { status: 404 }))
+  );
+
+  spyOn(Sandbox, 'getOrCreate').mockImplementation(async (params) => {
+    if (!state.exists) {
+      created(params?.networkPolicy);
+      started.resolve();
+
+      await finished.promise;
+      await params?.onCreate?.(sandbox);
+
+      state.exists = true;
+    }
+
+    return sandbox;
+  });
+
+  script(
+    fauxAssistantMessage(
+      ['bar', 'baz'].map((path) =>
+        fauxToolCall('sandbox_write', { content: 'foo', path })
+      ),
+      { stopReason: 'toolUse' }
+    ),
+    fauxAssistantMessage('foo')
+  );
+
+  try {
+    const chatting = chat(headers, { content: 'foo' });
+
+    await started.promise;
+
+    const changing = call(headers, 'PATCH', '/computer', { network: 'none' });
+
+    await Bun.sleep(100);
+
+    finished.resolve();
+
+    await Promise.all([changing, chatting]);
+  } finally {
+    await credentials.delete('vercel-sandbox');
+  }
+
+  expect({
+    created: created.mock.calls,
+    updated: updated.mock.calls,
+  }).toEqual({
+    created: [['allow-all']],
+    updated: [[{ networkPolicy: 'deny-all' }]],
+  });
+});
+
+test('a computer outlives a long command, keeps one saved copy, and leaves none when reset', async () => {
+  const headers = await signIn();
+
+  await useVercel();
 
   const [extended, updated, deleted] = [mock(), mock(), mock()];
 
