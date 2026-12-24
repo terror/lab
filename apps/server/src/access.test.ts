@@ -364,6 +364,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           index: 0,
           key: 'foo',
           submissionId: submission.id,
+          version: 1,
         },
       ],
       library: [

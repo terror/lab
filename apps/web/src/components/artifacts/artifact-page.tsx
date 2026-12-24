@@ -1,5 +1,6 @@
 import { AppComposer } from '@/components/artifacts/app-composer';
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
+import { VersionBar, VersionMenu } from '@/components/artifacts/app-versions';
 import {
   AppProjectMenu,
   useAppStatus,
@@ -9,11 +10,16 @@ import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { IconButton } from '@/components/ui/icon-button';
-import { RollingNumber } from '@/components/ui/rolling-number';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import { artifactCalls, useArtifact } from '@/lib/data/artifacts';
+import {
+  artifactCalls,
+  previewCalls,
+  useArtifact,
+  useArtifactVersion,
+  useRestoreVersion,
+} from '@/lib/data/artifacts';
 import {
   addToDraft,
   useConversationSummary,
@@ -25,26 +31,6 @@ import { Link, useParams } from '@tanstack/react-router';
 import { MessageSquare, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-function Version({ from, version }: { from: number; version: number }) {
-  const [shown, setShown] = useState(from);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(version));
-
-    return () => cancelAnimationFrame(frame);
-  }, [version]);
-
-  if (version < 2) {
-    return undefined;
-  }
-
-  return (
-    <span className='text-xs text-muted-foreground'>
-      v<RollingNumber value={shown} />
-    </span>
-  );
-}
-
 function AppPage({
   artifactId,
   conversationId,
@@ -54,7 +40,13 @@ function AppPage({
 }) {
   const artifact = useArtifact(conversationId, artifactId);
 
-  const html = useLibraryImages(artifact.data?.content ?? '', conversationId);
+  const [picked, setPicked] = useState<number>();
+  const past = useArtifactVersion(conversationId, artifactId, picked);
+  const restore = useRestoreVersion(conversationId, artifactId);
+
+  const shown = (picked === undefined ? undefined : past.data) ?? artifact.data;
+
+  const html = useLibraryImages(shown?.content ?? '', conversationId);
 
   const { status } = useAppStatus(conversationId, artifactId);
   const from = useSeenVersion(conversationId, artifactId);
@@ -64,7 +56,9 @@ function AppPage({
     [artifactId, conversationId]
   );
 
-  const { errors, onError } = useAppErrors(artifact.data?.version);
+  const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
+
+  const { errors, onError } = useAppErrors(shown?.version);
   const [draft, setDraft] = useDraft(conversationId);
   const [changing, setChanging] = useState(draft !== '');
   const queryClient = useQueryClient();
@@ -114,21 +108,27 @@ function AppPage({
     );
   }
 
-  const { kit, title, version } = artifact.data;
+  const { version } = artifact.data;
+  const { kit, title, version: showing } = shown ?? artifact.data;
+  const old = showing !== version;
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 px-4'>
         <h1 className='truncate text-sm font-medium'>{title}</h1>
         {from !== undefined && (
-          <Version
-            from={Math.min(from ?? version, version)}
+          <VersionMenu
+            artifactId={artifactId}
+            conversationId={conversationId}
+            from={Math.min(from ?? showing, showing)}
+            onSelect={(next) => setPicked(next === version ? undefined : next)}
+            shown={showing}
             version={version}
           />
         )}
         <StatusNote>{status}</StatusNote>
         <div className='ml-auto flex items-center gap-1'>
-          {owned && (
+          {owned && !old && (
             <IconButton
               aria-pressed={changing}
               label='Change app'
@@ -148,19 +148,38 @@ function AppPage({
           />
         </div>
       </header>
+      {old && (
+        <VersionBar
+          onLatest={() => setPicked(undefined)}
+          onRestore={
+            owned
+              ? () =>
+                  restore.mutate(showing, {
+                    onSuccess: () => setPicked(undefined),
+                  })
+              : undefined
+          }
+          restoring={restore.isPending || running}
+          version={showing}
+        />
+      )}
       <div className='min-h-0 flex-1 px-4 pb-4'>
         <SandboxFrame
           fill
           html={html}
           kit={kit}
-          onCall={onCall}
+          onCall={old ? onPreview : onCall}
           onError={onError}
-          onSend={onSend}
+          onSend={old ? undefined : onSend}
           title={title}
         />
       </div>
-      <AppErrors errors={errors} onFix={onSend} title={title} />
-      {owned && changing && (
+      <AppErrors
+        errors={errors}
+        onFix={old ? undefined : onSend}
+        title={title}
+      />
+      {owned && changing && !old && (
         <AppComposer
           conversationId={conversationId}
           running={running}

@@ -9,10 +9,13 @@ export { plan } from './plan';
 export { spend } from './spend';
 export { title } from './title';
 export {
+  AppEntry,
   type Artifact,
   ArtifactsDoc,
   applyEdits,
   artifactId,
+  artifactVersions,
+  changeArtifact,
   rewindArtifacts,
 } from './artifacts';
 export { DeadlineSandbox, workerSlots } from './codemode';

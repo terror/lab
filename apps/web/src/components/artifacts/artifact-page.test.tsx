@@ -55,6 +55,23 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
       return Response.json({ content: '<p>foo</p>', title: 'baz', version });
     }
 
+    if (pathname === '/api/conversations/1/artifacts/bar/versions') {
+      return Response.json({
+        versions: [
+          { at: new Date().toISOString(), title: 'baz', version: 2 },
+          { at: new Date().toISOString(), title: 'bob', version: 1 },
+        ],
+      });
+    }
+
+    if (pathname === '/api/conversations/1/artifacts/bar/versions/1') {
+      return Response.json({ content: '<p>qux</p>', title: 'bob', version: 1 });
+    }
+
+    if (pathname.endsWith('/restore')) {
+      return new Response(null, { status: 204 });
+    }
+
     if (pathname.startsWith('/api/conversations/1/artifacts/bar/pin')) {
       return new Response(null, { status: 204 });
     }
@@ -246,4 +263,29 @@ test('an app is changed from its page', async () => {
       )
     )
     .toEqual([{ attachments: [], content: '> baz\n\nfoo', steer: false }]);
+});
+
+test('an earlier version of an app is previewed and restored', async () => {
+  const { fetch, rendered } = renderPage('bar', 2, false);
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'bob' }))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Restore' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'baz' }))
+    .toBeVisible();
+
+  expect(
+    fetch.mock.calls.flatMap(([input, init]) =>
+      init?.method === 'POST' ? [requestUrl(input).pathname] : []
+    )
+  ).toEqual(['/api/conversations/1/artifacts/bar/versions/1/restore']);
 });
