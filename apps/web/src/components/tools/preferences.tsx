@@ -7,6 +7,9 @@ import type { ToolRenderers } from './types';
 
 const labels = {
   chatSort: (value) => ['Sort chats by', text(value) ?? ''],
+  codeFont: (value) => ['Code font', text(value) ?? ''],
+  font: (value) => ['Font', text(value) ?? ''],
+  fontSize: (value) => ['Font size', `${Number(value)} px`],
   lineNumbers: (value) => ['Code line numbers', value ? 'On' : 'Off'],
   theme: (value) => ['Theme', text(value) ?? ''],
 } satisfies Record<Setting, (value: unknown) => [string, string]>;

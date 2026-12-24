@@ -4,6 +4,8 @@ import type { RunFailureReason } from '@earendil-works/pi-durable';
 import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from '@lab/harness/plan';
 import {
   CHAT_SORTS,
+  FONT_NAME,
+  FONT_SIZE,
   type Preferences,
   type ShortcutCommand,
   THEMES,
@@ -24,6 +26,7 @@ export {
   withoutCards,
 } from '@lab/harness/cards';
 export {
+  FONT_SIZE,
   SHORTCUT_COMMANDS,
   type Setting,
   type ShortcutCommand,
@@ -134,8 +137,13 @@ const shortcutsSchema = z
   } satisfies Record<ShortcutCommand, z.ZodType<string>>)
   .partial();
 
+export const fontSchema = z.string().trim().regex(FONT_NAME);
+
 export const preferencesSchema = z.object({
   chatSort: sortSchema,
+  codeFont: fontSchema,
+  font: fontSchema,
+  fontSize: z.number().int().min(FONT_SIZE.min).max(FONT_SIZE.max),
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),
   lineNumbers: z.boolean(),
   shortcuts: shortcutsSchema,

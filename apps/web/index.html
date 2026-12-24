@@ -9,14 +9,25 @@
     <script>
       try {
         const user = JSON.parse(localStorage.getItem('lab:user'));
-        const theme =
-          JSON.parse(localStorage.getItem(`lab:${user}:preferences`))?.theme ??
-          'system';
+        const saved =
+          JSON.parse(localStorage.getItem(`lab:${user}:preferences`)) ?? {};
+        const {
+          codeFont = 'system',
+          font = 'system',
+          fontSize = 16,
+          theme = 'system',
+        } = saved;
         const dark =
           theme === 'dark' ||
           (theme === 'system' &&
             matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', dark);
+        const root = document.documentElement;
+        root.classList.toggle('dark', dark);
+        root.dataset.font = font;
+        root.dataset.codeFont = codeFont;
+        root.style.setProperty('--font-chosen', JSON.stringify(font));
+        root.style.setProperty('--font-code-chosen', JSON.stringify(codeFont));
+        root.style.fontSize = `${(fontSize / 16) * 100}%`;
       } catch {}
     </script>
   </head>

@@ -21,6 +21,7 @@ import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
 import { settingsSearchSchema } from '@/lib/data/settings';
 import { Alerts } from '@/lib/feel/alerts';
+import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import { setStorageUser } from '@/lib/storage';
@@ -65,6 +66,7 @@ function SignedIn({ userId }: { userId: string }) {
 
   useStoredPreferences();
   useThemeClass();
+  useFonts();
 
   return (
     <SearchProvider>

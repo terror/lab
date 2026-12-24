@@ -25,13 +25,22 @@ test('preferences are shared by the settings and the agent', async () => {
 
   const invalid = [
     await call(headers, 'PATCH', '/preferences', { theme: 'foo' }),
+    await call(headers, 'PATCH', '/preferences', { font: 'foo;' }),
+    await call(headers, 'PATCH', '/preferences', { fontSize: 25 }),
     await call(headers, 'PATCH', '/preferences', {
       shortcuts: { search: 'KeyJ' },
     }),
   ];
 
   script(
-    toolCall('preferences_update', { chat_sort: 'title', line_numbers: true }),
+    toolCall('preferences_update', { font: 'foo;' }),
+    toolCall('preferences_update', {
+      chat_sort: 'title',
+      code_font: 'Foo Mono',
+      font: 'serif',
+      font_size: 18,
+      line_numbers: true,
+    }),
     fauxAssistantMessage('bar')
   );
 
@@ -49,6 +58,9 @@ test('preferences are shared by the settings and the agent', async () => {
     final: {
       preferences: {
         chatSort: 'title',
+        codeFont: 'Foo Mono',
+        font: 'serif',
+        fontSize: 18,
         hints: ['foo'],
         lineNumbers: true,
         shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
@@ -58,19 +70,26 @@ test('preferences are shared by the settings and the agent', async () => {
     initial: {
       preferences: {
         chatSort: 'activity',
+        codeFont: 'system',
+        font: 'system',
+        fontSize: 16,
         hints: [],
         lineNumbers: false,
         shortcuts: {},
         theme: 'system',
       },
     },
-    invalid: [400, 400],
+    invalid: [400, 400, 400, 400],
     outputs: [
-      "Changed chatSort, lineNumbers. The user's settings are now: theme light, code block line numbers on, chats sorted by title.",
+      'Pass a font name without quotes or commas.',
+      "Changed chatSort, codeFont, font, fontSize, lineNumbers. The user's settings are now: theme light, font serif, code font Foo Mono, font size 18px, code block line numbers on, chats sorted by title.",
     ],
     patched: {
       preferences: {
         chatSort: 'activity',
+        codeFont: 'system',
+        font: 'system',
+        fontSize: 16,
         hints: ['foo'],
         lineNumbers: false,
         shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
@@ -89,12 +108,16 @@ test('saved preferences gain new settings and lose removed ones', async () => {
     const doc = await tx.doc(userDocs.preferences, body.user.id, null);
 
     Object.assign(doc, { foo: 'bar', theme: 'dark' });
+    delete (doc as Partial<typeof doc>).fontSize;
     delete (doc as Partial<typeof doc>).lineNumbers;
   }, BACKGROUND_CONTEXT);
 
   expect((await call(headers, 'GET', '/preferences')).body).toEqual({
     preferences: {
       chatSort: 'activity',
+      codeFont: 'system',
+      font: 'system',
+      fontSize: 16,
       hints: [],
       lineNumbers: false,
       shortcuts: {},

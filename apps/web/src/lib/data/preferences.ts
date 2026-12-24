@@ -63,17 +63,27 @@ export function usePreference<K extends keyof Preferences>(key: K) {
   const { data = defaultPreferences } = useQuery(preferencesQueryOptions);
 
   const save = useMutation({
+    mutationKey: preferencesQueryOptions.queryKey,
+    scope: { id: 'preferences' },
     mutationFn: (value: Preferences[K]) =>
       call(client.preferences.$patch({ json: { [key]: value } })),
-    onMutate: (value) => {
-      const next = { ...data, [key]: value };
+    onMutate: async (value) => {
+      const { queryKey } = preferencesQueryOptions;
 
-      queryClient.setQueryData(preferencesQueryOptions.queryKey, next);
+      await queryClient.cancelQueries({ queryKey });
+
+      queryClient.setQueryData(queryKey, (current) => ({
+        ...(current ?? data),
+        [key]: value,
+      }));
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: preferencesQueryOptions.queryKey,
-      }),
+    onSettled: () => {
+      const { queryKey } = preferencesQueryOptions;
+
+      return queryClient.isMutating({ mutationKey: queryKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey })
+        : undefined;
+    },
   });
 
   return [data[key], (value: Preferences[K]) => save.mutate(value)] as const;

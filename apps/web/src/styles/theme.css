@@ -90,9 +90,8 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans:
-    -apple-system-body, ui-sans-serif, -apple-system, system-ui, 'Segoe UI',
-    Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-interface);
+  --font-mono: var(--font-code);
   --color-status-done-wash: var(--status-done-wash);
   --color-status-done-ink: var(--status-done-ink);
   --color-status-done: var(--status-done);
@@ -270,4 +269,46 @@
   --spark-blue-wash: #14242d;
   --spark-yellow-ink: #f4c96e;
   --spark-yellow-wash: #2a2415;
+}
+
+:root {
+  --font-system:
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, 'Segoe UI',
+    Helvetica, Arial, sans-serif;
+  --font-system-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --font-interface: var(--font-system);
+  --font-code: var(--font-system-mono);
+}
+
+:root[data-font] {
+  --font-interface: var(--font-chosen), var(--font-system);
+}
+
+:root[data-font='system'] {
+  --font-interface: var(--font-system);
+}
+
+:root[data-font='serif'] {
+  --font-interface:
+    ui-serif, 'New York', Charter, 'Bitstream Charter', Cambria, Georgia, serif;
+}
+
+:root[data-font='rounded'] {
+  --font-interface:
+    ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand,
+    'Arial Rounded MT Bold', var(--font-system);
+}
+
+:root[data-font='mono'] {
+  --font-interface: var(--font-system-mono);
+}
+
+:root[data-code-font] {
+  --font-code: var(--font-code-chosen), var(--font-system-mono);
+}
+
+:root[data-code-font='system'] {
+  --font-code: var(--font-system-mono);
 }

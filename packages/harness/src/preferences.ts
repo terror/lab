@@ -1,6 +1,20 @@
-import { type Static, bool, obj, oneOf, opt } from '@earendil-works/pi-schema';
+import {
+  type Static,
+  bool,
+  int,
+  obj,
+  oneOf,
+  opt,
+  str,
+} from '@earendil-works/pi-schema';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
+
+export const FONTS = ['system', 'serif', 'rounded', 'mono'] as const;
+
+export const FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,63}$/u;
+
+export const FONT_SIZE = { default: 16, max: 24, min: 12 };
 
 export const CHAT_SORTS = ['activity', 'created', 'title'] as const;
 
@@ -13,6 +27,9 @@ export type Shortcuts = Partial<Record<ShortcutCommand, string>>;
 export const settings = obj(
   {
     chatSort: opt(oneOf(CHAT_SORTS)),
+    codeFont: opt(str()),
+    font: opt(str()),
+    fontSize: opt(int()),
     lineNumbers: opt(bool()),
     theme: opt(oneOf(THEMES)),
   },
@@ -30,6 +47,9 @@ export type Preferences = Settings & {
 
 export const defaultPreferences: Preferences = {
   chatSort: 'activity',
+  codeFont: 'system',
+  font: 'system',
+  fontSize: FONT_SIZE.default,
   hints: [],
   lineNumbers: false,
   shortcuts: {},
