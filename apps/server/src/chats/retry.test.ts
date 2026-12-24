@@ -1,9 +1,12 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
 import { script } from '../../test/models';
+import { harness } from '../core/harness';
 
 test('a chat that got no answer is answered in place', async () => {
   const headers = await signIn();
@@ -25,11 +28,21 @@ test('a chat that got no answer is answered in place', async () => {
     return fauxAssistantMessage('baz');
   });
 
-  const retried = await call(headers, 'POST', `/conversations/${id}/retry`, {});
+  const retried = await call(headers, 'POST', `/conversations/${id}/retry`, {
+    model: {
+      id: 'anthropic/claude-haiku-5.5',
+      provider: 'vercel-ai-gateway',
+    },
+  });
 
   await asked.promise;
 
-  const again = await call(headers, 'POST', `/conversations/${id}/retry`, {});
+  const again = await call(headers, 'POST', `/conversations/${id}/retry`, {
+    model: {
+      id: 'alibaba/qwen3-coder',
+      provider: 'vercel-ai-gateway',
+    },
+  });
 
   answered.resolve();
 
@@ -37,8 +50,12 @@ test('a chat that got no answer is answered in place', async () => {
 
   const { body } = await call(headers, 'GET', `/conversations/${id}/entries`);
 
+  const agent = await harness().snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
+
   expect({
     again,
+    answeredBy: body.items[0].model[0].model,
+    model: agent?.model,
     retried: retried.status,
     texts: body.items.flatMap(
       ({ model }: { model?: { content: unknown; role: string }[] }) =>
@@ -46,6 +63,11 @@ test('a chat that got no answer is answered in place', async () => {
     ),
   }).toEqual({
     again: { body: { error: 'Lab is already answering' }, status: 409 },
+    answeredBy: 'anthropic/claude-haiku-5.5',
+    model: {
+      modelId: 'anthropic/claude-haiku-5.5',
+      provider: 'vercel-ai-gateway',
+    },
     retried: 202,
     texts: [
       ['assistant', [{ text: 'baz', type: 'text' }]],
