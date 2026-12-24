@@ -2,6 +2,7 @@ import { type NetworkMode, defaultNetwork } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
 import { Writable } from 'node:stream';
 
+import { report } from '../core/report';
 import { type SandboxProvider, quoted } from './provider';
 
 const IDLE_TIMEOUT_MS = 10 * 60_000;
@@ -9,6 +10,8 @@ const IDLE_TIMEOUT_MS = 10 * 60_000;
 const COMMAND_GRACE_MS = 60_000;
 
 const MIN_EXTENSION_MS = 1_000;
+
+const STOP_MS = 5_000;
 
 const retention = {
   keepLastSnapshots: { count: 1, expiration: 0 },
@@ -242,19 +245,55 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
         },
       });
 
-      const finished = await sandbox.runCommand({
-        args: [
-          '-lc',
-          `mkdir -p ${quoted(cwd)} && cd ${quoted(cwd)} && ${command}`,
-        ],
-        cmd: 'bash',
-        signal,
-        stderr: sink,
-        stdout: sink,
-        timeoutMs,
+      signal?.throwIfAborted();
+
+      const connection = new AbortController();
+
+      const group = `/tmp/lab-${crypto.randomUUID()}`;
+
+      const stop = async () => {
+        await sandbox
+          .runCommand({
+            args: [
+              '-c',
+              `until [ -s ${group} ]; do sleep 0.1; done; kill -KILL -- -$(cat ${group}); rm -f ${group}`,
+            ],
+            cmd: 'bash',
+            signal: AbortSignal.timeout(STOP_MS),
+            sudo: true,
+            timeoutMs: STOP_MS,
+          })
+          .catch(report);
+
+        connection.abort(signal?.reason);
+      };
+
+      signal?.addEventListener('abort', stop, {
+        once: true,
+        signal: connection.signal,
       });
 
-      return { exitCode: finished.exitCode };
+      try {
+        const finished = await sandbox.runCommand({
+          args: [
+            '-s',
+            'KILL',
+            String(timeoutMs / 1_000),
+            'bash',
+            '-lc',
+            `echo $PPID > ${group}; trap 'rm -f ${group}' EXIT; mkdir -p ${quoted(cwd)} && cd ${quoted(cwd)} && ${command}`,
+          ],
+          cmd: 'timeout',
+          signal: connection.signal,
+          stderr: sink,
+          stdout: sink,
+          timeoutMs: timeoutMs + STOP_MS,
+        });
+
+        return { exitCode: finished.exitCode };
+      } finally {
+        connection.abort();
+      }
     },
     remove: async (computer, path) => {
       await (await find(computer))?.runCommand('rm', ['-rf', path]);

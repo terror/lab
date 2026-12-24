@@ -13,7 +13,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, toolDetails, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  settle,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -992,6 +998,100 @@ test('a computer is created once, and turning its internet off meanwhile is not 
     updated: [[{ networkPolicy: 'deny-all' }]],
   });
 });
+
+test.skipIf(!Bun.which('timeout'))(
+  'stopping a chat kills everything its command started',
+  async () => {
+    const headers = await signIn();
+
+    await useVercel();
+
+    const dir = await mkdtemp(join(tmpdir(), 'lab-'));
+
+    const commands: unknown[] = [];
+
+    const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+      runCommand: async ({
+        args,
+        cmd,
+        signal,
+        sudo = false,
+        timeoutMs,
+      }: {
+        args: string[];
+        cmd: string;
+        signal: AbortSignal;
+        sudo?: boolean;
+        timeoutMs: number;
+      }) => {
+        commands.push({
+          line: [cmd, ...args]
+            .join(' ')
+            .replaceAll(/lab-[0-9a-f-]{36}/g, 'lab-ID'),
+          sudo,
+          timeoutMs,
+        });
+
+        const child = Bun.spawn([cmd, ...args], { cwd: dir });
+
+        const stopped = Promise.withResolvers<never>();
+
+        signal.addEventListener('abort', () => stopped.reject(signal.reason));
+
+        return {
+          exitCode: await Promise.race([child.exited, stopped.promise]),
+        };
+      },
+      update: async () => undefined,
+    });
+
+    Object.defineProperties(sandbox, {
+      expiresAt: { value: new Date(Date.now() + 600_000) },
+      keepLastSnapshots: { value: { count: 1 } },
+    });
+
+    spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+    spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+    const command = 'touch foo && (sleep 1; touch bar) | cat';
+
+    script(toolCall('sandbox_exec', { command }));
+
+    try {
+      const { body } = await call(headers, 'POST', '/conversations', {
+        content: 'baz',
+      });
+
+      const cwd = `chats/${body.id}`;
+
+      while (!existsSync(join(dir, cwd, 'foo'))) {
+        await Bun.sleep(20);
+      }
+
+      await call(headers, 'POST', `/conversations/${body.id}/abort`);
+      await settle(body.id);
+      await Bun.sleep(1_200);
+
+      expect({ commands, files: await readdir(join(dir, cwd)) }).toEqual({
+        commands: [
+          {
+            line: `timeout -s KILL 120 bash -lc echo $PPID > /tmp/lab-ID; trap 'rm -f /tmp/lab-ID' EXIT; mkdir -p '${cwd}' && cd '${cwd}' && ${command}`,
+            sudo: false,
+            timeoutMs: 125_000,
+          },
+          {
+            line: 'bash -c until [ -s /tmp/lab-ID ]; do sleep 0.1; done; kill -KILL -- -$(cat /tmp/lab-ID); rm -f /tmp/lab-ID',
+            sudo: true,
+            timeoutMs: 5_000,
+          },
+        ],
+        files: ['foo'],
+      });
+    } finally {
+      await credentials.delete('vercel-sandbox');
+    }
+  }
+);
 
 test('a computer outlives a long command, keeps one saved copy, and leaves none when reset', async () => {
   const headers = await signIn();
