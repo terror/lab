@@ -124,8 +124,8 @@ function DesktopWorkspace({
           />
         </ResizablePanel>
         <ResizableHandle className='bg-transparent' />
-        <ResizablePanel className='py-2 pr-2' id='main' minSize='40%'>
-          <Content className='overflow-hidden rounded-xl border bg-background shadow-xs' />
+        <ResizablePanel id='main' minSize='40%'>
+          <Content className='overflow-hidden bg-background' />
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
