@@ -22,6 +22,8 @@ export const MEMORY_LENGTH = 500;
 
 export const MEMORY_LIMIT = 100;
 
+export const PROJECT_FILE_LIMIT = 20;
+
 export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;
 
 export const PROJECT_NAME_LENGTH = 80;

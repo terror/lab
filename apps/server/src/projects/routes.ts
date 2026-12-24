@@ -4,9 +4,11 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { found } from '../http/found';
-import { idParam, validator } from '../http/validator';
+import { BODY_BYTES, idParam, positiveId, validator } from '../http/validator';
 import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
+import { MAX_ATTACHMENT_TEXT } from '../schemas';
 import { moveToTrash } from '../trash/service';
+import { addFile, ownedFiles, removeFile } from './files';
 import {
   createProject,
   listProjects,
@@ -29,6 +31,30 @@ const change = validator(
       (value) => value.instructions !== undefined || value.name !== undefined,
       'Nothing to change'
     )
+);
+
+const BYTES_PER_CHAR = 6;
+
+const adding = validator(
+  'json',
+  z.object({
+    name: z
+      .string()
+      .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
+      .pipe(z.string().min(1).max(200)),
+    text: z
+      .string()
+      .min(1)
+      .max(MAX_ATTACHMENT_TEXT)
+      .refine((value) => !value.includes('\0'), 'Files must be text'),
+    uploadId: z.uuid().optional(),
+  }),
+  BYTES_PER_CHAR * MAX_ATTACHMENT_TEXT + BODY_BYTES
+);
+
+const fileParam = validator(
+  'param',
+  z.object({ fileId: positiveId, id: positiveId })
 );
 
 const projects = new Hono()
@@ -59,6 +85,33 @@ const projects = new Hono()
     );
 
     return c.json({ project });
+  })
+  .get('/:id/files', idParam, async (c) => {
+    const files = found(
+      await ownedFiles(c.get('user').id, c.req.valid('param').id),
+      'Project not found'
+    );
+
+    return c.json({ files });
+  })
+  .post('/:id/files', idParam, adding, async (c) => {
+    const file = found(
+      await addFile(
+        c.get('user').id,
+        c.req.valid('param').id,
+        c.req.valid('json')
+      ),
+      'Project not found'
+    );
+
+    return c.json({ file }, 201);
+  })
+  .delete('/:id/files/:fileId', fileParam, async (c) => {
+    const { fileId, id } = c.req.valid('param');
+
+    found(await removeFile(c.get('user').id, id, fileId), 'File not found');
+
+    return c.body(null, 204);
   })
   .delete('/:id', idParam, async (c) => {
     found(

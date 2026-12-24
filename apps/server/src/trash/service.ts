@@ -214,7 +214,17 @@ const projects: Trashable = {
       BACKGROUND_CONTEXT
     );
 
+    const files = await db
+      .select({ uploadId: schema.projectFile.uploadId })
+      .from(schema.projectFile)
+      .where(eq(schema.projectFile.projectId, id));
+
     await db.delete(projectTable).where(eq(projectTable.id, id));
+
+    await pruneUploads(
+      ownerId,
+      files.flatMap(({ uploadId }) => uploadId ?? [])
+    ).catch(report);
 
     return chats.map((chat) => chat.id);
   },

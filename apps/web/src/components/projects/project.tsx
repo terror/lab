@@ -4,6 +4,7 @@ import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
+import { ProjectFiles } from '@/components/projects/project-files';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMenu } from '@/components/projects/project-menu';
 import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
@@ -157,6 +158,7 @@ function ProjectKnowledge({ project }: { project: ProjectRecord }) {
         </p>
       </div>
       <ProjectInstructions project={project} />
+      <ProjectFiles projectId={project.id} />
       <ProjectMemories id={project.id} />
     </aside>
   );
