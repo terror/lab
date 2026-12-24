@@ -100,6 +100,12 @@ test('tools describe themselves while running and when done', () => {
       { durationMs: 1500, exitCode: 0 }
     ),
     line(
+      'sandbox_edit',
+      false,
+      { path: 'bar.txt' },
+      { path: 'bar.txt', size: 3 }
+    ),
+    line(
       'sandbox_write',
       false,
       { path: 'bar.txt' },
@@ -163,6 +169,7 @@ test('tools describe themselves while running and when done', () => {
     ['Updating the plan', undefined],
     ['Updated the plan', undefined],
     ['Ran ls', 'exit 0 · 1.5s'],
+    ['Edited bar.txt', '3 B'],
     ['Wrote bar.txt', '3 B'],
     ['Saved bar.csv to your library', undefined],
     ['Editing an image', undefined],

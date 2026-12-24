@@ -294,7 +294,7 @@ function computerName(ownerId: string) {
   return `lab-${ownerId.toLowerCase().replaceAll(/[^a-z0-9-]/g, '-')}`;
 }
 
-const MAX_READ_BYTES = 5_000_000;
+export const MAX_READ_BYTES = 5_000_000;
 
 const MAX_SAVE_BYTES = 100_000_000;
 
@@ -503,10 +503,21 @@ export async function listFiles(conversationId: ConversationId, path: string) {
     .join('\n');
 }
 
-type ComputerFile =
+const BYTE_ORDER_MARK = '\uFEFF';
+
+function byteOrderMark(content: Uint8Array) {
+  const start = Buffer.from(content.subarray(0, 3)).toString('utf8');
+
+  return start === BYTE_ORDER_MARK ? BYTE_ORDER_MARK : '';
+}
+
+export type UnreadableFile =
   | { kind: 'binary'; size: number }
-  | { kind: 'large'; limit: number }
-  | { kind: 'text'; text: string };
+  | { kind: 'large'; limit: number };
+
+type ComputerFile =
+  | UnreadableFile
+  | { kind: 'text'; mark: string; text: string };
 
 export async function readComputerFile(
   conversationId: ConversationId,
@@ -528,7 +539,7 @@ export async function readComputerFile(
 
   return text === undefined
     ? { kind: 'binary', size: content.byteLength }
-    : { kind: 'text', text };
+    : { kind: 'text', mark: byteOrderMark(content), text };
 }
 
 export async function saveFile(

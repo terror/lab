@@ -12,7 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 
-import { pathTitle, readRange, seconds, text } from './format';
+import { field, pathTitle, readRange, seconds, text } from './format';
 import { PreviewCode, PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -60,7 +60,7 @@ function Listing({ output }: TypedView<'sandbox_list'>) {
 
 function filePreview({
   details,
-}: TypedView<'sandbox_upload' | 'sandbox_write'>) {
+}: TypedView<'sandbox_edit' | 'sandbox_upload' | 'sandbox_write'>) {
   if (!details) {
     return undefined;
   }
@@ -78,7 +78,38 @@ function filePreview({
   );
 }
 
+function marked(value: unknown, sign: string) {
+  if (typeof value !== 'string' || !value) {
+    return [];
+  }
+
+  return value.split('\n').map((line) => `${sign} ${line}`);
+}
+
+function changedText(value: unknown) {
+  const edits: readonly unknown[] = Array.isArray(value) ? value : [];
+
+  return edits
+    .map((edit) =>
+      [
+        ...marked(field(edit, 'old'), '-'),
+        ...marked(field(edit, 'new'), '+'),
+      ].join('\n')
+    )
+    .join('\n\n');
+}
+
 export const sandboxRenderers = {
+  sandbox_edit: {
+    icon: FilePen,
+    preview: (view) => {
+      const changed = changedText(view.args.edits);
+
+      return changed ? <PreviewCode>{changed}</PreviewCode> : filePreview(view);
+    },
+    summary: ({ details }) => details && formatBytes(details.size),
+    title: pathTitle('Editing a file', 'Edited'),
+  },
   sandbox_exec: {
     icon: SquareTerminal,
     preview: (view) => <Terminal {...view} />,

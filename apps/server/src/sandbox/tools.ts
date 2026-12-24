@@ -1,11 +1,14 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
+  arr,
+  bool,
   int,
   obj,
   opt,
   str,
   type NetworkMode,
   type ToolDetails,
+  applyEdits,
   caught,
   defaultNetwork,
   failure,
@@ -19,6 +22,8 @@ import {
 
 import { requireOwner } from '../core/records';
 import {
+  MAX_READ_BYTES,
+  type UnreadableFile,
   computerAvailable,
   listFiles,
   readComputerFile,
@@ -29,6 +34,8 @@ import {
 } from './service';
 
 const SANDBOX_OUTPUT_LENGTH = 100_000;
+
+const WRITE_LENGTH = 1_000_000;
 
 const networkNotes: Record<NetworkMode, string> = {
   full: 'It has full internet access.',
@@ -87,6 +94,18 @@ const sandboxExec = labTool({
     }),
 });
 
+function missing(target: string) {
+  return `No file at ${target}.`;
+}
+
+function unreadable(target: string, file: UnreadableFile) {
+  if (file.kind === 'large') {
+    return `${target} is over ${file.limit} bytes, too large to read. Look at parts of it with sandbox_exec, for example with head or grep.`;
+  }
+
+  return `${target} is a binary file of ${file.size} bytes. Save it to the library with sandbox_save to share it.`;
+}
+
 const sandboxRead = readTool({
   name: 'sandbox_read',
   description:
@@ -102,24 +121,16 @@ const sandboxRead = readTool({
       const file = await readComputerFile(api.conversationId, args.path);
 
       if (!file) {
-        return failure(`No file at ${args.path}.`);
+        return failure(missing(args.path));
       }
 
-      if (file.kind === 'large') {
+      if (file.kind !== 'text') {
         return {
-          details: { path: args.path },
-          output: text(
-            `${args.path} is over ${file.limit} bytes, too large to read. Look at parts of it with sandbox_exec, for example with head or grep.`
-          ),
-        };
-      }
-
-      if (file.kind === 'binary') {
-        return {
-          details: { path: args.path, size: file.size },
-          output: text(
-            `${args.path} is a binary file of ${file.size} bytes. Save it to the library with sandbox_save to share it.`
-          ),
+          details: {
+            path: args.path,
+            ...(file.kind === 'binary' && { size: file.size }),
+          },
+          output: text(unreadable(args.path, file)),
         };
       }
 
@@ -141,14 +152,71 @@ const sandboxRead = readTool({
     }),
 });
 
+const sandboxEdit = labTool({
+  name: 'sandbox_edit',
+  description:
+    "Change part of a text file on the user's computer with small edits, each replacing text that appears exactly once unless it sets all. If any edit doesn't match, nothing is written.",
+  executionMode: 'sequential',
+  parameters: obj({
+    edits: arr(
+      obj({
+        all: opt(
+          bool({ description: 'Replace every place the old text appears.' })
+        ),
+        new: str({
+          description: 'The replacement text.',
+          maxLength: WRITE_LENGTH,
+        }),
+        old: str({
+          description:
+            'Text that appears exactly once in the file, unless all is true.',
+          maxLength: WRITE_LENGTH,
+          minLength: 1,
+        }),
+      }),
+      { maxItems: 50, minItems: 1 }
+    ),
+    path,
+  }),
+  execute: (args, api) =>
+    caught<ToolDetails<'sandbox_edit'>>(async () => {
+      const file = await readComputerFile(api.conversationId, args.path);
+
+      if (!file) {
+        return failure(missing(args.path));
+      }
+
+      if (file.kind !== 'text') {
+        return failure(unreadable(args.path, file));
+      }
+
+      const edited = applyEdits(file.text, args.edits, MAX_READ_BYTES);
+
+      if ('error' in edited) {
+        return failure(edited.error);
+      }
+
+      const written = await writeFile(
+        api.conversationId,
+        args.path,
+        `${file.mark}${edited.content}`
+      );
+
+      return {
+        details: written,
+        output: text(`Edited ${written.path}, now ${written.size} bytes.`),
+      };
+    }),
+});
+
 const sandboxWrite = labTool({
   name: 'sandbox_write',
   description:
-    "Write a text file on the user's computer, creating folders as needed and replacing any existing file.",
+    "Write a text file on the user's computer, creating folders as needed and replacing any existing file. Use sandbox_edit to change part of a file.",
   parameters: obj({
     content: str({
       description: 'The full file contents.',
-      maxLength: 1_000_000,
+      maxLength: WRITE_LENGTH,
     }),
     path,
   }),
@@ -245,11 +313,12 @@ export const sandbox = defineExtension({
   sections: [
     section('sandbox', async ({ conversationId, read }, context) =>
       (await computerAvailable(conversationId))
-        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
+        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, change part of a file with sandbox_edit, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
         : undefined
     ),
   ],
   tools: [
+    sandboxEdit,
     sandboxExec,
     sandboxList,
     sandboxRead,

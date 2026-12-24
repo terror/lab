@@ -176,24 +176,38 @@ export const artifactId = str({
   ...slug,
 });
 
-type Edit = { new: string; old: string };
+type Edit = { all?: boolean; new: string; old: string };
 
-function applyEdits(content: string, edits: readonly Edit[]) {
+export function applyEdits(
+  content: string,
+  edits: readonly Edit[],
+  limit = Number.POSITIVE_INFINITY
+) {
   return edits.reduce<{ content: string } | { error: string }>(
     (current, edit, index) => {
       if ('error' in current) {
         return current;
       }
 
-      const matches = current.content.split(edit.old).length - 1;
+      const parts = current.content.split(edit.old);
 
-      if (matches !== 1) {
+      const matches = parts.length - 1;
+
+      if (edit.all ? matches === 0 : matches !== 1) {
         return {
-          error: `Edit ${index + 1} must match exactly once, but its old text matches ${matches} times.`,
+          error: `Edit ${index + 1} must match ${edit.all ? 'at least' : 'exactly'} once, but its old text matches ${matches} times.`,
         };
       }
 
-      return { content: current.content.replace(edit.old, () => edit.new) };
+      const growth = matches * (edit.new.length - edit.old.length);
+
+      if (current.content.length + growth > limit) {
+        return {
+          error: `Edit ${index + 1} makes the text longer than ${limit} characters.`,
+        };
+      }
+
+      return { content: parts.join(edit.new) };
     },
     { content }
   );

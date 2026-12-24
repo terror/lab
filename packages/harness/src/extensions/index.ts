@@ -11,6 +11,7 @@ export { title } from './title';
 export {
   type Artifact,
   ArtifactsDoc,
+  applyEdits,
   artifactId,
   rewindArtifacts,
 } from './artifacts';
