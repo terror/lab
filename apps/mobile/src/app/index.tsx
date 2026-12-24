@@ -24,7 +24,7 @@ import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, SectionList, StyleSheet, Text } from 'react-native';
 
 type Row = Chat | { href: string; label: string };
 
@@ -43,6 +43,11 @@ function HomeToolbar() {
   const router = useRouter();
 
   const [sort, setSort] = useChatSort();
+
+  const leave = useMutation({
+    mutationFn: () => signOut(queryClient),
+    onError: ({ message }) => Alert.alert(message),
+  });
 
   return (
     <>
@@ -70,7 +75,7 @@ function HomeToolbar() {
           </Stack.Toolbar.Menu>
           <Stack.Toolbar.MenuAction
             icon='rectangle.portrait.and.arrow.right'
-            onPress={() => void signOut(queryClient)}
+            onPress={() => leave.mutate()}
           >
             Sign out
           </Stack.Toolbar.MenuAction>

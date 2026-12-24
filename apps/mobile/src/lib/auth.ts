@@ -33,7 +33,25 @@ export async function shareSession(challenge: string) {
   return data.token;
 }
 
+async function revokeSession() {
+  const { data, error } = await authClient.getSession();
+
+  if (!data) {
+    return !error;
+  }
+
+  const revoked = await authClient.revokeSession({
+    token: data.session.token,
+  });
+
+  return !revoked.error;
+}
+
 export async function signOut(queryClient: QueryClient) {
+  if (!(await revokeSession().catch(() => false))) {
+    throw new Error('Couldn’t sign out. Check your connection and try again.');
+  }
+
   await authClient.signOut().catch(() => undefined);
 
   queryClient.clear();
