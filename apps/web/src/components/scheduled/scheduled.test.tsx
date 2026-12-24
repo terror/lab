@@ -151,21 +151,21 @@ test('a running task shows the working mark and an unread one its dot', async ()
     .toHaveAttribute('href', '/c/8');
 });
 
-test('a task that missed a run says why', async () => {
+test('a task that missed or failed a run says why', async () => {
+  const task = {
+    description: 'bar',
+    enabled: true,
+    lastRunAt: new Date(Date.now() - 7_200_000).toISOString(),
+    nextRunAt: null,
+    title: 'foo',
+  };
+
   stubFetch(({ pathname }) =>
     pathname === '/api/schedules'
       ? Response.json({
           tasks: [
-            {
-              conversationId: 7,
-              description: 'bar',
-              enabled: true,
-              id: 1,
-              lastError: 'baz',
-              lastRunAt: new Date(Date.now() - 7_200_000).toISOString(),
-              nextRunAt: null,
-              title: 'foo',
-            },
+            { ...task, conversationId: 7, id: 1, lastError: 'baz' },
+            { ...task, conversationId: 8, failure: 'model_error', id: 2 },
           ],
         })
       : Response.json({ default: null, models: [] })
@@ -185,8 +185,16 @@ test('a task that missed a run says why', async () => {
   const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
   await expect
-    .poll(() => screen.getByRole('link').element().textContent)
-    .toBe('foobarMissed a run 2 hours ago · baz');
+    .poll(() =>
+      screen
+        .getByRole('link')
+        .elements()
+        .map(({ textContent }) => textContent)
+    )
+    .toEqual([
+      'foobarMissed a run 2 hours ago · baz',
+      'foobarLast run failed 2 hours ago · Couldn’t get an answer from the model',
+    ]);
 });
 
 test('next runs stay current while the page is open', async () => {

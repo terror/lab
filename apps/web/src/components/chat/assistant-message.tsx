@@ -11,14 +11,18 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import { TraceIcon } from '@/components/ui/trace';
 import { Choose } from '@/lib/chat/choose';
 import type { Clock } from '@/lib/chat/presence';
-import { type RunEnding, runEnding } from '@/lib/chat/run-failure';
+import { runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import type { Part, Round, Span } from '@/lib/chat/transcript';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
-import { type PlanStep, withoutCards } from '@lab/server/schemas';
+import {
+  type PlanStep,
+  type RunEnding,
+  withoutCards,
+} from '@lab/server/schemas';
 import { m } from 'motion/react';
 import { type ReactNode, use, useContext, useState } from 'react';
 

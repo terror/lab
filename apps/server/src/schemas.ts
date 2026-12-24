@@ -1,4 +1,6 @@
+import type { Message } from '@earendil-works/pi-ai';
 import { MODEL_THINKING_LEVELS } from '@earendil-works/pi-ai/providers/model-schema';
+import type { RunFailureReason } from '@earendil-works/pi-durable';
 import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from '@lab/harness/plan';
 import {
   CHAT_SORTS,
@@ -59,6 +61,20 @@ export const documentTypes = {
 } as const;
 
 export const MESSAGE_KIND = 'lab.message';
+
+export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
+
+export function messageEnding(
+  message: Message | undefined
+): RunEnding | undefined {
+  if (message?.role === 'toolResult') {
+    return 'spend_limit';
+  }
+
+  return message?.role === 'assistant' && message.stopReason === 'length'
+    ? 'length_limit'
+    : undefined;
+}
 
 export const MAX_ATTACHMENT_TEXT = 4_000_000;
 
