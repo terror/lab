@@ -2,11 +2,16 @@
 
 use {
   self::{command::Command, menu::menu, updates::Updates},
-  objc2::{MainThreadMarker, msg_send, rc::Retained, sel},
+  objc2::{
+    MainThreadMarker, ffi, msg_send,
+    rc::Retained,
+    runtime::{AnyClass, AnyObject, Bool, Imp, Sel},
+    sel,
+  },
   objc2_app_kit::NSWritingToolsBehavior,
   objc2_foundation::NSObjectProtocol,
   objc2_web_kit::WKWebViewConfiguration,
-  std::collections::BTreeMap,
+  std::{collections::BTreeMap, mem, ptr},
   tauri::{
     AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent, Wry,
@@ -27,6 +32,22 @@ mod notifications;
 mod updates;
 
 const WINDOW: &str = "main";
+
+fn disallow_writing_tools_affordance(class: &AnyClass) -> bool {
+  unsafe extern "C-unwind" fn disallow(_this: *mut AnyObject, _selector: Sel) -> Bool {
+    Bool::NO
+  }
+
+  unsafe {
+    ffi::class_addMethod(
+      ptr::from_ref(class).cast_mut(),
+      sel!(allowsWritingToolsAffordance),
+      mem::transmute::<unsafe extern "C-unwind" fn(*mut AnyObject, Sel) -> Bool, Imp>(disallow),
+      c"B@:".as_ptr(),
+    )
+  }
+  .as_bool()
+}
 
 fn emit(window: &WebviewWindow, event: &str, detail: &str) -> tauri::Result<()> {
   window.eval(format!(
@@ -97,7 +118,7 @@ fn main() {
 
       let main_thread = MainThreadMarker::new().ok_or("setup must run on the main thread")?;
 
-      WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
+      let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
         .title("Lab")
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 480.0)
@@ -121,6 +142,14 @@ fn main() {
           NewWindowResponse::Deny
         })
         .build()?;
+
+      window.with_webview(|webview| {
+        let webview = unsafe { &*webview.inner().cast::<AnyObject>() };
+
+        if !disallow_writing_tools_affordance(unsafe { msg_send![webview, class] }) {
+          eprintln!("error: failed to hide Write with Siri");
+        }
+      })?;
 
       let handle = app.handle().clone();
 
@@ -198,7 +227,43 @@ fn webview_configuration(main_thread: MainThreadMarker) -> Retained<WKWebViewCon
 
 #[cfg(test)]
 mod tests {
-  use super::*;
+  use {
+    super::*,
+    objc2::{class, runtime::ClassBuilder},
+  };
+
+  #[test]
+  fn disallow_writing_tools_affordance_overrides_the_superclass() {
+    unsafe extern "C-unwind" fn allow(_this: *mut AnyObject, _selector: Sel) -> Bool {
+      Bool::YES
+    }
+
+    fn allowed(class: &AnyClass) -> bool {
+      let object = unsafe { msg_send![class, new] };
+      let object = unsafe { Retained::<AnyObject>::from_raw(object) }.unwrap();
+
+      unsafe { msg_send![&object, allowsWritingToolsAffordance] }
+    }
+
+    let mut foo = ClassBuilder::new(c"Foo", class!(NSObject)).unwrap();
+
+    unsafe {
+      foo.add_method(
+        sel!(allowsWritingToolsAffordance),
+        allow as unsafe extern "C-unwind" fn(_, _) -> _,
+      );
+    }
+
+    let foo = foo.register();
+    let bar = ClassBuilder::new(c"Bar", foo).unwrap().register();
+
+    assert!(allowed(bar));
+
+    assert!(disallow_writing_tools_affordance(bar));
+
+    assert!(allowed(foo));
+    assert!(!allowed(bar));
+  }
 
   #[test]
   fn external_schemes() {
