@@ -35,8 +35,11 @@ type Entry = { ownerId: string } & (
   | { client: Client; connector: Connector; kind: 'connected' }
   | { kind: 'error'; message: string }
   | { kind: 'off' }
-  | { kind: 'unauthorized' }
+  | { kind: 'refreshFailed' }
+  | { kind: 'signedOut' }
 );
+
+const retried = new Set<Entry['kind']>(['error', 'refreshFailed']);
 
 const RETRY_MS = 5 * 60_000;
 
@@ -260,7 +263,12 @@ async function connect({
     await client.close().catch(() => undefined);
 
     if (error instanceof UnauthorizedError) {
-      return { kind: 'unauthorized', ownerId };
+      const tokens = await connectorAuth(id).tokens();
+
+      return {
+        kind: tokens?.refresh_token ? 'refreshFailed' : 'signedOut',
+        ownerId,
+      };
     }
 
     return { kind: 'error', message: message(error), ownerId };
@@ -299,7 +307,7 @@ function reconnect(id: number, entry: Entry) {
 export async function retryConnectors() {
   await Promise.all(
     [...entries].flatMap(([id, entry]) =>
-      entry.kind === 'error' ? [reconnect(id, entry)] : []
+      retried.has(entry.kind) ? [reconnect(id, entry)] : []
     )
   );
 }
@@ -336,7 +344,7 @@ export function connectorState(id: number): ConnectorState {
     return { kind: 'error', message: entry.message };
   }
 
-  return { kind: entry.kind };
+  return { kind: entry.kind === 'off' ? 'off' : 'unauthorized' };
 }
 
 export async function startConnectors(limit: number) {

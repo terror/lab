@@ -103,7 +103,12 @@ export function serveEndlessMcp() {
 
 type Tokens = { access_token: string; refresh_token: string };
 
-async function protectedMcp(request: Request, issued: Tokens[], slash: string) {
+type Protection = { down: boolean; issued: Tokens[]; slash: string };
+
+async function protectedMcp(
+  request: Request,
+  { down, issued, slash }: Protection
+) {
   const { origin, pathname } = new URL(request.url);
 
   const routes: Record<string, () => Promise<Response> | Response> = {
@@ -130,6 +135,10 @@ async function protectedMcp(request: Request, issued: Tokens[], slash: string) {
         { status: 201 }
       ),
     '/token': async () => {
+      if (down) {
+        return new Response(null, { status: 503 });
+      }
+
       const refresh = new URLSearchParams(await request.text()).get(
         'refresh_token'
       );
@@ -170,21 +179,24 @@ async function protectedMcp(request: Request, issued: Tokens[], slash: string) {
 }
 
 export function serveProtectedMcp(slash = '') {
-  const issued: Tokens[] = [];
+  const state: Protection = { down: false, issued: [], slash };
 
   const server = Bun.serve({
-    fetch: (request) => protectedMcp(request, issued, slash),
+    fetch: (request) => protectedMcp(request, state),
     hostname: '127.0.0.1',
     port: 0,
   });
 
   return {
     expire: () => {
-      const last = issued.at(-1);
+      const last = state.issued.at(-1);
 
       if (last) {
         last.access_token = '';
       }
+    },
+    setDown: (down: boolean) => {
+      state.down = down;
     },
     stop: () => server.stop(true),
     url: `${server.url.href}mcp`,
