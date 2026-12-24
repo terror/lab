@@ -1,5 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import {
+  type FauxResponseStep,
+  fauxAssistantMessage,
+} from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { QuestionsDoc } from '@lab/harness';
@@ -432,6 +435,69 @@ test('a task that could not start says why until it next runs', async () => {
     ran: null,
     unexpected: 'Something went wrong',
   });
+});
+
+test('a task says why its last run failed until the chat moves on', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  async function failure(
+    path: string,
+    body: object,
+    ...steps: FauxResponseStep[]
+  ) {
+    script(...steps);
+
+    await call(headers, 'POST', path, body);
+
+    await settle(id);
+
+    return (await call(headers, 'GET', '/schedules')).body.tasks[0].failure;
+  }
+
+  const run = `/schedules/${created.id}/run`;
+
+  const broken = fauxAssistantMessage('', {
+    errorMessage: 'foo',
+    stopReason: 'error',
+  });
+
+  expect([
+    created.failure,
+    await failure(run, {}, broken),
+    await failure(`/conversations/${id}/retry`, {}, broken),
+    await failure(`/conversations/${id}/retry`, {}),
+    await failure(
+      run,
+      {},
+      fauxAssistantMessage('foo', { stopReason: 'length' })
+    ),
+    await failure(`/conversations/${id}/messages`, { content: 'qux' }, broken),
+    await failure(run, {}, async (_context, options) => {
+      const stopped = Promise.withResolvers<void>();
+
+      options?.signal?.addEventListener('abort', () => stopped.resolve());
+
+      const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+      void conversation?.abort(BACKGROUND_CONTEXT);
+
+      await stopped.promise;
+
+      return broken;
+    }),
+  ]).toEqual([
+    null,
+    'model_error',
+    'model_error',
+    null,
+    'length_limit',
+    null,
+    null,
+  ]);
 });
 
 test('a task says whether its chat is running', async () => {

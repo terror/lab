@@ -16,7 +16,7 @@ import { Message, MessageContent } from '@/components/ui/message';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Clock } from '@/lib/chat/presence';
-import { type RunEnding, quietEnding } from '@/lib/chat/run-failure';
+import { quietEnding } from '@/lib/chat/run-failure';
 import { runPhase } from '@/lib/chat/run-phase';
 import { runTiming } from '@/lib/chat/spans';
 import {
@@ -37,6 +37,7 @@ import { useConversation } from '@/lib/data/conversation-stream';
 import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
 import type { LiveState } from '@earendil-works/pi-durable';
+import type { RunEnding } from '@lab/server/schemas';
 import { useMutation } from '@tanstack/react-query';
 import {
   type ComponentProps,

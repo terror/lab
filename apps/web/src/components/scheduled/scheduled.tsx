@@ -17,6 +17,7 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
+import { runEndingTitles } from '@/lib/chat/run-failure';
 import {
   conversationsQueryKey,
   useUnreadChats,
@@ -92,17 +93,29 @@ function progress({ lastRunAt, nextRunAt }: ScheduledTask, now: number) {
   return (now - last) / (Date.parse(nextRunAt) - last);
 }
 
-function MissedRun({ now, task }: { now: number; task: ScheduledTask }) {
-  if (!task.lastError || !task.lastRunAt) {
+function problem({ failure, lastError }: ScheduledTask) {
+  if (lastError) {
+    return { label: 'Missed a run', reason: lastError };
+  }
+
+  return failure
+    ? { label: 'Last run failed', reason: runEndingTitles[failure] }
+    : undefined;
+}
+
+function Problem({ now, task }: { now: number; task: ScheduledTask }) {
+  const found = problem(task);
+
+  if (!found || !task.lastRunAt) {
     return null;
   }
 
   return (
     <span className='mt-0.5 text-xs text-pretty text-muted-foreground'>
       <span className='font-medium text-status-attention-ink'>
-        Missed a run {untilRun(task.lastRunAt, now)}
+        {found.label} {untilRun(task.lastRunAt, now)}
       </span>
-      {` · ${task.lastError}`}
+      {` · ${found.reason}`}
     </span>
   );
 }
@@ -124,7 +137,7 @@ function TaskSummary({
         <LiveMark className='size-4' state='thinking' />
       ) : (
         <TaskClock
-          className={cn(task.lastError && 'text-status-attention-ink')}
+          className={cn(problem(task) && 'text-status-attention-ink')}
           paused={!task.enabled}
           progress={progress(task, Math.floor(now / 60_000) * 60_000)}
           since={task.lastRunAt ?? undefined}
@@ -136,7 +149,7 @@ function TaskSummary({
         <span className='truncate text-muted-foreground'>
           {schedule(task, now)}
         </span>
-        <MissedRun now={now} task={task} />
+        <Problem now={now} task={task} />
       </span>
       {task.running && <span className='sr-only'>Running</span>}
       {unread && <span className='sr-only'>Unread</span>}

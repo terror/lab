@@ -20,6 +20,7 @@ import {
   deleteTask,
   knownTimezone,
   listTasks,
+  taskFailure,
   toTask,
   updateTask,
 } from './service';
@@ -50,12 +51,19 @@ const schedules = new Hono()
     ]);
 
     return c.json({
-      tasks: tasks.map((task) => ({
-        ...task,
-        running:
-          task.conversationId !== null &&
-          busy.has(toConversationId(task.conversationId)),
-      })),
+      tasks: await Promise.all(
+        tasks.map(async (task) => {
+          const active =
+            task.conversationId !== null &&
+            busy.has(toConversationId(task.conversationId));
+
+          return {
+            ...task,
+            failure: active ? null : await taskFailure(task),
+            running: active,
+          };
+        })
+      ),
     });
   })
   .put('/timezone', timezone, async (c) => {

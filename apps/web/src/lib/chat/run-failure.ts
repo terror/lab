@@ -1,13 +1,9 @@
 import { plural } from '@/lib/format';
-import type {
-  RunFailureReason,
-  TranscriptItem,
-} from '@earendil-works/pi-durable';
+import type { TranscriptItem } from '@earendil-works/pi-durable';
+import { type RunEnding, messageEnding } from '@lab/server/schemas';
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
-export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
-
-const runEndingTitles: Record<RunEnding, string> = {
+export const runEndingTitles: Record<RunEnding, string> = {
   aborted: 'Stopped',
   faulted: 'Couldn’t finish this answer',
   interrupted: 'Couldn’t finish this answer because Lab restarted',
@@ -22,20 +18,12 @@ const runEndingTitles: Record<RunEnding, string> = {
   turn_limit: 'Couldn’t finish within the tool use limit for one answer',
 };
 
-export function quietEnding(
-  items: readonly TranscriptItem[]
-): RunEnding | undefined {
+export function quietEnding(items: readonly TranscriptItem[]) {
   const last = items.at(-1);
 
-  const message = last?.kind === 'entry' ? last.entry.model?.at(-1) : undefined;
-
-  if (message?.role === 'toolResult') {
-    return 'spend_limit';
-  }
-
-  return message?.role === 'assistant' && message.stopReason === 'length'
-    ? 'length_limit'
-    : undefined;
+  return messageEnding(
+    last?.kind === 'entry' ? last.entry.model?.at(-1) : undefined
+  );
 }
 
 export function runEnding(
