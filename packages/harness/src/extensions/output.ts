@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
   type Extension,
+  LiveDoc,
   type ToolExecutionApi,
   type ToolExecutionResult,
   defineExtension,
@@ -16,6 +17,10 @@ export const TOOL_OUTPUT_LENGTH = 100_000;
 
 const OUTPUT_LIMIT = 120_000;
 
+const SMALL_OUTPUT = 2_000;
+
+const BATCH_CHARS_PER_TOKEN = 2;
+
 const STORED_OUTPUTS = 20;
 
 const STORED_LENGTH = 5_000_000;
@@ -25,8 +30,32 @@ const OutputDoc = conversationDoc<{ outputs: Record<string, string> }>(
   () => ({ outputs: {} })
 );
 
-function stored(text: string, callId: string, offset: number) {
-  return page(text, offset, TOOL_OUTPUT_LENGTH, {
+async function outputRoom(api: ToolExecutionApi, context: Context) {
+  const [{ model }, live] = await Promise.all([
+    api.agent(context),
+    api.snapshot(LiveDoc, api.conversationId, context),
+  ]);
+
+  const batch = live?.tools ?? [];
+
+  const contextWindow =
+    model && api.models.getModel(model.provider, model.modelId)?.contextWindow;
+
+  if (!contextWindow || !batch.some(({ callId }) => callId === api.callId)) {
+    return OUTPUT_LIMIT;
+  }
+
+  const share = Math.floor(
+    (contextWindow * BATCH_CHARS_PER_TOKEN) / batch.length
+  );
+
+  return Math.max(SMALL_OUTPUT, Math.min(OUTPUT_LIMIT, share));
+}
+
+function stored(text: string, callId: string, offset: number, room: number) {
+  const length = Math.floor((room * TOOL_OUTPUT_LENGTH) / OUTPUT_LIMIT);
+
+  return page(text, offset, length, {
     ending: 'output',
     next: (end) =>
       `Call tool_output_read with call_id "${callId}" and offset ${end} to read more.`,
@@ -40,7 +69,13 @@ export async function limitOutput(
 ) {
   const text = result.output ? contentText(result.output, '\n\n') : '';
 
-  if (!result.output || text.length <= OUTPUT_LIMIT) {
+  if (!result.output || text.length <= SMALL_OUTPUT) {
+    return result;
+  }
+
+  const room = await outputRoom(api, context);
+
+  if (text.length <= room) {
     return result;
   }
 
@@ -60,7 +95,7 @@ export async function limitOutput(
   return {
     ...result,
     output: [
-      { text: stored(text, api.callId, 0).text, type: 'text' as const },
+      { text: stored(text, api.callId, 0, room).text, type: 'text' as const },
       ...images,
     ],
   };
@@ -89,7 +124,12 @@ const toolOutputRead = readTool({
       return failure('No stored output has that call id.');
     }
 
-    const shown = stored(text, args.call_id, args.offset ?? 0);
+    const shown = stored(
+      text,
+      args.call_id,
+      args.offset ?? 0,
+      await outputRoom(api, context)
+    );
 
     return {
       details: { end: shown.end, start: shown.start, total: shown.total },
