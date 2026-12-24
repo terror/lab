@@ -14,6 +14,7 @@ import {
   int,
   obj,
   opt,
+  page,
   str,
   waitingTool,
 } from '@lab/harness';
@@ -24,6 +25,7 @@ import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
 import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
 import { moveToTrash } from '../trash/service';
+import { listFiles, readFile } from './files';
 import {
   type Project,
   createProject,
@@ -255,6 +257,42 @@ const chatMove = labTool({
   },
 });
 
+const READ_LENGTH = 100_000;
+
+const projectFileRead = readTool({
+  name: 'project_file_read',
+  description: `Read a file from this chat's project by id. Text is returned ${READ_LENGTH} characters at a time; pass offset to read further into long files.`,
+  parameters: obj({
+    id: int({ minimum: 1 }),
+    length: opt(int({ maximum: READ_LENGTH, minimum: 1 })),
+    offset: opt(int({ minimum: 0 })),
+  }),
+  execute: async ({ id, length, offset }, api) => {
+    const file = await readFile(api.conversationId, id);
+
+    if (!file) {
+      return failure(`No file in this project has the id ${id}.`);
+    }
+
+    const shown = page(file.text, offset ?? 0, length ?? READ_LENGTH, {
+      ending: 'file',
+      next: (end) => `Call project_file_read with offset ${end} to continue.`,
+    });
+
+    return {
+      details: {
+        end: shown.end,
+        id,
+        name: file.name,
+        passage: shown.passage,
+        start: shown.start,
+        total: shown.total,
+      },
+      output: text(`${file.name}\n\n${shown.text}`),
+    };
+  },
+});
+
 export const project = defineExtension({
   name: 'lab.project',
   sections: [
@@ -270,14 +308,25 @@ export const project = defineExtension({
 
       const instructions = current.instructions.trim();
 
+      const files = await listFiles(current.id);
+
       return [
         `This chat is in the user's project ${line(current)}. ${tools}`,
         instructions &&
           `The project's instructions apply to every chat in it and take precedence over the user's general custom instructions:\n${instructions}`,
+        files.length > 0 &&
+          `The user added these files for every chat in the project. Read one with project_file_read when it could help:\n${files.map((file) => `[${file.id}] ${file.name} (${file.size} bytes)`).join('\n')}`,
       ]
         .filter(Boolean)
         .join('\n\n');
     }),
   ],
-  tools: [chatMove, projectCreate, projectDelete, projectList, projectUpdate],
+  tools: [
+    chatMove,
+    projectCreate,
+    projectDelete,
+    projectFileRead,
+    projectList,
+    projectUpdate,
+  ],
 });

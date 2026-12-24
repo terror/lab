@@ -112,6 +112,17 @@ async function ownedRows(ownerId: string) {
       .where(eq(schema.messageText.ownerId, ownerId))
       .orderBy(asc(schema.messageText.entryId)),
     project: await listProjects(ownerId),
+    projectFile: await db
+      .select({
+        content: schema.projectFile.content,
+        createdAt: schema.projectFile.createdAt,
+        id: schema.projectFile.id,
+        name: schema.projectFile.name,
+        projectId: schema.projectFile.projectId,
+      })
+      .from(schema.projectFile)
+      .where(eq(schema.projectFile.ownerId, ownerId))
+      .orderBy(asc(schema.projectFile.createdAt)),
     scheduledTask: await listTasks(ownerId),
     spendBudget: await db
       .select({ limit: schema.spendBudget.monthlyLimit })
@@ -162,6 +173,7 @@ export async function exportAccount(user: {
     libraryItem: library,
     messageText: messages,
     project: projects,
+    projectFile: projectFiles,
     scheduledTask: schedules,
     spendBudget: [budget],
     upload: uploads,
@@ -185,6 +197,7 @@ export async function exportAccount(user: {
     })),
     exportedAt: new Date(),
     library,
+    projectFiles,
     projects,
     schedules,
     sharedChats,

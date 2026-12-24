@@ -18,6 +18,7 @@ const outside = new Set<string>([
   'codemode',
   'delegate',
   'library_read',
+  'project_file_read',
   'sandbox_exec',
   'sandbox_list',
   'sandbox_read',

@@ -21,6 +21,8 @@ const table = schema.upload;
 
 const library = schema.libraryItem;
 
+const projectFile = schema.projectFile;
+
 const state = schema.artifactState;
 
 type Reader = Pick<typeof db, 'select'>;
@@ -28,7 +30,7 @@ type Reader = Pick<typeof db, 'select'>;
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function usedBytes(reader: Reader, ownerId: string) {
-  const [uploads, items, values] = await Promise.all([
+  const [uploads, items, files, values] = await Promise.all([
     reader
       .select({
         bytes:
@@ -49,6 +51,15 @@ async function usedBytes(reader: Reader, ownerId: string) {
     reader
       .select({
         bytes:
+          sql`coalesce(sum(octet_length(${projectFile.content})), 0)`.mapWith(
+            Number
+          ),
+      })
+      .from(projectFile)
+      .where(eq(projectFile.ownerId, ownerId)),
+    reader
+      .select({
+        bytes:
           sql`coalesce(sum(octet_length(${state.key}) + octet_length(${state.value})), 0)`.mapWith(
             Number
           ),
@@ -58,7 +69,10 @@ async function usedBytes(reader: Reader, ownerId: string) {
   ]);
 
   return (
-    (uploads[0]?.bytes ?? 0) + (items[0]?.bytes ?? 0) + (values[0]?.bytes ?? 0)
+    (uploads[0]?.bytes ?? 0) +
+    (items[0]?.bytes ?? 0) +
+    (files[0]?.bytes ?? 0) +
+    (values[0]?.bytes ?? 0)
   );
 }
 
@@ -152,6 +166,13 @@ export async function pruneUploads(
           .select({ id: sql`${library.uploadId}` })
           .from(library)
           .where(isNotNull(library.uploadId))
+      ),
+      notInArray(
+        table.id,
+        db
+          .select({ id: sql`${projectFile.uploadId}` })
+          .from(projectFile)
+          .where(isNotNull(projectFile.uploadId))
       ),
       picture ? ne(sql`${table.id}::text`, picture) : undefined
     )

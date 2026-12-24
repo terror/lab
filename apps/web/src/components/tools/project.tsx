@@ -1,10 +1,10 @@
 import { plural } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
 import type { ToolDetails } from '@lab/server/schemas';
-import { Folder } from 'lucide-react';
+import { FileText, Folder } from 'lucide-react';
 
-import { counted, declined, namedTitle, text } from './format';
-import { PreviewList } from './previews';
+import { counted, declined, namedTitle, readRange, text } from './format';
+import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 type Project = ToolDetails<'project_create'>['project'];
@@ -89,6 +89,25 @@ export const projectRenderers = {
     },
     title: ({ active }) =>
       active ? 'Deleting a project' : 'Moved a project to Trash',
+  },
+  project_file_read: {
+    icon: FileText,
+    preview: ({ details }) => {
+      const passage = text(details?.passage);
+
+      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
+    },
+    summary: ({ details }) => readRange(details),
+    title: ({ active, details }) => {
+      const name = text(details?.name);
+
+      if (active) {
+        return 'Reading a project file';
+      }
+
+      return name ? `Read ${name}` : 'Read a project file';
+    },
+    yields: 'source',
   },
   project_list: {
     icon: Folder,

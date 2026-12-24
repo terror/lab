@@ -299,6 +299,16 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   await call(headers, 'DELETE', `/projects/${trashedProject}`);
 
+  const projectFile = await call(
+    headers,
+    'POST',
+    `/projects/${project}/files`,
+    {
+      name: secret,
+      text: secret,
+    }
+  );
+
   const trashedChat = await chat(headers, { content: secret });
 
   await call(headers, 'PATCH', `/conversations/${trashedChat}`, {
@@ -369,7 +379,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
         { id: named<{ id: string; text: string }>(memory.body.memories).id },
       ],
       people: [{ id: 1 }],
-      projects: [{ id: project }],
+      projects: [{ fileId: projectFile.body.file.id, id: project }],
       providers: [{ id: 'exa' }],
       schedules: [{ id: schedule }],
       skills: [
