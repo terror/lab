@@ -6,6 +6,7 @@ import {
 } from '@/components/projects/project-dialog';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMenu } from '@/components/projects/project-menu';
+import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
 import { MemoryList } from '@/components/settings/memory-list';
 import { LoadError } from '@/components/shared/load-error';
 import { LoadMore } from '@/components/shared/load-more';
@@ -36,11 +37,13 @@ function ProjectComposer({ id, name }: { id: number; name: string }) {
   );
 }
 
-function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
-  const chats = useConversations({ project: id });
-
-  useNote('project', !instructed && (chats.data?.length ?? 0) >= 3);
-
+function ProjectChatList({
+  chats,
+  earlier,
+}: {
+  chats: ReturnType<typeof useConversations>;
+  earlier: NonNullable<ReturnType<typeof useConversations>['data']>;
+}) {
   const emptyState = emptyCopy('project');
 
   if (chats.isPending) {
@@ -58,7 +61,7 @@ function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
   return (
     <nav aria-label='Project chats' className='-mx-2'>
       <ul className='flex flex-col gap-1'>
-        {chats.data?.map((chat) => (
+        {earlier.map((chat) => (
           <ConversationItem
             key={chat.id}
             conversation={chat}
@@ -70,6 +73,30 @@ function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
         <LoadMore onLoadMore={() => void chats.fetchNextPage()} />
       )}
     </nav>
+  );
+}
+
+function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
+  const chats = useConversations({ project: id });
+  const now = useProjectNow(id);
+
+  const listed = new Set(
+    [...now.chats, ...now.runs, ...now.waiting].map((chat) => chat.id)
+  );
+
+  const earlier = chats.data?.filter((chat) => !listed.has(chat.id)) ?? [];
+
+  useNote('project', !instructed && (chats.data?.length ?? 0) >= 3);
+
+  if (listed.size > 0 && earlier.length === 0 && !chats.hasNextPage) {
+    return null;
+  }
+
+  return (
+    <section className='flex flex-col gap-2'>
+      <SectionHeading>Chats</SectionHeading>
+      <ProjectChatList chats={chats} earlier={earlier} />
+    </section>
   );
 }
 
@@ -185,14 +212,12 @@ export function Project() {
                   <ProjectComposer id={id} name={current.name} />
                 </div>
                 <div className='order-3 flex flex-col gap-8'>
+                  <ProjectNow id={id} />
                   <ProjectApps id={id} />
-                  <section className='flex flex-col gap-2'>
-                    <SectionHeading>Chats</SectionHeading>
-                    <ProjectChats
-                      id={id}
-                      instructed={current.instructions.trim() !== ''}
-                    />
-                  </section>
+                  <ProjectChats
+                    id={id}
+                    instructed={current.instructions.trim() !== ''}
+                  />
                 </div>
               </div>
               <ProjectKnowledge project={current} />

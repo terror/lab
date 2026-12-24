@@ -118,6 +118,11 @@ export const unreadChatsQueryOptions = queryOptions({
       : 30_000,
 });
 
+export type UnreadChats = InferResponseType<
+  typeof client.conversations.unread.$get,
+  200
+>;
+
 export function useUnreadChats() {
   return useQuery(unreadChatsQueryOptions);
 }

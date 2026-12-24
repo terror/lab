@@ -157,6 +157,7 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
               question: 'foo',
             },
             id: body.id,
+            projectId: null,
             title: 'foo',
           },
         ],
@@ -206,6 +207,7 @@ test('a chat waiting on an approval lists what it asks to do', async () => {
         summary: ['Every day at 9:00 AM, UTC', 'bar'],
       },
       id: body.id,
+      projectId: null,
       title: 'foo',
     },
   ]);

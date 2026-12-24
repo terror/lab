@@ -87,6 +87,7 @@ test('a retried answer is unread, and finished when it arrived', async () => {
         finishedAt: new Date(timestamp).toISOString(),
         id,
         preview: 'baz',
+        projectId: null,
         scheduled: false,
         title: 'foo',
       },
