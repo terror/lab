@@ -2,6 +2,7 @@ import { ProviderLogo } from '@/components/shared/provider-logo';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { catalog } from '../../../.storybook/fixtures';
 import { ModelPicker } from './model-picker';
@@ -70,6 +71,34 @@ test('a model without a chosen level shows the one it runs with', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Model: Foo' }))
     .toHaveTextContent('Foo (High)');
+});
+
+test('typing keeps going to the search when a model takes the focus', async () => {
+  stubFetch(() => Response.json(catalog));
+
+  const { screen } = await renderWithQuery(
+    <ModelPicker
+      onChange={() => undefined}
+      value={{ id: 'gpt-5.5', provider: 'openai', thinkingLevel: 'off' }}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Model: GPT-5.5' }).click();
+
+  const search = screen.getByLabelText('Search models');
+
+  await expect.element(search).toHaveFocus();
+
+  await userEvent.keyboard('opus');
+
+  screen
+    .getByRole('menuitem', { name: /^Claude Opus/ })
+    .element()
+    .focus();
+
+  await userEvent.keyboard(' 5.5');
+
+  await expect.element(search).toHaveValue('opus 5.5');
 });
 
 test('on a phone the picker opens as a sheet that asks how much a model thinks', async () => {
