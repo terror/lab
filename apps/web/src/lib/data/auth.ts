@@ -1,6 +1,7 @@
-import { clearStored } from '@/lib/storage';
 import type { QueryClient } from '@tanstack/react-query';
 import { createAuthClient } from 'better-auth/react';
+
+import { leaveAccount } from './account';
 
 export const authClient = createAuthClient({
   fetchOptions: { customFetchImpl: (input, init) => window.fetch(input, init) },
@@ -13,8 +14,7 @@ export async function signOut(queryClient: QueryClient) {
     throw new Error('Couldn’t sign out. Check your connection and try again.');
   }
 
-  clearStored();
-  queryClient.clear();
+  leaveAccount(queryClient);
 }
 
 export type User = typeof authClient.$Infer.Session.user;

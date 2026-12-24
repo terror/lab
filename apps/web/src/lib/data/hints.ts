@@ -27,7 +27,9 @@ type Session = {
   left?: number;
 };
 
-let session: Session = { confirmed: false, done: false };
+const untaught: Session = { confirmed: false, done: false };
+
+let session = untaught;
 
 const listeners = new Set<() => void>();
 
@@ -37,6 +39,10 @@ function update(change: Partial<Session>) {
   for (const listener of listeners) {
     listener();
   }
+}
+
+export function resetHints() {
+  session = untaught;
 }
 
 function subscribe(listener: () => void) {
@@ -191,10 +197,9 @@ export function useNote(id: string, eligible: boolean) {
     return () => {
       clearTimeout(timer);
 
-      update({
-        left: until - Date.now(),
-        note: session.note === note ? undefined : session.note,
-      });
+      if (session.note === note) {
+        update({ left: until - Date.now(), note: undefined });
+      }
     };
   }, [id, retire, shown]);
 
