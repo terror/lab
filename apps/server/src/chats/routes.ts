@@ -3,6 +3,7 @@ import {
   AgentDoc,
   type Conversation,
   ConversationBusy,
+  configure,
 } from '@earendil-works/pi-durable';
 import {
   DENIED,
@@ -393,20 +394,18 @@ const conversations = new Hono()
 
       await checkSpend(c.get('user').id);
 
-      if (model) {
-        await conversation.configure(
-          modelChange(
+      const change = model
+        ? modelChange(
             await findModel(model.provider, model.id),
             model.thinkingLevel
-          ),
-          BACKGROUND_CONTEXT
-        );
-      }
-
-      await markUnread(conversation.id);
+          )
+        : {};
 
       try {
-        await conversation.submit({ type: 'continue' }, BACKGROUND_CONTEXT);
+        await conversation.commit(async (tx) => {
+          await configure(tx, conversation.id, change);
+          await conversation.submit(tx, { type: 'continue' });
+        }, BACKGROUND_CONTEXT);
       } catch (error) {
         if (error instanceof ConversationBusy) {
           throw new HTTPException(409, {
@@ -416,6 +415,8 @@ const conversations = new Hono()
 
         throw error;
       }
+
+      await markUnread(conversation.id);
 
       return c.body(null, 202);
     }
