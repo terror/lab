@@ -5,6 +5,7 @@ import type { HelperKind } from '@lab/harness';
 
 import { db } from '../core/db';
 import { chatOf, serial } from '../core/records';
+import { report } from '../core/report';
 
 type UsageEvent = typeof schema.usageEvent.$inferInsert;
 
@@ -46,6 +47,15 @@ export function recordHelperUsage(
   kind: HelperKind,
   message: AssistantMessage
 ) {
+  if (message.stopReason === 'error') {
+    report(
+      new Error(
+        `${message.provider}/${message.model}: ${message.errorMessage ?? 'no reason given'}`
+      ),
+      `The ${kind} helper failed`
+    );
+  }
+
   queue.run(() =>
     recordUsage(conversationId, { ...usageFields(message), kind })
   );

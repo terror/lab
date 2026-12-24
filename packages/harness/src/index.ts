@@ -21,7 +21,7 @@ export {
   type HelperKind,
   type HelperUsage,
   completeHelper,
-  helperModel,
+  helperModels,
 } from './helper';
 export { adoptGlobalDocs } from './adopt';
 export { purgeConversations } from './purge';

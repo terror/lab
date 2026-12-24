@@ -7,7 +7,7 @@ import {
   LiveDoc,
   type LiveState,
 } from '@earendil-works/pi-durable';
-import { completeHelper, helperModel } from '@lab/harness';
+import { completeHelper, helperModels } from '@lab/harness';
 
 import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
@@ -52,7 +52,7 @@ class StatusReporter {
 
     const agent = view.docs[AgentDoc.definition.kind] as AgentState | undefined;
 
-    const model = helperModel(models, agent?.model);
+    const [model] = helperModels(models, agent?.model);
 
     if (text.length < this.#summarized) {
       this.#summarized = 0;
@@ -72,19 +72,18 @@ class StatusReporter {
     this.#at = Date.now();
 
     try {
-      const answer = await completeHelper(models, model, {
+      const answer = await completeHelper(models, [model], {
         input: text.slice(-WINDOW),
         maxTokens: 24,
+        onUsage: this.#onUsage,
         prompt: PROMPT,
         signal: this.#signal,
       });
 
-      this.#onUsage(answer.message);
-
-      const status = answer.text.replace(/^["']|["'.]$/g, '');
+      const status = answer?.text.replace(/^["']|["'.]$/g, '');
 
       if (
-        answer.message.stopReason !== 'error' &&
+        answer?.message.stopReason !== 'error' &&
         status &&
         !this.#signal.aborted
       ) {

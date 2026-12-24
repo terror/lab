@@ -10,7 +10,7 @@ import {
   runEndTask,
 } from '@earendil-works/pi-durable';
 
-import { type HelperUsage, completeHelper, helperModel } from '../helper';
+import { type HelperUsage, completeHelper, helperModels } from '../helper';
 import { conversationDoc } from './docs';
 
 const MESSAGE_LIMIT = 2_000;
@@ -59,9 +59,9 @@ function generateTitle(onHelperUsage: HelperUsage) {
 
         const agent = await runtime.agent(context);
 
-        const model = helperModel(runtime.models, agent.model);
+        const candidates = helperModels(runtime.models, agent.model);
 
-        if (!model) {
+        if (candidates.length === 0) {
           return finish('');
         }
 
@@ -81,18 +81,18 @@ function generateTitle(onHelperUsage: HelperUsage) {
           )
           .join('\n\n');
 
-        const answer = await completeHelper(runtime.models, model, {
+        const answer = await completeHelper(runtime.models, candidates, {
           input: transcript,
           maxTokens: 32,
+          onUsage: (message) =>
+            onHelperUsage(runtime.conversationId, 'title', message),
           prompt: PROMPT,
           signal: runtime.signal,
         });
 
         runtime.signal.throwIfAborted();
 
-        onHelperUsage(runtime.conversationId, 'title', answer.message);
-
-        return finish(plainTitle(answer.text));
+        return finish(plainTitle(answer?.text ?? ''));
       },
     },
     abort: async (_task, runtime, context) => {

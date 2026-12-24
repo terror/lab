@@ -3,6 +3,7 @@ import {
   type Models,
   contentText,
 } from '@earendil-works/pi-ai';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import type { ConversationId, ModelRef } from '@earendil-works/pi-durable';
 
 export type HelperKind = 'artifact' | 'compaction' | 'status' | 'title';
@@ -15,47 +16,67 @@ export type HelperUsage = (
 
 const helpers: Partial<Record<string, string>> = {
   anthropic: 'claude-haiku-5-5',
-  google: 'gemini-2.5-flash-lite',
-  openai: 'gpt-5-nano',
+  google: 'gemini-3.5-flash-lite',
+  openai: 'gpt-6-luna',
   openrouter: 'anthropic/claude-haiku-5.5',
   'vercel-ai-gateway': 'anthropic/claude-haiku-5.5',
 };
 
-type HelperModel = NonNullable<ReturnType<typeof helperModel>>;
+const THINKING_TOKENS = 2_000;
+
+type HelperModel = ReturnType<typeof helperModels>[number];
+
+type HelperRequest = {
+  input: string;
+  maxTokens: number;
+  onUsage: (message: AssistantMessage) => void;
+  prompt: string;
+  signal?: AbortSignal;
+};
+
+function helperOptions(model: HelperModel, maxTokens: number) {
+  const [lowest] = getSupportedThinkingLevels(model);
+
+  return lowest === undefined || lowest === 'off'
+    ? { maxTokens }
+    : { maxTokens: maxTokens + THINKING_TOKENS, reasoning: lowest };
+}
 
 export async function completeHelper(
   models: Models,
-  model: HelperModel,
-  {
-    input,
-    maxTokens,
-    prompt,
-    signal,
-  }: { input: string; maxTokens: number; prompt: string; signal?: AbortSignal }
-) {
+  [model, ...others]: readonly HelperModel[],
+  request: HelperRequest
+): Promise<{ message: AssistantMessage; text: string } | undefined> {
+  if (!model) {
+    return undefined;
+  }
+
+  const { input, maxTokens, onUsage, prompt, signal } = request;
+
   const message = await models.completeSimple(
     model,
     {
       systemPrompt: prompt,
       messages: [{ content: input, role: 'user', timestamp: Date.now() }],
     },
-    { maxTokens, signal }
+    { ...helperOptions(model, maxTokens), signal }
   );
 
-  const text = contentText(message.content, '').trim();
+  onUsage(message);
 
-  return { message, text };
-}
-
-export function helperModel(models: Models, ref: ModelRef | undefined) {
-  if (!ref) {
-    return undefined;
+  if (message.stopReason === 'error' && others.length > 0) {
+    return completeHelper(models, others, request);
   }
 
-  const helper = helpers[ref.provider];
+  return { message, text: contentText(message.content, '').trim() };
+}
 
-  return (
-    (helper && models.getModel(ref.provider, helper)) ||
-    models.getModel(ref.provider, ref.modelId)
-  );
+export function helperModels(models: Models, ref: ModelRef | undefined) {
+  if (!ref) {
+    return [];
+  }
+
+  const ids = new Set([helpers[ref.provider] ?? ref.modelId, ref.modelId]);
+
+  return [...ids].flatMap((id) => models.getModel(ref.provider, id) ?? []);
 }
