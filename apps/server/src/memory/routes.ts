@@ -10,7 +10,7 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
 import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from '../lengths';
-import { addMemory, removeMemory } from './service';
+import { addMemory, editMemory, removeMemory } from './service';
 
 async function read(ownerId: string) {
   const doc = await harness().snapshot(
@@ -34,7 +34,7 @@ const settings = validator(
   })
 );
 
-const addition = validator(
+const content = validator(
   'json',
   z.object({ text: z.string().trim().min(1).max(MEMORY_LENGTH) })
 );
@@ -59,7 +59,7 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id));
   })
-  .post('/', addition, async (c) => {
+  .post('/', content, async (c) => {
     const { text } = c.req.valid('json');
 
     const entry = {
@@ -79,6 +79,24 @@ const memory = new Hono()
     }
 
     return c.json(await read(c.get('user').id), 201);
+  })
+  .patch('/:id', keyParam, content, async (c) => {
+    const { id } = c.req.valid('param');
+    const { text } = c.req.valid('json');
+
+    const edited = await harness().commit(
+      async (tx) =>
+        editMemory(
+          await tx.doc(userDocs.memory, c.get('user').id, null),
+          id,
+          text
+        ),
+      BACKGROUND_CONTEXT
+    );
+
+    found(edited, 'Memory not found');
+
+    return c.json(await read(c.get('user').id));
   })
   .delete('/:id', keyParam, async (c) => {
     const { id } = c.req.valid('param');
