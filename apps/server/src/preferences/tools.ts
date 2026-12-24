@@ -46,6 +46,7 @@ const preferencesUpdate = labTool({
   name: 'preferences_update',
   description:
     "Change the user's Lab settings: the color theme, the font and its size, the code font, line numbers in code blocks, and how chats are sorted in the sidebar. Only the fields you pass change.",
+  callers: ['model', 'tools'],
   parameters: obj({
     chat_sort: opt(
       oneOf(CHAT_SORTS, {

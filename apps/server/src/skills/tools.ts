@@ -217,6 +217,7 @@ const skillUpdate = waitingTool({
 const skillDelete = labTool({
   name: 'skill_delete',
   description: 'Delete a saved skill. Use it when the user asks to remove one.',
+  callers: ['model', 'tools'],
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const key = await requireOwner(api.conversationId);

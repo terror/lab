@@ -245,6 +245,7 @@ const scheduleUpdate = waitingTool({
 const scheduleDelete = labTool({
   name: 'schedule_delete',
   description: 'Delete a scheduled task.',
+  callers: ['model', 'tools'],
   parameters: obj({ id }),
   execute: async (args, api) => {
     const task = await deleteTask(

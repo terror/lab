@@ -235,6 +235,7 @@ const sandboxEdit = labTool({
   name: 'sandbox_edit',
   description:
     "Change part of a text file on the user's computer with small edits, each replacing text that appears exactly once unless it sets all. If any edit doesn't match, nothing is written.",
+  callers: ['model', 'tools'],
   executionMode: 'sequential',
   parameters: obj({
     edits: arr(
@@ -292,6 +293,7 @@ const sandboxWrite = labTool({
   name: 'sandbox_write',
   description:
     "Write a text file on the user's computer, creating folders as needed and replacing any existing file. Use sandbox_edit to change part of a file.",
+  callers: ['model', 'tools'],
   parameters: obj({
     content: str({
       description: 'The full file contents.',
@@ -336,6 +338,7 @@ const sandboxUpload = labTool({
   name: 'sandbox_upload',
   description:
     "Copy a file from the user's library onto the computer. Find library ids with library_search.",
+  callers: ['model', 'tools'],
   parameters: obj({
     libraryId: int({ description: 'The library file id.', minimum: 1 }),
     path: opt(path),
@@ -361,6 +364,7 @@ const sandboxSave = labTool({
   name: 'sandbox_save',
   description:
     "Save a file from the computer to the user's library and show it in the chat. Use it for files the user should get, such as reports, images, or exports.",
+  callers: ['model'],
   parameters: obj({
     name: opt(
       str({

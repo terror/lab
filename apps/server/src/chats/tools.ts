@@ -86,6 +86,7 @@ const chatRename = labTool({
   name: 'chat_rename',
   trims: ['title'],
   description: 'Rename a chat in the sidebar.',
+  callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
     title: str({
@@ -108,6 +109,7 @@ const chatRename = labTool({
 const chatPin = labTool({
   name: 'chat_pin',
   description: 'Pin a chat to the top of the sidebar, or unpin it.',
+  callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
     pinned: bool({ description: 'True pins the chat, false unpins it.' }),
@@ -127,6 +129,7 @@ const chatDelete = labTool({
   name: 'chat_delete',
   description:
     'Move a chat to the Trash. The user can restore it from Settings → Trash or with trash_restore.',
+  callers: ['model', 'tools'],
   parameters: obj({
     chat_id: int({ description: 'The chat id.', minimum: 1 }),
   }),
@@ -158,6 +161,7 @@ const trashList = readTool({
 const trashRestore = labTool({
   name: 'trash_restore',
   description: 'Restore a chat or project from the Trash.',
+  callers: ['model', 'tools'],
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api) => {
     const ownerId = await requireOwner(api.conversationId);

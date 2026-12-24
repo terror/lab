@@ -20,7 +20,7 @@ export function trimmed<Args>(args: Args, keys: readonly (keyof Args)[]): Args {
   return Object.assign({}, args, Object.fromEntries(texts));
 }
 
-type LabTool<
+type Definition<
   Name extends ToolName,
   TParameters extends object,
 > = ToolRegistration<TParameters, StoredDetails<Name>> & {
@@ -31,7 +31,9 @@ type LabTool<
 export function labTool<Name extends ToolName, TParameters extends object>({
   trims,
   ...definition
-}: LabTool<Name, TParameters>) {
+}: Definition<Name, TParameters> & {
+  callers: NonNullable<ToolRegistration<TParameters>['callers']>;
+}) {
   return defineTool<TParameters, StoredDetails<Name>>({
     ...definition,
     ...(trims && {
@@ -41,13 +43,17 @@ export function labTool<Name extends ToolName, TParameters extends object>({
 }
 
 export function readTool<Name extends ToolName, TParameters extends object>(
-  definition: LabTool<Name, TParameters>
+  definition: Definition<Name, TParameters>
 ) {
-  return labTool({ ...definition, replay: 'safe' });
+  return labTool({
+    ...definition,
+    callers: ['model', 'tools'],
+    replay: 'safe',
+  });
 }
 
 export function waitingTool<Name extends ToolName, TParameters extends object>(
-  definition: LabTool<Name, TParameters>
+  definition: Definition<Name, TParameters>
 ) {
   return labTool({ ...definition, callers: ['model'], replay: 'safe' });
 }
