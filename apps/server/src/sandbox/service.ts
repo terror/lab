@@ -488,7 +488,7 @@ export async function listFiles(conversationId: ConversationId, path: string) {
 
   const { exitCode, output } = await run(
     computer,
-    `[ -e ${target} ] && find ${target} -maxdepth 2 -not -path '*/.*' -printf '%y %s %P\\n' | sort -k3 | head -500`
+    `[ -e ${target} ] && find ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' | sort -k3 | head -500`
   );
 
   if (exitCode !== 0) {
@@ -497,7 +497,7 @@ export async function listFiles(conversationId: ConversationId, path: string) {
 
   return output
     .split('\n')
-    .filter((line) => line.trim() && !line.endsWith(' '))
+    .filter(Boolean)
     .map((line) => {
       const [type, size, ...name] = line.split(' ');
 
