@@ -132,9 +132,7 @@ function ProjectSkeleton() {
   );
 }
 
-export function Project() {
-  const id = Number(useParams({ from: '/chat/projects/$projectId' }).projectId);
-
+function ProjectPage({ id }: { id: number }) {
   const project = useProject(id);
   const add = useAddProjectFiles(id);
 
@@ -160,7 +158,6 @@ export function Project() {
           {current && (
             <>
               <ProjectHeader
-                key={id}
                 add={add}
                 onRename={() =>
                   setEditing({ kind: 'rename', project: current })
@@ -184,4 +181,10 @@ export function Project() {
       </div>
     </ProjectDrop>
   );
+}
+
+export function Project() {
+  const id = Number(useParams({ from: '/chat/projects/$projectId' }).projectId);
+
+  return <ProjectPage key={id} id={id} />;
 }
