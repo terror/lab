@@ -36,7 +36,7 @@ const computer = new Hono()
         network;
     }, BACKGROUND_CONTEXT);
 
-    await applyComputerNetwork(c.get('user').id, network);
+    await applyComputerNetwork(c.get('user').id);
 
     return c.json(await status(c.get('user').id));
   })

@@ -12,18 +12,23 @@ type ComputerState = {
     | 'stopping';
 };
 
+export type SandboxComputer = {
+  name: string;
+  networkMode: () => Promise<NetworkMode>;
+};
+
 export type SandboxProvider = {
   destroy(computer: string): Promise<void>;
   inspect(computer: string): Promise<ComputerState | undefined>;
   label: string;
-  network(computer: string, mode: NetworkMode): Promise<void>;
+  network(computer: SandboxComputer): Promise<void>;
   read(
-    computer: string,
+    computer: SandboxComputer,
     path: string,
     limit: number
   ): Promise<Uint8Array | undefined>;
   run(
-    computer: string,
+    computer: SandboxComputer,
     options: {
       command: string;
       cwd: string;
@@ -34,7 +39,11 @@ export type SandboxProvider = {
   ): Promise<{ exitCode: number }>;
   remove(computer: string, path: string): Promise<void>;
   stop(computer: string): Promise<void>;
-  write(computer: string, path: string, content: Uint8Array): Promise<void>;
+  write(
+    computer: SandboxComputer,
+    path: string,
+    content: Uint8Array
+  ): Promise<void>;
 };
 
 export function quoted(value: string) {

@@ -1,9 +1,9 @@
-import { type NetworkMode, defaultNetwork } from '@lab/harness';
+import type { NetworkMode } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
 import { Writable } from 'node:stream';
 
 import { report } from '../core/report';
-import { type SandboxProvider, quoted } from './provider';
+import { type SandboxComputer, type SandboxProvider, quoted } from './provider';
 
 const IDLE_TIMEOUT_MS = 10 * 60_000;
 
@@ -49,7 +49,6 @@ type Computer = {
   confirmed: NetworkMode | undefined;
   enqueue: <T>(task: () => Promise<T>) => Promise<T>;
   opening: Promise<Sandbox> | undefined;
-  wanted: NetworkMode;
 };
 
 const computers = new Map<string, Computer>();
@@ -73,7 +72,6 @@ function computerState(key: string) {
       return next;
     },
     opening: undefined,
-    wanted: defaultNetwork,
   };
 
   computers.set(key, state);
@@ -81,9 +79,11 @@ function computerState(key: string) {
   return state;
 }
 
-async function confirmNetwork(state: Computer, sandbox: Sandbox) {
-  const mode = state.wanted;
-
+async function confirmNetwork(
+  state: Computer,
+  sandbox: Sandbox,
+  mode: NetworkMode
+) {
   if (state.confirmed === mode) {
     return;
   }
@@ -143,16 +143,16 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
 }
 
 export function vercel(auth: VercelCredentials): SandboxProvider {
-  const stateOf = (computer: string) =>
-    computerState(`${auth.teamId}/${auth.projectId}/${computer}`);
+  const stateOf = ({ name }: SandboxComputer) =>
+    computerState(`${auth.teamId}/${auth.projectId}/${name}`);
 
-  const start = async (computer: string, state: Computer) => {
-    const mode = state.wanted;
+  const start = async (computer: SandboxComputer, state: Computer) => {
+    const mode = await computer.networkMode();
 
     const sandbox = await Sandbox.getOrCreate({
       ...auth,
       ...retention,
-      name: computer,
+      name: computer.name,
       networkPolicy: policies[mode],
       onCreate: async () => {
         state.confirmed = mode;
@@ -167,12 +167,12 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       await sandbox.update(retention);
     }
 
-    await confirmNetwork(state, sandbox);
+    await confirmNetwork(state, sandbox, await computer.networkMode());
 
     return sandbox;
   };
 
-  const open = (computer: string) => {
+  const open = (computer: SandboxComputer) => {
     const state = stateOf(computer);
 
     state.opening ??= state
@@ -211,20 +211,20 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       );
     },
     label: 'Vercel Sandbox',
-    network: async (computer, mode) => {
+    network: async (computer) => {
       const state = stateOf(computer);
 
-      state.wanted = mode;
-
       await state.enqueue(async () => {
-        if (state.confirmed === state.wanted) {
+        const mode = await computer.networkMode();
+
+        if (state.confirmed === mode) {
           return;
         }
 
-        const sandbox = await find(computer);
+        const sandbox = await find(computer.name);
 
         if (sandbox) {
-          await confirmNetwork(state, sandbox);
+          await confirmNetwork(state, sandbox, mode);
         }
       });
     },
