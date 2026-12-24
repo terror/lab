@@ -102,14 +102,16 @@ function building(content: string) {
   );
 }
 
-test('a building artifact holds its frame’s room before the first character arrives', async () => {
+test('a building artifact holds its frame’s room until there is something to see', async () => {
   const { screen } = await renderWithQuery(building(''));
+
+  await screen.rerender(building('<style>p {}'));
 
   const reserved = screen.container.querySelector<HTMLElement>(
     '[data-slot=skeleton]'
   )?.style.height;
 
-  await screen.rerender(building('<p>qux</p>'));
+  await screen.rerender(building('<style>p {}</style><p>qux</p>'));
 
   await expect
     .poll(() => screen.container.querySelector('iframe')?.style.height)
@@ -119,4 +121,30 @@ test('a building artifact holds its frame’s room before the first character ar
     reserved,
     skeleton: screen.container.querySelector('[data-slot=skeleton]'),
   }).toEqual({ reserved: '360px', skeleton: null });
+});
+
+test('an app being changed keeps its working version on screen', async () => {
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>
+      {toolRenderer('artifact_update').inline?.({
+        active: true,
+        args: { id: 'foo' },
+        callId: 'bar',
+        details: undefined,
+        history: [
+          {
+            args: { content: '<p>baz</p>', id: 'foo', title: 'Qux' },
+            details: { id: 'foo', title: 'Qux', version: 1 },
+            name: 'artifact_create',
+          },
+        ],
+        output: '',
+      })}
+    </ToolConversation>
+  );
+
+  expect({
+    frame: screen.container.querySelector('iframe')?.title,
+    text: screen.container.textContent,
+  }).toEqual({ frame: 'Qux', text: 'Updating Qux' });
 });

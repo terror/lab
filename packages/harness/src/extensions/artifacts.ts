@@ -126,12 +126,6 @@ const artifactCreate = labTool({
   description:
     'Show the user an interactive HTML artifact (an app, calculator, chart, game, visualization, or page) rendered live in the chat. Write one complete HTML document with inline CSS and JavaScript.',
   parameters: obj({
-    content: str({
-      description:
-        'The complete HTML document, with all CSS and JavaScript inline.',
-      maxLength: ARTIFACT_LENGTH,
-      minLength: 1,
-    }),
     id: str({
       description:
         'A short id for the artifact, lowercase letters, digits, and dashes, unique in this chat.',
@@ -140,6 +134,12 @@ const artifactCreate = labTool({
     title: str({
       description: 'A short title shown above the artifact.',
       maxLength: 100,
+      minLength: 1,
+    }),
+    content: str({
+      description:
+        'The complete HTML document, with all CSS and JavaScript inline.',
+      maxLength: ARTIFACT_LENGTH,
       minLength: 1,
     }),
   }),
