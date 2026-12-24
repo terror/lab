@@ -14,6 +14,7 @@ type Memory = {
   chatId?: number;
   createdAt: number;
   id: string;
+  projectId?: number;
   text: string;
   updatedAt?: number;
 };

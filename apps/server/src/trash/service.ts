@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { type TrashKind, trashKinds } from '@lab/harness';
+import { type TrashKind, trashKinds, userDocs } from '@lab/harness';
 import { and, eq, isNotNull, not, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -10,6 +10,7 @@ import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
+import { removeProjectMemories } from '../memory/service';
 import { restoreProject, trashProject } from '../projects/service';
 import { removeChatFolder } from '../sandbox/service';
 
@@ -206,6 +207,12 @@ const projects: Trashable = {
     for (const chat of chats) {
       await purgeChat(ownerId, chat.id);
     }
+
+    await harness().commit(
+      async (tx) =>
+        removeProjectMemories(await tx.doc(userDocs.memory, ownerId, null), id),
+      BACKGROUND_CONTEXT
+    );
 
     await db.delete(projectTable).where(eq(projectTable.id, id));
 

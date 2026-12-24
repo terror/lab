@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -12,7 +13,9 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
-import { script, toolCall } from '../../test/models';
+import { prompts, script, toolCall } from '../../test/models';
+import { harness } from '../core/harness';
+import { conversationOwner } from '../core/records';
 import { memory } from './tools';
 
 test('memories and instructions can be managed', async () => {
@@ -187,6 +190,88 @@ test('a memory links to the chat it came from until the chat is deleted', async 
   await call(headers, 'DELETE', `/conversations/${id}`);
 
   expect([linked, await source()]).toEqual([{ id, title: 'foo' }, null]);
+});
+
+test('a project memory is only used in its project and goes with it', async () => {
+  const headers = await signIn();
+
+  const { project } = (
+    await call(headers, 'POST', '/projects', { name: 'foo' })
+  ).body;
+
+  script(
+    toolCall('remember', { project: true, text: 'bar' }),
+    fauxAssistantMessage('foo')
+  );
+
+  await chat(headers, { content: 'foo', projectId: project.id });
+
+  script(
+    toolCall('remember', { project: true, text: 'baz' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const loose = await chat(headers, { content: 'foo' });
+
+  prompts.length = 0;
+
+  await chat(headers, { content: 'foo', projectId: project.id });
+  await chat(headers, { content: 'foo' });
+
+  const listed = async () =>
+    (await call(headers, 'GET', '/memory')).body.memories.map(
+      (entry: { project: unknown; text: string }) => [entry.text, entry.project]
+    );
+
+  const saved = await listed();
+
+  await call(headers, 'DELETE', `/projects/${project.id}`);
+
+  const trashed = await listed();
+
+  await call(headers, 'POST', `/trash/project/${project.id}/restore`);
+
+  const restored = await listed();
+
+  await call(headers, 'DELETE', `/projects/${project.id}`);
+  await call(headers, 'DELETE', `/trash/project/${project.id}`);
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  const ownerId = await conversationOwner(body.id);
+
+  expect({
+    kept: (
+      await harness().snapshot(
+        userDocs.memory,
+        ownerId ?? '',
+        BACKGROUND_CONTEXT
+      )
+    )?.memories,
+    loose: await toolOutputs(headers, loose),
+    missing: await call(headers, 'POST', '/memory', {
+      projectId: project.id,
+      text: 'foo',
+    }),
+    prompts: prompts.map((prompt) =>
+      prompt.memory?.includes(
+        "Things you remember only for this chat's project:\n- ["
+      )
+    ),
+    restored,
+    saved,
+    trashed,
+  }).toEqual({
+    kept: [],
+    loose: ['This chat is not in a project.'],
+    missing: { body: { error: 'Project not found' }, status: 404 },
+    prompts: [true, undefined],
+    restored: [['bar', { id: project.id, name: 'foo' }]],
+    saved: [['bar', { id: project.id, name: 'foo' }]],
+    trashed: [],
+  });
 });
 
 test('instructions and memories are added to the prompt', async () => {

@@ -5,17 +5,18 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { MEMORY_LIMIT } from '../lengths';
+import { listProjects } from '../projects/service';
 
 type Memory = MemoryState['memories'][number];
 
-const table = schema.conversation;
+async function chatsOf(ownerId: string, memories: readonly Memory[]) {
+  const table = schema.conversation;
 
-export async function withChats(ownerId: string, memories: readonly Memory[]) {
   const ids = memories.flatMap(({ chatId }) =>
     chatId === undefined ? [] : [toConversationId(chatId)]
   );
 
-  const chats = await db
+  return db
     .select({ id: table.id, title: table.title })
     .from(table)
     .where(
@@ -25,11 +26,30 @@ export async function withChats(ownerId: string, memories: readonly Memory[]) {
         isNull(table.deletedAt)
       )
     );
+}
 
-  return memories.map(({ chatId, ...memory }) => ({
-    ...memory,
-    chat: chats.find(({ id }) => id === chatId) ?? null,
-  }));
+export async function listMemories(
+  ownerId: string,
+  memories: readonly Memory[]
+) {
+  const [chats, projects] = await Promise.all([
+    chatsOf(ownerId, memories),
+    listProjects(ownerId),
+  ]);
+
+  return memories.flatMap(({ chatId, projectId, ...memory }) => {
+    const project = projects.find(({ id }) => id === projectId);
+
+    if (projectId !== undefined && !project) {
+      return [];
+    }
+
+    return {
+      ...memory,
+      chat: chats.find(({ id }) => id === chatId) ?? null,
+      project: project ? { id: project.id, name: project.name } : null,
+    };
+  });
 }
 
 export function addMemory(state: MemoryState, memory: Memory) {
@@ -69,6 +89,16 @@ export function editMemory(
   memory.updatedAt = now;
 
   return true;
+}
+
+export function removeProjectMemories(state: MemoryState, projectId: number) {
+  const ids = state.memories.flatMap((memory) =>
+    memory.projectId === projectId ? [memory.id] : []
+  );
+
+  for (const id of ids) {
+    removeMemory(state, id);
+  }
 }
 
 export function removeMemory(state: MemoryState, id: string) {
