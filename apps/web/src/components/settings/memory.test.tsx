@@ -1,5 +1,11 @@
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 
 import { Memory } from './memory';
@@ -72,7 +78,12 @@ test('a memory is edited from a dialog', async () => {
 });
 
 test('a deleted memory comes back with Undo', async () => {
-  const memory = { createdAt: 0, id: 'bar', text: 'foo' };
+  const memory = {
+    chat: { id: 7, title: 'baz' },
+    createdAt: 0,
+    id: 'bar',
+    text: 'foo',
+  };
 
   const fetch = stubFetch((_, init) =>
     Response.json({
@@ -82,12 +93,23 @@ test('a deleted memory comes back with Undo', async () => {
     })
   );
 
-  const { screen } = await renderWithQuery(
-    <>
-      <Memory />
-      <Toaster />
-    </>
-  );
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <>
+          <Memory />
+          <Toaster />
+        </>
+      ),
+    }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await expect
+    .element(screen.getByRole('link', { name: 'baz' }))
+    .toHaveAttribute('href', '/c/7');
 
   await screen.getByRole('button', { name: 'Forget foo' }).click();
   await screen.getByRole('button', { name: 'Undo' }).click();
@@ -102,6 +124,6 @@ test('a deleted memory comes back with Undo', async () => {
     )
     .toEqual([
       ['DELETE', '/api/memory/bar', undefined],
-      ['POST', '/api/memory', JSON.stringify({ text: 'foo' })],
+      ['POST', '/api/memory', JSON.stringify({ chatId: 7, text: 'foo' })],
     ]);
 });

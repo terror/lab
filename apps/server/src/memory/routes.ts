@@ -8,9 +8,9 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
-import { keyParam, validator } from '../http/validator';
+import { keyParam, positiveId, validator } from '../http/validator';
 import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from '../lengths';
-import { addMemory, editMemory, removeMemory } from './service';
+import { addMemory, editMemory, removeMemory, withChats } from './service';
 
 async function read(ownerId: string) {
   const doc = await harness().snapshot(
@@ -21,7 +21,7 @@ async function read(ownerId: string) {
 
   return {
     instructions: doc?.instructions ?? '',
-    memories: [...(doc?.memories ?? [])],
+    memories: await withChats(ownerId, doc?.memories ?? []),
     referenceChats: doc?.referenceChats ?? false,
   };
 }
@@ -34,10 +34,14 @@ const settings = validator(
   })
 );
 
-const content = validator(
+const fact = z.string().trim().min(1).max(MEMORY_LENGTH);
+
+const addition = validator(
   'json',
-  z.object({ text: z.string().trim().min(1).max(MEMORY_LENGTH) })
+  z.object({ chatId: positiveId.optional(), text: fact })
 );
+
+const content = validator('json', z.object({ text: fact }));
 
 const memory = new Hono()
   .use(requireUser)
@@ -59,13 +63,11 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id));
   })
-  .post('/', content, async (c) => {
-    const { text } = c.req.valid('json');
-
+  .post('/', addition, async (c) => {
     const entry = {
+      ...c.req.valid('json'),
       createdAt: Date.now(),
       id: randomUUID().slice(0, 8),
-      text,
     };
 
     const added = await harness().commit(

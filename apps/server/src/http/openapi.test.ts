@@ -20,7 +20,14 @@ test('the api is described with openapi', async () => {
   }).toEqual({
     anonymous: 401,
     memory: {
-      properties: { text: { maxLength: 500, minLength: 1, type: 'string' } },
+      properties: {
+        chatId: {
+          exclusiveMinimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
+          type: 'integer',
+        },
+        text: { maxLength: 500, minLength: 1, type: 'string' },
+      },
       required: ['text'],
       type: 'object',
     },

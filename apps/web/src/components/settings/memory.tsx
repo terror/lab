@@ -33,8 +33,10 @@ import {
 } from '@/lib/data/memory';
 import { undoToast } from '@/lib/data/undo';
 import { emptyCopy } from '@/lib/feel/voice';
+import { conversationTitle } from '@lab/client/chats';
 import { MEMORY_LENGTH } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Plus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
@@ -74,7 +76,7 @@ function MemoryForm({
         { onSuccess: onClose }
       );
     } else {
-      add.mutate(text.trim(), { onSuccess: onClose });
+      add.mutate({ text: text.trim() }, { onSuccess: onClose });
     }
   };
 
@@ -132,7 +134,7 @@ function MemoryDialog({
 }
 
 function MemoryRow({
-  memory: { id, text },
+  memory: { chat, id, text },
   onEdit,
 }: {
   memory: SavedMemory;
@@ -159,7 +161,9 @@ function MemoryRow({
             onClick={() =>
               remove.mutate(id, {
                 onSuccess: () =>
-                  undoToast('Memory forgotten.', () => restore.mutate(text)),
+                  undoToast('Memory forgotten.', () =>
+                    restore.mutate({ chatId: chat?.id, text })
+                  ),
               })
             }
             size='icon-sm'
@@ -170,7 +174,21 @@ function MemoryRow({
         </>
       }
     >
-      <span className='min-w-0 flex-1'>{text}</span>
+      <span className='flex min-w-0 flex-1 flex-col'>
+        <span>{text}</span>
+        {chat && (
+          <span className='truncate text-muted-foreground'>
+            From{' '}
+            <Link
+              className='text-foreground underline-offset-4 hover:underline'
+              params={{ id: chat.id }}
+              to='/c/$id'
+            >
+              {conversationTitle(chat.title)}
+            </Link>
+          </span>
+        )}
+      </span>
     </ListRow>
   );
 }

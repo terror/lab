@@ -18,7 +18,7 @@ import {
 } from '@lab/harness';
 import { randomUUID } from 'node:crypto';
 
-import { requireOwner } from '../core/records';
+import { requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { readOutside } from './outside';
@@ -93,11 +93,12 @@ const remember = waitingTool({
 
     const id = await api.memo('id', randomUUID().slice(0, 8), context);
 
-    const key = await requireOwner(api.conversationId);
+    const chat = await requireChat(api.conversationId);
 
     const saved = await api.commit(
       async (tx) =>
-        addMemory(await tx.doc(userDocs.memory, key, null), {
+        addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
+          chatId: chat.id,
           createdAt: api.now(),
           id,
           text: fact,
@@ -130,10 +131,10 @@ const update = waitingTool({
     text: factText,
   }),
   execute: async ({ id, text: fact }, api, context) => {
-    const key = await requireOwner(api.conversationId);
+    const chat = await requireChat(api.conversationId);
 
     const current = (
-      await api.snapshot(userDocs.memory, key, context)
+      await api.snapshot(userDocs.memory, chat.ownerId, context)
     )?.memories.find((entry) => entry.id === id);
 
     if (!current) {
@@ -154,7 +155,8 @@ const update = waitingTool({
 
     const updated = await api.commit(
       async (tx) =>
-        editMemory(await tx.doc(userDocs.memory, key, null), {
+        editMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
+          chatId: chat.id,
           id,
           now: api.now(),
           text: fact,
