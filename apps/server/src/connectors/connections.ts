@@ -339,10 +339,13 @@ export function connectorState(id: number): ConnectorState {
   return { kind: entry.kind };
 }
 
-export async function startConnectors() {
+export async function startConnectors(limit: number) {
   const rows = await db.select().from(schema.connector);
 
-  await Promise.all(rows.map(refreshConnector));
-
   setInterval(() => void retryConnectors().catch(report), RETRY_MS);
+
+  await Promise.race([
+    Promise.all(rows.map((row) => refreshConnector(row).catch(report))),
+    Bun.sleep(limit),
+  ]);
 }

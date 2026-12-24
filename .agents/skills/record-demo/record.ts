@@ -269,6 +269,7 @@ async function serve(port) {
     await harness().close(BACKGROUND_CONTEXT);
     await openLabHarness();
     startPipelines();
+    harness().resume();
     await online();
   };
 
