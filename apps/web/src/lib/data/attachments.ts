@@ -1,4 +1,4 @@
-import { DOCUMENT_BYTES } from '@lab/server/lengths';
+import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/server/lengths';
 import {
   type Attachment,
   attachmentTextLimit,
@@ -16,6 +16,8 @@ type ImageType = (typeof imageTypes)[number];
 const MAX_DIMENSION = 2000;
 
 const MAX_IMAGE_BYTES = 4_000_000;
+
+const MAX_PAGE_NAME = 180;
 
 const officeFormats = [
   {
@@ -67,19 +69,48 @@ function tooLarge(name: string) {
   return `Couldn’t attach ${name} because it’s too large. Try a smaller file.`;
 }
 
-async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
+export function tooManyPages(name: string, pages: number) {
+  return `Couldn’t attach ${name} because each of its ${pages} scanned pages counts as a file, and you can attach up to ${ATTACHMENT_LIMIT} files. Try fewer pages.`;
+}
+
+function readPages(name: string, pages: number, images: Blob[]) {
+  if (pages > ATTACHMENT_LIMIT) {
+    throw new Error(tooManyPages(name, pages));
+  }
+
+  if (images.length === 0 || images.length < pages) {
+    throw new Error(
+      `Couldn’t read any text in ${name}. Try a PDF with selectable text.`
+    );
+  }
+
+  const title = name.replace(/\.pdf$/i, '').slice(0, MAX_PAGE_NAME);
+
+  return Promise.all(
+    images.map((image, index) =>
+      readImage(
+        new File([image], `${title} page ${index + 1}.jpg`, {
+          type: image.type,
+        })
+      )
+    )
+  );
+}
+
+async function readPdf(file: File, limit: TextLimit): Promise<Attachment[]> {
   if (file.size > DOCUMENT_BYTES) {
     throw new Error(tooLarge(file.name));
   }
 
   const { readPdf: parsePdf } = await import('@/lib/pdf');
 
-  const { text, thumbnail } = await parsePdf(file);
+  const { images, pages, text, thumbnail } = await parsePdf(
+    file,
+    ATTACHMENT_LIMIT
+  );
 
   if (!text) {
-    throw new Error(
-      `Couldn’t read any text in ${file.name}. Try a PDF with selectable text.`
-    );
+    return readPages(file.name, pages, images);
   }
 
   checkText(file.name, text, limit);
@@ -89,7 +120,7 @@ async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
     thumbnail
   );
 
-  return { name: file.name, text, type: 'file', uploadId };
+  return [{ name: file.name, text, type: 'file', uploadId }];
 }
 
 function isFormat(file: File, extension: string, type: string) {
@@ -224,31 +255,35 @@ async function shrink(file: File) {
     : canvas.convertToBlob({ quality: 0.85, type: 'image/jpeg' });
 }
 
+async function readImage(file: File): Promise<Attachment> {
+  const blob = await shrink(file).catch(() => undefined);
+
+  if (!blob || !isImageType(blob.type)) {
+    throw new Error(
+      `Couldn’t convert ${file.name}. Try a PNG or JPEG instead.`
+    );
+  }
+
+  if (blob.size > MAX_IMAGE_BYTES) {
+    throw new Error(
+      `Couldn’t attach ${file.name} because it’s too large. Try a smaller image.`
+    );
+  }
+
+  return {
+    data: await encode(blob),
+    mimeType: blob.type,
+    name: file.name,
+    type: 'image',
+  };
+}
+
 export async function readAttachment(
   file: File,
   limit: TextLimit
-): Promise<Attachment> {
+): Promise<Attachment[]> {
   if (isImageType(file.type) || isHeic(file)) {
-    const blob = await shrink(file).catch(() => undefined);
-
-    if (!blob || !isImageType(blob.type)) {
-      throw new Error(
-        `Couldn’t convert ${file.name}. Try a PNG or JPEG instead.`
-      );
-    }
-
-    if (blob.size > MAX_IMAGE_BYTES) {
-      throw new Error(
-        `Couldn’t attach ${file.name} because it’s too large. Try a smaller image.`
-      );
-    }
-
-    return {
-      data: await encode(blob),
-      mimeType: blob.type,
-      name: file.name,
-      type: 'image',
-    };
+    return [await readImage(file)];
   }
 
   if (isPdf(file)) {
@@ -266,7 +301,7 @@ export async function readAttachment(
       throw new Error(tooLarge(file.name));
     }
 
-    return readOffice(file, office, limit);
+    return [await readOffice(file, office, limit)];
   }
 
   if (file.size > limit.chars * 4) {
@@ -285,7 +320,7 @@ export async function readAttachment(
 
   checkText(file.name, text, limit);
 
-  return { name: file.name, text, type: 'file' };
+  return [{ name: file.name, text, type: 'file' }];
 }
 
 export async function readLibraryItem(
@@ -312,9 +347,8 @@ export async function readLibraryItem(
     };
   }
 
-  const attachment = await readAttachment(
-    new File([await response.blob()], item.name, { type: item.mimeType }),
-    limit
+  const attachment = await readImage(
+    new File([await response.blob()], item.name, { type: item.mimeType })
   );
 
   return { ...attachment, libraryId: item.id };

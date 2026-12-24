@@ -23,6 +23,7 @@ import {
   readAttachment,
   readLibraryItem,
   textLimit,
+  tooManyPages,
 } from '@/lib/data/attachments';
 import type { LibraryItem } from '@/lib/data/library';
 import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
@@ -41,6 +42,7 @@ import {
 import {
   lazy,
   Suspense,
+  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -51,6 +53,18 @@ import {
 const LibraryPicker = lazy(async () => ({
   default: (await import('@/components/library/library-picker')).LibraryPicker,
 }));
+
+type Group = { attachments: Attachment[]; name: string };
+
+function addGroups(current: Attachment[], groups: Group[]) {
+  return groups.reduce(
+    (all, { attachments }) =>
+      all.length + attachments.length > ATTACHMENT_LIMIT
+        ? all
+        : [...all, ...attachments],
+    current
+  );
+}
 
 export function useAttachmentIntake({
   attachments,
@@ -73,16 +87,27 @@ export function useAttachmentIntake({
 
   const [reading, setReading] = useState(0);
 
+  const latest = useRef(attachments);
+
+  useEffect(() => {
+    latest.current = attachments;
+  }, [attachments]);
+
   const room = ATTACHMENT_LIMIT - attachments.length;
 
-  const attach = async <T,>(
+  const attach = async <T extends { name: string }>(
     sources: T[],
-    read: (source: T) => Promise<Attachment>
+    read: (source: T) => Promise<Attachment[]>
   ) => {
     onError(undefined);
     setReading((count) => count + 1);
 
-    const results = await Promise.allSettled(sources.slice(0, room).map(read));
+    const results = await Promise.allSettled(
+      sources.slice(0, room).map(async (source): Promise<Group> => ({
+        attachments: await read(source),
+        name: source.name,
+      }))
+    );
 
     setReading((count) => count - 1);
 
@@ -100,13 +125,23 @@ export function useAttachmentIntake({
       );
     }
 
-    if (sources.length > room) {
+    const kept = addGroups(latest.current, added);
+
+    const left = added.filter(({ attachments: [first] }) =>
+      kept.every((attachment) => attachment !== first)
+    );
+
+    if (sources.length > room || left.length > 0) {
       onError(`You can attach up to ${ATTACHMENT_LIMIT} files`);
     }
 
-    onAttachmentsChange((current) =>
-      [...current, ...added].slice(0, ATTACHMENT_LIMIT)
-    );
+    const scan = left.find((group) => group.attachments.length > 1);
+
+    if (scan) {
+      onError(tooManyPages(scan.name, scan.attachments.length));
+    }
+
+    onAttachmentsChange((current) => addGroups(current, added));
   };
 
   const addFiles = (files: File[]) =>
@@ -124,7 +159,7 @@ export function useAttachmentIntake({
   return {
     addFiles,
     addItems: (items: LibraryItem[]) =>
-      attach(items, (item) => readLibraryItem(item, limit)),
+      attach(items, async (item) => [await readLibraryItem(item, limit)]),
     attached: new Set(
       attachments.flatMap(({ libraryId }) =>
         libraryId === undefined ? [] : [libraryId]
