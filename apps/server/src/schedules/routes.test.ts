@@ -631,6 +631,27 @@ test('a run that was sent before a crash is not sent again', async () => {
   ]);
 });
 
+async function question(id: ConversationId) {
+  const asked = async () =>
+    (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
+      ?.qux;
+
+  while (!(await asked())) {
+    await Bun.sleep(10);
+  }
+}
+
+async function fire(headers: Headers, id: ConversationId, day: number) {
+  await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: new Date(Date.UTC(2026, 0, day)) })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  await runDueTasks(new Date(Date.UTC(2026, 0, day, 1)));
+
+  return (await call(headers, 'GET', '/schedules')).body.tasks[0].lastError;
+}
+
 test('runs do not pile up behind a question', async () => {
   const headers = await signIn();
 
@@ -646,26 +667,9 @@ test('runs do not pile up behind a question', async () => {
     content: 'baz',
   });
 
-  const asked = async () =>
-    (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
-      ?.qux;
+  await question(id);
 
-  while (!(await asked())) {
-    await Bun.sleep(10);
-  }
-
-  const run = async (day: number) => {
-    await db
-      .update(schema.scheduledTask)
-      .set({ nextRunAt: new Date(Date.UTC(2026, 0, day)) })
-      .where(eq(schema.scheduledTask.conversationId, id));
-
-    await runDueTasks(new Date(Date.UTC(2026, 0, day, 1)));
-
-    return (await call(headers, 'GET', '/schedules')).body.tasks[0].lastError;
-  };
-
-  const errors = [await run(1), await run(2)];
+  const errors = [await fire(headers, id, 1), await fire(headers, id, 2)];
 
   await call(headers, 'POST', `/conversations/${id}/answers`, {
     answer: 'foo',
@@ -678,6 +682,50 @@ test('runs do not pile up behind a question', async () => {
     null,
     'Skipped because the last run is still waiting',
   ]);
+});
+
+test('a run left behind by a failed answer does not hold up the next', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux'),
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await question(id);
+
+  const first = await fire(headers, id, 1);
+
+  await call(headers, 'POST', `/conversations/${id}/answers`, {
+    answer: 'foo',
+    callId: 'qux',
+  });
+
+  await settle(id);
+
+  const second = await fire(headers, id, 2);
+
+  await settle(id);
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/entries?order=ascending`
+  );
+
+  expect({
+    errors: [first, second],
+    messages: body.items.flatMap(
+      ({ data, kind }: { data: { text: string }; kind: string }) =>
+        kind === 'lab.message' ? [data.text] : []
+    ),
+  }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
 });
 
 test('Lab is told the time once per message, in the person’s timezone', async () => {

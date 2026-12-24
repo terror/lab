@@ -16,6 +16,10 @@ export function asksUser({ details, name, status }: LiveCall) {
   return status === 'running' && awaitsUser(name, details);
 }
 
+export function hasQueued(inbox: InboxState | undefined) {
+  return inbox?.items.some(({ mode }) => mode !== 'write') === true;
+}
+
 export function chatActivity(
   live: LiveState | undefined,
   inbox: InboxState | undefined
@@ -24,5 +28,5 @@ export function chatActivity(
     return liveCalls(live).some(asksUser) ? 'asking' : 'running';
   }
 
-  return inbox?.items.some(({ mode }) => mode !== 'write') ? 'stalled' : 'idle';
+  return hasQueued(inbox) ? 'stalled' : 'idle';
 }

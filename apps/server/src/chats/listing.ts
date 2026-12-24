@@ -10,6 +10,7 @@ import {
   PlanDoc,
   asksUser,
   chatActivity,
+  hasQueued,
   liveCalls,
   readApproval,
   readDetails,
@@ -198,13 +199,17 @@ function ask({ callId, details }: LiveCall) {
     : null;
 }
 
-async function chatState(id: ConversationId) {
+export async function chatState(id: ConversationId) {
   const [live, inbox] = await Promise.all([
     harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT),
     harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT),
   ]);
 
-  return { activity: chatActivity(live, inbox), calls: liveCalls(live) };
+  return {
+    activity: chatActivity(live, inbox),
+    calls: liveCalls(live),
+    queued: hasQueued(inbox),
+  };
 }
 
 async function chatStates(ids: ConversationId[]) {
