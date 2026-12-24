@@ -103,7 +103,7 @@ export function serveEndlessMcp() {
 
 type Tokens = { access_token: string; refresh_token: string };
 
-async function protectedMcp(request: Request, issued: Tokens[]) {
+async function protectedMcp(request: Request, issued: Tokens[], slash: string) {
   const { origin, pathname } = new URL(request.url);
 
   const routes: Record<string, () => Promise<Response> | Response> = {
@@ -118,7 +118,7 @@ async function protectedMcp(request: Request, issued: Tokens[]) {
       }),
     '/.well-known/oauth-protected-resource/mcp': () =>
       Response.json({
-        authorization_servers: [origin],
+        authorization_servers: [`${origin}${slash}`],
         resource: `${origin}/mcp`,
       }),
     '/register': async () =>
@@ -169,11 +169,11 @@ async function protectedMcp(request: Request, issued: Tokens[]) {
   return handleMcp(request);
 }
 
-export function serveProtectedMcp() {
+export function serveProtectedMcp(slash = '') {
   const issued: Tokens[] = [];
 
   const server = Bun.serve({
-    fetch: (request) => protectedMcp(request, issued),
+    fetch: (request) => protectedMcp(request, issued, slash),
     hostname: '127.0.0.1',
     port: 0,
   });
