@@ -224,7 +224,9 @@ function ConversationView({
 
   const { plan, view } = stream;
 
-  const transcript = useTranscript(stream);
+  const viewport = useRef<HTMLDivElement>(null);
+
+  const transcript = useTranscript(stream, viewport);
 
   const {
     activity,
@@ -237,6 +239,7 @@ function ConversationView({
     history,
     last,
     latest,
+    loading,
     progress,
     results,
     rows,
@@ -412,7 +415,7 @@ function ConversationView({
           {!reader && <SelectionMenu onQuote={quote} />}
           <div className='flex min-h-0 flex-1 flex-col'>
             <MessageScroller className='flex-1'>
-              <MessageScrollerViewport aria-label='Transcript'>
+              <MessageScrollerViewport aria-label='Transcript' ref={viewport}>
                 <MessageScrollerContent
                   className='mx-auto max-w-3xl px-6 py-8'
                   spacerClassName={cn(!running && 'hidden!')}
@@ -443,7 +446,7 @@ function ConversationView({
                                 'animate-in duration-base fade-in slide-in-from-bottom-1'
                             ),
                             eager: index >= rows.length - EAGER_ROWS,
-                            scrollAnchor: row === anchor,
+                            scrollAnchor: row === anchor && !loading,
                           })}
                           mark={retry.isPending ? 'recover' : broken}
                           model={chosen}

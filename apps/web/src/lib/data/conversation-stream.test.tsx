@@ -191,7 +191,7 @@ test('a subagent’s transcript streams and pages through its chat', async () =>
     });
   });
 
-  await act(() => result.current.loadEarlier());
+  await act(() => result.current.loadEarlier((update) => update()));
 
   await unmount();
 
