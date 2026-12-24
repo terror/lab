@@ -62,7 +62,17 @@ async function purgeChat(ownerId: string, id: ConversationId) {
 
   await removeChatFolder(ownerId, id);
 
-  const { parent, released } = await db.transaction(async (tx) => {
+  const purge = await db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.id, id), isNotNull(table.deletedAt)))
+      .for('update');
+
+    if (!locked) {
+      return undefined;
+    }
+
     await tx.insert(deletion).values({ id, ownerId }).onConflictDoNothing();
 
     if (await branched(tx, id)) {
@@ -96,6 +106,12 @@ async function purgeChat(ownerId: string, id: ConversationId) {
     };
   });
 
+  if (!purge) {
+    return false;
+  }
+
+  const { parent, released } = purge;
+
   await pruneUploads(ownerId, released).catch(report);
 
   if (
@@ -105,6 +121,8 @@ async function purgeChat(ownerId: string, id: ConversationId) {
   ) {
     await purgeChat(ownerId, parent);
   }
+
+  return true;
 }
 
 const conversations: Trashable = {
@@ -144,27 +162,36 @@ const conversations: Trashable = {
       return undefined;
     }
 
-    await purgeChat(ownerId, row.id);
-
-    return [row.id];
+    return (await purgeChat(ownerId, row.id)) ? [row.id] : undefined;
   },
   restore: async (ownerId, id) => {
-    const restored = await db
-      .update(table)
-      .set({ deletedAt: null })
-      .where(trashed(ownerId, toConversationId(id)))
-      .returning({ id: table.id });
+    const chat = trashed(ownerId, toConversationId(id));
 
-    return restored.length > 0;
+    return db.transaction(async (tx) => {
+      await tx.select({ id: table.id }).from(table).where(chat).for('update');
+
+      const restored = await tx
+        .update(table)
+        .set({ deletedAt: null })
+        .where(chat)
+        .returning({ id: table.id });
+
+      return restored.length > 0;
+    });
   },
 };
 
-function trashedProject(ownerId: string, id: number) {
-  return and(
-    eq(projectTable.id, id),
-    eq(projectTable.ownerId, ownerId),
-    isNotNull(projectTable.deletedAt)
-  );
+function trashedProject(reader: Reader, ownerId: string, id: number) {
+  return reader
+    .select({ id: projectTable.id })
+    .from(projectTable)
+    .where(
+      and(
+        eq(projectTable.id, id),
+        eq(projectTable.ownerId, ownerId),
+        isNotNull(projectTable.deletedAt)
+      )
+    );
 }
 
 const projects: Trashable = {
@@ -189,15 +216,6 @@ const projects: Trashable = {
     );
   },
   purge: async (ownerId, id) => {
-    const [row] = await db
-      .select({ id: projectTable.id })
-      .from(projectTable)
-      .where(trashedProject(ownerId, id));
-
-    if (!row) {
-      return undefined;
-    }
-
     const chats = await db
       .select({ id: table.id })
       .from(table)
@@ -205,26 +223,44 @@ const projects: Trashable = {
       .orderBy(table.id);
 
     for (const chat of chats) {
-      await purgeChat(ownerId, chat.id);
+      const [project] = await trashedProject(db, ownerId, id);
+
+      if (!project || !(await purgeChat(ownerId, chat.id))) {
+        return undefined;
+      }
     }
 
-    await harness().commit(
-      async (tx) =>
-        removeProjectMemories(await tx.doc(userDocs.memory, ownerId, null), id),
-      BACKGROUND_CONTEXT
-    );
+    const released = await db.transaction(async (tx) => {
+      const [project] = await trashedProject(tx, ownerId, id).for('update');
 
-    const files = await db
-      .select({ uploadId: schema.projectFile.uploadId })
-      .from(schema.projectFile)
-      .where(eq(schema.projectFile.projectId, id));
+      if (!project) {
+        return undefined;
+      }
 
-    await db.delete(projectTable).where(eq(projectTable.id, id));
+      await harness().commit(
+        async (commit) =>
+          removeProjectMemories(
+            await commit.doc(userDocs.memory, ownerId, null),
+            id
+          ),
+        BACKGROUND_CONTEXT
+      );
 
-    await pruneUploads(
-      ownerId,
-      files.flatMap(({ uploadId }) => uploadId ?? [])
-    ).catch(report);
+      const files = await tx
+        .select({ uploadId: schema.projectFile.uploadId })
+        .from(schema.projectFile)
+        .where(eq(schema.projectFile.projectId, id));
+
+      await tx.delete(projectTable).where(eq(projectTable.id, id));
+
+      return files.flatMap(({ uploadId }) => uploadId ?? []);
+    });
+
+    if (!released) {
+      return undefined;
+    }
+
+    await pruneUploads(ownerId, released).catch(report);
 
     return chats.map((chat) => chat.id);
   },

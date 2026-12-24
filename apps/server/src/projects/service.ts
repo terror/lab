@@ -160,7 +160,8 @@ export async function restoreProject(ownerId: string, id: number) {
           eq(table.ownerId, ownerId),
           isNotNull(table.deletedAt)
         )
-      );
+      )
+      .for('update');
 
     if (!row?.deletedAt) {
       return false;
