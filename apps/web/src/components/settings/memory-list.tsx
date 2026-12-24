@@ -20,10 +20,9 @@ import {
   type SavedMemory,
   addMemory,
   editMemory,
-  removeMemory,
+  useForgetMemory,
   useMemoryUpdate,
 } from '@/lib/data/memory';
-import { undoToast } from '@/lib/data/undo';
 import { conversationTitle } from '@lab/client/chats';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
 import { Link } from '@tanstack/react-router';
@@ -182,15 +181,16 @@ function MemoryPlaces({
 
 function MemoryRow({
   inProject,
-  memory: { chat, details, id, project, stale, text },
+  memory,
   onEdit,
 }: {
   inProject: boolean;
   memory: SavedMemory;
   onEdit: () => void;
 }) {
-  const remove = useMemoryUpdate(removeMemory);
-  const restore = useMemoryUpdate(addMemory);
+  const { chat, details, project, stale, text } = memory;
+
+  const forget = useForgetMemory();
 
   return (
     <ListRow
@@ -205,21 +205,9 @@ function MemoryRow({
             Edit
           </Button>
           <IconButton
-            disabled={remove.isPending}
+            disabled={forget.isPending}
             label={`Forget ${text}`}
-            onClick={() =>
-              remove.mutate(id, {
-                onSuccess: () =>
-                  undoToast('Memory forgotten.', () =>
-                    restore.mutate({
-                      chatId: chat?.id,
-                      details,
-                      projectId: project?.id,
-                      text,
-                    })
-                  ),
-              })
-            }
+            onClick={() => forget.mutate(memory)}
             size='icon-sm'
             tip='Forget'
           >
