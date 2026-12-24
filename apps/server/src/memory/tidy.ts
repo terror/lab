@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 
 import { requireOwner } from '../core/records';
+import { userTimezone } from '../core/timezone';
 import { MEMORY_LENGTH } from '../lengths';
 import { recordHelperUsage } from '../usage/helpers';
 import { type TidyPlan, changedAt, tidyMemories } from './service';
@@ -74,9 +75,13 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
 
       const memories = doc && needsTidy(doc) ? doc.memories : [];
 
+      const day = new Intl.DateTimeFormat('en-CA', {
+        timeZone: await userTimezone(runtime.conversationId, runtime, context),
+      });
+
       const input = memories.map((memory) =>
         JSON.stringify({
-          changed: new Date(changedAt(memory)).toISOString().slice(0, 10),
+          changed: day.format(changedAt(memory)),
           id: memory.id,
           project: memory.projectId,
           text: memory.text,
@@ -89,10 +94,7 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
               runtime.models,
               helperModels(runtime.models, agent.model),
               {
-                input: [
-                  `Today is ${new Date().toISOString().slice(0, 10)}.`,
-                  ...input,
-                ].join('\n'),
+                input: [`Today is ${day.format()}.`, ...input].join('\n'),
                 maxTokens: 4_000,
                 onUsage: (message) =>
                   recordHelperUsage(runtime.conversationId, 'memory', message),
