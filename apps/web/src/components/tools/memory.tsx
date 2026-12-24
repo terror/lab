@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkX } from 'lucide-react';
 
-import { text } from './format';
+import { declined, text } from './format';
 import { SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -124,15 +124,18 @@ export const memoryRenderers = {
     inline: ({ active, args, details }) => {
       const note = text(details?.text) ?? text(args.text);
 
-      return !active && note && details ? (
+      return !active && note && details?.id ? (
         <MemoryChip text={note} />
       ) : undefined;
     },
     preview: ({ args, details }) => {
       const note = text(details?.text) ?? text(args.text);
 
-      return note && details ? <MemoryNote text={note} /> : undefined;
+      return note && details?.id ? <MemoryNote text={note} /> : undefined;
     },
-    title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
+    title: declined(
+      ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
+      'Didn’t save a memory'
+    ),
   },
 } satisfies Partial<ToolRenderers>;

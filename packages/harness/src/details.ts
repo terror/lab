@@ -230,7 +230,7 @@ const validators = {
   project_delete: details({ chats: opt(int()), project }),
   project_list: details({ count: int(), projects: arr(project) }),
   project_update: details({ project: opt(project) }),
-  remember: details({ id: str(), text: opt(str()) }),
+  remember: details({ id: opt(str()), text: opt(str()) }),
   sandbox_edit: compile(written),
   sandbox_exec: details({ durationMs: opt(num()), exitCode: int() }),
   sandbox_list: details({ path: str() }),

@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
-import { call, chat, toolDetails } from '../test/client';
+import { answer, call, chat, settle, toolDetails } from '../test/client';
 import { script, toolCall } from '../test/models';
 
 test('tools trim the text they save and reject blank text', async () => {
@@ -17,7 +17,7 @@ test('tools trim the text they save and reject blank text', async () => {
     toolCall('plan_update', { steps: [{ status: 'done', text: value }] }),
     toolCall('project_create', { name: value }),
     toolCall('project_update', { id: project.id, name: value }),
-    toolCall('remember', { text: value }),
+    toolCall('remember', { text: value }, 'baz'),
   ];
 
   const skill = { description: 'foo', instructions: 'foo', name: ' ' };
@@ -33,7 +33,12 @@ test('tools trim the text they save and reject blank text', async () => {
 
   script(...saves(' bar '), fauxAssistantMessage('foo'));
 
-  const padded = await chat(headers, { content: 'foo' });
+  const { id: padded } = (
+    await call(headers, 'POST', '/conversations', { content: 'foo' })
+  ).body;
+
+  await answer(headers, padded, 'baz', 'approved');
+  await settle(padded);
 
   const [{ id }] = (await call(headers, 'GET', '/memory')).body.memories;
 
@@ -53,7 +58,15 @@ test('tools trim the text they save and reject blank text', async () => {
       { steps: [{ status: 'done', text: 'bar' }] },
       { project: { id: created.id, instructions: '', name: 'bar' } },
       { project: { id: project.id, instructions: '', name: 'bar' } },
-      { id, text: 'bar' },
+      {
+        approval: {
+          action: 'Save a memory',
+          decision: 'approved',
+          summary: ['bar'],
+        },
+        id,
+        text: 'bar',
+      },
     ],
   });
 });

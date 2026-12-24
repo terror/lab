@@ -168,6 +168,21 @@ test('a forget that failed shows no chip', () => {
   ).toBeUndefined();
 });
 
+test('a memory the user declined shows no chip', () => {
+  expect(
+    toolRenderer('remember').inline?.({
+      active: false,
+      args: { text: 'foo' },
+      callId: 'bar',
+      details: {
+        approval: { action: 'baz', decision: 'denied', summary: ['foo'] },
+      },
+      history: [],
+      output: '',
+    })
+  ).toBeUndefined();
+});
+
 test('a remember or forget that failed with an error shows no chip', () => {
   const details = {
     error: { issues: [], kind: 'failed', message: 'qux' },

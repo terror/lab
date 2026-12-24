@@ -5,8 +5,10 @@ import {
   type MemoryState,
   failure,
   labTool,
+  requestApproval,
   text,
   userDocs,
+  waitingTool,
 } from '@lab/harness';
 import { randomUUID } from 'node:crypto';
 
@@ -36,11 +38,11 @@ function render({
   return parts.length > 0 ? parts.join('\n\n') : undefined;
 }
 
-const remember = labTool({
+const remember = waitingTool({
   name: 'remember',
   trims: ['text'],
   description:
-    'Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later.',
+    'Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later. The user approves it first.',
   parameters: obj({
     text: str({
       description: 'The fact to remember, as one short sentence.',
@@ -49,6 +51,18 @@ const remember = labTool({
     }),
   }),
   execute: async ({ text: fact }, api, context) => {
+    const { approval, approved } = await requestApproval(api, context, {
+      action: 'Save a memory',
+      summary: [fact],
+    });
+
+    if (!approved) {
+      return {
+        details: { approval },
+        output: text('The user declined to save this memory.'),
+      };
+    }
+
     const id = await api.memo('id', randomUUID().slice(0, 8), context);
 
     const key = await requireOwner(api.conversationId);
@@ -65,12 +79,13 @@ const remember = labTool({
 
     if (!saved) {
       return failure(
-        `Memory is full (${MEMORY_LIMIT} entries). Ask the user what to forget.`
+        `Memory is full (${MEMORY_LIMIT} entries). Ask the user what to forget.`,
+        { approval }
       );
     }
 
     return {
-      details: { id, text: fact },
+      details: { approval, id, text: fact },
       output: text(
         `Remembered [${id}]: ${fact}\n\nThis is a new fact; it now also appears in your fact list.`
       ),

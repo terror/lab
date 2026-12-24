@@ -3,7 +3,15 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, toolDetails } from '../../test/client';
+import {
+  answer,
+  call,
+  chat,
+  create,
+  settle,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { memory } from './tools';
 
@@ -57,12 +65,26 @@ test('a memory can be edited', async () => {
   await call(headers, 'DELETE', `/memory/${entry.id}`);
 });
 
+async function remember(headers: Headers, decision: string) {
+  script(
+    toolCall('remember', { text: 'baz' }, 'bar'),
+    fauxAssistantMessage('foo')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'bar', decision);
+  await settle(body.id);
+
+  return body.id as number;
+}
+
 test('the agent remembers and forgets facts', async () => {
   const headers = await signIn();
 
-  script(toolCall('remember', { text: 'baz' }), fauxAssistantMessage('foo'));
-
-  const remembered = await chat(headers, { content: 'foo' });
+  const remembered = await remember(headers, 'approved');
 
   const [{ id }] = (await call(headers, 'GET', '/memory')).body.memories;
 
@@ -78,10 +100,42 @@ test('the agent remembers and forgets facts', async () => {
     memories: (await call(headers, 'GET', '/memory')).body.memories,
   }).toEqual({
     details: [
-      { id, text: 'baz' },
+      {
+        approval: {
+          action: 'Save a memory',
+          decision: 'approved',
+          summary: ['baz'],
+        },
+        id,
+        text: 'baz',
+      },
       { id, text: 'baz' },
     ],
     memories: [],
+  });
+});
+
+test('the agent saves a memory only once the user approves', async () => {
+  const headers = await signIn();
+
+  const denied = await remember(headers, 'denied');
+
+  expect({
+    details: await toolDetails(headers, denied),
+    memories: (await call(headers, 'GET', '/memory')).body.memories,
+    outputs: await toolOutputs(headers, denied),
+  }).toEqual({
+    details: [
+      {
+        approval: {
+          action: 'Save a memory',
+          decision: 'denied',
+          summary: ['baz'],
+        },
+      },
+    ],
+    memories: [],
+    outputs: ['The user declined to save this memory.'],
   });
 });
 

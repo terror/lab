@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { defineDoc } from '@earendil-works/pi-durable';
 import { adoptGlobalDocs, userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
@@ -7,7 +6,6 @@ import { randomUUID } from 'node:crypto';
 
 import { signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
-import { script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 
@@ -35,9 +33,9 @@ test('settings and memories belong to the user who made them', async () => {
 
   const empty = await settings(bar);
 
-  script(toolCall('remember', { text: 'baz' }), fauxAssistantMessage('qux'));
-
   const id = await chat(foo, { content: 'foo' });
+
+  await call(foo, 'POST', '/memory', { text: 'baz' });
 
   await call(foo, 'PATCH', '/memory', { instructions: 'foo' });
   await call(foo, 'PATCH', '/preferences', { theme: 'dark' });
