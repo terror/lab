@@ -1,3 +1,4 @@
+import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
@@ -24,8 +25,18 @@ const recent = Array.from({ length: 6 }, (_, index) => ({
   title: 'bar',
 }));
 
-function stubWorkspace(tried?: Record<string, boolean>, apps: object[] = []) {
+function stubWorkspace(
+  tried?: Record<string, boolean>,
+  apps: object[] = [],
+  answers: Record<string, () => Promise<Response> | Response> = {}
+) {
   return stubFetch(({ pathname, searchParams }, init) => {
+    const answer = answers[searchParams.get('q') ?? ''];
+
+    if (answer) {
+      return answer();
+    }
+
     if (pathname === '/api/capabilities' && tried) {
       return Response.json({ tried });
     }
@@ -334,4 +345,87 @@ test('an app opens on its own page', async () => {
   await userEvent.keyboard('{Enter}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/apps/7/foo');
+});
+
+function found(...ids: number[]) {
+  return Response.json({
+    apps: [],
+    chats: ids.map((id) => ({
+      id,
+      projectId: null,
+      snippet: null,
+      title: 'baz',
+      updatedAt: new Date(0).toISOString(),
+    })),
+    files: [],
+    projects: [],
+    schedules: [],
+  });
+}
+
+test('enter before a search answers opens what it finds', async () => {
+  const bar = Promise.withResolvers<Response>();
+
+  stubWorkspace(undefined, [], { bar: () => bar.promise });
+
+  const { router, screen } = await openSearch();
+
+  const input = screen.getByRole('combobox', { name: 'Search Lab' });
+
+  await input.fill('foo');
+
+  await expect.element(screen.getByText('No matches for “foo”.')).toBeVisible();
+
+  await input.fill('bar');
+
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(screen.getByText('Ask Lab about “bar”')).toBeVisible();
+
+  expect([
+    screen.getByText('No matches for “bar”.').query(),
+    router.state.location.pathname,
+  ]).toEqual([null, '/']);
+
+  bar.resolve(found(1));
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/1');
+});
+
+async function landing(change: string) {
+  const bar = Promise.withResolvers<Response>();
+
+  stubWorkspace(undefined, [], {
+    bar: () => bar.promise,
+    foo: () => found(2, 3),
+  });
+
+  const { router, screen } = await openSearch();
+
+  const input = screen.getByRole('combobox', { name: 'Search Lab' });
+
+  await input.fill('foo');
+
+  await expect.poll(values).toEqual(['chat-2', 'chat-3', 'ask']);
+
+  await input.fill('bar');
+
+  await userEvent.keyboard(`{Enter}${change}`);
+
+  bar.resolve(found(1));
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  await screen.unmount();
+
+  return router.state.location.pathname;
+}
+
+test('enter before a search answers is dropped once you do something else', async () => {
+  expect([
+    await landing(''),
+    await landing('{ArrowDown}'),
+    await landing('{Backspace}'),
+    await landing('{Escape}'),
+  ]).toEqual(['/c/1', '/', '/', '/']);
 });
