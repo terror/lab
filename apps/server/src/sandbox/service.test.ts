@@ -276,6 +276,47 @@ test('paths are listed from the chat’s folder and not run by the shell', async
   });
 });
 
+const gnuFind = (await Bun.$`find --version`.nothrow().quiet()).exitCode === 0;
+
+test.skipIf(!gnuFind)(
+  'folders are listed without their hidden files',
+  async () => {
+    const headers = await signIn();
+
+    const dir = await mkdtemp(join(tmpdir(), 'lab-'));
+
+    await Bun.write(join(dir, 'foo'), 'bar');
+    await Bun.write(join(dir, '.baz', 'qux'), 'bar');
+
+    useSandboxProvider({
+      ...memoryProvider(),
+      run: async (_computer, { command, onOutput }) => {
+        const { exitCode, stdout } = await Bun.$`bash -c ${command}`
+          .cwd(dir)
+          .nothrow()
+          .quiet();
+
+        onOutput(stdout.toString());
+
+        return { exitCode };
+      },
+    });
+
+    script(
+      toolCall('sandbox_list', {}),
+      toolCall('sandbox_list', { path: '.baz' }),
+      fauxAssistantMessage('foo')
+    );
+
+    const id = await chat(headers, { content: 'foo' });
+
+    expect(await toolOutputs(headers, id)).toEqual([
+      'foo (3 bytes)',
+      'qux (3 bytes)',
+    ]);
+  }
+);
+
 test('files move between the computer and the library', async () => {
   const headers = await signIn();
 
