@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { Sandbox } from '@vercel/sandbox';
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -172,7 +172,7 @@ function memoryProvider(): SandboxProvider & {
     run: async (computer, { command, onOutput }) => {
       computers.set(computer, 'running');
 
-      if (command.startsWith('find ')) {
+      if (command.includes('find ')) {
         onOutput(
           [...files]
             .map(
@@ -195,28 +195,43 @@ function memoryProvider(): SandboxProvider & {
   };
 }
 
-test('listed paths are not run by the shell', async () => {
+test('paths are listed from the chat’s folder and not run by the shell', async () => {
   const headers = await signIn();
 
   const dir = await mkdtemp(join(tmpdir(), 'lab-'));
 
+  await mkdir(join(dir, 'bar'));
+
   useSandboxProvider({
     ...memoryProvider(),
     run: async (_computer, { command }) => {
-      await Bun.$`bash -c ${command}`.cwd(dir).nothrow().quiet();
+      const [found = ''] = command.split(' && ');
 
-      return { exitCode: 0 };
+      const { exitCode } = await Bun.$`bash -c ${found}`
+        .cwd(dir)
+        .nothrow()
+        .quiet();
+
+      return { exitCode };
     },
   });
 
   script(
     toolCall('sandbox_list', { path: '$(touch foo)' }),
+    toolCall('sandbox_list', { path: 'bar' }),
+    toolCall('sandbox_list', { path: join(dir, 'bar') }),
     fauxAssistantMessage('bar')
   );
 
-  await chat(headers, { content: 'baz' });
+  const id = await chat(headers, { content: 'baz' });
 
-  expect(existsSync(join(dir, 'foo'))).toBe(false);
+  expect({
+    outputs: await toolOutputs(headers, id),
+    touched: existsSync(join(dir, 'foo')),
+  }).toEqual({
+    outputs: ['Unable to list $(touch foo).', 'No files.', 'No files.'],
+    touched: false,
+  });
 });
 
 test('files move between the computer and the library', async () => {

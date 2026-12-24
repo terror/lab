@@ -479,11 +479,13 @@ export async function runCommand(
 export async function listFiles(conversationId: ConversationId, path: string) {
   const computer = await computerFor(conversationId);
 
-  const target = quoted(resolvePath(computer, path));
+  const target = quoted(
+    path.startsWith('/') ? posix.normalize(path) : `./${posix.normalize(path)}`
+  );
 
   const { exitCode, output } = await run(
     computer,
-    `find ${target} -maxdepth 2 -not -path '*/.*' -printf '%y %s %P\\n' | sort -k3 | head -500`
+    `[ -e ${target} ] && find ${target} -maxdepth 2 -not -path '*/.*' -printf '%y %s %P\\n' | sort -k3 | head -500`
   );
 
   if (exitCode !== 0) {
