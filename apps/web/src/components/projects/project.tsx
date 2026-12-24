@@ -21,7 +21,7 @@ import { usePins } from '@/lib/data/artifacts';
 import { useConversations } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
 import { useProjectMemories } from '@/lib/data/memory';
-import { useProject } from '@/lib/data/projects';
+import { type Project as ProjectRecord, useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -100,15 +100,38 @@ function ProjectApps({ id }: { id: number }) {
 function ProjectMemories({ id }: { id: number }) {
   const memories = useProjectMemories(id);
 
-  if ((memories.data?.length ?? 0) === 0) {
+  if (!memories.data) {
     return null;
   }
 
   return (
-    <section className='flex flex-col gap-2'>
+    <section className='flex flex-col gap-1'>
       <SectionHeading>Memories</SectionHeading>
-      <MemoryList inProject memories={memories.data ?? []} />
+      {memories.data.length === 0 && (
+        <p className='text-sm text-muted-foreground'>
+          Lab adds these as you chat.
+        </p>
+      )}
+      <MemoryList inProject memories={memories.data} />
     </section>
+  );
+}
+
+function ProjectKnowledge({ project }: { project: ProjectRecord }) {
+  return (
+    <aside
+      aria-label='What Lab knows'
+      className='order-2 flex min-w-0 flex-col gap-6 @3xl:w-60 @3xl:shrink-0'
+    >
+      <div className='flex flex-col gap-0.5'>
+        <h2 className='text-sm font-semibold'>What Lab knows</h2>
+        <p className='text-sm text-muted-foreground'>
+          Used in every chat in this project.
+        </p>
+      </div>
+      <ProjectInstructions project={project} />
+      <ProjectMemories id={project.id} />
+    </aside>
   );
 }
 
@@ -136,8 +159,8 @@ export function Project() {
   const current = project.data;
 
   return (
-    <div className='min-h-0 flex-1 overflow-y-auto'>
-      <Page>
+    <div className='@container min-h-0 flex-1 overflow-y-auto'>
+      <Page className='@3xl:max-w-5xl'>
         {project.isPending && <ProjectSkeleton />}
         {project.isLoadingError && (
           <LoadError onRetry={() => project.refetch()} subject='this project' />
@@ -156,17 +179,24 @@ export function Project() {
               }
               title={current.name}
             />
-            <ProjectComposer id={id} name={current.name} />
-            <ProjectInstructions project={current} />
-            <ProjectMemories id={id} />
-            <ProjectApps id={id} />
-            <section className='flex flex-col gap-2'>
-              <SectionHeading>Chats</SectionHeading>
-              <ProjectChats
-                id={id}
-                instructed={current.instructions.trim() !== ''}
-              />
-            </section>
+            <div className='flex flex-col gap-8 @3xl:flex-row @3xl:gap-10'>
+              <div className='contents @3xl:flex @3xl:min-w-0 @3xl:flex-1 @3xl:flex-col @3xl:gap-8'>
+                <div className='order-1'>
+                  <ProjectComposer id={id} name={current.name} />
+                </div>
+                <div className='order-3 flex flex-col gap-8'>
+                  <ProjectApps id={id} />
+                  <section className='flex flex-col gap-2'>
+                    <SectionHeading>Chats</SectionHeading>
+                    <ProjectChats
+                      id={id}
+                      instructed={current.instructions.trim() !== ''}
+                    />
+                  </section>
+                </div>
+              </div>
+              <ProjectKnowledge project={current} />
+            </div>
           </>
         )}
       </Page>
