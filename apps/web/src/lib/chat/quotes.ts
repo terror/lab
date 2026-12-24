@@ -1,0 +1,24 @@
+const leading = /^((?:>(?: .*)?(?:\n|$))+)\n*/;
+
+export function withQuotes(quotes: readonly string[], text: string) {
+  return [...quotes.map((quote) => quote.replace(/^/gm, '> ')), text]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function splitQuotes(content: string): {
+  quotes: string[];
+  text: string;
+} {
+  const match = leading.exec(content);
+
+  const quote = match?.[1]?.replace(/^> ?/gm, '').trim();
+
+  if (!match || !quote) {
+    return { quotes: [], text: content };
+  }
+
+  const { quotes, text } = splitQuotes(content.slice(match[0].length));
+
+  return { quotes: [quote, ...quotes], text };
+}

@@ -133,12 +133,11 @@ function Segments({
     }
 
     return (
-      <Markdown
-        key={segment.key}
-        streaming={streaming && segment.index === parts.length - 1}
-      >
-        {segment.text}
-      </Markdown>
+      <div key={segment.key} className='contents' data-quotable>
+        <Markdown streaming={streaming && segment.index === parts.length - 1}>
+          {segment.text}
+        </Markdown>
+      </div>
     );
   });
 }
