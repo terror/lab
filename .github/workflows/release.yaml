@@ -43,7 +43,6 @@ jobs:
         run: bin/package
         env:
           TARGET: ${{ matrix.target }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -51,8 +50,51 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  release:
+  sign:
     needs: package
+    if: github.ref_type == 'tag'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+          no-cache: true
+
+      - name: Install the Tauri CLI
+        run:
+          bun install --filter @lab/desktop --frozen-lockfile --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          merge-multiple: true
+          path: dist
+
+      - name: Sign
+        working-directory: apps/desktop
+        run: |
+          for update in "$GITHUB_WORKSPACE"/dist/*.app.tar.gz; do
+            bun run tauri signer sign --app-version "$GITHUB_REF_NAME" "$update"
+          done
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signatures
+          path: dist/*.sig
+          if-no-files-found: error
+
+  release:
+    needs: sign
     if: github.ref_type == 'tag'
 
     runs-on: ubuntu-latest
