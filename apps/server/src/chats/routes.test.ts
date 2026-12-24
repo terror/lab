@@ -807,6 +807,8 @@ test('deleted conversations go to the trash until purged', async () => {
     await create(headers),
   ];
 
+  await settle();
+
   for (const id of [restored, purged, kept]) {
     await call(headers, 'DELETE', `/conversations/${id}`);
   }
