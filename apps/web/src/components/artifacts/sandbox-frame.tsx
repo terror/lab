@@ -1,10 +1,10 @@
 import { spring } from '@/lib/feel/motion';
 import { useDark } from '@/lib/feel/theme';
 import { m } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { themed } from './frame-theme';
+import { frameTheme, framed } from './frame-theme';
 
 const MIN_HEIGHT = 48;
 
@@ -47,8 +47,21 @@ async function answer(
   }
 }
 
+type View = {
+  dark: boolean;
+  fill: boolean;
+  html: string;
+  scripts: boolean;
+  title: string;
+};
+
+function renderMessage({ html, scripts, title, ...view }: View) {
+  return { html: framed(html, view), scripts, title, type: 'render' };
+}
+
 export function SandboxFrame({
   arriving = false,
+  fill = false,
   from,
   glide = true,
   height: fixed,
@@ -61,6 +74,7 @@ export function SandboxFrame({
   title,
 }: {
   arriving?: boolean;
+  fill?: boolean;
   from?: number;
   glide?: boolean;
   height?: number;
@@ -73,11 +87,10 @@ export function SandboxFrame({
   title: string;
 }) {
   const dark = useDark();
-  const content = useMemo(() => themed(html, dark), [dark, html]);
 
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort>(undefined);
-  const latest = useRef(content);
+  const latest = useRef<View>({ dark, fill, html, scripts, title });
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
@@ -95,14 +108,14 @@ export function SandboxFrame({
   }, [onCall, onError, onSend]);
 
   useEffect(() => {
-    latest.current = content;
-    port.current?.postMessage({
-      html: content,
-      scripts,
-      title,
-      type: 'render',
-    });
-  }, [content, scripts, title]);
+    latest.current = { ...latest.current, fill, html, scripts, title };
+    port.current?.postMessage(renderMessage(latest.current));
+  }, [fill, html, scripts, title]);
+
+  useEffect(() => {
+    latest.current = { ...latest.current, dark };
+    port.current?.postMessage({ theme: frameTheme(dark), type: 'theme' });
+  }, [dark]);
 
   useEffect(() => () => port.current?.close(), []);
 
@@ -125,12 +138,7 @@ export function SandboxFrame({
       const message = messageSchema.safeParse(data).data;
 
       if (message?.type === 'ready') {
-        channel.port1.postMessage({
-          html: latest.current,
-          scripts,
-          title,
-          type: 'render',
-        });
+        channel.port1.postMessage(renderMessage(latest.current));
       }
 
       if (message?.type === 'size') {
@@ -172,7 +180,7 @@ export function SandboxFrame({
     );
   }
 
-  const shown = fixed ?? height;
+  const shown = fill ? '100%' : (fixed ?? height);
 
   return (
     <m.iframe

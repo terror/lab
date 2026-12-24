@@ -1,0 +1,82 @@
+import { Button } from '@/components/ui/button';
+import { TriangleAlert } from 'lucide-react';
+import { useCallback, useState } from 'react';
+
+const ERROR_LIMIT = 5;
+
+export function useAppErrors(version: number | undefined) {
+  const [errors, setErrors] = useState<readonly string[]>([]);
+  const [from, setFrom] = useState(version);
+
+  if (version !== from) {
+    setFrom(version);
+    setErrors([]);
+  }
+
+  const onError = useCallback((message: string) => {
+    setErrors((current) =>
+      current.includes(message) || current.length >= ERROR_LIMIT
+        ? current
+        : [...current, message]
+    );
+  }, []);
+
+  return { errors, onError };
+}
+
+function fixRequest(title: string, errors: readonly string[]) {
+  return [
+    `The app “${title}” reported ${errors.length === 1 ? 'an error' : 'errors'}:`,
+    ...errors.map((error) => `- ${error}`),
+    'Please fix it.',
+  ].join('\n');
+}
+
+export function AppErrors({
+  errors,
+  onFix,
+  title,
+}: {
+  errors: readonly string[];
+  onFix?: (request: string) => void;
+  title: string;
+}) {
+  if (errors.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label='Errors'
+      aria-live='polite'
+      className='flex flex-col gap-2 border-t px-4 py-3 text-sm'
+    >
+      <div className='flex items-center gap-2'>
+        <TriangleAlert
+          aria-hidden='true'
+          className='size-4 text-muted-foreground'
+        />
+        <span>
+          {errors.length === 1 ? '1 error' : `${errors.length} errors`}
+        </span>
+        {onFix && (
+          <Button
+            className='ml-auto'
+            onClick={() => onFix(fixRequest(title, errors))}
+            size='sm'
+            variant='quiet'
+          >
+            Fix with Lab
+          </Button>
+        )}
+      </div>
+      <ul className='flex flex-col gap-1 font-mono text-xs text-muted-foreground'>
+        {errors.map((error) => (
+          <li key={error} className='truncate'>
+            {error}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

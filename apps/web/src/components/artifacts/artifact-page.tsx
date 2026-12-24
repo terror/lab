@@ -1,3 +1,4 @@
+import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import {
   AppProjectMenu,
   useAppStatus,
@@ -11,8 +12,13 @@ import { RollingNumber } from '@/components/ui/rolling-number';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { artifactCalls, useArtifact } from '@/lib/data/artifacts';
+import {
+  addToDraft,
+  useConversationSummary,
+  useDraft,
+} from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -54,6 +60,18 @@ function AppPage({
     () => artifactCalls(conversationId, artifactId),
     [artifactId, conversationId]
   );
+
+  const { errors, onError } = useAppErrors(artifact.data?.version);
+  const [draft, setDraft] = useDraft(conversationId);
+  const navigate = useNavigate();
+  const owned = useConversationSummary(conversationId).data?.owned !== false;
+
+  const onSend = owned
+    ? (message: string) => {
+        setDraft(addToDraft(draft, message));
+        void navigate({ params: { id: conversationId }, to: '/c/$id' });
+      }
+    : undefined;
 
   if (artifact.isLoadingError) {
     return (
@@ -105,9 +123,17 @@ function AppPage({
           />
         </div>
       </header>
-      <div className='min-h-0 flex-1 overflow-y-auto p-4'>
-        <SandboxFrame html={html} onCall={onCall} title={title} />
+      <div className='min-h-0 flex-1 px-4 pb-4'>
+        <SandboxFrame
+          fill
+          html={html}
+          onCall={onCall}
+          onError={onError}
+          onSend={onSend}
+          title={title}
+        />
       </div>
+      <AppErrors errors={errors} onFix={onSend} title={title} />
     </div>
   );
 }

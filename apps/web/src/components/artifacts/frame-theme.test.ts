@@ -1,14 +1,14 @@
 import '@/index.css';
 import { expect, test } from 'vitest';
 
-import { themed } from './frame-theme';
+import { framed } from './frame-theme';
 
 test('controls match Lab until an app styles them itself', async () => {
   const frame = document.createElement('iframe');
 
-  frame.srcdoc = themed(
+  frame.srcdoc = framed(
     '<style>.foo{border-radius:0;background:rgb(1,2,3)}</style><button>bar</button><button class="foo">baz</button><i style="color:var(--spark-blue)"></i>',
-    false
+    { dark: false, fill: false }
   );
 
   const loaded = new Promise((resolve) => {
@@ -46,4 +46,16 @@ test('controls match Lab until an app styles them itself', async () => {
   ]);
 
   frame.remove();
+});
+
+test('viewport heights become fixed only where the frame grows with its app', () => {
+  const html = '<p style="height:100vh;min-height:calc(50dvh - 1px)">1vh</p>';
+
+  const content = (fill: boolean) =>
+    framed(html, { dark: false, fill }).split('</style>').at(-1);
+
+  expect([content(false), content(true)]).toEqual([
+    '<p style="height:560px;min-height:calc(280px - 1px)">1vh</p>',
+    html,
+  ]);
 });

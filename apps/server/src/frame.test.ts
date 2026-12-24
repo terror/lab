@@ -65,6 +65,15 @@ test('the frame runner relays calls and returns each reply to the frame that cal
   });
 });
 
+test('the frame runner passes a new theme to its content without rendering again', async () => {
+  const frame = await runner();
+
+  frame.render('foo', false);
+  frame.retheme('bar');
+
+  expect(frame.received()).toEqual([{ theme: 'bar', type: 'theme' }]);
+});
+
 test('the frame runner unloads the content it replaces', async () => {
   const frame = await runner();
 

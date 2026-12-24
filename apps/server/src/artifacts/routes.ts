@@ -64,7 +64,7 @@ const artifact = createMiddleware<{
 
   c.set(
     'artifact',
-    found(doc?.artifacts[c.req.param('artifactId') ?? ''], 'Artifact not found')
+    found(doc?.artifacts[c.req.param('artifactId') ?? ''], 'App not found')
   );
 
   await next();
