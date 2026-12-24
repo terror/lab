@@ -428,24 +428,32 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
     .toBe('/?people=%5B%22qux%22%5D');
 });
 
-async function middle(collapsed: boolean, name: string) {
+async function middles(collapsed: boolean, names: string[]) {
   const { screen } = await renderSidebar({ collapsed });
 
-  const { height, top } = screen
-    .getByRole('button', { name })
-    .element()
-    .getBoundingClientRect();
+  const found = names.map((name) => {
+    const { height, top } = screen
+      .getByRole('button', { exact: true, name })
+      .last()
+      .element()
+      .getBoundingClientRect();
+
+    return top + height / 2;
+  });
 
   await screen.unmount();
 
-  return top + height / 2;
+  return found;
 }
 
-test('the top row lines up with the chat header', async () => {
+test('the top row lines up with the chat header, close to the rows below', async () => {
   await import('@/index.css');
 
   expect([
-    await middle(false, 'Collapse sidebar'),
-    await middle(true, 'Expand sidebar'),
-  ]).toEqual([24, 24]);
+    await middles(false, ['Collapse sidebar', 'New chat']),
+    await middles(true, ['Expand sidebar', 'Search', 'New chat']),
+  ]).toEqual([
+    [24, 74],
+    [24, 68, 112],
+  ]);
 });
