@@ -21,6 +21,7 @@ import {
   OPENING_FRESH_MS,
 } from './conversations';
 import { followEvents } from './event-source';
+import { readySoon } from './ready';
 
 function entriesRequest(
   id: number,
@@ -147,24 +148,22 @@ async function loadView(id: number, kept: KeptChat, signal: AbortSignal) {
   return true;
 }
 
-const OPENING_WAIT_MS = { cold: 300, warm: 100 };
+const WARM_WAIT_MS = 100;
 
 export async function openConversation(queryClient: QueryClient, id: number) {
   const kept = keptChat(queryClient, id);
 
-  const wait = kept.view ? OPENING_WAIT_MS.warm : OPENING_WAIT_MS.cold;
-
-  await Promise.race([
-    Promise.allSettled([
+  await readySoon(
+    [
       queryClient.query(conversationSummaryQueryOptions(id)),
       queryClient.query({
         queryFn: ({ signal }) => loadView(id, kept, signal),
         queryKey: ['opening', id],
         staleTime: OPENING_FRESH_MS,
       }),
-    ]),
-    new Promise((resolve) => setTimeout(resolve, wait)),
-  ]);
+    ],
+    kept.view && WARM_WAIT_MS
+  );
 }
 
 export function useConversation(id: number, agent?: number) {

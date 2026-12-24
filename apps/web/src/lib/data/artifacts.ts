@@ -165,7 +165,7 @@ export type PinnedApp = InferResponseType<
   200
 >['pins'][number];
 
-const pinsQueryOptions = queryOptions({
+export const pinsQueryOptions = queryOptions({
   queryKey: [...conversationsQueryKey, 'pins'],
   queryFn: ({ signal }) =>
     call(client.conversations.pins.$get(undefined, { init: { signal } })),

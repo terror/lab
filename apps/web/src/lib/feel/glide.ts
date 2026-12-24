@@ -1,21 +1,29 @@
 import { useState } from 'react';
 
-let origin: number | undefined;
+type Glide = {
+  arriving: boolean;
+  place: 'chat' | 'home';
+  top: () => number | undefined;
+};
 
-export function holdGlide(top: number) {
-  origin = top;
+let origin: Glide | undefined;
+
+export function holdGlide(glide: Glide) {
+  origin = glide;
 
   return () => {
-    origin = undefined;
+    if (origin === glide) {
+      origin = undefined;
+    }
   };
 }
 
-export function glideOrigin() {
-  return origin;
+export function glideOrigin(place: Glide['place']) {
+  return origin?.place === place ? undefined : origin?.top();
 }
 
 export function useArrivals(keys: string[], ready: boolean) {
-  const [glided] = useState(() => origin !== undefined);
+  const [glided] = useState(() => origin?.arriving === true);
   const [initial, setInitial] = useState<Set<string>>();
 
   if (ready && initial === undefined) {

@@ -1,23 +1,17 @@
+import { ComposerDock } from '@/components/composer/composer-dock';
 import { StartComposer } from '@/components/composer/start-composer';
 import { HomeMark } from '@/components/home/home-mark';
 import { HomeFrame } from '@/components/ui/home-frame';
 import { useBlank } from '@/lib/data/capabilities';
 import { startChatKey } from '@/lib/data/conversations';
 import { useWorkspacePeople } from '@/lib/data/sharing';
-import { holdGlide } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { say } from '@/lib/feel/voice';
 import { cn } from '@/lib/utils';
 import { useIsMutating } from '@tanstack/react-query';
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useRouter } from '@tanstack/react-router';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 function select(input: HTMLTextAreaElement | null) {
   const text = input?.value ?? '';
@@ -70,7 +64,9 @@ export function NewChat({
   people?: string[];
   user: { id: string };
 }) {
-  const first = useMoment('home.arrive').on;
+  const router = useRouter();
+  const [landed] = useState(() => !router.state.resolvedLocation);
+  const first = useMoment('home.arrive').on && landed;
   const voiced = useMoment('home.prompt').on;
   const [day] = useState(() => new Date().toDateString());
   const greeting = people
@@ -78,7 +74,6 @@ export function NewChat({
     : say('greeting', undefined, `${user.id}:${day}`);
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
-  const composer = useRef<HTMLDivElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
 
   const sharing = people !== undefined;
@@ -90,16 +85,6 @@ export function NewChat({
   }, [sharing]);
 
   useBlank(useCallback(() => select(input.current), []));
-
-  useLayoutEffect(() => {
-    const top = composer.current?.getBoundingClientRect().top;
-
-    if (!starting || top === undefined) {
-      return undefined;
-    }
-
-    return holdGlide(top);
-  }, [starting]);
 
   return (
     <HomeFrame
@@ -120,14 +105,14 @@ export function NewChat({
         </div>
       }
     >
-      <div ref={composer}>
+      <ComposerDock arriving={starting} place='home'>
         <StartComposer
           background={!people}
           draft={people ? 'shared' : 'new'}
           inputRef={input}
           people={people}
         />
-      </div>
+      </ComposerDock>
     </HomeFrame>
   );
 }

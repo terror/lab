@@ -4,7 +4,9 @@ import { renderHook } from 'vitest-browser-react';
 import { holdGlide, useArrivals } from './glide';
 
 async function arrivals(glided: boolean) {
-  const release = glided ? holdGlide(0) : () => undefined;
+  const release = glided
+    ? holdGlide({ arriving: true, place: 'home', top: () => 0 })
+    : () => undefined;
 
   const hook = await renderHook(
     (props?: { keys: string[]; ready: boolean }) =>

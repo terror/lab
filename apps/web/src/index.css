@@ -6,6 +6,7 @@
 @import './styles/markdown.css';
 @import './styles/base.css';
 @import './styles/marks.css';
+@import './styles/transitions.css';
 
 @source '../node_modules/@streamdown/code/dist/*.js';
 @source '../node_modules/streamdown/dist/*.js';

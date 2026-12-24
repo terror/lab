@@ -2,6 +2,7 @@ import { imageTypes } from '@lab/server/schemas';
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  type QueryClient,
   queryOptions,
   useInfiniteQuery,
   useQueries,
@@ -12,6 +13,7 @@ import { useEffect, useState } from 'react';
 
 import { call, client } from './client';
 import { pagedList } from './paged-list';
+import { readySoon } from './ready';
 
 export const libraryQueryKey = ['library'];
 
@@ -67,8 +69,8 @@ function libraryQueryOptions(
   });
 }
 
-export function useLibraryApps(search: string) {
-  return useQuery({
+function libraryAppsQueryOptions(search: string) {
+  return queryOptions({
     queryKey: [...libraryQueryKey, 'apps', search],
     queryFn: ({ signal }) =>
       call(
@@ -77,9 +79,25 @@ export function useLibraryApps(search: string) {
           { init: { signal } }
         )
       ),
+  });
+}
+
+export function useLibraryApps(search: string) {
+  return useQuery({
+    ...libraryAppsQueryOptions(search),
     placeholderData: keepPreviousData,
     select: ({ apps }) => apps,
   });
+}
+
+export function openLibrary(queryClient: QueryClient) {
+  return readySoon([
+    queryClient.infiniteQuery({
+      ...libraryQueryOptions(undefined, undefined),
+      staleTime: 'static',
+    }),
+    queryClient.query({ ...libraryAppsQueryOptions(''), staleTime: 'static' }),
+  ]);
 }
 
 const SEARCH_DELAY_MS = 200;

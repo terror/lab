@@ -395,6 +395,12 @@ async function launch(origin, cookie) {
     })
   );
 
+  await context.addInitScript(() => {
+    if (window !== top) {
+      delete Document.prototype.startViewTransition;
+    }
+  });
+
   const page = await context.newPage();
 
   await page.route(`${origin}/__stage`, (route) =>

@@ -415,6 +415,13 @@ export function useChatTitle(id: number | undefined) {
     .find((chat) => chat.id === id)?.title;
 }
 
+export function projectChatsQueryOptions(
+  project: number,
+  sort: ConversationSort
+) {
+  return conversationsQueryOptions({ project }, sort);
+}
+
 export async function prefetchSidebar(
   queryClient: QueryClient,
   sort: ConversationSort

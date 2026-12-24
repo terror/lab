@@ -7,10 +7,14 @@ import { cdp } from 'vitest/browser';
 import { ComposerDock } from './composer-dock';
 
 async function dockKeyframes() {
-  const release = holdGlide(300);
+  const release = holdGlide({
+    arriving: true,
+    place: 'home',
+    top: () => 300,
+  });
 
   const screen = await render(
-    <ComposerDock className='fixed top-0'>
+    <ComposerDock className='fixed top-0' place='chat'>
       <p>foo</p>
     </ComposerDock>
   );
@@ -25,9 +29,7 @@ async function dockKeyframes() {
         ? animation.effect.getKeyframes()
         : [];
 
-    return [frames.at(0), frames.at(-1)].map(
-      (frame) => frame?.transform ?? frame?.opacity
-    );
+    return [frames.at(0), frames.at(-1)].map((frame) => frame?.transform);
   });
 }
 
@@ -37,7 +39,7 @@ test('the dock glides the composer down from where home held it', async () => {
   ]);
 });
 
-test('under reduced motion the dock fades the composer in instead', async ({
+test('under reduced motion the dock leaves the composer where it lands', async ({
   onTestFinished,
 }) => {
   await cdp().send('Emulation.setEmulatedMedia', {
@@ -50,12 +52,12 @@ test('under reduced motion the dock fades the composer in instead', async ({
     });
   });
 
-  expect(await dockKeyframes()).toEqual([['0', '1']]);
+  expect(await dockKeyframes()).toEqual([]);
 });
 
 test('without a held position the dock stays still', async () => {
   const screen = await render(
-    <ComposerDock>
+    <ComposerDock place='chat'>
       <p>foo</p>
     </ComposerDock>
   );
