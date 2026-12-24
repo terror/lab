@@ -417,7 +417,11 @@ export function Library() {
               onLoadMore={async () =>
                 next.status === 'none' ? items : next.load()
               }
-              onOpen={(id) => setOpen({ id, stepped: true })}
+              onOpen={(id) =>
+                setOpen((current) =>
+                  current?.id === open.id ? { id, stepped: true } : current
+                )
+              }
             />
           )}
         </LayoutScope>
