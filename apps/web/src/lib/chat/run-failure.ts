@@ -1,22 +1,45 @@
 import { plural } from '@/lib/format';
-import type { RunFailureReason } from '@earendil-works/pi-durable';
+import type {
+  RunFailureReason,
+  TranscriptItem,
+} from '@earendil-works/pi-durable';
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
-export const runFailureTitles: Record<RunFailureReason, string> = {
+export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
+
+const runEndingTitles: Record<RunEnding, string> = {
   aborted: 'Stopped',
   faulted: 'Couldn’t finish this answer',
   interrupted: 'Couldn’t finish this answer because Lab restarted',
+  length_limit: 'Couldn’t finish within the length limit for one answer',
   model_error: 'Couldn’t get an answer from the model',
   no_model: 'Couldn’t answer because no model is available for this chat',
   nothing_to_answer: 'There was nothing to answer',
   orphaned: 'Couldn’t resume this answer',
   reset: 'The chat was reset before it was answered',
   restart_limit: 'Couldn’t finish this answer after several tries',
+  spend_limit: 'Couldn’t finish because this month’s limit was reached',
   turn_limit: 'Couldn’t finish within the tool use limit for one answer',
 };
 
+export function quietEnding(
+  items: readonly TranscriptItem[]
+): RunEnding | undefined {
+  const last = items.at(-1);
+
+  const message = last?.kind === 'entry' ? last.entry.model?.at(-1) : undefined;
+
+  if (message?.role === 'toolResult') {
+    return 'spend_limit';
+  }
+
+  return message?.role === 'assistant' && message.stopReason === 'length'
+    ? 'length_limit'
+    : undefined;
+}
+
 export function runEnding(
-  reason: RunFailureReason,
+  reason: RunEnding,
   { steps, wrote }: { steps: number; wrote: boolean }
 ) {
   const kept = [
@@ -31,7 +54,7 @@ export function runEnding(
       kept.length > 0
         ? `${kept.join(' and ')} ${several ? 'are' : 'is'} kept`
         : undefined,
-    title: runFailureTitles[reason],
+    title: runEndingTitles[reason],
   };
 }
 
@@ -58,10 +81,7 @@ function settle(failed: string | undefined) {
   }
 }
 
-export function useSlip(
-  running: boolean,
-  failure: RunFailureReason | undefined
-) {
+export function useSlip(running: boolean, failure: RunEnding | undefined) {
   const id = useId();
   const previous = useRef(running);
 

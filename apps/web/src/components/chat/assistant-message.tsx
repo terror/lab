@@ -11,14 +11,13 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import { TraceIcon } from '@/components/ui/trace';
 import { Choose } from '@/lib/chat/choose';
 import type { Clock } from '@/lib/chat/presence';
-import { runEnding } from '@/lib/chat/run-failure';
+import { type RunEnding, runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import type { Part, Round, Span } from '@/lib/chat/transcript';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
-import type { RunFailureReason } from '@earendil-works/pi-durable';
 import { type PlanStep, withoutCards } from '@lab/server/schemas';
 import { m } from 'motion/react';
 import { type ReactNode, use, useContext, useState } from 'react';
@@ -63,7 +62,7 @@ export function RunFailure({
 }: {
   finished?: number;
   mark?: 'broken' | 'error' | 'recover';
-  reason: RunFailureReason;
+  reason: RunEnding;
   wrote?: boolean;
 }) {
   const slipped = useMoment('run.failure');
@@ -196,7 +195,7 @@ export function AssistantMessage({
   activity?: string;
   backoff?: Backoff;
   clock?: Clock;
-  failure?: RunFailureReason;
+  failure?: RunEnding;
   hop?: 'done' | 'proud';
   latest?: boolean;
   model?: ModelChoice;

@@ -16,6 +16,7 @@ import { Message, MessageContent } from '@/components/ui/message';
 import { MessageScrollerItem } from '@/components/ui/message-scroller';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Clock } from '@/lib/chat/presence';
+import { type RunEnding, quietEnding } from '@/lib/chat/run-failure';
 import { runPhase } from '@/lib/chat/run-phase';
 import { runTiming } from '@/lib/chat/spans';
 import {
@@ -35,10 +36,7 @@ import {
 import { useConversation } from '@/lib/data/conversation-stream';
 import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
-import {
-  type LiveState,
-  type RunFailureReason,
-} from '@earendil-works/pi-durable';
+import type { LiveState } from '@earendil-works/pi-durable';
 import { useMutation } from '@tanstack/react-query';
 import {
   type ComponentProps,
@@ -77,7 +75,7 @@ const TranscriptRow = memo(function TranscriptRow({
   backoff: Backoff | undefined;
   clock: Clock | undefined;
   failed: boolean;
-  failure: RunFailureReason | undefined;
+  failure: RunEnding | undefined;
   hop?: 'done' | 'proud';
   latest?: boolean;
   loading: boolean;
@@ -262,7 +260,9 @@ export function useTranscript(stream: ReturnType<typeof useConversation>) {
 
   const last = rows.at(-1)?.row;
 
-  const failure = live?.runFailure?.reason;
+  const failure =
+    live?.runFailure?.reason ??
+    (running ? undefined : quietEnding(view?.items ?? []));
 
   return {
     activity: phase.kind === 'thinking' ? pulse.status : undefined,

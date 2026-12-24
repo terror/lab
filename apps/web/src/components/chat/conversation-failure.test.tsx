@@ -123,6 +123,66 @@ test('only the first failed run in a row slips, with or without a reply', async 
   ]);
 });
 
+async function ending(...entries: unknown[]) {
+  const { screen } = await openChat([user, ...entries]);
+
+  live({});
+
+  const alert = screen.getByRole('alert');
+
+  await expect.element(alert).toBeVisible();
+
+  const text = alert.element().textContent;
+
+  await screen.unmount();
+
+  return text;
+}
+
+test('an answer that stops early without failing says why', async () => {
+  const [message] = reply.model;
+
+  expect([
+    await ending({ ...reply, model: [{ ...message, stopReason: 'length' }] }),
+    await ending(
+      {
+        ...reply,
+        model: [
+          {
+            ...message,
+            content: [
+              {
+                arguments: {},
+                id: 'foo',
+                name: 'plan_update',
+                type: 'toolCall',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        conversationId: 1,
+        id: 3,
+        kind: 'pi.tool-result',
+        model: [
+          {
+            content: [{ text: 'bar', type: 'text' }],
+            isError: false,
+            role: 'toolResult',
+            timestamp: 0,
+            toolCallId: 'foo',
+            toolName: 'plan_update',
+          },
+        ],
+      }
+    ),
+  ]).toEqual([
+    'Couldn’t finish within the length limit for one answer · the partial answer is kept',
+    'Couldn’t finish because this month’s limit was reached · 1 finished step is kept',
+  ]);
+});
+
 test('a message that got no answer can be retried', async () => {
   const { fetch, screen } = await openChat([user]);
 
