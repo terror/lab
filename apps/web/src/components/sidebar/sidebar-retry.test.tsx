@@ -27,7 +27,11 @@ test('a sidebar list that fails to load can be retried', async () => {
     routeTree: createRootRoute({
       component: () => (
         <TooltipProvider>
-          <ProjectsSection onProject={() => undefined} selected={undefined} />
+          <ProjectsSection
+            onAll={() => undefined}
+            onProject={() => undefined}
+            selected={undefined}
+          />
         </TooltipProvider>
       ),
     }),

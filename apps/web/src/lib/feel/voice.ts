@@ -67,6 +67,12 @@ const empties = {
     pose: 'stretching',
     title: 'A fresh project',
   },
+  projects: {
+    description:
+      'A project keeps related chats together, with instructions, files, and memories they all share.',
+    pose: 'default',
+    title: 'A clear bench',
+  },
   tasks: {
     description: 'Describe a task above and Lab will run it on schedule.',
     pose: 'asleep',

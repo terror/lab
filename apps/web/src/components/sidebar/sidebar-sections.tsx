@@ -40,7 +40,7 @@ import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { chatSorts } from '@lab/client/chats';
 import { useParams } from '@tanstack/react-router';
-import { ArrowDownUp, ChevronDown, Plus } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
   type ComponentProps,
@@ -227,10 +227,12 @@ function ProjectChats({
 }
 
 export function ProjectsSection({
+  onAll,
   onProject,
   onSelect,
   selected,
 }: {
+  onAll: () => void;
   onProject: (id: number) => void;
   onSelect?: () => void;
   selected: number | undefined;
@@ -281,13 +283,21 @@ export function ProjectsSection({
     <>
       <SidebarSection
         actions={
-          <HeaderButton
-            className='ml-auto'
-            label='New project'
-            onClick={() => setEditing({ kind: 'new' })}
-          >
-            <Plus aria-hidden='true' className='size-3.5' />
-          </HeaderButton>
+          <>
+            <HeaderButton
+              className='ml-auto'
+              label='All projects'
+              onClick={onAll}
+            >
+              <LayoutGrid aria-hidden='true' className='size-3.5' />
+            </HeaderButton>
+            <HeaderButton
+              label='New project'
+              onClick={() => setEditing({ kind: 'new' })}
+            >
+              <Plus aria-hidden='true' className='size-3.5' />
+            </HeaderButton>
+          </>
         }
         collapsible={all.length > 0}
         label='Projects'
