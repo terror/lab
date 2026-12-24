@@ -4,6 +4,7 @@ import {
   useAppStatus,
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
+import { useDownloadApp } from '@/components/artifacts/download';
 import {
   type FrameCall,
   SandboxFrame,
@@ -25,7 +26,6 @@ import { ReadOnly } from '@/lib/chat/read-only';
 import { appSeed, artifactCalls, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
-import { download } from '@/lib/download';
 import { useMoment } from '@/lib/feel/moment';
 import { APP_KIT } from '@lab/server/app-kit';
 import { Link } from '@tanstack/react-router';
@@ -34,13 +34,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PreviewCode } from './previews';
 import { ToolConversation } from './types';
-
-function downloadApp(title: string, html: string) {
-  download(
-    `${title.replaceAll(/[^\w-]+/g, '-').toLowerCase()}.html`,
-    new Blob([html], { type: 'text/html' })
-  );
-}
 
 export type Shown = {
   html: string;
@@ -292,6 +285,7 @@ export function Live({
   const [showCode, setShowCode] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
   const { errors, onError } = useAppErrors(artifact.version);
+  const download = useDownloadApp();
 
   const conversationId = useContext(ToolConversation);
   const [draft, setDraft] = useDraft(conversationId ?? 'new');
@@ -344,7 +338,13 @@ export function Live({
             </IconButton>
             <IconButton
               label='Download'
-              onClick={() => downloadApp(title, html ?? artifact.html)}
+              onClick={() =>
+                download.mutate({
+                  html: html ?? artifact.html,
+                  kit: artifact.kit,
+                  title,
+                })
+              }
               size='icon-sm'
             >
               <Download aria-hidden='true' />
