@@ -28,10 +28,11 @@ async function problems(content: string, ...updates: string[]) {
 test('a new app that breaks or ignores the theme is sent back with what to fix', async () => {
   expect(
     await problems(
-      `<style>p{color:#fff;background:#000000;border-color:rgb(1,2,3);font-family:foo}</style><img src="https://example.com/foo.png"><i data-lucide="foo"></i><script>localStorage.foo = 1; alert('bar');</script>`
+      `<style>p{color:#fff;background:#000000;border-color:rgb(1,2,3);font-family:foo}</style><img src="https://example.com/foo.png"><i data-lucide="foo"></i><script type="application/json" id="lab-tweaks">[{}]</script><script>localStorage.foo = 1; alert('bar');</script>`
     )
   ).toEqual([
     [
+      '- The lab-tweaks list is not valid, so its controls do not show.',
       '- It loads something from the network, which is blocked. Put it inline.',
       '- It uses browser storage, which fails here. Use lab.store.',
       '- It opens a browser dialog, which is blocked. Use a dialog element.',

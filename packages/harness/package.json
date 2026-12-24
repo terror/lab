@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./app-kit": "./src/app-kit.ts",
+    "./app-tweaks": "./src/app-tweaks.ts",
     "./cards": "./src/cards.ts",
     "./details": "./src/details.ts",
     "./plan": "./src/plan.ts",

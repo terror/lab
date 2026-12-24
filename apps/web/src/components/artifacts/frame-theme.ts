@@ -1,4 +1,4 @@
-import { appColors } from '@lab/server/app-kit';
+import { type TweakValues, appColors, tweakStyle } from '@lab/server/app-kit';
 
 import kitStyle from './kit.css?raw';
 
@@ -52,24 +52,32 @@ function inline(html: string) {
   );
 }
 
-export function frameTheme(dark: boolean) {
+export type FrameView = {
+  dark: boolean;
+  fill: boolean;
+  kit?: number;
+  tweaks?: TweakValues;
+};
+
+export function frameTheme(
+  html: string,
+  { dark, tweaks }: Pick<FrameView, 'dark' | 'tweaks'>
+) {
   const style = getComputedStyle(document.documentElement);
 
   const values = variables
     .map((name) => `${name}:${style.getPropertyValue(name).trim()}`)
     .join(';');
 
-  return `:root{${values};color-scheme:${dark ? 'dark' : 'light'}}`;
+  return `:root{${values};color-scheme:${dark ? 'dark' : 'light'};${tweakStyle(html, tweaks)}}`;
 }
-
-export type FrameView = { dark: boolean; fill: boolean; kit?: number };
 
 const icons = '<script src="/frame/vendor/icons.js"></script>';
 
-export function framed(html: string, { dark, fill, kit }: FrameView) {
+export function framed(html: string, { dark, fill, kit, tweaks }: FrameView) {
   const size = fill ? '' : ':root:root{height:auto!important}';
   const style = kit === undefined ? base : kitStyle;
   const script = kit !== undefined && html.includes('data-lucide') ? icons : '';
 
-  return `<style id="lab-theme">${frameTheme(dark)}</style><style>${style}${size}</style>${script}${fill ? html : inline(html)}`;
+  return `<style id="lab-theme">${frameTheme(html, { dark, tweaks })}</style><style>${style}${size}</style>${script}${fill ? html : inline(html)}`;
 }

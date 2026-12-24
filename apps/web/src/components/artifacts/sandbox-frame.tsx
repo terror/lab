@@ -1,5 +1,6 @@
 import { spring } from '@/lib/feel/motion';
 import { useDark } from '@/lib/feel/theme';
+import type { TweakValues } from '@lab/server/app-kit';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -71,6 +72,7 @@ export function SandboxFrame({
   preview = false,
   scripts = true,
   title,
+  tweaks,
 }: {
   arriving?: boolean;
   fill?: boolean;
@@ -85,12 +87,21 @@ export function SandboxFrame({
   preview?: boolean;
   scripts?: boolean;
   title: string;
+  tweaks?: TweakValues;
 }) {
   const dark = useDark();
 
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort>(undefined);
-  const latest = useRef<View>({ dark, fill, html, kit, scripts, title });
+  const latest = useRef<View>({
+    dark,
+    fill,
+    html,
+    kit,
+    scripts,
+    title,
+    tweaks,
+  });
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
@@ -113,9 +124,12 @@ export function SandboxFrame({
   }, [fill, html, kit, scripts, title]);
 
   useEffect(() => {
-    latest.current = { ...latest.current, dark };
-    port.current?.postMessage({ theme: frameTheme(dark), type: 'theme' });
-  }, [dark]);
+    latest.current = { ...latest.current, dark, tweaks };
+    port.current?.postMessage({
+      theme: frameTheme(latest.current.html, { dark, tweaks }),
+      type: 'theme',
+    });
+  }, [dark, tweaks]);
 
   useEffect(() => () => port.current?.close(), []);
 
