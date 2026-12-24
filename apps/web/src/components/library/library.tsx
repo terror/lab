@@ -22,6 +22,7 @@ import {
   useLibraryApps,
   useLibrarySearch,
 } from '@/lib/data/library';
+import { type NextPage, loadedItems } from '@/lib/data/paged-list';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring, stagger } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
@@ -260,7 +261,7 @@ export function Library() {
 
   const library = useLibrarySearch(kind);
 
-  const { query, search, setSearch } = library;
+  const { list, query, search, setSearch } = library;
 
   const made = useLibraryApps(query);
 
@@ -268,12 +269,13 @@ export function Library() {
   const showsItems = filter !== 'app';
 
   const pending =
-    (showsItems && library.pending) || (showsApps && made.isPending);
+    (showsItems && list.status === 'loading') || (showsApps && made.isPending);
 
   const apps = showsApps && !pending ? (made.data ?? []) : [];
-  const items = showsItems && !pending ? library.items : [];
+  const items = showsItems && !pending ? loadedItems(list) : [];
 
-  const loadMore = showsItems ? library.loadMore : undefined;
+  const next: NextPage<LibraryItem> =
+    list.status === 'ready' ? list.next : { status: 'none' };
 
   const appless =
     made.isSuccess && !made.isPlaceholderData && made.data.length === 0;
@@ -367,8 +369,8 @@ export function Library() {
         {showsApps && made.isLoadingError && (
           <LoadError onRetry={() => made.refetch()} subject='your apps' />
         )}
-        {showsItems && library.error && (
-          <LoadError onRetry={() => library.refetch()} subject='your library' />
+        {showsItems && list.status === 'failed' && (
+          <LoadError onRetry={list.retry} subject='your library' />
         )}
         <LayoutScope>
           <div className='flex flex-col gap-8'>
@@ -408,24 +410,23 @@ export function Library() {
           {open && (
             <Viewer
               grow={grows && !open.stepped}
-              hasMore={library.hasNextPage}
+              hasMore={next.status !== 'none'}
               id={open.id}
               items={items}
               onClose={() => setOpen(undefined)}
               onLoadMore={async () =>
-                (await library.fetchNextPage()).data ?? items
+                next.status === 'none' ? items : next.load()
               }
               onOpen={(id) => setOpen({ id, stepped: true })}
             />
           )}
         </LayoutScope>
-        {showsItems && library.pageError && (
-          <LoadError
-            onRetry={() => library.fetchNextPage()}
-            subject='more of your library'
-          />
+        {showsItems && next.status === 'failed' && (
+          <LoadError onRetry={next.load} subject='more of your library' />
         )}
-        {loadMore && !library.pageError && <LoadMore onLoadMore={loadMore} />}
+        {showsItems && next.status === 'idle' && (
+          <LoadMore onLoadMore={() => void next.load()} />
+        )}
       </Page>
     </div>
   );

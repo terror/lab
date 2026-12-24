@@ -26,6 +26,7 @@ import {
 } from '@/lib/data/conversations';
 import { useSeen } from '@/lib/data/hints';
 import { useChatModel } from '@/lib/data/models';
+import { loadedItems } from '@/lib/data/paged-list';
 import { usePreference } from '@/lib/data/preferences';
 import { useProjects } from '@/lib/data/projects';
 import { type Segment } from '@/lib/data/search';
@@ -183,13 +184,13 @@ function EmptyQuery({
 
   const dark = useDark();
 
-  const pinnedChats = pinned.data ?? [];
+  const pinnedChats = loadedItems(pinned);
 
   const pinnedIds = new Set(pinnedChats.map(({ id }) => id));
 
   const recent: Row[] = [
     ...pinnedChats.map((chat) => ({ chat, icon: Pin })),
-    ...(recents.data ?? [])
+    ...loadedItems(recents)
       .filter(({ id }) => !pinnedIds.has(id))
       .map((chat) => ({ chat, icon: MessageSquare })),
   ]

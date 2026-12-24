@@ -1,3 +1,5 @@
+import { CompactLoadError } from '@/components/shared/load-error';
+import type { PagedList } from '@/lib/data/paged-list';
 import { useEffect, useRef } from 'react';
 
 export function LoadMore({ onLoadMore }: { onLoadMore: () => void }) {
@@ -25,4 +27,34 @@ export function LoadMore({ onLoadMore }: { onLoadMore: () => void }) {
   }, [onLoadMore]);
 
   return <div ref={sentinel} className='h-px shrink-0' />;
+}
+
+export function MorePages({
+  className,
+  list,
+  subject,
+}: {
+  className?: string;
+  list: PagedList<unknown>;
+  subject: string;
+}) {
+  if (list.status !== 'ready') {
+    return null;
+  }
+
+  const { next } = list;
+
+  if (next.status === 'failed') {
+    return (
+      <CompactLoadError
+        className={className}
+        onRetry={next.load}
+        subject={subject}
+      />
+    );
+  }
+
+  return next.status === 'idle' ? (
+    <LoadMore onLoadMore={() => void next.load()} />
+  ) : null;
 }

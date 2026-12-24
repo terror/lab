@@ -17,7 +17,12 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { User } from '@/lib/data/auth';
-import { useConversations, useUnreadChats } from '@/lib/data/conversations';
+import {
+  type ListedChat,
+  useConversations,
+  useUnreadChats,
+} from '@/lib/data/conversations';
+import type { PagedList } from '@/lib/data/paged-list';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
@@ -224,14 +229,9 @@ export function Sidebar({
   onToggle?: () => void;
   user: User;
 }) {
-  const conversations = useConversations();
+  const recents = useConversations();
 
   const rail = collapsed && onToggle !== undefined;
-
-  const loadMore =
-    conversations.hasNextPage && !conversations.isFetchingNextPage
-      ? () => void conversations.fetchNextPage()
-      : undefined;
 
   return (
     <AnimatePresence initial={false} mode='wait'>
@@ -244,15 +244,12 @@ export function Sidebar({
         transition={fade.fast}
       >
         <SidebarContent
-          conversations={conversations.data}
-          error={conversations.isError}
-          onLoadMore={loadMore}
           onNavigate={onNavigate}
           onProject={onProject}
-          onRetry={() => conversations.refetch()}
           onSelect={onSelect}
           onToggle={onToggle}
           rail={rail}
+          recents={recents}
           selected={selected}
           user={user}
         />
@@ -280,25 +277,19 @@ function SidebarContent({
 }
 
 function SidebarPanel({
-  conversations,
-  error,
-  onLoadMore,
   onNavigate,
   onProject,
-  onRetry,
   onSelect,
   onToggle,
+  recents,
   selected,
   user,
 }: {
-  conversations: ReturnType<typeof useConversations>['data'];
-  error: boolean;
-  onLoadMore: (() => void) | undefined;
   onNavigate: (to: NavPath) => void;
   onProject: (id: number) => void;
-  onRetry: () => Promise<unknown>;
   onSelect?: () => void;
   onToggle: (() => void) | undefined;
+  recents: PagedList<ListedChat>;
   selected: number | undefined;
   user: User;
 }) {
@@ -348,11 +339,8 @@ function SidebarPanel({
         <PinnedSection onSelect={onSelect} selected={selected} />
         <SharedSection onSelect={onSelect} selected={selected} />
         <RecentsSection
-          conversations={conversations}
-          error={error}
-          onLoadMore={onLoadMore}
-          onRetry={onRetry}
           onSelect={onSelect}
+          recents={recents}
           selected={selected}
         />
       </div>
