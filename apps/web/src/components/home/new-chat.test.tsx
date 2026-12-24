@@ -261,11 +261,13 @@ test('home steps aside and holds the composer in place while a chat starts', asy
     .poll(() => greeting && getComputedStyle(greeting).opacity)
     .toBe('0');
 
-  expect(glideOrigin()).toBeTypeOf('number');
+  expect(glideOrigin('chat')).toBeTypeOf('number');
 
   started.resolve(new Response(null, { status: 500 }));
 
-  await expect.poll(glideOrigin).toBeUndefined();
+  await expect
+    .poll(() => greeting && getComputedStyle(greeting).opacity)
+    .toBe('1');
 });
 
 test('trying a prompt drafts it and selects its blank', async () => {

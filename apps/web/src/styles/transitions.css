@@ -1,0 +1,61 @@
+:root {
+  view-transition-name: none;
+}
+
+@keyframes view-arrive {
+  from {
+    translate: 0 var(--view-rise, 0);
+    view-transition-name: none;
+  }
+  to {
+    translate: none;
+    view-transition-name: none;
+  }
+}
+
+@keyframes view-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility view-page {
+  animation: view-arrive var(--motion-base) var(--ease-out);
+  view-transition-name: page;
+}
+
+@utility view-screen {
+  animation: view-arrive var(--motion-base) var(--ease-out);
+}
+
+:root:active-view-transition-type(page) .view-page {
+  --view-rise: 0.375rem;
+}
+
+:root:active-view-transition-type(screen) {
+  .view-page {
+    view-transition-name: none;
+  }
+  .view-screen {
+    view-transition-name: screen;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(page),
+::view-transition-old(screen) {
+  animation: view-leave var(--motion-base) var(--ease-out) both;
+}
+
+:root:active-view-transition-type(chat)::view-transition-old(page) {
+  animation-duration: var(--motion-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-page {
+    --view-rise: 0 !important;
+  }
+}

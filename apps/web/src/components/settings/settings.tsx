@@ -158,7 +158,7 @@ export function Settings() {
   usePhoneTitle(section ? settingsLabels[section] : 'Settings');
 
   return (
-    <div className='@container flex h-svh flex-col bg-background'>
+    <div className='@container flex h-svh view-screen flex-col bg-background'>
       {!phone && (
         <header className='flex shrink-0 items-center px-2 py-2'>
           <BackToChat />

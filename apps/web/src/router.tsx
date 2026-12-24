@@ -10,10 +10,14 @@ import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
 import { Workspace } from '@/components/shell/workspace';
 import { enterAccount } from '@/lib/data/account';
-import { artifactIdParam } from '@/lib/data/artifacts';
+import { artifactIdParam, pinsQueryOptions } from '@/lib/data/artifacts';
 import { authClient, useUser } from '@/lib/data/auth';
 import { openConversation } from '@/lib/data/conversation-stream';
-import { prefetchSidebar } from '@/lib/data/conversations';
+import {
+  prefetchSidebar,
+  projectChatsQueryOptions,
+} from '@/lib/data/conversations';
+import { openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
 import {
   preferencesQueryOptions,
@@ -21,9 +25,12 @@ import {
 } from '@/lib/data/preferences';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
+import { readySoon } from '@/lib/data/ready';
+import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { settingsSearchSchema } from '@/lib/data/settings';
 import { Alerts } from '@/lib/feel/alerts';
 import { useFonts } from '@/lib/feel/fonts';
+import { pageTransition } from '@/lib/feel/page-transition';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import { defaultPreferences } from '@lab/server/schemas';
@@ -119,12 +126,23 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => <Navigate replace to='/' />,
 });
 
-async function loadSidebar() {
+async function loadChatSort() {
   const { chatSort } = await queryClient
     .query({ ...preferencesQueryOptions, staleTime: 'static' })
     .catch(() => defaultPreferences);
 
-  await prefetchSidebar(queryClient, chatSort);
+  return chatSort;
+}
+
+async function loadSidebar() {
+  await prefetchSidebar(queryClient, await loadChatSort());
+}
+
+async function loadProjectChats(id: number) {
+  await queryClient.infiniteQuery({
+    ...projectChatsQueryOptions(id, await loadChatSort()),
+    staleTime: 'static',
+  });
 }
 
 const chatRoute = createRoute({
@@ -157,6 +175,7 @@ const libraryRoute = createRoute({
     'Library'
   ),
   getParentRoute: () => chatRoute,
+  loader: () => openLibrary(queryClient),
   path: '/library',
 });
 
@@ -166,6 +185,10 @@ const scheduledRoute = createRoute({
     'Scheduled'
   ),
   getParentRoute: () => chatRoute,
+  loader: () =>
+    readySoon([
+      queryClient.query({ ...schedulesQueryOptions, staleTime: 'static' }),
+    ]),
   path: '/scheduled',
 });
 
@@ -184,6 +207,11 @@ const projectRoute = createRoute({
     'Project'
   ),
   getParentRoute: () => chatRoute,
+  loader: ({ params }) =>
+    readySoon([
+      loadProjectChats(Number(params.projectId)),
+      queryClient.query({ ...pinsQueryOptions, staleTime: 'static' }),
+    ]),
   path: '/projects/$projectId',
 });
 
@@ -274,6 +302,7 @@ export const router = createRouter({
   defaultErrorComponent: ErrorPage,
   defaultPreload: inPhoneApp() ? false : 'intent',
   defaultPreloadDelay: 80,
+  defaultViewTransition: pageTransition(),
   routeTree,
 });
 

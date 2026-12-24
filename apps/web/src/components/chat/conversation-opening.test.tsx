@@ -10,7 +10,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-test('a chat loads once on hover and appears complete', async () => {
+async function openApp() {
   await page.viewport(1280, 800);
 
   FakeEventSource.current = undefined;
@@ -42,6 +42,10 @@ test('a chat loads once on hover and appears complete', async () => {
       return Response.json({ conversations: [chat], next: null });
     }
 
+    if (pathname === '/api/schedules') {
+      return Response.json({ tasks: [] });
+    }
+
     if (pathname === '/api/conversations/1') {
       return Response.json(chat);
     }
@@ -71,6 +75,37 @@ test('a chat loads once on hover and appears complete', async () => {
     <RouterProvider router={router} />,
     queryClient
   );
+
+  return { fetch, screen };
+}
+
+test('a page appears in one transition with its list already loaded', async () => {
+  const { screen } = await openApp();
+
+  const transition = vi.spyOn(document, 'startViewTransition');
+
+  const seen = new Set<boolean>();
+
+  const observer = new MutationObserver(() => {
+    if (document.querySelector('main h1')?.textContent === 'Scheduled') {
+      seen.add(document.querySelector('main [aria-busy=true]') !== null);
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  await screen.getByRole('button', { exact: true, name: 'Scheduled' }).click();
+
+  await expect.element(screen.getByText('Nothing on the clock')).toBeVisible();
+
+  observer.disconnect();
+
+  expect([...seen]).toEqual([false]);
+  expect(transition).toHaveBeenCalledOnce();
+});
+
+test('a chat loads once on hover and appears complete', async () => {
+  const { fetch, screen } = await openApp();
 
   const link = screen.getByRole('link', { exact: true, name: 'foo' }).first();
 

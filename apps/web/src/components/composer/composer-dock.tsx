@@ -1,31 +1,41 @@
-import { glideOrigin } from '@/lib/feel/glide';
-import { fade, spring } from '@/lib/feel/motion';
+import { glideOrigin, holdGlide } from '@/lib/feel/glide';
+import { spring } from '@/lib/feel/motion';
 import { useMediaQuery } from '@/lib/media';
 import { animate } from 'motion/react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 export function ComposerDock({
+  arriving = false,
   children,
   className,
+  place,
 }: {
+  arriving?: boolean;
   children: ReactNode;
   className?: string;
+  place: 'chat' | 'home';
 }) {
-  const [origin] = useState(glideOrigin);
+  const [origin] = useState(() => glideOrigin(place));
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const dock = useRef<HTMLDivElement>(null);
   const glider = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(
+    () =>
+      holdGlide({
+        arriving,
+        place,
+        top: () => glider.current?.getBoundingClientRect().top,
+      }),
+    [arriving, place]
+  );
 
   useLayoutEffect(() => {
     const top = dock.current?.getBoundingClientRect().top;
     const element = glider.current;
 
-    if (origin === undefined || top === undefined || !element) {
+    if (reduced || origin === undefined || top === undefined || !element) {
       return undefined;
-    }
-
-    if (reduced) {
-      return animate(element, { opacity: [0, 1] }, fade.base).stop;
     }
 
     return animate(

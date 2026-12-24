@@ -40,7 +40,12 @@ function Content({ className }: { className?: string }) {
     <main
       className={cn('flex h-full min-h-0 min-w-0 flex-1 flex-col', className)}
     >
-      <Outlet />
+      <div
+        key={useShownPath()}
+        className='flex min-h-0 flex-1 view-page flex-col bg-background'
+      >
+        <Outlet />
+      </div>
     </main>
   );
 }
@@ -280,5 +285,9 @@ export function Workspace() {
 
   useDocumentTitle(tab.title, tab.seed);
 
-  return <WorkspaceLayout desktop={desktop} selected={selected} user={user} />;
+  return (
+    <div className='view-screen'>
+      <WorkspaceLayout desktop={desktop} selected={selected} user={user} />
+    </div>
+  );
 }

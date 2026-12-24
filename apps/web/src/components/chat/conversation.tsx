@@ -498,7 +498,10 @@ function ConversationView({
                 size='icon'
               />
             </MessageScroller>
-            <ComposerDock className='relative mx-auto w-full max-w-3xl px-6 pb-6'>
+            <ComposerDock
+              className='relative mx-auto w-full max-w-3xl px-6 pb-6'
+              place='chat'
+            >
               <ToolHistory value={history}>
                 <Dock
                   activity={activity}
