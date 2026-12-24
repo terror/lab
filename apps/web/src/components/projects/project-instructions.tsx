@@ -8,12 +8,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/field';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type Project,
   updateProject,
   useProjectSave,
 } from '@/lib/data/projects';
+import { cn } from '@/lib/utils';
 import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useId, useState } from 'react';
 
@@ -77,22 +79,32 @@ export function ProjectInstructions({ project }: { project: Project }) {
 
   return (
     <>
-      <div className='relative flex flex-col gap-1 rounded-card border p-4 transition-colors hover:bg-muted'>
-        <span className='text-sm font-medium'>Instructions</span>
-        <span
-          className='line-clamp-2 text-sm text-muted-foreground'
+      <section className='flex flex-col gap-1'>
+        <SectionHeading
+          actions={
+            <Button
+              aria-describedby={preview}
+              aria-label='Edit instructions'
+              onClick={() => setOpen(true)}
+              size='sm'
+              variant='quiet'
+            >
+              Edit
+            </Button>
+          }
+        >
+          Instructions
+        </SectionHeading>
+        <p
+          className={cn(
+            'line-clamp-6 text-sm wrap-anywhere whitespace-pre-line',
+            !instructions && 'text-muted-foreground'
+          )}
           id={preview}
         >
           {instructions || 'Tell Lab how to respond in this project.'}
-        </span>
-        <button
-          aria-describedby={preview}
-          aria-label='Edit instructions'
-          className='absolute inset-0 rounded-card'
-          onClick={() => setOpen(true)}
-          type='button'
-        />
-      </div>
+        </p>
+      </section>
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent className='sm:max-w-lg'>
           {open && (
