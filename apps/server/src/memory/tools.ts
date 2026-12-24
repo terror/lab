@@ -27,6 +27,7 @@ import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { projectOf } from '../projects/service';
 import { readOutside } from './outside';
 import { addMemory, editMemory, removeMemory } from './service';
+import { tidy } from './tidy';
 
 type State = Pick<MemoryState, 'instructions' | 'referenceChats'> & {
   memories: readonly MemoryState['memories'][number][];
@@ -42,10 +43,18 @@ function render(
     createdAt,
     details,
     id,
+    stale,
     text: fact,
     updatedAt,
-  }: State['memories'][number]) =>
-    `- [${id}] ${fact} (${day.format(updatedAt ?? createdAt)}${details ? ', has details' : ''})`;
+  }: State['memories'][number]) => {
+    const notes = [
+      day.format(updatedAt ?? createdAt),
+      details && 'has details',
+      stale && 'may be out of date',
+    ].filter(Boolean);
+
+    return `- [${id}] ${fact} (${notes.join(', ')})`;
+  };
 
   const general = memories.filter((entry) => entry.projectId === undefined);
 
@@ -297,6 +306,7 @@ const forget = labTool({
 
 export const memory = defineExtension({
   name: 'lab.memory',
+  ...tidy,
   sections: [
     section('memory', async ({ conversationId, read }, context) => {
       const doc = await read.snapshot(

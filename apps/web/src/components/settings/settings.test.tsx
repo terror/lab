@@ -46,7 +46,7 @@ test('a settings section can be linked to directly', async () => {
     Response.json(
       pathname === '/api/profile'
         ? { admin: false }
-        : { instructions: '', memories: [], referenceChats: false }
+        : { instructions: '', memories: [], merges: [], referenceChats: false }
     )
   );
 
@@ -126,7 +126,7 @@ test('on a narrow screen the section list opens a section', async () => {
     Response.json(
       pathname === '/api/profile'
         ? { admin: false }
-        : { instructions: '', memories: [], referenceChats: false }
+        : { instructions: '', memories: [], merges: [], referenceChats: false }
     )
   );
 

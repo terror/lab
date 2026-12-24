@@ -11,11 +11,13 @@ import { type NetworkMode, defaultNetwork } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
 
 type Memory = {
+  apart?: boolean;
   chatId?: number;
   createdAt: number;
   details?: string;
   id: string;
   projectId?: number;
+  stale?: boolean;
   text: string;
   updatedAt?: number;
 };
@@ -24,6 +26,7 @@ export type MemoryState = {
   instructions: string;
   memories: Memory[];
   referenceChats?: boolean;
+  tidied?: { at: number; merges: { from: Memory[]; id: string }[] };
 };
 
 export type Skill = {

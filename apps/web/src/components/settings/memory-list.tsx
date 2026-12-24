@@ -182,7 +182,7 @@ function MemoryPlaces({
 
 function MemoryRow({
   inProject,
-  memory: { chat, details, id, project, text },
+  memory: { chat, details, id, project, stale, text },
   onEdit,
 }: {
   inProject: boolean;
@@ -232,6 +232,9 @@ function MemoryRow({
         <span>{text}</span>
         {details && (
           <span className='truncate text-muted-foreground'>{details}</span>
+        )}
+        {stale && (
+          <span className='text-muted-foreground'>May be out of date</span>
         )}
         <MemoryPlaces chat={chat} project={inProject ? null : project} />
       </span>

@@ -34,7 +34,12 @@ test('memories and instructions can be managed', async () => {
   ]).toEqual([
     201,
     {
-      body: { instructions: 'foo', memories: [], referenceChats: false },
+      body: {
+        instructions: 'foo',
+        memories: [],
+        merges: [],
+        referenceChats: false,
+      },
       status: 200,
     },
     { body: { error: 'Memory not found' }, status: 404 },
@@ -58,6 +63,7 @@ test('a memory can be edited', async () => {
       body: {
         instructions: '',
         memories: [{ ...entry, text: 'bar', updatedAt: expect.any(Number) }],
+        merges: [],
         referenceChats: false,
       },
       status: 200,
