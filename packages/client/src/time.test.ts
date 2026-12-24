@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { ago, untilRun } from './time';
+import { ago, calendarDays, untilRun } from './time';
 
 const now = new Date('2026-01-10T12:00:00Z').getTime();
 
@@ -41,4 +41,29 @@ test('next runs read as relative times', () => {
     '1 hour ago',
     'yesterday',
   ]);
+});
+
+test('days are named by the calendar, not by hours', () => {
+  const saturday = new Date(2026, 0, 10, 21);
+  const monday = new Date(2026, 0, 12, 8);
+
+  expect([
+    untilRun(monday.toISOString(), saturday.getTime()),
+    untilRun(saturday.toISOString(), monday.getTime()),
+    ago(saturday.toISOString(), monday.getTime()),
+  ]).toEqual(['in 2 days', '2 days ago', 'Sat']);
+});
+
+test('a day with an extra hour is still one day', () => {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+
+  process.env.TZ = 'America/New_York';
+
+  try {
+    expect(
+      calendarDays(new Date(2026, 10, 1, 0, 30), new Date(2026, 10, 2))
+    ).toBe(1);
+  } finally {
+    process.env.TZ = timeZone;
+  }
 });
