@@ -69,6 +69,7 @@ import {
   useContext,
   useDeferredValue,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -314,18 +315,24 @@ function Footer({ ask, scope }: { ask: boolean; scope: boolean }) {
   );
 }
 
+type Choice =
+  | { key?: string; kind: 'browsing' }
+  | { key?: string; kind: 'opening'; query: string };
+
 function Palette({
   drafted,
   onDone,
   onNewChat,
   onNewProject,
   onTry,
+  open,
 }: {
   drafted: boolean;
   onDone: () => void;
   onNewChat: () => void;
   onNewProject: () => void;
   onTry: (prompt: string) => void;
+  open: boolean;
 }) {
   const [model] = useChatModel();
   const [tryable] = useState(!drafted);
@@ -334,11 +341,14 @@ function Palette({
 
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState<SearchScope | 'all'>('all');
-  const [selected, setSelected] = useState('');
+  const [choice, setChoice] = useState<Choice>({ kind: 'browsing' });
 
   const query = useDeferredValue(search.trim());
 
-  const { failed, groups, pending, retry } = useResultGroups(query, onDone);
+  const { failed, groups, outdated, pending, retry } = useResultGroups(
+    query,
+    onDone
+  );
 
   const counts: Record<SearchScope, number> = {
     apps: groups.apps.length,
@@ -366,7 +376,17 @@ function Palette({
     'ask',
   ];
 
-  const current = keys.includes(selected) ? selected : (keys[0] ?? '');
+  const current = keys.find((key) => key === choice.key) ?? keys[0] ?? '';
+
+  const highlighted = sections.find(({ rows }) =>
+    rows.some(({ key }) => key === current)
+  );
+
+  const unanswered = highlighted
+    ? outdated(highlighted.id)
+    : query !== '' && pending && choice.key === undefined;
+
+  const settling = query !== search.trim() || unanswered;
 
   const visible: (SearchScope | 'all')[] = [
     'all',
@@ -390,14 +410,44 @@ function Palette({
     start.mutate({ attachments: [], content, model });
   };
 
+  const openHighlighted = useEffectEvent(() => {
+    const row = highlighted?.rows.find(({ key }) => key === current);
+
+    if (row) {
+      row.onSelect();
+    } else {
+      ask();
+    }
+  });
+
+  if (!open && choice.kind === 'opening') {
+    setChoice({ kind: 'browsing' });
+  }
+
+  const answered =
+    choice.kind === 'opening' && choice.query === query && !settling && !failed;
+
+  useEffect(() => {
+    if (answered) {
+      openHighlighted();
+    }
+  }, [answered]);
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && event.metaKey) {
       event.preventDefault();
       ask();
     }
 
+    if (event.key === 'Enter' && !event.metaKey && settling) {
+      event.preventDefault();
+      setChoice({ key: choice.key, kind: 'opening', query: search.trim() });
+    }
+
     if (event.key === 'Tab' && query) {
       event.preventDefault();
+
+      setChoice({ kind: 'browsing' });
 
       const index = visible.indexOf(scope);
       const step = event.shiftKey ? -1 : 1;
@@ -412,7 +462,11 @@ function Palette({
     <Command
       label='Search Lab'
       onKeyDown={onKeyDown}
-      onValueChange={setSelected}
+      onValueChange={(key) => {
+        if (key !== current) {
+          setChoice({ key, kind: 'browsing' });
+        }
+      }}
       shouldFilter={false}
       value={query ? current : undefined}
     >
@@ -423,6 +477,7 @@ function Palette({
           onValueChange={(value) => {
             setSearch(value);
             setScope('all');
+            setChoice({ kind: 'browsing' });
           }}
           placeholder='Search Lab'
           value={search}
@@ -598,6 +653,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
             setEditing({ kind: 'new' });
           }}
           onTry={onTry}
+          open={open}
         />
       </CommandDialog>
       <ProjectDialog

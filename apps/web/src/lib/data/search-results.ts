@@ -125,6 +125,8 @@ export function useProjectNames() {
   );
 }
 
+const instantScopes = new Set<SearchScope>(['pages', 'settings']);
+
 export function useResultGroups(query: string, onDone: () => void) {
   const results = useWorkspaceSearch(query);
   const projectNames = useProjectNames();
@@ -204,10 +206,13 @@ export function useResultGroups(query: string, onDone: () => void) {
     [data, go, projectNames, query, sections, shortcutKeys]
   );
 
+  const pending = results.isPending || results.isPlaceholderData;
+
   return {
     failed: results.isError,
     groups,
-    pending: results.isPending,
+    outdated: (id: SearchScope) => pending && !instantScopes.has(id),
+    pending,
     retry: () => results.refetch(),
   };
 }
