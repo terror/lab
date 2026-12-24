@@ -1,10 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { InboxDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { createChat } from '../chats/actions';
+import { chatState } from '../chats/listing';
 import { submitMessage } from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -67,18 +67,19 @@ export async function runTask(row: Row, requestId?: string) {
     .where(eq(table.id, row.id));
 }
 
-async function queued({ conversationId }: Row) {
-  const inbox =
-    conversationId === null
-      ? undefined
-      : await harness().snapshot(InboxDoc, conversationId, BACKGROUND_CONTEXT);
+async function waiting({ conversationId }: Row) {
+  if (conversationId === null) {
+    return false;
+  }
 
-  return inbox?.items.some(({ mode }) => mode !== 'write') === true;
+  const { activity, queued } = await chatState(conversationId);
+
+  return queued && activity !== 'stalled';
 }
 
 async function attempt(row: Row, requestId: string) {
   try {
-    if (await queued(row)) {
+    if (await waiting(row)) {
       return 'Skipped because the last run is still waiting';
     }
 
