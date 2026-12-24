@@ -128,7 +128,7 @@ function AppPage({
 
   const onSend = owned
     ? (message: string) => {
-        setDraft(addToDraft(draft, message));
+        setDraft((current) => addToDraft(current, message));
         setChanging(true);
       }
     : undefined;

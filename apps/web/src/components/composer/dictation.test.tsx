@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
@@ -57,6 +58,9 @@ function Harness({ initial, running }: { initial: string; running: boolean }) {
         onSubmit={() => undefined}
         running={running}
       />
+      <Button onClick={() => setDraft((current) => `qux\n\n${current}`)}>
+        Restore
+      </Button>
     </TooltipProvider>
   );
 }
@@ -135,6 +139,26 @@ test('typing while dictating keeps what you type', async () => {
   await expect
     .element(screen.getByLabelText('Message'))
     .toHaveValue('foo barx');
+});
+
+test('dictating keeps text restored to the draft', async () => {
+  const screen = await render(FakeRecognition);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+
+  FakeRecognition.current?.emit('result', {
+    results: [[{ transcript: 'bar' }]],
+  });
+
+  await screen.getByRole('button', { name: 'Restore' }).click();
+
+  FakeRecognition.current?.emit('result', {
+    results: [[{ transcript: 'bar baz' }]],
+  });
+
+  await expect
+    .element(screen.getByLabelText('Message'))
+    .toHaveValue('qux\n\nfoo bar baz');
 });
 
 test('during a run the mic stays until dictation stops, then hands focus to the message', async () => {

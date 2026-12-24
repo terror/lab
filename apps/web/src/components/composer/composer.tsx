@@ -302,7 +302,7 @@ export function Composer({
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
   onBackground?: (content: string) => void;
-  onDraftChange: (draft: string) => void;
+  onDraftChange: Dispatch<SetStateAction<string>>;
   onModelChange?: (model: ModelChoice) => void;
   onQuotesChange?: (quotes: string[]) => void;
   onSteer?: (content: string) => void;
@@ -322,7 +322,7 @@ export function Composer({
   const content = draft.trim();
   const empty = !content && attachments.length === 0;
 
-  const dictation = useDictation({ draft, onDraftChange });
+  const dictation = useDictation(onDraftChange);
 
   const listening = dictation.state.kind === 'listening';
 
@@ -359,8 +359,12 @@ export function Composer({
   usePhoneShare(intake.ready, (files, text) => {
     void intake.addFiles(files);
 
-    if (text && !draft.split('\n\n').includes(text)) {
-      onDraftChange([draft, text].filter(Boolean).join('\n\n'));
+    if (text) {
+      onDraftChange((current) =>
+        current.split('\n\n').includes(text)
+          ? current
+          : [current, text].filter(Boolean).join('\n\n')
+      );
     }
   });
 

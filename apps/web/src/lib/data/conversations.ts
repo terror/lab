@@ -19,6 +19,7 @@ import {
 } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
+import { type SetStateAction, useCallback } from 'react';
 import { z } from 'zod';
 
 import type { Attachment } from './attachments';
@@ -317,7 +318,19 @@ export function writeDraft(id: DraftId, text: string) {
 }
 
 export function useDraft(id: DraftId) {
-  return usePersistentState(draftKey(id), draftSchema, '');
+  const [draft, storeDraft] = usePersistentState(draftKey(id), draftSchema, '');
+
+  const setDraft = useCallback(
+    (next: SetStateAction<string>) =>
+      storeDraft(
+        typeof next === 'function'
+          ? next(readStored(draftKey(id), draftSchema, ''))
+          : next
+      ),
+    [id, storeDraft]
+  );
+
+  return [draft, setDraft] as const;
 }
 
 export function addToDraft(draft: string, message: string) {

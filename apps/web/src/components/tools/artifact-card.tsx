@@ -288,7 +288,7 @@ export function Live({
   const download = useDownloadApp();
 
   const conversationId = useContext(ToolConversation);
-  const [draft, setDraft] = useDraft(conversationId ?? 'new');
+  const [, setDraft] = useDraft(conversationId ?? 'new');
   const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
 
@@ -304,7 +304,7 @@ export function Live({
 
   const onSend = readOnly
     ? undefined
-    : (message: string) => setDraft(addToDraft(draft, message));
+    : (message: string) => setDraft((current) => addToDraft(current, message));
 
   const { title, version } = artifact;
 
