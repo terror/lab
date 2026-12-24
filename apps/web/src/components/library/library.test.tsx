@@ -124,3 +124,53 @@ test('apps are shelved first and can be shown on their own', async () => {
 
   expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
 });
+
+test('a closed viewer stays closed when the next page arrives', async () => {
+  const item = {
+    conversation: { id: 1, title: 'foo' },
+    createdAt: new Date(0).toISOString(),
+    kind: 'file',
+    size: 1,
+    upload: null,
+  };
+
+  const held = Promise.withResolvers<void>();
+
+  stubFetch(async ({ pathname, searchParams }) => {
+    if (pathname !== '/api/library') {
+      return Response.json({ apps: [] });
+    }
+
+    if (!searchParams.has('cursor')) {
+      return Response.json({
+        items: [{ ...item, id: 2, name: 'bar' }],
+        next: 'baz',
+      });
+    }
+
+    await held.promise;
+
+    return Response.json({
+      items: [{ ...item, id: 3, name: 'qux' }],
+      next: null,
+    });
+  });
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({ component: Library }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await screen.getByRole('button', { name: 'bar' }).click();
+  await screen.getByRole('button', { name: 'Next' }).click();
+  await screen.getByRole('button', { name: 'Close' }).click();
+
+  held.resolve();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'qux' }))
+    .toBeVisible();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
