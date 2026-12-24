@@ -1,6 +1,6 @@
 import type { AgentChange, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, notInArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
@@ -88,12 +88,14 @@ export async function setPeople(
 ) {
   await checkPeople(ownerId, people);
 
+  const unchosen = (await workspacePeople())
+    .map((person) => person.id)
+    .filter((userId) => !people.includes(userId));
+
   const removed = await db.transaction(async (tx) => {
     const rows = await tx
       .delete(table)
-      .where(
-        and(eq(table.conversationId, id), notInArray(table.userId, [...people]))
-      )
+      .where(and(eq(table.conversationId, id), inArray(table.userId, unchosen)))
       .returning({ userId: table.userId });
 
     await addPeople(tx, id, people);

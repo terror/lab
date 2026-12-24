@@ -8,7 +8,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat, create, raw, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import app from '../app';
@@ -324,6 +324,34 @@ test('someone taken out of a shared chat stops watching at once', async () => {
   });
 
   expect(await closed()).toBe(true);
+});
+
+test('a suspended person keeps their shared chats when others change', async () => {
+  const [owner, suspended, other] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await share(owner, [suspended]);
+
+  const admin = await signInAdmin();
+
+  const path = `/people/${suspended.id}`;
+
+  await call(admin, 'PATCH', path, { suspended: true });
+
+  await call(owner.headers, 'PUT', `/conversations/${id}/people`, {
+    people: [other.id],
+  });
+
+  await call(admin, 'PATCH', path, { suspended: false });
+
+  const { body } = await call(owner.headers, 'GET', `/conversations/${id}`);
+
+  expect(
+    body.shared.people.map((member: { id: string }) => member.id).toSorted()
+  ).toEqual([other.id, suspended.id].toSorted());
 });
 
 test('a chat list says which chats are shared', async () => {
