@@ -5,6 +5,7 @@ import {
   requestUrl,
   stubFetch,
 } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -112,7 +113,10 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
 
   return {
     fetch,
-    rendered: renderWithQuery(<RouterProvider router={router} />),
+    rendered: renderWithQuery(
+      <RouterProvider router={router} />,
+      new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    ),
     state,
   };
 }
@@ -347,4 +351,48 @@ test('an app’s controls are tried out and then saved', async () => {
       init?.method === 'PATCH' ? [init.body] : []
     )
   ).toEqual(['{"tweaks":{"foo":3}}']);
+});
+
+test('a control changed while saving stays open', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Tweak app' }).click();
+  await screen.getByRole('button', { name: 'Green' }).click();
+
+  const held = Promise.withResolvers<Response>();
+
+  fetch.mockReturnValueOnce(held.promise);
+
+  const save = screen.getByRole('button', { name: 'Save' });
+  const blue = screen.getByRole('button', { name: 'Blue' });
+
+  await save.click();
+  await blue.click();
+
+  held.resolve(Response.json({}));
+
+  await expect.element(save).toBeEnabled();
+  await expect.element(blue).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an earlier version that can’t load says so', async () => {
+  const { rendered, state } = renderPage('bar', 2, false);
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+
+  const earlier = screen.getByRole('menuitemradio', { name: /^Version 1/ });
+
+  await expect.element(earlier).toBeVisible();
+
+  state.failing = true;
+
+  await earlier.click();
+
+  await expect
+    .element(screen.getByText('Couldn’t load version 1'))
+    .toBeVisible();
 });

@@ -36,6 +36,11 @@ import { Link, useParams } from '@tanstack/react-router';
 import { MessageSquare, Pencil, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+type View =
+  | { changing: boolean; kind: 'latest' }
+  | { changing: boolean; kind: 'tweaking'; values: TweakValues }
+  | { kind: 'past'; version: number };
+
 function AppPage({
   artifactId,
   conversationId,
@@ -45,15 +50,28 @@ function AppPage({
 }) {
   const artifact = useArtifact(conversationId, artifactId);
 
-  const [picked, setPicked] = useState<number>();
-  const past = useArtifactVersion(conversationId, artifactId, picked);
+  const [draft, setDraft] = useDraft(conversationId);
+
+  const [view, setView] = useState<View>({
+    changing: draft !== '',
+    kind: 'latest',
+  });
+
+  const changing = view.kind !== 'past' && view.changing;
+  const tweaked = view.kind === 'tweaking' ? view.values : undefined;
+
+  const past = useArtifactVersion(
+    conversationId,
+    artifactId,
+    view.kind === 'past' ? view.version : undefined
+  );
+
   const restore = useRestoreVersion(conversationId, artifactId);
 
-  const shown = (picked === undefined ? undefined : past.data) ?? artifact.data;
+  const shown = past.data ?? artifact.data;
 
   const html = useLibraryImages(shown?.content ?? '', conversationId);
 
-  const [tweaked, setTweaked] = useState<TweakValues>();
   const save = useSaveTweaks(conversationId, artifactId);
 
   const { status } = useAppStatus(conversationId, artifactId);
@@ -69,8 +87,6 @@ function AppPage({
   const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
   const { errors, onError } = useAppErrors(shown?.version);
-  const [draft, setDraft] = useDraft(conversationId);
-  const [changing, setChanging] = useState(draft !== '');
   const queryClient = useQueryClient();
   const chat = useConversationSummary(conversationId).data;
   const owned = chat?.owned !== false;
@@ -85,6 +101,30 @@ function AppPage({
         : undefined,
     [queryClient, running]
   );
+
+  const setChanging = (next: boolean) =>
+    setView((current) =>
+      current.kind === 'past'
+        ? { changing: next, kind: 'latest' }
+        : { ...current, changing: next }
+    );
+
+  const leavePast = () =>
+    setView((current) =>
+      current.kind === 'past'
+        ? { changing: draft !== '', kind: 'latest' }
+        : current
+    );
+
+  const onSave = (values: TweakValues) =>
+    save.mutate(values, {
+      onSuccess: () =>
+        setView((current) =>
+          current.kind === 'tweaking' && current.values === values
+            ? { changing: current.changing, kind: 'latest' }
+            : current
+        ),
+    });
 
   const onSend = owned
     ? (message: string) => {
@@ -119,7 +159,11 @@ function AppPage({
   }
 
   const { version } = artifact.data;
-  const { kit, title, version: showing } = shown ?? artifact.data;
+  const { kit, title } = shown ?? artifact.data;
+
+  const showing =
+    view.kind === 'past' && !past.isPending ? view.version : version;
+
   const old = showing !== version;
   const tweaks = owned && !old ? (readTweaks(artifact.data.content) ?? []) : [];
 
@@ -132,10 +176,13 @@ function AppPage({
             artifactId={artifactId}
             conversationId={conversationId}
             from={Math.min(from ?? showing, showing)}
-            onSelect={(next) => {
-              setPicked(next === version ? undefined : next);
-              setTweaked(undefined);
-            }}
+            onSelect={(next) =>
+              setView(
+                next === version
+                  ? { changing, kind: 'latest' }
+                  : { kind: 'past', version: next }
+              )
+            }
             shown={showing}
             version={version}
           />
@@ -146,7 +193,13 @@ function AppPage({
             <IconButton
               aria-pressed={tweaked !== undefined}
               label='Tweak app'
-              onClick={() => setTweaked(tweaked ? undefined : {})}
+              onClick={() =>
+                setView(
+                  tweaked
+                    ? { changing, kind: 'latest' }
+                    : { changing, kind: 'tweaking', values: {} }
+                )
+              }
             >
               <SlidersHorizontal aria-hidden='true' />
             </IconButton>
@@ -178,11 +231,9 @@ function AppPage({
       </header>
       {tweaked && tweaks.length > 0 && (
         <AppTweaks
-          onCancel={() => setTweaked(undefined)}
-          onChange={setTweaked}
-          onSave={() =>
-            save.mutate(tweaked, { onSuccess: () => setTweaked(undefined) })
-          }
+          onCancel={() => setView({ changing, kind: 'latest' })}
+          onChange={(values) => setView({ changing, kind: 'tweaking', values })}
+          onSave={() => onSave(tweaked)}
           saving={save.isPending || running}
           tweaks={tweaks}
           values={tweaked}
@@ -190,36 +241,44 @@ function AppPage({
       )}
       {old && (
         <VersionBar
-          onLatest={() => setPicked(undefined)}
+          onLatest={leavePast}
           onRestore={
             owned
-              ? () =>
-                  restore.mutate(showing, {
-                    onSuccess: () => setPicked(undefined),
-                  })
+              ? () => restore.mutate(showing, { onSuccess: leavePast })
               : undefined
           }
           restoring={restore.isPending || running}
           version={showing}
         />
       )}
-      <div className='min-h-0 flex-1 px-4 pb-4'>
-        <SandboxFrame
-          fill
-          html={html}
-          kit={kit}
-          onCall={old ? onPreview : onCall}
-          onError={onError}
-          onSend={old ? undefined : onSend}
-          title={title}
-          tweaks={tweaked}
-        />
-      </div>
-      <AppErrors
-        errors={errors}
-        onFix={old ? undefined : onSend}
-        title={title}
-      />
+      {past.isLoadingError ? (
+        <div className='flex flex-1 items-center justify-center px-6'>
+          <LoadError
+            onRetry={() => past.refetch()}
+            subject={`version ${showing}`}
+          />
+        </div>
+      ) : (
+        <>
+          <div className='min-h-0 flex-1 px-4 pb-4'>
+            <SandboxFrame
+              fill
+              html={html}
+              kit={kit}
+              onCall={old ? onPreview : onCall}
+              onError={onError}
+              onSend={old ? undefined : onSend}
+              title={title}
+              tweaks={tweaked}
+            />
+          </div>
+          <AppErrors
+            errors={errors}
+            onFix={old ? undefined : onSend}
+            title={title}
+          />
+        </>
+      )}
       {owned && changing && !old && (
         <AppComposer
           conversationId={conversationId}
