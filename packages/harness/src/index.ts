@@ -15,6 +15,7 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { toolErrors } from './extensions/errors';
 import { ownLimits } from './extensions/output';
 
+export * from './app-icons';
 export * from './details';
 export * from './extensions';
 export {
