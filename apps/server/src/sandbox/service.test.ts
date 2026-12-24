@@ -1,6 +1,7 @@
 import {
   type FauxResponseFactory,
   fauxAssistantMessage,
+  fauxToolCall,
 } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { Sandbox } from '@vercel/sandbox';
@@ -103,6 +104,44 @@ test('long tool output is shown in pages the agent can keep reading', async () =
   expect(await toolOutputs(headers, id)).toEqual([
     `${text.slice(0, 100_000)}\n\n[Showing characters 0–100000 of ${text.length}. Call tool_output_read with call_id "bar" and offset 100000 to read more.]`,
     `${text.slice(100_000)}\n\n[End of output at character ${text.length}.]`,
+  ]);
+});
+
+test('long output from many tools at once shares the room a model has', async () => {
+  const headers = await signIn();
+
+  const output = 'a'.repeat(70_000);
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput(output);
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    fauxAssistantMessage(
+      ['bar', 'baz', 'bob', 'qux'].map((id) =>
+        fauxToolCall('sandbox_exec', { command: 'foo' }, { id })
+      ),
+      { stopReason: 'toolUse' }
+    ),
+    toolCall('tool_output_read', { call_id: 'qux', offset: 53_333 }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const text = `Exit code 0\n\n${output}`;
+
+  expect((await toolOutputs(headers, id)).toSorted()).toEqual([
+    ...['bar', 'baz', 'bob', 'qux'].map(
+      (callId) =>
+        `${text.slice(0, 53_333)}\n\n[Showing characters 0–53333 of ${text.length}. Call tool_output_read with call_id "${callId}" and offset 53333 to read more.]`
+    ),
+    `${text.slice(53_333)}\n\n[End of output at character ${text.length}.]`,
   ]);
 });
 
