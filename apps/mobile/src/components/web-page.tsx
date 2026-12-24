@@ -60,7 +60,13 @@ export function WebPage({
   const attach = useMutation({
     mutationFn: takeShared,
     onError: ({ message }) => Alert.alert(message),
-    onSuccess: (taken) => send('lab:shared', JSON.stringify(taken)),
+    onSuccess: (taken) => {
+      send('lab:shared', JSON.stringify(taken.shared));
+
+      if (taken.failures.length > 0) {
+        Alert.alert(taken.failures.join('\n'));
+      }
+    },
   });
 
   const open = (next: string) => {
