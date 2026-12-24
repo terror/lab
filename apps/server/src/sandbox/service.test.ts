@@ -4,6 +4,7 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import type { NetworkMode } from '@lab/harness';
 import { APIError, Sandbox } from '@vercel/sandbox';
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -26,7 +27,7 @@ import { env } from '../env';
 import { credentials } from '../models/credentials';
 import type { SandboxProvider } from './provider';
 import { useSandboxProvider } from './service';
-import { readUpTo } from './vercel';
+import { readUpTo, vercel } from './vercel';
 
 afterEach(() => {
   useSandboxProvider(undefined);
@@ -39,8 +40,8 @@ test('commands run on the user computer in the chat directory', async () => {
 
   const provider: SandboxProvider = {
     ...memoryProvider(),
-    run: async (computer, { command, cwd, onOutput }) => {
-      runs.push([computer.slice(0, 4), cwd.split('/')[0] ?? '', command]);
+    run: async ({ name }, { command, cwd, onOutput }) => {
+      runs.push([name.slice(0, 4), cwd.split('/')[0] ?? '', command]);
 
       onOutput('foo\n');
       onOutput('bar\n');
@@ -208,8 +209,8 @@ function memoryProvider(): SandboxProvider & {
         : undefined;
     },
     label: 'Foo',
-    network: async (_computer, mode) => {
-      networks.push(mode);
+    network: async ({ networkMode }) => {
+      networks.push(await networkMode());
     },
     networks,
     read: async (_computer, path) => files.get(path),
@@ -220,8 +221,8 @@ function memoryProvider(): SandboxProvider & {
         }
       }
     },
-    run: async (computer, { command, onOutput }) => {
-      computers.set(computer, 'running');
+    run: async ({ name }, { command, onOutput }) => {
+      computers.set(name, 'running');
 
       if (command.includes('find ')) {
         onOutput(
@@ -239,8 +240,8 @@ function memoryProvider(): SandboxProvider & {
     stop: async (computer) => {
       computers.set(computer, 'stopped');
     },
-    write: async (computer, path, content) => {
-      computers.set(computer, 'running');
+    write: async ({ name }, path, content) => {
+      computers.set(name, 'running');
       files.set(path, content);
     },
   };
@@ -996,6 +997,48 @@ test('a computer is created once, and turning its internet off meanwhile is not 
   }).toEqual({
     created: [['allow-all']],
     updated: [[{ networkPolicy: 'deny-all' }]],
+  });
+});
+
+test('a computer is opened and updated with the internet access saved at that moment', async () => {
+  const [created, updated] = [mock(), mock()];
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    update: updated,
+    writeFiles: async () => undefined,
+  });
+
+  Object.defineProperty(sandbox, 'keepLastSnapshots', { value: { count: 1 } });
+
+  const saved: { mode: NetworkMode } = { mode: 'none' };
+
+  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+  const computer = { name: 'qux', networkMode: async () => saved.mode };
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+
+  spyOn(Sandbox, 'getOrCreate').mockImplementation(async (params) => {
+    created(params?.networkPolicy);
+
+    await params?.onCreate?.(sandbox);
+
+    return sandbox;
+  });
+
+  await provider.write(computer, 'foo', new Uint8Array());
+
+  saved.mode = 'registries';
+
+  const applying = provider.network(computer);
+
+  saved.mode = 'full';
+
+  await applying;
+
+  expect({ created: created.mock.calls, updated: updated.mock.calls }).toEqual({
+    created: [['deny-all']],
+    updated: [[{ networkPolicy: 'allow-all' }]],
   });
 });
 

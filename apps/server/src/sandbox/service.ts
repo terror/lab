@@ -19,7 +19,7 @@ import { env } from '../env';
 import { storeUpload } from '../files/storage';
 import { credentials } from '../models/credentials';
 import { documentTypes } from '../schemas';
-import { type SandboxProvider, quoted } from './provider';
+import { type SandboxComputer, type SandboxProvider, quoted } from './provider';
 import { vercel } from './vercel';
 
 export const sandboxProviders = [
@@ -99,9 +99,8 @@ function mimeType(name: string) {
   return mimeTypes[extension] ?? 'application/octet-stream';
 }
 
-type Computer = {
+type Computer = SandboxComputer & {
   chat: string;
-  name: string;
   ownerId: string;
   provider: SandboxProvider;
 };
@@ -117,16 +116,23 @@ export async function networkMode(ownerId: string): Promise<NetworkMode> {
   );
 }
 
+function computerOf(ownerId: string): SandboxComputer {
+  return {
+    name: computerName(ownerId),
+    networkMode: () => networkMode(ownerId),
+  };
+}
+
 async function computerFor(conversationId: ConversationId): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
   const provider = await requireProvider(ownerId);
 
-  const name = computerName(ownerId);
+  const computer = computerOf(ownerId);
 
-  await provider.network(name, await networkMode(ownerId));
+  await provider.network(computer);
 
-  return { chat: `chats/${id}`, name, ownerId, provider };
+  return { ...computer, chat: `chats/${id}`, ownerId, provider };
 }
 
 function resolvePath({ chat }: Computer, path: string) {
@@ -143,7 +149,7 @@ function shownPath({ chat }: Computer, path: string) {
 
 function readFile(computer: Computer, path: string, limit: number) {
   return computer.provider.read(
-    computer.name,
+    computer,
     resolvePath(computer, path),
     limit + 1
   );
@@ -185,7 +191,7 @@ async function run(
 
   let length = 0;
 
-  const { exitCode } = await computer.provider.run(computer.name, {
+  const { exitCode } = await computer.provider.run(computer, {
     command,
     cwd: computer.chat,
     onOutput: (chunk) => {
@@ -440,11 +446,7 @@ export async function uploadFile(
 
   const target = resolvePath(computer, path ?? file.name);
 
-  await computer.provider.write(
-    computer.name,
-    target,
-    new Uint8Array(file.content)
-  );
+  await computer.provider.write(computer, target, new Uint8Array(file.content));
 
   return {
     path: shownPath(computer, target),
@@ -463,7 +465,7 @@ export async function writeFile(
 
   const bytes = new TextEncoder().encode(content);
 
-  await computer.provider.write(computer.name, target, bytes);
+  await computer.provider.write(computer, target, bytes);
 
   return { path: shownPath(computer, target), size: bytes.byteLength };
 }
@@ -479,10 +481,10 @@ export async function inspectComputer(ownerId: string) {
   };
 }
 
-export async function applyComputerNetwork(ownerId: string, mode: NetworkMode) {
+export async function applyComputerNetwork(ownerId: string) {
   const provider = await providerFor(ownerId);
 
-  await provider?.network(computerName(ownerId), mode);
+  await provider?.network(computerOf(ownerId));
 }
 
 async function requireProvider(ownerId: string) {
