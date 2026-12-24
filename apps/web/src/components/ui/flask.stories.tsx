@@ -20,6 +20,13 @@ export const Full = meta.story({
   args: { contents: { files: true, instructions: true, memories: true } },
 });
 
+export const Lit = meta.story({
+  args: {
+    contents: { files: true, instructions: true, memories: true },
+    lit: 'files',
+  },
+});
+
 function Filling() {
   const [contents, setContents] = useState({
     files: false,

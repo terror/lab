@@ -1,5 +1,4 @@
 import { Tile } from '@/components/library/library-tile';
-import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { renderWithQuery } from '@/test/helpers';
 import axe from 'axe-core';
 import type { ReactNode } from 'react';
@@ -35,10 +34,5 @@ test('buttons name themselves with the text they show', async () => {
         onOpen={() => undefined}
       />
     ),
-    await mismatches(
-      <ProjectInstructions
-        project={{ id: 7, instructions: 'bar', name: 'foo' }}
-      />
-    ),
-  ]).toEqual([[], []]);
+  ]).toEqual([[]]);
 });

@@ -4,27 +4,23 @@ import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
-import { ProjectFiles } from '@/components/projects/project-files';
-import { ProjectFlask } from '@/components/projects/project-flask';
-import { ProjectInstructions } from '@/components/projects/project-instructions';
-import { ProjectMenu } from '@/components/projects/project-menu';
+import { ProjectDrop } from '@/components/projects/project-drop';
+import { ProjectHeader } from '@/components/projects/project-header';
 import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
-import { MemoryList } from '@/components/settings/memory-list';
 import { LoadError } from '@/components/shared/load-error';
 import { LoadMore } from '@/components/shared/load-more';
 import { Unavailable } from '@/components/shared/unavailable';
 import { ConversationItem } from '@/components/sidebar/conversation-item';
-import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/list-row';
-import { Page, PageHeader } from '@/components/ui/page';
+import { Page } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePins } from '@/lib/data/artifacts';
 import { useConversations } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
-import { useProjectMemories } from '@/lib/data/memory';
-import { type Project as ProjectRecord, useProject } from '@/lib/data/projects';
+import { useAddProjectFiles } from '@/lib/data/project-files';
+import { useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -126,45 +122,6 @@ function ProjectApps({ id }: { id: number }) {
   );
 }
 
-function ProjectMemories({ id }: { id: number }) {
-  const memories = useProjectMemories(id);
-
-  if (!memories.data) {
-    return null;
-  }
-
-  return (
-    <section className='flex flex-col gap-1'>
-      <SectionHeading>Memories</SectionHeading>
-      {memories.data.length === 0 && (
-        <p className='text-sm text-muted-foreground'>
-          Lab adds these as you chat.
-        </p>
-      )}
-      <MemoryList inProject memories={memories.data} />
-    </section>
-  );
-}
-
-function ProjectKnowledge({ project }: { project: ProjectRecord }) {
-  return (
-    <aside
-      aria-label='What Lab knows'
-      className='order-2 flex min-w-0 flex-col gap-6 @3xl:w-60 @3xl:shrink-0'
-    >
-      <div className='flex flex-col gap-0.5'>
-        <h2 className='text-sm font-semibold'>What Lab knows</h2>
-        <p className='text-sm text-muted-foreground'>
-          Used in every chat in this project.
-        </p>
-      </div>
-      <ProjectInstructions project={project} />
-      <ProjectFiles projectId={project.id} />
-      <ProjectMemories id={project.id} />
-    </aside>
-  );
-}
-
 function ProjectSkeleton() {
   return (
     <div aria-busy='true' className='flex flex-col gap-8'>
@@ -179,6 +136,7 @@ export function Project() {
   const id = Number(useParams({ from: '/chat/projects/$projectId' }).projectId);
 
   const project = useProject(id);
+  const add = useAddProjectFiles(id);
 
   const [editing, setEditing] = useState<ProjectEditing>();
 
@@ -189,51 +147,41 @@ export function Project() {
   const current = project.data;
 
   return (
-    <div className='@container min-h-0 flex-1 overflow-y-auto'>
-      <Page className='@3xl:max-w-5xl'>
-        {project.isPending && <ProjectSkeleton />}
-        {project.isLoadingError && (
-          <LoadError onRetry={() => project.refetch()} subject='this project' />
-        )}
-        {current && (
-          <>
-            <PageHeader
-              actions={
-                <ProjectMenu
-                  className={buttonVariants({ size: 'icon', variant: 'quiet' })}
-                  onRename={() =>
-                    setEditing({ kind: 'rename', project: current })
-                  }
-                  project={current}
-                />
-              }
-              title={
-                <span className='flex items-center gap-3'>
-                  <ProjectFlask className='size-7' project={current} />
-                  <span className='min-w-0 wrap-anywhere'>{current.name}</span>
-                </span>
-              }
+    <ProjectDrop onFiles={add.mutate}>
+      <div className='min-h-0 flex-1 overflow-y-auto'>
+        <Page>
+          {project.isPending && <ProjectSkeleton />}
+          {project.isLoadingError && (
+            <LoadError
+              onRetry={() => project.refetch()}
+              subject='this project'
             />
-            <div className='flex flex-col gap-8 @3xl:flex-row @3xl:gap-10'>
-              <div className='contents @3xl:flex @3xl:min-w-0 @3xl:flex-1 @3xl:flex-col @3xl:gap-8'>
-                <div className='order-1'>
-                  <ProjectComposer id={id} name={current.name} />
-                </div>
-                <div className='order-3 flex flex-col gap-8'>
-                  <ProjectNow id={id} />
-                  <ProjectApps id={id} />
-                  <ProjectChats
-                    id={id}
-                    instructed={current.instructions.trim() !== ''}
-                  />
-                </div>
-              </div>
-              <ProjectKnowledge project={current} />
-            </div>
-          </>
-        )}
-      </Page>
-      <ProjectDialog editing={editing} onClose={() => setEditing(undefined)} />
-    </div>
+          )}
+          {current && (
+            <>
+              <ProjectHeader
+                key={id}
+                add={add}
+                onRename={() =>
+                  setEditing({ kind: 'rename', project: current })
+                }
+                project={current}
+              />
+              <ProjectComposer id={id} name={current.name} />
+              <ProjectNow id={id} />
+              <ProjectApps id={id} />
+              <ProjectChats
+                id={id}
+                instructed={current.instructions.trim() !== ''}
+              />
+            </>
+          )}
+        </Page>
+        <ProjectDialog
+          editing={editing}
+          onClose={() => setEditing(undefined)}
+        />
+      </div>
+    </ProjectDrop>
   );
 }

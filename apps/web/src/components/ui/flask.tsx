@@ -9,13 +9,19 @@ const parts = [
   { color: 'fill-spark-yellow', name: 'memories', shape: markShapes.yellow },
 ] as const;
 
-type Contents = Record<(typeof parts)[number]['name'], boolean>;
+type FlaskPart = (typeof parts)[number]['name'];
+
+type Contents = Record<FlaskPart, boolean>;
 
 function Flask({
   className,
   contents,
+  lit,
   ...props
-}: Omit<React.ComponentProps<'svg'>, 'children'> & { contents: Contents }) {
+}: Omit<React.ComponentProps<'svg'>, 'children'> & {
+  contents: Contents;
+  lit?: FlaskPart;
+}) {
   const still = !useMoment('places.fill').on;
 
   return (
@@ -28,7 +34,13 @@ function Flask({
       {...props}
     >
       {parts.map(({ color, name, shape }) => (
-        <g key={name} data-full={contents[name]} data-part={name}>
+        <g
+          key={name}
+          data-dim={(lit !== undefined && lit !== name) || undefined}
+          data-full={contents[name]}
+          data-part={name}
+          className='transition-opacity duration-base data-dim:opacity-30 motion-reduce:transition-none'
+        >
           <path className='fill-muted-foreground/30' d={shape} />
           <path
             data-still={still || undefined}
@@ -49,4 +61,4 @@ function Flask({
   );
 }
 
-export { Flask };
+export { Flask, type FlaskPart };
