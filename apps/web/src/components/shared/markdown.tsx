@@ -1,13 +1,12 @@
 import { citing } from '@/components/shared/citation';
 import { usePreference } from '@/lib/data/preferences';
 import { useMoment } from '@/lib/feel/moment';
-import { useDark } from '@/lib/feel/theme';
 import { Suspense, use, useEffect, useRef, useState } from 'react';
-import type { DiagramPlugin, StreamdownProps } from 'streamdown';
+import type { StreamdownProps } from 'streamdown';
 
 type Modules = {
   components: StreamdownProps['components'];
-  plugins: Record<'dark' | 'light', StreamdownProps['plugins']>;
+  plugins: StreamdownProps['plugins'];
   remarkPlugins: StreamdownProps['remarkPlugins'];
   streamdown: typeof import('streamdown');
 };
@@ -15,29 +14,6 @@ type Modules = {
 type Loading = Promise<Modules> & { status?: 'fulfilled'; value?: Modules };
 
 let loading: Loading | undefined;
-
-function diagrams(theme: 'dark' | 'neutral'): DiagramPlugin {
-  return {
-    getMermaid: (config) => ({
-      initialize: () => undefined,
-      render: async (id, source) => {
-        const { default: renderer } = await import('mermaid');
-
-        renderer.initialize({
-          ...config,
-          securityLevel: 'strict',
-          startOnLoad: false,
-          theme,
-        });
-
-        return renderer.render(id, source);
-      },
-    }),
-    language: 'mermaid',
-    name: 'mermaid',
-    type: 'diagram',
-  };
-}
 
 export function loadMarkdown(): Promise<Modules> {
   if (loading) {
@@ -49,15 +25,23 @@ export function loadMarkdown(): Promise<Modules> {
     import('@streamdown/code'),
     import('remark-breaks'),
     import('@/components/cards/card-block'),
+    import('@/components/diagrams/diagram-block'),
   ]).then(
-    ([streamdown, { code }, { default: remarkBreaks }, { CardBlock }]) => {
-      const renderers = [{ component: CardBlock, language: 'card' }];
-
+    ([
+      streamdown,
+      { code },
+      { default: remarkBreaks },
+      { CardBlock },
+      { DiagramBlock },
+    ]) => {
       const modules: Modules = {
         components: { a: citing(streamdown.defaultComponents.a) },
         plugins: {
-          dark: { code, mermaid: diagrams('dark'), renderers },
-          light: { code, mermaid: diagrams('neutral'), renderers },
+          code,
+          renderers: [
+            { component: CardBlock, language: 'card' },
+            { component: DiagramBlock, language: 'mermaid' },
+          ],
         },
         remarkPlugins: [
           ...Object.values(streamdown.defaultRemarkPlugins),
@@ -130,13 +114,12 @@ function useScrollers() {
 function Streamdown(props: StreamdownProps) {
   const { components, plugins, remarkPlugins, streamdown } =
     use(loadMarkdown());
-  const dark = useDark();
 
   return (
     <streamdown.Streamdown
       components={components}
       linkSafety={linkSafety}
-      plugins={plugins[dark ? 'dark' : 'light']}
+      plugins={plugins}
       remarkPlugins={remarkPlugins}
       {...props}
     />

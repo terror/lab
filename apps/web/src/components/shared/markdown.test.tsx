@@ -47,11 +47,11 @@ test('mermaid diagrams follow theme switches', async () => {
     return node ? getComputedStyle(node).fill : undefined;
   };
 
-  await expect.poll(fill, { timeout: 10_000 }).toBe('rgb(238, 238, 238)');
+  await expect.poll(fill, { timeout: 10_000 }).toBe('rgb(255, 255, 255)');
 
   document.documentElement.classList.add('dark');
 
-  await expect.poll(fill, { timeout: 10_000 }).toBe('rgb(31, 32, 32)');
+  await expect.poll(fill, { timeout: 10_000 }).toBe('rgb(43, 43, 43)');
 
   document.documentElement.classList.remove('dark');
 });
