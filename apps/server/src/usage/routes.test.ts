@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -8,6 +8,7 @@ import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
+import { blocked } from '../extensions';
 import { usagePipeline } from './routes';
 
 test('usage is summarized from assistant responses', async () => {
@@ -200,6 +201,18 @@ test('users other than the admin stop at the monthly limit', async () => {
   } finally {
     env.LAB_MONTHLY_LIMIT = undefined;
   }
+});
+
+test('a run carries on when its spending can’t be checked', async () => {
+  const id = await create(await signIn());
+
+  await settle();
+
+  spyOn(db, 'select').mockImplementationOnce(() => {
+    throw new Error('foo');
+  });
+
+  expect(await blocked(id)).toBe(false);
 });
 
 test('a run stops once it reaches the monthly limit', async () => {
