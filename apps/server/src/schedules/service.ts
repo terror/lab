@@ -21,6 +21,18 @@ type ScheduleInput = Pick<
   'cron' | 'description' | 'prompt' | 'timezone' | 'title'
 >;
 
+type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
+
+type Transition =
+  | { change: ScheduleChange; kind: 'edit' }
+  | { dueAt: Date; kind: 'ran'; lastError: string | null }
+  | { kind: 'skip' };
+
+type Outcome =
+  | { change: Partial<Row>; kind: 'changed' }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'unchanged' };
+
 export type ScheduleUpdate =
   | { kind: 'invalid'; message: string }
   | { kind: 'missing' }
@@ -50,7 +62,14 @@ export function cronError(cron: string, timezone: string) {
   }
 }
 
-export function nextRun(cron: string, timezone: string, from: Date) {
+function nextRun(
+  { cron, enabled, timezone }: Pick<Row, 'cron' | 'enabled' | 'timezone'>,
+  from: Date
+) {
+  if (!enabled) {
+    return null;
+  }
+
   return new Cron(cron, { paused: true, timezone }).nextRun(from) ?? null;
 }
 
@@ -118,62 +137,106 @@ export async function taskFailure({ conversationId, prompt }: ScheduledTask) {
   return deliberate.includes(ending) ? null : (ending ?? null);
 }
 
-export async function updateTask(
+function transitioned(
+  current: Row,
+  transition: Transition,
+  now: Date
+): Outcome {
+  if (transition.kind === 'edit') {
+    const next = { ...current, ...transition.change };
+
+    const invalid = cronError(next.cron, next.timezone);
+
+    if (invalid) {
+      return { kind: 'invalid', message: invalid };
+    }
+
+    const retimed =
+      next.cron !== current.cron ||
+      next.enabled !== current.enabled ||
+      next.timezone !== current.timezone;
+
+    return {
+      change: {
+        ...transition.change,
+        nextRunAt: retimed ? nextRun(next, now) : current.nextRunAt,
+      },
+      kind: 'changed',
+    };
+  }
+
+  if (transition.kind === 'ran') {
+    const { dueAt, lastError } = transition;
+
+    if (current.nextRunAt?.getTime() !== dueAt.getTime()) {
+      return { kind: 'unchanged' };
+    }
+
+    return {
+      change: { lastError, lastRunAt: now, nextRunAt: nextRun(current, now) },
+      kind: 'changed',
+    };
+  }
+
+  if (current.nextRunAt === null || current.nextRunAt > now) {
+    return { kind: 'unchanged' };
+  }
+
+  return { change: { nextRunAt: nextRun(current, now) }, kind: 'changed' };
+}
+
+export async function transitionTask(
+  { id, ownerId }: Pick<Row, 'id' | 'ownerId'>,
+  transition: Transition,
+  now: Date
+): Promise<ScheduleUpdate> {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(table)
+      .where(and(eq(table.id, id), eq(table.ownerId, ownerId)))
+      .for('update');
+
+    if (!current) {
+      return { kind: 'missing' };
+    }
+
+    const outcome = transitioned(current, transition, now);
+
+    if (outcome.kind === 'invalid') {
+      return outcome;
+    }
+
+    if (outcome.kind === 'unchanged') {
+      return { kind: 'updated', task: toTask(current) };
+    }
+
+    const { change } = outcome;
+
+    await tx.update(table).set(change).where(eq(table.id, id));
+
+    return { kind: 'updated', task: toTask({ ...current, ...change }) };
+  });
+}
+
+export function updateTask(
   ownerId: string,
   id: number,
-  change: Partial<ScheduleInput> & { enabled?: boolean }
-): Promise<ScheduleUpdate> {
-  const [current] = await db
-    .select()
-    .from(table)
-    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)));
-
-  if (!current) {
-    return { kind: 'missing' };
-  }
-
-  const next = { ...current, ...change };
-
-  const invalid = cronError(next.cron, next.timezone);
-
-  if (invalid) {
-    return { kind: 'invalid', message: invalid };
-  }
-
-  const retimed =
-    next.cron !== current.cron ||
-    next.enabled !== current.enabled ||
-    next.timezone !== current.timezone;
-
-  const upcoming = next.enabled
-    ? nextRun(next.cron, next.timezone, new Date())
-    : null;
-
-  const [row] = await db
-    .update(table)
-    .set({
-      ...change,
-      nextRunAt: retimed ? upcoming : table.nextRunAt,
-    })
-    .where(eq(table.id, id))
-    .returning();
-
-  return row ? { kind: 'updated', task: toTask(row) } : { kind: 'missing' };
+  change: ScheduleChange
+) {
+  return transitionTask({ id, ownerId }, { change, kind: 'edit' }, new Date());
 }
 
 export async function skipMissedRuns(ownerId: string) {
   const now = new Date();
 
   const missed = await db
-    .select()
+    .select({ id: table.id, ownerId: table.ownerId })
     .from(table)
     .where(and(eq(table.ownerId, ownerId), lte(table.nextRunAt, now)));
 
-  for (const { cron, id, timezone } of missed) {
-    await db
-      .update(table)
-      .set({ nextRunAt: nextRun(cron, timezone, now) })
-      .where(eq(table.id, id));
+  for (const task of missed) {
+    await transitionTask(task, { kind: 'skip' }, now);
   }
 }
 
@@ -197,7 +260,7 @@ export async function createTask(
     .values({
       ...input,
       conversationId,
-      nextRunAt: nextRun(input.cron, input.timezone, new Date()),
+      nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
       ownerId,
     })
     .returning();
