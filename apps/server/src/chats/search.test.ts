@@ -129,3 +129,37 @@ test('searches ignore null characters', async () => {
     { ids: [id], status: 200 },
   ]);
 });
+
+test('searching for a symbol finds only what has it', async () => {
+  const headers = await signIn();
+
+  const plain = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  await db.insert(schema.scheduledTask).values({
+    cron: '0 8 * * 5',
+    description: 'foo',
+    ownerId: (await conversationOwner(plain)) ?? '',
+    prompt: 'foo',
+    timezone: 'UTC',
+    title: 'foo',
+  });
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'PATCH', `/conversations/${id}`, { title: '🎉 bar' });
+
+  await settle();
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/search?q=${encodeURIComponent('🎉')}`
+  );
+
+  expect({
+    ...body,
+    chats: body.chats.map((item: { id: number }) => item.id),
+  }).toEqual({ apps: [], chats: [id], files: [], projects: [], schedules: [] });
+});

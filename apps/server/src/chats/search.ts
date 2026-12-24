@@ -25,7 +25,9 @@ type ChatResult = {
 };
 
 function words(query: string) {
-  return query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const found = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  return found.length > 0 ? found : [query];
 }
 
 function includesAll(text: string, query: string) {
