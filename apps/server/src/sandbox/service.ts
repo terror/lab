@@ -513,9 +513,13 @@ function byteOrderMark(content: Uint8Array) {
   return start === BYTE_ORDER_MARK ? BYTE_ORDER_MARK : '';
 }
 
+export function isPdf(content: Uint8Array) {
+  return Buffer.from(content.subarray(0, 5)).toString('latin1') === '%PDF-';
+}
+
 export type UnreadableFile =
-  | { kind: 'binary'; size: number }
-  | { kind: 'large'; limit: number };
+  | { content: Uint8Array; kind: 'binary'; size: number }
+  | { content: Uint8Array; kind: 'large'; limit: number };
 
 type ComputerFile =
   | UnreadableFile
@@ -534,14 +538,89 @@ export async function readComputerFile(
   }
 
   if (content.byteLength > MAX_READ_BYTES) {
-    return { kind: 'large', limit: MAX_READ_BYTES };
+    return { content, kind: 'large', limit: MAX_READ_BYTES };
   }
 
-  const text = decodeText(content);
+  const text = isPdf(content) ? undefined : decodeText(content);
 
   return text === undefined
-    ? { kind: 'binary', size: content.byteLength }
+    ? { content, kind: 'binary', size: content.byteLength }
     : { kind: 'text', mark: byteOrderMark(content), text };
+}
+
+const PAGE_SCRIPT = `
+import sys
+import pymupdf
+
+path, number, target = sys.argv[1:]
+document = pymupdf.open(path, filetype="pdf")
+
+if document.needs_pass:
+    sys.exit(5)
+
+print(f"\\npages={document.page_count}")
+
+if int(number) <= document.page_count:
+    page = document[int(number) - 1]
+    scale = min(2, 2000 / max(page.rect.width, page.rect.height))
+    page.get_pixmap(matrix=pymupdf.Matrix(scale, scale)).save(target)
+`;
+
+const PAGE_SETUP = `command -v python3 >/dev/null || exit 3
+export PIP_BREAK_SYSTEM_PACKAGES=1 PIP_RETRIES=1 PYTHONSAFEPATH=1
+if ! python3 -c 'import pymupdf' 2>/dev/null; then
+  python3 -m pip --version || python3 -m ensurepip --user
+  python3 -m pip install --user --upgrade --only-binary=:all: pymupdf || exit 4
+fi`;
+
+const pageFailures = new Map([
+  [3, 'the computer has no Python'],
+  [4, 'PyMuPDF could not be installed'],
+  [5, 'the PDF needs a password'],
+]);
+
+export async function renderPage(
+  conversationId: ConversationId,
+  {
+    page,
+    path,
+    signal,
+  }: { page: number; path: string; signal: AbortSignal | undefined }
+): Promise<{ content: Uint8Array; pages: number } | { reason: string }> {
+  const computer = await computerFor(conversationId);
+
+  const target = `/tmp/lab-${crypto.randomUUID()}.png`;
+
+  try {
+    const { exitCode, output } = await run(
+      computer,
+      `${PAGE_SETUP}
+python3 -c ${quoted(PAGE_SCRIPT)} ${quoted(posix.normalize(path))} ${page} ${quoted(target)}`,
+      { signal }
+    );
+
+    if (exitCode !== 0) {
+      return {
+        reason: pageFailures.get(exitCode) ?? 'the PDF could not be opened',
+      };
+    }
+
+    const pages = Number(/^pages=(\d+)$/m.exec(output)?.[1]);
+
+    if (page > pages) {
+      return { reason: `the last page is ${pages}` };
+    }
+
+    const content = await readFile(computer, target, MAX_SAVE_BYTES);
+
+    if (!content) {
+      return { reason: 'the PDF could not be opened' };
+    }
+
+    return { content, pages };
+  } finally {
+    await computer.provider.remove(computer.name, target);
+  }
 }
 
 export async function saveFile(
