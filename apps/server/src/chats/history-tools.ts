@@ -18,6 +18,7 @@ import {
   str,
 } from '@lab/harness';
 import { and, asc, eq, lte, or } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
@@ -27,15 +28,23 @@ import {
   liveChat,
   requireOwner,
 } from '../core/records';
+import { userTimezone } from '../core/timezone';
 import { SEARCH_LENGTH } from '../lengths';
 import { lineage } from './lineage';
-import { markedSnippet, searchMessages } from './message-search';
+import {
+  type Period,
+  chatsDuring,
+  markedSnippet,
+  searchMessages,
+} from './message-search';
 
 const HISTORY_READ_LENGTH = 100_000;
 
 const table = schema.messageText;
 
 const SEARCH_LIMIT = 8;
+
+const LIST_LIMIT = 50;
 
 async function readTranscript(
   conversationId: ConversationId,
@@ -83,7 +92,8 @@ async function readTranscript(
 
 export async function searchChats(
   conversationId: ConversationId,
-  query: string
+  query: string | undefined,
+  period: Period
 ) {
   const chat = await chatOf(conversationId);
 
@@ -91,9 +101,17 @@ export async function searchChats(
     return [];
   }
 
+  if (!query) {
+    return chatsDuring(chat.ownerId, period, {
+      exclude: chat.id,
+      limit: LIST_LIMIT,
+    });
+  }
+
   const matches = await searchMessages(chat.ownerId, query, {
     exclude: chat.id,
     limit: SEARCH_LIMIT,
+    period,
   });
 
   return matches.map(({ id, snippet, title, updatedAt }) => ({
@@ -123,30 +141,57 @@ function name(title: string | null) {
   return title ?? 'Untitled chat';
 }
 
+const isDate = (value: string) => z.iso.date().safeParse(value).success;
+
 const search = readTool({
   name: 'chat_search',
-  description:
-    "Search the user's other chats for earlier discussions. Returns chat ids to pass to chat_read. Only works when the user has turned on referencing other chats.",
+  description: `Search the user's other chats for earlier discussions, or leave out query to list them newest first, up to ${LIST_LIMIT}, for example to summarize a week. Dates are days in the user's timezone. Returns chat ids to pass to chat_read. Only works when the user has turned on referencing other chats.`,
   parameters: obj({
-    query: str({
-      description: 'Words or a phrase to look for.',
-      maxLength: SEARCH_LENGTH,
-      minLength: 1,
-    }),
+    after: opt(
+      str({
+        description:
+          'Only chats with messages on or after this day, like 2026-01-31.',
+      })
+    ),
+    before: opt(
+      str({
+        description:
+          'Only chats with messages on or before this day, like 2026-01-31.',
+      })
+    ),
+    query: opt(
+      str({
+        description: 'Words or a phrase to look for.',
+        maxLength: SEARCH_LENGTH,
+        minLength: 1,
+      })
+    ),
   }),
-  execute: async ({ query }, api, context) => {
+  execute: async ({ after, before, query }, api, context) => {
     if (!(await enabled(api, context))) {
       return failure(DISABLED);
     }
 
-    const matches = await searchChats(api.conversationId, query);
+    if (![after, before].every((day) => day === undefined || isDate(day))) {
+      return failure('Write dates like 2026-01-31.');
+    }
+
+    const timezone = await userTimezone(api.conversationId, api, context);
+
+    const matches = await searchChats(api.conversationId, query, {
+      after,
+      before,
+      timezone,
+    });
+
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
 
     return {
       details: { count: matches.length, matches },
       output: listing(matches, {
         empty: 'No matching chats.',
         line: ({ id, snippet, title, updatedAt }) =>
-          `[${id}] ${name(title)} (${updatedAt.slice(0, 10)}): ${snippet}`,
+          `[${id}] ${name(title)} (${day.format(new Date(updatedAt))}): ${snippet}`,
       }),
     };
   },

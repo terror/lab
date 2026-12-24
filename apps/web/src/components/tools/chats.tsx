@@ -47,7 +47,16 @@ export const chatRenderers = {
       );
     },
     summary: ({ details }) => counted(details?.count, 'chat'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`,
+    title: ({ active, args }) => {
+      if (!active && !text(args.query)) {
+        return 'Looked through your chats';
+      }
+
+      if (!text(args.query)) {
+        return 'Looking through your chats';
+      }
+
+      return `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`;
+    },
   },
 } satisfies Partial<ToolRenderers>;

@@ -20,6 +20,7 @@ function line(
 
 test('tools describe themselves while running and when done', () => {
   expect([
+    line('chat_search', true, {}),
     line('chat_search', true, { query: 'foo' }),
     line('chat_search', false, { query: 'foo' }, { count: 2, matches: [] }),
     line(
@@ -147,6 +148,7 @@ test('tools describe themselves while running and when done', () => {
     line('tool_search', true),
     line('mcp__foo__bar', false),
   ]).toEqual([
+    ['Looking through your chats', undefined],
     ['Searching your chats for “foo”', undefined],
     ['Searched your chats for “foo”', '2 chats'],
     ['Read “foo”', '3 characters'],
