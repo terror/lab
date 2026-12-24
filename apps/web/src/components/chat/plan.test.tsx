@@ -76,6 +76,36 @@ test('each edit sends the whole plan', async () => {
     );
 });
 
+test('an edit stays while the one before it is still saving', async () => {
+  const held = Promise.withResolvers<Response>();
+
+  const fetch = stubFetch(() => held.promise);
+
+  const { screen } = await renderWithQuery(
+    <Plan
+      editable
+      steps={[
+        { status: 'pending', text: 'foo' },
+        { status: 'pending', text: 'bar' },
+      ]}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Remove “foo”' }).click();
+  await screen.getByRole('button', { name: 'Remove “bar”' }).click();
+
+  await screen.rerender(
+    <Plan editable steps={[{ status: 'pending', text: 'bar' }]} />
+  );
+
+  expect({
+    saves: fetch.mock.calls.filter(([, init]) => init?.method === 'PUT').length,
+    steps: screen.getByRole('checkbox').elements().length,
+  }).toEqual({ saves: 1, steps: 0 });
+
+  held.resolve(new Response(null, { status: 204 }));
+});
+
 test('the enter that ends a composition keeps editing the step', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 

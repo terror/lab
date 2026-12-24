@@ -253,10 +253,21 @@ export function Plan({
   const save = useMutation({
     meta: { inlineError: true },
     mutationFn: (next: PlanStep[]) => editPlan(conversationId ?? 0, next),
-    onError: () => setPending(undefined),
+    onError: (_, failed) =>
+      setPending((current) =>
+        current?.steps === failed ? undefined : current
+      ),
+    onSuccess: (_, saved) =>
+      setPending((current) =>
+        current?.steps === saved ? { base: steps, steps: saved } : current
+      ),
+    scope: { id: `plan:${conversationId}` },
   });
 
-  const shown = pending?.base === steps ? pending.steps : steps;
+  const shown =
+    pending && (save.isPending || pending.base === steps)
+      ? pending.steps
+      : steps;
 
   const change = (next: PlanStep[]) => {
     setPending({ base: steps, steps: next });
