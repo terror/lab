@@ -18,7 +18,9 @@ import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
 import { credentials } from '../models/credentials';
-import { type SandboxProvider, readUpTo, useSandboxProvider } from './service';
+import type { SandboxProvider } from './provider';
+import { useSandboxProvider } from './service';
+import { readUpTo } from './vercel';
 
 afterEach(() => {
   useSandboxProvider(undefined);
