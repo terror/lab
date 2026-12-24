@@ -101,7 +101,9 @@ export function serveEndlessMcp() {
   return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
 }
 
-async function protectedMcp(request: Request) {
+type Tokens = { access_token: string; refresh_token: string };
+
+async function protectedMcp(request: Request, issued: Tokens[]) {
   const { origin, pathname } = new URL(request.url);
 
   const routes: Record<string, () => Promise<Response> | Response> = {
@@ -127,8 +129,24 @@ async function protectedMcp(request: Request) {
         },
         { status: 201 }
       ),
-    '/token': () =>
-      Response.json({ access_token: 'bar', token_type: 'Bearer' }),
+    '/token': async () => {
+      const refresh = new URLSearchParams(await request.text()).get(
+        'refresh_token'
+      );
+
+      if (refresh !== null && refresh !== issued.at(-1)?.refresh_token) {
+        return Response.json({ error: 'invalid_grant' }, { status: 400 });
+      }
+
+      const tokens = {
+        access_token: `bar-${issued.length}`,
+        refresh_token: `baz-${issued.length}`,
+      };
+
+      issued.push(tokens);
+
+      return Response.json({ ...tokens, token_type: 'Bearer' });
+    },
   };
 
   const route = routes[pathname];
@@ -137,7 +155,9 @@ async function protectedMcp(request: Request) {
     return route();
   }
 
-  if (request.headers.get('authorization') !== 'Bearer bar') {
+  const access = issued.at(-1)?.access_token;
+
+  if (!access || request.headers.get('authorization') !== `Bearer ${access}`) {
     return new Response(null, {
       headers: {
         'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
@@ -150,13 +170,25 @@ async function protectedMcp(request: Request) {
 }
 
 export function serveProtectedMcp() {
+  const issued: Tokens[] = [];
+
   const server = Bun.serve({
-    fetch: protectedMcp,
+    fetch: (request) => protectedMcp(request, issued),
     hostname: '127.0.0.1',
     port: 0,
   });
 
-  return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
+  return {
+    expire: () => {
+      const last = issued.at(-1);
+
+      if (last) {
+        last.access_token = '';
+      }
+    },
+    stop: () => server.stop(true),
+    url: `${server.url.href}mcp`,
+  };
 }
 
 export function serveExpiringMcp() {

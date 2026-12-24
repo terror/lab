@@ -4,13 +4,13 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { policy } from '../core/policy';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
 import {
   checkState,
   connectorAuth,
+  connectorFetch,
   connectorIssuer,
   finishAuthorization,
   stateConnector,
@@ -82,7 +82,7 @@ const connectors = new Hono()
       connectorAuth(row.id, (url) => {
         redirects.push(url);
       }),
-      { fetchFn: (await policy(user.id)).fetch, serverUrl: row.url }
+      { fetchFn: await connectorFetch(row), serverUrl: row.url }
     );
 
     const [target] = redirects;
@@ -126,7 +126,7 @@ const connectors = new Hono()
 
     await auth(connectorAuth(id), {
       authorizationCode: code,
-      fetchFn: (await policy(user.id)).fetch,
+      fetchFn: await connectorFetch(row),
       serverUrl: row.url,
     });
 

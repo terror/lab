@@ -9,11 +9,17 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
+import type { Fetch } from '../core/addresses';
 import { db } from '../core/db';
+import { policy } from '../core/policy';
 import { env } from '../env';
 import { openSecret, sealSecret } from '../models/credentials';
 
 const table = schema.connectorAuth;
+
+const SHARED_REFRESH_MS = 10_000;
+
+const refreshes = new Map<string, ReturnType<typeof sendRefresh>>();
 
 const stateSchema = z.object({
   client: z.unknown().optional(),
@@ -108,6 +114,58 @@ export async function checkState(connectorId: number, state: string) {
 
 export async function finishAuthorization(connectorId: number) {
   await save(connectorId, { nonce: undefined, verifier: undefined });
+}
+
+async function sendRefresh(key: string, send: () => Promise<Response>) {
+  const forget = () => refreshes.delete(key);
+
+  try {
+    const response = await send();
+
+    const body = await response.text();
+
+    if (response.ok) {
+      setTimeout(forget, SHARED_REFRESH_MS).unref();
+    } else {
+      forget();
+    }
+
+    return { body, headers: response.headers, status: response.status };
+  } catch (error) {
+    forget();
+
+    throw error;
+  }
+}
+
+export async function connectorFetch({
+  id,
+  ownerId,
+}: Pick<
+  typeof schema.connector.$inferSelect,
+  'id' | 'ownerId'
+>): Promise<Fetch> {
+  const { fetch } = await policy(ownerId);
+
+  return async (url, init) => {
+    const token =
+      init?.body instanceof URLSearchParams && init.body.get('refresh_token');
+
+    if (!token) {
+      return fetch(url, init);
+    }
+
+    const key = `${id}:${token}`;
+
+    const refresh =
+      refreshes.get(key) ?? sendRefresh(key, () => fetch(url, init));
+
+    refreshes.set(key, refresh);
+
+    const { body, headers, status } = await refresh;
+
+    return new Response(body, { headers, status });
+  };
 }
 
 export function connectorAuth(
