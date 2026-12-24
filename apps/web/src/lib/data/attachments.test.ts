@@ -1,3 +1,6 @@
+import { wordFile } from '@/test/files';
+import { stubFetch } from '@/test/helpers';
+import { documentTypes } from '@lab/server/schemas';
 import { expect, test, vi } from 'vitest';
 
 import { readAttachment, textLimit } from './attachments';
@@ -50,4 +53,94 @@ test('photos stay small in browsers that can’t make webp', async () => {
   } finally {
     convert.mockRestore();
   }
+});
+
+const paragraph = '<w:p><w:r><w:t>foo</w:t></w:r></w:p>';
+
+test('the original of a Word file is uploaded with its text', async () => {
+  const uploads = new Array<unknown>();
+
+  stubFetch((_, init) => {
+    const document =
+      init?.body instanceof FormData ? init.body.get('document') : undefined;
+
+    if (document instanceof File) {
+      uploads.push([document.name, document.type, document.size]);
+    }
+
+    return Response.json({ id: 'bar' }, { status: 201 });
+  });
+
+  const content = await wordFile(paragraph);
+
+  expect(
+    await readAttachment(new File([content], 'foo.docx'), textLimit(undefined))
+  ).toEqual({ name: 'foo.docx', text: 'foo', type: 'file', uploadId: 'bar' });
+
+  expect(uploads).toEqual([['foo.docx', documentTypes.docx, content.size]]);
+});
+
+test('spreadsheets saved as text stay text', async () => {
+  expect(
+    await readAttachment(
+      new File(['foo'], 'foo.csv', { type: 'application/vnd.ms-excel' }),
+      textLimit(undefined)
+    )
+  ).toEqual({ name: 'foo.csv', text: 'foo', type: 'file' });
+});
+
+async function refused(
+  name: string,
+  content: BlobPart[],
+  expected: string,
+  chars = 100
+) {
+  await expect(
+    readAttachment(new File(content, name), { chars, model: 'bar' })
+  ).rejects.toThrow(new Error(expected));
+}
+
+test('files that can’t be attached say why', async () => {
+  const old = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+  const encrypted = Uint16Array.from('EncryptedPackage', (letter) =>
+    letter.charCodeAt(0)
+  );
+
+  await refused(
+    'foo.doc',
+    [old],
+    'Couldn’t attach foo.doc because it’s an old Word file. Save it as .docx and try again.'
+  );
+  await refused(
+    'foo.xls',
+    [old],
+    'Couldn’t attach foo.xls because it’s an old Excel file. Save it as .xlsx and try again.'
+  );
+  await refused(
+    'foo.xlsx',
+    [old, encrypted],
+    'Couldn’t attach foo.xlsx because it has a password. Remove the password and try again.'
+  );
+  await refused(
+    'foo.docx',
+    ['bar'],
+    'Couldn’t read foo.docx. Open it in Word, save it as .docx and try again.'
+  );
+  await refused(
+    'foo.docx',
+    [await wordFile('<w:p/>')],
+    'Couldn’t read any text in foo.docx. Try a file with text in it.'
+  );
+  await refused(
+    'foo.docx',
+    [await wordFile(paragraph)],
+    'Couldn’t attach foo.docx because it has too much text for bar. Try a shorter file.',
+    2
+  );
+  await refused(
+    'foo.docx',
+    [await wordFile(' '.repeat(200_000_000))],
+    'Couldn’t attach foo.docx because it’s too large. Try a smaller file.'
+  );
 });

@@ -10,21 +10,34 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
 import { DOCUMENT_BYTES } from '../lengths';
+import { documentTypes } from '../schemas';
 import { fileHeaders } from './headers';
 import { storeUpload } from './storage';
 
 const MAX_THUMBNAIL_BYTES = 1_000_000;
+
+const officeTypes: readonly string[] = [documentTypes.docx, documentTypes.xlsx];
+
+const ZIP_SIGNATURE = 'PK\u0003\u0004';
+
+async function isDocument(file: File) {
+  if (file.size > DOCUMENT_BYTES) {
+    return false;
+  }
+
+  if (officeTypes.includes(file.type)) {
+    return (await file.slice(0, 4).text()) === ZIP_SIGNATURE;
+  }
+
+  return file.type === documentTypes.pdf;
+}
 
 const form = validator(
   'form',
   z.object({
     document: z
       .instanceof(File)
-      .refine(
-        ({ size, type }) =>
-          type === 'application/pdf' && size <= DOCUMENT_BYTES,
-        'Upload a PDF up to 20 MB'
-      ),
+      .refine(isDocument, 'Upload a PDF, Word or Excel file up to 20 MB'),
     thumbnail: z
       .instanceof(File)
       .refine(

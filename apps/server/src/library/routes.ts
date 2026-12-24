@@ -228,7 +228,9 @@ const library = new Hono()
       (item.kind === 'file' ? 'text/plain; charset=utf-8' : item.mimeType);
 
     const filename =
-      !original && /\.pdf$/i.test(item.name) ? `${item.name}.txt` : item.name;
+      !original && /\.(docx|pdf|xlsx)$/i.test(item.name)
+        ? `${item.name}.txt`
+        : item.name;
 
     return c.body(new Uint8Array(original?.content ?? item.content), 200, {
       ...fileHeaders(type),

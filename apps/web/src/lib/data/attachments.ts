@@ -2,6 +2,7 @@ import { DOCUMENT_BYTES } from '@lab/server/lengths';
 import {
   type Attachment,
   attachmentTextLimit,
+  documentTypes,
   imageTypes,
 } from '@lab/server/schemas';
 
@@ -15,6 +16,25 @@ type ImageType = (typeof imageTypes)[number];
 const MAX_DIMENSION = 2000;
 
 const MAX_IMAGE_BYTES = 4_000_000;
+
+const officeFormats = [
+  {
+    app: 'Word',
+    extension: 'docx',
+    oldExtension: 'doc',
+    oldType: 'application/msword',
+  },
+  {
+    app: 'Excel',
+    extension: 'xlsx',
+    oldExtension: 'xls',
+    oldType: 'application/vnd.ms-excel',
+  },
+] as const;
+
+type OfficeFormat = (typeof officeFormats)[number];
+
+const oldOfficeSignature = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
 function isPdf(file: File) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
@@ -43,11 +63,13 @@ function checkText(name: string, text: string, limit: TextLimit) {
   }
 }
 
+function tooLarge(name: string) {
+  return `Couldn’t attach ${name} because it’s too large. Try a smaller file.`;
+}
+
 async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
   if (file.size > DOCUMENT_BYTES) {
-    throw new Error(
-      `Couldn’t attach ${file.name} because it’s too large. Try a smaller file.`
-    );
+    throw new Error(tooLarge(file.name));
   }
 
   const { readPdf: parsePdf } = await import('@/lib/pdf');
@@ -65,6 +87,83 @@ async function readPdf(file: File, limit: TextLimit): Promise<Attachment> {
   const uploadId = await uploadDocument(
     new File([file], file.name, { type: 'application/pdf' }),
     thumbnail
+  );
+
+  return { name: file.name, text, type: 'file', uploadId };
+}
+
+function isFormat(file: File, extension: string, type: string) {
+  return (
+    file.type === type || file.name.toLowerCase().endsWith(`.${extension}`)
+  );
+}
+
+async function isOldOffice(file: File) {
+  const start = new Uint8Array(
+    await file.slice(0, oldOfficeSignature.length).arrayBuffer()
+  );
+
+  return oldOfficeSignature.every((byte, index) => start[index] === byte);
+}
+
+async function checkOldOffice(file: File) {
+  const format = officeFormats.find(
+    ({ extension, oldExtension, oldType }) =>
+      isFormat(file, extension, documentTypes[extension]) ||
+      isFormat(file, oldExtension, oldType)
+  );
+
+  if (!format || !(await isOldOffice(file))) {
+    return;
+  }
+
+  if (file.size > DOCUMENT_BYTES) {
+    throw new Error(tooLarge(file.name));
+  }
+
+  const content = new TextDecoder('utf-16le').decode(await file.arrayBuffer());
+
+  if (content.includes('EncryptedPackage')) {
+    throw new Error(
+      `Couldn’t attach ${file.name} because it has a password. Remove the password and try again.`
+    );
+  }
+
+  throw new Error(
+    `Couldn’t attach ${file.name} because it’s an old ${format.app} file. Save it as .${format.extension} and try again.`
+  );
+}
+
+async function readOffice(
+  file: File,
+  { app, extension }: OfficeFormat,
+  limit: TextLimit
+): Promise<Attachment> {
+  const { UnpackedTooLargeError, readers } = await import('@/lib/office/read');
+
+  const text = await readers[extension](file, limit.chars).catch(
+    (error: unknown) => {
+      if (error instanceof UnpackedTooLargeError) {
+        throw new Error(tooLarge(file.name), { cause: error });
+      }
+
+      throw new Error(
+        `Couldn’t read ${file.name}. Open it in ${app}, save it as .${extension} and try again.`,
+        { cause: error }
+      );
+    }
+  );
+
+  if (!text) {
+    throw new Error(
+      `Couldn’t read any text in ${file.name}. Try a file with text in it.`
+    );
+  }
+
+  checkText(file.name, text, limit);
+
+  const uploadId = await uploadDocument(
+    new File([file], file.name, { type: documentTypes[extension] })
   );
 
   return { name: file.name, text, type: 'file', uploadId };
@@ -156,6 +255,20 @@ export async function readAttachment(
     return readPdf(file, limit);
   }
 
+  await checkOldOffice(file);
+
+  const office = officeFormats.find(({ extension }) =>
+    isFormat(file, extension, documentTypes[extension])
+  );
+
+  if (office) {
+    if (file.size > DOCUMENT_BYTES) {
+      throw new Error(tooLarge(file.name));
+    }
+
+    return readOffice(file, office, limit);
+  }
+
   if (file.size > limit.chars * 4) {
     throw new Error(
       `Couldn’t attach ${file.name} because it has too much text for ${limit.model}. Try a shorter file.`
@@ -166,7 +279,7 @@ export async function readAttachment(
 
   if (text.includes('\u0000')) {
     throw new Error(
-      `Couldn’t read ${file.name} as text. Attach text files, PDFs, or images.`
+      `Couldn’t read ${file.name} as text. Attach text files, PDFs, Word or Excel files, or images.`
     );
   }
 
