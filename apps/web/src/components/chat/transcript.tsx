@@ -43,9 +43,11 @@ import {
   type ComponentProps,
   memo,
   type ReactNode,
+  type RefObject,
   useCallback,
   useMemo,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 const noParts: readonly Part[] = [];
 
@@ -183,10 +185,30 @@ const TranscriptRow = memo(function TranscriptRow({
   );
 });
 
-export function useTranscript(stream: ReturnType<typeof useConversation>) {
+function keepPlace(viewport: HTMLElement | null, update: () => void) {
+  if (!viewport) {
+    update();
+    return;
+  }
+
+  const below = viewport.scrollHeight - viewport.scrollTop;
+
+  flushSync(update);
+
+  viewport.scrollTop = viewport.scrollHeight - below;
+}
+
+export function useTranscript(
+  stream: ReturnType<typeof useConversation>,
+  viewport: RefObject<HTMLElement | null>
+) {
   const { fillGap, loadEarlier, pulse, view } = stream;
 
-  const earlier = useMutation({ mutationFn: loadEarlier });
+  const earlier = useMutation({
+    mutationFn: () =>
+      loadEarlier((update) => keepPlace(viewport.current, update)),
+  });
+
   const gap = useMutation({ mutationFn: fillGap });
 
   const live = view?.docs['pi.live'] as LiveState | undefined;
@@ -279,6 +301,7 @@ export function useTranscript(stream: ReturnType<typeof useConversation>) {
     history,
     last,
     latest: committed.findLast(({ kind }) => kind === 'assistant'),
+    loading: earlier.isPending || gap.isPending,
     onEarlier,
     onGap,
     progress,
@@ -331,6 +354,7 @@ export function Transcript({
     gap,
     history,
     last,
+    loading,
     onEarlier,
     onGap,
     progress,
@@ -357,7 +381,7 @@ export function Transcript({
                 clock={busy && row === last ? clock : undefined}
                 failed={earlier.isError || gap.isError}
                 failure={row === failedReply ? failure : undefined}
-                loading={earlier.isPending || gap.isPending}
+                loading={loading}
                 onEarlier={onEarlier}
                 onGap={onGap}
                 progress={row === last ? progress : noProgress}

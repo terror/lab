@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/message-scroller';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { cn } from '@/lib/utils';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 function Brief({ text }: { text: string }) {
   const [whole, setWhole] = useState(false);
@@ -48,12 +48,17 @@ function Brief({ text }: { text: string }) {
 export function SubagentThread({ agent, id }: { agent: number; id: number }) {
   const stream = useConversation(id, agent);
 
-  const transcript = useTranscript(stream);
+  const viewport = useRef<HTMLDivElement>(null);
+
+  const transcript = useTranscript(stream, viewport);
 
   return (
     <MessageScrollerProvider>
       <MessageScroller className='flex-1'>
-        <MessageScrollerViewport aria-label='Subagent transcript'>
+        <MessageScrollerViewport
+          aria-label='Subagent transcript'
+          ref={viewport}
+        >
           <MessageScrollerContent
             className='px-6 py-6'
             spacerClassName={cn(!transcript.running && 'hidden!')}

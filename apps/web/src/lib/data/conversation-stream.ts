@@ -199,9 +199,14 @@ export function useConversation(id: number, agent?: number) {
     );
   }, [agent, id, kept, show]);
 
-  const loadEarlier = useCallback(async () => {
-    show(await kept.transcript.loadEarlier(BACKGROUND_CONTEXT));
-  }, [kept, show]);
+  const loadEarlier = useCallback(
+    async (commit: (update: () => void) => void) => {
+      const next = await kept.transcript.loadEarlier(BACKGROUND_CONTEXT);
+
+      commit(() => show(next));
+    },
+    [kept, show]
+  );
 
   const fillGap = useCallback(
     async (gap: Gap) => {
