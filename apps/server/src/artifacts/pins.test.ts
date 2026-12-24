@@ -68,7 +68,7 @@ test('artifacts pin to the sidebar or a project and hide with their chat or proj
     unpinned,
   }).toEqual({
     content: {
-      body: { content: '<p>foo</p>', title: 'Baz', version: 1 },
+      body: { content: '<p>foo</p>', kit: 1, title: 'Baz', version: 1 },
       status: 200,
     },
     foreign: { body: { error: 'Project not found' }, status: 404 },

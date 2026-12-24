@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 
 import { bridge, runner } from '../test/frame';
 import app from './app';
+import { chartTheme, iconScript } from './frame-vendor';
 
 test('the frame runner is sandboxed, offline, and only framed by Lab', async () => {
   const response = await app.request('/frame');
@@ -25,6 +26,28 @@ test('the frame runner is sandboxed, offline, and only framed by Lab', async () 
       "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' http://localhost:3000/frame/vendor/; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; webrtc 'block'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors http://localhost:3000",
     referrer: 'no-referrer',
     status: 200,
+  });
+});
+
+test('the frame serves its libraries with Lab’s chart theme and icons', async () => {
+  const libraries = await Promise.all(
+    ['chart.js', 'd3.js', 'icons.js', 'foo.js'].map(async (name) => {
+      const response = await app.request(`/frame/vendor/${name}`);
+
+      return { body: await response.text(), status: response.status };
+    })
+  );
+
+  expect({
+    chart: libraries[0]?.body.endsWith(chartTheme),
+    icons: libraries[2]?.body,
+    undrawn: iconScript.includes('null'),
+    statuses: libraries.map(({ status }) => status),
+  }).toEqual({
+    chart: true,
+    icons: iconScript,
+    undrawn: false,
+    statuses: [200, 200, 200, 404],
   });
 });
 

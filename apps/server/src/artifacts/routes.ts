@@ -72,9 +72,9 @@ const artifact = createMiddleware<{
 
 const artifacts = new Hono()
   .get('/:artifactId', artifactParams, readableChat, artifact, async (c) => {
-    const { content, title, version } = c.var.artifact;
+    const { content, kit, title, version } = c.var.artifact;
 
-    return c.json({ content, title, version });
+    return c.json({ content, kit, title, version });
   })
   .put(
     '/:artifactId/pin',

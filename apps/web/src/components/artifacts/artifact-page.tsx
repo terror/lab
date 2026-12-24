@@ -98,7 +98,7 @@ function AppPage({
     );
   }
 
-  const { title, version } = artifact.data;
+  const { kit, title, version } = artifact.data;
 
   return (
     <div className='flex min-h-0 flex-1 flex-col'>
@@ -127,6 +127,7 @@ function AppPage({
         <SandboxFrame
           fill
           html={html}
+          kit={kit}
           onCall={onCall}
           onError={onError}
           onSend={onSend}

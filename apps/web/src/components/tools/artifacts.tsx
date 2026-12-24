@@ -17,6 +17,7 @@ function shown({ args, details }: TypedView<'artifact_update'>) {
     details && {
       html: text(details.content ?? args.content) ?? '',
       id: text(args.id) ?? '',
+      kit: details.kit,
       title: text(details.title) ?? 'App',
       version: details.version,
     }
