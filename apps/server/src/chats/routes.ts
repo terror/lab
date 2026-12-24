@@ -43,7 +43,7 @@ import {
   renameChat,
 } from './actions';
 import { branchChat, branchSchema, chatForks } from './branches';
-import { streamEvents } from './event-streams';
+import { openingView, streamEvents } from './event-streams';
 import { imageAt, stripImages } from './images';
 import {
   awaited,
@@ -268,6 +268,9 @@ const conversations = new Hono()
       title: doc?.title ?? null,
     });
   })
+  .get('/:id/view', idParam, readableChat, async (c) =>
+    c.json(await openingView(c.var.conversation))
+  )
   .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
     c.json(await entryPage(c.var.conversation, c.req.valid('query')))
   )

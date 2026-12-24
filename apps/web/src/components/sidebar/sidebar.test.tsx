@@ -1,4 +1,5 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { usePathId } from '@/lib/location';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import {
   RouterProvider,
@@ -6,7 +7,6 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  useParams,
 } from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 
@@ -106,7 +106,7 @@ async function renderSidebar({
           onProject={onProject}
           onSelect={() => undefined}
           onToggle={() => undefined}
-          selected={useParams({ strict: false }).id}
+          selected={usePathId('c')}
           user={{
             createdAt: new Date(0),
             email: 'foo@bar.com',

@@ -939,6 +939,7 @@ test('conversations are hidden from other users', async () => {
   await hidden('GET', '');
   await hidden('GET', '/entries');
   await hidden('GET', '/events');
+  await hidden('GET', '/view');
   await hidden('POST', '/messages', { content: 'bar' });
   await hidden('PUT', '/model', {
     id: 'anthropic/claude-haiku-5.5',
@@ -971,6 +972,8 @@ test('images are served by url instead of inline', async () => {
     `/conversations/${body.id}/entries?order=ascending`
   );
 
+  const opening = await call(headers, 'GET', `/conversations/${body.id}/view`);
+
   const message = entries.body.items.find(
     ({ kind }: { kind: string }) => kind === 'lab.message'
   );
@@ -989,6 +992,7 @@ test('images are served by url instead of inline', async () => {
     content: message.model[0].content,
     image: [image.headers.get('content-type'), await image.text()],
     missing: missing.status,
+    opening: opening.body,
   }).toEqual({
     content: [
       { text: 'bar', type: 'text' },
@@ -996,6 +1000,13 @@ test('images are served by url instead of inline', async () => {
     ],
     image: ['image/png', 'foo'],
     missing: 404,
+    opening: {
+      view: {
+        conversation: expect.objectContaining({ id: body.id }),
+        docs: expect.any(Object),
+        entries: entries.body.items,
+      },
+    },
   });
 });
 

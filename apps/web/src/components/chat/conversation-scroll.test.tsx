@@ -105,6 +105,43 @@ test('a chat stays at its end while its last reply finishes loading', async () =
     .toBe(0);
 });
 
+test('a chat takes what you type before its messages load', async () => {
+  const screen = await open(() => false);
+
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('foo');
+
+  await expect.element(message).toHaveValue('foo');
+});
+
+test('code in the last replies takes its real height right away', async () => {
+  const screen = await open(() => false);
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 1 },
+    docs: {},
+    entries: [
+      {
+        ...entries[1],
+        model: [
+          {
+            content: [{ text: '```\nfoo\n```', type: 'text' }],
+            role: 'assistant',
+            timestamp: 0,
+          },
+        ],
+      },
+    ],
+  });
+
+  await expect.element(screen.getByText('foo')).toBeVisible();
+
+  const block = screen.container.querySelector('[data-streamdown=code-block]');
+
+  expect(block && getComputedStyle(block).contentVisibility).toBe('visible');
+});
+
 test('a long reply stays in place when its turn ends', async () => {
   let running = true;
 

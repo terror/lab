@@ -72,6 +72,22 @@ async function watchPlan(conversation: Conversation) {
   return harness().watchDoc(PlanDoc, conversation.id, BACKGROUND_CONTEXT);
 }
 
+export async function openingView(conversation: Conversation) {
+  const watch = await conversation.watch(BACKGROUND_CONTEXT);
+
+  const view = stripView(watch.value);
+
+  await watch.stop();
+
+  const plan = await harness().snapshot(
+    PlanDoc,
+    conversation.id,
+    BACKGROUND_CONTEXT
+  );
+
+  return { plan, view };
+}
+
 export function streamEvents(
   c: Context,
   conversation: Conversation,

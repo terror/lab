@@ -14,11 +14,11 @@ import {
 } from '@/components/ui/sheet';
 import { appSeed, useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
-import { useConversationSummary } from '@/lib/data/conversations';
+import { useChatTitle } from '@/lib/data/conversations';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
-import { usePath } from '@/lib/location';
+import { usePathId, useShownPath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { pages } from '@/lib/pages';
@@ -144,7 +144,7 @@ function MobileWorkspace({
 
   const [open, setOpen] = useState(false);
 
-  const title = usePageTitle(selected);
+  const title = usePageTitle();
 
   return (
     <div className='flex h-svh flex-col'>
@@ -203,8 +203,8 @@ function MobileWorkspace({
   );
 }
 
-function PhoneWorkspace({ selected }: { selected: number | undefined }) {
-  usePhoneTitle(usePageTitle(selected));
+function PhoneWorkspace() {
+  usePhoneTitle(usePageTitle());
 
   return (
     <div className='flex h-svh flex-col'>
@@ -213,26 +213,29 @@ function PhoneWorkspace({ selected }: { selected: number | undefined }) {
   );
 }
 
-function usePageTitle(selected: number | undefined) {
-  const path = usePath();
-  const conversation = useConversationSummary(selected);
+function usePageTitle() {
+  const path = useShownPath();
+  const { artifactId, conversationId, id, projectId } = useParams({
+    strict: false,
+  });
+  const chatTitle = useChatTitle(id);
   const projects = useProjects();
-  const { artifactId, conversationId } = useParams({ strict: false });
   const app = useArtifact(conversationId, artifactId);
 
-  const projectId = Number(/^\/projects\/(\d+)$/.exec(path)?.[1]);
+  const project = projects.data?.projects.find(
+    (listed) => String(listed.id) === projectId
+  );
 
-  const project = projects.data?.projects.find(({ id }) => id === projectId);
-
-  const chat = conversation.data && conversationTitle(conversation.data.title);
+  const chat =
+    chatTitle === undefined ? undefined : conversationTitle(chatTitle);
 
   const page = Object.values(pages).find(({ to }) => to === path);
 
   return page?.title ?? project?.name ?? app.data?.title ?? chat ?? 'Lab';
 }
 
-function useTab(selected: number | undefined) {
-  const title = usePageTitle(selected);
+function useTab() {
+  const title = usePageTitle();
   const { artifactId, conversationId } = useParams({ strict: false });
   const app = useArtifact(conversationId, artifactId);
 
@@ -256,7 +259,7 @@ function WorkspaceLayout({
   user: User;
 }) {
   if (inPhoneApp()) {
-    return <PhoneWorkspace selected={selected} />;
+    return <PhoneWorkspace />;
   }
 
   if (desktop) {
@@ -268,12 +271,12 @@ function WorkspaceLayout({
 
 export function Workspace() {
   const user = useUser();
-  const selected = useParams({ strict: false }).id;
+  const selected = usePathId('c');
   const desktop = useMediaQuery('(min-width: 768px)');
 
   useTimezoneReport();
 
-  const tab = useTab(selected);
+  const tab = useTab();
 
   useDocumentTitle(tab.title, tab.seed);
 

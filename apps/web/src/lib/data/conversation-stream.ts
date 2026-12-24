@@ -12,10 +12,14 @@ import {
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
 import type { Plan } from '@lab/server/schemas';
-import { useQuery } from '@tanstack/react-query';
+import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { call, client } from './client';
+import {
+  conversationSummaryQueryOptions,
+  OPENING_FRESH_MS,
+} from './conversations';
 import { followEvents } from './event-source';
 
 function entriesRequest(
@@ -98,13 +102,69 @@ class KeptChat {
   }
 }
 
+function keptKey(id: number, agent?: number) {
+  return ['transcript', id, agent];
+}
+
 function useKept(id: number, agent: number | undefined) {
   return useQuery({
     enabled: false,
     initialData: () => new KeptChat(id, agent),
-    queryKey: ['transcript', id, agent],
+    queryKey: keptKey(id, agent),
     staleTime: 'static',
   }).data;
+}
+
+function keptChat(queryClient: QueryClient, id: number) {
+  const kept = queryClient.getQueryData<KeptChat>(keptKey(id));
+
+  if (kept) {
+    return kept;
+  }
+
+  const created = new KeptChat(id, undefined);
+
+  queryClient.setQueryData(keptKey(id), created);
+
+  return created;
+}
+
+async function loadView(id: number, kept: KeptChat, signal: AbortSignal) {
+  const shown = kept.view;
+
+  const { plan, view } = await call(
+    client.conversations[':id'].view.$get(
+      { param: { id: String(id) } },
+      { init: { signal } }
+    )
+  );
+
+  if (kept.view === shown) {
+    kept.keepView(kept.transcript.merge(view));
+    kept.plan = plan;
+  }
+
+  return true;
+}
+
+const OPENING_WAIT_MS = { cold: 300, warm: 100 };
+
+export async function openConversation(queryClient: QueryClient, id: number) {
+  const kept = keptChat(queryClient, id);
+
+  const wait = kept.view ? OPENING_WAIT_MS.warm : OPENING_WAIT_MS.cold;
+
+  await Promise.race([
+    Promise.allSettled([
+      queryClient.query(conversationSummaryQueryOptions(id)),
+      queryClient.query({
+        queryFn: ({ signal }) => loadView(id, kept, signal),
+        queryKey: ['opening', id],
+        staleTime: OPENING_FRESH_MS,
+      }),
+    ]),
+    new Promise((resolve) => setTimeout(resolve, wait)),
+  ]);
 }
 
 export function useConversation(id: number, agent?: number) {
