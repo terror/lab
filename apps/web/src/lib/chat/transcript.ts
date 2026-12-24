@@ -10,7 +10,7 @@ import {
   type LiveState,
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
-import { MESSAGE_KIND, attachmentSchema } from '@lab/server/schemas';
+import { MESSAGE_KIND } from '@lab/server/schemas';
 import { z } from 'zod';
 
 export type Part =
@@ -293,28 +293,6 @@ function messageBubble(
   return { files, id, images, text: message?.text ?? contentText(content) };
 }
 
-const draftFilesSchema = z.object({
-  files: z.array(z.looseObject({ type: z.enum(['file', 'image']) })),
-});
-
-function draftAttachments(data: unknown, content: unknown) {
-  const files = draftFilesSchema.safeParse(data).data?.files ?? [];
-
-  const images = imageParts(content);
-
-  const pictures = files.filter(({ type }) => type === 'image');
-
-  return files.flatMap((file) => {
-    const attachment = attachmentSchema.safeParse(
-      file.type === 'image'
-        ? { ...images[pictures.indexOf(file)], ...file }
-        : file
-    );
-
-    return attachment.success ? [attachment.data] : [];
-  });
-}
-
 export function queuedMessages(inbox: InboxState | undefined) {
   return (inbox?.items ?? []).flatMap((item) => {
     if (item.mode === 'write') {
@@ -328,13 +306,7 @@ export function queuedMessages(inbox: InboxState | undefined) {
       imageParts(item.content).map(imageSource)
     );
 
-    return [
-      {
-        attachments: draftAttachments(item.entry?.data, item.content),
-        bubble,
-        submission: Number(item.id),
-      },
-    ];
+    return [{ bubble, submission: Number(item.id) }];
   });
 }
 

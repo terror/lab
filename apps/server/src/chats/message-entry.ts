@@ -24,11 +24,11 @@ const messageDataSchema = z.object({
 
 export type MessageData = z.infer<typeof messageDataSchema>;
 
-export function isMessage(entry: EntryRecord) {
+export function isMessage(entry: Pick<EntryRecord, 'kind'>) {
   return entry.kind === MESSAGE_KIND;
 }
 
-export function messageData(entry: EntryRecord) {
+export function messageData(entry: Pick<EntryRecord, 'data' | 'kind'>) {
   return isMessage(entry)
     ? messageDataSchema.safeParse(entry.data).data
     : undefined;

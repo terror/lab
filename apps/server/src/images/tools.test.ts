@@ -314,7 +314,7 @@ test('stopping a chat cancels its image generation', async () => {
         stopped.then(({ status }) => status),
         Bun.sleep(1_000).then(() => 'still running'),
       ])
-    ).toBe(204);
+    ).toBe(200);
 
     await settle(body.id);
 

@@ -190,22 +190,6 @@ test('stopping puts queued messages back in the composer', async () => {
   FakeEventSource.current?.emit('value', {
     conversation: { id: 2 },
     docs: {
-      'pi.inbox': {
-        items: [
-          {
-            content: 'foo\n\n<file name="bar.txt">\nbaz\n</file>',
-            entry: {
-              data: {
-                files: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
-                text: 'foo',
-              },
-              kind: 'lab.message',
-            },
-            id: 3,
-            mode: 'followUp',
-          },
-        ],
-      },
       'pi.live': { run: {} },
     },
     entries: [],
@@ -214,7 +198,16 @@ test('stopping puts queued messages back in the composer', async () => {
   await screen.getByRole('button', { name: 'Stop' }).click();
   await screen.getByRole('button', { name: 'Stop' }).click();
 
-  aborted.resolve(new Response(null, { status: 204 }));
+  aborted.resolve(
+    Response.json({
+      withdrawn: [
+        {
+          attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
+          content: 'foo',
+        },
+      ],
+    })
+  );
 
   await expect
     .element(screen.getByRole('textbox', { name: 'Message' }))

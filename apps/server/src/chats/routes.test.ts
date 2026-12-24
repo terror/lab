@@ -6,7 +6,14 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create, idle, raw, settle } from '../../test/client';
+import {
+  call,
+  create,
+  idle,
+  pendingToolCall,
+  raw,
+  settle,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -707,6 +714,29 @@ test('queued messages can be cancelled', async () => {
   ).toEqual({ body: null, status: 204 });
 
   expect(abort).toHaveBeenCalledWith(body.id, BACKGROUND_CONTEXT, id);
+});
+
+test('stopping an answer returns the messages it withdrew', async () => {
+  const headers = await signIn();
+
+  script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await pendingToolCall(headers, body.id);
+
+  const draft = {
+    attachments: [{ name: 'foo', text: 'bar', type: 'file' }],
+    content: 'baz',
+  };
+
+  await call(headers, 'POST', `/conversations/${body.id}/messages`, draft);
+
+  expect(
+    await call(headers, 'POST', `/conversations/${body.id}/abort`)
+  ).toEqual({ body: { withdrawn: [draft] }, status: 200 });
 });
 
 test('conversations can be fetched', async () => {

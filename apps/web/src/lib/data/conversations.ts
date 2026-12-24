@@ -343,9 +343,11 @@ export async function readConversation(id: number) {
 }
 
 export async function abortConversation(id: number) {
-  await call(
+  const { withdrawn } = await call(
     client.conversations[':id'].abort.$post({ param: { id: String(id) } })
   );
+
+  return withdrawn;
 }
 
 export async function retryChat(id: number, model?: ModelChoice) {
