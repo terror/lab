@@ -98,9 +98,7 @@ export function artifactCalls(conversationId: number, artifactId: string) {
       'ask',
       method(z.object({ prompt: z.string() }), async ({ prompt }, active) => {
         if (!active) {
-          throw new Error(
-            'lab.ask needs a click or key press in the artifact.'
-          );
+          throw new Error('lab.ask needs a click or key press in the app.');
         }
 
         report(seed, (activity) => ({

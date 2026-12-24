@@ -312,6 +312,10 @@ export function useDraft(id: DraftId) {
   return usePersistentState(draftKey(id), draftSchema, '');
 }
 
+export function addToDraft(draft: string, message: string) {
+  return draft.trim() ? `${draft.trimEnd()}\n\n${message}` : message;
+}
+
 export async function sendMessage(
   id: number,
   content: string,

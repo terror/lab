@@ -37,7 +37,7 @@ function captureFrame() {
   return ports;
 }
 
-test('frames render again in the new theme after a theme switch', async () => {
+test('a theme switch restyles a frame without rendering its app again', async () => {
   const ports = captureFrame();
 
   await render(<SandboxFrame html='foo' title='bar' />);
@@ -49,16 +49,24 @@ test('frames render again in the new theme after a theme switch', async () => {
   const [port] = ports;
 
   port?.addEventListener('message', ({ data }) =>
-    schemes.push(/color-scheme:(\w+)/.exec(data.html)?.[1])
+    schemes.push([
+      data.type,
+      /color-scheme:(\w+)/.exec(data.html ?? data.theme)?.[1],
+    ])
   );
   port?.start();
   port?.postMessage({ type: 'ready' });
 
-  await expect.poll(() => schemes).toEqual(['light']);
+  await expect.poll(() => schemes).toEqual([['render', 'light']]);
 
   document.documentElement.classList.add('dark');
 
-  await expect.poll(() => schemes).toEqual(['light', 'dark']);
+  await expect
+    .poll(() => schemes)
+    .toEqual([
+      ['render', 'light'],
+      ['theme', 'dark'],
+    ]);
 
   document.documentElement.classList.remove('dark');
 });

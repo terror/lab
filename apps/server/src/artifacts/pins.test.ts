@@ -72,7 +72,7 @@ test('artifacts pin to the sidebar or a project and hide with their chat or proj
       status: 200,
     },
     foreign: { body: { error: 'Project not found' }, status: 404 },
-    missing: { body: { error: 'Artifact not found' }, status: 404 },
+    missing: { body: { error: 'App not found' }, status: 404 },
     project: [
       {
         artifactId: 'bar',

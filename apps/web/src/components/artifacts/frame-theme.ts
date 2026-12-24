@@ -33,12 +33,32 @@ const base = [
   ':where(:focus-visible){outline:2px solid var(--ring);outline-offset:2px}',
 ].join('');
 
-export function themed(html: string, dark: boolean) {
+const INLINE_HEIGHT = 560;
+
+const viewportHeight = /(?<=[\s:(,*/+'"`-])(\d*\.?\d+)[dls]?vh\b/g;
+
+function inline(html: string) {
+  return html.replace(
+    viewportHeight,
+    (_, share: string) => `${(Number(share) * INLINE_HEIGHT) / 100}px`
+  );
+}
+
+export function frameTheme(dark: boolean) {
   const style = getComputedStyle(document.documentElement);
 
   const values = variables
     .map((name) => `${name}:${style.getPropertyValue(name).trim()}`)
     .join(';');
 
-  return `<style>:root{${values};color-scheme:${dark ? 'dark' : 'light'}}${base}</style>${html}`;
+  return `:root{${values};color-scheme:${dark ? 'dark' : 'light'}}`;
+}
+
+export function framed(
+  html: string,
+  { dark, fill }: { dark: boolean; fill: boolean }
+) {
+  const size = fill ? '' : ':root:root{height:auto!important}';
+
+  return `<style id="lab-theme">${frameTheme(dark)}</style><style>${base}${size}</style>${fill ? html : inline(html)}`;
 }

@@ -71,7 +71,7 @@ test('artifact calls reach the store one at a time and ask only on a gesture', a
       '1',
       undefined,
       'lab.baz isn’t available.',
-      'lab.ask needs a click or key press in the artifact.',
+      'lab.ask needs a click or key press in the app.',
     ],
     waiting: 1,
   });

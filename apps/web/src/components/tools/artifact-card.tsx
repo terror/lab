@@ -1,3 +1,4 @@
+import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import {
   AppProjectMenu,
   useAppStatus,
@@ -7,7 +8,6 @@ import {
   type FrameCall,
   SandboxFrame,
 } from '@/components/artifacts/sandbox-frame';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   Dialog,
@@ -23,26 +23,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { appSeed, artifactCalls } from '@/lib/data/artifacts';
-import { useDraft } from '@/lib/data/conversations';
+import { addToDraft, useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
 import { Link } from '@tanstack/react-router';
-import {
-  AppWindow,
-  Code,
-  Download,
-  Eye,
-  Maximize2,
-  TriangleAlert,
-} from 'lucide-react';
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { AppWindow, Code, Download, Eye, Maximize2 } from 'lucide-react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PreviewCode } from './previews';
 import { ToolConversation } from './types';
@@ -180,11 +166,15 @@ function FullScreen({
   artifact,
   onCall,
   onClose,
+  onError,
+  onSend,
   status,
 }: {
   artifact: Shown;
   onCall?: FrameCall;
   onClose: () => void;
+  onError: (message: string) => void;
+  onSend?: (text: string) => void;
   status?: string;
 }) {
   const html = useLibraryImages(artifact.html, useContext(ToolConversation));
@@ -208,60 +198,23 @@ function FullScreen({
             <StatusNote>{status}</StatusNote>
           </div>
           <DialogDescription className='sr-only'>
-            Full screen view of the artifact
+            Full screen view of the app
           </DialogDescription>
         </DialogHeader>
-        <div className='min-h-0 flex-1 overflow-y-auto'>
+        <div className='min-h-0 flex-1'>
           {html !== undefined && (
-            <SandboxFrame html={html} onCall={onCall} title={artifact.title} />
+            <SandboxFrame
+              fill
+              html={html}
+              onCall={onCall}
+              onError={onError}
+              onSend={onSend}
+              title={artifact.title}
+            />
           )}
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-const ERROR_LIMIT = 5;
-
-function fixRequest(title: string, errors: readonly string[]) {
-  return [
-    `The artifact "${title}" reported ${errors.length === 1 ? 'an error' : 'errors'}:`,
-    ...errors.map((error) => `- ${error}`),
-    'Please fix it.',
-  ].join('\n');
-}
-
-function Errors({
-  errors,
-  onFix,
-}: {
-  errors: readonly string[];
-  onFix?: () => void;
-}) {
-  return (
-    <div className='flex flex-col gap-2 border-t px-4 py-3 text-sm'>
-      <div className='flex items-center gap-2'>
-        <TriangleAlert
-          aria-hidden='true'
-          className='size-4 text-muted-foreground'
-        />
-        <span>
-          {errors.length === 1 ? '1 error' : `${errors.length} errors`}
-        </span>
-        {onFix && (
-          <Button className='ml-auto' onClick={onFix} size='sm' variant='quiet'>
-            Fix with Lab
-          </Button>
-        )}
-      </div>
-      <ul className='flex flex-col gap-1 font-mono text-xs text-muted-foreground'>
-        {errors.map((error) => (
-          <li key={error} className='truncate'>
-            {error}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -278,7 +231,7 @@ export function Live({
   const peek = useMoment('apps.peek').on;
   const [showCode, setShowCode] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const { errors, onError } = useAppErrors(artifact.version);
 
   const conversationId = useContext(ToolConversation);
   const [draft, setDraft] = useDraft(conversationId ?? 'new');
@@ -295,16 +248,9 @@ export function Live({
     [artifact.id, conversationId]
   );
 
-  const addToDraft = (message: string) =>
-    setDraft(draft.trim() ? `${draft.trimEnd()}\n\n${message}` : message);
-
-  const onError = useCallback((message: string) => {
-    setErrors((current) =>
-      current.includes(message) || current.length >= ERROR_LIMIT
-        ? current
-        : [...current, message]
-    );
-  }, []);
+  const onSend = readOnly
+    ? undefined
+    : (message: string) => setDraft(addToDraft(draft, message));
 
   const { title, version } = artifact;
 
@@ -380,25 +326,26 @@ export function Live({
                 html={html}
                 onCall={onCall}
                 onError={onError}
-                onSend={addToDraft}
+                onSend={onSend}
                 title={title}
               />
             )}
           </div>
         </div>
-        {errors.length > 0 && (
-          <Errors
-            errors={errors}
-            onFix={
-              readOnly ? undefined : () => addToDraft(fixRequest(title, errors))
-            }
-          />
-        )}
+        <AppErrors errors={errors} onFix={onSend} title={title} />
         {fullScreen && (
           <FullScreen
             artifact={artifact}
             onCall={onCall}
             onClose={() => setFullScreen(false)}
+            onError={onError}
+            onSend={
+              onSend &&
+              ((message) => {
+                onSend(message);
+                setFullScreen(false);
+              })
+            }
             status={status}
           />
         )}

@@ -17,6 +17,10 @@ const bridge = `<script>
   });
   addEventListener('message', (event) => {
     const reply = event.source === parent && event.data && event.data.type === 'reply' && calls.get(event.data.id);
+    if (event.source === parent && event.data && event.data.type === 'theme') {
+      document.getElementById('lab-theme').textContent = event.data.theme;
+      dispatchEvent(new Event('themechange'));
+    }
     if (reply) {
       calls.delete(event.data.id);
       if (typeof event.data.error === 'string') {
@@ -96,6 +100,9 @@ const runner = `(() => {
           frames[next].title = typeof message.title === 'string' ? message.title : '';
           frames[next].setAttribute('sandbox', scripts ? 'allow-scripts allow-forms' : 'allow-forms');
           frames[next].srcdoc = ${literal(prefetch)} + (scripts ? ${literal(bridge)} : '') + message.html;
+        }
+        if (message && message.type === 'theme' && typeof message.theme === 'string') {
+          frames.forEach((frame) => frame.contentWindow.postMessage({ theme: message.theme, type: 'theme' }, '*'));
         }
         const call = message && message.type === 'reply' && calls.get(message.id);
         if (call) {

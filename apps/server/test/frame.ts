@@ -105,6 +105,9 @@ export async function runner() {
     reply(data: object) {
       port.onmessage({ data: { ...data, type: 'reply' } });
     },
+    retheme(theme: string) {
+      port.onmessage({ data: { theme, type: 'theme' } });
+    },
     send(text: string) {
       dispatch({
         data: { text, type: 'send' },
