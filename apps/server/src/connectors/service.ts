@@ -17,6 +17,8 @@ import {
 
 const table = schema.connector;
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export const connectorFields = z.object({
   name: z.string().trim().min(1).max(CONNECTOR_NAME_LENGTH),
   url: z.url({ protocol: /^https?$/ }),
@@ -47,8 +49,19 @@ export async function listConnectors(ownerId: string) {
   };
 }
 
-async function checkName(ownerId: string, name: string, id?: number) {
-  const rows = await db
+async function claimName(
+  tx: Transaction,
+  ownerId: string,
+  name: string,
+  id?: number
+) {
+  await tx
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.id, ownerId))
+    .for('update');
+
+  const rows = await tx
     .select({ id: table.id, name: table.name })
     .from(table)
     .where(eq(table.ownerId, ownerId));
@@ -112,13 +125,16 @@ export async function addConnector(
 ) {
   const { name, url } = valid(connectorFields, input);
 
-  await checkName(owner.id, name);
   await checkUrl(owner, url);
 
-  const [connector] = await db
-    .insert(table)
-    .values({ name, ownerId: owner.id, url })
-    .returning();
+  const [connector] = await db.transaction(async (tx) => {
+    await claimName(tx, owner.id, name);
+
+    return tx
+      .insert(table)
+      .values({ name, ownerId: owner.id, url })
+      .returning();
+  });
 
   const row = found(connector, 'Connector not found');
 
@@ -136,15 +152,17 @@ export async function updateConnector(
 
   await existing(owner.id, id);
 
-  if (update.name !== undefined) {
-    await checkName(owner.id, update.name, id);
-  }
+  const [connector] = await db.transaction(async (tx) => {
+    if (update.name !== undefined) {
+      await claimName(tx, owner.id, update.name, id);
+    }
 
-  const [connector] = await db
-    .update(table)
-    .set(update)
-    .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
-    .returning();
+    return tx
+      .update(table)
+      .set(update)
+      .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
+      .returning();
+  });
 
   const row = found(connector, 'Connector not found');
 
