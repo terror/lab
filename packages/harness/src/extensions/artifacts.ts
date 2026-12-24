@@ -8,6 +8,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import { checkAppEdit, checkNewApp } from '../app-check';
 import { APP_KIT, appGuide } from '../app-kit';
 import {
   ARTIFACT_ID_CHARACTERS,
@@ -176,7 +177,7 @@ const artifactCreate = labTool({
     return {
       details: { id, kit: APP_KIT, size: content.length, title, version: 1 },
       output: text(
-        `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.`
+        `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${checkNewApp(content)}`
       ),
     };
   },
@@ -292,7 +293,7 @@ const artifactUpdate = labTool({
 
       doc.artifacts[args.id] = updated;
 
-      return { artifact: updated };
+      return { artifact: updated, before: current.content };
     }, context);
 
     if ('error' in result) {
@@ -311,7 +312,7 @@ const artifactUpdate = labTool({
         ...(kit === undefined ? {} : { kit }),
       },
       output: text(
-        `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.`
+        `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.${checkAppEdit(result.before, content)}`
       ),
     };
   },
