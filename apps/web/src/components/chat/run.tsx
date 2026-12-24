@@ -175,7 +175,9 @@ function useLive({
 
   const verb = verbs.find((candidate) => candidate) || (activity ?? 'Thinking');
 
-  const label = useSteady(verb, HOLD_MS);
+  const steady = useSteady(verb, HOLD_MS);
+
+  const label = retry ? verb : steady;
 
   const state = gulp.mark ?? drift.mark ?? ahem.mark ?? poses[shown.pose];
 

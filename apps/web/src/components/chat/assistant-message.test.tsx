@@ -743,9 +743,19 @@ test('a model backing off shows on the line with its countdown and reason', asyn
     vi.useRealTimers();
   });
 
-  const { screen } = await renderWithQuery(
+  const { screen } = await renderWithQuery(retrying());
+
+  await screen.rerender(retrying({ at: 104_000, error: 'foo' }));
+
+  expect(
+    screen.container.querySelector('[data-slot=run-line-row]')?.textContent
+  ).toBe('Retryingin 4s·fooRetrying');
+});
+
+function retrying(backoff?: { at: number; error: string }) {
+  return (
     <AssistantMessage
-      backoff={{ at: 104_000, error: 'foo' }}
+      backoff={backoff}
       clock={{ at: 100_000, linked: true, start: 100_000, waited: 0 }}
       parts={[]}
       progress={new Map()}
@@ -754,11 +764,7 @@ test('a model backing off shows on the line with its countdown and reason', asyn
       working
     />
   );
-
-  expect(
-    screen.container.querySelector('[data-slot=run-line-row]')?.textContent
-  ).toBe('Retryingin 4s·fooRetrying');
-});
+}
 
 function writing(activity: string) {
   return (
