@@ -14,6 +14,12 @@ class DesktopNotification extends EventTarget {
       await window.labDesktop?.invoke(command)
     );
 
+    window.dispatchEvent(
+      new CustomEvent('lab:permission', {
+        detail: DesktopNotification.permission,
+      })
+    );
+
     return DesktopNotification.permission;
   }
 
@@ -49,6 +55,11 @@ export async function installDesktopNotifications() {
 
   onNative('lab:notification', (tag) =>
     shown.get(tag)?.dispatchEvent(new Event('click'))
+  );
+
+  window.addEventListener(
+    'focus',
+    () => void DesktopNotification.refresh('notification_permission')
   );
 
   await DesktopNotification.refresh('notification_permission');

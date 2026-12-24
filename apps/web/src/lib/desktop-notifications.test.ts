@@ -43,7 +43,7 @@ test('notifications go through the desktop app', async () => {
     after: Notification.permission,
     before,
     opened: opened.mock.calls.length,
-    sent: invoke.mock.calls.at(-1),
+    sent: invoke.mock.calls.find(([command]) => command === 'notify'),
   }).toEqual({
     after: 'granted',
     before: 'default',
