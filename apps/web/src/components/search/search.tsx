@@ -576,7 +576,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     <SearchContext.Provider value={value}>
       {children}
       <CommandDialog
-        className='rounded-2xl! sm:max-w-xl'
+        className='top-search-anchor rounded-2xl! sm:max-w-xl'
         description='Search chats, projects, apps, scheduled tasks, files, and settings'
         onCloseAutoFocus={(event) => {
           if (trying.current) {

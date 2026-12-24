@@ -154,6 +154,7 @@
   --radius-card: calc(var(--radius) * 1.4);
   --radius-dialog: calc(var(--radius) * 1.8);
   --spacing-home-anchor: var(--home-anchor);
+  --spacing-search-anchor: var(--search-anchor);
   --transition-duration-fast: var(--motion-fast);
   --transition-duration-base: var(--motion-base);
   --transition-duration-slow: var(--motion-slow);
@@ -223,6 +224,7 @@
 
 :root {
   --home-anchor: max(38cqh, min(14rem, 100cqh - 8rem));
+  --search-anchor: max(1rem, 50% - 15rem);
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-slow: 300ms;
