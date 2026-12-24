@@ -1,6 +1,6 @@
 import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { MemoryState } from '@lab/harness';
-import { expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call, idle } from '../../test/client';
@@ -10,8 +10,18 @@ import { parsePlan } from './tidy';
 
 type Memory = MemoryState['memories'][number];
 
+afterEach(() => {
+  setSystemTime();
+});
+
 test('a run tidies memories once enough have changed', async () => {
+  setSystemTime(new Date('2030-01-01T12:00:00Z'));
+
   const headers = await signIn();
+
+  await call(headers, 'PUT', '/schedules/timezone', {
+    timezone: 'Pacific/Kiritimati',
+  });
 
   const texts = async () =>
     (await call(headers, 'GET', '/memory')).body.memories.map(
@@ -47,9 +57,9 @@ test('a run tidies memories once enough have changed', async () => {
   await run();
   await run();
 
-  const requests = helper.mock.calls.filter(([, { messages }]) =>
-    contentText(messages[0]?.content ?? '', '').startsWith('Today is')
-  );
+  const requests = helper.mock.calls
+    .map(([, { messages }]) => contentText(messages[0]?.content ?? '', ''))
+    .filter((input) => input.startsWith('Today is'));
 
   helper.mockRestore();
 
@@ -61,12 +71,14 @@ test('a run tidies memories once enough have changed', async () => {
 
   expect({
     merges,
-    requests: requests.length,
+    requests: requests.map((input) =>
+      [...input.matchAll(/\d{4}-\d\d-\d\d/g)].flat()
+    ),
     tidied,
     undone: [undone.body.merges, await texts()],
   }).toEqual({
     merges: [{ from: ['a', 'b'], id: expect.any(String), text: 'foo' }],
-    requests: 1,
+    requests: [Array(9).fill('2030-01-02')],
     tidied: ['c', 'd', 'e', 'f', 'g', 'h', 'foo'],
     undone: [[], ['c', 'd', 'e', 'f', 'g', 'h', 'a', 'b']],
   });
