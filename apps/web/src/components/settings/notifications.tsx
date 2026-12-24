@@ -2,8 +2,8 @@ import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
-import { inDesktopApp } from '@/lib/native';
-import { useState } from 'react';
+import { inDesktopApp, onNative } from '@/lib/native';
+import { useEffect, useState } from 'react';
 
 const descriptions: Record<ReturnType<typeof alertPermission>, string> = {
   default: 'On this device, while Lab is open in the background.',
@@ -17,6 +17,11 @@ const descriptions: Record<ReturnType<typeof alertPermission>, string> = {
 export function Notifications() {
   const [on, setOn] = useAlertSetting();
   const [permission, setPermission] = useState(alertPermission);
+
+  useEffect(
+    () => onNative('lab:permission', () => setPermission(alertPermission())),
+    []
+  );
 
   const onCheckedChange = async (next: boolean) => {
     if (!next) {
