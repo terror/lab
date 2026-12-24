@@ -3,6 +3,7 @@ import {
   type Connector,
   type ConnectorTool,
   connectorsExtension,
+  installExtension,
 } from '@lab/harness';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -143,7 +144,7 @@ function syncOwner(ownerId: string) {
   const name = connectorsExtensionName(ownerId);
 
   if (connected.length > 0) {
-    registry.install(connectorsExtension(name, connected));
+    installExtension(registry, connectorsExtension(name, connected));
   } else {
     registry.uninstall({ name });
   }

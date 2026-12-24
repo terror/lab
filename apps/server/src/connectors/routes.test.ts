@@ -379,6 +379,32 @@ test('a connector the user trusts runs its read-only tools without asking, also 
   );
 });
 
+test('the end of a long connector result can be read', async () => {
+  const headers = await signInAdmin();
+
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  await call(headers, 'PUT', `/connectors/${added.connectors[0].id}/trust`, {
+    readOnly: true,
+  });
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__read', { value: 'a'.repeat(130_000) }, 'bar'),
+    toolCall('tool_output_read', { call_id: 'bar', offset: 130_000 }),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect((await toolOutputs(headers, id)).at(-1)).toBe(
+    'aaaaa\n\n[End of output at character 130005.]'
+  );
+});
+
 test('stopping a chat stops its connector call', async () => {
   const headers = await signInAdmin();
 

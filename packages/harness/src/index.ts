@@ -13,7 +13,7 @@ import {
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 
 import { toolErrors } from './extensions/errors';
-import { ownLimits } from './extensions/output';
+import { installExtension } from './extensions/output';
 
 export * from './activity';
 export * from './app-icons';
@@ -50,11 +50,9 @@ export async function openHarness(
   }: HarnessOptions,
   context: Context = BACKGROUND_CONTEXT
 ): Promise<Harness> {
-  const builtins = [...extensions.map(ownLimits), toolErrors(registry)];
-
-  for (const extension of builtins) {
-    registry.install(extension);
-  }
+  const builtins = [...extensions, toolErrors(registry)].map((extension) =>
+    installExtension(registry, extension)
+  );
 
   const storage = await openNodeSqliteStorage(path);
 
