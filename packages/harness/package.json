@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./activity": "./src/activity.ts",
     "./app-kit": "./src/app-kit.ts",
     "./app-tweaks": "./src/app-tweaks.ts",
     "./cards": "./src/cards.ts",
