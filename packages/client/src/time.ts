@@ -11,44 +11,59 @@ const monthDay = new Intl.DateTimeFormat('en-US', {
   month: 'short',
 });
 
-const minute = ['minute', MINUTE] as const;
-
-const units = [['day', DAY], ['hour', HOUR], minute] as const;
-
 const named: Record<string, string> = {
   '-1 day': 'yesterday',
   '0 minute': 'this minute',
   '1 day': 'tomorrow',
 };
 
+function dayNumber(date: Date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY;
+}
+
+export function calendarDays(from: Date, to: Date) {
+  return dayNumber(to) - dayNumber(from);
+}
+
 export function ago(value: string, now = Date.now()) {
-  const elapsed = now - new Date(value).getTime();
+  const date = new Date(value);
+  const elapsed = now - date.getTime();
+  const days = calendarDays(date, new Date(now));
 
   if (elapsed < HOUR) {
     return `${Math.max(1, Math.round(elapsed / MINUTE))}m`;
   }
 
-  if (elapsed < DAY) {
+  if (elapsed < DAY || days === 0) {
     return `${Math.round(elapsed / HOUR)}h`;
   }
 
-  if (elapsed < 2 * DAY) {
+  if (days === 1) {
     return 'Yesterday';
   }
 
-  if (elapsed < 7 * DAY) {
-    return weekday.format(new Date(value));
+  if (days < 7) {
+    return weekday.format(date);
   }
 
-  return monthDay.format(new Date(value));
+  return monthDay.format(date);
+}
+
+function distance(from: Date, to: Date) {
+  const delta = to.getTime() - from.getTime();
+  const days = calendarDays(from, to);
+
+  if (Math.abs(delta) >= DAY && days !== 0) {
+    return { count: days, unit: 'day' };
+  }
+
+  return Math.abs(delta) >= HOUR
+    ? { count: Math.round(delta / HOUR), unit: 'hour' }
+    : { count: Math.round(delta / MINUTE), unit: 'minute' };
 }
 
 export function untilRun(at: string, now = Date.now()) {
-  const delta = new Date(at).getTime() - now;
-
-  const [unit, size] = units.find(([, ms]) => Math.abs(delta) >= ms) ?? minute;
-
-  const count = Math.round(delta / size);
+  const { count, unit } = distance(new Date(now), new Date(at));
 
   const amount = `${Math.abs(count)} ${unit}${Math.abs(count) === 1 ? '' : 's'}`;
 

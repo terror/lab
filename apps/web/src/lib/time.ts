@@ -1,4 +1,4 @@
-const DAY = 86_400_000;
+import { calendarDays } from '@lab/client/time';
 
 const month = new Intl.DateTimeFormat('en-US', { month: 'long' });
 
@@ -10,9 +10,7 @@ const monthYear = new Intl.DateTimeFormat('en-US', {
 export function period(value: string, now: Date) {
   const date = new Date(value);
 
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  const days = Math.ceil((today.getTime() - date.getTime()) / DAY);
+  const days = calendarDays(date, now);
 
   if (days <= 0) {
     return 'Today';
