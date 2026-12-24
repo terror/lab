@@ -172,6 +172,23 @@ test('the agent asks before saving once a chat has read outside content', async 
   });
 });
 
+test('a memory links to the chat it came from until the chat is deleted', async () => {
+  const headers = await signIn();
+
+  script(toolCall('remember', { text: 'foo' }), fauxAssistantMessage('foo'));
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const source = async () =>
+    (await call(headers, 'GET', '/memory')).body.memories[0].chat;
+
+  const linked = await source();
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  expect([linked, await source()]).toEqual([{ id, title: 'foo' }, null]);
+});
+
 test('instructions and memories are added to the prompt', async () => {
   const [section] = memory.sections ?? [];
 

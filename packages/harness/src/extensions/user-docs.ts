@@ -11,6 +11,7 @@ import { type NetworkMode, defaultNetwork } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
 
 type Memory = {
+  chatId?: number;
   createdAt: number;
   id: string;
   text: string;

@@ -19,8 +19,8 @@ export function updateMemory(json: {
   return call(client.memory.$patch({ json }));
 }
 
-export function addMemory(text: string) {
-  return call(client.memory.$post({ json: { text } }));
+export function addMemory(json: { chatId?: number; text: string }) {
+  return call(client.memory.$post({ json }));
 }
 
 export function editMemory({ id, text }: { id: string; text: string }) {
