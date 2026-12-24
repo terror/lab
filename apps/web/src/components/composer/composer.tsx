@@ -303,7 +303,7 @@ export function Composer({
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
   onBackground?: (content: string) => void;
   onDraftChange: (draft: string) => void;
-  onModelChange: (model: ModelChoice) => void;
+  onModelChange?: (model: ModelChoice) => void;
   onQuotesChange?: (quotes: string[]) => void;
   onSteer?: (content: string) => void;
   onStop?: () => void;
@@ -510,7 +510,7 @@ export function Composer({
             onBackground={onBackground && background}
           />
           <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
-            {!drafting && (
+            {!drafting && onModelChange && (
               <ModelPicker
                 disabled={disabled}
                 onChange={onModelChange}

@@ -1,3 +1,4 @@
+import { AppComposer } from '@/components/artifacts/app-composer';
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import {
   AppProjectMenu,
@@ -11,6 +12,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
+import { refreshAgentWrites } from '@/lib/data/agent-writes';
 import { artifactCalls, useArtifact } from '@/lib/data/artifacts';
 import {
   addToDraft,
@@ -18,8 +20,9 @@ import {
   useDraft,
 } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { MessageSquare } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+import { MessageSquare, Pencil } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 function Version({ from, version }: { from: number; version: number }) {
@@ -63,13 +66,26 @@ function AppPage({
 
   const { errors, onError } = useAppErrors(artifact.data?.version);
   const [draft, setDraft] = useDraft(conversationId);
-  const navigate = useNavigate();
-  const owned = useConversationSummary(conversationId).data?.owned !== false;
+  const [changing, setChanging] = useState(draft !== '');
+  const queryClient = useQueryClient();
+  const chat = useConversationSummary(conversationId).data;
+  const owned = chat?.owned !== false;
+  const running = chat?.running === true;
+
+  useEffect(
+    () =>
+      running
+        ? () => {
+            void refreshAgentWrites(queryClient);
+          }
+        : undefined,
+    [queryClient, running]
+  );
 
   const onSend = owned
     ? (message: string) => {
         setDraft(addToDraft(draft, message));
-        void navigate({ params: { id: conversationId }, to: '/c/$id' });
+        setChanging(true);
       }
     : undefined;
 
@@ -112,6 +128,15 @@ function AppPage({
         )}
         <StatusNote>{status}</StatusNote>
         <div className='ml-auto flex items-center gap-1'>
+          {owned && (
+            <IconButton
+              aria-pressed={changing}
+              label='Change app'
+              onClick={() => setChanging(!changing)}
+            >
+              <Pencil aria-hidden='true' />
+            </IconButton>
+          )}
           <IconButton asChild label='Open chat'>
             <Link params={{ id: conversationId }} to='/c/$id'>
               <MessageSquare aria-hidden='true' />
@@ -135,6 +160,13 @@ function AppPage({
         />
       </div>
       <AppErrors errors={errors} onFix={onSend} title={title} />
+      {owned && changing && (
+        <AppComposer
+          conversationId={conversationId}
+          running={running}
+          title={title}
+        />
+      )}
     </div>
   );
 }

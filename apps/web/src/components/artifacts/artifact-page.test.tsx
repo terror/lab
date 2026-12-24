@@ -13,6 +13,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { ArtifactPage } from './artifact-page';
 
@@ -220,4 +221,29 @@ test('an unpinned app shows its version without rolling up to it', async () => {
     posts: fetch.mock.calls.filter(([, init]) => init?.method === 'POST'),
     rolled: texts.some((text) => text?.includes('v0') || text?.includes('v1')),
   }).toEqual({ posts: [], rolled: false });
+});
+
+test('an app is changed from its page', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Change app' }).click();
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Message' }))
+    .toHaveFocus();
+
+  await userEvent.keyboard('foo{Enter}');
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([input, init]) =>
+        requestUrl(input).pathname === '/api/conversations/1/messages' &&
+        typeof init?.body === 'string'
+          ? [JSON.parse(init.body)]
+          : []
+      )
+    )
+    .toEqual([{ attachments: [], content: '> baz\n\nfoo', steer: false }]);
 });
