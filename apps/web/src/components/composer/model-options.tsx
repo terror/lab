@@ -108,6 +108,37 @@ function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
+function editsText(event: KeyboardEvent, searching: boolean) {
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return false;
+  }
+
+  if (event.key === ' ') {
+    return searching;
+  }
+
+  return event.key.length === 1 || event.key === 'Backspace';
+}
+
+export function keepTyping(
+  event: KeyboardEvent<HTMLElement>,
+  searching: boolean
+) {
+  const { currentTarget, target } = event;
+
+  if (
+    target instanceof HTMLInputElement ||
+    !(target instanceof Node) ||
+    !currentTarget.contains(target) ||
+    !editsText(event, searching)
+  ) {
+    return;
+  }
+
+  event.stopPropagation();
+  currentTarget.querySelector('input')?.focus();
+}
+
 function same(a: ModelKey, b: ModelKey) {
   return a.id === b.id && a.provider === b.provider;
 }

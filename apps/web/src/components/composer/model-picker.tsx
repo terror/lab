@@ -1,6 +1,7 @@
 import {
   currentLevel,
   hasLevels,
+  keepTyping,
   levelLabels,
   ModelOption,
   Notes,
@@ -62,6 +63,7 @@ function ModelMenu({
       <DropdownMenuContent
         align='end'
         className='w-72 p-0'
+        onKeyDownCapture={(event) => keepTyping(event, menu.searching)}
         side={side}
         sideOffset={8}
       >
