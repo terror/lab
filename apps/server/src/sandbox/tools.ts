@@ -1,4 +1,9 @@
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import type { Context } from '@earendil-works/chord/context';
+import {
+  type ToolExecutionApi,
+  defineExtension,
+  section,
+} from '@earendil-works/pi-durable';
 import {
   arr,
   bool,
@@ -21,12 +26,15 @@ import {
 } from '@lab/harness';
 
 import { requireOwner } from '../core/records';
+import { preparePicture, readPicture } from './pictures';
 import {
   MAX_READ_BYTES,
   type UnreadableFile,
   computerAvailable,
+  isPdf,
   listFiles,
   readComputerFile,
+  renderPage,
   runCommand,
   saveFile,
   uploadFile,
@@ -106,17 +114,86 @@ function unreadable(target: string, file: UnreadableFile) {
   return `${target} is a binary file of ${file.size} bytes. Save it to the library with sandbox_save to share it.`;
 }
 
+async function showPage(
+  { page: number = 1, path: target }: { page?: number; path: string },
+  file: UnreadableFile,
+  api: ToolExecutionApi,
+  context: Context
+) {
+  const rendered = await renderPage(api.conversationId, {
+    page: number,
+    path: target,
+    signal: context.abortSignal,
+  });
+
+  if ('reason' in rendered) {
+    return text(
+      `${unreadable(target, file)} Page ${number} could not be shown because ${rendered.reason}.`
+    );
+  }
+
+  const picture = await preparePicture(
+    rendered.content,
+    'image/png',
+    api,
+    context
+  );
+
+  if (!picture) {
+    return text(
+      `${unreadable(target, file)} Page ${number} could not be shown because its picture could not be opened.`
+    );
+  }
+
+  return [...text(`${target}\n\nPage ${number} of ${rendered.pages}`), picture];
+}
+
+async function showPicture(
+  target: string,
+  file: UnreadableFile,
+  api: ToolExecutionApi,
+  context: Context
+) {
+  const found = await readPicture(file.content);
+
+  if (!found) {
+    return text(unreadable(target, file));
+  }
+
+  if (file.kind === 'large' || found.large) {
+    return text(
+      `${target} is a picture too large to look at. Make a smaller copy with sandbox_exec and read that.`
+    );
+  }
+
+  const picture = await preparePicture(file.content, found.type, api, context);
+
+  if (!picture) {
+    return text(
+      `${unreadable(target, file)} It could not be shown because the picture is damaged.`
+    );
+  }
+
+  return [...text(`${target} (${found.type}, ${file.size} bytes)`), picture];
+}
+
 const sandboxRead = readTool({
   name: 'sandbox_read',
   description:
-    "Read a text file from the user's computer, in pages of characters.",
+    "Read a file from the user's computer: text in pages of characters, PNG, JPEG, GIF, and WebP files as pictures, and PDFs as a picture of one page at a time.",
   parameters: obj({
     offset: opt(
       int({ description: 'Character offset to continue from.', minimum: 0 })
     ),
+    page: opt(
+      int({
+        description: 'The page of a PDF to look at. Defaults to 1.',
+        minimum: 1,
+      })
+    ),
     path,
   }),
-  execute: (args, api) =>
+  execute: (args, api, context) =>
     caught<ToolDetails<'sandbox_read'>>(async () => {
       const file = await readComputerFile(api.conversationId, args.path);
 
@@ -130,7 +207,9 @@ const sandboxRead = readTool({
             path: args.path,
             ...(file.kind === 'binary' && { size: file.size }),
           },
-          output: text(unreadable(args.path, file)),
+          output: isPdf(file.content)
+            ? await showPage(args, file, api, context)
+            : await showPicture(args.path, file, api, context),
         };
       }
 
@@ -313,7 +392,7 @@ export const sandbox = defineExtension({
   sections: [
     section('sandbox', async ({ conversationId, read }, context) =>
       (await computerAvailable(conversationId))
-        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, change part of a file with sandbox_edit, copy library files in with sandbox_upload, and give the user files with sandbox_save. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
+        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, change part of a file with sandbox_edit, copy library files in with sandbox_upload, and give the user files with sandbox_save. After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
         : undefined
     ),
   ],
