@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lt, max, ne, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
@@ -11,6 +11,10 @@ const table = schema.messageText;
 const START = '\u0001';
 
 const STOP = '\u0002';
+
+const OPENING_LENGTH = 200;
+
+export type Period = { after?: string; before?: string; timezone: string };
 
 export type Segment = { match: boolean; text: string };
 
@@ -53,10 +57,70 @@ export function markedSnippet(snippet: readonly Segment[]) {
     .join('');
 }
 
+function dayStart(date: string, timezone: string, days: number) {
+  return sql`((${date}::date + ${days}::integer)::timestamp at time zone ${timezone}) at time zone 'UTC'`;
+}
+
+function during({ after, before, timezone }: Period) {
+  return and(
+    after === undefined
+      ? undefined
+      : gte(table.createdAt, dayStart(after, timezone, 0)),
+    before === undefined
+      ? undefined
+      : lt(table.createdAt, dayStart(before, timezone, 1))
+  );
+}
+
+export async function chatsDuring(
+  ownerId: string,
+  period: Period,
+  { exclude, limit }: { exclude: ConversationId; limit: number }
+) {
+  const updatedAt = max(table.createdAt);
+
+  const rows = await db
+    .select({
+      id: table.conversationId,
+      opening: sql<
+        string | null
+      >`left((array_agg(${table.text} order by ${table.entryId}) filter (where ${table.role} = 'user'))[1], ${OPENING_LENGTH})`,
+      title: schema.conversation.title,
+      updatedAt,
+    })
+    .from(table)
+    .innerJoin(
+      schema.conversation,
+      eq(schema.conversation.id, table.conversationId)
+    )
+    .where(
+      and(
+        eq(table.ownerId, ownerId),
+        ne(table.conversationId, exclude),
+        isNull(schema.conversation.deletedAt),
+        during(period)
+      )
+    )
+    .groupBy(table.conversationId, schema.conversation.title)
+    .orderBy(desc(updatedAt))
+    .limit(limit);
+
+  return rows.map(({ id, opening, title, updatedAt: at }) => ({
+    id,
+    snippet: plain(opening ?? ''),
+    title,
+    updatedAt: at?.toISOString() ?? '',
+  }));
+}
+
 export async function searchMessages(
   ownerId: string,
   query: string,
-  { exclude, limit }: { exclude?: ConversationId; limit: number }
+  {
+    exclude,
+    limit,
+    period = { timezone: 'UTC' },
+  }: { exclude?: ConversationId; limit: number; period?: Period }
 ): Promise<MessageMatch[]> {
   const anyWord = storable(query).trim().split(/\s+/).join(' or ');
 
@@ -87,6 +151,7 @@ export async function searchMessages(
         and ${table.conversationId} <> ${exclude ?? 0}
         and ${schema.conversation.deletedAt} is null
         and ${table.search} @@ ${terms}
+        and ${during(period) ?? sql`true`}
       group by ${table.conversationId}, ${schema.conversation.title}, ${schema.conversation.projectId}
       order by score desc
       limit ${limit}

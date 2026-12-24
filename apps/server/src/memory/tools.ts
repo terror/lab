@@ -30,7 +30,7 @@ function render({
         ...memories.map(({ id, text: fact }) => `- [${id}] ${fact}`),
       ].join('\n'),
     referenceChats &&
-      "You can search and read the user's other chats with chat_search and chat_read when earlier conversations would help.",
+      "You can search and read the user's other chats with chat_search and chat_read when earlier conversations would help, or list the chats from certain days to look back on them.",
   ].filter(Boolean);
 
   return parts.length > 0 ? parts.join('\n\n') : undefined;

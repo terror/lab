@@ -332,7 +332,7 @@ test('subagents count as part of the chat that started them', async () => {
     owners: await Promise.all(ids.map(conversationOwner)),
     paths,
     recorded,
-    search: await searchChats(first, 'foo'),
+    search: await searchChats(first, 'foo', { timezone: 'UTC' }),
   }).toEqual({
     backfilled: rows,
     owners: [ownerId, ownerId],
