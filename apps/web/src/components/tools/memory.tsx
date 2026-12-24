@@ -3,7 +3,7 @@ import { Chip } from '@/components/ui/chip';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';
-import { Bookmark, BookmarkX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
 import { text } from './format';
 import { SettingsLink } from './previews';
@@ -30,26 +30,32 @@ function MemoryNote({
   );
 }
 
+const chips = {
+  forgotten: { icon: BookmarkX, label: 'Forgot' },
+  saved: { icon: Bookmark, label: 'Remembered' },
+  updated: { icon: BookmarkCheck, label: 'Updated' },
+};
+
 function MemoryChip({
-  forgotten = false,
+  kind,
   text: note,
 }: {
-  forgotten?: boolean;
+  kind: keyof typeof chips;
   text: string;
 }) {
   const saved = useMoment('memory.saved').on;
 
+  const forgotten = kind === 'forgotten';
+
   const flourish = !forgotten && saved;
+
+  const { icon: Icon, label } = chips[kind];
 
   return (
     <div className='flex min-w-0 animate-in items-center gap-2 text-sm duration-base fade-in'>
       <Chip tone={forgotten ? 'neutral' : 'done'}>
-        {forgotten ? (
-          <BookmarkX aria-hidden='true' />
-        ) : (
-          <Bookmark aria-hidden='true' data-ribbon={flourish || undefined} />
-        )}
-        {forgotten ? 'Forgot' : 'Remembered'}
+        <Icon aria-hidden='true' data-ribbon={flourish || undefined} />
+        {label}
       </Chip>
       <span
         className={cn(
@@ -92,6 +98,16 @@ function forgottenText({ args, details, history }: TypedView<'forget'>) {
   return undefined;
 }
 
+function savedText({ args, details }: TypedView<'memory_update' | 'remember'>) {
+  return details && (text(details.text) ?? text(args.text));
+}
+
+function savedPreview(view: TypedView<'memory_update' | 'remember'>) {
+  const note = savedText(view);
+
+  return note ? <MemoryNote text={note} /> : undefined;
+}
+
 export const memoryRenderers = {
   forget: {
     actions: manageMemories,
@@ -100,7 +116,7 @@ export const memoryRenderers = {
       const note = forgottenText(view);
 
       return !view.active && view.details && note ? (
-        <MemoryChip forgotten text={note} />
+        <MemoryChip kind='forgotten' text={note} />
       ) : undefined;
     },
     preview: (view) => {
@@ -118,21 +134,30 @@ export const memoryRenderers = {
     },
     title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
   },
+  memory_update: {
+    actions: manageMemories,
+    icon: BookmarkCheck,
+    inline: (view) => {
+      const note = savedText(view);
+
+      return !view.active && note ? (
+        <MemoryChip kind='updated' text={note} />
+      ) : undefined;
+    },
+    preview: savedPreview,
+    title: ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
+  },
   remember: {
     actions: manageMemories,
     icon: Bookmark,
-    inline: ({ active, args, details }) => {
-      const note = text(details?.text) ?? text(args.text);
+    inline: (view) => {
+      const note = savedText(view);
 
-      return !active && note && details ? (
-        <MemoryChip text={note} />
+      return !view.active && note ? (
+        <MemoryChip kind='saved' text={note} />
       ) : undefined;
     },
-    preview: ({ args, details }) => {
-      const note = text(details?.text) ?? text(args.text);
-
-      return note && details ? <MemoryNote text={note} /> : undefined;
-    },
+    preview: savedPreview,
     title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
   },
 } satisfies Partial<ToolRenderers>;

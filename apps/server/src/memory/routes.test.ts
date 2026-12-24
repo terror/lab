@@ -46,7 +46,7 @@ test('a memory can be edited', async () => {
     {
       body: {
         instructions: '',
-        memories: [{ ...entry, text: 'bar' }],
+        memories: [{ ...entry, text: 'bar', updatedAt: expect.any(Number) }],
         referenceChats: false,
       },
       status: 200,
@@ -57,7 +57,7 @@ test('a memory can be edited', async () => {
   await call(headers, 'DELETE', `/memory/${entry.id}`);
 });
 
-test('the agent remembers and forgets facts', async () => {
+test('the agent remembers, updates, and forgets facts', async () => {
   const headers = await signIn();
 
   script(toolCall('remember', { text: 'baz' }), fauxAssistantMessage('foo'));
@@ -66,6 +66,14 @@ test('the agent remembers and forgets facts', async () => {
 
   const [{ id }] = (await call(headers, 'GET', '/memory')).body.memories;
 
+  script(
+    toolCall('memory_update', { id, text: 'qux' }),
+    toolCall('memory_update', { id: 'bar', text: 'qux' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const updated = await chat(headers, { content: 'foo' });
+
   script(toolCall('forget', { id }), fauxAssistantMessage('foo'));
 
   const forgotten = await chat(headers, { content: 'foo' });
@@ -73,13 +81,22 @@ test('the agent remembers and forgets facts', async () => {
   expect({
     details: [
       ...(await toolDetails(headers, remembered)),
+      ...(await toolDetails(headers, updated)),
       ...(await toolDetails(headers, forgotten)),
     ],
     memories: (await call(headers, 'GET', '/memory')).body.memories,
   }).toEqual({
     details: [
       { id, text: 'baz' },
-      { id, text: 'baz' },
+      { id, text: 'qux' },
+      {
+        error: {
+          issues: [],
+          kind: 'failed',
+          message: 'No memory has the id bar.',
+        },
+      },
+      { id, text: 'qux' },
     ],
     memories: [],
   });
@@ -104,11 +121,14 @@ test('instructions and memories are added to the prompt', async () => {
     await render({ instructions: '', memories: [] }),
     await render({
       instructions: 'foo',
-      memories: [{ createdAt: 0, id: 'bar', text: 'baz' }],
+      memories: [
+        { createdAt: 0, id: 'bar', text: 'baz' },
+        { createdAt: 0, id: 'qux', text: 'quux', updatedAt: 86_400_000 },
+      ],
     }),
   ]).toEqual([
     undefined,
     undefined,
-    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the forget tool:\n- [bar] baz",
+    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02)",
   ]);
 });

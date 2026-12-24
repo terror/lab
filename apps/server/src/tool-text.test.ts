@@ -12,11 +12,15 @@ test('tools trim the text they save and reject blank text', async () => {
     await call(headers, 'POST', '/projects', { name: 'foo' })
   ).body;
 
+  const [memory] = (await call(headers, 'POST', '/memory', { text: 'foo' }))
+    .body.memories;
+
   const saves = (value: string) => [
     toolCall('chat_rename', { title: value }),
     toolCall('plan_update', { steps: [{ status: 'done', text: value }] }),
     toolCall('project_create', { name: value }),
     toolCall('project_update', { id: project.id, name: value }),
+    toolCall('memory_update', { id: memory.id, text: value }),
     toolCall('remember', { text: value }),
   ];
 
@@ -35,7 +39,7 @@ test('tools trim the text they save and reject blank text', async () => {
 
   const padded = await chat(headers, { content: 'foo' });
 
-  const [{ id }] = (await call(headers, 'GET', '/memory')).body.memories;
+  const [, { id }] = (await call(headers, 'GET', '/memory')).body.memories;
 
   const created = (await call(headers, 'GET', '/projects')).body.projects.find(
     ({ id: other }: { id: number }) => other !== project.id
@@ -45,7 +49,7 @@ test('tools trim the text they save and reject blank text', async () => {
     blank: await toolDetails(headers, blank),
     padded: await toolDetails(headers, padded),
   }).toEqual({
-    blank: Array.from({ length: 7 }, () => ({
+    blank: Array.from({ length: 8 }, () => ({
       error: expect.objectContaining({ kind: 'invalid' }),
     })),
     padded: [
@@ -53,6 +57,7 @@ test('tools trim the text they save and reject blank text', async () => {
       { steps: [{ status: 'done', text: 'bar' }] },
       { project: { id: created.id, instructions: '', name: 'bar' } },
       { project: { id: project.id, instructions: '', name: 'bar' } },
+      { id: memory.id, text: 'bar' },
       { id, text: 'bar' },
     ],
   });

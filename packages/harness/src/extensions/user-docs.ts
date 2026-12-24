@@ -10,7 +10,12 @@ import {
 import { type NetworkMode, defaultNetwork } from '../network';
 import { type Preferences, defaultPreferences } from '../preferences';
 
-type Memory = { createdAt: number; id: string; text: string };
+type Memory = {
+  createdAt: number;
+  id: string;
+  text: string;
+  updatedAt?: number;
+};
 
 export type MemoryState = {
   instructions: string;

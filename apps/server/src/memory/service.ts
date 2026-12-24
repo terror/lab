@@ -19,7 +19,10 @@ export function addMemory(
   return true;
 }
 
-export function editMemory(state: MemoryState, id: string, text: string) {
+export function editMemory(
+  state: MemoryState,
+  { id, now, text }: { id: string; now: number; text: string }
+) {
   const memory = state.memories.find((entry) => entry.id === id);
 
   if (!memory) {
@@ -27,6 +30,7 @@ export function editMemory(state: MemoryState, id: string, text: string) {
   }
 
   memory.text = text;
+  memory.updatedAt = now;
 
   return true;
 }

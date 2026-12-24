@@ -72,12 +72,15 @@ async function remember(live: boolean, name = 'remember') {
   return flourish;
 }
 
-test('a saved memory shows in the reply', async () => {
+test.each([
+  ['remember', 'RememberedfooManage'],
+  ['memory_update', 'UpdatedfooManage'],
+])('%s shows its memory in the reply', async (name, shown) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routeTree: createRootRoute({
       component: () =>
-        toolRenderer('remember').inline?.({
+        toolRenderer(name).inline?.({
           active: false,
           args: { text: 'foo' },
           callId: 'bar',
@@ -90,9 +93,9 @@ test('a saved memory shows in the reply', async () => {
 
   const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
-  await expect.element(screen.getByText('Remembered')).toBeVisible();
+  await expect.element(screen.getByText('foo')).toBeVisible();
 
-  expect(screen.container.textContent).toBe('RememberedfooManage');
+  expect(screen.container.textContent).toBe(shown);
 });
 
 test('a memory saved while the chat is open drops its ribbon and sweeps a highlight', async () => {
