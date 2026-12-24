@@ -6,6 +6,8 @@ export {
 
 export const ATTACHMENT_LIMIT = 8;
 
+export const ATTACHMENT_NAME_LENGTH = 200;
+
 export const CHAT_TITLE_LENGTH = 200;
 
 export const CONNECTOR_NAME_LENGTH = 64;
