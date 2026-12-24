@@ -8,7 +8,7 @@ import {
   useDraft,
 } from '@/lib/data/conversations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { type SetStateAction, useRef, useState } from 'react';
 
 export type OutgoingMessage = {
   attachments: Attachment[];
@@ -67,8 +67,8 @@ export function useChatComposer(id: number, about?: string) {
         ...current,
       ]);
 
-      setDraft(
-        [...messages.map(({ text }) => text), draft.trim()]
+      setDraft((current) =>
+        [...messages.map(({ text }) => text), current.trim()]
           .filter(Boolean)
           .join('\n\n')
       );
@@ -87,7 +87,7 @@ export function useChatComposer(id: number, about?: string) {
       error: send.error?.message,
       inputRef,
       onAttachmentsChange: setAttachments,
-      onDraftChange: (value: string) => {
+      onDraftChange: (value: SetStateAction<string>) => {
         if (send.isError) {
           send.reset();
         }

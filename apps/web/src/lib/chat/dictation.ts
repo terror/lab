@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 type Recognition = {
   abort: () => void;
@@ -54,13 +60,21 @@ function transcript(results: SpeechRecognitionResultList) {
     .trim();
 }
 
-export function useDictation({
-  draft,
-  onDraftChange,
-}: {
-  draft: string;
-  onDraftChange: (draft: string) => void;
-}) {
+function dictated(draft: string, spoken: string, text: string) {
+  if (spoken && draft.endsWith(spoken)) {
+    return `${draft.slice(0, -spoken.length)}${text}`;
+  }
+
+  const index = spoken ? draft.lastIndexOf(`${spoken}\n\n`) : -1;
+
+  if (index >= 0) {
+    return `${draft.slice(0, index)}${text}${draft.slice(index + spoken.length)}`;
+  }
+
+  return [draft.trimEnd(), text].filter(Boolean).join(' ');
+}
+
+export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
   const [state, setState] = useState(idle);
   const recognition = useRef<Recognition>(undefined);
 
@@ -73,11 +87,9 @@ export function useDictation({
       return;
     }
 
-    const base = draft.trimEnd();
-
-    const prefix = base ? `${base} ` : '';
-
     const current = new Recognizer();
+
+    let spoken = '';
 
     current.continuous = true;
     current.interimResults = true;
@@ -89,7 +101,10 @@ export function useDictation({
       const text = transcript(event.results);
 
       if (live() && text) {
-        onDraftChange(`${prefix}${text}`);
+        const before = spoken;
+
+        spoken = text;
+        onDraftChange((draft) => dictated(draft, before, text));
       }
     });
 
