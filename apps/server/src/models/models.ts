@@ -36,6 +36,19 @@ export function keyProviders() {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+const unsetLevels: Partial<Record<string, ModelThinkingLevel>> = {
+  'anthropic-messages': 'high',
+  'google-generative-ai': 'minimal',
+};
+
+export function defaultLevel(model: Model<Api>) {
+  const level = getSupportedThinkingLevels(model).includes('off')
+    ? 'off'
+    : (unsetLevels[model.api] ?? 'medium');
+
+  return clampThinkingLevel(model, level);
+}
+
 function providerName(id: string) {
   return models.getProvider(id)?.name ?? id;
 }
@@ -113,6 +126,7 @@ export async function listModels() {
 
   return available.map((model) => ({
     contextWindow: model.contextWindow,
+    defaultLevel: defaultLevel(model),
     id: model.id,
     name: model.name,
     provider: model.provider,

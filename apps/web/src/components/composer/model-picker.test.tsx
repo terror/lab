@@ -50,6 +50,28 @@ test('models show the logo of the provider they come through', async () => {
   expect(mask(option.element())).toBe(mask(vercel.container));
 });
 
+test('a model without a chosen level shows the one it runs with', async () => {
+  const [model] = catalog.models;
+
+  stubFetch(() =>
+    Response.json({
+      ...catalog,
+      models: [{ ...model, defaultLevel: 'high', id: 'foo', name: 'Foo' }],
+    })
+  );
+
+  const { screen } = await renderWithQuery(
+    <ModelPicker
+      onChange={() => undefined}
+      value={{ id: 'foo', provider: 'anthropic' }}
+    />
+  );
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Model: Foo' }))
+    .toHaveTextContent('Foo (High)');
+});
+
 test('on a phone the picker opens as a sheet that asks how much a model thinks', async () => {
   stubFetch(() => Response.json(catalog));
 

@@ -65,7 +65,7 @@ function clamp(model: Model, level: ThinkingLevel) {
 }
 
 export function currentLevel(model: Model, choice: ModelChoice | undefined) {
-  return clamp(model, choice?.thinkingLevel ?? 'off');
+  return clamp(model, choice?.thinkingLevel ?? model.defaultLevel);
 }
 
 function groupByProvider(models: Model[]) {
