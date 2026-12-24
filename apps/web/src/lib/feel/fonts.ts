@@ -1,6 +1,6 @@
 import { usePreference } from '@/lib/data/preferences';
 import { FONT_SIZE } from '@lab/server/schemas';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export function useFonts() {
   const [font] = usePreference('font');
@@ -16,6 +16,29 @@ export function useFonts() {
     root.style.setProperty('--font-code-chosen', JSON.stringify(codeFont));
     root.style.fontSize = `${(fontSize / FONT_SIZE.default) * 100}%`;
   }, [codeFont, font, fontSize]);
+}
+
+function subscribeText(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+
+  observer.observe(document.documentElement, {
+    attributeFilter: ['data-font', 'style'],
+  });
+
+  return () => observer.disconnect();
+}
+
+export function usePageText() {
+  const family = useSyncExternalStore(
+    subscribeText,
+    () => getComputedStyle(document.documentElement).fontFamily
+  );
+
+  const size = useSyncExternalStore(subscribeText, () =>
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  );
+
+  return { family, size };
 }
 
 const SAMPLE = 'mmmmmwwwwwlllllii 0123456789';

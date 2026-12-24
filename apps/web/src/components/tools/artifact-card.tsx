@@ -25,6 +25,7 @@ import { ReadOnly } from '@/lib/chat/read-only';
 import { appSeed, artifactCalls, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
+import { download } from '@/lib/download';
 import { useMoment } from '@/lib/feel/moment';
 import { APP_KIT } from '@lab/server/app-kit';
 import { Link } from '@tanstack/react-router';
@@ -34,18 +35,11 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PreviewCode } from './previews';
 import { ToolConversation } from './types';
 
-function download(title: string, html: string) {
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = `${title.replaceAll(/[^\w-]+/g, '-').toLowerCase()}.html`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-
-  URL.revokeObjectURL(url);
+function downloadApp(title: string, html: string) {
+  download(
+    `${title.replaceAll(/[^\w-]+/g, '-').toLowerCase()}.html`,
+    new Blob([html], { type: 'text/html' })
+  );
 }
 
 export type Shown = {
@@ -350,7 +344,7 @@ export function Live({
             </IconButton>
             <IconButton
               label='Download'
-              onClick={() => download(title, html ?? artifact.html)}
+              onClick={() => downloadApp(title, html ?? artifact.html)}
               size='icon-sm'
             >
               <Download aria-hidden='true' />
