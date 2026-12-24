@@ -174,7 +174,19 @@ test('the stream stamps when each run was seen starting, when it last spoke and 
 test('a subagent’s transcript streams and pages through its chat', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const fetch = stubFetch(() => Response.json({ items: [] }));
+  const fetch = stubFetch(() =>
+    Response.json({
+      items: [
+        {
+          conversationId: 2,
+          data: { text: 'foo' },
+          id: 3,
+          kind: 'lab.message',
+        },
+      ],
+      next: {},
+    })
+  );
 
   const { act, result, unmount } = await renderHookWithQuery(() =>
     useConversation(1, 2)
@@ -195,10 +207,17 @@ test('a subagent’s transcript streams and pages through its chat', async () =>
 
   await unmount();
 
-  expect({ fetched: fetchedPaths(fetch), url: String(source?.url) }).toEqual({
+  expect({
+    fetched: fetchedPaths(fetch),
+    items: result.current.view?.items.map((item) =>
+      item.kind === 'entry' ? item.entry.id : item.kind
+    ),
+    url: String(source?.url),
+  }).toEqual({
     fetched: [
       '/api/conversations/1/subagents/2/entries?limit=50&maxEntryId=4&order=descending',
     ],
+    items: ['earlier', 3],
     url: `${window.location.origin}/api/conversations/1/subagents/2/events`,
   });
 });

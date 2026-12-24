@@ -187,7 +187,7 @@ async function entryPage(
     BACKGROUND_CONTEXT
   );
 
-  return { items: page.items.map(stripImages) };
+  return { items: page.items.map(stripImages), next: page.next };
 }
 
 const conversations = new Hono()

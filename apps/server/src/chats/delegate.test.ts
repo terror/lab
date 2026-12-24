@@ -251,6 +251,29 @@ test('a subagent opens only through the chat that started it', async () => {
   });
 });
 
+test('a chat and its subagents say when there are more messages to load', async () => {
+  const headers = await signIn();
+
+  script(delegated, reporting(), reporting(), fauxAssistantMessage('done'));
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const [agent = 0] = await subagents(harness(), id);
+
+  const more = async (path: string, limit: number) =>
+    'next' in
+    (await call(headers, 'GET', `${path}/entries?limit=${limit}`)).body;
+
+  const paths = [
+    `/conversations/${id}`,
+    `/conversations/${id}/subagents/${agent}`,
+  ];
+
+  expect(
+    await Promise.all(paths.flatMap((path) => [more(path, 1), more(path, 100)]))
+  ).toEqual([true, false, true, false]);
+});
+
 test('subagents count as part of the chat that started them', async () => {
   const headers = await signIn();
 
