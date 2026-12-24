@@ -36,12 +36,13 @@ test('a memory is added from a dialog', async () => {
   const [, init] = fetch.mock.calls.at(-1) ?? [];
 
   expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
+    details: '',
     text: 'foo',
   });
 });
 
 test('a memory is edited from a dialog', async () => {
-  const memory = { createdAt: 0, id: 'bar', text: 'foo' };
+  const memory = { createdAt: 0, details: 'qux', id: 'bar', text: 'foo' };
 
   const fetch = stubFetch((_, init) =>
     Response.json({
@@ -74,7 +75,9 @@ test('a memory is edited from a dialog', async () => {
     fetch.mock.calls.flatMap(([url, init]) =>
       init?.method === 'PATCH' ? [[requestUrl(url).pathname, init.body]] : []
     )
-  ).toEqual([['/api/memory/bar', JSON.stringify({ text: 'baz' })]]);
+  ).toEqual([
+    ['/api/memory/bar', JSON.stringify({ details: 'qux', text: 'baz' })],
+  ]);
 });
 
 test('a deleted memory comes back with Undo', async () => {

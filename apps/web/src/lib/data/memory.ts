@@ -31,14 +31,22 @@ export function updateMemory(json: {
 
 export function addMemory(json: {
   chatId?: number;
+  details?: string;
   projectId?: number;
   text: string;
 }) {
   return call(client.memory.$post({ json }));
 }
 
-export function editMemory({ id, text }: { id: string; text: string }) {
-  return call(client.memory[':id'].$patch({ json: { text }, param: { id } }));
+export function editMemory({
+  id,
+  ...json
+}: {
+  details: string;
+  id: string;
+  text: string;
+}) {
+  return call(client.memory[':id'].$patch({ json, param: { id } }));
 }
 
 export function removeMemory(id: string) {

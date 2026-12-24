@@ -54,6 +54,7 @@ test('tools describe themselves while running and when done', () => {
       {},
       { end: 4, id: 1, name: 'foo', start: 2, total: 9 }
     ),
+    line('memory_read', false, { id: 'bar' }, { id: 'bar', text: 'foo' }),
     line('memory_update', true),
     line('memory_update', false, { id: 'bar' }, { id: 'bar', text: 'foo' }),
     line('remember', false, { text: 'foo' }),
@@ -159,6 +160,7 @@ test('tools describe themselves while running and when done', () => {
     ['Delegated work', undefined],
     ['Searched your library for “foo”', '1 file'],
     ['Read foo', 'characters 2–4 of 9'],
+    ['Read a memory', undefined],
     ['Updating a memory', undefined],
     ['Updated a memory', undefined],
     ['Saved a memory', undefined],

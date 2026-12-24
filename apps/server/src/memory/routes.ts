@@ -9,7 +9,11 @@ import { requireUser } from '../account/auth';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
-import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from '../lengths';
+import {
+  INSTRUCTIONS_LENGTH,
+  MEMORY_DETAILS_LENGTH,
+  MEMORY_LENGTH,
+} from '../lengths';
 import { listProjects } from '../projects/service';
 import { addMemory, editMemory, listMemories, removeMemory } from './service';
 
@@ -37,16 +41,19 @@ const settings = validator(
 
 const fact = z.string().trim().min(1).max(MEMORY_LENGTH);
 
+const details = z.string().trim().max(MEMORY_DETAILS_LENGTH).optional();
+
 const addition = validator(
   'json',
   z.object({
     chatId: positiveId.optional(),
+    details,
     projectId: positiveId.optional(),
     text: fact,
   })
 );
 
-const content = validator('json', z.object({ text: fact }));
+const content = validator('json', z.object({ details, text: fact }));
 
 const memory = new Hono()
   .use(requireUser)
@@ -100,14 +107,13 @@ const memory = new Hono()
   })
   .patch('/:id', keyParam, content, async (c) => {
     const { id } = c.req.valid('param');
-    const { text } = c.req.valid('json');
 
     const edited = await harness().commit(
       async (tx) =>
         editMemory(await tx.doc(userDocs.memory, c.get('user').id, null), {
+          ...c.req.valid('json'),
           id,
           now: Date.now(),
-          text,
         }),
       BACKGROUND_CONTEXT
     );

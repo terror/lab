@@ -6,7 +6,7 @@ import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
 import { declined, text } from './format';
-import { SettingsLink } from './previews';
+import { PreviewPassage, SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 function MemoryNote({
@@ -133,6 +133,16 @@ export const memoryRenderers = {
       return <MemoryNote forgotten text={note} />;
     },
     title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
+  },
+  memory_read: {
+    actions: manageMemories,
+    icon: Bookmark,
+    preview: ({ details }) => {
+      const passage = text(details?.details) ?? text(details?.text);
+
+      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
+    },
+    title: ({ active }) => (active ? 'Reading a memory' : 'Read a memory'),
   },
   memory_update: {
     actions: manageMemories,

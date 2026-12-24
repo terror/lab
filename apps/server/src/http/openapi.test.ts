@@ -26,6 +26,7 @@ test('the api is described with openapi', async () => {
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
+        details: { maxLength: 10_000, type: 'string' },
         projectId: {
           exclusiveMinimum: 0,
           maximum: Number.MAX_SAFE_INTEGER,
