@@ -1,16 +1,21 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
   bool,
+  int,
   obj,
   oneOf,
   opt,
   failure,
   labTool,
+  str,
   text,
   userDocs,
 } from '@lab/harness';
 import {
   CHAT_SORTS,
+  FONTS,
+  FONT_NAME,
+  FONT_SIZE,
   THEMES,
   type Preferences,
   type Setting,
@@ -21,11 +26,17 @@ import { requireOwner } from '../core/records';
 
 function describe({
   chatSort,
+  codeFont,
+  font,
+  fontSize,
   lineNumbers,
   theme,
 }: Pick<Preferences, Setting>) {
   return Object.values({
     theme: `theme ${theme}`,
+    font: `font ${font}`,
+    codeFont: `code font ${codeFont}`,
+    fontSize: `font size ${fontSize}px`,
     lineNumbers: `code block line numbers ${lineNumbers ? 'on' : 'off'}`,
     chatSort: `chats sorted by ${chatSort}`,
   } satisfies Record<Setting, string>).join(', ');
@@ -34,11 +45,29 @@ function describe({
 const preferencesUpdate = labTool({
   name: 'preferences_update',
   description:
-    "Change the user's Lab settings: the color theme, line numbers in code blocks, and how chats are sorted in the sidebar. Only the fields you pass change.",
+    "Change the user's Lab settings: the color theme, the font and its size, the code font, line numbers in code blocks, and how chats are sorted in the sidebar. Only the fields you pass change.",
   parameters: obj({
     chat_sort: opt(
       oneOf(CHAT_SORTS, {
         description: 'Sort chats by recent activity, creation date, or title.',
+      })
+    ),
+    code_font: opt(
+      str({
+        description:
+          'The font for code: "system", or the name of a font on the user\'s device.',
+      })
+    ),
+    font: opt(
+      str({
+        description: `The font for everything else: ${FONTS.join(', ')}, or the name of a font on the user's device.`,
+      })
+    ),
+    font_size: opt(
+      int({
+        description: `The size of message text in pixels. Everything scales with it. The default is ${FONT_SIZE.default}.`,
+        maximum: FONT_SIZE.max,
+        minimum: FONT_SIZE.min,
       })
     ),
     line_numbers: opt(
@@ -49,6 +78,9 @@ const preferencesUpdate = labTool({
   execute: async (args, api, context) => {
     const given = {
       chatSort: args.chat_sort,
+      codeFont: args.code_font,
+      font: args.font,
+      fontSize: args.font_size,
       lineNumbers: args.line_numbers,
       theme: args.theme,
     } satisfies Record<Setting, unknown>;
@@ -61,6 +93,14 @@ const preferencesUpdate = labTool({
       return failure('Pass at least one setting to change.');
     }
 
+    if (
+      [change.codeFont, change.font].some(
+        (name) => name !== undefined && !FONT_NAME.test(name)
+      )
+    ) {
+      return failure('Pass a font name without quotes or commas.');
+    }
+
     const key = await requireOwner(api.conversationId);
 
     const updated = await api.commit(async (tx) => {
@@ -68,9 +108,12 @@ const preferencesUpdate = labTool({
 
       Object.assign(doc, change);
 
-      const { chatSort, lineNumbers, theme } = doc;
+      const { chatSort, codeFont, font, fontSize, lineNumbers, theme } = {
+        ...defaultPreferences,
+        ...doc,
+      };
 
-      return { chatSort, lineNumbers, theme };
+      return { chatSort, codeFont, font, fontSize, lineNumbers, theme };
     }, context);
 
     return {
@@ -86,12 +129,14 @@ export const preferences = defineExtension({
   name: 'lab.preferences',
   sections: [
     section('preferences', async ({ conversationId, read }, context) => {
-      const current =
-        (await read.snapshot(
+      const current = {
+        ...defaultPreferences,
+        ...(await read.snapshot(
           userDocs.preferences,
           await requireOwner(conversationId),
           context
-        )) ?? defaultPreferences;
+        )),
+      };
 
       return `The user's settings: ${describe(current)}. Change them with preferences_update when the user asks.`;
     }),

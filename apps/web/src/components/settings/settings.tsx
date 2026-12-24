@@ -1,10 +1,10 @@
+import { Appearance } from '@/components/settings/appearance';
 import { Computer } from '@/components/settings/computer';
 import { Connectors } from '@/components/settings/connectors';
 import { Memory } from '@/components/settings/memory';
 import { Notifications } from '@/components/settings/notifications';
 import { Profile } from '@/components/settings/profile';
 import { Providers } from '@/components/settings/providers';
-import { SettingRow } from '@/components/settings/setting-row';
 import { Shortcuts } from '@/components/settings/shortcuts';
 import { Skills } from '@/components/settings/skills';
 import { Trash } from '@/components/settings/trash';
@@ -13,15 +13,11 @@ import { Workspace } from '@/components/settings/workspace';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
-import { Pills } from '@/components/ui/pills';
-import { Switch } from '@/components/ui/switch';
-import { usePreference } from '@/lib/data/preferences';
 import {
   settingsIcons,
   settingsSearchSchema,
   useSettingsSections,
 } from '@/lib/data/settings';
-import { type Theme, useTheme } from '@/lib/feel/theme';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { cn } from '@/lib/utils';
@@ -34,47 +30,6 @@ import {
 } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ComponentType } from 'react';
-
-const themes: { label: string; value: Theme }[] = [
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
-  { label: 'System', value: 'system' },
-];
-
-function Appearance() {
-  const [theme, setTheme] = useTheme();
-  const [lineNumbers, setLineNumbers] = usePreference('lineNumbers');
-
-  return (
-    <>
-      <PageHeader description='Theme and code blocks.' title='Appearance' />
-      <ul className='flex flex-col gap-0.5'>
-        <SettingRow
-          control={
-            <Pills
-              label='Theme'
-              onValueChange={setTheme}
-              options={themes}
-              value={theme}
-            />
-          }
-          label='Theme'
-        />
-        <SettingRow
-          control={
-            <Switch
-              checked={lineNumbers}
-              id='line-numbers'
-              onCheckedChange={setLineNumbers}
-            />
-          }
-          htmlFor='line-numbers'
-          label='Line numbers in code blocks'
-        />
-      </ul>
-    </>
-  );
-}
 
 const panels: Record<SettingsSection, ComponentType> = {
   appearance: Appearance,
