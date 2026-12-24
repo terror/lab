@@ -10,6 +10,8 @@ type Reader = Pick<typeof db, 'select'>;
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
+const DEFAULT_STORAGE_LIMIT = 1000;
+
 export function memberLimit(limit?: number | null) {
   return limit ?? env.LAB_MONTHLY_LIMIT ?? DEFAULT_MONTHLY_LIMIT;
 }
@@ -39,6 +41,8 @@ export async function policy(ownerId: string, reader: Reader = db) {
     fetch: limitResponses(admin ? fetch : publicFetch),
     privateNetwork: admin,
     spendLimit: admin ? undefined : memberLimit(owner?.member?.monthlyLimit),
-    storageLimit: admin ? undefined : env.LAB_STORAGE_LIMIT,
+    storageLimit: admin
+      ? undefined
+      : (env.LAB_STORAGE_LIMIT ?? DEFAULT_STORAGE_LIMIT),
   };
 }
