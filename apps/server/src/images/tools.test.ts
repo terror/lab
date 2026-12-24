@@ -276,6 +276,45 @@ test('image generation reports gateway errors and stops at the spend limit', asy
   }
 });
 
+test('an image that could not be stored is not paid for', async () => {
+  const headers = await signIn();
+
+  const usage = { completion_tokens: 0, cost: 0.04, prompt_tokens: 0 };
+
+  stubGateway(image(usage), image(usage));
+
+  await connect();
+
+  try {
+    script(generate(), () => {
+      env.LAB_STORAGE_LIMIT = 0.000_001;
+
+      return generate();
+    });
+
+    const id = await chat(headers, { content: 'foo' });
+
+    expect({
+      outputs: (await toolOutputs(headers, id)).slice(1),
+      paid: await db.$count(
+        schema.usageEvent,
+        and(
+          eq(schema.usageEvent.conversationId, id),
+          eq(schema.usageEvent.kind, 'image')
+        )
+      ),
+    }).toEqual({
+      outputs: [
+        'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
+      ],
+      paid: 1,
+    });
+  } finally {
+    env.LAB_STORAGE_LIMIT = undefined;
+    await disconnect();
+  }
+});
+
 test('stopping a chat cancels its image generation', async () => {
   const headers = await signIn();
 
