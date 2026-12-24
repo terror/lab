@@ -222,6 +222,7 @@ const validators = {
     total: opt(int()),
   }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
+  memory_read: details({ details: opt(str()), id: str(), text: str() }),
   memory_update: details({ id: opt(str()), text: opt(str()) }),
   plan_update: details({
     steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),

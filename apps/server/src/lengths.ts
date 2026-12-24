@@ -16,6 +16,8 @@ export const EMAIL_LENGTH = 254;
 
 export const INSTRUCTIONS_LENGTH = 4_000;
 
+export const MEMORY_DETAILS_LENGTH = 10_000;
+
 export const MEMORY_LENGTH = 500;
 
 export const MEMORY_LIMIT = 100;

@@ -70,10 +70,17 @@ export function editMemory(
   state: MemoryState,
   {
     chatId,
+    details,
     id,
     now,
     text,
-  }: { chatId?: number; id: string; now: number; text: string }
+  }: {
+    chatId?: number;
+    details?: string;
+    id: string;
+    now: number;
+    text?: string;
+  }
 ) {
   const memory = state.memories.find((entry) => entry.id === id);
 
@@ -85,7 +92,16 @@ export function editMemory(
     memory.chatId = chatId;
   }
 
-  memory.text = text;
+  if (details) {
+    memory.details = details;
+  } else if (details !== undefined) {
+    delete memory.details;
+  }
+
+  if (text !== undefined) {
+    memory.text = text;
+  }
+
   memory.updatedAt = now;
 
   return true;

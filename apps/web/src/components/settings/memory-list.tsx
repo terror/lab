@@ -25,7 +25,7 @@ import {
 } from '@/lib/data/memory';
 import { undoToast } from '@/lib/data/undo';
 import { conversationTitle } from '@lab/client/chats';
-import { MEMORY_LENGTH } from '@lab/server/lengths';
+import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
@@ -48,6 +48,10 @@ function MemoryForm({
     editing.kind === 'edit' ? editing.memory.text : ''
   );
 
+  const [details, setDetails] = useState(
+    (editing.kind === 'edit' && editing.memory.details) || ''
+  );
+
   const add = useMemoryUpdate(addMemory, true);
   const edit = useMemoryUpdate(editMemory, true);
 
@@ -62,11 +66,14 @@ function MemoryForm({
 
     if (editing.kind === 'edit') {
       edit.mutate(
-        { id: editing.memory.id, text: text.trim() },
+        { details: details.trim(), id: editing.memory.id, text: text.trim() },
         { onSuccess: onClose }
       );
     } else {
-      add.mutate({ text: text.trim() }, { onSuccess: onClose });
+      add.mutate(
+        { details: details.trim(), text: text.trim() },
+        { onSuccess: onClose }
+      );
     }
   };
 
@@ -93,6 +100,17 @@ function MemoryForm({
             maxLength={MEMORY_LENGTH}
             onChange={(event) => setText(event.target.value)}
             value={text}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor='memory-details'>Details</FieldLabel>
+          <Textarea
+            className='max-h-80 min-h-24'
+            id='memory-details'
+            maxLength={MEMORY_DETAILS_LENGTH}
+            onChange={(event) => setDetails(event.target.value)}
+            placeholder='Longer notes Lab opens only when they help.'
+            value={details}
           />
         </Field>
         {save.error && <FieldError>{save.error.message}</FieldError>}
@@ -164,7 +182,7 @@ function MemoryPlaces({
 
 function MemoryRow({
   inProject,
-  memory: { chat, id, project, text },
+  memory: { chat, details, id, project, text },
   onEdit,
 }: {
   inProject: boolean;
@@ -195,6 +213,7 @@ function MemoryRow({
                   undoToast('Memory forgotten.', () =>
                     restore.mutate({
                       chatId: chat?.id,
+                      details,
                       projectId: project?.id,
                       text,
                     })
@@ -211,6 +230,9 @@ function MemoryRow({
     >
       <span className='flex min-w-0 flex-1 flex-col'>
         <span>{text}</span>
+        {details && (
+          <span className='truncate text-muted-foreground'>{details}</span>
+        )}
         <MemoryPlaces chat={chat} project={inProject ? null : project} />
       </span>
     </ListRow>

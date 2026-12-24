@@ -13,6 +13,7 @@ import {
   type MemoryState,
   failure,
   labTool,
+  readTool,
   requestApproval,
   text,
   userDocs,
@@ -22,7 +23,7 @@ import { randomUUID } from 'node:crypto';
 
 import { requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
-import { MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
+import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { projectOf } from '../projects/service';
 import { readOutside } from './outside';
 import { addMemory, editMemory, removeMemory } from './service';
@@ -39,11 +40,12 @@ function render(
 
   const line = ({
     createdAt,
+    details,
     id,
     text: fact,
     updatedAt,
   }: State['memories'][number]) =>
-    `- [${id}] ${fact} (${day.format(updatedAt ?? createdAt)})`;
+    `- [${id}] ${fact} (${day.format(updatedAt ?? createdAt)}${details ? ', has details' : ''})`;
 
   const general = memories.filter((entry) => entry.projectId === undefined);
 
@@ -56,7 +58,7 @@ function render(
       `The user's custom instructions:\n${instructions.trim()}`,
     general.length + scoped.length > 0 &&
       [
-        'Things you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others:',
+        'Things you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others. When one has details that would help, read them with memory_read:',
         ...general.map(line),
       ].join('\n'),
     scoped.length > 0 &&
@@ -90,11 +92,52 @@ const factText = str({
   minLength: 1,
 });
 
+const detailsText = str({
+  description:
+    'Longer notes behind the fact, such as steps, lists, or background. You only see them when you call memory_read.',
+  maxLength: MEMORY_DETAILS_LENGTH,
+});
+
+const memoryId = str({ description: 'The id of the memory.' });
+
+const missing = (id: string) => `No memory has the id ${id}.`;
+
+const recall = readTool({
+  name: 'memory_read',
+  description: "Read a remembered fact's details by its id.",
+  parameters: obj({ id: memoryId }),
+  execute: async ({ id }, api, context) => {
+    const doc = await api.snapshot(
+      userDocs.memory,
+      await requireOwner(api.conversationId),
+      context
+    );
+
+    const found = doc?.memories.find((entry) => entry.id === id);
+
+    if (!found) {
+      return failure(missing(id));
+    }
+
+    return {
+      details: {
+        id,
+        text: found.text,
+        ...(found.details && { details: found.details }),
+      },
+      output: text(
+        `${found.text}\n\n${found.details ?? 'This memory has no details.'}`
+      ),
+    };
+  },
+});
+
 const remember = waitingTool({
   name: 'remember',
-  trims: ['text'],
+  trims: ['details', 'text'],
   description: `Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later. When it corrects or adds to something you already remember, use memory_update instead. ${caution}`,
   parameters: obj({
+    details: opt(detailsText),
     project: opt(
       bool({
         description:
@@ -103,7 +146,7 @@ const remember = waitingTool({
     ),
     text: factText,
   }),
-  execute: async ({ project: scoped, text: fact }, api, context) => {
+  execute: async ({ details, project: scoped, text: fact }, api, context) => {
     const chat = await requireChat(api.conversationId);
 
     const project = scoped ? await projectOf(chat.id) : undefined;
@@ -116,6 +159,7 @@ const remember = waitingTool({
       action: 'Save a memory',
       summary: [
         fact,
+        ...(details ? [details] : []),
         ...(project ? [`Only in the “${project.name}” project`] : []),
       ],
     });
@@ -134,6 +178,7 @@ const remember = waitingTool({
         addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
           chatId: chat.id,
           createdAt: api.now(),
+          ...(details && { details }),
           id,
           ...(project && { projectId: project.id }),
           text: fact,
@@ -159,13 +204,18 @@ const remember = waitingTool({
 
 const update = waitingTool({
   name: 'memory_update',
-  trims: ['text'],
-  description: `Replace the text of a remembered fact by its id. Use it when a remembered fact has changed, is out of date, or needs more detail, instead of saving a second one. ${caution}`,
+  trims: ['details', 'text'],
+  description: `Change the text or details of a remembered fact by its id. Only the fields you pass change. Use it when a remembered fact has changed, is out of date, or needs more detail, instead of saving a second one. ${caution}`,
   parameters: obj({
-    id: str({ description: 'The id of the memory to change.' }),
-    text: factText,
+    details: opt(detailsText),
+    id: memoryId,
+    text: opt(factText),
   }),
-  execute: async ({ id, text: fact }, api, context) => {
+  execute: async ({ details, id, text: fact }, api, context) => {
+    if (details === undefined && fact === undefined) {
+      return failure('Pass a text or details to change.');
+    }
+
     const chat = await requireChat(api.conversationId);
 
     const current = (
@@ -173,12 +223,18 @@ const update = waitingTool({
     )?.memories.find((entry) => entry.id === id);
 
     if (!current) {
-      return failure(`No memory has the id ${id}.`);
+      return failure(missing(id));
     }
 
     const { approval, approved } = await approve(api, context, {
       action: 'Change a memory',
-      summary: [`From: ${current.text}`, `To: ${fact}`],
+      summary: [
+        `From: ${current.text}`,
+        ...(fact === undefined ? [] : [`To: ${fact}`]),
+        ...(details === undefined
+          ? []
+          : [`Details: ${details || 'No details.'}`]),
+      ],
     });
 
     if (!approved) {
@@ -192,6 +248,7 @@ const update = waitingTool({
       async (tx) =>
         editMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
           chatId: chat.id,
+          details,
           id,
           now: api.now(),
           text: fact,
@@ -200,13 +257,13 @@ const update = waitingTool({
     );
 
     if (!updated) {
-      return failure(`No memory has the id ${id}.`, { approval });
+      return failure(missing(id), { approval });
     }
 
     return {
-      details: { approval, id, text: fact },
+      details: { approval, id, text: fact ?? current.text },
       output: text(
-        `Updated [${id}]: ${fact}\n\nYour fact list now shows this version.`
+        `Updated [${id}]: ${fact ?? current.text}\n\nYour fact list now shows this version.`
       ),
     };
   },
@@ -217,7 +274,7 @@ const forget = labTool({
   description:
     'Forget a remembered fact by its id. Use it when the user asks you to forget something or a remembered fact no longer matters. When a fact has changed, use memory_update instead.',
   parameters: obj({
-    id: str({ description: 'The id of the memory to forget.' }),
+    id: memoryId,
   }),
   execute: async ({ id }, api, context) => {
     const key = await requireOwner(api.conversationId);
@@ -228,7 +285,7 @@ const forget = labTool({
     );
 
     if (!removed) {
-      return failure(`No memory has the id ${id}.`);
+      return failure(missing(id));
     }
 
     return {
@@ -256,5 +313,5 @@ export const memory = defineExtension({
         : undefined;
     }),
   ],
-  tools: [remember, update, forget],
+  tools: [recall, remember, update, forget],
 });

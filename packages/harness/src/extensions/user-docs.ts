@@ -13,6 +13,7 @@ import { type Preferences, defaultPreferences } from '../preferences';
 type Memory = {
   chatId?: number;
   createdAt: number;
+  details?: string;
   id: string;
   projectId?: number;
   text: string;

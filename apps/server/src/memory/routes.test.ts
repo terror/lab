@@ -274,6 +274,38 @@ test('a project memory is only used in its project and goes with it', async () =
   });
 });
 
+test('the agent saves, reads, and clears the details of a memory', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('remember', { details: ' bar ', text: 'foo' }),
+    fauxAssistantMessage('foo')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  const [{ id }] = (await call(headers, 'GET', '/memory')).body.memories;
+
+  script(
+    toolCall('memory_read', { id }),
+    toolCall('memory_update', { details: '', id }),
+    toolCall('memory_read', { id }),
+    toolCall('memory_read', { id: 'bar' }),
+    toolCall('memory_update', { id }),
+    fauxAssistantMessage('foo')
+  );
+
+  expect(
+    await toolOutputs(headers, await chat(headers, { content: 'foo' }))
+  ).toEqual([
+    'foo\n\nbar',
+    `Updated [${id}]: foo\n\nYour fact list now shows this version.`,
+    'foo\n\nThis memory has no details.',
+    'No memory has the id bar.',
+    'Pass a text or details to change.',
+  ]);
+});
+
 test('instructions and memories are added to the prompt', async () => {
   const [section] = memory.sections ?? [];
 
@@ -295,12 +327,18 @@ test('instructions and memories are added to the prompt', async () => {
       instructions: 'foo',
       memories: [
         { createdAt: 0, id: 'bar', text: 'baz' },
-        { createdAt: 0, id: 'qux', text: 'quux', updatedAt: 86_400_000 },
+        {
+          createdAt: 0,
+          details: 'foo',
+          id: 'qux',
+          text: 'quux',
+          updatedAt: 86_400_000,
+        },
       ],
     }),
   ]).toEqual([
     undefined,
     undefined,
-    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02)",
+    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others. When one has details that would help, read them with memory_read:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02, has details)",
   ]);
 });
