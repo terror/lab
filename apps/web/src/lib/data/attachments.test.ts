@@ -23,6 +23,15 @@ test('attachment text is limited by the model context window', () => {
   ]);
 });
 
+test('a long file name is shortened to fit, keeping its extension', async () => {
+  expect(
+    await readAttachment(
+      new File(['bar'], `${'f'.repeat(210)}.txt`),
+      textLimit(undefined)
+    )
+  ).toEqual([{ name: `${'f'.repeat(196)}.txt`, text: 'bar', type: 'file' }]);
+});
+
 test('photos stay small in browsers that can’t make webp', async () => {
   const canvas = new OffscreenCanvas(2001, 1);
 

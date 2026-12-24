@@ -51,6 +51,8 @@ export {
 } from '@lab/harness/details';
 import { z } from 'zod';
 
+import { ATTACHMENT_NAME_LENGTH } from './lengths';
+
 export const imageTypes = [
   'image/gif',
   'image/jpeg',
@@ -106,12 +108,12 @@ export const attachmentSchema = z.discriminatedUnion('type', [
     data: z.base64().max(MAX_IMAGE_DATA),
     mimeType: z.enum(imageTypes),
     libraryId: z.number().int().positive().optional(),
-    name: z.string().max(200),
+    name: z.string().max(ATTACHMENT_NAME_LENGTH),
     type: z.literal('image'),
   }),
   z.object({
     libraryId: z.number().int().positive().optional(),
-    name: z.string().max(200),
+    name: z.string().max(ATTACHMENT_NAME_LENGTH),
     text: z.string().max(MAX_ATTACHMENT_TEXT),
     type: z.literal('file'),
     uploadId: z.uuid().optional(),

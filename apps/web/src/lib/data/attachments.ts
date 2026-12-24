@@ -1,4 +1,8 @@
-import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/server/lengths';
+import {
+  ATTACHMENT_LIMIT,
+  ATTACHMENT_NAME_LENGTH,
+  DOCUMENT_BYTES,
+} from '@lab/server/lengths';
 import {
   type Attachment,
   attachmentTextLimit,
@@ -278,10 +282,26 @@ async function readImage(file: File): Promise<Attachment> {
   };
 }
 
+function shortenName(file: File) {
+  if (file.name.length <= ATTACHMENT_NAME_LENGTH) {
+    return file;
+  }
+
+  const extension = /\.[a-z\d]{1,10}$/i.exec(file.name)?.[0] ?? '';
+
+  const title = file.name
+    .slice(0, ATTACHMENT_NAME_LENGTH - extension.length)
+    .replace(/\p{Surrogate}$/u, '');
+
+  return new File([file], `${title}${extension}`, { type: file.type });
+}
+
 export async function readAttachment(
-  file: File,
+  original: File,
   limit: TextLimit
 ): Promise<Attachment[]> {
+  const file = shortenName(original);
+
   if (isImageType(file.type) || isHeic(file)) {
     return [await readImage(file)];
   }
