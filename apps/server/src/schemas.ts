@@ -52,6 +52,12 @@ export const imageTypes = [
   'image/webp',
 ] as const;
 
+export const documentTypes = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+} as const;
+
 export const MESSAGE_KIND = 'lab.message';
 
 export const MAX_ATTACHMENT_TEXT = 4_000_000;

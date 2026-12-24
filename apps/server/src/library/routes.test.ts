@@ -6,6 +6,7 @@ import { signIn } from '../../test/auth';
 import { call, chat, idle, raw, settle } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
+import { documentTypes } from '../schemas';
 import { libraryPipeline } from './items';
 
 type Item = Record<string, unknown> & { id: number; name: string };
@@ -114,30 +115,36 @@ test('attachments are collected into the library', async () => {
   });
 });
 
-test('text extracted from a PDF downloads as a text file', async () => {
+test('text extracted from a document downloads as a text file', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    attachments: [{ name: 'foo.pdf', text: 'bar', type: 'file' }],
-    content: 'baz',
-  });
+  async function downloaded(name: string) {
+    const { body } = await call(headers, 'POST', '/conversations', {
+      attachments: [{ name, text: 'bar', type: 'file' }],
+      content: 'baz',
+    });
 
-  await idle(body.id);
-  await settle();
+    await idle(body.id);
+    await settle();
 
-  const library = await call(headers, 'GET', '/library?search=foo.pdf');
+    const library = await call(headers, 'GET', `/library?search=${name}`);
 
-  const [item] = library.body.items;
+    const [item] = library.body.items;
 
-  const response = await raw(headers, `/library/${item.id}?download=1`);
+    const response = await raw(headers, `/library/${item.id}?download=1`);
 
-  expect({
-    body: await response.text(),
-    disposition: response.headers.get('content-disposition'),
-  }).toEqual({
-    body: 'bar',
-    disposition: "attachment; filename*=UTF-8''foo.pdf.txt",
-  });
+    expect({
+      body: await response.text(),
+      disposition: response.headers.get('content-disposition'),
+    }).toEqual({
+      body: 'bar',
+      disposition: `attachment; filename*=UTF-8''${name}.txt`,
+    });
+  }
+
+  await downloaded('foo.docx');
+  await downloaded('foo.pdf');
+  await downloaded('foo.xlsx');
 });
 
 test('the library backfill resumes from its checkpoint', async () => {
@@ -249,7 +256,10 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
     original: [200, 'application/pdf', 'foobar'],
     size: 6,
     rejected: {
-      body: { error: '✖ Upload a PDF up to 20 MB\n  → at document' },
+      body: {
+        error:
+          '✖ Upload a PDF, Word or Excel file up to 20 MB\n  → at document',
+      },
       status: 400,
     },
     thumbnail: [200, 'image/png', 'bar'],
@@ -261,6 +271,34 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
     ],
     upload: { id: mine.body.id, mimeType: 'application/pdf', thumbnail: true },
   });
+});
+
+test('uploaded Word and Excel files must be zip files', async () => {
+  const headers = await signIn();
+
+  const results = await Promise.all(
+    (['docx', 'xlsx'] as const).flatMap((extension) =>
+      ['PK\u0003\u0004', '<foo>'].map(async (content) => {
+        const { body, status } = await upload(
+          headers,
+          new File([content], `foo.${extension}`, {
+            type: documentTypes[extension],
+          })
+        );
+
+        const response = await raw(headers, `/uploads/${body.id}`);
+
+        return [status, response.status, response.headers.get('content-type')];
+      })
+    )
+  );
+
+  expect(results).toEqual([
+    [201, 200, documentTypes.docx],
+    [400, 400, 'application/json'],
+    [201, 200, documentTypes.xlsx],
+    [400, 400, 'application/json'],
+  ]);
 });
 
 test('text with null characters still reaches the library and search', async () => {

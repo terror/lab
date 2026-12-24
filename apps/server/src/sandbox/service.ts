@@ -20,6 +20,7 @@ import { decodeText } from '../core/text';
 import { env } from '../env';
 import { storeUpload } from '../files/storage';
 import { credentials } from '../models/credentials';
+import { documentTypes } from '../schemas';
 
 type ComputerState = {
   createdAt: string;
@@ -302,17 +303,19 @@ const OUTPUT_LIMIT = 4_000_000;
 
 const mimeTypes: Record<string, string> = {
   csv: 'text/csv',
+  docx: documentTypes.docx,
   gif: 'image/gif',
   html: 'text/html',
   jpeg: 'image/jpeg',
   jpg: 'image/jpeg',
   json: 'application/json',
   md: 'text/markdown',
-  pdf: 'application/pdf',
+  pdf: documentTypes.pdf,
   png: 'image/png',
   svg: 'image/svg+xml',
   txt: 'text/plain',
   webp: 'image/webp',
+  xlsx: documentTypes.xlsx,
   zip: 'application/zip',
 };
 
