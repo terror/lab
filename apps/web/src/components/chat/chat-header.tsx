@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import { useConversationSummary } from '@/lib/data/conversations';
+import { useChatTitle, useConversationSummary } from '@/lib/data/conversations';
 import { useProject } from '@/lib/data/projects';
 import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';
@@ -102,7 +102,9 @@ export function ChatHeader({ id }: { id: number }) {
 
   const shared = useSharedMenu({ id, owned: !reader, shared: Boolean(people) });
 
-  const title = conversationTitle(summary.data?.title);
+  const known = useChatTitle(id);
+
+  const title = conversationTitle(known);
 
   const pin = pinned ? 'Unpin' : 'Pin';
 
@@ -123,10 +125,10 @@ export function ChatHeader({ id }: { id: number }) {
         <h1
           className={cn(
             'min-w-0 truncate px-1.5 text-sm font-medium',
-            summary.data?.title === null && 'text-muted-foreground'
+            known === null && 'text-muted-foreground'
           )}
         >
-          {summary.data && title}
+          {known !== undefined && title}
         </h1>
       )}
       {!reader && (

@@ -8,6 +8,7 @@ import {
 import type { PlanStep, sortSchema } from '@lab/server/schemas';
 import {
   hashKey,
+  type InfiniteData,
   infiniteQueryOptions,
   type QueryClient,
   queryOptions,
@@ -100,14 +101,21 @@ function loadSummary(id: number, signal: AbortSignal) {
   );
 }
 
-export function useConversationSummary(id: number | undefined) {
-  return useQuery({
+export const OPENING_FRESH_MS = 5_000;
+
+export function conversationSummaryQueryOptions(id: number | undefined) {
+  return queryOptions({
     queryKey: [...conversationsQueryKey, summaryKey, id],
     queryFn:
       id === undefined ? skipToken : ({ signal }) => loadSummary(id, signal),
     refetchInterval: ({ state }) => (state.data?.running ? 2_000 : false),
     retry: false,
+    staleTime: OPENING_FRESH_MS,
   });
+}
+
+export function useConversationSummary(id: number | undefined) {
+  return useQuery(conversationSummaryQueryOptions(id));
 }
 
 export const unreadChatsQueryOptions = queryOptions({
@@ -386,6 +394,25 @@ export async function cancelSubmission(id: number, submission: number) {
       param: { id: String(id), submissionId: String(submission) },
     })
   );
+}
+
+export function useChatTitle(id: number | undefined) {
+  const queryClient = useQueryClient();
+  const summary = useConversationSummary(id);
+
+  if (summary.data) {
+    return summary.data.title;
+  }
+
+  return [recent, pinned]
+    .flatMap((scope) =>
+      queryClient.getQueriesData<InfiniteData<{ conversations: ListedChat[] }>>(
+        { queryKey: [...conversationsQueryKey, scope] }
+      )
+    )
+    .flatMap(([, data]) => data?.pages ?? [])
+    .flatMap(({ conversations }) => conversations)
+    .find((chat) => chat.id === id)?.title;
 }
 
 export async function prefetchSidebar(

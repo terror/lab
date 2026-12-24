@@ -37,11 +37,10 @@ import {
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useProjects } from '@/lib/data/projects';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
-import { usePath } from '@/lib/location';
+import { usePath, usePathId } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { chatSorts } from '@lab/client/chats';
-import { useParams } from '@tanstack/react-router';
 import { ArrowDownUp, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -174,12 +173,10 @@ function SortMenu() {
 const PREVIEW = 5;
 
 function openProject(
-  projectId: string | undefined,
+  projectId: number | undefined,
   chatProject: number | null | undefined
 ) {
-  return projectId === undefined
-    ? (chatProject ?? undefined)
-    : Number(projectId);
+  return projectId ?? chatProject ?? undefined;
 }
 
 function ShowMore({ onClick }: { onClick: () => void }) {
@@ -251,7 +248,7 @@ export function ProjectsSection({
   const [editing, setEditing] = useState<ProjectEditing>();
   const [closed, setClosed] = useState<number>();
 
-  const { projectId } = useParams({ strict: false });
+  const projectId = usePathId('projects');
 
   const [previous, setPrevious] = useState<number>();
 

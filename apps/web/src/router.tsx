@@ -12,6 +12,7 @@ import { Workspace } from '@/components/shell/workspace';
 import { enterAccount } from '@/lib/data/account';
 import { artifactIdParam } from '@/lib/data/artifacts';
 import { authClient, useUser } from '@/lib/data/auth';
+import { openConversation } from '@/lib/data/conversation-stream';
 import { prefetchSidebar } from '@/lib/data/conversations';
 import { modelsQueryOptions } from '@/lib/data/models';
 import {
@@ -189,12 +190,19 @@ const projectRoute = createRoute({
 const conversationRoute = createRoute({
   component: ConversationPage,
   getParentRoute: () => chatRoute,
-  loader: () => loadMarkdown().catch(() => undefined),
+  gcTime: 0,
   params: {
     parse: ({ id }) => ({ id: positiveId(id) }),
     stringify: ({ id }) => ({ id: String(id) }),
   },
+  loader: async ({ params }) => {
+    await Promise.allSettled([
+      openConversation(queryClient, params.id),
+      loadMarkdown(),
+    ]);
+  },
   path: '/c/$id',
+  preloadGcTime: 0,
   validateSearch: (search) => conversationSearchSchema.parse(search),
 });
 
@@ -264,6 +272,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   defaultErrorComponent: ErrorPage,
+  defaultPreload: inPhoneApp() ? false : 'intent',
+  defaultPreloadDelay: 80,
   routeTree,
 });
 

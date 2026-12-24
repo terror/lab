@@ -26,6 +26,7 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useChatComposer } from '@/lib/chat/chat-composer';
 import { Choose } from '@/lib/chat/choose';
 import { ReadOnly } from '@/lib/chat/read-only';
@@ -84,7 +85,7 @@ export function Conversation({
     setRan(true);
   }
 
-  if (summary.isLoadingError) {
+  if (summary.data === undefined && summary.errorUpdateCount > 0) {
     return (
       <div className='flex flex-1 items-center justify-center px-6'>
         <LoadError onRetry={() => summary.refetch()} subject='this chat' />
@@ -151,6 +152,20 @@ function useConversationComposer(id: number) {
       inputRef.current?.focus();
     },
   };
+}
+
+function LoadingMessages() {
+  return (
+    <div
+      aria-busy='true'
+      className='flex animate-in flex-col gap-2 duration-base fade-in'
+    >
+      <span className='sr-only'>Loading messages</span>
+      <Skeleton className='mb-6 h-10 w-1/3 self-end rounded-2xl' />
+      <Skeleton className='w-2/3' />
+      <Skeleton className='w-1/2' />
+    </div>
+  );
 }
 
 type RunStage = 'connecting' | 'idle' | 'running';
@@ -454,6 +469,7 @@ function ConversationView({
                           onRetry={reader ? undefined : retrying}
                           transcript={transcript}
                         >
+                          {view === undefined && <LoadingMessages />}
                           {queued.map(({ bubble, submission }, index) => (
                             <QueuedMessage
                               key={bubble.id}
@@ -511,8 +527,8 @@ function ConversationView({
                 <Composer
                   {...composer}
                   commandContext={commandContext}
-                  disabled={view === undefined}
                   model={chosen}
+                  onModelChange={view && composer.onModelChange}
                   running={running}
                   tips
                 />
