@@ -127,6 +127,7 @@ const projectCreate = labTool({
   trims: ['name'],
   description:
     'Create a new project. Use chat_move afterwards to put chats in it.',
+  callers: ['model', 'tools'],
   parameters: obj({ name }),
   execute: async (args, api, context) => {
     const created =
@@ -209,6 +210,7 @@ const projectDelete = labTool({
   name: 'project_delete',
   description:
     'Move a project and every chat in it to the Trash. The user can restore them from Settings → Trash.',
+  callers: ['model', 'tools'],
   parameters: obj({ id: projectId }),
   execute: async (args, api) => {
     const trashed = await trash(api.conversationId, args.id);
@@ -226,6 +228,7 @@ const chatMove = labTool({
   name: 'chat_move',
   description:
     'Move a chat into a project, or out of its project when project_id is omitted. Moves this chat unless chat_id is given.',
+  callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(
       int({

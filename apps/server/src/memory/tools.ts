@@ -282,6 +282,7 @@ const forget = labTool({
   name: 'forget',
   description:
     'Forget a remembered fact by its id. Use it when the user asks you to forget something or a remembered fact no longer matters. When a fact has changed, use memory_update instead.',
+  callers: ['model', 'tools'],
   parameters: obj({
     id: memoryId,
   }),

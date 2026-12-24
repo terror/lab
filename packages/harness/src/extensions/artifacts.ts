@@ -217,6 +217,7 @@ const artifactCreate = labTool({
   name: 'artifact_create',
   description:
     'Show the user an interactive HTML artifact (an app, calculator, chart, game, visualization, or page) rendered live in the chat. Write one complete HTML document with inline CSS and JavaScript.',
+  callers: ['model'],
   parameters: obj({
     id: str({
       description:
@@ -321,6 +322,7 @@ const artifactUpdate = labTool({
   name: 'artifact_update',
   description:
     'Change an artifact you created and show the new version. Prefer small edits, each replacing text that appears exactly once; pass content only to rewrite the whole document.',
+  callers: ['model'],
   parameters: obj({
     content: opt(
       str({

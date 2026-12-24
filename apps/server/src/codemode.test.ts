@@ -42,6 +42,28 @@ test('the agent can run code that calls other tools', async () => {
   );
 });
 
+test('scripts cannot make apps or save files, which only a chat records', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('codemode', {
+      code: "return ['artifact_create', 'artifact_update', 'library_search', 'sandbox_save'].filter((name) => name in tools);",
+    }),
+    fauxAssistantMessage('bar')
+  );
+
+  const outputs = await toolOutputs(
+    headers,
+    await chat(headers, { content: 'foo' })
+  );
+
+  expect(outputs).toHaveLength(1);
+
+  expect(outputs[0]).toMatch(
+    /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\["library_search"\]$/
+  );
+});
+
 test('scripts cannot grow past the memory cap', async () => {
   const headers = await signIn();
 
