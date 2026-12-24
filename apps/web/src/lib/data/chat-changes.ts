@@ -1,0 +1,97 @@
+import { useCurrentPath } from '@/lib/location';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+
+import {
+  conversationsQueryKey,
+  deleteConversation,
+  updateConversation,
+} from './conversations';
+import { invalidateAll } from './mutations';
+import { projectsQueryOptions } from './projects';
+import { trashedQueryKeys, useUndoTrash } from './trash';
+import { undoToast } from './undo';
+
+export function usePinChat(
+  { id, pinned }: { id: number; pinned: boolean },
+  onListed: () => void
+) {
+  const queryClient = useQueryClient();
+
+  const pin = useMutation({
+    mutationFn: (next: boolean) => updateConversation(id, { pinned: next }),
+    onSettled: async () => {
+      await invalidateAll(queryClient, [conversationsQueryKey]);
+      onListed();
+    },
+    scope: { id: `chat:${id}` },
+  });
+
+  return {
+    pin: pin.mutate,
+    pinned: pin.isPending ? pin.variables : pinned,
+  };
+}
+
+export function useRenameChat(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (title: string) => updateConversation(id, { title }),
+    onSettled: () => invalidateAll(queryClient, [conversationsQueryKey]),
+    scope: { id: `chat:${id}` },
+  });
+}
+
+export function useMoveChat(id: number, onListed: () => void) {
+  const queryClient = useQueryClient();
+
+  const move = useMutation({
+    mutationFn: ({ to }: { from: number | null; to: number | null }) =>
+      updateConversation(id, { projectId: to }),
+    onSettled: async () => {
+      await invalidateAll(queryClient, [conversationsQueryKey]);
+      onListed();
+      await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
+    },
+    onSuccess: (_, { from, to }) => {
+      const name = queryClient
+        .getQueryData(projectsQueryOptions.queryKey)
+        ?.projects.find((project) => project.id === to)?.name;
+
+      undoToast(name ? `Moved to ${name}.` : 'Removed from project.', () =>
+        move.mutate({ from: to, to: from })
+      );
+    },
+  });
+
+  return move;
+}
+
+export function useDeleteChat(id: number) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const currentPath = useCurrentPath();
+  const undo = useUndoTrash();
+
+  return useMutation({
+    mutationFn: () => deleteConversation(id),
+    onSuccess: async () => {
+      const viewing = currentPath() === `/c/${id}`;
+
+      undoToast('Chat moved to Trash.', () =>
+        undo({ id, kind: 'conversation' }, async () => {
+          if (viewing) {
+            await navigate({ params: { id }, to: '/c/$id' });
+          }
+        })
+      );
+
+      if (viewing) {
+        await navigate({ to: '/' });
+      }
+
+      await invalidateAll(queryClient, trashedQueryKeys);
+    },
+  });
+}

@@ -2,6 +2,7 @@ import '@/index.css';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { conversationsQueryKey } from '@/lib/data/conversations';
+import { projectsQueryOptions } from '@/lib/data/projects';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -520,4 +521,73 @@ async function visited(then: string) {
 
 test('deleting a chat only leaves the page if you are still on it', async () => {
   expect([await visited('/c/1'), await visited('/c/2')]).toEqual(['/', '/c/2']);
+});
+
+async function options() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: () => (
+        <ul>
+          <ConversationItem
+            conversation={{
+              id: 1,
+              owned: true,
+              pinned: false,
+              projectId: 7,
+              running: false,
+              shared: false,
+              title: 'foo',
+              unread: false,
+              waiting: false,
+            }}
+            selected={false}
+          />
+        </ul>
+      ),
+    }),
+  });
+
+  const { client, screen } = await renderWithQuery(
+    <RouterProvider router={router} />
+  );
+
+  const menu = screen.getByRole('button', { name: 'Options for foo' });
+
+  await menu.click();
+
+  return { client, menu, screen };
+}
+
+test('deleting a chat refreshes the project counts', async () => {
+  stubFetch(() => new Response(null, { status: 204 }));
+
+  const { client, screen } = await options();
+
+  const { queryKey } = projectsQueryOptions;
+
+  client.setQueryData(queryKey, { projects: [] });
+
+  await screen.getByRole('menuitem', { name: 'Delete' }).click();
+
+  await expect
+    .poll(() => client.getQueryState(queryKey)?.isInvalidated)
+    .toBe(true);
+});
+
+test('renaming a chat while it is being pinned keeps it pinned', async () => {
+  stubFetch(() => new Promise(() => undefined));
+
+  const { menu, screen } = await options();
+
+  await screen.getByRole('menuitem', { name: 'Pin' }).click();
+  await menu.click();
+  await screen.getByRole('menuitem', { name: 'Rename' }).click();
+  await screen.getByRole('textbox', { name: 'Chat title' }).fill('bar');
+  await userEvent.keyboard('{Enter}');
+  await menu.click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Unpin' }))
+    .toBeVisible();
 });

@@ -51,7 +51,7 @@ export async function emptyTrash() {
   }
 }
 
-const trashedQueryKeys = [
+export const trashedQueryKeys = [
   trashQueryKey,
   conversationsQueryKey,
   projectsQueryOptions.queryKey,

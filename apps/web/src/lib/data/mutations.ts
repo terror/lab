@@ -30,8 +30,9 @@ export function useRefreshMutation<T = void, R = unknown>(
   return useMutation({
     meta: { inlineError },
     mutationFn,
-    onSuccess: (result, value) => {
+    onSuccess: async (result, value) => {
       if (set) {
+        await queryClient.cancelQueries({ exact: true, queryKey: set });
         queryClient.setQueryData(set, result);
       }
 

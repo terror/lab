@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Meter } from '@/components/ui/meter';
+import { useRefreshMutation } from '@/lib/data/mutations';
 import { undoToast } from '@/lib/data/undo';
 import {
   type Budget,
@@ -13,7 +14,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { formatSpend } from '@/lib/format';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -90,13 +91,10 @@ function Spent({ limit, spent }: { limit: number; spent: number }) {
 }
 
 function BudgetForm({ budget }: { budget: Budget }) {
-  const queryClient = useQueryClient();
   const [value, setValue] = useState(budget.limit?.toString() ?? '');
 
-  const save = useMutation({
-    mutationFn: setBudget,
-    onSuccess: (next) =>
-      queryClient.setQueryData(budgetQueryOptions.queryKey, next),
+  const save = useRefreshMutation(setBudget, {
+    set: budgetQueryOptions.queryKey,
   });
 
   const limit = Number(value);
