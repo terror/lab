@@ -2,7 +2,7 @@ import { plural } from '@/lib/format';
 import { readDetails } from '@lab/server/schemas';
 import { LayoutTemplate } from 'lucide-react';
 
-import { Building, Live, Superseded } from './artifact-card';
+import { Building, Live, type Shown, Superseded } from './artifact-card';
 import { namedTitle, text } from './format';
 import { PreviewList } from './previews';
 import {
@@ -12,7 +12,10 @@ import {
   type TypedView,
 } from './types';
 
-function shown({ args, details }: TypedView<'artifact_update'>) {
+function shown({
+  args,
+  details,
+}: Pick<TypedView<'artifact_update'>, 'args' | 'details'>): Shown | undefined {
   return (
     details && {
       html: text(details.content ?? args.content) ?? '',
@@ -21,6 +24,25 @@ function shown({ args, details }: TypedView<'artifact_update'>) {
       title: text(details.title) ?? 'App',
       version: details.version,
     }
+  );
+}
+
+const writes = new Set(['artifact_create', 'artifact_update']);
+
+function working(history: readonly ToolRecord[], id: string | undefined) {
+  const record = history.findLast(
+    ({ args, details, name }) =>
+      writes.has(name) &&
+      text(args.id) === id &&
+      readDetails('artifact_update', details) !== undefined
+  );
+
+  return (
+    record &&
+    shown({
+      args: record.args,
+      details: readDetails('artifact_update', record.details),
+    })
   );
 }
 
@@ -37,14 +59,16 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
 
 function artifactCard(view: TypedView<'artifact_update'>) {
   if (view.active) {
-    const title = text(view.args.title) ?? 'an app';
+    const id = text(view.args.id);
+    const current = working(view.history, id);
 
     return (
       <Building
         callId={view.callId}
         html={text(view.args.content) ?? ''}
-        id={text(view.args.id)}
-        title={title}
+        id={id}
+        title={text(view.args.title) ?? current?.title ?? 'an app'}
+        working={current}
       />
     );
   }

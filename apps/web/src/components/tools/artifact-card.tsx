@@ -48,7 +48,7 @@ function download(title: string, html: string) {
   URL.revokeObjectURL(url);
 }
 
-type Shown = {
+export type Shown = {
   html: string;
   id: string;
   kit?: number;
@@ -101,19 +101,73 @@ function BuildingFace({ id, length }: { id?: string; length: number }) {
   );
 }
 
+function painted(html: string) {
+  return (
+    html
+      .replaceAll(/<(script|style|title)\b[^]*?(?:<\/\1>|$)/gi, '')
+      .replaceAll(/<[^>]*(?:>|$)/g, '')
+      .trim() !== ''
+  );
+}
+
+function Working({ artifact }: { artifact: Shown }) {
+  const conversationId = useContext(ToolConversation);
+
+  const html = useLibraryImages(artifact.html, conversationId);
+
+  const onCall = useMemo(
+    () =>
+      conversationId === undefined
+        ? undefined
+        : artifactCalls(conversationId, artifact.id),
+    [artifact.id, conversationId]
+  );
+
+  return (
+    <div style={{ height: PREVIEW_HEIGHT }}>
+      {html !== undefined && (
+        <SandboxFrame
+          fill
+          html={html}
+          kit={artifact.kit}
+          onCall={onCall}
+          title={artifact.title}
+        />
+      )}
+    </div>
+  );
+}
+
+function Draft({ html, title }: { html: string; title: string }) {
+  const partial = useThrottled(html);
+
+  return painted(partial) ? (
+    <SandboxFrame
+      height={PREVIEW_HEIGHT}
+      html={partial}
+      kit={APP_KIT}
+      preview
+      scripts={false}
+      title={`${title} preview`}
+    />
+  ) : (
+    <Skeleton className='rounded-card' style={{ height: PREVIEW_HEIGHT }} />
+  );
+}
+
 export function Building({
   callId,
   html,
   id,
   title,
+  working,
 }: {
   callId: string;
   html: string;
   id?: string;
   title: string;
+  working?: Shown;
 }) {
-  const partial = useThrottled(html);
-
   useEffect(() => {
     built.add(callId);
   }, [callId]);
@@ -122,26 +176,20 @@ export function Building({
     <Card className='gap-0 overflow-hidden p-0' variant='inset'>
       <div className='flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground'>
         <BuildingFace id={id} length={html.length} />
-        <span className='truncate'>Building {title}</span>
-        <span className='ml-auto tabular-nums'>
-          {html.length.toLocaleString()} characters
+        <span className='truncate'>
+          {working ? 'Updating' : 'Building'} {title}
         </span>
+        {html.length > 0 && (
+          <span className='ml-auto tabular-nums'>
+            {html.length.toLocaleString()} characters
+          </span>
+        )}
       </div>
       <div className='px-4 pb-4'>
-        {partial.length > 0 ? (
-          <SandboxFrame
-            height={PREVIEW_HEIGHT}
-            html={partial}
-            kit={APP_KIT}
-            preview
-            scripts={false}
-            title={`${title} preview`}
-          />
+        {working ? (
+          <Working artifact={working} />
         ) : (
-          <Skeleton
-            className='rounded-card'
-            style={{ height: PREVIEW_HEIGHT }}
-          />
+          <Draft html={html} title={title} />
         )}
       </div>
     </Card>
