@@ -5,7 +5,9 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import {
+  bool,
   obj,
+  opt,
   str,
   type ApprovalRequest,
   type MemoryState,
@@ -21,31 +23,46 @@ import { randomUUID } from 'node:crypto';
 import { requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
+import { projectOf } from '../projects/service';
 import { readOutside } from './outside';
 import { addMemory, editMemory, removeMemory } from './service';
 
+type State = Pick<MemoryState, 'instructions' | 'referenceChats'> & {
+  memories: readonly MemoryState['memories'][number][];
+};
+
 function render(
-  {
-    instructions,
-    memories,
-    referenceChats,
-  }: Pick<MemoryState, 'instructions' | 'referenceChats'> & {
-    memories: readonly MemoryState['memories'][number][];
-  },
-  timeZone: string
+  { instructions, memories, referenceChats }: State,
+  { projectId, timeZone }: { projectId: number | undefined; timeZone: string }
 ) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone });
+
+  const line = ({
+    createdAt,
+    id,
+    text: fact,
+    updatedAt,
+  }: State['memories'][number]) =>
+    `- [${id}] ${fact} (${day.format(updatedAt ?? createdAt)})`;
+
+  const general = memories.filter((entry) => entry.projectId === undefined);
+
+  const scoped = memories.filter(
+    (entry) => entry.projectId !== undefined && entry.projectId === projectId
+  );
 
   const parts = [
     instructions.trim() &&
       `The user's custom instructions:\n${instructions.trim()}`,
-    memories.length > 0 &&
+    general.length + scoped.length > 0 &&
       [
         'Things you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others:',
-        ...memories.map(
-          ({ createdAt, id, text: fact, updatedAt }) =>
-            `- [${id}] ${fact} (${day.format(updatedAt ?? createdAt)})`
-        ),
+        ...general.map(line),
+      ].join('\n'),
+    scoped.length > 0 &&
+      [
+        "Things you remember only for this chat's project:",
+        ...scoped.map(line),
       ].join('\n'),
     referenceChats &&
       "You can search and read the user's other chats with chat_search and chat_read when earlier conversations would help, or list the chats from certain days to look back on them.",
@@ -77,11 +94,30 @@ const remember = waitingTool({
   name: 'remember',
   trims: ['text'],
   description: `Save a short, lasting fact about the user or their preferences so you remember it in every future chat. Use it when the user asks you to remember something or shares a preference that will matter later. When it corrects or adds to something you already remember, use memory_update instead. ${caution}`,
-  parameters: obj({ text: factText }),
-  execute: async ({ text: fact }, api, context) => {
+  parameters: obj({
+    project: opt(
+      bool({
+        description:
+          "Pass true for a fact that only matters in this chat's project, such as a deadline or a decision. Leave it out for facts about the user.",
+      })
+    ),
+    text: factText,
+  }),
+  execute: async ({ project: scoped, text: fact }, api, context) => {
+    const chat = await requireChat(api.conversationId);
+
+    const project = scoped ? await projectOf(chat.id) : undefined;
+
+    if (scoped && !project) {
+      return failure('This chat is not in a project.');
+    }
+
     const { approval, approved } = await approve(api, context, {
       action: 'Save a memory',
-      summary: [fact],
+      summary: [
+        fact,
+        ...(project ? [`Only in the “${project.name}” project`] : []),
+      ],
     });
 
     if (!approved) {
@@ -93,14 +129,13 @@ const remember = waitingTool({
 
     const id = await api.memo('id', randomUUID().slice(0, 8), context);
 
-    const chat = await requireChat(api.conversationId);
-
     const saved = await api.commit(
       async (tx) =>
         addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
           chatId: chat.id,
           createdAt: api.now(),
           id,
+          ...(project && { projectId: project.id }),
           text: fact,
         }),
       context
@@ -214,7 +249,10 @@ export const memory = defineExtension({
       );
 
       return doc
-        ? render(doc, await userTimezone(conversationId, read, context))
+        ? render(doc, {
+            projectId: (await projectOf(conversationId))?.id,
+            timeZone: await userTimezone(conversationId, read, context),
+          })
         : undefined;
     }),
   ],

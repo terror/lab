@@ -82,6 +82,7 @@ test('a deleted memory comes back with Undo', async () => {
     chat: { id: 7, title: 'baz' },
     createdAt: 0,
     id: 'bar',
+    project: { id: 8, name: 'qux' },
     text: 'foo',
   };
 
@@ -111,6 +112,10 @@ test('a deleted memory comes back with Undo', async () => {
     .element(screen.getByRole('link', { name: 'baz' }))
     .toHaveAttribute('href', '/c/7');
 
+  await expect
+    .element(screen.getByRole('link', { name: 'qux' }))
+    .toHaveAttribute('href', '/projects/8');
+
   await screen.getByRole('button', { name: 'Forget foo' }).click();
   await screen.getByRole('button', { name: 'Undo' }).click();
 
@@ -124,6 +129,10 @@ test('a deleted memory comes back with Undo', async () => {
     )
     .toEqual([
       ['DELETE', '/api/memory/bar', undefined],
-      ['POST', '/api/memory', JSON.stringify({ chatId: 7, text: 'foo' })],
+      [
+        'POST',
+        '/api/memory',
+        JSON.stringify({ chatId: 7, projectId: 8, text: 'foo' }),
+      ],
     ]);
 });

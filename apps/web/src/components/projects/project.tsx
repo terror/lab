@@ -6,6 +6,7 @@ import {
 } from '@/components/projects/project-dialog';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMenu } from '@/components/projects/project-menu';
+import { MemoryList } from '@/components/settings/memory-list';
 import { LoadError } from '@/components/shared/load-error';
 import { LoadMore } from '@/components/shared/load-more';
 import { Unavailable } from '@/components/shared/unavailable';
@@ -19,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { usePins } from '@/lib/data/artifacts';
 import { useConversations } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
+import { useProjectMemories } from '@/lib/data/memory';
 import { useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useParams } from '@tanstack/react-router';
@@ -95,6 +97,21 @@ function ProjectApps({ id }: { id: number }) {
   );
 }
 
+function ProjectMemories({ id }: { id: number }) {
+  const memories = useProjectMemories(id);
+
+  if ((memories.data?.length ?? 0) === 0) {
+    return null;
+  }
+
+  return (
+    <section className='flex flex-col gap-2'>
+      <SectionHeading>Memories</SectionHeading>
+      <MemoryList inProject memories={memories.data ?? []} />
+    </section>
+  );
+}
+
 function ProjectSkeleton() {
   return (
     <div aria-busy='true' className='flex flex-col gap-8'>
@@ -141,6 +158,7 @@ export function Project() {
             />
             <ProjectComposer id={id} name={current.name} />
             <ProjectInstructions project={current} />
+            <ProjectMemories id={id} />
             <ProjectApps id={id} />
             <section className='flex flex-col gap-2'>
               <SectionHeading>Chats</SectionHeading>

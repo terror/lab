@@ -10,7 +10,8 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
 import { INSTRUCTIONS_LENGTH, MEMORY_LENGTH } from '../lengths';
-import { addMemory, editMemory, removeMemory, withChats } from './service';
+import { listProjects } from '../projects/service';
+import { addMemory, editMemory, listMemories, removeMemory } from './service';
 
 async function read(ownerId: string) {
   const doc = await harness().snapshot(
@@ -21,7 +22,7 @@ async function read(ownerId: string) {
 
   return {
     instructions: doc?.instructions ?? '',
-    memories: await withChats(ownerId, doc?.memories ?? []),
+    memories: await listMemories(ownerId, doc?.memories ?? []),
     referenceChats: doc?.referenceChats ?? false,
   };
 }
@@ -38,7 +39,11 @@ const fact = z.string().trim().min(1).max(MEMORY_LENGTH);
 
 const addition = validator(
   'json',
-  z.object({ chatId: positiveId.optional(), text: fact })
+  z.object({
+    chatId: positiveId.optional(),
+    projectId: positiveId.optional(),
+    text: fact,
+  })
 );
 
 const content = validator('json', z.object({ text: fact }));
@@ -64,8 +69,19 @@ const memory = new Hono()
     return c.json(await read(c.get('user').id));
   })
   .post('/', addition, async (c) => {
+    const fields = c.req.valid('json');
+
+    if (fields.projectId !== undefined) {
+      const projects = await listProjects(c.get('user').id);
+
+      found(
+        projects.some(({ id }) => id === fields.projectId),
+        'Project not found'
+      );
+    }
+
     const entry = {
-      ...c.req.valid('json'),
+      ...fields,
       createdAt: Date.now(),
       id: randomUUID().slice(0, 8),
     };
