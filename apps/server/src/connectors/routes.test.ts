@@ -1,6 +1,6 @@
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -128,6 +128,42 @@ test('connectors can be turned off, renamed only to unique names, and deleted', 
       ({ name }: { name: string }) => name
     )
   ).toEqual(['Bar']);
+});
+
+test('adding the same connector twice at once adds it once', async () => {
+  const headers = await signInAdmin();
+
+  const connector = { name: 'Foo', url: mcp() };
+
+  const added = await Promise.all([
+    call(headers, 'POST', '/connectors', connector),
+    call(headers, 'POST', '/connectors', connector),
+  ]);
+
+  expect(added.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([
+    201, 409,
+  ]);
+});
+
+test('connectors keep being tried again when one breaks at startup', async () => {
+  const headers = await signInAdmin();
+
+  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
+    .user;
+
+  const connector = { name: 'Foo', ownerId, url: mcp() };
+
+  await db.insert(schema.connector).values([connector, connector]);
+
+  const timers = spyOn(globalThis, 'setInterval');
+
+  await startConnectors(1_000);
+
+  const delays = timers.mock.calls.map(([, delay]) => delay);
+
+  timers.mockRestore();
+
+  expect(delays).toContain(300_000);
 });
 
 test('a connector change needs a field to change', async () => {
