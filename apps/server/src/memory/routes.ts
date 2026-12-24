@@ -86,11 +86,11 @@ const memory = new Hono()
 
     const edited = await harness().commit(
       async (tx) =>
-        editMemory(
-          await tx.doc(userDocs.memory, c.get('user').id, null),
+        editMemory(await tx.doc(userDocs.memory, c.get('user').id, null), {
           id,
-          text
-        ),
+          now: Date.now(),
+          text,
+        }),
       BACKGROUND_CONTEXT
     );
 
