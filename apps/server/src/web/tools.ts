@@ -1,6 +1,7 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
   arr,
+  bool,
   int,
   obj,
   oneOf,
@@ -91,8 +92,21 @@ const webSearch = readTool({
 
 const webFetch = readTool({
   name: 'web_fetch',
-  description: 'Read a web page as text.',
+  description:
+    'Read a web page as text. The copy is at most a day old when the site can be reached.',
   parameters: obj({
+    fresh: opt(
+      bool({
+        description:
+          'Read the page as it is right now, for prices, scores, news, and anything else that changes during the day.',
+      })
+    ),
+    links: opt(
+      bool({
+        description:
+          'Keep the page’s links as markdown, to follow them to other pages.',
+      })
+    ),
     offset: opt(
       int({
         description: 'Character offset to continue reading from.',
@@ -101,10 +115,14 @@ const webFetch = readTool({
     ),
     url: str({ description: 'The URL to read.', minLength: 1 }),
   }),
-  execute: ({ offset, url }, api, context) =>
+  execute: ({ fresh, links, offset, url }, api, context) =>
     caught(async () => {
       const fetched = await once(api, 'page', context, () =>
-        fetchPage(api.conversationId, url, context.abortSignal)
+        fetchPage(
+          api.conversationId,
+          { fresh, links, url },
+          context.abortSignal
+        )
       );
 
       const shown = page(fetched.text, offset ?? 0, WEB_READ_LENGTH, {

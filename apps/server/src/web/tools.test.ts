@@ -15,7 +15,12 @@ function url(input: string | Request | URL) {
 
 function body(init: RequestInit | undefined) {
   return typeof init?.body === 'string'
-    ? (JSON.parse(init.body) as { numResults?: number; urls?: string[] })
+    ? (JSON.parse(init.body) as {
+        maxAgeHours?: number;
+        numResults?: number;
+        text?: { linkStyle?: string; maxCharacters: number };
+        urls?: string[];
+      })
     : {};
 }
 
@@ -90,6 +95,66 @@ test('the agent searches the web and reads any page', async () => {
     ],
     search: ['https://api.exa.ai/search', 'qux', 3],
     unconfigured: 0,
+  });
+});
+
+test('pages are recent, with their links and as they are now when asked', async () => {
+  const headers = await signInAdmin();
+
+  const exa = spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      async (_input: string | Request | URL, init?: RequestInit) =>
+        Response.json(
+          body(init).urls?.[0] === 'https://foo.example/c'
+            ? {
+                results: [],
+                statuses: [
+                  { error: { httpStatusCode: 404, tag: 'CRAWL_NOT_FOUND' } },
+                ],
+              }
+            : { results: [{ text: 'foo', url: 'https://foo.example' }] }
+        ),
+      { preconnect: fetch.preconnect }
+    )
+  );
+
+  await call(headers, 'PUT', '/providers/exa', {
+    apiKey: 'qux',
+    method: 'api_key',
+  });
+
+  script(
+    toolCall('web_fetch', { url: 'https://foo.example/a' }),
+    toolCall('web_fetch', {
+      fresh: true,
+      links: true,
+      url: 'https://foo.example/b',
+    }),
+    toolCall('web_fetch', { url: 'https://foo.example/c' }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'DELETE', '/providers/exa');
+
+  expect({
+    failed: (await toolOutputs(headers, id)).at(-1),
+    requests: exa.mock.calls.slice(0, 2).map(([, init]) => body(init)),
+  }).toEqual({
+    failed: 'Unable to read https://foo.example/c (CRAWL_NOT_FOUND, 404).',
+    requests: [
+      {
+        maxAgeHours: 24,
+        text: { maxCharacters: 1_000_000 },
+        urls: ['https://foo.example/a'],
+      },
+      {
+        maxAgeHours: 0,
+        text: { linkStyle: 'full', maxCharacters: 1_000_000 },
+        urls: ['https://foo.example/b'],
+      },
+    ],
   });
 });
 

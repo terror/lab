@@ -12,7 +12,11 @@ const EXA_URL = 'https://api.exa.ai';
 
 const MAX_PAGE_LENGTH = 1_000_000;
 
+const SNIPPET_LENGTH = 4_000;
+
 const DAY = 86_400_000;
+
+const PAGE_AGE_HOURS = 24;
 
 type WebRecency = 'day' | 'month' | 'week' | 'year';
 
@@ -49,6 +53,18 @@ const contentsSchema = z.object({
       url: z.string(),
     })
   ),
+  statuses: z
+    .array(
+      z.object({
+        error: z
+          .object({
+            httpStatusCode: z.number().nullish(),
+            tag: z.string().optional(),
+          })
+          .nullish(),
+      })
+    )
+    .optional(),
 });
 
 const NOT_CONFIGURED =
@@ -133,14 +149,21 @@ export async function webAvailable() {
 
 export async function fetchPage(
   conversationId: ConversationId,
-  url: string,
+  { fresh, links, url }: { fresh?: boolean; links?: boolean; url: string },
   signal: AbortSignal | undefined
 ) {
-  const { results } = contentsSchema.parse(
+  const { results, statuses } = contentsSchema.parse(
     await exa(
       conversationId,
       '/contents',
-      { text: { maxCharacters: MAX_PAGE_LENGTH }, urls: [url] },
+      {
+        maxAgeHours: fresh ? 0 : PAGE_AGE_HOURS,
+        text: {
+          maxCharacters: MAX_PAGE_LENGTH,
+          ...(links && { linkStyle: 'full' }),
+        },
+        urls: [url],
+      },
       signal
     )
   );
@@ -148,7 +171,15 @@ export async function fetchPage(
   const [page] = results;
 
   if (!page?.text) {
-    throw new Error(`Unable to read ${url}.`);
+    const error = statuses?.[0]?.error;
+
+    const reason = [error?.tag, error?.httpStatusCode].filter(Boolean);
+
+    throw new Error(
+      reason.length > 0
+        ? `Unable to read ${url} (${reason.join(', ')}).`
+        : `Unable to read ${url}.`
+    );
   }
 
   return { text: page.text, title: page.title ?? url, url: page.url };
@@ -169,7 +200,7 @@ export async function searchWeb(
       conversationId,
       '/search',
       {
-        contents: { highlights: { highlightsPerUrl: 1, numSentences: 3 } },
+        contents: { highlights: { maxCharacters: SNIPPET_LENGTH } },
         numResults: limit,
         query,
         type: 'auto',
