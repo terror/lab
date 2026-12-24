@@ -3,7 +3,15 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, toolDetails } from '../../test/client';
+import {
+  answer,
+  call,
+  chat,
+  create,
+  settle,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { memory } from './tools';
 
@@ -102,6 +110,68 @@ test('the agent remembers, updates, and forgets facts', async () => {
   });
 });
 
+test('the agent asks before saving once a chat has read outside content', async () => {
+  const headers = await signIn();
+
+  const added = await call(headers, 'POST', '/memory', { text: 'foo' });
+
+  const [{ id }] = added.body.memories;
+
+  const saves = [
+    toolCall('remember', { text: 'bar' }, 'foo'),
+    toolCall('memory_update', { id, text: 'baz' }, 'bar'),
+    fauxAssistantMessage('foo'),
+  ];
+
+  const run = async (body: object, value: string) => {
+    const created = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+      ...body,
+    });
+
+    await answer(headers, created.body.id, 'foo', value);
+    await answer(headers, created.body.id, 'bar', value);
+    await settle(created.body.id);
+
+    const { memories } = (await call(headers, 'GET', '/memory')).body;
+
+    return {
+      memories: memories.map(({ text }: { text: string }) => text),
+      outputs: (await toolOutputs(headers, created.body.id)).slice(-2),
+    };
+  };
+
+  script(...saves);
+
+  const denied = await run(
+    { attachments: [{ name: 'foo', text: 'bar', type: 'file' }] },
+    'denied'
+  );
+
+  script(toolCall('codemode', { code: 'return 1;' }), ...saves);
+
+  const approved = await run({}, 'approved');
+
+  expect({ approved, denied }).toEqual({
+    approved: {
+      memories: ['baz', 'bar'],
+      outputs: [
+        expect.stringMatching(
+          /^Remembered \[[0-9a-f]{8}\]: bar\n\nThis is a new fact; it now also appears in your fact list\.$/
+        ),
+        `Updated [${id}]: baz\n\nYour fact list now shows this version.`,
+      ],
+    },
+    denied: {
+      memories: ['foo'],
+      outputs: [
+        'The user declined to save this memory.',
+        'The user declined to change this memory.',
+      ],
+    },
+  });
+});
+
 test('instructions and memories are added to the prompt', async () => {
   const [section] = memory.sections ?? [];
 
@@ -129,6 +199,6 @@ test('instructions and memories are added to the prompt', async () => {
   ]).toEqual([
     undefined,
     undefined,
-    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02)",
+    "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02)",
   ]);
 });
