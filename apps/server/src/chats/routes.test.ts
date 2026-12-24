@@ -1003,6 +1003,7 @@ test('unread conversations from the last day are listed with a preview', async (
         finishedAt: body.chats[0].finishedAt,
         id,
         preview: 'foo',
+        projectId: null,
         scheduled: true,
         title: 'foo',
       },
@@ -1056,6 +1057,7 @@ test('running conversations are listed with their start and plan step instead of
       runs: [
         {
           id,
+          projectId: null,
           startedAt: body.runs[0].startedAt,
           step: { count: 3, index: 2, label: 'bar' },
           title: 'foo',

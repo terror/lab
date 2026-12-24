@@ -375,6 +375,7 @@ export async function listUnread(user: User) {
       .select({
         finishedAt: table.lastMessageAt,
         id: table.id,
+        projectId: table.projectId,
         title: table.title,
       })
       .from(table)
@@ -388,7 +389,11 @@ export async function listUnread(user: User) {
       .orderBy(desc(table.lastMessageAt), desc(table.id))
       .limit(50),
     db
-      .select({ id: table.id, title: table.title })
+      .select({
+        id: table.id,
+        projectId: table.projectId,
+        title: table.title,
+      })
       .from(table)
       .where(and(owned, inArray(table.id, [...(await running())])))
       .orderBy(desc(table.lastMessageAt), desc(table.id)),
@@ -446,15 +451,17 @@ export async function listUnread(user: User) {
   const started = new Map(starts.map(({ id, startedAt }) => [id, startedAt]));
 
   return {
-    chats: finished.map(({ finishedAt, id, title }) => ({
+    chats: finished.map(({ finishedAt, id, projectId, title }) => ({
       finishedAt: (answers.get(id)?.createdAt ?? finishedAt).toISOString(),
       id,
       preview: plain(answers.get(id)?.preview ?? ''),
+      projectId,
       scheduled: tasks.has(id),
       title,
     })),
-    runs: going.map(({ id, title }, index) => ({
+    runs: going.map(({ id, projectId, title }, index) => ({
       id,
+      projectId,
       startedAt: started.get(id)?.toISOString() ?? null,
       step: planStep(plans[index]?.steps ?? []),
       title,
@@ -462,9 +469,10 @@ export async function listUnread(user: User) {
         (live.get(id) ?? []).filter(({ status }) => status === 'running').at(-1)
           ?.name ?? null,
     })),
-    waiting: asking.map(({ id, title }) => ({
+    waiting: asking.map(({ id, projectId, title }) => ({
       ask: (live.get(id) ?? []).filter(asksUser).map(ask).at(0) ?? null,
       id,
+      projectId,
       title,
     })),
   };
