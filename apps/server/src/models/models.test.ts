@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call } from '../../test/client';
+import { defaultLevel, models } from './models';
 
 test('models from configured providers are listed', async () => {
   const { body } = await call(await signIn(), 'GET', '/models');
@@ -13,6 +14,7 @@ test('models from configured providers are listed', async () => {
     },
     model: {
       contextWindow: 128_000,
+      defaultLevel: 'off',
       id: 'alibaba/qwen3-coder',
       name: 'alibaba/qwen3-coder',
       provider: 'vercel-ai-gateway',
@@ -20,6 +22,22 @@ test('models from configured providers are listed', async () => {
       thinkingLevels: ['off'],
     },
   });
+});
+
+function level(provider: string, id: string) {
+  const model = models.getModel(provider, id);
+
+  return model && defaultLevel(model);
+}
+
+test('a model without a chosen level reports how much it really thinks', () => {
+  expect([
+    level('anthropic', 'claude-haiku-5-5'),
+    level('anthropic', 'claude-sonnet-5-5'),
+    level('google', 'gemini-3.5-flash-lite'),
+    level('openai', 'gpt-5-nano'),
+    level('openai', 'gpt-6-luna'),
+  ]).toEqual(['off', 'high', 'minimal', 'medium', 'off']);
 });
 
 test('models are sorted newest first within each provider', async () => {

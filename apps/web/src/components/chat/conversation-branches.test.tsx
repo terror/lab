@@ -18,6 +18,7 @@ import { Conversation } from './conversation';
 
 const model = {
   contextWindow: 1_000,
+  defaultLevel: 'off',
   id: 'foo',
   name: 'Foo',
   provider: 'bar',

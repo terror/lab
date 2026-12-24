@@ -24,6 +24,7 @@ function model(
 ): Model {
   return {
     contextWindow: 1_000_000,
+    defaultLevel: 'off',
     id,
     name,
     provider,
