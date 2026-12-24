@@ -59,6 +59,7 @@ import {
   emptyMessage,
   nonEmpty,
   checkAttachments,
+  stopAnswer,
   submitMessage,
 } from './messages';
 import {
@@ -529,11 +530,11 @@ const conversations = new Hono()
   .post('/:id/abort', idParam, ownedChat, async (c) => {
     const { conversation } = c.var;
 
-    await conversation.abort(BACKGROUND_CONTEXT);
+    const withdrawn = await stopAnswer(conversation);
 
     await titleChat(conversation, registry, BACKGROUND_CONTEXT);
 
-    return c.body(null, 204);
+    return c.json({ withdrawn });
   })
   .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
     found(c.var.shared || undefined, 'This chat isn’t shared');

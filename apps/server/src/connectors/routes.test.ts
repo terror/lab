@@ -405,7 +405,7 @@ test('stopping a chat stops its connector call', async () => {
       stopped.then(({ status }) => status),
       Bun.sleep(1_000).then(() => 'still running'),
     ])
-  ).toBe(204);
+  ).toBe(200);
 });
 
 test('connectors belong to the user who added them', async () => {

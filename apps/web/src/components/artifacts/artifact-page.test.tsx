@@ -17,7 +17,12 @@ import { userEvent } from 'vitest/browser';
 
 import { ArtifactPage } from './artifact-page';
 
-function renderPage(artifactId: string, version = 1, pinned = true) {
+function renderPage(
+  artifactId: string,
+  version = 1,
+  pinned = true,
+  running = false
+) {
   const state = { failing: false };
 
   const fetch = stubFetch(({ pathname }) => {
@@ -74,6 +79,16 @@ function renderPage(artifactId: string, version = 1, pinned = true) {
 
     if (pathname === '/api/conversations/1/artifacts/bar/versions/1') {
       return Response.json({ content: '<p>qux</p>', title: 'bob', version: 1 });
+    }
+
+    if (running && pathname === '/api/conversations/1') {
+      return Response.json({ forks: [], id: 1, projectId: null, running });
+    }
+
+    if (pathname === '/api/conversations/1/abort') {
+      return Response.json({
+        withdrawn: [{ attachments: [], content: '> baz\n\nfoo' }],
+      });
     }
 
     if (pathname.endsWith('/restore')) {
@@ -271,6 +286,19 @@ test('an app is changed from its page', async () => {
       )
     )
     .toEqual([{ attachments: [], content: '> baz\n\nfoo', steer: false }]);
+});
+
+test('stopping a change puts queued messages back in the composer', async () => {
+  const { rendered } = renderPage('bar', 1, true, true);
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Change app' }).click();
+  await screen.getByRole('button', { name: 'Stop' }).click();
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Message' }))
+    .toHaveValue('foo');
 });
 
 test('an earlier version of an app is previewed and restored', async () => {

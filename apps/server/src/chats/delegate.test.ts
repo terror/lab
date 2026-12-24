@@ -397,7 +397,7 @@ test('stopping a chat stops its subagents', async () => {
       },
     ],
     outputs: ['<harness>\n[error] Tool delegate was aborted\n</harness>'],
-    status: 204,
+    status: 200,
   });
 });
 

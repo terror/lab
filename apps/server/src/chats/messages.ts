@@ -3,6 +3,9 @@ import {
   AgentDoc,
   type Conversation,
   type EntryRecord,
+  InboxDoc,
+  type InboxState,
+  type UserInput,
 } from '@earendil-works/pi-durable';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -121,15 +124,13 @@ function entryFile(attachment: Attachment): MessageData['files'][number] {
   return { name: attachment.name, type: 'image' };
 }
 
-export function entryAttachments(entry: EntryRecord) {
-  const message = entry.model?.[0];
-
-  const images =
-    message?.role === 'user' && typeof message.content !== 'string'
-      ? message.content.flatMap((part) => (part.type === 'image' ? [part] : []))
-      : [];
-
-  const files = messageData(entry)?.files ?? [];
+function draftAttachments(
+  files: MessageData['files'],
+  content: UserInput | undefined
+) {
+  const images = Array.isArray(content)
+    ? content.flatMap((part) => (part.type === 'image' ? [part] : []))
+    : [];
 
   const pictures = files.filter(({ type }) => type === 'image');
 
@@ -142,6 +143,42 @@ export function entryAttachments(entry: EntryRecord) {
 
     return attachment.success ? [attachment.data] : [];
   });
+}
+
+export function entryAttachments(entry: EntryRecord) {
+  const message = entry.model?.[0];
+
+  return draftAttachments(
+    messageData(entry)?.files ?? [],
+    message?.role === 'user' ? message.content : undefined
+  );
+}
+
+function queuedDrafts({ items }: InboxState) {
+  return items.flatMap((item) => {
+    const data = item.mode !== 'write' && item.entry && messageData(item.entry);
+
+    return data
+      ? [
+          {
+            attachments: draftAttachments(data.files, item.content),
+            content: data.text,
+          },
+        ]
+      : [];
+  });
+}
+
+export async function stopAnswer(conversation: Conversation) {
+  const [withdrawn] = await Promise.all([
+    conversation.commit(
+      async (tx) => queuedDrafts(await tx.doc(InboxDoc, conversation.id)),
+      BACKGROUND_CONTEXT
+    ),
+    conversation.abort(BACKGROUND_CONTEXT),
+  ]);
+
+  return withdrawn;
 }
 
 function attachmentBytes(attachments: readonly Attachment[]) {

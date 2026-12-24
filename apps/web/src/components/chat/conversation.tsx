@@ -26,28 +26,22 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller';
+import { useChatComposer } from '@/lib/chat/chat-composer';
 import { Choose } from '@/lib/chat/choose';
-import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import { ownsPlan, queuedMessages, versionRows } from '@/lib/chat/transcript';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import { type Attachment } from '@/lib/data/attachments';
 import { useConversation } from '@/lib/data/conversation-stream';
 import {
-  abortConversation,
   cancelSubmission,
-  conversationsQueryKey,
   type Fork,
   readConversation,
   refreshChatLists,
   retryChat,
-  sendMessage,
-  settleDraft,
   useBranch,
   useConversationSummary,
-  useDraft,
 } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
 import {
@@ -120,70 +114,11 @@ const noForks: Fork[] = [];
 
 const ignore = () => undefined;
 
-type Queued = ReturnType<typeof queuedMessages>;
-
-function useChatComposer(id: number, queued: Queued) {
+function useConversationComposer(id: number) {
   const { scrollToEnd } = useMessageScroller();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useDraft(id);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [quotes, setQuotes] = useState<string[]>([]);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const send = useMutation({
-    meta: { inlineError: true },
-    mutationFn: ({
-      content,
-      quoted,
-      sent,
-      steer,
-    }: {
-      content: string;
-      quoted: string[];
-      sent: Attachment[];
-      steer: boolean;
-    }) => sendMessage(id, withQuotes(quoted, content), sent, steer),
-    onSuccess: (_, { content, quoted, sent }) => {
-      settleDraft(id, content);
-
-      setQuotes((current) =>
-        current.filter((quote) => !quoted.includes(quote))
-      );
-
-      setAttachments((current) =>
-        current.filter((attachment) => !sent.includes(attachment))
-      );
-
-      void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
-    },
-  });
-
-  const abort = useMutation({
-    mutationFn: (_withdrawn: Queued) => abortConversation(id),
-    onSuccess: (_, withdrawn) => {
-      if (withdrawn.length === 0) {
-        return;
-      }
-
-      const messages = withdrawn.map(({ bubble }) => splitQuotes(bubble.text));
-
-      setQuotes((current) => [
-        ...messages.flatMap((message) => message.quotes),
-        ...current,
-      ]);
-
-      setDraft(
-        [...messages.map(({ text }) => text), draft.trim()]
-          .filter(Boolean)
-          .join('\n\n')
-      );
-
-      setAttachments((current) => [
-        ...withdrawn.flatMap((message) => message.attachments),
-        ...current,
-      ]);
-    },
-  });
+  const { composer, send } = useChatComposer(id);
+  const { attachments, inputRef, onQuotesChange, quotes, submitting } =
+    composer;
 
   const [, setPreferredModel] = usePreferredModel();
 
@@ -192,46 +127,29 @@ function useChatComposer(id: number, queued: Queued) {
     onSuccess: (_, model) => setPreferredModel(model),
   });
 
-  const { mutate: sendDraft } = send;
-
   const submit = (content: string, steer: boolean) => {
     scrollToEnd({ behavior: 'smooth' });
-    sendDraft({ content, quoted: quotes, sent: attachments, steer });
+    send({ attachments, content, quotes, steer });
   };
 
   const choose = useCallback(
     (content: string) => {
       scrollToEnd({ behavior: 'smooth' });
-      sendDraft({ content, quoted: [], sent: [], steer: false });
+      send({ attachments: [], content, quotes: [], steer: false });
     },
-    [scrollToEnd, sendDraft]
+    [scrollToEnd, send]
   );
 
   return {
-    attachments,
-    choose: send.isPending ? undefined : choose,
-    draft,
-    error: send.error?.message,
-    inputRef,
-    onAttachmentsChange: setAttachments,
-    onDraftChange: (value: string) => {
-      if (send.isError) {
-        send.reset();
-      }
-
-      setDraft(value);
-    },
+    ...composer,
+    choose: submitting ? undefined : choose,
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
-    onQuotesChange: setQuotes,
-    onStop: abort.isPending ? ignore : () => abort.mutate(queued),
     onSteer: (content: string) => submit(content, true),
     onSubmit: (content: string) => submit(content, false),
     quote: (text: string) => {
-      setQuotes((current) => [...current, text]);
+      onQuotesChange((current) => [...current, text]);
       inputRef.current?.focus();
     },
-    quotes,
-    submitting: send.isPending,
   };
 }
 
@@ -396,7 +314,7 @@ function ConversationView({
 
   const queued = queuedMessages(inbox);
 
-  const { choose, quote, ...composer } = useChatComposer(id, queued);
+  const { choose, quote, ...composer } = useConversationComposer(id);
 
   const shownPlan = useMemo(
     () =>
