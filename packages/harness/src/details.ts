@@ -222,7 +222,7 @@ const validators = {
     total: opt(int()),
   }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
-  memory_update: details({ id: str(), text: opt(str()) }),
+  memory_update: details({ id: opt(str()), text: opt(str()) }),
   plan_update: details({
     steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),
   }),
@@ -231,7 +231,7 @@ const validators = {
   project_delete: details({ chats: opt(int()), project }),
   project_list: details({ count: int(), projects: arr(project) }),
   project_update: details({ project: opt(project) }),
-  remember: details({ id: str(), text: opt(str()) }),
+  remember: details({ id: opt(str()), text: opt(str()) }),
   sandbox_edit: compile(written),
   sandbox_exec: details({ durationMs: opt(num()), exitCode: int() }),
   sandbox_list: details({ path: str() }),

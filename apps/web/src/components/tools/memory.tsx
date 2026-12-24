@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
-import { text } from './format';
+import { declined, text } from './format';
 import { SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -99,7 +99,7 @@ function forgottenText({ args, details, history }: TypedView<'forget'>) {
 }
 
 function savedText({ args, details }: TypedView<'memory_update' | 'remember'>) {
-  return details && (text(details.text) ?? text(args.text));
+  return details?.id ? (text(details.text) ?? text(args.text)) : undefined;
 }
 
 function savedPreview(view: TypedView<'memory_update' | 'remember'>) {
@@ -145,7 +145,10 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: savedPreview,
-    title: ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
+    title: declined(
+      ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
+      'Didn’t change a memory'
+    ),
   },
   remember: {
     actions: manageMemories,
@@ -158,6 +161,9 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: savedPreview,
-    title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
+    title: declined(
+      ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
+      'Didn’t save a memory'
+    ),
   },
 } satisfies Partial<ToolRenderers>;
