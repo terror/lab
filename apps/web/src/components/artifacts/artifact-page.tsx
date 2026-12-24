@@ -7,6 +7,7 @@ import {
   useAppStatus,
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
+import { useDownloadApp } from '@/components/artifacts/download';
 import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
@@ -56,6 +57,8 @@ function AppPage({
     () => artifactCalls(conversationId, artifactId),
     [artifactId, conversationId]
   );
+
+  const download = useDownloadApp();
 
   const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
@@ -149,6 +152,7 @@ function AppPage({
           />
           <AppMenu
             app={{ artifactId, conversationId, title: artifact.data.title }}
+            onDownload={() => download.mutate({ html, kit, title })}
             owned={owned}
           />
         </div>

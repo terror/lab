@@ -23,7 +23,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
 import { useNavigate } from '@tanstack/react-router';
-import { Copy, Ellipsis, Pencil } from 'lucide-react';
+import { Copy, Download, Ellipsis, Pencil } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
 type App = { artifactId: string; conversationId: number; title: string };
@@ -80,11 +80,13 @@ function RenameForm({
 export function AppMenu({
   app,
   className,
+  onDownload,
   owned,
   size = 'icon',
 }: {
   app: App;
   className?: string;
+  onDownload?: () => void;
   owned: boolean;
   size?: 'icon' | 'icon-sm';
 }) {
@@ -130,6 +132,12 @@ export function AppMenu({
             <Copy aria-hidden='true' />
             Make your own
           </DropdownMenuItem>
+          {onDownload && (
+            <DropdownMenuItem onSelect={onDownload}>
+              <Download aria-hidden='true' />
+              Download
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog onOpenChange={(open) => !open && close()} open={renaming}>
