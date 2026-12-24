@@ -27,6 +27,8 @@ export { adoptGlobalDocs } from './adopt';
 export { purgeConversations } from './purge';
 export { createRegistry } from '@earendil-works/pi-durable';
 
+const MAX_RETRIES = 6;
+
 export type HarnessOptions = {
   extensions: readonly Extension[];
   models: Models;
@@ -60,7 +62,7 @@ export async function openHarness(
         models,
         onReport,
         registry,
-        settings: { extensions: builtins },
+        settings: { extensions: builtins, retry: { maxRetries: MAX_RETRIES } },
       },
       context
     );

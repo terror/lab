@@ -1,5 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
@@ -92,4 +92,43 @@ test('a retried answer is unread, and finished when it arrived', async () => {
       },
     ],
   ]);
+});
+
+test('a provider that is down for a while still gets to answer', async () => {
+  const headers = await signIn();
+
+  const { setTimeout: wait } = globalThis;
+
+  spyOn(globalThis, 'setTimeout').mockImplementation(((
+    run: () => void,
+    delay = 0
+  ) => {
+    if (delay < 1_000 || delay > 60_000) {
+      return wait(run, delay);
+    }
+
+    return wait(() => {
+      setSystemTime(Date.now() + delay);
+      run();
+    });
+  }) as typeof setTimeout);
+
+  const down = fauxAssistantMessage('', {
+    errorMessage: '503',
+    stopReason: 'error',
+  });
+
+  script(...Array.from({ length: 6 }, () => down), fauxAssistantMessage('baz'));
+
+  try {
+    const id = await chat(headers, { content: 'bar' });
+
+    const { body } = await call(headers, 'GET', `/conversations/${id}/entries`);
+
+    expect(body.items[0].model[0].content).toEqual([
+      { text: 'baz', type: 'text' },
+    ]);
+  } finally {
+    setSystemTime();
+  }
 });
