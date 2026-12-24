@@ -20,7 +20,7 @@ use {
       WINDOW_SUBMENU_ID,
     },
     utils::config::{BackgroundThrottlingPolicy, FrontendDist},
-    webview::NewWindowResponse,
+    webview::{DownloadEvent, NewWindowResponse},
   },
   tauri_plugin_deep_link::DeepLinkExt,
   tauri_plugin_window_state::StateFlags,
@@ -128,6 +128,18 @@ fn main() {
         .initialization_script(
           "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
         )
+        .on_download(|_webview, event| {
+          if let DownloadEvent::Finished {
+            url,
+            success: false,
+            ..
+          } = event
+          {
+            eprintln!("error: failed to download `{url}`");
+          }
+
+          true
+        })
         .on_navigation(move |url| {
           let inside = stays(url, &origin);
 
