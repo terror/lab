@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { readAttachment } from './attachments';
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
+import { projectsQueryOptions } from './projects';
 
 const limit = { chars: MAX_ATTACHMENT_TEXT, model: 'a project' };
 
@@ -57,7 +58,10 @@ export function useAddProjectFiles(projectId: number) {
         throw failed.reason;
       }
     },
-    { inlineError: true, invalidate: [filesKey(projectId)] }
+    {
+      inlineError: true,
+      invalidate: [filesKey(projectId), projectsQueryOptions.queryKey],
+    }
   );
 }
 
@@ -70,6 +74,6 @@ export function useRemoveProjectFile(projectId: number) {
         })
       );
     },
-    { invalidate: [filesKey(projectId)] }
+    { invalidate: [filesKey(projectId), projectsQueryOptions.queryKey] }
   );
 }

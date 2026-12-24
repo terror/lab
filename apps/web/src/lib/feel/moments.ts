@@ -165,6 +165,11 @@ export const moments = {
     tier: 'ambient',
     use: 'Delete forever and Empty trash wipe a row into falling grey pixels before it closes.',
   },
+  'places.fill': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A project’s flask fills with color as it gains instructions, files, and memories.',
+  },
   'places.fresh': {
     reduced: 'skip',
     tier: 'ambient',

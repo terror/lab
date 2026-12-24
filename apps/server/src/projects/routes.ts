@@ -9,12 +9,8 @@ import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
 import { MAX_ATTACHMENT_TEXT } from '../schemas';
 import { moveToTrash } from '../trash/service';
 import { addFile, ownedFiles, removeFile } from './files';
-import {
-  createProject,
-  listProjects,
-  projectLimitMessage,
-  updateProject,
-} from './service';
+import { listOverviews } from './overview';
+import { createProject, projectLimitMessage, updateProject } from './service';
 
 const name = z.string().trim().min(1).max(PROJECT_NAME_LENGTH);
 
@@ -60,7 +56,7 @@ const fileParam = validator(
 const projects = new Hono()
   .use(requireUser)
   .get('/', async (c) =>
-    c.json({ projects: await listProjects(c.get('user').id) })
+    c.json({ projects: await listOverviews(c.get('user').id) })
   )
   .post('/', naming, async (c) => {
     const project = await createProject(

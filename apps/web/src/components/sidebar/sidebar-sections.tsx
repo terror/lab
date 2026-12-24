@@ -3,6 +3,7 @@ import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
+import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectMenu } from '@/components/projects/project-menu';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { LoadMore } from '@/components/shared/load-more';
@@ -39,13 +40,7 @@ import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { chatSorts } from '@lab/client/chats';
 import { useParams } from '@tanstack/react-router';
-import {
-  ArrowDownUp,
-  ChevronDown,
-  Folder,
-  FolderOpen,
-  Plus,
-} from 'lucide-react';
+import { ArrowDownUp, ChevronDown, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
   type ComponentProps,
@@ -310,7 +305,6 @@ export function ProjectsSection({
         <ul className='flex flex-col gap-0.5'>
           <AnimatePresence initial={false}>
             {shown.map((project) => {
-              const Icon = project.id === showing ? FolderOpen : Folder;
               const page = path === `/projects/${project.id}`;
 
               return (
@@ -334,7 +328,7 @@ export function ProjectsSection({
                       onClick={() => select(project.id)}
                       type='button'
                     >
-                      <Icon aria-hidden='true' />
+                      <ProjectFlask project={project} />
                       <span className='truncate'>{project.name}</span>
                     </button>
                   </MotionSidebarRow>

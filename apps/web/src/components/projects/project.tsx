@@ -5,6 +5,7 @@ import {
   ProjectDialog,
 } from '@/components/projects/project-dialog';
 import { ProjectFiles } from '@/components/projects/project-files';
+import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMenu } from '@/components/projects/project-menu';
 import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
@@ -206,7 +207,12 @@ export function Project() {
                   project={current}
                 />
               }
-              title={current.name}
+              title={
+                <span className='flex items-center gap-3'>
+                  <ProjectFlask className='size-7' project={current} />
+                  <span className='min-w-0 wrap-anywhere'>{current.name}</span>
+                </span>
+              }
             />
             <div className='flex flex-col gap-8 @3xl:flex-row @3xl:gap-10'>
               <div className='contents @3xl:flex @3xl:min-w-0 @3xl:flex-1 @3xl:flex-col @3xl:gap-8'>
