@@ -166,6 +166,15 @@ const scheduledRoute = createRoute({
   path: '/scheduled',
 });
 
+const projectsRoute = createRoute({
+  component: lazyRouteComponent(
+    () => import('@/components/projects/projects'),
+    'Projects'
+  ),
+  getParentRoute: () => chatRoute,
+  path: '/projects',
+});
+
 const projectRoute = createRoute({
   component: lazyRouteComponent(
     () => import('@/components/projects/project'),
@@ -243,6 +252,7 @@ const routeTree = rootRoute.addChildren([
     libraryRoute,
     scheduledRoute,
     projectRoute,
+    projectsRoute,
     conversationRoute,
     appRoute,
   ]),

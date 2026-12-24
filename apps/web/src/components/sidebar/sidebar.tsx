@@ -86,6 +86,8 @@ const navPages = [
   ...Object.values(pages),
 ] as const;
 
+const listedPages = navPages.filter(({ to }) => to !== '/projects');
+
 export type NavPath = (typeof navPages)[number]['to'];
 
 function newestFinish(
@@ -323,7 +325,7 @@ function SidebarPanel({
         </div>
       </div>
       <ul className='flex flex-col gap-0.5'>
-        {navPages.map(({ icon: Icon, title, to }) => (
+        {listedPages.map(({ icon: Icon, title, to }) => (
           <SidebarRow key={to} asChild selected={path === to}>
             <button
               aria-current={path === to ? 'page' : undefined}
@@ -338,6 +340,7 @@ function SidebarPanel({
       </ul>
       <div className='-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3'>
         <ProjectsSection
+          onAll={() => onNavigate('/projects')}
           onProject={onProject}
           onSelect={onSelect}
           selected={selected}

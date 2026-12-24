@@ -60,6 +60,7 @@ test('chats started in a project list there instead of in recents', async () => 
     listed: {
       projects: [
         {
+          chats: 1,
           files: 1,
           id: body.project.id,
           instructions: '',
@@ -111,8 +112,15 @@ test('the agent can create, rename, and move chats into projects', async () => {
     ],
     project: [moved],
     projects: [
-      { files: 0, id: created, instructions: '', memories: 0, name: 'bar' },
-      { files: 0, id, instructions: '', memories: 0, name: 'baz' },
+      {
+        chats: 0,
+        files: 0,
+        id: created,
+        instructions: '',
+        memories: 0,
+        name: 'bar',
+      },
+      { chats: 1, files: 0, id, instructions: '', memories: 0, name: 'baz' },
     ],
   });
 });
@@ -166,7 +174,9 @@ test('the agent changes project instructions only once the user approves', async
       'The user declined to change the project’s instructions.',
       `Updated the project [${id}] qux.`,
     ],
-    projects: [{ files: 0, id, instructions: 'baz', memories: 0, name: 'qux' }],
+    projects: [
+      { chats: 0, files: 0, id, instructions: 'baz', memories: 0, name: 'qux' },
+    ],
   });
 });
 
