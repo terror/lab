@@ -21,7 +21,7 @@ export function useRefreshMutation<T = void, R = unknown>(
   }: {
     inlineError?: boolean;
     invalidate?: QueryKey[];
-    onSuccess?: (result: R, queryClient: QueryClient) => unknown;
+    onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     set?: QueryKey;
   }
 ) {
@@ -30,12 +30,12 @@ export function useRefreshMutation<T = void, R = unknown>(
   return useMutation({
     meta: { inlineError },
     mutationFn,
-    onSuccess: (result) => {
+    onSuccess: (result, value) => {
       if (set) {
         queryClient.setQueryData(set, result);
       }
 
-      return onSuccess?.(result, queryClient);
+      return onSuccess?.(result, queryClient, value);
     },
     onSettled: () => invalidateAll(queryClient, invalidate),
   });

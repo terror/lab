@@ -4,6 +4,7 @@ import type { InferResponseType } from 'hono/client';
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
+import { undoToast } from './undo';
 
 export type MemoryState = InferResponseType<typeof client.memory.$get, 200>;
 
@@ -50,10 +51,6 @@ export function editMemory({
   return call(client.memory[':id'].$patch({ json, param: { id } }));
 }
 
-export function removeMemory(id: string) {
-  return call(client.memory[':id'].$delete({ param: { id } }));
-}
-
 export function keepMerges() {
   return call(client.memory.merges.$delete());
 }
@@ -71,4 +68,26 @@ export function useMemoryUpdate<T>(
     invalidate: [projectsQueryOptions.queryKey],
     set: memoryQueryOptions.queryKey,
   });
+}
+
+export function useForgetMemory() {
+  const restore = useMemoryUpdate(addMemory);
+
+  return useRefreshMutation(
+    ({ id }: SavedMemory) =>
+      call(client.memory[':id'].$delete({ param: { id } })),
+    {
+      invalidate: [projectsQueryOptions.queryKey],
+      onSuccess: (_, _queryClient, { chat, details, project, text }) =>
+        undoToast('Memory forgotten.', () =>
+          restore.mutate({
+            chatId: chat?.id,
+            details,
+            projectId: project?.id,
+            text,
+          })
+        ),
+      set: memoryQueryOptions.queryKey,
+    }
+  );
 }
