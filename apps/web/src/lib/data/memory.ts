@@ -3,6 +3,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
+import { projectsQueryOptions } from './projects';
 
 export type MemoryState = InferResponseType<typeof client.memory.$get, 200>;
 
@@ -67,6 +68,7 @@ export function useMemoryUpdate<T>(
 ) {
   return useRefreshMutation(mutationFn, {
     inlineError,
+    invalidate: [projectsQueryOptions.queryKey],
     set: memoryQueryOptions.queryKey,
   });
 }

@@ -4,10 +4,12 @@ import type { InferResponseType } from 'hono/client';
 import { call, client } from './client';
 import { invalidateAll, useRefreshMutation } from './mutations';
 
-export type Project = InferResponseType<
+export type ListedProject = InferResponseType<
   typeof client.projects.$get,
   200
 >['projects'][number];
+
+export type Project = Pick<ListedProject, 'id' | 'instructions' | 'name'>;
 
 export const projectsQueryOptions = queryOptions({
   queryKey: ['projects'],

@@ -28,6 +28,16 @@ test('chats started in a project list there instead of in recents', async () => 
     name: 'bar',
   });
 
+  await call(headers, 'POST', `/projects/${body.project.id}/files`, {
+    name: 'foo',
+    text: 'bar',
+  });
+
+  await call(headers, 'POST', '/memory', {
+    projectId: body.project.id,
+    text: 'foo',
+  });
+
   const loose = await create(headers);
 
   const inside = await chat(headers, {
@@ -48,7 +58,15 @@ test('chats started in a project list there instead of in recents', async () => 
     renamed: renamed.body,
   }).toEqual({
     listed: {
-      projects: [{ id: body.project.id, instructions: '', name: 'bar' }],
+      projects: [
+        {
+          files: 1,
+          id: body.project.id,
+          instructions: '',
+          memories: 1,
+          name: 'bar',
+        },
+      ],
     },
     missing: { body: { error: 'Project not found' }, status: 404 },
     project: [inside],
@@ -93,8 +111,8 @@ test('the agent can create, rename, and move chats into projects', async () => {
     ],
     project: [moved],
     projects: [
-      { id: created, instructions: '', name: 'bar' },
-      { id, instructions: '', name: 'baz' },
+      { files: 0, id: created, instructions: '', memories: 0, name: 'bar' },
+      { files: 0, id, instructions: '', memories: 0, name: 'baz' },
     ],
   });
 });
@@ -148,7 +166,7 @@ test('the agent changes project instructions only once the user approves', async
       'The user declined to change the project’s instructions.',
       `Updated the project [${id}] qux.`,
     ],
-    projects: [{ id, instructions: 'baz', name: 'qux' }],
+    projects: [{ files: 0, id, instructions: 'baz', memories: 0, name: 'qux' }],
   });
 });
 

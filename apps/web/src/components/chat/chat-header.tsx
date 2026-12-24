@@ -1,4 +1,5 @@
 import { useSharedMenu } from '@/components/chat/shared-menu';
+import { ProjectFlask } from '@/components/projects/project-flask';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import {
   ChatMenuItems,
@@ -21,7 +22,7 @@ import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Ellipsis, Folder, Pin } from 'lucide-react';
+import { ChevronRight, Ellipsis, Pin } from 'lucide-react';
 import { useRef } from 'react';
 
 function ProjectCrumb({ id }: { id: number }) {
@@ -38,7 +39,7 @@ function ProjectCrumb({ id }: { id: number }) {
         params={{ projectId: String(id) }}
         to='/projects/$projectId'
       >
-        <Folder aria-hidden='true' className='size-4 shrink-0' />
+        <ProjectFlask project={project.data} />
         <span className='truncate'>{project.data.name}</span>
       </Link>
       <ChevronRight
