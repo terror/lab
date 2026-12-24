@@ -40,6 +40,12 @@ export function labTool<Name extends ToolName, TParameters extends object>({
   });
 }
 
+export function readTool<Name extends ToolName, TParameters extends object>(
+  definition: LabTool<Name, TParameters>
+) {
+  return labTool({ ...definition, replay: 'safe' });
+}
+
 export function waitingTool<Name extends ToolName, TParameters extends object>(
   definition: LabTool<Name, TParameters>
 ) {

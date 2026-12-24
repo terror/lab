@@ -4,7 +4,7 @@ import {
   ArtifactsDoc,
   artifactId,
   failure,
-  labTool,
+  readTool,
   text,
 } from '@lab/harness';
 
@@ -25,7 +25,7 @@ function listing(title: string, id: string, values: readonly ArtifactValue[]) {
   ].join('\n');
 }
 
-const stateRead = labTool({
+const stateRead = readTool({
   name: 'artifact_state_read',
   description:
     'Read the values an artifact in this chat saved with lab.store, for example to see what the user tracked in it.',

@@ -8,6 +8,7 @@ import {
   type TrashEntry,
   failure,
   labTool,
+  readTool,
   listing,
   requestApproval,
   text,
@@ -136,7 +137,7 @@ const chatDelete = labTool({
     ),
 });
 
-const trashList = labTool({
+const trashList = readTool({
   name: 'trash_list',
   description: 'List the chats and projects in the Trash.',
   parameters: obj({}),

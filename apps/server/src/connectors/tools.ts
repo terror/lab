@@ -13,7 +13,7 @@ import {
   type Approval,
   errorMessage,
   failure,
-  labTool,
+  readTool,
   listing,
   once,
   requestApproval,
@@ -138,7 +138,7 @@ async function attempt(
   }
 }
 
-const connectorList = labTool({
+const connectorList = readTool({
   name: 'connector_list',
   description:
     "List the user's connectors: remote MCP servers whose tools you can find with tool_search.",

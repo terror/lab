@@ -8,6 +8,7 @@ import {
   type ScheduledTask,
   failure,
   labTool,
+  readTool,
   listing,
   once,
   requestApproval,
@@ -138,7 +139,7 @@ const scheduleCreate = waitingTool({
   },
 });
 
-const scheduleList = labTool({
+const scheduleList = readTool({
   name: 'schedule_list',
   description: "List the user's scheduled tasks.",
   parameters: obj({}),

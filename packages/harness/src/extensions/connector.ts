@@ -33,6 +33,9 @@ export type Connector = {
 
 const TOOL_NAME_LENGTH = 64;
 
+const INTERRUPTED =
+  'Lab restarted while this was running, so it may or may not have finished. Check before running it again.';
+
 export function connectorToolName(slug: string, tool: string) {
   return `mcp__${slug}__${tool.replace(/[^\w-]/g, '_')}`.slice(
     0,
@@ -84,14 +87,21 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
         description: tool.description,
         name: toolName,
         parameters: tool.parameters,
+        replay: 'safe',
         execute: async (args, api, context): Promise<ToolExecutionResult> => {
           const input = args as Record<string, unknown>;
 
           const run = async () => {
             try {
-              const result = await once(api, 'result', context, () =>
-                call(tool.name, input, context.abortSignal)
-              );
+              const result = await once(api, 'result', context, async () => {
+                if (!trusted && (await api.memo<true>('started', context))) {
+                  throw new Error(INTERRUPTED);
+                }
+
+                await api.memo('started', true, context);
+
+                return call(tool.name, input, context.abortSignal);
+              });
 
               return { isError: result.isError, output: text(result.text) };
             } catch (error) {

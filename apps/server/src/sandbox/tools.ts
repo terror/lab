@@ -10,6 +10,7 @@ import {
   defaultNetwork,
   failure,
   labTool,
+  readTool,
   once,
   page,
   text,
@@ -86,7 +87,7 @@ const sandboxExec = labTool({
     }),
 });
 
-const sandboxRead = labTool({
+const sandboxRead = readTool({
   name: 'sandbox_read',
   description:
     "Read a text file from the user's computer, in pages of characters.",
@@ -166,7 +167,7 @@ const sandboxWrite = labTool({
     }),
 });
 
-const sandboxList = labTool({
+const sandboxList = readTool({
   name: 'sandbox_list',
   description:
     "List files on the user's computer, two levels deep, with their sizes.",
