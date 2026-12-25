@@ -19,6 +19,7 @@ import {
 import type { User } from '@/lib/data/auth';
 import {
   type ListedChat,
+  type UnreadChats,
   useConversations,
   useUnreadChats,
 } from '@/lib/data/conversations';
@@ -96,10 +97,14 @@ const listedPages = navPages.filter(({ to }) => to !== '/projects');
 export type NavPath = (typeof navPages)[number]['to'];
 
 function newestFinish(
-  chats: readonly { finishedAt: string; id: number }[] | undefined,
+  chats: UnreadChats['chats'] | undefined,
   selected: number | undefined
 ) {
-  return chats && (chats.find(({ id }) => id !== selected)?.finishedAt ?? '');
+  return (
+    chats &&
+    (chats.find(({ failure, id }) => id !== selected && !failure)?.finishedAt ??
+      '')
+  );
 }
 
 function RailMark({

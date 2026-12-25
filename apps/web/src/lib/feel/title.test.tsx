@@ -98,6 +98,12 @@ test('the tab marks a chat that finished or needs you while it was hidden', asyn
     mark('#f1be58'),
   ]);
 
+  await arrive(
+    working,
+    { chats: [{ ...chat, failure: 'faulted' }, chat], runs: [], waiting: [] },
+    ['Didn’t finish · foo', mark('#f09082')]
+  );
+
   await arrive(working, waiting, ['Needs you · foo', mark('#f09082')]);
 
   await arrive(waiting, { ...waiting, chats: [chat] }, [

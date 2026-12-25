@@ -1,16 +1,16 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { ScheduledTask } from '@lab/harness';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
+import { chatFailure } from '../chats/ending';
 import { latestMessage, messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
-import { type RunEnding, messageEnding } from '../schemas';
 
 const table = schema.scheduledTask;
 
@@ -109,8 +109,6 @@ export async function listTasks(ownerId: string) {
   return rows.map(toTask);
 }
 
-const deliberate: readonly (RunEnding | undefined)[] = ['aborted', 'reset'];
-
 export async function taskFailure({ conversationId, prompt }: ScheduledTask) {
   const conversation =
     conversationId === null
@@ -126,15 +124,7 @@ export async function taskFailure({ conversationId, prompt }: ScheduledTask) {
     return null;
   }
 
-  const [live, { items }] = await Promise.all([
-    harness().snapshot(LiveDoc, conversation.id, BACKGROUND_CONTEXT),
-    conversation.entries({}, 1, undefined, BACKGROUND_CONTEXT),
-  ]);
-
-  const ending =
-    live?.runFailure?.reason ?? messageEnding(items[0]?.model?.at(-1));
-
-  return deliberate.includes(ending) ? null : (ending ?? null);
+  return chatFailure(conversation.id);
 }
 
 function transitioned(
