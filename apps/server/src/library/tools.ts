@@ -40,18 +40,24 @@ const search = readTool({
     ),
   }),
   execute: async ({ kind, query }, api) => {
-    const entries = await searchLibrary(
-      await requireOwner(api.conversationId),
-      {
-        kind,
-        limit: SEARCH_LIMIT,
-        search: query?.trim() || undefined,
-      }
-    );
+    const found = await searchLibrary(await requireOwner(api.conversationId), {
+      kind,
+      limit: SEARCH_LIMIT + 1,
+      search: query?.trim() || undefined,
+    });
+
+    const entries = found.slice(0, SEARCH_LIMIT);
 
     return {
       details: { count: entries.length, entries },
-      output: listing(entries, { empty: 'No matching files.', line }),
+      output: listing(entries, {
+        empty: 'No matching files.',
+        line,
+        note:
+          found.length > SEARCH_LIMIT
+            ? `Only the newest ${SEARCH_LIMIT} are listed. Use a more specific query to find older ones.`
+            : undefined,
+      }),
     };
   },
 });

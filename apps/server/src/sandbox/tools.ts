@@ -334,7 +334,7 @@ const sandboxWrite = labTool({
 const sandboxList = readTool({
   name: 'sandbox_list',
   description:
-    "List files on the user's computer, two levels deep, with their sizes.",
+    "List files on the user's computer, two levels deep, with their sizes. Hidden files are left out.",
   parameters: obj({
     path: opt(path),
   }),

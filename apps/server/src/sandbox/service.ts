@@ -246,6 +246,8 @@ export async function runCommand(
   return { durationMs: Date.now() - started, exitCode, output };
 }
 
+const LIST_LIMIT = 500;
+
 export async function listFiles(conversationId: ConversationId, path: string) {
   const computer = await computerFor(conversationId);
 
@@ -255,16 +257,17 @@ export async function listFiles(conversationId: ConversationId, path: string) {
 
   const { exitCode, output } = await run(
     computer,
-    `[ -r ${target} ] && find -H ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' 2>/dev/null | sort -k3 | head -500`
+    `[ -r ${target} ] && find -H ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' 2>/dev/null | sort -k3 | head -${LIST_LIMIT + 1}`
   );
 
   if (exitCode !== 0) {
     throw new Error(`Unable to list ${path}.`);
   }
 
-  return output
-    .split('\n')
-    .filter(Boolean)
+  const lines = output.split('\n').filter(Boolean);
+
+  const listed = lines
+    .slice(0, LIST_LIMIT)
     .map((line) => {
       const [type, size, ...name] = line.split(' ');
 
@@ -273,6 +276,10 @@ export async function listFiles(conversationId: ConversationId, path: string) {
         : `${name.join(' ')} (${size} bytes)`;
     })
     .join('\n');
+
+  return lines.length > LIST_LIMIT
+    ? `${listed}\n\n[Only the first ${LIST_LIMIT} are listed. Pass the path of a folder to list what is in it.]`
+    : listed;
 }
 
 const BYTE_ORDER_MARK = '\uFEFF';

@@ -1300,3 +1300,24 @@ test('a computer outlives a long command, keeps one saved copy, and leaves none 
     updated: [[retention], [retention]],
   });
 });
+
+test('a long folder says when it leaves files out', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput('f 1 foo\n'.repeat(501));
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(toolCall('sandbox_list', {}), fauxAssistantMessage('bar'));
+
+  expect(
+    await toolOutputs(headers, await chat(headers, { content: 'baz' }))
+  ).toEqual([
+    `${'foo (1 bytes)\n'.repeat(500)}\n[Only the first 500 are listed. Pass the path of a folder to list what is in it.]`,
+  ]);
+});

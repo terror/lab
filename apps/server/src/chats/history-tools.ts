@@ -91,13 +91,13 @@ export async function searchChats(
   if (!query) {
     return chatsDuring(chat.ownerId, period, {
       exclude: chat.id,
-      limit: LIST_LIMIT,
+      limit: LIST_LIMIT + 1,
     });
   }
 
   const matches = await searchMessages(chat.ownerId, query, {
     exclude: chat.id,
-    limit: SEARCH_LIMIT,
+    limit: SEARCH_LIMIT + 1,
     period,
   });
 
@@ -165,11 +165,15 @@ const search = readTool({
 
     const timezone = await userTimezone(api.conversationId, api, context);
 
-    const matches = await searchChats(api.conversationId, query, {
+    const found = await searchChats(api.conversationId, query, {
       after,
       before,
       timezone,
     });
+
+    const limit = query ? SEARCH_LIMIT : LIST_LIMIT;
+
+    const matches = found.slice(0, limit);
 
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
 
@@ -179,6 +183,10 @@ const search = readTool({
         empty: 'No matching chats.',
         line: ({ id, snippet, title, updatedAt }) =>
           `[${id}] ${name(title)} (${day.format(new Date(updatedAt))}): ${snippet}`,
+        note:
+          found.length > limit
+            ? `Only the ${query ? 'best' : 'newest'} ${limit} are listed. Pass after or before to find others.`
+            : undefined,
       }),
     };
   },

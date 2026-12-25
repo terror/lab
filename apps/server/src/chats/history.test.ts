@@ -138,3 +138,30 @@ test('a branched chat is read and listed with the messages it shares', async () 
     `[${edited}] foo (2026-01-02): foo`,
   ]);
 });
+
+test('a chat search says when it leaves chats out', async () => {
+  const headers = await signIn();
+
+  await call(headers, 'PATCH', '/memory', { referenceChats: true });
+
+  await Promise.all(
+    Array.from({ length: 9 }, () => chat(headers, { content: 'bar' }))
+  );
+
+  script(
+    toolCall('chat_search', { query: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  const [output] = await toolOutputs(
+    headers,
+    await chat(headers, { content: 'qux' })
+  );
+
+  const lines = output?.split('\n') ?? [];
+
+  expect([lines.length, lines.at(-1)]).toEqual([
+    10,
+    '[Only the best 8 are listed. Pass after or before to find others.]',
+  ]);
+});
