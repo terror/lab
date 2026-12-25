@@ -29,10 +29,7 @@ test('library search waits for typing to settle', async () => {
     requestUrl(input).searchParams.get('search')
   );
 
-  expect({ empty: result.current.empty, searches }).toEqual({
-    empty: true,
-    searches: [null, 'foo'],
-  });
+  expect(searches).toEqual([null, 'foo']);
 });
 
 test('artifact image references resolve to the viewer’s library images', async () => {

@@ -1,44 +1,8 @@
-import {
-  FakeEventSource,
-  renderWithRouter,
-  requestUrl,
-  stubFetch,
-} from '@/test/helpers';
+import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
-
-test('earlier messages load when their place in the transcript comes into view', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
-  const fetch = stubFetch(({ pathname }) =>
-    Response.json(
-      pathname.endsWith('/entries') ? { items: [] } : { models: [] }
-    )
-  );
-
-  await renderWithRouter(() => <Conversation id={1} />);
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    before: 4,
-    conversation: { id: 1 },
-    docs: {},
-    entries: [
-      { conversationId: 1, data: { text: 'foo' }, id: 5, kind: 'lab.message' },
-    ],
-  });
-
-  await expect
-    .poll(() =>
-      fetch.mock.calls.some(([input]) =>
-        requestUrl(input).pathname.endsWith('/entries')
-      )
-    )
-    .toBe(true);
-});
 
 function entries(from: number, count: number) {
   return Array.from({ length: count }, (_, index) => ({

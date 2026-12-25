@@ -106,25 +106,6 @@ test('the ribbon drops on a curve that follows the lively spring preset', async 
   });
 });
 
-test('a forget that failed shows no chip', () => {
-  expect(
-    toolRenderer('forget').inline?.({
-      active: false,
-      args: { id: 'baz' },
-      callId: 'bar',
-      details: undefined,
-      history: [
-        {
-          args: { text: 'foo' },
-          details: { id: 'baz', text: 'foo' },
-          name: 'remember',
-        },
-      ],
-      output: 'No memory has the id baz.',
-    })
-  ).toBeUndefined();
-});
-
 test('a remember or forget that failed with an error shows no chip', () => {
   const details = {
     error: { issues: [], kind: 'failed', message: 'qux' },

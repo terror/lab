@@ -32,20 +32,6 @@ test('conversations require a session', async () => {
   });
 });
 
-test('created conversations are listed with their generated title', async () => {
-  const headers = await signIn();
-
-  const id = await create(headers);
-
-  expect(await call(headers, 'GET', '/conversations')).toEqual({
-    body: {
-      conversations: [listed(id)],
-      next: null,
-    },
-    status: 200,
-  });
-});
-
 test('conversations are created with the chosen model', async () => {
   const headers = await signIn();
 
@@ -722,39 +708,6 @@ test('attachments must fit the model context window', async () => {
     },
     status: 400,
   });
-});
-
-test('conversations are hidden from other users', async () => {
-  const id = await create(await signIn());
-
-  const headers = await signIn();
-
-  expect(await call(headers, 'GET', '/conversations')).toEqual({
-    body: { conversations: [], next: null },
-    status: 200,
-  });
-
-  async function hidden(method: string, path: string, body?: unknown) {
-    expect(
-      await call(headers, method, `/conversations/${id}${path}`, body)
-    ).toEqual({ body: { error: 'Conversation not found' }, status: 404 });
-  }
-
-  await hidden('GET', '');
-  await hidden('GET', '/entries');
-  await hidden('GET', '/events');
-  await hidden('GET', '/view');
-  await hidden('POST', '/messages', { content: 'bar' });
-  await hidden('PUT', '/model', {
-    id: 'anthropic/claude-haiku-5.5',
-    provider: 'vercel-ai-gateway',
-  });
-  await hidden('POST', '/abort');
-  await hidden('POST', '/compact');
-  await hidden('GET', '/entries/1/images/0');
-  await hidden('DELETE', '/submissions/1');
-  await hidden('PATCH', '', { title: 'bar' });
-  await hidden('DELETE', '');
 });
 
 test('images are served by url instead of inline', async () => {

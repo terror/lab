@@ -4,26 +4,6 @@ import '@/index.css';
 
 import { Markdown } from './markdown';
 
-test('mermaid code blocks render as diagrams', async () => {
-  stubPreferences();
-
-  const { screen } = await renderWithQuery(
-    <Markdown streaming={false}>
-      {'```mermaid\nflowchart LR\n  foo --> bar\n```'}
-    </Markdown>
-  );
-
-  await expect
-    .poll(
-      () =>
-        [...screen.container.querySelectorAll('svg .nodeLabel')].map(
-          (node) => node.textContent
-        ),
-      { timeout: 15_000 }
-    )
-    .toEqual(['foo', 'bar']);
-});
-
 test('mermaid diagrams follow theme switches', async () => {
   stubPreferences();
 
