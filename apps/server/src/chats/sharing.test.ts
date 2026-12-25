@@ -67,6 +67,25 @@ async function listed({ headers }: Person) {
   ]);
 }
 
+async function searched({ headers }: Person, query: string) {
+  const { body } = await call(headers, 'GET', `/search?q=${query}`);
+
+  return {
+    ...body,
+    chats: body.chats.map(
+      ({
+        id,
+        projectId,
+        snippet,
+      }: {
+        id: number;
+        projectId: number | null;
+        snippet: unknown;
+      }) => [id, projectId, snippet]
+    ),
+  };
+}
+
 async function itemIn(id: ConversationId) {
   const [item] = await db
     .select({ id: schema.libraryItem.id })
@@ -442,4 +461,68 @@ test('someone added to a chat that is not shared cannot open it', async () => {
     .values({ conversationId: id, userId: member.id });
 
   expect(await status(member.headers, 'GET', `/conversations/${id}`)).toBe(404);
+});
+
+test('search finds a shared chat only for the people in it', async () => {
+  const [owner, member, former] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  await chat(owner.headers, { content: 'foo bar' });
+
+  const { id: uploadId } = (await upload(owner.headers)).body;
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'foo' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await share(owner, [member, former], {
+    attachments: [attachment(uploadId)],
+  });
+
+  const { body } = await call(owner.headers, 'POST', '/projects', {
+    name: 'foo',
+  });
+
+  await call(owner.headers, 'PATCH', `/conversations/${id}`, {
+    projectId: body.project.id,
+    title: 'bar',
+  });
+
+  await call(owner.headers, 'PUT', `/conversations/${id}/people`, {
+    people: [member.id],
+  });
+
+  const nothing = {
+    apps: [],
+    chats: [],
+    files: [],
+    projects: [],
+    schedules: [],
+  };
+
+  const found = [
+    await searched(member, 'foo'),
+    await searched(member, 'bar'),
+    await searched(former, 'foo'),
+    await searched(former, 'bar'),
+  ];
+
+  await call(owner.headers, 'DELETE', `/conversations/${id}`);
+
+  expect({
+    found,
+    trashed: [await searched(member, 'foo'), await searched(member, 'bar')],
+  }).toEqual({
+    found: [
+      { ...nothing, chats: [[id, null, [{ match: true, text: 'foo' }]]] },
+      { ...nothing, chats: [[id, null, null]] },
+      nothing,
+      nothing,
+    ],
+    trashed: [nothing, nothing],
+  });
 });
