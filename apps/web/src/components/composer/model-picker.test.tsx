@@ -101,6 +101,28 @@ test('typing keeps going to the search when a model takes the focus', async () =
   await expect.element(search).toHaveValue('opus 5.5');
 });
 
+test('a favorite model keeps the name of its button and shows as pressed', async () => {
+  stubFetch(() => Response.json(catalog));
+
+  const { screen } = await renderWithQuery(
+    <ModelPicker
+      onChange={() => undefined}
+      value={{ id: 'gpt-5.5', provider: 'openai', thinkingLevel: 'off' }}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Model: GPT-5.5' }).click();
+  await screen.getByLabelText('Search models').fill('haiku');
+
+  const favorite = screen.getByRole('button', {
+    name: 'Favorite Claude Haiku 5.5',
+  });
+
+  await favorite.click();
+
+  await expect.element(favorite).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('on a phone the picker opens as a sheet that asks how much a model thinks', async () => {
   stubFetch(() => Response.json(catalog));
 
