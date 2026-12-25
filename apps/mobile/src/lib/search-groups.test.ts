@@ -36,7 +36,9 @@ test('results open the page they came from', () => {
     pages: ['/scheduled', '/settings', '/settings?section=trash'],
     scheduled: [],
     settings: [
+      '/settings?section=appearance',
       '/settings?section=notifications',
+      '/settings?section=computer',
       '/settings?section=connectors',
       '/settings?section=skills',
       '/settings?section=usage',

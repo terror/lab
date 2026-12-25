@@ -1,3 +1,5 @@
+import { matches, matchesWords } from './search';
+
 export const settingsSections = [
   'appearance',
   'notifications',
@@ -29,6 +31,43 @@ export const settingsLabels: Record<SettingsSection, string> = {
   usage: 'Usage',
   workspace: 'Workspace',
 };
+
+const settingsWords: Record<SettingsSection, string[]> = {
+  appearance: [
+    'dark mode',
+    'light mode',
+    'theme',
+    'font',
+    'text size',
+    'code font',
+    'line numbers',
+  ],
+  computer: ['sandbox', 'internet access'],
+  connectors: ['mcp', 'integrations', 'services', 'tools'],
+  memory: ['memories', 'remember', 'reference other chats'],
+  notifications: ['alerts'],
+  profile: [
+    'account',
+    'picture',
+    'avatar',
+    'instructions',
+    'export data',
+    'delete account',
+  ],
+  providers: ['api keys', 'models'],
+  shortcuts: ['keyboard', 'hotkeys'],
+  skills: ['reusable instructions'],
+  trash: ['deleted chats', 'restore'],
+  usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
+  workspace: ['people', 'invite', 'default model'],
+};
+
+export function settingMatches(section: SettingsSection, query: string) {
+  return (
+    matches(settingsLabels[section], query) ||
+    matchesWords(settingsWords[section], query)
+  );
+}
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 

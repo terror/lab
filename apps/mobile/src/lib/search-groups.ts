@@ -1,6 +1,10 @@
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
-import { settingsLabels, visibleSections } from '@lab/client/settings';
+import {
+  settingMatches,
+  settingsLabels,
+  visibleSections,
+} from '@lab/client/settings';
 import { ago, untilRun } from '@lab/client/time';
 import type { InferResponseType } from 'hono/client';
 
@@ -37,6 +41,7 @@ export function searchGroups(
   }
 ): Record<SearchScope, Result[]> {
   return {
+    actions: [],
     apps: (results?.apps ?? []).map(
       ({ artifactId, conversationId, title, updatedAt }) => ({
         href: `/apps/${conversationId}/${artifactId}`,
@@ -79,7 +84,7 @@ export function searchGroups(
       })
     ),
     settings: visibleSections({ admin, phone: true })
-      .filter((id) => id !== 'trash' && matches(settingsLabels[id], query))
+      .filter((id) => id !== 'trash' && settingMatches(id, query))
       .map((id) => ({
         href: `/settings?section=${id}`,
         key: `settings-${id}`,
