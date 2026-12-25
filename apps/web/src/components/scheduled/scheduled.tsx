@@ -50,7 +50,7 @@ const filters: Record<
   }
 > = {
   active: {
-    empty: 'active',
+    empty: 'tasks',
     keep: (task) => task.enabled,
     label: 'Active',
   },

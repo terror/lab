@@ -1,16 +1,15 @@
-import type { client } from '@/lib/data/client';
-import { unreadChatsQueryOptions } from '@/lib/data/conversations';
+import {
+  type UnreadChats,
+  unreadChatsQueryOptions,
+} from '@/lib/data/conversations';
 import { useQuery } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
 import { useState, useSyncExternalStore } from 'react';
 
-type Unread = InferResponseType<typeof client.conversations.unread.$get, 200>;
-
-export function finishedKey({ finishedAt, id }: Unread['chats'][number]) {
+export function finishedKey({ finishedAt, id }: UnreadChats['chats'][number]) {
   return `${id} ${finishedAt}`;
 }
 
-export function waitingKey({ ask, id }: Unread['waiting'][number]) {
+export function waitingKey({ ask, id }: UnreadChats['waiting'][number]) {
   return `${id} ${ask?.callId}`;
 }
 

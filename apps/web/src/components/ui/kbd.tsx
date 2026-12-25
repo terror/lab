@@ -13,16 +13,6 @@ function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
   );
 }
 
-function KbdGroup({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <kbd
-      data-slot='kbd-group'
-      className={cn('inline-flex items-center gap-1', className)}
-      {...props}
-    />
-  );
-}
-
 function Keys({ keys }: { keys: readonly string[] }) {
   return (
     <span className='flex gap-0.5'>
@@ -33,4 +23,4 @@ function Keys({ keys }: { keys: readonly string[] }) {
   );
 }
 
-export { Kbd, KbdGroup, Keys };
+export { Kbd, Keys };

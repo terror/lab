@@ -18,11 +18,6 @@ export function greetingFor(seed: string) {
 type Copy = { description: string; title: string };
 
 const empties = {
-  active: {
-    description: 'Describe a task above and Lab will run it on schedule.',
-    pose: 'asleep',
-    title: 'Nothing on the clock',
-  },
   library: {
     description: 'Apps, images, and files from your chats collect here.',
     pose: 'default',

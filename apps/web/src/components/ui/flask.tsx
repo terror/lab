@@ -37,7 +37,6 @@ function Flask({
         <g
           key={name}
           data-dim={(lit !== undefined && lit !== name) || undefined}
-          data-full={contents[name]}
           data-part={name}
           className='transition-opacity duration-base data-dim:opacity-30 motion-reduce:transition-none'
         >
