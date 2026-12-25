@@ -8,10 +8,18 @@ import { useWorkspacePeople } from '@/lib/data/sharing';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { greetingFor } from '@/lib/feel/voice';
+import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { useIsMutating } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 
 function select(input: HTMLTextAreaElement | null) {
   const text = input?.value ?? '';
@@ -76,13 +84,29 @@ export function NewChat({
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
 
-  const sharing = people !== undefined;
+  const touch = useMediaQuery('(pointer: coarse)');
+
+  const onArrive = useEffectEvent(() => {
+    if (people || !touch) {
+      select(input.current);
+    }
+  });
+
+  useEffect(() => onArrive(), []);
 
   useEffect(() => {
-    if (sharing) {
-      input.current?.focus();
-    }
-  }, [sharing]);
+    const onKeyDown = ({ altKey, ctrlKey, key, metaKey }: KeyboardEvent) => {
+      const typed = /^\S$/u.test(key) && !altKey && !ctrlKey && !metaKey;
+
+      if (typed && document.activeElement === document.body) {
+        select(input.current);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useBlank(useCallback(() => select(input.current), []));
 

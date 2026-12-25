@@ -35,6 +35,7 @@ import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import { ownsPlan, queuedMessages, versionRows } from '@/lib/chat/transcript';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
+import { focusNewChat } from '@/lib/data/capabilities';
 import { useConversation } from '@/lib/data/conversation-stream';
 import {
   cancelSubmission,
@@ -365,7 +366,10 @@ function ConversationView({
     () => ({
       conversationId: id,
       lastReply,
-      newChat: () => void navigate({ to: '/' }),
+      newChat: () => {
+        focusNewChat();
+        void navigate({ to: '/' });
+      },
     }),
     [id, lastReply, navigate]
   );

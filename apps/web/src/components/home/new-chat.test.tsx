@@ -2,7 +2,7 @@ import '@/index.css';
 import { tryPrompt } from '@/lib/data/capabilities';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
-import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   RouterProvider,
@@ -12,6 +12,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { NewChat } from './new-chat';
 
@@ -232,6 +233,30 @@ test('trying a prompt drafts it and selects its blank', async () => {
       message.selectionEnd,
     ]
   ).toEqual([4, 5]);
+});
+
+test('home is ready to type in', async () => {
+  const { screen } = await renderHome();
+
+  const message = screen.getByLabelText('Message');
+
+  await expect.element(message).toHaveFocus();
+
+  message.element().blur();
+
+  await userEvent.keyboard('foo');
+
+  await expect.element(message).toHaveValue('foo');
+});
+
+test('home leaves the keyboard down on touch screens', async () => {
+  await emulateTouch();
+
+  const { screen } = await renderHome();
+
+  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+
+  expect(document.activeElement).toBe(document.body);
 });
 
 test('home shows only the mark, the greeting and the message box, even with news', async () => {

@@ -1,0 +1,44 @@
+import { queryClient } from '@/lib/data/query-client';
+import { router } from '@/router';
+import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { defaultPreferences } from '@lab/server/schemas';
+import { RouterProvider } from '@tanstack/react-router';
+import { expect, test } from 'vitest';
+
+test('new chat puts the cursor in the message box, even from home', async () => {
+  stubFetch(({ pathname }) => {
+    if (pathname === '/api/auth/get-session') {
+      return Response.json({
+        session: {},
+        user: { email: 'foo', id: 'foo', name: 'foo' },
+      });
+    }
+
+    if (pathname === '/api/preferences') {
+      return Response.json({ preferences: defaultPreferences });
+    }
+
+    return Response.json({
+      chats: [],
+      conversations: [],
+      models: [],
+      next: null,
+      projects: [],
+      runs: [],
+      waiting: [],
+    });
+  });
+
+  const { screen } = await renderWithQuery(
+    <RouterProvider router={router} />,
+    queryClient
+  );
+
+  const start = screen.getByRole('button', { name: 'New chat' }).last();
+
+  for (const _ of [1, 2]) {
+    await start.click();
+
+    await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+  }
+});
