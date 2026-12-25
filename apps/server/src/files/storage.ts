@@ -25,6 +25,19 @@ const projectFile = schema.projectFile;
 
 const state = schema.artifactState;
 
+type UploadHolder = {
+  [Name in keyof typeof schema]: (typeof schema)[Name] extends {
+    uploadId: unknown;
+  }
+    ? Name
+    : never;
+}[keyof typeof schema];
+
+const uploadHolders = {
+  libraryItem: library,
+  projectFile,
+} satisfies { [Name in UploadHolder]: (typeof schema)[Name] };
+
 type Reader = Pick<typeof db, 'select'>;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -160,19 +173,14 @@ export async function pruneUploads(
         lt(table.createdAt, sql`now() - interval '1 day'`),
         inArray(table.id, [...released])
       ),
-      notInArray(
-        table.id,
-        db
-          .select({ id: sql`${library.uploadId}` })
-          .from(library)
-          .where(isNotNull(library.uploadId))
-      ),
-      notInArray(
-        table.id,
-        db
-          .select({ id: sql`${projectFile.uploadId}` })
-          .from(projectFile)
-          .where(isNotNull(projectFile.uploadId))
+      ...Object.values(uploadHolders).map((holder) =>
+        notInArray(
+          table.id,
+          db
+            .select({ id: sql`${holder.uploadId}` })
+            .from(holder)
+            .where(isNotNull(holder.uploadId))
+        )
       ),
       picture ? ne(sql`${table.id}::text`, picture) : undefined
     )
