@@ -11,6 +11,7 @@ export const modelsQueryOptions = queryOptions({
   queryKey: ['models'],
   queryFn: ({ signal }) =>
     call(client.models.$get(undefined, { init: { signal } })),
+  refetchOnWindowFocus: 'always',
   staleTime: Infinity,
 });
 

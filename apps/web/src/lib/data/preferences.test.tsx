@@ -4,8 +4,10 @@ import {
   stubPreferences,
 } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
-import { expect, test, vi } from 'vitest';
+import { focusManager } from '@tanstack/react-query';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
+import { useChatModel } from './models';
 import { usePreference, useStoredPreferences } from './preferences';
 
 test('settings cached before a new one existed still apply while loading', async () => {
@@ -70,4 +72,63 @@ test('the desktop menu hears about changed shortcuts', async () => {
     ]);
 
   delete window.labDesktop;
+});
+
+function comeBack() {
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+
+  onTestFinished(() => focusManager.setFocused(undefined));
+}
+
+test('coming back picks up models and settings changed elsewhere', async () => {
+  const server = { id: 'foo', theme: 'light' };
+
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/models'
+        ? { default: { id: server.id, provider: 'baz' }, models: [] }
+        : { preferences: { ...defaultPreferences, theme: server.theme } }
+    )
+  );
+
+  const { result } = await renderHookWithQuery(() => {
+    useStoredPreferences();
+
+    return [useChatModel()[0]?.id, usePreference('theme')[0]];
+  });
+
+  await expect.poll(() => result.current).toEqual(['foo', 'light']);
+
+  Object.assign(server, { id: 'bar', theme: 'dark' });
+
+  comeBack();
+
+  await expect.poll(() => result.current).toEqual(['bar', 'dark']);
+});
+
+test('coming back does not undo a setting that is still saving', async () => {
+  stubFetch((_, init) =>
+    init?.method === 'PATCH'
+      ? new Promise<Response>(() => {})
+      : Response.json({ preferences: defaultPreferences })
+  );
+
+  const { result } = await renderHookWithQuery(() => {
+    useStoredPreferences();
+
+    return usePreference('lineNumbers');
+  });
+
+  result.current[1](!defaultPreferences.lineNumbers);
+
+  await expect
+    .poll(() => result.current[0])
+    .toBe(!defaultPreferences.lineNumbers);
+
+  comeBack();
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(result.current[0]).toBe(!defaultPreferences.lineNumbers);
 });

@@ -30,7 +30,15 @@ export const preferencesQueryOptions = queryOptions({
 });
 
 export function useStoredPreferences() {
-  const { data, isPlaceholderData } = useQuery(preferencesQueryOptions);
+  const queryClient = useQueryClient();
+
+  const { data, isPlaceholderData } = useQuery({
+    ...preferencesQueryOptions,
+    refetchOnWindowFocus: ({ queryKey }) =>
+      queryClient.isMutating({ mutationKey: queryKey }) === 0
+        ? 'always'
+        : false,
+  });
 
   useEffect(() => {
     if (data) {
