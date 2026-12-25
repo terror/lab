@@ -30,6 +30,10 @@ export type LibraryApp = InferResponseType<
 
 export type LibraryKind = LibraryItem['kind'];
 
+export function isBinary({ size }: LibraryItem, text: string) {
+  return text === '' && size > 0;
+}
+
 export const librarySearchSchema = z.object({
   filter: z.enum(['app', 'file', 'image']).optional().catch(undefined),
   item: z.number().int().positive().optional().catch(undefined),
