@@ -43,6 +43,7 @@ afterAll(async () => {
 
 afterEach(() => {
   mock.restore();
+  Object.assign(env, initial);
 });
 
 url.pathname = `/${database}`;
@@ -69,6 +70,14 @@ Object.assign(process.env, {
   LAB_ORIGIN: 'http://localhost:3000',
   LAB_STORAGE_PATH: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
 });
+
+const { env } = await import('../src/env');
+
+const initial = {
+  LAB_MONTHLY_LIMIT: undefined,
+  LAB_STORAGE_LIMIT: undefined,
+  ...env,
+};
 
 const { applyMigrations, createDatabase } = await import('@lab/db');
 

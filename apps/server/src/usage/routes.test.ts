@@ -3,7 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, create, settle } from '../../test/client';
+import { call, create, settle, spent } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
@@ -161,46 +161,29 @@ test('users other than the admin stop at the monthly limit', async () => {
 
   await settle();
 
-  const ownerId = (await conversationOwner(id)) ?? '';
-
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId,
-    provider: 'foo',
-  });
+  await spent(id);
 
   env.LAB_MONTHLY_LIMIT = 1;
 
-  try {
-    expect({
-      admin: (
-        await call(await signInAdmin(), 'POST', '/conversations', {
-          content: 'foo',
-        })
-      ).status,
-      user: await call(headers, 'POST', `/conversations/${id}/messages`, {
+  expect({
+    admin: (
+      await call(await signInAdmin(), 'POST', '/conversations', {
         content: 'foo',
-      }),
-    }).toEqual({
-      admin: 201,
-      user: {
-        body: {
-          error:
-            'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
-        },
-        status: 402,
+      })
+    ).status,
+    user: await call(headers, 'POST', `/conversations/${id}/messages`, {
+      content: 'foo',
+    }),
+  }).toEqual({
+    admin: 201,
+    user: {
+      body: {
+        error:
+          'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
       },
-    });
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+      status: 402,
+    },
+  });
 });
 
 test('a run carries on when its spending can’t be checked', async () => {
@@ -222,18 +205,7 @@ test('a run stops once it reaches the monthly limit', async () => {
 
   await settle();
 
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
-    provider: 'foo',
-  });
+  await spent(id);
 
   const before = prompts.length;
 
@@ -247,15 +219,11 @@ test('a run stops once it reaches the monthly limit', async () => {
     });
   });
 
-  try {
-    await call(headers, 'POST', `/conversations/${id}/messages`, {
-      content: 'foo',
-    });
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
 
-    await settle(id);
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+  await settle(id);
 
   expect(prompts.length - before).toBe(1);
 });

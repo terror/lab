@@ -6,10 +6,12 @@ import { eq } from 'drizzle-orm';
 import { signIn, signInAdmin } from '../../test/auth';
 import {
   answer,
+  answered,
   call,
   chat,
   raw,
   settle,
+  stopsQuickly,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
@@ -32,12 +34,14 @@ import {
 
 const servers: { stop: () => void }[] = [];
 
-function mcp() {
-  const server = serveMcp();
-
+function track<T extends { stop: () => void }>(server: T) {
   servers.push(server);
 
-  return server.url;
+  return server;
+}
+
+function mcp() {
+  return track(serveMcp()).url;
 }
 
 afterEach(async () => {
@@ -196,9 +200,7 @@ test('unreachable connectors report why', async () => {
 test('servers that keep paging their tools fail to connect', async () => {
   const headers = await signInAdmin();
 
-  const server = serveEndlessMcp();
-
-  servers.push(server);
+  const server = track(serveEndlessMcp());
 
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
@@ -223,19 +225,14 @@ test('the agent finds connector tools and asks before using them, even ones that
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  for (const callId of ['foo', 'baz']) {
-    await answer(headers, body.id, callId, 'approved');
-  }
-
-  await settle(body.id);
+  const id = await answered(headers, [
+    ['foo', 'approved'],
+    ['baz', 'approved'],
+  ]);
 
   expect({
-    details: (await toolDetails(headers, body.id)).slice(1),
-    outputs: await toolOutputs(headers, body.id),
+    details: (await toolDetails(headers, id)).slice(1),
+    outputs: await toolOutputs(headers, id),
   }).toEqual({
     details: [
       {
@@ -264,9 +261,7 @@ test('the agent finds connector tools and asks before using them, even ones that
 test('a connector whose session expired connects again and still answers', async () => {
   const headers = await signInAdmin();
 
-  const server = serveExpiringMcp();
-
-  servers.push(server);
+  const server = track(serveExpiringMcp());
 
   await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
 
@@ -278,23 +273,15 @@ test('a connector whose session expired connects again and still answers', async
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const id = await answered(headers, [['baz', 'approved']]);
 
-  await answer(headers, body.id, 'baz', 'approved');
-
-  await settle(body.id);
-
-  expect((await toolOutputs(headers, body.id)).at(-1)).toBe('wrote qux');
+  expect((await toolOutputs(headers, id)).at(-1)).toBe('wrote qux');
 });
 
 test('a connector that couldn’t connect is tried again', async () => {
   const headers = await signInAdmin();
 
-  const server = serveMcp();
-
-  servers.push(server);
+  const server = track(serveMcp());
 
   const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
     .user;
@@ -337,15 +324,9 @@ test('connector approvals show every argument in full', async () => {
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const id = await answered(headers, [['baz', 'denied']]);
 
-  await answer(headers, body.id, 'baz', 'denied');
-
-  await settle(body.id);
-
-  expect((await toolDetails(headers, body.id))[1]).toEqual({
+  expect((await toolDetails(headers, id))[1]).toEqual({
     approval: {
       action: 'Use write from Foo',
       decision: 'denied',
@@ -378,18 +359,12 @@ test('a connector the user trusts runs its read-only tools without asking, also 
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const id = await answered(headers, [['baz', 'approved']]);
 
-  await answer(headers, body.id, 'baz', 'approved');
-
-  await settle(body.id);
-
-  const [ran, ...outputs] = await toolOutputs(headers, body.id);
+  const [ran, ...outputs] = await toolOutputs(headers, id);
 
   expect({
-    details: (await toolDetails(headers, body.id)).slice(1),
+    details: (await toolDetails(headers, id)).slice(1),
     outputs,
     trusted: trusted.body.connectors[0].trustReadOnly,
   }).toEqual({
@@ -446,9 +421,7 @@ test('stopping a chat stops its connector call', async () => {
 
   const waiting = Promise.withResolvers<void>();
 
-  const server = serveMcp([], waiting.resolve);
-
-  servers.push(server);
+  const server = track(serveMcp([], waiting.resolve));
 
   await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
 
@@ -465,14 +438,7 @@ test('stopping a chat stops its connector call', async () => {
 
   await waiting.promise;
 
-  const stopped = call(headers, 'POST', `/conversations/${body.id}/abort`);
-
-  expect(
-    await Promise.race([
-      stopped.then(({ status }) => status),
-      Bun.sleep(1_000).then(() => 'still running'),
-    ])
-  ).toBe(200);
+  await stopsQuickly(headers, body.id);
 });
 
 test('connectors belong to the user who added them', async () => {
@@ -532,16 +498,13 @@ test('tools that ask the user are only offered to the model', async () => {
     fauxAssistantMessage('bar')
   );
 
-  const outputs = await toolOutputs(
-    headers,
-    await chat(headers, { content: 'foo' })
-  );
+  const id = await chat(headers, { content: 'foo' });
 
-  expect(outputs).toHaveLength(1);
-
-  expect(outputs[0]).toMatch(
-    /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\[\]$/
-  );
+  expect(await toolOutputs(headers, id)).toEqual([
+    expect.stringMatching(
+      /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\[\]$/
+    ),
+  ]);
 });
 
 test('the agent manages connectors with the user’s approval', async () => {
@@ -557,13 +520,7 @@ test('the agent manages connectors with the user’s approval', async () => {
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await answer(headers, body.id, 'foo', 'approved');
-
-  await settle(body.id);
+  const id = await answered(headers, [['foo', 'approved']]);
 
   const [connector] = (await call(headers, 'GET', '/connectors')).body
     .connectors;
@@ -574,17 +531,17 @@ test('the agent manages connectors with the user’s approval', async () => {
     fauxAssistantMessage('bar')
   );
 
-  await call(headers, 'POST', `/conversations/${body.id}/messages`, {
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
     content: 'bar',
   });
 
-  await answer(headers, body.id, 'baz', 'approved');
+  await answer(headers, id, 'baz', 'approved');
 
-  await settle(body.id);
+  await settle(id);
 
   expect({
     connectors: (await call(headers, 'GET', '/connectors')).body.connectors,
-    outputs: await toolOutputs(headers, body.id),
+    outputs: await toolOutputs(headers, id),
   }).toEqual({
     connectors: [],
     outputs: [
@@ -619,18 +576,14 @@ test('approvals name the connector they change', async () => {
     fauxAssistantMessage('baz')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await answer(headers, body.id, 'foo', 'denied');
-  await answer(headers, body.id, 'bar', 'denied');
-
-  await settle(body.id);
+  const id = await answered(headers, [
+    ['foo', 'denied'],
+    ['bar', 'denied'],
+  ]);
 
   expect({
-    details: await toolDetails(headers, body.id),
-    outputs: await toolOutputs(headers, body.id),
+    details: await toolDetails(headers, id),
+    outputs: await toolOutputs(headers, id),
   }).toEqual({
     details: [
       {
@@ -678,9 +631,7 @@ test('approvals name the connector they change', async () => {
 test('connectors that need sign-in connect after the user authorizes them', async () => {
   const headers = await signInAdmin();
 
-  const server = serveProtectedMcp();
-
-  servers.push(server);
+  const server = track(serveProtectedMcp());
 
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
@@ -751,9 +702,7 @@ async function signInConnector(headers: Headers, url: string) {
 test('a sign-in only comes back from the server it started with', async () => {
   const headers = await signInAdmin();
 
-  const server = serveProtectedMcp('/');
-
-  servers.push(server);
+  const server = track(serveProtectedMcp('/'));
 
   const { state } = await startSignIn(headers, server.url);
 
@@ -778,9 +727,7 @@ test('a sign-in only comes back from the server it started with', async () => {
 test('calls that need a new token at the same time share it', async () => {
   const headers = await signInAdmin();
 
-  const server = serveProtectedMcp();
-
-  servers.push(server);
+  const server = track(serveProtectedMcp());
 
   const id = await signInConnector(headers, server.url);
 
@@ -813,9 +760,7 @@ test('calls that need a new token at the same time share it', async () => {
 test('a connector that couldn’t renew its sign-in is tried again', async () => {
   const headers = await signInAdmin();
 
-  const server = serveProtectedMcp();
-
-  servers.push(server);
+  const server = track(serveProtectedMcp());
 
   const id = await signInConnector(headers, server.url);
 
@@ -855,29 +800,15 @@ test('authorization servers can read Lab’s client metadata without signing in'
 test('reconnecting while someone signs in does not expire their sign-in', async () => {
   const headers = await signInAdmin();
 
-  const server = serveProtectedMcp();
+  const server = track(serveProtectedMcp());
 
-  servers.push(server);
+  const { id, state } = await startSignIn(headers, server.url);
 
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: server.url,
-  });
-
-  const [connector] = body.connectors;
-
-  const authorize = await raw(headers, `/connectors/${connector.id}/authorize`);
-
-  const state =
-    new URL(authorize.headers.get('location') ?? '').searchParams.get(
-      'state'
-    ) ?? '';
-
-  await call(headers, 'POST', `/connectors/${connector.id}/reconnect`);
+  await call(headers, 'POST', `/connectors/${id}/reconnect`);
 
   const finished = await raw(
     headers,
-    `/connectors/callback?code=baz&state=${encodeURIComponent(state)}`
+    `/connectors/callback?code=baz&state=${state}`
   );
 
   expect([finished.status, finished.headers.get('location')]).toEqual([
@@ -889,9 +820,7 @@ test('reconnecting while someone signs in does not expire their sign-in', async 
 test('tools whose names collide are all registered', async () => {
   const headers = await signInAdmin();
 
-  const server = serveMcp(['foo.bar', 'foo_bar']);
-
-  servers.push(server);
+  const server = track(serveMcp(['foo.bar', 'foo_bar']));
 
   await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
 

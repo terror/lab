@@ -1,12 +1,11 @@
 import '@/index.css';
-import { spring } from '@/lib/feel/motion';
-import * as motion from 'motion/react';
+import { reduceMotion } from '@/test/helpers';
+import { springFit } from '@/test/spring';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
 
 import { Dot } from './dot';
-import { LiveMark } from './live-mark';
+import { LiveMark, liveMarkStates } from './live-mark';
 
 function animations(root: Element) {
   const names = [root, ...root.querySelectorAll('*')].flatMap((element) =>
@@ -16,36 +15,24 @@ function animations(root: Element) {
   return [...new Set(names)].filter((name) => name !== 'none').toSorted();
 }
 
-test('each state of the mark runs its own animation and idle runs none', async () => {
+async function stateAnimations(
+  states: readonly (typeof liveMarkStates)[number][]
+) {
   const seen = new Map<string, string[]>();
 
-  for (const state of [
-    'idle',
-    'assemble',
-    'thinking',
-    'pondering',
-    'done',
-    'proud',
-    'handoff',
-    'waiting',
-    'ahem',
-    'gulp',
-    'drift',
-    'error',
-    'broken',
-    'recover',
-    'doze',
-    'wake',
-    'held',
-    'bubble',
-    'fizz',
-  ] as const) {
+  for (const state of states) {
     const screen = await render(<LiveMark data-testid='foo' state={state} />);
 
     seen.set(state, animations(screen.getByTestId('foo').element()));
 
     await screen.unmount();
   }
+
+  return seen;
+}
+
+test('each state of the mark runs its own animation and idle runs none', async () => {
+  const seen = await stateAnimations(liveMarkStates);
 
   expect(Object.fromEntries(seen)).toEqual({
     ahem: ['live-mark-ahem', 'live-mark-ping-ahem'],
@@ -107,47 +94,12 @@ test('a live dot pulses and an attention dot stays still', async () => {
   }).toEqual({ attention: [], live: ['dot-pulse'] });
 });
 
-test('under reduced motion the mark only fades and dims, and the dot holds still', async ({
-  onTestFinished,
-}) => {
-  await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
+test('under reduced motion the mark only fades and dims, and the dot holds still', async () => {
+  await reduceMotion();
 
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: '' }],
-    });
-  });
-
-  const seen = new Map<string, string[]>();
-
-  for (const state of [
-    'assemble',
-    'thinking',
-    'done',
-    'proud',
-    'handoff',
-    'waiting',
-    'ahem',
-    'gulp',
-    'drift',
-    'error',
-    'broken',
-    'recover',
-    'doze',
-    'wake',
-    'held',
-    'bubble',
-    'fizz',
-    'pondering',
-  ] as const) {
-    const screen = await render(<LiveMark data-testid='foo' state={state} />);
-
-    seen.set(state, animations(screen.getByTestId('foo').element()));
-
-    await screen.unmount();
-  }
+  const seen = await stateAnimations(
+    liveMarkStates.filter((state) => state !== 'idle')
+  );
 
   const screen = await render(
     <>
@@ -217,21 +169,7 @@ test('a broken mark holds the slipped pose without playing the slip', async () =
 test('the pop curve of the mark follows the pop spring preset', async () => {
   const screen = await render(<LiveMark data-testid='foo' />);
 
-  const style = getComputedStyle(screen.getByTestId('foo').element());
-
-  const duration = Number.parseFloat(style.getPropertyValue('--pop-duration'));
-
-  const generator = motion.spring({ ...spring.pop, keyframes: [0, 1] });
-
-  const stops = style.getPropertyValue('--pop').match(/[\d.]+ [\d.]+%/g) ?? [];
-
-  const drift = stops.map((stop) => {
-    const [value = 0, at = 0] = stop.split(' ').map(Number.parseFloat);
-
-    return Math.abs(generator.next((at / 100) * duration).value - value);
-  });
-
-  expect({ drift: Math.max(...drift) < 0.01, stops: stops.length }).toEqual({
+  expect(springFit(screen.getByTestId('foo').element(), 'pop')).toEqual({
     drift: true,
     stops: 60,
   });

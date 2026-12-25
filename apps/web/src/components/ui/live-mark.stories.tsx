@@ -1,33 +1,13 @@
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
-import { LiveMark } from './live-mark';
+import { LiveMark, liveMarkStates } from './live-mark';
 
 const meta = preview.meta({
   component: LiveMark,
   argTypes: {
     state: {
       control: 'select',
-      options: [
-        'idle',
-        'assemble',
-        'thinking',
-        'pondering',
-        'done',
-        'proud',
-        'handoff',
-        'waiting',
-        'ahem',
-        'gulp',
-        'drift',
-        'error',
-        'broken',
-        'recover',
-        'doze',
-        'wake',
-        'held',
-        'bubble',
-        'fizz',
-      ],
+      options: liveMarkStates,
     },
   },
   decorators: [themes],
@@ -62,19 +42,7 @@ export const Thinking = meta.story({
   ),
 });
 
-export const Pondering = meta.story({
-  args: { state: 'pondering' },
-  decorators: [themes],
-  render: (args) => (
-    <div className='flex items-center gap-6'>
-      <LiveMark {...args} className='size-10' />
-      <span className='flex items-center gap-2 text-sm text-muted-foreground'>
-        <LiveMark {...args} className='size-3.5' />
-        Thinking
-      </span>
-    </div>
-  ),
-});
+export const Pondering = Thinking.extend({ args: { state: 'pondering' } });
 
 export const Done = meta.story({
   args: { className: 'size-10', state: 'done' },

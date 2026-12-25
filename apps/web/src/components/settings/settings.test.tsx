@@ -1,11 +1,5 @@
 import '@/index.css';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -16,12 +10,7 @@ async function sections(admin: boolean) {
     Response.json(pathname === '/api/profile' ? { admin } : {})
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Settings);
 
   const nav = screen.getByRole('navigation', { name: 'Settings' });
 
@@ -50,12 +39,9 @@ test('a settings section can be linked to directly', async () => {
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/?section=memory'] }),
-    routeTree: createRootRoute({ component: Settings }),
+  const { screen } = await renderWithRouter(Settings, {
+    path: '/?section=memory',
   });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
   await expect
     .element(screen.getByRole('heading', { level: 1, name: 'Memory' }))
@@ -84,12 +70,9 @@ test('Workspace comes last, and old links to People open it', async () => {
     })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/?section=people'] }),
-    routeTree: createRootRoute({ component: Settings }),
+  const { screen } = await renderWithRouter(Settings, {
+    path: '/?section=people',
   });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
   const last = screen
     .getByRole('navigation', { name: 'Settings' })
@@ -103,12 +86,7 @@ test('Workspace comes last, and old links to People open it', async () => {
 test('back to chat returns to where settings was opened from', async () => {
   stubFetch(() => Response.json({ admin: false }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(Settings);
 
   router.history.push('/?section=appearance');
 
@@ -130,12 +108,7 @@ test('on a narrow screen the section list opens a section', async () => {
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Settings);
 
   await screen.getByRole('link', { name: 'Memory' }).click();
 
@@ -149,12 +122,9 @@ test('back from a section opened in the list returns to the list, and back to ch
 
   stubFetch(() => Response.json({ admin: false }));
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/library'] }),
-    routeTree: createRootRoute({ component: Settings }),
+  const { router, screen } = await renderWithRouter(Settings, {
+    path: '/library',
   });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
   const open = async () => {
     await screen.getByRole('link', { name: 'Appearance' }).click();
@@ -190,12 +160,7 @@ test('on a wide screen Settings opens on Appearance beside the nav', async () =>
 
   stubFetch(() => Response.json({ admin: false }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Settings);
 
   await expect
     .element(
@@ -214,12 +179,7 @@ test('a section opens at its top after another was scrolled', async () => {
 
   stubFetch(() => Response.json({ admin: false }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(Settings);
 
   await expect
     .element(screen.getByRole('heading', { level: 1, name: 'Appearance' }))
@@ -245,22 +205,15 @@ test('the line numbers setting saves to the account', async () => {
 
   const fetch = stubFetch(() => Response.json({ admin: false }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Settings }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Settings);
 
   await screen
     .getByRole('switch', { name: 'Line numbers in code blocks' })
     .click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PATCH')
-        .map(([input, init]) => [requestUrl(input).pathname, init?.body])
-    )
-    .toEqual([['/api/preferences', JSON.stringify({ lineNumbers: true })]]);
+    .poll(() => sent(fetch, 'PATCH'))
+    .toEqual([
+      ['PATCH', '/api/preferences', JSON.stringify({ lineNumbers: true })],
+    ]);
 });

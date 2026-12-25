@@ -1,12 +1,5 @@
 import { Notifications } from '@/components/settings/notifications';
-import { setStorageUser } from '@/lib/storage';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { hide, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Alerts } from './alerts';
@@ -35,19 +28,8 @@ class FakeNotification extends EventTarget {
   }
 }
 
-function hide(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', {
-    configurable: true,
-    get: () => hidden,
-  });
-
-  document.dispatchEvent(new Event('visibilitychange'));
-}
-
 test('turning notifications on tells you about chats while Lab is in the background', async () => {
   vi.stubGlobal('Notification', FakeNotification);
-
-  const restore = setStorageUser('foo');
 
   const quiet = {
     chats: [],
@@ -65,19 +47,12 @@ test('turning notifications on tells you about chats while Lab is in the backgro
 
   const fetch = stubFetch(() => Response.json(unread));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <>
-          <Notifications />
-          <Alerts />
-        </>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(() => (
+    <>
+      <Notifications />
+      <Alerts />
+    </>
+  ));
 
   await screen.getByRole('switch').click();
 
@@ -139,6 +114,4 @@ test('turning notifications on tells you about chats while Lab is in the backgro
   ]);
 
   Reflect.deleteProperty(document, 'hidden');
-  restore();
-  vi.unstubAllGlobals();
 });

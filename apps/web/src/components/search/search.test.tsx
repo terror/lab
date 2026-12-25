@@ -2,16 +2,9 @@ import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
-import { setStorageUser } from '@/lib/storage';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithRouter, requestUrl, sent, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -78,19 +71,14 @@ function stubWorkspace(
 }
 
 async function openSearch(client?: QueryClient) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => <SearchProvider>{null}</SearchProvider>,
-    }),
-  });
-
-  const { screen } = await renderWithQuery(
-    <>
-      <RouterProvider router={router} />
-      <Toaster />
-    </>,
-    client
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <>
+        <SearchProvider>{null}</SearchProvider>
+        <Toaster />
+      </>
+    ),
+    { client }
   );
 
   await userEvent.keyboard('{Meta>}k{/Meta}');
@@ -283,11 +271,13 @@ test('asking Lab right after typing asks about the whole query', async () => {
 
   await expect.element(screen.getByText('bar')).toBeVisible();
 
-  expect(
-    fetch.mock.calls.flatMap(([, init]) =>
-      init?.method === 'POST' ? [init.body] : []
-    )
-  ).toEqual([JSON.stringify({ attachments: [], content: 'foo' })]);
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/conversations',
+      JSON.stringify({ attachments: [], content: 'foo' }),
+    ],
+  ]);
 });
 
 test('the search box points at the selected result', async () => {
@@ -332,8 +322,6 @@ test('opening search counts the palette as tried', async () => {
 });
 
 test('an empty query offers two untried things, and trying one drafts a new chat', async () => {
-  setStorageUser('foo');
-
   stubWorkspace({
     apps: true,
     branches: false,

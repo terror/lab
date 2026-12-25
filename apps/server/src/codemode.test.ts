@@ -1,89 +1,49 @@
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { DeadlineSandbox, workerSlots } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
-import { call, chat, idle, toolOutputs } from '../test/client';
-import { script, toolCall } from '../test/models';
+import { ran } from '../test/client';
 
 test('the agent can run code that calls other tools', async () => {
   const headers = await signIn();
 
-  script(
-    toolCall('codemode', {
-      code: 'const found = await tools.library_search({ query: "foo" }); return [1 + 2, found];',
-    }),
-    fauxAssistantMessage('bar')
-  );
-
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await idle(body.id);
-
-  const entries = await call(
-    headers,
-    'GET',
-    `/conversations/${body.id}/entries?order=ascending`
-  );
-
-  const outputs = entries.body.items.flatMap(
-    ({ model }: { model?: { content: { text?: string }[]; role: string }[] }) =>
-      model?.[0]?.role === 'toolResult'
-        ? [model[0].content.map(({ text }) => text).join('')]
-        : []
-  );
-
-  expect(outputs).toHaveLength(1);
-
-  expect(outputs[0]).toMatch(
-    /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\[3,"No matching files\."\]$/
-  );
+  expect(
+    await ran(
+      headers,
+      'const found = await tools.library_search({ query: "foo" }); return [1 + 2, found];'
+    )
+  ).toEqual([
+    expect.stringMatching(
+      /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\[3,"No matching files\."\]$/
+    ),
+  ]);
 });
 
 test('scripts cannot make apps or save files, which only a chat records', async () => {
   const headers = await signIn();
 
-  script(
-    toolCall('codemode', {
-      code: "return ['artifact_create', 'artifact_update', 'library_search', 'sandbox_save'].filter((name) => name in tools);",
-    }),
-    fauxAssistantMessage('bar')
-  );
-
-  const outputs = await toolOutputs(
-    headers,
-    await chat(headers, { content: 'foo' })
-  );
-
-  expect(outputs).toHaveLength(1);
-
-  expect(outputs[0]).toMatch(
-    /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\["library_search"\]$/
-  );
+  expect(
+    await ran(
+      headers,
+      "return ['artifact_create', 'artifact_update', 'library_search', 'sandbox_save'].filter((name) => name in tools);"
+    )
+  ).toEqual([
+    expect.stringMatching(
+      /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\["library_search"\]$/
+    ),
+  ]);
 });
 
 test('scripts cannot grow past the memory cap', async () => {
   const headers = await signIn();
 
-  script(
-    toolCall('codemode', {
-      code: 'return "a".repeat(200 * 1024 * 1024).length;',
-    }),
-    fauxAssistantMessage('bar')
-  );
-
-  const outputs = await toolOutputs(
-    headers,
-    await chat(headers, { content: 'foo' })
-  );
-
-  expect(outputs).toHaveLength(1);
-
-  expect(outputs[0]).toMatch(
-    /^Script failed\nWall time \d+\.\d seconds\nOutput:\nScript error:\nInternalError: out of memory\n {4}at <anonymous> \(codemode\.js:1:\d+\)\n\nNo tool calls were made\.$/
-  );
+  expect(
+    await ran(headers, 'return "a".repeat(200 * 1024 * 1024).length;')
+  ).toEqual([
+    expect.stringMatching(
+      /^Script failed\nWall time \d+\.\d seconds\nOutput:\nScript error:\nInternalError: out of memory\n {4}at <anonymous> \(codemode\.js:1:\d+\)\n\nNo tool calls were made\.$/
+    ),
+  ]);
 });
 
 test('scripts stop at the default deadline, and never after the longest one', async () => {

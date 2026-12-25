@@ -1,8 +1,15 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { render, renderHook } from 'vitest-browser-react';
+import { cdp } from 'vitest/browser';
 
 export function requestUrl(input: RequestInfo | URL) {
   return new URL(
@@ -29,6 +36,82 @@ export function fetchedPaths(fetch: ReturnType<typeof stubFetch>) {
   });
 }
 
+export function sent(
+  fetch: ReturnType<typeof stubFetch>,
+  ...methods: string[]
+) {
+  return fetch.mock.calls.flatMap(([input, init]) =>
+    init?.method && methods.includes(init.method)
+      ? [[init.method, requestUrl(input).pathname, init.body]]
+      : []
+  );
+}
+
+export function sentPaths(fetch: ReturnType<typeof stubFetch>, method: string) {
+  return sent(fetch, method).map(([, path]) => path);
+}
+
+export function stubPreferences() {
+  return stubFetch(() =>
+    Response.json({
+      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
+    })
+  );
+}
+
+export function stubChat({ running = false } = {}) {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  return stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/conversations/1'
+        ? { forks: [], id: 1, projectId: null, running }
+        : { default: null, models: [] }
+    )
+  );
+}
+
+export function hide(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', {
+    configurable: true,
+    get: () => hidden,
+  });
+
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+export async function reduceMotion() {
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  });
+
+  onTestFinished(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: '' }],
+    });
+  });
+}
+
+export async function emulateTouch() {
+  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
+
+  onTestFinished(async () => {
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  });
+}
+
+export function listedChat(id: number, title: string) {
+  return {
+    id,
+    pinned: false,
+    projectId: null,
+    running: false,
+    title,
+    unread: false,
+    waiting: false,
+  };
+}
+
 function wrapper(client: QueryClient) {
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -44,6 +127,21 @@ export async function renderWithQuery(
   const screen = await render(ui, { wrapper: wrapper(client) });
 
   return { client, screen };
+}
+
+export async function renderWithRouter(
+  component: () => ReactNode,
+  { client, path = '/' }: { client?: QueryClient; path?: string } = {}
+) {
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: [path] }),
+    routeTree: createRootRoute({ component }),
+  });
+
+  return {
+    ...(await renderWithQuery(<RouterProvider router={router} />, client)),
+    router,
+  };
 }
 
 export function renderHookWithQuery<T>(

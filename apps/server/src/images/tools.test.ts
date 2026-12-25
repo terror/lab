@@ -4,7 +4,15 @@ import { expect, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  connectProvider,
+  hangingFetch,
+  settle,
+  stopsQuickly,
+  toolOutputs,
+} from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -57,17 +65,6 @@ function stubGateway(...replies: Response[]) {
   );
 }
 
-async function connect() {
-  await call(await signInAdmin(), 'PUT', '/providers/vercel-ai-gateway', {
-    apiKey: 'qux',
-    method: 'api_key',
-  });
-}
-
-async function disconnect() {
-  await call(await signInAdmin(), 'DELETE', '/providers/vercel-ai-gateway');
-}
-
 function generate(images: Record<string, number[]> = {}) {
   return toolCall('image_generate', { name: 'foo', prompt: 'bar', ...images });
 }
@@ -95,138 +92,134 @@ test('the agent creates and edits images that land in the library', async () => 
 
   const missing = await chat(headers, { content: 'foo' });
 
-  await connect();
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  try {
-    script(
-      toolCall('image_generate', { name: 'foo.png', prompt: 'bar' }),
-      fauxAssistantMessage('baz')
-    );
+  script(
+    toolCall('image_generate', { name: 'foo.png', prompt: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
 
-    const created = await chat(headers, { content: 'foo' });
+  const created = await chat(headers, { content: 'foo' });
 
-    const source = await latestLibraryId(headers);
+  const source = await latestLibraryId(headers);
 
-    script(
-      toolCall('image_generate', {
-        images: [source],
-        name: 'baz',
-        prompt: 'qux',
-      }),
-      fauxAssistantMessage('baz')
-    );
+  script(
+    toolCall('image_generate', {
+      images: [source],
+      name: 'baz',
+      prompt: 'qux',
+    }),
+    fauxAssistantMessage('baz')
+  );
 
-    const edited = await chat(headers, { content: 'foo' });
+  const edited = await chat(headers, { content: 'foo' });
 
-    const { body } = await call(headers, 'GET', '/library');
+  const { body } = await call(headers, 'GET', '/library');
 
-    const [, edit] = gateway.mock.calls.flatMap(([input, init]) =>
-      url(input).pathname === '/v1/chat/completions' ? [init] : []
-    );
+  const [, edit] = gateway.mock.calls.flatMap(([input, init]) =>
+    url(input).pathname === '/v1/chat/completions' ? [init] : []
+  );
 
-    expect({
-      edit: {
-        authorization: new Headers(edit?.headers).get('authorization'),
-        body: typeof edit?.body === 'string' ? JSON.parse(edit.body) : null,
-      },
-      library: body.items.map(
-        ({ id, kind, mimeType, name, size }: Record<string, unknown>) => ({
-          id,
-          kind,
-          mimeType,
-          name,
-          size,
-        })
-      ),
-      outputs: [
-        await toolOutputs(headers, missing),
-        await toolOutputs(headers, created),
-        await toolOutputs(headers, edited),
-      ],
-      sections: [prompts[0]?.images, prompts.at(-1)?.images],
-      usage: await db
-        .select({
-          cost: schema.usageEvent.cost,
-          input: schema.usageEvent.input,
-          model: schema.usageEvent.model,
-          output: schema.usageEvent.output,
-          provider: schema.usageEvent.provider,
-        })
-        .from(schema.usageEvent)
-        .where(
-          and(
-            inArray(schema.usageEvent.conversationId, [created, edited]),
-            eq(schema.usageEvent.kind, 'image')
-          )
+  expect({
+    edit: {
+      authorization: new Headers(edit?.headers).get('authorization'),
+      body: typeof edit?.body === 'string' ? JSON.parse(edit.body) : null,
+    },
+    library: body.items.map(
+      ({ id, kind, mimeType, name, size }: Record<string, unknown>) => ({
+        id,
+        kind,
+        mimeType,
+        name,
+        size,
+      })
+    ),
+    outputs: [
+      await toolOutputs(headers, missing),
+      await toolOutputs(headers, created),
+      await toolOutputs(headers, edited),
+    ],
+    sections: [prompts[0]?.images, prompts.at(-1)?.images],
+    usage: await db
+      .select({
+        cost: schema.usageEvent.cost,
+        input: schema.usageEvent.input,
+        model: schema.usageEvent.model,
+        output: schema.usageEvent.output,
+        provider: schema.usageEvent.provider,
+      })
+      .from(schema.usageEvent)
+      .where(
+        and(
+          inArray(schema.usageEvent.conversationId, [created, edited]),
+          eq(schema.usageEvent.kind, 'image')
         )
-        .orderBy(asc(schema.usageEvent.id)),
-    }).toEqual({
-      edit: {
-        authorization: 'Bearer qux',
-        body: {
-          messages: [
-            {
-              content: [
-                { text: 'qux', type: 'text' },
-                {
-                  image_url: { url: 'data:image/png;base64,Zm9v' },
-                  type: 'image_url',
-                },
-              ],
-              role: 'user',
-            },
-          ],
-          modalities: ['text', 'image'],
-          model: 'google/gemini-3.1-flash-image',
-        },
-      },
-      library: [
-        {
-          id: body.items[0].id,
-          kind: 'image',
-          mimeType: 'image/png',
-          name: 'baz.png',
-          size: 3,
-        },
-        {
-          id: source,
-          kind: 'image',
-          mimeType: 'image/png',
-          name: 'foo.png',
-          size: 3,
-        },
-      ],
-      outputs: [
-        [
-          "Image generation isn't set up. The user can add a Vercel AI Gateway key in Settings → Providers.",
+      )
+      .orderBy(asc(schema.usageEvent.id)),
+  }).toEqual({
+    edit: {
+      authorization: 'Bearer qux',
+      body: {
+        messages: [
+          {
+            content: [
+              { text: 'qux', type: 'text' },
+              {
+                image_url: { url: 'data:image/png;base64,Zm9v' },
+                type: 'image_url',
+              },
+            ],
+            role: 'user',
+          },
         ],
-        [`Saved foo.png to the library as id ${source}.`],
-        [`Saved baz.png to the library as id ${body.items[0].id}.`],
+        modalities: ['text', 'image'],
+        model: 'google/gemini-3.1-flash-image',
+      },
+    },
+    library: [
+      {
+        id: body.items[0].id,
+        kind: 'image',
+        mimeType: 'image/png',
+        name: 'baz.png',
+        size: 3,
+      },
+      {
+        id: source,
+        kind: 'image',
+        mimeType: 'image/png',
+        name: 'foo.png',
+        size: 3,
+      },
+    ],
+    outputs: [
+      [
+        "Image generation isn't set up. The user can add a Vercel AI Gateway key in Settings → Providers.",
       ],
-      sections: [
-        undefined,
-        "<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. Each image is saved to the user's library and shown in the chat.\n</images>",
-      ],
-      usage: [
-        {
-          cost: 0.04,
-          input: 1,
-          model: 'google/gemini-3.1-flash-image',
-          output: 2,
-          provider: 'vercel-ai-gateway',
-        },
-        {
-          cost: 0.5,
-          input: 0,
-          model: 'google/gemini-3.1-flash-image',
-          output: 0,
-          provider: 'vercel-ai-gateway',
-        },
-      ],
-    });
-  } finally {
-    await disconnect();
-  }
+      [`Saved foo.png to the library as id ${source}.`],
+      [`Saved baz.png to the library as id ${body.items[0].id}.`],
+    ],
+    sections: [
+      undefined,
+      "<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. Each image is saved to the user's library and shown in the chat.\n</images>",
+    ],
+    usage: [
+      {
+        cost: 0.04,
+        input: 1,
+        model: 'google/gemini-3.1-flash-image',
+        output: 2,
+        provider: 'vercel-ai-gateway',
+      },
+      {
+        cost: 0.5,
+        input: 0,
+        model: 'google/gemini-3.1-flash-image',
+        output: 0,
+        provider: 'vercel-ai-gateway',
+      },
+    ],
+  });
 });
 
 test('image generation reports gateway errors and stops at the spend limit', async () => {
@@ -240,40 +233,35 @@ test('image generation reports gateway errors and stops at the spend limit', asy
     image({ completion_tokens: 0, cost: 0.04, prompt_tokens: 0 })
   );
 
-  await connect();
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  try {
-    script(
-      generate(),
-      generate(),
-      generate(),
-      generate(),
-      generate({ images: [1_000_000] }),
-      generate(),
-      () => {
-        env.LAB_MONTHLY_LIMIT = 0.01;
+  script(
+    generate(),
+    generate(),
+    generate(),
+    generate(),
+    generate({ images: [1_000_000] }),
+    generate(),
+    () => {
+      env.LAB_MONTHLY_LIMIT = 0.01;
 
-        return generate();
-      }
-    );
+      return generate();
+    }
+  );
 
-    const id = await chat(headers, { content: 'foo' });
+  const id = await chat(headers, { content: 'foo' });
 
-    const saved = await latestLibraryId(headers);
+  const saved = await latestLibraryId(headers);
 
-    expect(await toolOutputs(headers, id)).toEqual([
-      'The Vercel AI Gateway rejected the API key. The user can update it in Settings → Providers.',
-      'Image generation failed (400): foo',
-      'Image generation failed (500).',
-      'The image model returned no image: bar',
-      'No library image has the id 1000000.',
-      `Saved foo.png to the library as id ${saved}.`,
-      'You’ve used this month’s $0.01 limit. Ask the admin to raise it.',
-    ]);
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-    await disconnect();
-  }
+  expect(await toolOutputs(headers, id)).toEqual([
+    'The Vercel AI Gateway rejected the API key. The user can update it in Settings → Providers.',
+    'Image generation failed (400): foo',
+    'Image generation failed (500).',
+    'The image model returned no image: bar',
+    'No library image has the id 1000000.',
+    `Saved foo.png to the library as id ${saved}.`,
+    'You’ve used this month’s $0.01 limit. Ask the admin to raise it.',
+  ]);
 });
 
 test('an image that could not be stored is not paid for', async () => {
@@ -283,90 +271,57 @@ test('an image that could not be stored is not paid for', async () => {
 
   stubGateway(image(usage), image(usage));
 
-  await connect();
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  try {
-    script(generate(), () => {
-      env.LAB_STORAGE_LIMIT = 0.000_001;
+  script(generate(), () => {
+    env.LAB_STORAGE_LIMIT = 0.000_001;
 
-      return generate();
-    });
+    return generate();
+  });
 
-    const id = await chat(headers, { content: 'foo' });
+  const id = await chat(headers, { content: 'foo' });
 
-    expect({
-      outputs: (await toolOutputs(headers, id)).slice(1),
-      paid: await db.$count(
-        schema.usageEvent,
-        and(
-          eq(schema.usageEvent.conversationId, id),
-          eq(schema.usageEvent.kind, 'image')
-        )
-      ),
-    }).toEqual({
-      outputs: [
-        'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
-      ],
-      paid: 1,
-    });
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-    await disconnect();
-  }
+  expect({
+    outputs: (await toolOutputs(headers, id)).slice(1),
+    paid: await db.$count(
+      schema.usageEvent,
+      and(
+        eq(schema.usageEvent.conversationId, id),
+        eq(schema.usageEvent.kind, 'image')
+      )
+    ),
+  }).toEqual({
+    outputs: [
+      'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
+    ],
+    paid: 1,
+  });
 });
 
 test('stopping a chat cancels its image generation', async () => {
   const headers = await signIn();
 
-  await connect();
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  const started = Promise.withResolvers<AbortSignal | null | undefined>();
+  const started = hangingFetch();
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      (_input: string | Request | URL, init?: RequestInit) => {
-        started.resolve(init?.signal);
+  script(generate());
 
-        return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () =>
-            reject(init.signal?.reason)
-          );
-        });
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
 
-  try {
-    script(generate());
+  const signal = await started;
 
-    const { body } = await call(headers, 'POST', '/conversations', {
-      content: 'foo',
-    });
+  await stopsQuickly(headers, body.id);
 
-    const signal = await started.promise;
+  await settle(body.id);
 
-    const stopped = call(headers, 'POST', `/conversations/${body.id}/abort`);
-
-    expect(
-      await Promise.race([
-        stopped.then(({ status }) => status),
-        Bun.sleep(1_000).then(() => 'still running'),
-      ])
-    ).toBe(200);
-
-    await settle(body.id);
-
-    expect({
-      aborted: signal?.aborted,
-      outputs: await toolOutputs(headers, body.id),
-    }).toEqual({
-      aborted: true,
-      outputs: [
-        '<harness>\n[error] Tool image_generate was aborted\n</harness>',
-      ],
-    });
-  } finally {
-    await disconnect();
-  }
+  expect({
+    aborted: signal?.aborted,
+    outputs: await toolOutputs(headers, body.id),
+  }).toEqual({
+    aborted: true,
+    outputs: ['<harness>\n[error] Tool image_generate was aborted\n</harness>'],
+  });
 });

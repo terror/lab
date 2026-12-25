@@ -1,17 +1,15 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { UsagePanel } from './usage';
 
 async function renderUsage(fail = '') {
   vi.useFakeTimers({ now: new Date('2026-06-01T12:00:00Z'), toFake: ['Date'] });
+
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
 
   const responses: Record<string, unknown> = {
     '/api/preferences': { preferences: {} },
@@ -45,26 +43,14 @@ async function renderUsage(fail = '') {
         )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: UsagePanel,
-    }),
+  const { screen } = await renderWithRouter(UsagePanel, {
+    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   });
-
-  const { screen } = await renderWithQuery(
-    <RouterProvider router={router} />,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
 
   return screen;
 }
 
-test('daily spend names its peak day', async ({ onTestFinished }) => {
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
-
+test('daily spend names its peak day', async () => {
   const screen = await renderUsage();
 
   await expect
@@ -72,13 +58,7 @@ test('daily spend names its peak day', async ({ onTestFinished }) => {
     .toHaveTextContent('Most on Jan 2 · $2.00');
 });
 
-test('focusing a day writes it into the caption', async ({
-  onTestFinished,
-}) => {
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
-
+test('focusing a day writes it into the caption', async () => {
   const screen = await renderUsage();
 
   const day = screen.getByRole('button', { name: 'Jan 3: $1.00, 5 tokens' });
@@ -92,14 +72,7 @@ test('focusing a day writes it into the caption', async ({
     .toHaveTextContent('Jan 3 · $1.00 · 5 tokens');
 });
 
-test('a range that fails to load shows the error instead of the last range', async ({
-  onTestFinished,
-}) => {
-  onTestFinished(() => {
-    vi.useRealTimers();
-    localStorage.clear();
-  });
-
+test('a range that fails to load shows the error instead of the last range', async () => {
   const screen = await renderUsage('days=7');
 
   await expect.element(screen.getByText(/^Most on/)).toBeVisible();

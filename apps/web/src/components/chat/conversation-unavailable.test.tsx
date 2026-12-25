@@ -1,23 +1,10 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Conversation } from './conversation';
 
 async function openChat(down: boolean) {
-  vi.stubGlobal(
-    'EventSource',
-    class {
-      addEventListener() {}
-      close() {}
-    }
-  );
+  vi.stubGlobal('EventSource', FakeEventSource);
 
   const server = { down };
 
@@ -33,20 +20,9 @@ async function openChat(down: boolean) {
     return Response.json({});
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
   return {
     server,
-    ...(await renderWithQuery(<RouterProvider router={router} />)),
+    ...(await renderWithRouter(() => <Conversation id={1} />)),
   };
 }
 

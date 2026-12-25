@@ -4,7 +4,15 @@ import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  connectProvider,
+  hangingFetch,
+  settle,
+  stopsQuickly,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -57,10 +65,7 @@ test('the agent searches the web and reads any page', async () => {
 
   const missing = await chat(headers, { content: 'foo' });
 
-  await call(headers, 'PUT', '/providers/exa', {
-    apiKey: 'qux',
-    method: 'api_key',
-  });
+  await connectProvider(headers, 'exa');
 
   script(
     toolCall('web_search', { limit: 3, query: 'foo', recency: 'week' }),
@@ -76,8 +81,6 @@ test('the agent searches the web and reads any page', async () => {
     new Headers(init?.headers).get('x-api-key'),
     body(init).numResults,
   ]);
-
-  await call(headers, 'DELETE', '/providers/exa');
 
   expect({
     missing: await toolOutputs(headers, missing),
@@ -118,10 +121,7 @@ test('pages are recent, with their links and as they are now when asked', async 
     )
   );
 
-  await call(headers, 'PUT', '/providers/exa', {
-    apiKey: 'qux',
-    method: 'api_key',
-  });
+  await connectProvider(headers, 'exa');
 
   script(
     toolCall('web_fetch', { url: 'https://foo.example/a' }),
@@ -135,8 +135,6 @@ test('pages are recent, with their links and as they are now when asked', async 
   );
 
   const id = await chat(headers, { content: 'foo' });
-
-  await call(headers, 'DELETE', '/providers/exa');
 
   expect({
     failed: (await toolOutputs(headers, id)).at(-1),
@@ -165,16 +163,11 @@ test('web searches count toward the user’s usage', async () => {
     Object.assign(respond, { preconnect: fetch.preconnect })
   );
 
-  await call(headers, 'PUT', '/providers/exa', {
-    apiKey: 'qux',
-    method: 'api_key',
-  });
+  await connectProvider(headers, 'exa');
 
   script(toolCall('web_search', { query: 'foo' }), fauxAssistantMessage('bar'));
 
   const id = await chat(headers, { content: 'foo' });
-
-  await call(headers, 'DELETE', '/providers/exa');
 
   expect(
     await db
@@ -200,79 +193,41 @@ test('a script cannot search the web past the monthly limit', async () => {
     Object.assign(respond, { preconnect: fetch.preconnect })
   );
 
-  await call(admin, 'PUT', '/providers/exa', {
-    apiKey: 'qux',
-    method: 'api_key',
-  });
+  await connectProvider(admin, 'exa');
 
   env.LAB_MONTHLY_LIMIT = 0.005;
 
-  try {
-    script(
-      toolCall('codemode', {
-        code: 'await tools.web_search({ query: "foo" }); await tools.web_search({ query: "bar" });',
-      })
-    );
+  script(
+    toolCall('codemode', {
+      code: 'await tools.web_search({ query: "foo" }); await tools.web_search({ query: "bar" });',
+    })
+  );
 
-    await chat(await signIn(), { content: 'foo' });
+  await chat(await signIn(), { content: 'foo' });
 
-    expect(exa.mock.calls.map(([input]) => url(input).href)).toEqual([
-      'https://api.exa.ai/search',
-    ]);
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-
-    await call(admin, 'DELETE', '/providers/exa');
-  }
+  expect(exa.mock.calls.map(([input]) => url(input).href)).toEqual([
+    'https://api.exa.ai/search',
+  ]);
 });
 
 test('stopping a chat cancels its web request', async () => {
   const headers = await signInAdmin();
 
-  await call(headers, 'PUT', '/providers/exa', {
-    apiKey: 'qux',
-    method: 'api_key',
+  await connectProvider(headers, 'exa');
+
+  const started = hangingFetch();
+
+  script(toolCall('web_fetch', { url: 'https://foo.example/a' }));
+
+  const { body: created } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
   });
 
-  const started = Promise.withResolvers<AbortSignal | null | undefined>();
+  const signal = await started;
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      (_input: string | Request | URL, init?: RequestInit) => {
-        started.resolve(init?.signal);
+  await stopsQuickly(headers, created.id);
 
-        return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () =>
-            reject(init.signal?.reason)
-          );
-        });
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+  await settle(created.id);
 
-  try {
-    script(toolCall('web_fetch', { url: 'https://foo.example/a' }));
-
-    const { body: created } = await call(headers, 'POST', '/conversations', {
-      content: 'foo',
-    });
-
-    const signal = await started.promise;
-
-    const stopped = call(headers, 'POST', `/conversations/${created.id}/abort`);
-
-    expect(
-      await Promise.race([
-        stopped.then(({ status }) => status),
-        Bun.sleep(1_000).then(() => 'still running'),
-      ])
-    ).toBe(200);
-
-    await settle(created.id);
-
-    expect(signal?.aborted).toBe(true);
-  } finally {
-    await call(headers, 'DELETE', '/providers/exa');
-  }
+  expect(signal?.aborted).toBe(true);
 });

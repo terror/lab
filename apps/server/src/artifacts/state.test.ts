@@ -4,7 +4,13 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { artifactChat, call, settle, toolOutputs } from '../../test/client';
+import {
+  artifactChat,
+  call,
+  entries,
+  settle,
+  toolOutputs,
+} from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
@@ -84,36 +90,32 @@ test('artifact state stops at its key, length, and storage limits', async () => 
 
   env.LAB_STORAGE_LIMIT = 0.000_5;
 
-  try {
-    expect({
-      full: await save('foo', ''),
-      grown: await save('0', 'x'.repeat(1_000)),
-      long: await save('0', 'x'.repeat(100_001)),
-      replaced: await save('0', 'foo'),
-    }).toEqual({
-      full: {
-        body: { error: 'An app can save up to 100 keys.' },
-        status: 400,
+  expect({
+    full: await save('foo', ''),
+    grown: await save('0', 'x'.repeat(1_000)),
+    long: await save('0', 'x'.repeat(100_001)),
+    replaced: await save('0', 'foo'),
+  }).toEqual({
+    full: {
+      body: { error: 'An app can save up to 100 keys.' },
+      status: 400,
+    },
+    grown: {
+      body: {
+        error:
+          'You’ve used your 0.0005 MB of storage. Delete chats with files and empty the Trash to free up space.',
       },
-      grown: {
-        body: {
-          error:
-            'You’ve used your 0.0005 MB of storage. Delete chats with files and empty the Trash to free up space.',
-        },
-        status: 413,
+      status: 413,
+    },
+    long: {
+      body: {
+        error:
+          '✖ Too big: expected string to have <=100000 characters\n  → at value',
       },
-      long: {
-        body: {
-          error:
-            '✖ Too big: expected string to have <=100000 characters\n  → at value',
-        },
-        status: 400,
-      },
-      replaced: { body: null, status: 204 },
-    });
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+      status: 400,
+    },
+    replaced: { body: null, status: 204 },
+  });
 });
 
 test('concurrent saves cannot go over the key limit together', async () => {
@@ -171,13 +173,7 @@ test('a retried reply keeps the data its artifacts saved', async () => {
     }
   );
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
-  const reply = (body.items as { id: number; model?: { role: string }[] }[])
+  const reply = (await entries(headers, id))
     .filter(({ model }) => model?.[0]?.role === 'assistant')
     .at(-1);
 
@@ -208,18 +204,14 @@ test('a retried reply keeps the data its artifacts saved', async () => {
 
   env.LAB_STORAGE_LIMIT = 0.000_9;
 
-  try {
-    expect({ full: await retry(), kept }).toEqual({
-      full: {
-        body: {
-          error:
-            'You’ve used your 0.0009 MB of storage. Delete chats with files and empty the Trash to free up space.',
-        },
-        status: 413,
+  expect({ full: await retry(), kept }).toEqual({
+    full: {
+      body: {
+        error:
+          'You’ve used your 0.0009 MB of storage. Delete chats with files and empty the Trash to free up space.',
       },
-      kept: { body: { value: 'x'.repeat(300) }, status: 200 },
-    });
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+      status: 413,
+    },
+    kept: { body: { value: 'x'.repeat(300) }, status: 200 },
+  });
 });

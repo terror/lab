@@ -1,10 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Projects } from './projects';
@@ -12,9 +6,9 @@ import { Projects } from './projects';
 test('every project shows its chats and what is happening in it', async () => {
   const project = { chats: 1, files: 0, instructions: '', memories: 0 };
 
-  stubFetch((url) =>
+  stubFetch(({ pathname }) =>
     Response.json(
-      requestUrl(url).pathname === '/api/projects'
+      pathname === '/api/projects'
         ? {
             projects: [
               { ...project, id: 1, name: 'foo' },
@@ -34,12 +28,7 @@ test('every project shows its chats and what is happening in it', async () => {
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Projects }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Projects);
 
   await expect
     .poll(() =>

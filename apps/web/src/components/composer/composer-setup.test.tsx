@@ -1,11 +1,4 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Composer } from './composer';
@@ -17,26 +10,17 @@ async function hint(admin: boolean) {
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Composer
-            attachments={[]}
-            draft=''
-            model={undefined}
-            onAttachmentsChange={() => undefined}
-            onDraftChange={() => undefined}
-            onModelChange={() => undefined}
-            onSubmit={() => undefined}
-          />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <Composer
+      attachments={[]}
+      draft=''
+      model={undefined}
+      onAttachmentsChange={() => undefined}
+      onDraftChange={() => undefined}
+      onModelChange={() => undefined}
+      onSubmit={() => undefined}
+    />
+  ));
 
   const text = admin
     ? 'Add a model provider in Settings → Providers to start chatting.'

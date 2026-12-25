@@ -1,4 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Providers } from './providers';
@@ -31,11 +31,7 @@ test('deleting a provider asks first', async () => {
     .click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'DELETE'))
     .toEqual(['/api/providers/foo']);
 });
 

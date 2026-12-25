@@ -11,31 +11,36 @@ const sparkles = [
   { dx: 3, dy: -6, part: 'sparkle-proud', size: 2, x: 20, y: -3 },
 ];
 
+const liveMarkStates = [
+  'idle',
+  'assemble',
+  'thinking',
+  'pondering',
+  'done',
+  'proud',
+  'handoff',
+  'waiting',
+  'ahem',
+  'gulp',
+  'drift',
+  'error',
+  'broken',
+  'recover',
+  'doze',
+  'wake',
+  'held',
+  'bubble',
+  'fizz',
+] as const;
+
+type LiveMarkState = (typeof liveMarkStates)[number];
+
 function LiveMark({
   className,
   state = 'idle',
   ...props
 }: Omit<React.ComponentProps<'svg'>, 'children'> & {
-  state?:
-    | 'ahem'
-    | 'assemble'
-    | 'broken'
-    | 'bubble'
-    | 'done'
-    | 'doze'
-    | 'drift'
-    | 'error'
-    | 'fizz'
-    | 'gulp'
-    | 'handoff'
-    | 'held'
-    | 'idle'
-    | 'pondering'
-    | 'proud'
-    | 'recover'
-    | 'thinking'
-    | 'waiting'
-    | 'wake';
+  state?: LiveMarkState;
 }) {
   return (
     <svg
@@ -131,4 +136,4 @@ function LiveMark({
   );
 }
 
-export { LiveMark };
+export { LiveMark, liveMarkStates };

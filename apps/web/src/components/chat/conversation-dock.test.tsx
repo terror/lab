@@ -1,12 +1,5 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { FakeEventSource, renderWithRouter, stubChat } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
@@ -64,30 +57,13 @@ const asking = entry(4, {
 });
 
 test('the run line docks on the composer when it is out of view or a question is, and the finished run hops where it is seen', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
+  stubChat({ running: true });
 
-  stubFetch(({ pathname }) =>
-    Response.json(
-      pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running: true }
-        : { default: null, models: [] }
-    )
-  );
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <div className='flex h-96 flex-col'>
-            <Conversation id={1} />
-          </div>
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <div className='flex h-96 flex-col'>
+      <Conversation id={1} />
+    </div>
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

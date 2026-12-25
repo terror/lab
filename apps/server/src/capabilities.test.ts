@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
-import { call, chat, settle } from '../test/client';
+import { branch, call, chat, entries } from '../test/client';
 import { script, toolCall } from '../test/models';
 import { db } from './core/db';
 
@@ -29,20 +29,10 @@ test('a capability counts as tried once a chat has used it', async () => {
     value: '1',
   });
 
-  const { body: entries } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
-  const { body: branch } = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    { entryId: entries.items.at(-1).id, kind: 'retry' }
-  );
-
-  await settle(branch.id);
+  await branch(headers, id, {
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'retry',
+  });
 
   const after = await call(headers, 'GET', '/capabilities');
 

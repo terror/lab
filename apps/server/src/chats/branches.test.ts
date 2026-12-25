@@ -1,56 +1,30 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  AgentDoc,
-  type ConversationId,
-  type EntryId,
-} from '@earendil-works/pi-durable';
+import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, idle, raw, settle } from '../../test/client';
+import {
+  branch,
+  call,
+  chat,
+  create,
+  entries,
+  idle,
+  raw,
+  spent,
+  type Item,
+} from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
-
-type Item = {
-  conversationId: ConversationId;
-  data?: unknown;
-  id: EntryId;
-  kind: string;
-  model?: { content: unknown; model?: string; role: string }[];
-};
-
-async function entries(headers: Headers, id: number) {
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
-  return body.items as Item[];
-}
 
 function messages(items: readonly Item[]) {
   return items.flatMap(({ conversationId, data, kind, model }) =>
     kind === 'lab.message' ? [[conversationId, data, model?.[0]?.content]] : []
   );
-}
-
-async function branch(headers: Headers, id: number, body: object) {
-  const created = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    body
-  );
-
-  await settle(created.body.id);
-
-  return toConversationId(created.body.id);
 }
 
 async function forks(headers: Headers, id: number) {
@@ -373,31 +347,16 @@ test('branches are refused like messages', async () => {
     'Conversation not found'
   );
 
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
-    provider: 'foo',
-  });
+  await spent(id);
 
   env.LAB_MONTHLY_LIMIT = 1;
 
-  try {
-    await refused(
-      headers,
-      { entryId: reply!.id, kind: 'retry' },
-      402,
-      'You’ve used this month’s $1.00 limit. Ask the admin to raise it.'
-    );
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+  await refused(
+    headers,
+    { entryId: reply!.id, kind: 'retry' },
+    402,
+    'You’ve used this month’s $1.00 limit. Ask the admin to raise it.'
+  );
 
   expect(
     (await call(headers, 'GET', '/conversations')).body.conversations.map(

@@ -1,8 +1,8 @@
 import { toolRenderer } from '@/components/tools';
-import { useEffect, useState } from 'react';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
+import { useTicks } from '../../../.storybook/ticks';
 
 const lanes = ['Príncipe Real', 'Campo de Ourique', 'Graça'];
 
@@ -24,13 +24,7 @@ const meta = preview.meta({
 });
 
 function Live() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((current) => current + 1), 900);
-
-    return () => clearInterval(timer);
-  }, []);
+  const step = useTicks(900);
 
   const phase = step % 8;
 

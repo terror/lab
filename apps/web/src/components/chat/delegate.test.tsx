@@ -1,6 +1,6 @@
 import { type ToolView, toolRenderer } from '@/components/tools';
 import { OpenSubagent } from '@/components/tools/delegate';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 const view = {
@@ -31,11 +31,7 @@ async function rows(active: boolean) {
 }
 
 test('a delegate call lists its subagents, shows why one failed and opens their reports', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const working = await rows(true);
 

@@ -1,19 +1,12 @@
 import '@/index.css';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
   fetchedPaths,
-  renderWithQuery,
-  requestUrl,
-  stubFetch,
+  renderWithRouter,
+  sentPaths,
+  stubChat,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { Conversation } from './conversation';
 
@@ -51,30 +44,11 @@ function live(state: object) {
 }
 
 async function openChat(entries: unknown[]) {
-  vi.stubGlobal('EventSource', FakeEventSource);
+  const fetch = stubChat();
 
-  const fetch = stubFetch(({ pathname }) =>
-    Response.json(
-      pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running: false }
-        : { default: null, models: [] }
-    )
-  );
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { client, screen } = await renderWithQuery(
-    <RouterProvider router={router} />
-  );
+  const { client, screen } = await renderWithRouter(() => (
+    <Conversation id={1} />
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -192,11 +166,7 @@ test('a message that got no answer can be retried', async () => {
   await screen.getByRole('button', { exact: true, name: 'Retry' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'POST' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'POST'))
     .toContain('/api/conversations/1/retry');
 });
 

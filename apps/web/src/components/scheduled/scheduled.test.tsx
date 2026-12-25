@@ -1,11 +1,4 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Scheduled } from './scheduled';
@@ -32,18 +25,7 @@ test('deleting a scheduled task asks first', async () => {
       : Response.json({ default: null, models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Scheduled />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Scheduled);
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
@@ -53,11 +35,7 @@ test('deleting a scheduled task asks first', async () => {
     .click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'DELETE'))
     .toEqual(['/api/schedules/7']);
 });
 
@@ -79,18 +57,7 @@ test('a task links to its chat and an empty filter says so', async () => {
       : Response.json({ default: null, models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Scheduled />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Scheduled);
 
   await expect
     .element(screen.getByRole('link', { name: /^foo/ }))
@@ -129,18 +96,7 @@ test('a running task shows the working mark and an unread one its dot', async ()
     Response.json(responses[pathname] ?? { default: null, models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Scheduled />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Scheduled);
 
   await expect
     .element(screen.getByRole('link', { name: /Running$/ }))
@@ -171,18 +127,7 @@ test('a task that missed or failed a run says why', async () => {
       : Response.json({ default: null, models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Scheduled />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Scheduled);
 
   await expect
     .poll(() =>
@@ -218,21 +163,8 @@ test('next runs stay current while the page is open', async () => {
       : Response.json({ default: null, models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Scheduled />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
   try {
-    const { screen } = await renderWithQuery(
-      <RouterProvider router={router} />
-    );
+    const { screen } = await renderWithRouter(Scheduled);
 
     await expect
       .element(screen.getByText('bar · Next run in 3 minutes'))

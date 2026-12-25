@@ -1,5 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { People } from './people';
@@ -89,11 +89,7 @@ test('canceling an invite removes it', async () => {
 
   await expect.element(screen.getByText('foo@bar.com')).not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
-    )
-  ).toEqual(['/api/people/invites/7']);
+  expect(sentPaths(fetch, 'DELETE')).toEqual(['/api/people/invites/7']);
 });
 
 test('someone can be suspended and let back in', async () => {
@@ -131,13 +127,9 @@ test('someone can be suspended and let back in', async () => {
 
   await expect.element(label).not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'PATCH' ? [[requestUrl(input).pathname, init.body]] : []
-    )
-  ).toEqual([
-    ['/api/people/foo', '{"suspended":true}'],
-    ['/api/people/foo', '{"suspended":false}'],
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/people/foo', '{"suspended":true}'],
+    ['PATCH', '/api/people/foo', '{"suspended":false}'],
   ]);
 });
 
@@ -220,15 +212,7 @@ test('someone can be removed, brought back, or deleted right away', async () => 
   await screen.getByRole('button', { name: 'Delete forever' }).click();
   await expect.element(options).not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls
-      .flatMap(([input, init]) =>
-        init?.method
-          ? [[init.method, requestUrl(input).pathname, init.body]]
-          : []
-      )
-      .filter(([method]) => method !== 'GET')
-  ).toEqual([
+  expect(sent(fetch, 'DELETE', 'PATCH', 'POST', 'PUT')).toEqual([
     ['PATCH', '/api/people/foo', '{"removed":true}'],
     ['PATCH', '/api/people/foo', '{"removed":false}'],
     ['PATCH', '/api/people/foo', '{"removed":true}'],

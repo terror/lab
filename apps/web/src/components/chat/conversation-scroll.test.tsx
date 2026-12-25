@@ -1,11 +1,4 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -35,20 +28,11 @@ async function open(
     });
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <div className='flex h-96 flex-col'>
-            <Conversation id={1} />
-          </div>
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <div className='flex h-96 flex-col'>
+      <Conversation id={1} />
+    </div>
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

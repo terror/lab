@@ -1,16 +1,11 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
+  renderWithRouter,
   requestUrl,
+  sent,
+  stubChat,
   stubFetch,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -51,18 +46,7 @@ test('typing while Lab asks a question answers it', async () => {
     );
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -99,41 +83,17 @@ test('typing while Lab asks a question answers it', async () => {
 
   await expect.element(composer).toHaveValue('');
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'POST' && typeof init.body === 'string'
-        ? [[requestUrl(input).pathname, JSON.parse(init.body)]]
-        : []
-    )
-  ).toContainEqual([
+  expect(sent(fetch, 'POST')).toContainEqual([
+    'POST',
     '/api/conversations/1/answers',
-    { answer: 'qux', callId: 'baz' },
+    JSON.stringify({ answer: 'qux', callId: 'baz' }),
   ]);
 });
 
 test('choosing from the latest reply sends it as a message and keeps the draft', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
+  const fetch = stubChat();
 
-  const fetch = stubFetch(({ pathname }) =>
-    Response.json(
-      pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running: false }
-        : { default: null, models: [] }
-    )
-  );
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -163,7 +123,7 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
 
   await screen.getByRole('button', { exact: true, name: 'baz' }).click();
 
-  const sent = () =>
+  const messages = () =>
     fetch.mock.calls.flatMap(([input, init]) =>
       requestUrl(input).pathname === '/api/conversations/1/messages'
         ? [init?.body]
@@ -171,7 +131,7 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
     );
 
   await expect
-    .poll(sent)
+    .poll(messages)
     .toEqual([
       JSON.stringify({ attachments: [], content: 'baz', steer: false }),
     ]);

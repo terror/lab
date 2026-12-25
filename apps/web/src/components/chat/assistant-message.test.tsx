@@ -1,6 +1,5 @@
 import { ToolConversation } from '@/components/tools';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -29,22 +28,16 @@ const results = new Map<string, ToolResult>([
 ]);
 
 test('a finished turn folds only its steps behind how long it worked', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        parts={parts}
-        progress={new Map()}
-        results={results}
-        span={{ end: 151_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      parts={parts}
+      progress={new Map()}
+      results={results}
+      span={{ end: 151_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   const fold = screen.getByRole('button', { name: '2 steps' });
@@ -66,11 +59,7 @@ test('a finished turn folds only its steps behind how long it worked', async () 
 });
 
 test('a running turn says what it is doing on one line and keeps its steps folded', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
@@ -187,11 +176,7 @@ function verb(container: HTMLElement) {
 }
 
 test('the verb flips to the past tense, ticked, when its step settles while the chat is open', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const opened = await renderWithQuery(turn(['a']));
 
@@ -215,11 +200,7 @@ test('the verb flips to the past tense, ticked, when its step settles while the 
 });
 
 test('a turn between steps says it is thinking', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(turn(['a', 'b']));
 
@@ -230,11 +211,7 @@ test('a turn between steps says it is thinking', async () => {
 });
 
 test('a turn that is writing its reply says so on the same line', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
@@ -255,53 +232,43 @@ test('a turn that is writing its reply says so on the same line', async () => {
 });
 
 test('time spent waiting for an answer is not counted as work', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        parts={[
-          {
-            arguments: { options: ['foo', 'bar'], question: 'baz' },
-            id: 'a',
-            name: 'ask_user',
-            type: 'toolCall',
-          },
-          parts[0],
-          { text: 'qux', type: 'text' },
-        ]}
-        progress={new Map()}
-        results={
-          new Map<string, ToolResult>([
-            [
-              'a',
-              {
-                output: 'foo',
-                span: { end: 61_000, start: 1_000 },
-                status: 'done',
-              },
-            ],
-          ])
-        }
-        span={{ end: 65_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      parts={[
+        {
+          arguments: { options: ['foo', 'bar'], question: 'baz' },
+          id: 'a',
+          name: 'ask_user',
+          type: 'toolCall',
+        },
+        parts[0],
+        { text: 'qux', type: 'text' },
+      ]}
+      progress={new Map()}
+      results={
+        new Map<string, ToolResult>([
+          [
+            'a',
+            {
+              output: 'foo',
+              span: { end: 61_000, start: 1_000 },
+              status: 'done',
+            },
+          ],
+        ])
+      }
+      span={{ end: 65_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   await expect.element(screen.getByText('Worked for 5s')).toBeVisible();
 });
 
 test('unfinished actions settle as stopped once the turn ends', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
@@ -331,27 +298,21 @@ test('unfinished actions settle as stopped once the turn ends', async () => {
 
 function reply(working: boolean, hop?: 'proud') {
   return (
-    <TooltipProvider>
-      <AssistantMessage
-        hop={hop}
-        latest={!working}
-        parts={parts}
-        progress={new Map()}
-        results={results}
-        span={{ end: 151_000, start: 0 }}
-        streaming={working}
-        working={working}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      hop={hop}
+      latest={!working}
+      parts={parts}
+      progress={new Map()}
+      results={results}
+      span={{ end: 151_000, start: 0 }}
+      streaming={working}
+      working={working}
+    />
   );
 }
 
 test('a finished turn’s mark plays the hop it is handed and otherwise rests', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(reply(false));
 
@@ -436,18 +397,16 @@ const attempts = {
 
 function attempt(state: keyof typeof attempts, slip = false) {
   return (
-    <TooltipProvider>
-      <AssistantMessage
-        {...attempts[state]}
-        latest
-        parts={parts}
-        progress={new Map()}
-        results={results}
-        slip={slip}
-        span={{ end: 5_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      {...attempts[state]}
+      latest
+      parts={parts}
+      progress={new Map()}
+      results={results}
+      slip={slip}
+      span={{ end: 5_000, start: 0 }}
+      streaming={false}
+    />
   );
 }
 
@@ -458,11 +417,7 @@ function failureMark() {
 }
 
 test('a failed reply slips when told to, mends on Retry, and holds still if the retry never starts', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(attempt('failed'));
 
@@ -481,17 +436,15 @@ async function spin(failure: 'aborted' | 'model_error') {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        failure={failure}
-        latest
-        onRetry={() => undefined}
-        parts={[{ text: 'foo', type: 'text' }]}
-        progress={new Map()}
-        results={new Map()}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      failure={failure}
+      latest
+      onRetry={() => undefined}
+      parts={[{ text: 'foo', type: 'text' }]}
+      progress={new Map()}
+      results={new Map()}
+      streaming={false}
+    />
   );
 
   const retry = screen.getByRole('button', { name: 'Retry' });
@@ -584,38 +537,32 @@ test('a run’s line starts as the mark alone, then counts, sums up, stalls and 
 });
 
 test('a finished turn’s steps say how long they took and where the model thought or stalled', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        parts={[{ thinking: 'foo', type: 'thinking' }, ...parts]}
-        progress={new Map()}
-        results={
-          new Map<string, ToolResult>([
-            [
-              'a',
-              {
-                output: '',
-                span: { end: 6_000, start: 4_000 },
-                status: 'done',
-              },
-            ],
-            ['b', { output: '', status: 'done' }],
-          ])
-        }
-        rounds={[
-          { at: 0, parts: 2, span: { end: 4_000, start: 0 } },
-          { at: 2, parts: 3, span: { end: 16_000, start: 15_000 } },
-        ]}
-        span={{ end: 16_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      parts={[{ thinking: 'foo', type: 'thinking' }, ...parts]}
+      progress={new Map()}
+      results={
+        new Map<string, ToolResult>([
+          [
+            'a',
+            {
+              output: '',
+              span: { end: 6_000, start: 4_000 },
+              status: 'done',
+            },
+          ],
+          ['b', { output: '', status: 'done' }],
+        ])
+      }
+      rounds={[
+        { at: 0, parts: 2, span: { end: 4_000, start: 0 } },
+        { at: 2, parts: 3, span: { end: 16_000, start: 15_000 } },
+      ]}
+      span={{ end: 16_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   await screen.getByRole('button', { name: '2 steps' }).click();
@@ -634,26 +581,24 @@ test('a finished turn’s steps say how long they took and where the model thoug
 
 test('a short one-step turn’s receipt is the step itself', async () => {
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        parts={parts.slice(0, 2)}
-        progress={new Map()}
-        results={
-          new Map([
-            [
-              'a',
-              {
-                details: { count: 3, results: [] },
-                output: 'baz',
-                status: 'done',
-              },
-            ],
-          ])
-        }
-        span={{ end: 2_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      parts={parts.slice(0, 2)}
+      progress={new Map()}
+      results={
+        new Map([
+          [
+            'a',
+            {
+              details: { count: 3, results: [] },
+              output: 'baz',
+              status: 'done',
+            },
+          ],
+        ])
+      }
+      span={{ end: 2_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   const line = screen.container.querySelector('[data-slot=run-line-row]');
@@ -669,41 +614,39 @@ test('a short one-step turn’s receipt is the step itself', async () => {
 
 test('a receipt links to what the turn read and made, and washes the result it made', async () => {
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        parts={[
-          parts[2],
-          {
-            arguments: { prompt: 'foo' },
-            id: 'c',
-            name: 'image_generate',
-            type: 'toolCall',
-          },
-          { text: 'bar', type: 'text' },
-        ]}
-        progress={new Map()}
-        results={
-          new Map<string, ToolResult>([
-            ['b', { output: '', status: 'done' }],
-            [
-              'c',
-              {
-                details: {
-                  mimeType: 'image/png',
-                  name: 'foo.png',
-                  size: 1,
-                  uploadId: 'baz',
-                },
-                output: '',
-                status: 'done',
+    <AssistantMessage
+      parts={[
+        parts[2],
+        {
+          arguments: { prompt: 'foo' },
+          id: 'c',
+          name: 'image_generate',
+          type: 'toolCall',
+        },
+        { text: 'bar', type: 'text' },
+      ]}
+      progress={new Map()}
+      results={
+        new Map<string, ToolResult>([
+          ['b', { output: '', status: 'done' }],
+          [
+            'c',
+            {
+              details: {
+                mimeType: 'image/png',
+                name: 'foo.png',
+                size: 1,
+                uploadId: 'baz',
               },
-            ],
-          ])
-        }
-        span={{ end: 20_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+              output: '',
+              status: 'done',
+            },
+          ],
+        ])
+      }
+      span={{ end: 20_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   await screen.getByRole('button', { name: '1 file' }).click();
@@ -808,17 +751,15 @@ test('a stopped reply says what it keeps', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <AssistantMessage
-        failure='aborted'
-        latest
-        parts={parts}
-        progress={new Map()}
-        results={results}
-        span={{ end: 19_000, start: 0 }}
-        streaming={false}
-      />
-    </TooltipProvider>
+    <AssistantMessage
+      failure='aborted'
+      latest
+      parts={parts}
+      progress={new Map()}
+      results={results}
+      span={{ end: 19_000, start: 0 }}
+      streaming={false}
+    />
   );
 
   await expect

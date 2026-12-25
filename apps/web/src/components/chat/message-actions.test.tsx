@@ -1,4 +1,3 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
@@ -15,16 +14,14 @@ test('copy folds into a check and retry spins once', async () => {
   writeText.mockClear();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <MessageActions
-        latest
-        model={undefined}
-        onRetry={() => undefined}
-        spin
-        text='foo'
-        versions={null}
-      />
-    </TooltipProvider>
+    <MessageActions
+      latest
+      model={undefined}
+      onRetry={() => undefined}
+      spin
+      text='foo'
+      versions={null}
+    />
   );
 
   await screen.getByRole('button', { name: 'Copy' }).click();
@@ -60,16 +57,14 @@ test('reading aloud can be stopped and started again when the browser never says
   const speak = vi.spyOn(window.speechSynthesis, 'speak').mockReturnValue();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <MessageActions
-        latest
-        model={undefined}
-        onRetry={undefined}
-        spin={false}
-        text='foo'
-        versions={null}
-      />
-    </TooltipProvider>
+    <MessageActions
+      latest
+      model={undefined}
+      onRetry={undefined}
+      spin={false}
+      text='foo'
+      versions={null}
+    />
   );
 
   await screen.getByRole('button', { name: 'Read aloud' }).click();

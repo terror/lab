@@ -1,14 +1,8 @@
 import { NewChat } from '@/components/home/new-chat';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { type Shortcuts, defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -31,14 +25,10 @@ async function openLab(shortcuts: Shortcuts = {}, children?: ReactNode) {
     shortcuts,
   });
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/foo'] }),
-    routeTree: createRootRoute({
-      component: () => <SearchProvider>{children}</SearchProvider>,
-    }),
-  });
-
-  await renderWithQuery(<RouterProvider router={router} />, client);
+  const { router } = await renderWithRouter(
+    () => <SearchProvider>{children}</SearchProvider>,
+    { client, path: '/foo' }
+  );
 
   return router;
 }

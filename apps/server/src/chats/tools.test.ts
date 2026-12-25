@@ -4,14 +4,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import {
-  call,
-  chat,
-  create,
-  pendingToolCall,
-  settle,
-  toolOutputs,
-} from '../../test/client';
+import { answered, call, chat, create, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { extensions } from '../extensions';
 
@@ -33,22 +26,11 @@ test('the agent manages chats and the trash', async () => {
   const managing = await chat(headers, { content: 'baz' });
 
   script(
-    toolCall('trash_purge', { id: target, kind: 'conversation' }),
+    toolCall('trash_purge', { id: target, kind: 'conversation' }, 'qux'),
     fauxAssistantMessage('bar')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'qux',
-  });
-
-  const callId = await pendingToolCall(headers, body.id);
-
-  await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-    answer: 'approved',
-    callId,
-  });
-
-  await settle(body.id);
+  const purged = await answered(headers, [['qux', 'approved']]);
 
   const [deletedAt] = (await toolOutputs(headers, managing))[3]?.match(
     /\d{4}-\d{2}-\d{2}/
@@ -56,7 +38,7 @@ test('the agent manages chats and the trash', async () => {
 
   expect({
     managing: await toolOutputs(headers, managing),
-    purged: await toolOutputs(headers, body.id),
+    purged: await toolOutputs(headers, purged),
     trash: (await call(headers, 'GET', '/trash')).body.items,
   }).toEqual({
     managing: [

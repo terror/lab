@@ -3,15 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { conversationsQueryKey } from '@/lib/data/conversations';
 import { projectsQueryOptions } from '@/lib/data/projects';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { listedChat, renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { toast } from 'sonner';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -19,37 +13,34 @@ import { userEvent } from 'vitest/browser';
 
 import { ConversationItem } from './conversation-item';
 
+const chat = { ...listedChat(1, 'foo'), owned: true, shared: false };
+
+function renderItem(
+  change: Partial<ComponentProps<typeof ConversationItem>['conversation']> = {}
+) {
+  return renderWithRouter(() => (
+    <ul>
+      <ConversationItem
+        conversation={{ ...chat, ...change }}
+        selected={false}
+      />
+    </ul>
+  ));
+}
+
 async function row(
   change: { running?: boolean; unread?: boolean; waiting?: boolean },
   selected = false
 ) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: false,
-              projectId: null,
-              running: false,
-              shared: false,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-              ...change,
-            }}
-            onSelect={() => undefined}
-            selected={selected}
-          />
-        </ul>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <ul>
+      <ConversationItem
+        conversation={{ ...chat, ...change }}
+        onSelect={() => undefined}
+        selected={selected}
+      />
+    </ul>
+  ));
 
   const link = screen.getByRole('link', { name: /^foo/ });
 
@@ -89,32 +80,14 @@ function Naming() {
     <>
       <Button onClick={() => setTitle('foo bar baz')}>qux</Button>
       <ul>
-        <ConversationItem
-          conversation={{
-            id: 1,
-            owned: true,
-            pinned: false,
-            projectId: null,
-            running: false,
-            shared: false,
-            title,
-            unread: false,
-            waiting: false,
-          }}
-          selected={false}
-        />
+        <ConversationItem conversation={{ ...chat, title }} selected={false} />
       </ul>
     </>
   );
 }
 
 test('a chat’s first title fades in word by word with a yellow wash', async () => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Naming }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Naming);
 
   await screen.getByRole('button', { name: 'qux' }).click();
 
@@ -150,17 +123,7 @@ function Finishing() {
         {[1, 2, 3, 4, 5, 6, 7].map((id) => (
           <ConversationItem
             key={id}
-            conversation={{
-              id,
-              owned: true,
-              pinned: false,
-              projectId: null,
-              running,
-              shared: false,
-              title: 'foo',
-              unread: !running,
-              waiting: false,
-            }}
+            conversation={{ ...chat, id, running, unread: !running }}
             selected={false}
           />
         ))}
@@ -182,12 +145,7 @@ function marks() {
 }
 
 test('chats that finish in the background hand their marks over to dots, six at a time', async () => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Finishing }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Finishing);
 
   const seen: ReturnType<typeof marks>[] = [];
 
@@ -223,31 +181,7 @@ test('chats that finish in the background hand their marks over to dots, six at 
 test('leaving a rename returns focus to the chat’s options', async () => {
   stubFetch(() => new Response(null, { status: 204 }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: false,
-              projectId: null,
-              running: false,
-              shared: false,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-            }}
-            selected={false}
-          />
-        </ul>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderItem();
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Rename' }).click();
@@ -276,31 +210,7 @@ test('undoing an undone move puts the chat back in the project', async () => {
 
   const toasts = await render(<Toaster />);
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: false,
-              projectId: null,
-              running: false,
-              shared: false,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-            }}
-            selected={false}
-          />
-        </ul>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderItem();
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Move to project' }).click();
@@ -324,49 +234,33 @@ test('undoing an undone move puts the chat back in the project', async () => {
   await undo('Removed from project.');
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'PATCH'
-          ? [[requestUrl(input).pathname, init.body]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'PATCH'))
     .toEqual([
-      ['/api/conversations/1', JSON.stringify({ projectId: 7 })],
-      ['/api/conversations/1', JSON.stringify({ projectId: null })],
-      ['/api/conversations/1', JSON.stringify({ projectId: 7 })],
+      ['PATCH', '/api/conversations/1', JSON.stringify({ projectId: 7 })],
+      ['PATCH', '/api/conversations/1', JSON.stringify({ projectId: null })],
+      ['PATCH', '/api/conversations/1', JSON.stringify({ projectId: 7 })],
     ]);
 });
 
 type Landing = 'leaves' | 'moves' | 'stays';
 
 function Pinning({ landing }: { landing: Landing }) {
-  const chat = useQuery({
+  const { data } = useQuery({
     queryKey: [...conversationsQueryKey, 'foo'],
     queryFn: async () => pinned,
   });
 
   const item = (
     <ConversationItem
-      conversation={{
-        id: 1,
-        owned: true,
-        pinned: chat.data ?? false,
-        projectId: 7,
-        running: false,
-        shared: false,
-        title: 'foo',
-        unread: false,
-        waiting: false,
-      }}
+      conversation={{ ...chat, pinned: data ?? false, projectId: 7 }}
       selected={false}
     />
   );
 
   const lists = {
-    leaves: [false, chat.data === false],
-    moves: [chat.data === true, chat.data === false],
-    stays: [chat.data === true, true],
+    leaves: [false, data === false],
+    moves: [data === true, data === false],
+    stays: [data === true, true],
   }[landing];
 
   return (
@@ -384,14 +278,9 @@ let pinned = false;
 async function focused(landing: Landing) {
   pinned = false;
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => <Pinning landing={landing} />,
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <Pinning landing={landing} />
+  ));
 
   screen.getByRole('button', { name: 'Options for foo' }).element().focus();
 
@@ -435,31 +324,7 @@ test('pinning a chat from its row moves focus to where the chat lands', async ()
 test('a shared chat offers its people wherever it is listed', async () => {
   stubFetch(() => new Response(null, { status: 204 }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: true,
-              projectId: null,
-              running: false,
-              shared: true,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-            }}
-            selected={false}
-          />
-        </ul>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderItem({ pinned: true, shared: true });
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
 
@@ -473,32 +338,15 @@ async function visited(then: string) {
 
   const fetch = stubFetch(() => deleted.promise);
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/c/1'] }),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: false,
-              projectId: null,
-              running: false,
-              shared: false,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-            }}
-            selected
-          />
-          <Toaster />
-        </ul>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <ul>
+        <ConversationItem conversation={chat} selected />
+        <Toaster />
+      </ul>
+    ),
+    { path: '/c/1' }
+  );
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
@@ -524,33 +372,7 @@ test('deleting a chat only leaves the page if you are still on it', async () => 
 });
 
 async function options() {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ul>
-          <ConversationItem
-            conversation={{
-              id: 1,
-              owned: true,
-              pinned: false,
-              projectId: 7,
-              running: false,
-              shared: false,
-              title: 'foo',
-              unread: false,
-              waiting: false,
-            }}
-            selected={false}
-          />
-        </ul>
-      ),
-    }),
-  });
-
-  const { client, screen } = await renderWithQuery(
-    <RouterProvider router={router} />
-  );
+  const { client, screen } = await renderItem({ projectId: 7 });
 
   const menu = screen.getByRole('button', { name: 'Options for foo' });
 

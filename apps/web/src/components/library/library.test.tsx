@@ -1,11 +1,5 @@
-import { readStored, setStorageUser, writeStored } from '@/lib/storage';
-import { fetchedPaths, renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { readStored, writeStored } from '@/lib/storage';
+import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -14,12 +8,7 @@ import { Library } from './library';
 test('a search with no matches offers to show everything', async () => {
   stubFetch(() => Response.json({ apps: [], items: [], next: null }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Library);
 
   const search = screen.getByRole('textbox', { name: 'Search library' });
 
@@ -55,12 +44,7 @@ test('a saved file that is not a pdf opens as text', async () => {
     });
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Library);
 
   await screen.getByRole('button', { name: 'foo.csv' }).click();
 
@@ -78,17 +62,11 @@ test('a visit to the Library marks everything before it as seen', async ({
 
   vi.useFakeTimers({ now: new Date('2026-01-02T00:00:00Z'), toFake: ['Date'] });
 
-  setStorageUser('foo');
   writeStored('library-seen', '2026-01-01T00:00:00.000Z');
 
   stubFetch(() => Response.json({ apps: [], items: [], next: null }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  await renderWithQuery(<RouterProvider router={router} />);
+  await renderWithRouter(Library);
 
   await expect
     .poll(() => readStored('library-seen', z.string(), ''))
@@ -105,12 +83,7 @@ test('apps are shelved first and can be shown on their own', async () => {
 
   stubFetch(() => Response.json({ apps, items: [], next: null }));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Library);
 
   await expect
     .element(screen.getByRole('link', { name: 'foo' }))
@@ -124,15 +97,6 @@ test('apps are shelved first and can be shown on their own', async () => {
 
   expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
 });
-
-function start(href: string) {
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [href] }),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  return { router, view: <RouterProvider router={router} /> };
-}
 
 test('the filter, search and open file are kept in the address', async () => {
   const fetch = stubFetch(({ pathname }) =>
@@ -155,14 +119,14 @@ test('the filter, search and open file are kept in the address', async () => {
         })
   );
 
-  const first = start('/library');
-
-  const { screen } = await renderWithQuery(first.view);
+  const { router, screen } = await renderWithRouter(Library, {
+    path: '/library',
+  });
 
   await screen.getByText('Files', { exact: true }).click();
   await screen.getByRole('textbox', { name: 'Search library' }).fill('bar');
 
-  const href = () => first.router.state.location.href;
+  const href = () => router.state.location.href;
 
   await expect.poll(href).toBe('/library?filter=file&q=bar');
 
@@ -174,7 +138,7 @@ test('the filter, search and open file are kept in the address', async () => {
 
   fetch.mockClear();
 
-  const second = await renderWithQuery(start(href()).view);
+  const second = await renderWithRouter(Library, { path: href() });
 
   await expect
     .element(second.screen.getByRole('dialog', { name: 'bar' }))
@@ -216,12 +180,7 @@ test('a closed viewer stays closed when the next page arrives', async () => {
     });
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Library }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Library);
 
   await screen.getByRole('button', { name: 'bar' }).click();
   await screen.getByRole('button', { name: 'Next' }).click();

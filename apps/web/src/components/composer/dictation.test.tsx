@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
@@ -47,7 +46,7 @@ function Harness({ initial, running }: { initial: string; running: boolean }) {
   const [draft, setDraft] = useState(initial);
 
   return (
-    <TooltipProvider>
+    <>
       <Composer
         attachments={[]}
         draft={draft}
@@ -61,7 +60,7 @@ function Harness({ initial, running }: { initial: string; running: boolean }) {
       <Button onClick={() => setDraft((current) => `qux\n\n${current}`)}>
         Restore
       </Button>
-    </TooltipProvider>
+    </>
   );
 }
 

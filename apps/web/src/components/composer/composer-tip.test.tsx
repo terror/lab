@@ -1,5 +1,4 @@
 import '@/index.css';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
@@ -14,18 +13,16 @@ function Draft() {
   const [draft, setDraft] = useState('');
 
   return (
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft={draft}
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={setDraft}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-        tips
-      />
-    </TooltipProvider>
+    <Composer
+      attachments={[]}
+      draft={draft}
+      model={undefined}
+      onAttachmentsChange={() => undefined}
+      onDraftChange={setDraft}
+      onModelChange={() => undefined}
+      onSubmit={() => undefined}
+      tips
+    />
   );
 }
 

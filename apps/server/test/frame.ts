@@ -118,7 +118,9 @@ export async function runner() {
   };
 }
 
-export async function bridge() {
+export async function bridge(
+  window: { [key: string]: unknown; lab?: Lab } = {}
+) {
   const meta = '<meta http-equiv="x-dns-prefetch-control" content="off">';
 
   const script =
@@ -131,8 +133,6 @@ export async function bridge() {
   const posted: unknown[] = [];
 
   const parent = { postMessage: (message: unknown) => posted.push(message) };
-
-  const window: { lab?: Lab } = {};
 
   runInNewContext(script, {
     addEventListener: (type: string, listener: Listener) =>

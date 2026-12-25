@@ -5,8 +5,10 @@ import { expect, test } from 'bun:test';
 import { signIn } from '../../test/auth';
 import {
   artifactChat,
+  branch,
   call,
   chat,
+  entries,
   settle,
   toolOutputs,
 } from '../../test/client';
@@ -92,15 +94,9 @@ test('a retried reply starts from the artifacts it had before it', async () => {
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
+  const [created, updated] = (await entries(headers, id)).filter(
+    ({ model }) => model?.[0]?.role === 'assistant'
   );
-
-  const [created, updated] = (
-    body.items as { id: number; model?: { role: string }[] }[]
-  ).filter(({ model }) => model?.[0]?.role === 'assistant');
 
   script(
     toolCall('artifact_create', {
@@ -114,22 +110,15 @@ test('a retried reply starts from the artifacts it had before it', async () => {
   );
 
   const retry = (entryId?: number) =>
-    call(headers, 'POST', `/conversations/${id}/branches`, {
-      entryId,
-      kind: 'retry',
-    });
+    branch(headers, id, { entryId, kind: 'retry' });
 
-  const { body: first } = await retry(created?.id);
+  const first = await retry(created?.id);
 
-  await settle(first.id);
-
-  const { body: second } = await retry(updated?.id);
-
-  await settle(second.id);
+  const second = await retry(updated?.id);
 
   expect([
-    await toolOutputs(headers, first.id),
-    await toolOutputs(headers, second.id),
+    await toolOutputs(headers, first),
+    await toolOutputs(headers, second),
   ]).toEqual([
     ['Showed the artifact "Baz" (bar, version 1, 10 characters) to the user.'],
     [

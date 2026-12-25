@@ -5,7 +5,15 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, idle, settle } from '../../test/client';
+import {
+  call,
+  chat,
+  create,
+  entries,
+  idle,
+  settle,
+  stopsQuickly,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -33,11 +41,7 @@ test('a chat can be compacted with the helper model', async () => {
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
+  const items = await entries(headers, id);
 
   const kinds = await db
     .select({ kind: schema.usageEvent.kind, model: schema.usageEvent.model })
@@ -46,9 +50,9 @@ test('a chat can be compacted with the helper model', async () => {
 
   expect({
     compacted: compacted.status,
-    entries: body.items
-      .filter(({ kind }: { kind: string }) => kind === 'pi.compaction')
-      .map(({ kind }: { kind: string }) => kind),
+    entries: items
+      .filter(({ kind }) => kind === 'pi.compaction')
+      .map(({ kind }) => kind),
     usage: kinds.filter(({ kind }) => kind === 'compaction'),
   }).toEqual({
     compacted: 202,
@@ -88,17 +92,11 @@ test('a summary that was cut off is written again by the chat’s own model', as
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
+  const items = await entries(headers, id);
 
   expect({
     kept: JSON.stringify(
-      body.items.filter(
-        ({ kind }: { kind: string }) => kind === 'pi.compaction'
-      )
+      items.filter(({ kind }) => kind === 'pi.compaction')
     ).includes('qux'),
     transcript: contentText(
       complete.mock.calls[0]?.[1].messages[0]?.content ?? '',
@@ -115,8 +113,6 @@ test('a summary that was cut off is written again by the chat’s own model', as
       'user: baz',
     ].join('\n\n'),
   });
-
-  complete.mockRestore();
 });
 
 test('stopping a chat cancels its compaction', async () => {
@@ -149,12 +145,7 @@ test('stopping a chat cancels its compaction', async () => {
 
   const signal = await started.promise;
 
-  const stopped = call(headers, 'POST', `/conversations/${id}/abort`);
+  await stopsQuickly(headers, id);
 
-  expect({
-    aborted: await Promise.race([
-      stopped.then(() => signal?.aborted),
-      Bun.sleep(1_000).then(() => 'still running'),
-    ]),
-  }).toEqual({ aborted: true });
+  expect(signal?.aborted).toBe(true);
 });

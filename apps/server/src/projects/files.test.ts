@@ -4,9 +4,8 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, toolOutputs } from '../../test/client';
+import { call, chat, toolOutputs, upload } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
-import app from '../app';
 import { db } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from '../files/storage';
@@ -16,23 +15,6 @@ async function project(headers: Headers) {
   const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
 
   return body.project.id as number;
-}
-
-async function upload(headers: Headers) {
-  const form = new FormData();
-
-  form.append(
-    'document',
-    new File(['foo'], 'foo.pdf', { type: 'application/pdf' })
-  );
-
-  const response = await app.request('/api/uploads', {
-    body: form,
-    headers,
-    method: 'POST',
-  });
-
-  return ((await response.json()) as { id: string }).id;
 }
 
 async function owner(id: number) {
@@ -127,7 +109,7 @@ test('project files belong to one person and stop at a limit', async () => {
     await call(stranger, 'DELETE', `${path}/${body.file.id}`),
     await call(headers, 'POST', path, {
       ...foo,
-      uploadId: await upload(stranger),
+      uploadId: (await upload(stranger)).body.id,
     }),
     (await call(headers, 'POST', path, foo)).status,
     await call(headers, 'POST', path, foo),
@@ -147,7 +129,7 @@ test('an original stays while its project has it and goes when removed or purged
   const id = await project(headers);
 
   const add = async () => {
-    const uploadId = await upload(headers);
+    const uploadId = (await upload(headers)).body.id;
 
     const { body } = await call(headers, 'POST', `/projects/${id}/files`, {
       name: 'foo',
@@ -194,17 +176,13 @@ test('project files count towards storage', async () => {
 
   env.LAB_STORAGE_LIMIT = 0.000_005;
 
-  try {
-    const add = async () =>
-      (
-        await call(headers, 'POST', `/projects/${id}/files`, {
-          name: 'foo',
-          text: 'bar',
-        })
-      ).status;
+  const add = async () =>
+    (
+      await call(headers, 'POST', `/projects/${id}/files`, {
+        name: 'foo',
+        text: 'bar',
+      })
+    ).status;
 
-    expect([await add(), await add()]).toEqual([201, 413]);
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+  expect([await add(), await add()]).toEqual([201, 413]);
 });

@@ -1,74 +1,47 @@
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call } from '../../test/client';
-import app from '../app';
+import { call, upload } from '../../test/client';
 import { db } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from './storage';
 
-async function upload(headers: Headers) {
-  const form = new FormData();
-
-  form.append(
-    'document',
-    new File(['foo'], 'foo.pdf', { type: 'application/pdf' })
-  );
-
-  const response = await app.request('/api/uploads', {
-    body: form,
-    headers,
-    method: 'POST',
-  });
-
-  return { body: await response.json(), status: response.status };
-}
-
-async function uploadId(headers: Headers) {
-  return z.object({ id: z.string() }).parse((await upload(headers)).body).id;
+async function uploadId(headers: Headers): Promise<string> {
+  return (await upload(headers)).body.id;
 }
 
 test('uploads stop at the storage limit for everyone but the admin', async () => {
   env.LAB_STORAGE_LIMIT = 0.000_001;
 
-  try {
-    const [user, admin] = [
-      await upload(await signIn()),
-      await upload(await signInAdmin()),
-    ];
+  const [user, admin] = [
+    await upload(await signIn()),
+    await upload(await signInAdmin()),
+  ];
 
-    expect({ admin: admin.status, user }).toEqual({
-      admin: 201,
-      user: {
-        body: {
-          error:
-            'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
-        },
-        status: 413,
+  expect({ admin: admin.status, user }).toEqual({
+    admin: 201,
+    user: {
+      body: {
+        error:
+          'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
       },
-    });
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+      status: 413,
+    },
+  });
 });
 
 test('concurrent uploads cannot go over the storage limit together', async () => {
   env.LAB_STORAGE_LIMIT = 0.000_005;
 
-  try {
-    const headers = await signIn();
+  const headers = await signIn();
 
-    const statuses = await Promise.all([upload(headers), upload(headers)]);
+  const statuses = await Promise.all([upload(headers), upload(headers)]);
 
-    expect(
-      statuses.map(({ status }) => status).toSorted((a, b) => a - b)
-    ).toEqual([201, 413]);
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+  expect(
+    statuses.map(({ status }) => status).toSorted((a, b) => a - b)
+  ).toEqual([201, 413]);
 });
 
 test('many concurrent uploads all finish', async () => {
@@ -86,38 +59,34 @@ test('message attachments count toward the storage limit', async () => {
 
   const headers = await signIn();
 
-  try {
-    const send = (attachment: object) =>
-      call(headers, 'POST', '/conversations', {
-        attachments: [attachment],
-        content: 'foo',
-      });
+  const send = (attachment: object) =>
+    call(headers, 'POST', '/conversations', {
+      attachments: [attachment],
+      content: 'foo',
+    });
 
-    expect([
-      await send({
-        data: 'Zm9vYmFy',
-        mimeType: 'image/png',
-        name: 'foo.png',
-        type: 'image',
-      }),
-      await send({
-        name: 'foo.txt',
-        text: 'bar',
-        type: 'file',
-        uploadId: '00000000-0000-4000-8000-000000000000',
-      }),
-    ]).toEqual(
-      Array.from({ length: 2 }, () => ({
-        body: {
-          error:
-            'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
-        },
-        status: 413,
-      }))
-    );
-  } finally {
-    env.LAB_STORAGE_LIMIT = undefined;
-  }
+  expect([
+    await send({
+      data: 'Zm9vYmFy',
+      mimeType: 'image/png',
+      name: 'foo.png',
+      type: 'image',
+    }),
+    await send({
+      name: 'foo.txt',
+      text: 'bar',
+      type: 'file',
+      uploadId: '00000000-0000-4000-8000-000000000000',
+    }),
+  ]).toEqual(
+    Array.from({ length: 2 }, () => ({
+      body: {
+        error:
+          'You’ve used your 0.000001 MB of storage. Delete chats with files and empty the Trash to free up space.',
+      },
+      status: 413,
+    }))
+  );
 });
 
 test('old uploads nothing uses are pruned, but recent ones and the picture stay', async () => {

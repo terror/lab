@@ -29,9 +29,8 @@ test('closing the event stream right away stops the watch', async () => {
 
   const original = harness().conversation.bind(harness());
 
-  const lookup = spyOn(harness(), 'conversation').mockImplementation(
-    async (target, context) =>
-      target === conversation.id ? conversation : original(target, context)
+  spyOn(harness(), 'conversation').mockImplementation(async (target, context) =>
+    target === conversation.id ? conversation : original(target, context)
   );
 
   const response = await raw(headers, `/conversations/${id}/events`);
@@ -45,8 +44,6 @@ test('closing the event stream right away stops the watch', async () => {
   ) {
     await Bun.sleep(10);
   }
-
-  lookup.mockRestore();
 
   expect(stop).toHaveBeenCalledTimes(1);
 });

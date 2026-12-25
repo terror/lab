@@ -1,11 +1,5 @@
 import { Choose } from '@/lib/chat/choose';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
 import { type ComponentProps, use } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -51,12 +45,7 @@ test('typing and tool updates leave earlier replies alone', async () => {
 
   stubFetch(() => Response.json({}));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: () => <Conversation id={1} /> }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

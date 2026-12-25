@@ -5,16 +5,7 @@ import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 test('a full-screen artifact opens focused on its dialog so Escape closes it', async () => {
-  const { screen } = await renderWithQuery(
-    toolRenderer('artifact_create').inline?.({
-      active: false,
-      args: { content: 'foo', id: 'bar', title: 'baz' },
-      callId: 'qux',
-      details: { id: 'bar', title: 'baz', version: 1 },
-      history: [],
-      output: '',
-    })
-  );
+  const { screen } = await renderWithQuery(card(false));
 
   await screen.getByRole('button', { name: 'Full screen' }).click();
 
@@ -36,49 +27,36 @@ function card(active: boolean) {
   });
 }
 
+function frame(container: HTMLElement) {
+  const element = container.querySelector('iframe');
+
+  return {
+    height: element?.style.height,
+    preview: element?.hasAttribute('data-preview'),
+  };
+}
+
 test('an artifact built in view switches on from its grey preview height, and one opened later does not', async () => {
   const { screen } = await renderWithQuery(card(true));
 
-  const frame = () => {
-    const element = screen.container.querySelector('iframe');
-
-    return {
-      height: element?.style.height,
-      preview: element?.hasAttribute('data-preview'),
-    };
-  };
-
-  expect(frame()).toEqual({ height: '360px', preview: true });
+  expect(frame(screen.container)).toEqual({ height: '360px', preview: true });
 
   await screen.rerender(card(false));
 
-  expect(frame()).toEqual({ height: '360px', preview: true });
+  expect(frame(screen.container)).toEqual({ height: '360px', preview: true });
 
   await screen.unmount();
 
   const later = await renderWithQuery(card(false));
 
-  expect({
-    height: later.screen.container.querySelector('iframe')?.style.height,
-    preview: later.screen.container
-      .querySelector('iframe')
-      ?.hasAttribute('data-preview'),
-  }).toEqual({ height: '48px', preview: false });
+  expect(frame(later.screen.container)).toEqual({
+    height: '48px',
+    preview: false,
+  });
 });
 
 test('a building artifact draws one more cell of its face for every 600 characters', async () => {
-  const { screen } = await renderWithQuery(
-    <ToolConversation value={7}>
-      {toolRenderer('artifact_create').inline?.({
-        active: true,
-        args: { content: 'foo'.repeat(400), id: 'bar', title: 'baz' },
-        callId: 'qux',
-        details: undefined,
-        history: [],
-        output: '',
-      })}
-    </ToolConversation>
-  );
+  const { screen } = await renderWithQuery(building('foo'.repeat(400)));
 
   const lit = [...screen.container.querySelectorAll('[data-slot=sigil] rect')]
     .filter((cell) => cell.getAttribute('opacity') === '1')
@@ -92,7 +70,7 @@ function building(content: string) {
     <ToolConversation value={7}>
       {toolRenderer('artifact_create').inline?.({
         active: true,
-        args: { content, id: 'foo', title: 'bar' },
+        args: { content, id: 'bar', title: 'bar' },
         callId: 'baz',
         details: undefined,
         history: [],

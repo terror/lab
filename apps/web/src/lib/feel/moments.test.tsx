@@ -1,11 +1,10 @@
 import '@/index.css';
 import { LiveMark } from '@/components/ui/live-mark';
 import { clearStored } from '@/lib/storage';
-import { renderWithQuery } from '@/test/helpers';
+import { reduceMotion, renderWithQuery } from '@/test/helpers';
 import { useRef } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
 
 import { useMoment } from './moment';
 import { type Moment, type MomentId, moments } from './moments';
@@ -131,20 +130,10 @@ test('every budget grants exactly its smallest limit when asked once too often',
   );
 });
 
-test('reduced motion turns off exactly the moments that say so', async ({
-  onTestFinished,
-}) => {
+test('reduced motion turns off exactly the moments that say so', async () => {
   const lively = await playing(ids);
 
-  await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: '' }],
-    });
-  });
+  await reduceMotion();
 
   expect({ lively, reduced: await playing(ids) }).toEqual({
     lively: ids,

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { startTransition, useState } from 'react';
 import { expect, test } from 'vitest';
 
@@ -24,11 +24,7 @@ function Replies() {
 }
 
 test('replies that mount while markdown finishes loading render without a React error', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   await Promise.all([
     import('streamdown'),

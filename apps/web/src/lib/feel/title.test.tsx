@@ -1,5 +1,5 @@
 import { preferencesQueryOptions } from '@/lib/data/preferences';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { hide, renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
@@ -10,15 +10,6 @@ function Title() {
   useDocumentTitle('foo');
 
   return null;
-}
-
-function hide(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', {
-    configurable: true,
-    get: () => hidden,
-  });
-
-  document.dispatchEvent(new Event('visibilitychange'));
 }
 
 function tab() {
@@ -87,11 +78,8 @@ async function arrive(before: object, after: object, away: string[]) {
 }
 
 test('the tab marks a chat that finished or needs you while it was hidden', async () => {
-  const waiting = {
-    chats: [],
-    runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
-    waiting: [{ id: 2, title: 'baz' }],
-  };
+  const finished = { ...working, chats: [chat] };
+  const waiting = { ...working, waiting: [{ id: 2, title: 'baz' }] };
 
   await arrive(working, { chats: [chat], runs: [], waiting: [] }, [
     'Done · foo',
@@ -113,19 +101,7 @@ test('the tab marks a chat that finished or needs you while it was hidden', asyn
 
   await arrive(waiting, waiting, ['Needs you · foo', mark('#f09082')]);
 
-  await arrive(
-    {
-      chats: [chat],
-      runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
-      waiting: [],
-    },
-    {
-      chats: [chat],
-      runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
-      waiting: [],
-    },
-    ['foo', '/favicon.svg']
-  );
+  await arrive(finished, finished, ['foo', '/favicon.svg']);
 });
 
 function AppTitle() {

@@ -1,42 +1,30 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
 import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+  FakeEventSource,
+  renderWithRouter,
+  requestUrl,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@/index.css';
 
 import { Conversation } from './conversation';
 
-type Listener = (event: { data: string }) => void;
+const sources = new Map<string, FakeEventSource>();
 
-const sources = new Map<string, Map<string, Listener>>();
-
-class Source {
-  listeners = new Map<string, Listener>();
-
+class Source extends FakeEventSource {
   constructor(url: string | URL) {
-    sources.set(new URL(url, window.location.href).pathname, this.listeners);
-  }
+    super(url);
 
-  addEventListener(type: string, listener: Listener) {
-    this.listeners.set(type, listener);
+    sources.set(requestUrl(url).pathname, this);
   }
-
-  close() {}
 }
 
 function emit(path: string, entries: unknown[]) {
-  sources.get(path)?.get('value')?.({
-    data: JSON.stringify({
-      conversation: { id: 1 },
-      docs: { 'pi.live': {} },
-      entries,
-    }),
+  sources.get(path)?.emit('value', {
+    conversation: { id: 1 },
+    docs: { 'pi.live': {} },
+    entries,
   });
 }
 
@@ -113,18 +101,9 @@ async function open(width: number) {
 
   const onAgent = vi.fn();
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation agent={2} id={1} onAgent={onAgent} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <Conversation agent={2} id={1} onAgent={onAgent} />
+  ));
 
   await expect
     .poll(() => [...sources.keys()].toSorted())

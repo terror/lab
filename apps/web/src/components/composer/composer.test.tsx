@@ -1,10 +1,15 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { scannedPdf } from '@/test/files';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import {
+  emulateTouch,
+  renderWithQuery,
+  sentPaths,
+  stubFetch,
+} from '@/test/helpers';
+import type { ComponentProps } from 'react';
 import { expect, test, vi } from 'vitest';
-import { cdp, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 
 import { Composer } from './composer';
 
@@ -18,6 +23,47 @@ function point(pointer: 'coarse' | 'fine') {
   );
 }
 
+const files = Array.from({ length: 7 }, () => ({
+  name: 'foo',
+  text: 'foo',
+  type: 'file' as const,
+}));
+
+function composer(props: Partial<ComponentProps<typeof Composer>> = {}) {
+  return (
+    <Composer
+      attachments={[]}
+      draft=''
+      model={undefined}
+      onAttachmentsChange={() => undefined}
+      onDraftChange={() => undefined}
+      onModelChange={() => undefined}
+      onSubmit={() => undefined}
+      {...props}
+    />
+  );
+}
+
+function paste(message: Element, pasted: File[], text?: string) {
+  const clipboardData = new DataTransfer();
+
+  if (text !== undefined) {
+    clipboardData.setData('text/plain', text);
+  }
+
+  for (const file of pasted) {
+    clipboardData.items.add(file);
+  }
+
+  return message.dispatchEvent(
+    new ClipboardEvent('paste', {
+      bubbles: true,
+      cancelable: true,
+      clipboardData,
+    })
+  );
+}
+
 async function enter(pointer: 'coarse' | 'fine') {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
@@ -26,17 +72,7 @@ async function enter(pointer: 'coarse' | 'fine') {
   const onSubmit = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft='foo'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={onSubmit}
-      />
-    </TooltipProvider>
+    composer({ draft: 'foo', onSubmit })
   );
 
   await screen.getByLabelText('Message').click();
@@ -55,33 +91,6 @@ test('enter sends on desktop and adds a line on touch screens', async () => {
   expect([await enter('fine'), await enter('coarse')]).toEqual([[['foo']], []]);
 });
 
-function drafting({
-  onSteer = () => undefined,
-  onStop = () => undefined,
-  onSubmit = () => undefined,
-}: {
-  onSteer?: (content: string) => void;
-  onStop?: () => void;
-  onSubmit?: (content: string) => void;
-}) {
-  return (
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft='foo'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSteer={onSteer}
-        onStop={onStop}
-        onSubmit={onSubmit}
-        running
-      />
-    </TooltipProvider>
-  );
-}
-
 test('a draft that waits during a run can be steered or queued, and the run stopped', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
@@ -90,7 +99,7 @@ test('a draft that waits during a run can be steered or queued, and the run stop
   const onSubmit = vi.fn();
 
   const { screen } = await renderWithQuery(
-    drafting({ onSteer, onStop, onSubmit })
+    composer({ draft: 'foo', onSteer, onStop, onSubmit, running: true })
   );
 
   for (const name of ['Steer', 'Queue', 'Stop']) {
@@ -117,7 +126,14 @@ async function hints(pointer: 'coarse' | 'fine', steer: string, queue: string) {
 
   point(pointer);
 
-  const { screen } = await renderWithQuery(drafting({}));
+  const { screen } = await renderWithQuery(
+    composer({
+      draft: 'foo',
+      onSteer: () => undefined,
+      onStop: () => undefined,
+      running: true,
+    })
+  );
 
   for (const [name, hint] of [
     ['Steer', steer],
@@ -150,22 +166,15 @@ test('slash commands run from the composer', async () => {
   const onDraftChange = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        commandContext={{
-          conversationId: 7,
-          lastReply: undefined,
-          newChat: undefined,
-        }}
-        draft='/'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={onDraftChange}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
+    composer({
+      commandContext: {
+        conversationId: 7,
+        lastReply: undefined,
+        newChat: undefined,
+      },
+      draft: '/',
+      onDraftChange,
+    })
   );
 
   const options = screen
@@ -176,13 +185,8 @@ test('slash commands run from the composer', async () => {
   await userEvent.keyboard('{Enter}');
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.map(([input, init]) => [
-        requestUrl(input).pathname,
-        init?.method ?? (input instanceof Request ? input.method : 'GET'),
-      ])
-    )
-    .toContainEqual(['/api/conversations/7/compact', 'POST']);
+    .poll(() => sentPaths(fetch, 'POST'))
+    .toContain('/api/conversations/7/compact');
 
   expect({ draft: onDraftChange.mock.calls, options }).toEqual({
     draft: [['']],
@@ -194,22 +198,14 @@ test('arrow keys move through slash commands and escape closes them', async () =
   stubFetch(() => Response.json({ default: null, models: [] }));
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        commandContext={{
-          conversationId: 7,
-          lastReply: 'foo',
-          newChat: () => undefined,
-        }}
-        draft='/'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
+    composer({
+      commandContext: {
+        conversationId: 7,
+        lastReply: 'foo',
+        newChat: () => undefined,
+      },
+      draft: '/',
+    })
   );
 
   const message = screen.getByLabelText('Message');
@@ -248,60 +244,28 @@ test('arrow keys move through slash commands and escape closes them', async () =
   });
 });
 
-function composer(running: boolean) {
-  return (
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft='foo'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onStop={() => undefined}
-        onSubmit={() => undefined}
-        running={running}
-      />
-    </TooltipProvider>
-  );
-}
-
 test('the send arrow turns into the stop square when a run starts', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  const { screen } = await renderWithQuery(composer(false));
+  const props = { draft: 'foo', onStop: () => undefined };
+
+  const { screen } = await renderWithQuery(
+    composer({ ...props, running: false })
+  );
 
   const send = screen.getByRole('button', { name: 'Send' }).element();
 
-  await screen.rerender(composer(true));
+  await screen.rerender(composer({ ...props, running: true }));
 
   expect(screen.getByRole('button', { name: 'Stop' }).element()).toBe(send);
 });
 
-test('on a touch screen the buttons sit far enough apart that their hit areas never overlap', async ({
-  onTestFinished,
-}) => {
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  });
+test('on a touch screen the buttons sit far enough apart that their hit areas never overlap', async () => {
+  await emulateTouch();
 
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
-  );
+  const { screen } = await renderWithQuery(composer());
 
   const edges = ['Model', 'Dictate', 'Send'].map((name) =>
     screen.getByRole('button', { name }).element().getBoundingClientRect()
@@ -318,38 +282,13 @@ test('pasted files fill the attachment slots that are left', async () => {
   const onAttachmentsChange = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={Array.from({ length: 7 }, () => ({
-          name: 'foo',
-          text: 'foo',
-          type: 'file' as const,
-        }))}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={onAttachmentsChange}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
+    composer({ attachments: files, onAttachmentsChange })
   );
 
-  const clipboardData = new DataTransfer();
-
-  clipboardData.items.add(new File(['bar'], 'bar'));
-  clipboardData.items.add(new File(['baz'], 'baz'));
-
-  screen
-    .getByLabelText('Message')
-    .element()
-    .dispatchEvent(
-      new ClipboardEvent('paste', {
-        bubbles: true,
-        cancelable: true,
-        clipboardData,
-      })
-    );
+  paste(screen.getByLabelText('Message').element(), [
+    new File(['bar'], 'bar'),
+    new File(['baz'], 'baz'),
+  ]);
 
   await expect
     .element(screen.getByText('You can attach up to 8 files'))
@@ -372,18 +311,10 @@ test('pasted text is kept and its picture can be attached', async () => {
   const onAttachmentsChange = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={onAttachmentsChange}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
+    <>
+      {composer({ onAttachmentsChange })}
       <Toaster />
-    </TooltipProvider>
+    </>
   );
 
   const canvas = new OffscreenCanvas(1, 1);
@@ -392,27 +323,13 @@ test('pasted text is kept and its picture can be attached', async () => {
 
   const image = await canvas.convertToBlob();
 
-  const paste = (text: string) => {
-    const clipboardData = new DataTransfer();
+  const message = screen.getByLabelText('Message').element();
+  const picture = new File([image], 'foo.png', { type: 'image/png' });
 
-    clipboardData.setData('text/plain', text);
-    clipboardData.items.add(
-      new File([image], 'foo.png', { type: 'image/png' })
-    );
-
-    return screen
-      .getByLabelText('Message')
-      .element()
-      .dispatchEvent(
-        new ClipboardEvent('paste', {
-          bubbles: true,
-          cancelable: true,
-          clipboardData,
-        })
-      );
-  };
-
-  expect([paste('foo.png'), paste('bar')]).toEqual([false, true]);
+  expect([
+    paste(message, [picture], 'foo.png'),
+    paste(message, [picture], 'bar'),
+  ]).toEqual([false, true]);
 
   await expect.poll(() => onAttachmentsChange.mock.calls.length).toBe(1);
 
@@ -426,40 +343,13 @@ test('a scan with more pages than there is room for is left out', async () => {
 
   const onAttachmentsChange = vi.fn();
 
-  const attachments = Array.from({ length: 7 }, () => ({
-    name: 'foo',
-    text: 'foo',
-    type: 'file' as const,
-  }));
-
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={attachments}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={onAttachmentsChange}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
+    composer({ attachments: files, onAttachmentsChange })
   );
 
-  const clipboardData = new DataTransfer();
-
-  clipboardData.items.add(new File([scannedPdf(2)], 'bar.pdf'));
-
-  screen
-    .getByLabelText('Message')
-    .element()
-    .dispatchEvent(
-      new ClipboardEvent('paste', {
-        bubbles: true,
-        cancelable: true,
-        clipboardData,
-      })
-    );
+  paste(screen.getByLabelText('Message').element(), [
+    new File([scannedPdf(2)], 'bar.pdf'),
+  ]);
 
   await expect
     .element(
@@ -470,8 +360,8 @@ test('a scan with more pages than there is room for is left out', async () => {
     .toBeVisible();
 
   expect(
-    onAttachmentsChange.mock.calls.map(([update]) => update(attachments))
-  ).toEqual([attachments]);
+    onAttachmentsChange.mock.calls.map(([update]) => update(files))
+  ).toEqual([files]);
 });
 
 test('a message waits for the files still being read', async () => {
@@ -480,39 +370,19 @@ test('a message waits for the files still being read', async () => {
   const onSubmit = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft='foo'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={onSubmit}
-      />
-    </TooltipProvider>
+    composer({ draft: 'foo', onSubmit })
   );
 
   const text = Promise.withResolvers<string>();
 
   vi.spyOn(File.prototype, 'text').mockReturnValue(text.promise);
 
-  const clipboardData = new DataTransfer();
-
-  clipboardData.items.add(new File(['bar'], 'bar'));
-
   const message = screen.getByLabelText('Message');
   const send = screen.getByRole('button', { name: 'Send' });
 
   await message.click();
 
-  message.element().dispatchEvent(
-    new ClipboardEvent('paste', {
-      bubbles: true,
-      cancelable: true,
-      clipboardData,
-    })
-  );
+  paste(message.element(), [new File(['bar'], 'bar')]);
 
   await expect.element(send).toBeDisabled();
   await userEvent.keyboard('{Enter}');
@@ -536,19 +406,7 @@ test('on a phone the attach menu opens as a sheet', async () => {
     )
   );
 
-  const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
-  );
+  const { screen } = await renderWithQuery(composer());
 
   await screen.getByRole('button', { name: 'Add photos and files' }).click();
 
@@ -563,32 +421,18 @@ test('on a phone the attach menu opens as a sheet', async () => {
   ).toEqual(['Add photos and files', 'Add from library']);
 });
 
-function stoppable(value: boolean) {
-  return (
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft=''
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onStop={() => undefined}
-        onSubmit={() => undefined}
-        running={value}
-      />
-    </TooltipProvider>
-  );
-}
-
 test('focus moves to the message box when a stopped run ends', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  const { screen } = await renderWithQuery(stoppable(true));
+  const props = { onStop: () => undefined };
+
+  const { screen } = await renderWithQuery(
+    composer({ ...props, running: true })
+  );
 
   await screen.getByRole('button', { name: 'Stop' }).click();
 
-  await screen.rerender(stoppable(false));
+  await screen.rerender(composer({ ...props, running: false }));
 
   expect(document.activeElement).toBe(
     screen.getByLabelText('Message').element()
@@ -601,17 +445,7 @@ test('enter leaves a draft alone while its blank is selected', async () => {
   const onSubmit = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft='foo … bar'
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={() => undefined}
-        onModelChange={() => undefined}
-        onSubmit={onSubmit}
-      />
-    </TooltipProvider>
+    composer({ draft: 'foo … bar', onSubmit })
   );
 
   const message = screen.getByLabelText('Message');

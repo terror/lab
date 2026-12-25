@@ -1,19 +1,11 @@
 import { toolRenderer } from '@/components/tools';
 import { Button } from '@/components/ui/button';
-import { spring } from '@/lib/feel/motion';
-import { renderWithQuery } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import * as motion from 'motion/react';
+import { reduceMotion, renderWithRouter } from '@/test/helpers';
+import { springFit } from '@/test/spring';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import '@/index.css';
-import { cdp } from 'vitest/browser';
 
 import { ToolCards } from './tool-steps';
 
@@ -45,14 +37,9 @@ function Remember({ live, name }: { live: boolean; name: string }) {
 }
 
 async function remember(live: boolean, name = 'remember') {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => <Remember live={live} name={name} />,
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <Remember live={live} name={name} />
+  ));
 
   await screen.getByRole('button', { name: 'baz' }).click();
 
@@ -76,22 +63,16 @@ test.each([
   ['remember', 'RememberedfooManage'],
   ['memory_update', 'UpdatedfooManage'],
 ])('%s shows its memory in the reply', async (name, shown) => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () =>
-        toolRenderer(name).inline?.({
-          active: false,
-          args: { text: 'foo' },
-          callId: 'bar',
-          details: { id: 'baz', text: 'foo' },
-          history: [],
-          output: '',
-        }),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() =>
+    toolRenderer(name).inline?.({
+      active: false,
+      args: { text: 'foo' },
+      callId: 'bar',
+      details: { id: 'baz', text: 'foo' },
+      history: [],
+      output: '',
+    })
+  );
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
@@ -105,20 +86,10 @@ test('a memory saved while the chat is open drops its ribbon and sweeps a highli
   ]);
 });
 
-test('a forgotten memory and reduced motion skip the ribbon, and reduced motion only fades the highlight', async ({
-  onTestFinished,
-}) => {
+test('a forgotten memory and reduced motion skip the ribbon, and reduced motion only fades the highlight', async () => {
   const forgotten = await remember(true, 'forget');
 
-  await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: '' }],
-    });
-  });
+  await reduceMotion();
 
   expect([forgotten, await remember(true)]).toEqual([
     { ribbon: 'none', sweep: 'none' },
@@ -129,24 +100,7 @@ test('a forgotten memory and reduced motion skip the ribbon, and reduced motion 
 test('the ribbon drops on a curve that follows the lively spring preset', async () => {
   const screen = await render(<span data-ribbon data-testid='foo' />);
 
-  const style = getComputedStyle(screen.getByTestId('foo').element());
-
-  const duration = Number.parseFloat(
-    style.getPropertyValue('--lively-duration')
-  );
-
-  const generator = motion.spring({ ...spring.lively, keyframes: [0, 1] });
-
-  const stops =
-    style.getPropertyValue('--lively').match(/[\d.]+ [\d.]+%/g) ?? [];
-
-  const drift = stops.map((stop) => {
-    const [value = 0, at = 0] = stop.split(' ').map(Number.parseFloat);
-
-    return Math.abs(generator.next((at / 100) * duration).value - value);
-  });
-
-  expect({ drift: Math.max(...drift) < 0.01, stops: stops.length }).toEqual({
+  expect(springFit(screen.getByTestId('foo').element(), 'lively')).toEqual({
     drift: true,
     stops: 60,
   });

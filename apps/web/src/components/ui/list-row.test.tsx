@@ -1,7 +1,8 @@
 import '@/index.css';
+import { emulateTouch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 
 import { ListRow } from './list-row';
 
@@ -40,14 +41,8 @@ test('a row status gives way to its actions on hover', async () => {
   expect(seen).toEqual([['1', '0']]);
 });
 
-test('a row status sits beside its actions on a touch screen', async ({
-  onTestFinished,
-}) => {
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  });
+test('a row status sits beside its actions on a touch screen', async () => {
+  await emulateTouch();
 
   await renderRow();
 

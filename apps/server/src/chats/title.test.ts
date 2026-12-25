@@ -3,19 +3,17 @@ import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, idle, pendingToolCall } from '../../test/client';
+import { call, chat, idle, pendingToolCall } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { models } from '../models/models';
 
 test('titles are written by the helper model from a short transcript', async () => {
   const complete = spyOn(models, 'completeSimple');
 
-  const { body } = await call(await signIn(), 'POST', '/conversations', {
+  await chat(await signIn(), {
     content: 'foo'.repeat(1_000),
     model: { id: 'alibaba/qwen3-coder', provider: 'vercel-ai-gateway' },
   });
-
-  await idle(body.id);
 
   const [model, request] = complete.mock.calls.at(-1) ?? [];
 
@@ -28,8 +26,6 @@ test('titles are written by the helper model from a short transcript', async () 
     model: 'anthropic/claude-haiku-5.5',
     transcript: `user: ${'foo'.repeat(1_000).slice(0, 2_000)}`,
   });
-
-  complete.mockRestore();
 });
 
 test('the chat’s own model writes the title when the helper model fails', async () => {
@@ -39,22 +35,18 @@ test('the chat’s own model writes the title when the helper model fails', asyn
 
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
+  const id = await chat(headers, {
     content: 'foo',
     model: { id: 'alibaba/qwen3-coder', provider: 'vercel-ai-gateway' },
   });
 
-  await idle(body.id);
-
   expect({
     models: complete.mock.calls.map(([model]) => model.id),
-    title: (await call(headers, 'GET', `/conversations/${body.id}`)).body.title,
+    title: (await call(headers, 'GET', `/conversations/${id}`)).body.title,
   }).toEqual({
     models: ['anthropic/claude-haiku-5.5', 'alibaba/qwen3-coder'],
     title: 'foo',
   });
-
-  complete.mockRestore();
 });
 
 test('a rename during title generation is kept', async () => {
@@ -64,15 +56,13 @@ test('a rename during title generation is kept', async () => {
 
   const { promise: created, resolve } = Promise.withResolvers<number>();
 
-  const spy = spyOn(models, 'completeSimple').mockImplementationOnce(
-    async (...args) => {
-      await call(headers, 'PATCH', `/conversations/${await created}`, {
-        title: 'bar',
-      });
+  spyOn(models, 'completeSimple').mockImplementationOnce(async (...args) => {
+    await call(headers, 'PATCH', `/conversations/${await created}`, {
+      title: 'bar',
+    });
 
-      return complete(...args);
-    }
-  );
+    return complete(...args);
+  });
 
   const { body } = await call(headers, 'POST', '/conversations', {
     content: 'foo',
@@ -81,8 +71,6 @@ test('a rename during title generation is kept', async () => {
   resolve(body.id);
 
   await idle(body.id);
-
-  spy.mockRestore();
 
   expect(
     (await call(headers, 'GET', `/conversations/${body.id}`)).body.title
@@ -137,8 +125,6 @@ test('stopping a chat over and over asks for one title', async () => {
   await idle(body.id);
 
   expect(helper).toHaveBeenCalledTimes(1);
-
-  helper.mockRestore();
 });
 
 function plain(value: string, expected: string) {

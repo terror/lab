@@ -3,7 +3,7 @@ import type { MemoryState } from '@lab/harness';
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, idle } from '../../test/client';
+import { call, chat } from '../../test/client';
 import { models } from '../models/models';
 import { changedAt, editMemory, removeMemory, tidyMemories } from './service';
 import { parsePlan } from './tidy';
@@ -46,13 +46,7 @@ test('a run tidies memories once enough have changed', async () => {
       )
   );
 
-  const run = async () => {
-    const { body } = await call(headers, 'POST', '/conversations', {
-      content: 'foo',
-    });
-
-    await idle(body.id);
-  };
+  const run = () => chat(headers, { content: 'foo' });
 
   await run();
   await run();

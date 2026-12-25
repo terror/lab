@@ -1,5 +1,5 @@
 import { openSignIn } from '@/lib/data/connectors';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -114,11 +114,7 @@ test('a connector that cannot connect says why and can reconnect', async () => {
   await screen.getByRole('button', { name: 'Reconnect' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'POST' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'POST'))
     .toEqual(['/api/connectors/1/reconnect']);
 });
 
@@ -149,11 +145,7 @@ test('deleting a connector asks first', async () => {
     .click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'DELETE'))
     .toEqual(['/api/connectors/1']);
 });
 
@@ -193,15 +185,9 @@ test('trusting a connector’s read-only tools asks first, and untrusting does n
   await item.click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'PUT' && typeof init.body === 'string'
-          ? [[requestUrl(input).pathname, JSON.parse(init.body)]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'PUT'))
     .toEqual([
-      ['/api/connectors/1/trust', { readOnly: true }],
-      ['/api/connectors/1/trust', { readOnly: false }],
+      ['PUT', '/api/connectors/1/trust', '{"readOnly":true}'],
+      ['PUT', '/api/connectors/1/trust', '{"readOnly":false}'],
     ]);
 });

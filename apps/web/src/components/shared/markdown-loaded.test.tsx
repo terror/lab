@@ -1,14 +1,10 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Markdown, loadMarkdown } from './markdown';
 
 test('markdown that has already loaded renders without its fallback', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   await loadMarkdown();
 
