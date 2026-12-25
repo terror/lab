@@ -5,23 +5,25 @@ const PAGE_DIMENSION = 2000;
 const THUMBNAIL_WIDTH = 480;
 
 async function pdfjs() {
-  const [library, worker, jbig2, openjpeg] = await Promise.all([
+  const [library, worker, jbig2, openjpeg, { cmaps }] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
     import('pdfjs-dist/wasm/jbig2.wasm?url'),
     import('pdfjs-dist/wasm/openjpeg.wasm?url'),
+    import('./pdf-cmaps'),
   ]);
 
   library.GlobalWorkerOptions.workerSrc = worker.default;
 
-  const decoders = new Map([
+  const files = new Map([
+    ...cmaps,
     ['jbig2.wasm', jbig2.default],
     ['openjpeg.wasm', openjpeg.default],
   ]);
 
-  class ImageDecoders {
+  class BundledFiles {
     async fetch({ filename }: { filename: string }) {
-      const url = decoders.get(filename);
+      const url = files.get(filename);
 
       const response = url ? await fetch(url) : undefined;
 
@@ -33,13 +35,13 @@ async function pdfjs() {
     }
   }
 
-  return { ImageDecoders, library };
+  return { BundledFiles, library };
 }
 
 export async function openPdf(data: Uint8Array) {
-  const { ImageDecoders, library } = await pdfjs();
+  const { BundledFiles, library } = await pdfjs();
 
-  return library.getDocument({ BinaryDataFactory: ImageDecoders, data });
+  return library.getDocument({ BinaryDataFactory: BundledFiles, data });
 }
 
 async function documentText(document: PDFDocumentProxy) {
