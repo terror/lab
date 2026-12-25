@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
+import { shownIn } from '../chats/lineage';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, isShared, openItem } from '../core/records';
@@ -96,7 +97,7 @@ const library = new Hono()
     const rows = await db
       .select({
         conversation: {
-          id: table.conversationId,
+          id: schema.conversation.id,
           title: schema.conversation.title,
         },
         createdAt: table.createdAt,
@@ -115,7 +116,7 @@ const library = new Hono()
       .from(table)
       .innerJoin(
         schema.conversation,
-        eq(schema.conversation.id, table.conversationId)
+        eq(schema.conversation.id, shownIn(user.id, table))
       )
       .leftJoin(schema.upload, eq(schema.upload.id, table.uploadId))
       .where(

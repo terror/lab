@@ -1,6 +1,7 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
 
@@ -45,4 +46,47 @@ export async function lineage(
   }
 
   return [segment, ...(await lineage(parent.conversationId, parent.entryId))];
+}
+
+export function ancestors(ownerId: string) {
+  return sql`(
+    with recursive ancestor (id, source, cutoff) as (
+      select ${table.id}, ${table.parentId}, ${table.parentEntryId}
+      from ${table}
+      where ${eq(table.ownerId, ownerId)}
+        and ${isNull(table.deletedAt)}
+        and ${isNotNull(table.parentEntryId)}
+      union all
+      select ancestor.id, ${table.parentId}, ${table.parentEntryId}
+      from ancestor
+      join ${table} on ${table.id} = ancestor.source
+      where ${isNotNull(table.parentEntryId)}
+    )
+    select
+      ancestor.id,
+      ancestor.source,
+      ancestor.cutoff,
+      ${isNotNull(table.deletedAt)} as trashed
+    from ancestor
+    join ${table} on ${table.id} = ancestor.source
+  ) as ancestor`;
+}
+
+export function shownIn(
+  ownerId: string,
+  {
+    conversationId,
+    entryId,
+  }: { conversationId: AnyPgColumn; entryId: AnyPgColumn }
+) {
+  return sql<ConversationId>`coalesce(
+    (
+      select max(ancestor.id)
+      from ${ancestors(ownerId)}
+      where ancestor.trashed
+        and ancestor.source = ${conversationId}
+        and ancestor.cutoff >= ${entryId}
+    ),
+    ${conversationId}
+  )`;
 }
