@@ -267,6 +267,8 @@ test('forks list every chat that branches where a chat does', async () => {
 
   const message = items.findLast(({ kind }) => kind === 'lab.message')!;
 
+  const previous = items[items.indexOf(message) - 1]!;
+
   const fourth = await branch(headers, second, {
     content: 'baz',
     entryId: message.id,
@@ -284,11 +286,11 @@ test('forks list every chat that branches where a chat does', async () => {
   }).toEqual({
     after: [
       { after: system!.id, chats: [fourth, third] },
-      { after: items.at(-3)!.id, chats: [second, fourth] },
+      { after: previous.id, chats: [second, fourth] },
     ],
     before: [
       { after: system!.id, chats: [first, fourth, third] },
-      { after: items.at(-3)!.id, chats: [second, fourth] },
+      { after: previous.id, chats: [second, fourth] },
     ],
     siblings: [{ after: system!.id, chats: [first, second, third] }],
   });

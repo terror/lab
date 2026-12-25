@@ -1,6 +1,6 @@
 import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { MemoryState } from '@lab/harness';
-import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
@@ -9,10 +9,6 @@ import { changedAt, editMemory, removeMemory, tidyMemories } from './service';
 import { parsePlan } from './tidy';
 
 type Memory = MemoryState['memories'][number];
-
-afterEach(() => {
-  setSystemTime();
-});
 
 test('a run tidies memories once enough have changed', async () => {
   setSystemTime(new Date('2030-01-01T12:00:00Z'));
