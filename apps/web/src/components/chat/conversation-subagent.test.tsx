@@ -90,7 +90,7 @@ const thread = [
   },
 ];
 
-async function open(width: number) {
+async function open(width: number, entries = chat) {
   await page.viewport(width, 800);
 
   sources.clear();
@@ -112,7 +112,7 @@ async function open(width: number) {
       '/api/conversations/1/subagents/2/events',
     ]);
 
-  emit('/api/conversations/1/events', chat);
+  emit('/api/conversations/1/events', entries);
 
   emit('/api/conversations/1/subagents/2/events', thread);
 
@@ -158,6 +158,20 @@ test('a subagent opens beside its chat as a read-only thread that steps through 
     current: ['true', null, null],
     footer: 'Read-only. Lab has this subagent’s report.',
     header: 'fooDone· Subagent of this chat1 of 3',
+  });
+});
+
+test('a subagent whose call is not loaded does not claim to be running', async () => {
+  const { pane } = await open(1280, []);
+
+  await expect.element(pane.getByText('Brief from Lab')).toBeVisible();
+
+  expect({
+    footer: pane.element().querySelector('footer')?.textContent,
+    header: pane.element().querySelector('header')?.textContent,
+  }).toEqual({
+    footer: 'Read-only.',
+    header: 'SubagentSubagent of this chat',
   });
 });
 

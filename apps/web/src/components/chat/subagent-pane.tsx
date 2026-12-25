@@ -68,7 +68,7 @@ export function SubagentPane({
 
   const lane = lanes[index];
 
-  const state = laneState(lane?.status ?? 'running', active);
+  const state = lane && laneState(lane.status, active);
 
   const step = (offset: number) => {
     const next = lanes[(index + offset + lanes.length) % lanes.length]?.id;
@@ -85,7 +85,7 @@ export function SubagentPane({
     >
       <header className='flex shrink-0 flex-col border-b py-2 pr-2 pl-4'>
         <div className='flex h-8 items-center gap-2'>
-          <StatusIcon status={state} />
+          {state && <StatusIcon status={state} />}
           <h2 className='min-w-0 truncate text-sm font-medium'>
             {lane?.title ?? 'Subagent'}
           </h2>
@@ -98,11 +98,18 @@ export function SubagentPane({
             <X aria-hidden='true' />
           </IconButton>
         </div>
-        <div className='flex h-7 items-center gap-1 pl-6 text-xs whitespace-nowrap text-muted-foreground'>
-          <span className={cn(state === 'failed' && 'text-destructive')}>
-            {states[state].label}
-          </span>
-          <span className='truncate'>· Subagent of this chat</span>
+        <div
+          className={cn(
+            'flex h-7 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground',
+            state && 'pl-6'
+          )}
+        >
+          {state && (
+            <span className={cn(state === 'failed' && 'text-destructive')}>
+              {states[state].label}
+            </span>
+          )}
+          <span className='truncate'>{state && '· '}Subagent of this chat</span>
           {lanes.length > 1 && index >= 0 && (
             <span className='ml-auto flex items-center'>
               <span className='mr-1 tabular-nums'>
@@ -129,7 +136,7 @@ export function SubagentPane({
       <div className='flex min-h-0 flex-1 flex-col'>{children}</div>
       <footer className='flex shrink-0 items-center gap-2 border-t px-4 py-3 text-xs text-muted-foreground'>
         <Lock aria-hidden='true' className='size-3.5 shrink-0' />
-        {footers[state]}
+        {state ? footers[state] : 'Read-only.'}
       </footer>
     </section>
   );
