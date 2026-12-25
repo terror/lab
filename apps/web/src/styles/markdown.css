@@ -69,8 +69,12 @@
 }
 
 @media (hover: none) {
-  [data-streamdown='table-wrapper'] > div:first-child {
+  [data-streamdown='table-wrapper'] > div:first-child:not(:last-child) {
     opacity: 1;
+  }
+
+  [data-streamdown='table-wrapper'] > div:last-child:not(:first-child) {
+    padding-top: 2.75rem;
   }
 }
 
