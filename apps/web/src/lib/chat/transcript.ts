@@ -138,6 +138,39 @@ function resultStatus(isError: boolean, data: unknown): ToolResult['status'] {
   return isError ? 'failed' : 'done';
 }
 
+type ResultMessage = Extract<
+  NonNullable<EntryRecord['model']>[number],
+  { role: 'toolResult' }
+>;
+
+const resultCache = new WeakMap<
+  EntryRecord,
+  { result: ToolResult; start: number | undefined }
+>();
+
+function cachedResult(
+  entry: EntryRecord,
+  message: ResultMessage,
+  start: number | undefined
+) {
+  const cached = resultCache.get(entry);
+
+  if (cached && cached.start === start) {
+    return cached.result;
+  }
+
+  const result: ToolResult = {
+    details: message.details,
+    output: contentText(message.content),
+    span: start === undefined ? undefined : { end: message.timestamp, start },
+    status: resultStatus(message.isError, entry.data),
+  };
+
+  resultCache.set(entry, { result, start });
+
+  return result;
+}
+
 export function toolResults(items: readonly TranscriptItem[]) {
   const issued = new Map<string, number>();
   const results = new Map<string, ToolResult>();
@@ -168,13 +201,10 @@ export function toolResults(items: readonly TranscriptItem[]) {
       case 'toolResult': {
         const start = issued.get(message.toolCallId);
 
-        results.set(message.toolCallId, {
-          details: message.details,
-          output: contentText(message.content),
-          span:
-            start === undefined ? undefined : { end: message.timestamp, start },
-          status: resultStatus(message.isError, item.entry.data),
-        });
+        results.set(
+          message.toolCallId,
+          cachedResult(item.entry, message, start)
+        );
 
         break;
       }
@@ -184,6 +214,13 @@ export function toolResults(items: readonly TranscriptItem[]) {
   }
 
   return results;
+}
+
+export function sameResults(first: Results, second: Results) {
+  return (
+    first.size === second.size &&
+    [...first].every(([id, result]) => second.get(id) === result)
+  );
 }
 
 export function toolProgress(tools: LiveState['tools'] | undefined) {
@@ -384,6 +421,32 @@ export function cachedRows(chatId: number, item: TranscriptItem) {
   return rows;
 }
 
+type Reply = Extract<Row, { kind: 'assistant' }>;
+
+const replyCache = new WeakMap<Reply, WeakMap<Reply, Reply>>();
+
+function mergeReply(first: Reply, second: Reply) {
+  const cached = replyCache.get(first)?.get(second);
+
+  if (cached) {
+    return cached;
+  }
+
+  const merged = {
+    ...first,
+    parts: [...first.parts, ...second.parts],
+    rounds: shifted(first.rounds, second.rounds, first.parts.length),
+    span: joined(first.span, second.span),
+  };
+
+  const others = replyCache.get(first) ?? new WeakMap<Reply, Reply>();
+
+  others.set(second, merged);
+  replyCache.set(first, others);
+
+  return merged;
+}
+
 export function mergeReplies(rows: readonly Row[]) {
   const merged: Row[] = [];
 
@@ -391,12 +454,7 @@ export function mergeReplies(rows: readonly Row[]) {
     const last = merged.at(-1);
 
     if (row.kind === 'assistant' && last?.kind === 'assistant') {
-      merged[merged.length - 1] = {
-        ...last,
-        parts: [...last.parts, ...row.parts],
-        rounds: shifted(last.rounds, row.rounds, last.parts.length),
-        span: joined(last.span, row.span),
-      };
+      merged[merged.length - 1] = mergeReply(last, row);
     } else {
       merged.push(row);
     }
@@ -474,6 +532,21 @@ export function streamRows(
   };
 
   return [...rows, { key: next, row }];
+}
+
+export function ownResults(row: Row, results: Results): Results {
+  const calls =
+    row.kind === 'assistant'
+      ? row.parts.filter((part) => part.type === 'toolCall')
+      : [];
+
+  return new Map(
+    calls.flatMap(({ id }) => {
+      const result = results.get(id);
+
+      return result ? [[id, result] as const] : [];
+    })
+  );
 }
 
 export function toolHistory(rows: readonly Row[], results: Results) {
