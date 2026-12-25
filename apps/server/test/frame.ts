@@ -6,6 +6,7 @@ type Listener = (event: unknown) => void;
 
 type Lab = {
   ask: (prompt: string) => Promise<string>;
+  send: (text: string) => void;
   store: {
     delete: (key: string) => Promise<void>;
     get: (key: string) => Promise<unknown>;

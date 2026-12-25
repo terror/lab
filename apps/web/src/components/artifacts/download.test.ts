@@ -54,5 +54,32 @@ test('a downloaded app finds its saved data after changing its title', async () 
     { dark: false }
   );
 
-  expect([await posted(html), await posted(html)]).toEqual([null, 'qux']);
+  expect([
+    await posted(html),
+    await posted(html),
+    localStorage.getItem('lab:foo:bar'),
+  ]).toEqual([null, 'qux', '"qux"']);
+});
+
+test('a downloaded app deletes its data and leaves out what needs Lab', async () => {
+  const html = await standalone(
+    'foo',
+    `<script>
+      (async () => {
+        lab.send('bar');
+        await lab.store.set('baz', 'qux');
+        await lab.store.delete('baz');
+        parent.postMessage({
+          asked: await lab.ask('bar').catch(({ message }) => message),
+          saved: await lab.store.get('baz'),
+        }, '*');
+      })();
+    </script>`,
+    { dark: false }
+  );
+
+  expect(await posted(html)).toEqual({
+    asked: 'This part of the app only works in Lab.',
+    saved: null,
+  });
 });

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { fileURLToPath } from 'node:url';
 
+import { appBridge } from './app-kit';
 import { env } from './env';
 import { chartTheme, iconScript } from './frame-vendor';
 
@@ -31,23 +32,7 @@ const bridge = `<script>
       }
     }
   });
-  const store = {
-    delete: async (key) => {
-      await call('store.delete', { key: String(key) });
-    },
-    get: async (key) => {
-      const value = await call('store.get', { key: String(key) });
-      return typeof value === 'string' ? JSON.parse(value) : null;
-    },
-    set: async (key, value) => {
-      await call('store.set', { key: String(key), value: JSON.stringify(value) ?? 'null' });
-    },
-  };
-  window.lab = {
-    ask: (prompt) => call('ask', { prompt: String(prompt) }),
-    send: (text) => send({ type: 'send', text: String(text).slice(0, 2000) }),
-    store,
-  };
+  window.lab = (${appBridge})(call, send);
   const size = () => send({ type: 'size', height: Math.ceil(document.documentElement.getBoundingClientRect().height) });
   new ResizeObserver(size).observe(document.documentElement);
   addEventListener('load', size);
