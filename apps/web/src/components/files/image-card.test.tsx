@@ -27,6 +27,16 @@ test('an image develops from blurred and grey once it loads', async () => {
   expect(getComputedStyle(image.element()).animationName).toBe('develop');
 });
 
+test('an image that fails to load says so', async () => {
+  const { screen } = await renderWithQuery(
+    <ImageCard name='foo' src='data:,' />
+  );
+
+  await expect
+    .poll(() => screen.container.textContent)
+    .toBe('Couldn’t load this image.');
+});
+
 test('a generated image keeps the square frame it reserved while it was being made', async () => {
   const view = {
     active: true,

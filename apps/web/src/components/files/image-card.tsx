@@ -1,3 +1,4 @@
+import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -41,6 +42,10 @@ export function ImageCard({
 
   if (src === undefined) {
     return <div className={frameClass}>{skeleton}</div>;
+  }
+
+  if (status === 'failed') {
+    return <ErrorMessage>Couldn’t load this image.</ErrorMessage>;
   }
 
   return (
