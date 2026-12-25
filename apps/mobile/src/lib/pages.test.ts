@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { leavesLab, screenPath, sharePath } from './pages';
+import { leavesLab, pages, screenPath, sharePath } from './pages';
+
+test('home lists the same pages as the web', () => {
+  expect(pages).toEqual([
+    { href: '/scheduled', label: 'Scheduled' },
+    { href: '/library', label: 'Library' },
+    { href: '/projects', label: 'Projects' },
+  ]);
+});
 
 test('links to other sites open in the browser', () => {
   const lab = 'https://foo.test';

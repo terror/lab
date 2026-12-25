@@ -3,6 +3,7 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 export const pages = [
   { href: '/scheduled', label: 'Scheduled' },
   { href: '/library', label: 'Library' },
+  { href: '/projects', label: 'Projects' },
 ];
 
 export function onLab(url: string, origin: string) {
