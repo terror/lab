@@ -373,6 +373,35 @@ test('files move between the computer and the library', async () => {
   });
 });
 
+test('a binary file saved to the library is named as one when read', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    read: async () => new Uint8Array([0, 1, 2]),
+  });
+
+  script(
+    toolCall('sandbox_save', { path: 'foo.zip' }),
+    fauxAssistantMessage('bar')
+  );
+
+  await chat(headers, { content: 'bar' });
+
+  const { body } = await call(headers, 'GET', '/library');
+
+  script(
+    toolCall('library_read', { id: body.items[0].id }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'bar' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    'foo.zip is a binary file of 3 bytes. Copy it to the computer with sandbox_upload to look inside.',
+  ]);
+});
+
 test('part of a file is changed only when every edit fits', async () => {
   const headers = await signIn();
 

@@ -65,6 +65,13 @@ const read = readTool({
     }
 
     switch (content.kind) {
+      case 'binary':
+        return {
+          details: { id, name: content.name },
+          output: text(
+            `${content.name} is a binary file of ${content.size} bytes. Copy it to the computer with sandbox_upload to look inside.`
+          ),
+        };
       case 'file': {
         const shown = page(content.text, offset ?? 0, length ?? READ_LENGTH, {
           ending: 'file',
