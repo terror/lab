@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest';
+import { renderHook } from 'vitest-browser-react';
 import { z } from 'zod';
 
-import { readStored, setStorageUser, writeStored } from './storage';
+import {
+  clearStored,
+  readStored,
+  setStorageUser,
+  useUnsent,
+  writeStored,
+} from './storage';
 
 test('one user never reads what another user kept in this browser', () => {
   setStorageUser('foo');
@@ -10,6 +17,36 @@ test('one user never reads what another user kept in this browser', () => {
   setStorageUser('baz');
 
   expect(readStored('draft:new', z.string(), '')).toBe('');
+});
+
+test('what one user has not sent is never shown to another or kept after signing out', async () => {
+  const { result, rerender } = await renderHook(() => useUnsent('foo', ''));
+
+  const [, setFoo] = result.current;
+
+  setFoo('bar');
+
+  await expect.poll(() => result.current[0]).toBe('bar');
+
+  setStorageUser('baz');
+  await rerender();
+
+  const other = result.current[0];
+
+  setFoo('qux');
+  await rerender();
+
+  const late = result.current[0];
+
+  setStorageUser('foo');
+  await rerender();
+
+  const back = result.current[0];
+
+  clearStored();
+  await rerender();
+
+  expect([other, late, back, result.current[0]]).toEqual(['', '', 'qux', '']);
 });
 
 test('the first user to sign in clears what was kept for no one in particular', () => {

@@ -1,5 +1,5 @@
 import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
-import type { Attachment } from '@/lib/data/attachments';
+import { type Attachment, useUnsentAttachments } from '@/lib/data/attachments';
 import {
   abortConversation,
   conversationsQueryKey,
@@ -8,8 +8,9 @@ import {
   useDraft,
 } from '@/lib/data/conversations';
 import { useLateError } from '@/lib/data/mutations';
+import { useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type SetStateAction, useRef, useState } from 'react';
+import { type SetStateAction, useRef } from 'react';
 
 export type OutgoingMessage = {
   attachments: Attachment[];
@@ -18,11 +19,13 @@ export type OutgoingMessage = {
   steer: boolean;
 };
 
+const noQuotes: string[] = [];
+
 export function useChatComposer(id: number, about?: string) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useDraft(id);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [quotes, setQuotes] = useState<string[]>([]);
+  const [attachments, setAttachments] = useUnsentAttachments(id);
+  const [quotes, setQuotes] = useUnsent(`quotes:${id}`, noQuotes);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lateError = useLateError();
 

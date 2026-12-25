@@ -34,7 +34,7 @@ test('the escape that ends a composition keeps editing the message', async () =>
   const { screen } = await renderWithQuery(
     <UserMessage
       bubble={{ id: 'foo', text: 'bar' }}
-      editable
+      entryId={1}
       onEdit={vi.fn()}
     />
   );

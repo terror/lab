@@ -212,3 +212,30 @@ test('cancelling an edit gives focus back to Edit', async () => {
 
   await screen.unmount();
 });
+
+test('an unfinished edit waits for you to come back and goes once it is sent', async () => {
+  const first = await open();
+
+  await first.screen.getByRole('button', { name: 'Edit' }).click();
+  await first.screen
+    .getByRole('form', { name: 'Edit message' })
+    .getByRole('textbox')
+    .fill('baz');
+  await first.screen.unmount();
+
+  const second = await open();
+
+  const form = second.screen.getByRole('form', { name: 'Edit message' });
+
+  await expect.element(form.getByRole('textbox')).toHaveValue('baz');
+
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect.poll(() => second.router.state.location.pathname).toBe('/c/2');
+  await second.screen.unmount();
+
+  const third = await open();
+
+  await expect
+    .element(third.screen.getByRole('button', { name: 'Edit' }))
+    .toBeVisible();
+});

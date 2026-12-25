@@ -2,7 +2,9 @@ import { useCurrentPath } from '@/lib/location';
 import {
   readStored,
   removeStored,
+  settleUnsent,
   usePersistentState,
+  useUnsent,
   writeStored,
 } from '@/lib/storage';
 import type { PlanStep, sortSchema } from '@lab/server/schemas';
@@ -233,6 +235,14 @@ export type BranchRequest = InferRequestType<
   (typeof client.conversations)[':id']['branches']['$post']
 >['json'];
 
+function editKey(id: number | undefined, entryId: number | undefined) {
+  return `edit:${id}:${entryId}`;
+}
+
+export function useUnsentEdit(id?: number, entryId?: number) {
+  return useUnsent<string | undefined>(editKey(id, entryId), undefined);
+}
+
 export function useBranch(id: number) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -250,9 +260,13 @@ export function useBranch(id: number) {
       return branch.id;
     },
     onMutate: currentPath,
-    onSuccess: async (branch, _json, from) => {
+    onSuccess: async (branch, json, from) => {
       if (currentPath() === from) {
         await navigate({ params: { id: branch }, to: '/c/$id' });
+      }
+
+      if (json.kind === 'edit') {
+        settleUnsent(editKey(id, json.entryId), json.content);
       }
 
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });

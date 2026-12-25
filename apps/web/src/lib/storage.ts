@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 import type { z } from 'zod';
 
 const prefix = 'lab:';
@@ -15,6 +21,8 @@ const areas = {
 } satisfies Record<Area, () => Storage>;
 
 const listeners = new Set<() => void>();
+
+const unsent = new Map<string, unknown>();
 
 function subscribeStorage(listener: () => void) {
   listeners.add(listener);
@@ -91,6 +99,8 @@ export function writeStored(
 }
 
 export function clearStored() {
+  unsent.clear();
+
   for (const area of Object.values(areas)) {
     const storage = area();
 
@@ -133,4 +143,46 @@ export function usePersistentState<T>(
   );
 
   return [value, setValue] as const;
+}
+
+function setUnsent(place: string, value: unknown) {
+  if (value === undefined) {
+    unsent.delete(place);
+  } else {
+    unsent.set(place, value);
+  }
+
+  notify();
+}
+
+export function settleUnsent(key: string, sent: string) {
+  const place = scoped(key);
+  const value = unsent.get(place);
+
+  if (typeof value === 'string' && value.trim() === sent) {
+    setUnsent(place, undefined);
+  }
+}
+
+export function useUnsent<T>(
+  key: string,
+  fallback: T
+): [T, Dispatch<SetStateAction<T>>] {
+  const place = scoped(key);
+
+  const read = useCallback(
+    () => (unsent.has(place) ? (unsent.get(place) as T) : fallback),
+    [fallback, place]
+  );
+
+  const setValue = useCallback(
+    (next: SetStateAction<T>) =>
+      setUnsent(
+        place,
+        typeof next === 'function' ? (next as (current: T) => T)(read()) : next
+      ),
+    [place, read]
+  );
+
+  return [useSyncExternalStore(subscribeStorage, read), setValue];
 }

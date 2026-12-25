@@ -1,6 +1,7 @@
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/message';
 import { splitQuotes } from '@/lib/chat/quotes';
 import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
+import { useUnsentEdit } from '@/lib/data/conversations';
 import { uploadUrl } from '@/lib/data/uploads';
 import { useMediaQuery } from '@/lib/media';
 import { Link } from '@tanstack/react-router';
@@ -19,6 +21,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useCallback,
+  useContext,
   useRef,
   useState,
 } from 'react';
@@ -30,15 +33,18 @@ function focusAtEnd(element: HTMLTextAreaElement | null) {
 }
 
 function EditMessage({
-  initial,
+  focus,
   onCancel,
+  onChange,
   onSubmit,
+  value,
 }: {
-  initial: string;
+  focus: boolean;
   onCancel: () => void;
+  onChange: (value: string) => void;
   onSubmit: ((content: string) => void) | undefined;
+  value: string;
 }) {
-  const [value, setValue] = useState(initial);
   const touch = useMediaQuery('(pointer: coarse)');
 
   const content = value.trim();
@@ -77,9 +83,9 @@ function EditMessage({
         aria-label='Message'
         className='resize-none bg-transparent px-1 text-base leading-relaxed outline-none'
         maxRows={12}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
-        ref={focusAtEnd}
+        ref={focus ? focusAtEnd : undefined}
         value={value}
       />
       <div className='flex justify-end gap-2'>
@@ -153,16 +159,19 @@ function AttachedFile({ name, uploadId }: BubbleFile) {
 
 export function UserMessage({
   bubble,
-  editable = false,
+  entryId,
   onEdit,
   versions,
 }: {
   bubble: UserBubble;
-  editable?: boolean;
+  entryId?: number;
   onEdit?: (content: string) => void;
   versions?: ReactNode;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [edit, setEdit] = useUnsentEdit(useContext(ToolConversation), entryId);
+  const [opened, setOpened] = useState(false);
+
+  const editing = edit !== undefined;
 
   const { quotes, text } = splitQuotes(bubble.text);
 
@@ -199,12 +208,14 @@ export function UserMessage({
         )}
         {editing && (
           <EditMessage
-            initial={bubble.text}
+            focus={opened}
             onCancel={() => {
               cancelled.current = true;
-              setEditing(false);
+              setEdit(undefined);
             }}
+            onChange={setEdit}
             onSubmit={onEdit}
+            value={edit}
           />
         )}
         {!editing && bubble.text && (
@@ -222,13 +233,16 @@ export function UserMessage({
             </BubbleContent>
           </Bubble>
         )}
-        {!editing && (editable || versions) && (
+        {!editing && (entryId !== undefined || versions) && (
           <MessageFooter className='min-h-8 gap-0.5 px-0'>
             {onEdit && (
               <div className='hover-reveal group-hover/message:opacity-100'>
                 <IconButton
                   label='Edit'
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setOpened(true);
+                    setEdit(bubble.text);
+                  }}
                   ref={editButton}
                 >
                   <Pencil aria-hidden='true' className='size-4' />
