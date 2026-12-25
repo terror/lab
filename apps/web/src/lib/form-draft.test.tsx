@@ -75,3 +75,64 @@ test('a draft of something saved gives way once a newer version is saved', async
     'baz',
   ]);
 });
+
+test('a versioned draft stays shown and follows typing while saved changes', async () => {
+  const { act, rerender, result, unmount } = await renderHook(
+    (props?: { saved: string }) =>
+      useFormDraft('foo', schema, props?.saved ?? 'foo', true),
+    { initialProps: { saved: 'foo' } }
+  );
+
+  const values = [result.current.value];
+
+  await act(() => result.current.setValue('bar'));
+  values.push(result.current.value);
+
+  await rerender({ saved: 'baz' });
+  values.push(result.current.value);
+
+  await act(() => result.current.setValue('qux'));
+  values.push(result.current.value);
+
+  await unmount();
+
+  const reopened = await renderHook(() =>
+    useFormDraft('foo', schema, 'baz', true)
+  );
+
+  values.push(reopened.result.current.value);
+
+  expect(values).toEqual(['foo', 'bar', 'bar', 'qux', 'baz']);
+});
+
+test('a draft typed after a refresh survives reopening until a newer version arrives', async () => {
+  const { act, rerender, result, unmount } = await renderHook(
+    (props?: { saved: string }) =>
+      useFormDraft('foo', schema, props?.saved ?? 'foo', true),
+    { initialProps: { saved: 'foo' } }
+  );
+
+  await rerender({ saved: 'bar' });
+
+  await act(() => result.current.setValue('baz'));
+
+  const typed = result.current.value;
+
+  await unmount();
+
+  const reopened = await renderHook(
+    (props?: { saved: string }) =>
+      useFormDraft('foo', schema, props?.saved ?? 'bar', true),
+    { initialProps: { saved: 'bar' } }
+  );
+
+  const kept = reopened.result.current.value;
+
+  await reopened.rerender({ saved: 'qux' });
+
+  expect([typed, kept, reopened.result.current.value]).toEqual([
+    'baz',
+    'baz',
+    'qux',
+  ]);
+});

@@ -226,6 +226,40 @@ test('instructions typed during a save stay unsaved', async () => {
   await expect.element(field).toHaveValue('bar');
 });
 
+test('a half-finished instruction draft gives way to a newer saved version', async () => {
+  let instructions = 'foo';
+
+  stubFetch(({ pathname }) => {
+    if (pathname === '/api/auth/get-session') {
+      return Response.json({ session: { id: 'bar', userId: 'foo' }, user });
+    }
+
+    if (pathname === '/api/profile') {
+      return Response.json({ admin: false });
+    }
+
+    return Response.json({
+      instructions,
+      memories: [],
+      referenceChats: false,
+    });
+  });
+
+  const first = await renderWithQuery(<Profile />);
+  const field = first.screen.getByRole('textbox', { name: 'Instructions' });
+
+  await field.fill('bar');
+  await first.screen.unmount();
+
+  instructions = 'baz';
+
+  const second = await renderWithQuery(<Profile />);
+
+  await expect
+    .element(second.screen.getByRole('textbox', { name: 'Instructions' }))
+    .toHaveValue('baz');
+});
+
 test('a picture that failed to upload stops being mentioned once it is removed', async () => {
   respond(false, {
     picture: Promise.resolve(Response.json({ error: 'baz' }, { status: 400 })),

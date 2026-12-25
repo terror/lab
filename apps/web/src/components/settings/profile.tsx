@@ -45,7 +45,8 @@ function Instructions({ saved }: { saved: string }) {
   const { setValue, settle, value } = useFormDraft(
     'instructions',
     draftSchema,
-    saved
+    saved,
+    true
   );
 
   const description = useId();
