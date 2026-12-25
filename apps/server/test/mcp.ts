@@ -92,6 +92,18 @@ export function serveEndlessMcp() {
   return serve(endlessMcp);
 }
 
+export function serveStalledMcp(stalled: () => void) {
+  return serve(async (request) => {
+    if ((await request.clone().text()).includes('notifications/initialized')) {
+      stalled();
+
+      return new Promise(() => {});
+    }
+
+    return handleMcp(request);
+  });
+}
+
 type Tokens = { access_token: string; refresh_token: string };
 
 type Protection = { down: boolean; issued: Tokens[]; slash: string };

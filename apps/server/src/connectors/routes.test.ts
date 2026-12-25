@@ -20,6 +20,7 @@ import {
   serveExpiringMcp,
   serveMcp,
   serveProtectedMcp,
+  serveStalledMcp,
 } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
@@ -893,6 +894,33 @@ test('refreshing a deleted connector does not bring it back', async () => {
   expect(
     registry.snapshot().extension(`connectors-${row?.ownerId}`)
   ).toBeUndefined();
+});
+
+test('a server that stops answering while connecting fails and can be deleted', async () => {
+  const headers = await signInAdmin();
+
+  const stalled = Promise.withResolvers<void>();
+
+  spyOn(Bun, 'sleep').mockReturnValue(stalled.promise);
+
+  const server = track(serveStalledMcp(stalled.resolve));
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: server.url,
+  });
+
+  const [{ error, id, status }] = body.connectors;
+
+  expect([
+    status,
+    error,
+    await call(headers, 'DELETE', `/connectors/${id}`),
+  ]).toEqual([
+    'error',
+    'The server took too long to answer',
+    { body: { connectors: [] }, status: 200 },
+  ]);
 });
 
 test('a connector that doesn’t answer holds up starting only for a while', async () => {
