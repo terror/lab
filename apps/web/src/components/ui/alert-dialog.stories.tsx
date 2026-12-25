@@ -19,7 +19,7 @@ const meta = preview.meta({
 export const Destructive = meta.story({
   render: () => (
     <AlertDialog defaultOpen>
-      <AlertDialogContent size='sm'>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete chat?</AlertDialogTitle>
           <AlertDialogDescription>

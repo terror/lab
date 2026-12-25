@@ -4,11 +4,11 @@ import { render } from 'vitest-browser-react';
 
 import { Sigil } from './sigil';
 
-test('a sigil fills a mirrored pair at a time, and only a project gets a frame', async () => {
+test('a sigil fills a mirrored pair at a time', async () => {
   const screen = await render(
     <>
       <Sigil data-testid='foo' filled={2} kind='app' seed='app:1:bar' />
-      <Sigil data-testid='bar' kind='project' seed='project:1' size='md' />
+      <Sigil data-testid='bar' kind='connector' seed='connector:1' size='md' />
     </>
   );
 
@@ -19,13 +19,12 @@ test('a sigil fills a mirrored pair at a time, and only a project gets a frame',
       cells: [...svg.querySelectorAll('rect')]
         .map((cell) => cell.getAttribute('opacity'))
         .join(''),
-      frame: svg.querySelector('[data-part=frame]') !== null,
       width: svg.getBoundingClientRect().width,
     };
   };
 
   expect({ bar: read('bar'), foo: read('foo') }).toEqual({
-    bar: { cells: '11111111111111111', frame: true, width: 28 },
-    foo: { cells: '1110000000000', frame: false, width: 16 },
+    bar: { cells: '111111111111111', width: 20 },
+    foo: { cells: '1110000000000', width: 16 },
   });
 });

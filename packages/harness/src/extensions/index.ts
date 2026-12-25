@@ -21,10 +21,8 @@ export {
 export { DeadlineSandbox, workerSlots } from './codemode';
 export {
   type Connector,
-  type ConnectorResult,
   type ConnectorTool,
   connectorsExtension,
-  connectorToolName,
 } from './connector';
 export { QuestionsDoc, requestApproval } from './host-input';
 export { type NetworkMode, defaultNetwork, networkModes } from '../network';

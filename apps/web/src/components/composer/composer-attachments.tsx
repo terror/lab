@@ -368,11 +368,9 @@ function SourceMenu({
 }
 
 export function AttachMenu({
-  disabled,
   intake,
   onBackground,
 }: {
-  disabled: boolean | undefined;
   intake: ReturnType<typeof useAttachmentIntake>;
   onBackground?: () => void;
 }) {
@@ -405,7 +403,7 @@ export function AttachMenu({
         type='file'
       />
       <SourceMenu
-        disabled={disabled || intake.room <= 0}
+        disabled={intake.room <= 0}
         onBackground={onBackground}
         onCloseAutoFocus={(event) => {
           if (openingPicker.current) {

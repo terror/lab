@@ -1,5 +1,3 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
 use {
   self::{command::Command, menu::menu, updates::Updates},
   objc2::{

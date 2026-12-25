@@ -11,10 +11,6 @@
   "prConcurrentLimit": 5,
   "packageRules": [
     {
-      "groupName": "storybook",
-      "matchPackageNames": ["storybook", "@storybook/**"]
-    },
-    {
       "groupName": "vitest",
       "matchPackageNames": ["vitest", "@vitest/**", "vitest-browser-react"]
     },

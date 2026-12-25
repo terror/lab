@@ -1,21 +1,13 @@
-'use client';
-
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,
-  useMessageScrollerScrollable,
-  useMessageScrollerVisibility,
 } from '@shadcn/react/message-scroller';
 import { ArrowDownIcon } from 'lucide-react';
 import * as React from 'react';
 
-function MessageScrollerProvider(
-  props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>
-) {
-  return <MessageScrollerPrimitive.Provider {...props} />;
-}
+const MessageScrollerProvider = MessageScrollerPrimitive.Provider;
 
 function MessageScroller({
   className,
@@ -86,49 +78,34 @@ function MessageScrollerItem({
 }
 
 function MessageScrollerButton({
-  direction = 'end',
   className,
-  children,
-  render,
-  variant = 'secondary',
   size = 'icon-sm',
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &
-  Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  Pick<React.ComponentProps<typeof Button>, 'size'>) {
   return (
     <MessageScrollerPrimitive.Button
       data-slot='message-scroller-button'
-      data-direction={direction}
-      data-variant={variant}
-      data-size={size}
-      direction={direction}
+      direction='end'
       className={cn(
-        'absolute inset-s-1/2 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200 hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180',
+        'absolute inset-s-1/2 bottom-4 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200 hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:translate-y-full data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] rtl:translate-x-1/2',
         className
       )}
-      render={render ?? <Button variant={variant} size={size} />}
+      render={<Button variant='secondary' size={size} />}
       {...props}
     >
-      {children ?? (
-        <>
-          <ArrowDownIcon />
-          <span className='sr-only'>
-            {direction === 'end' ? 'Scroll to end' : 'Scroll to start'}
-          </span>
-        </>
-      )}
+      <ArrowDownIcon />
+      <span className='sr-only'>Scroll to end</span>
     </MessageScrollerPrimitive.Button>
   );
 }
 
 export {
   MessageScrollerProvider,
+  MessageScrollerButton,
   MessageScroller,
   MessageScrollerViewport,
   MessageScrollerContent,
   MessageScrollerItem,
-  MessageScrollerButton,
   useMessageScroller,
-  useMessageScrollerScrollable,
-  useMessageScrollerVisibility,
 };

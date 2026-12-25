@@ -3,13 +3,11 @@ import * as React from 'react';
 
 function HomeFrame({
   above,
-  below,
   children,
   className,
   ...props
 }: React.ComponentProps<'div'> & {
   above: React.ReactNode;
-  below?: React.ReactNode;
 }) {
   return (
     <div
@@ -29,11 +27,10 @@ function HomeFrame({
         </div>
         <div
           data-slot='home-anchor'
-          className='phone:sticky phone:bottom-0 phone:z-10 phone:order-last phone:mt-auto phone:bg-background phone:pt-2 phone:pb-6'
+          className='phone:sticky phone:bottom-0 phone:z-10 phone:mt-auto phone:bg-background phone:pt-2 phone:pb-6'
         >
           {children}
         </div>
-        {below}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { startChatKey } from '@/lib/data/conversations';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
-import { say } from '@/lib/feel/voice';
+import { greetingFor } from '@/lib/feel/voice';
 import { cn } from '@/lib/utils';
 import { useIsMutating } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -71,7 +71,7 @@ export function NewChat({
   const [day] = useState(() => new Date().toDateString());
   const greeting = people
     ? 'New shared chat'
-    : say('greeting', undefined, `${user.id}:${day}`);
+    : greetingFor(`${user.id}:${day}`);
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;

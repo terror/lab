@@ -4,10 +4,6 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 export type Theme = Preferences['theme'];
 
-export function useTheme() {
-  return usePreference('theme');
-}
-
 function subscribeDark(onChange: () => void) {
   const observer = new MutationObserver(onChange);
 
@@ -25,7 +21,7 @@ export function useDark() {
 }
 
 export function useThemeClass() {
-  const [theme] = useTheme();
+  const [theme] = usePreference('theme');
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
 
   const dark = theme === 'dark' || (theme === 'system' && prefersDark);

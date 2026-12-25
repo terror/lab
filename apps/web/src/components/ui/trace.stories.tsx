@@ -2,7 +2,6 @@ import { TriangleAlert, Wrench } from 'lucide-react';
 
 import preview from '../../../.storybook/preview';
 import {
-  Trace,
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
@@ -12,7 +11,7 @@ import {
 } from './trace';
 
 const meta = preview.meta({
-  component: Trace,
+  component: TraceLine,
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
   title: 'Components/Lab at work/Trace',
@@ -20,7 +19,7 @@ const meta = preview.meta({
 
 export const Steps = meta.story({
   render: () => (
-    <Trace>
+    <div className='flex w-full min-w-0 flex-col gap-2'>
       <TraceLine status='running'>
         <TraceTitle>Comparing train routes</TraceTitle>
       </TraceLine>
@@ -43,6 +42,6 @@ export const Steps = meta.story({
         </TraceIcon>
         <TraceTitle>fetch_page failed</TraceTitle>
       </TraceLine>
-    </Trace>
+    </div>
   ),
 });

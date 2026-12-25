@@ -12,7 +12,6 @@ import { eq } from 'drizzle-orm';
 import { isMessage, latestMessage } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { serial } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
 import { observe } from './pipeline';
@@ -83,8 +82,6 @@ async function project(id: ConversationId) {
     .where(eq(schema.conversation.id, id));
 }
 
-const queue = serial();
-
 async function projectEach(ids: readonly ConversationId[]) {
   for (const id of ids) {
     await project(id).catch(report);
@@ -105,8 +102,7 @@ export const projectionPipeline = {
         )
       ),
     ],
-    projectEach,
-    queue
+    projectEach
   ),
 };
 

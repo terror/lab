@@ -43,10 +43,6 @@ export const levelLabels: Record<ThinkingLevel, string> = {
   xhigh: 'Extra high',
 };
 
-export function supportedLevels(model: Model) {
-  return levels.filter((level) => model.thinkingLevels.includes(level));
-}
-
 export function hasLevels(model: Model) {
   return model.thinkingLevels.length > 1;
 }
@@ -240,7 +236,7 @@ export function ModelOption({
         <DropdownMenuRadioGroup
           aria-label={`Thinking for ${model.name}`}
           onValueChange={(next) => {
-            const thinkingLevel = supportedLevels(model).find(
+            const thinkingLevel = model.thinkingLevels.find(
               (candidate) => candidate === next
             );
 
@@ -254,7 +250,7 @@ export function ModelOption({
           }}
           value={level}
         >
-          {supportedLevels(model).map((option) => (
+          {model.thinkingLevels.map((option) => (
             <DropdownMenuRadioItem key={option} value={option}>
               {levelLabels[option]}
             </DropdownMenuRadioItem>

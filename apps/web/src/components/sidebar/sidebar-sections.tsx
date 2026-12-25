@@ -33,12 +33,12 @@ import {
 } from '@/components/ui/tooltip';
 import {
   type ListedChat,
-  useConversationSort,
   useConversationSummary,
   useConversations,
   usePinnedConversations,
 } from '@/lib/data/conversations';
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';
+import { usePreference } from '@/lib/data/preferences';
 import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath, usePathId } from '@/lib/location';
@@ -140,7 +140,7 @@ function SidebarSection({
 }
 
 function SortMenu() {
-  const [sort, setSort] = useConversationSort();
+  const [sort, setSort] = usePreference('chatSort');
 
   return (
     <DropdownMenu>
@@ -175,13 +175,6 @@ function SortMenu() {
 }
 
 const PREVIEW = 5;
-
-function openProject(
-  projectId: number | undefined,
-  chatProject: number | null | undefined
-) {
-  return projectId ?? chatProject ?? undefined;
-}
 
 function ShowMore({ onClick }: { onClick: () => void }) {
   return (
@@ -315,7 +308,7 @@ export function ProjectsSection({
   const open =
     selected !== undefined && summary.isPending
       ? previous
-      : openProject(projectId, summary.data?.projectId);
+      : (projectId ?? summary.data?.projectId ?? undefined);
 
   if (open !== previous) {
     setPrevious(open);

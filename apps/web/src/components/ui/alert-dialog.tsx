@@ -9,14 +9,6 @@ function AlertDialog({
   return <AlertDialogPrimitive.Root data-slot='alert-dialog' {...props} />;
 }
 
-function AlertDialogTrigger({
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
-  return (
-    <AlertDialogPrimitive.Trigger data-slot='alert-dialog-trigger' {...props} />
-  );
-}
-
 function AlertDialogPortal({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
@@ -43,19 +35,15 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
-  size = 'default',
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
-  size?: 'default' | 'sm';
-}) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         data-slot='alert-dialog-content'
-        data-size={size}
         className={cn(
-          'group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-dialog bg-popover p-5 text-popover-foreground shadow-lg duration-base ease-out outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-closed:zoom-out-95',
+          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-xs -translate-x-1/2 -translate-y-1/2 gap-4 rounded-dialog bg-popover p-5 text-popover-foreground shadow-lg duration-base ease-out outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-closed:zoom-out-95',
           className
         )}
         {...props}
@@ -72,7 +60,7 @@ function AlertDialogHeader({
     <div
       data-slot='alert-dialog-header'
       className={cn(
-        'grid grid-rows-[auto_1fr] place-items-start gap-1.5 text-left has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4',
+        'grid grid-rows-[auto_1fr] place-items-start gap-1.5 text-left',
         className
       )}
       {...props}
@@ -93,22 +81,6 @@ function AlertDialogFooter({
   );
 }
 
-function AlertDialogMedia({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='alert-dialog-media'
-      className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 function AlertDialogTitle({
   className,
   ...props
@@ -116,10 +88,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot='alert-dialog-title'
-      className={cn(
-        'font-heading text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2',
-        className
-      )}
+      className={cn('font-heading text-base font-medium', className)}
       {...props}
     />
   );
@@ -142,7 +111,6 @@ function AlertDialogDescription({
 }
 
 function AlertDialogAction({
-  className,
   variant = 'default',
   size = 'default',
   ...props
@@ -150,17 +118,12 @@ function AlertDialogAction({
   Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
   return (
     <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Action
-        data-slot='alert-dialog-action'
-        className={cn(className)}
-        {...props}
-      />
+      <AlertDialogPrimitive.Action data-slot='alert-dialog-action' {...props} />
     </Button>
   );
 }
 
 function AlertDialogCancel({
-  className,
   variant = 'outline',
   size = 'default',
   ...props
@@ -168,11 +131,7 @@ function AlertDialogCancel({
   Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
   return (
     <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Cancel
-        data-slot='alert-dialog-cancel'
-        className={cn(className)}
-        {...props}
-      />
+      <AlertDialogPrimitive.Cancel data-slot='alert-dialog-cancel' {...props} />
     </Button>
   );
 }
@@ -185,9 +144,5 @@ export {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
-  AlertDialogTrigger,
 };

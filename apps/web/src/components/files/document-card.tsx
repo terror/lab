@@ -73,12 +73,7 @@ export function DocumentCard({
           <DialogHeader>
             <DialogTitle className='truncate pr-8'>{name}</DialogTitle>
           </DialogHeader>
-          {open && (
-            <PdfPages
-              className='max-h-128 overflow-y-auto rounded-xl bg-muted p-3'
-              url={uploadUrl(uploadId)}
-            />
-          )}
+          {open && <PdfPages url={uploadUrl(uploadId)} />}
           <DialogFooter>
             <Button asChild>
               <a download={name} href={uploadUrl(uploadId)}>

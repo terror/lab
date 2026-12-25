@@ -209,7 +209,7 @@ export function UserMessage({
           />
         )}
         {!editing && bubble.text && (
-          <Bubble align='end' variant='muted'>
+          <Bubble align='end'>
             <BubbleContent className='flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap'>
               {quotes.map((quote, index) => (
                 <blockquote

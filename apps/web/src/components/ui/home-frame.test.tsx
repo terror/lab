@@ -21,7 +21,6 @@ test('the anchor stays at 38% of the frame while what sits above fits, holds at 
           above={Array.from({ length: lines }, (_, index) => (
             <p key={index}>foo</p>
           ))}
-          below={<div className='h-225' />}
         >
           bar
         </HomeFrame>
@@ -44,14 +43,12 @@ test('the anchor stays at 38% of the frame while what sits above fits, holds at 
   expect(tops).toEqual([304, 304, 224, 172, 372]);
 });
 
-test('on a phone the box docks at the bottom of the frame, after what sits above and below it', async () => {
+test('on a phone the box docks at the bottom of the frame', async () => {
   await emulateTouch();
 
   const screen = await render(
     <div className='h-125'>
-      <HomeFrame above={<p>foo</p>} below={<p>baz</p>}>
-        bar
-      </HomeFrame>
+      <HomeFrame above={<p>foo</p>}>bar</HomeFrame>
     </div>
   );
 
@@ -63,10 +60,5 @@ test('on a phone the box docks at the bottom of the frame, after what sits above
     .querySelector('[data-slot=home-anchor]')
     ?.getBoundingClientRect();
 
-  const below = screen.getByText('baz').element().getBoundingClientRect();
-
-  expect([
-    Math.round((frame?.bottom ?? 0) - (anchor?.bottom ?? 0)),
-    (anchor?.top ?? 0) >= below.bottom,
-  ]).toEqual([0, true]);
+  expect(Math.round((frame?.bottom ?? 0) - (anchor?.bottom ?? 0))).toBe(0);
 });

@@ -25,7 +25,7 @@ function Brief({ text }: { text: string }) {
   return (
     <div className='flex flex-col items-end gap-1.5'>
       <span className='px-1 text-xs text-muted-foreground'>Brief from Lab</span>
-      <Bubble align='end' variant='muted'>
+      <Bubble align='end'>
         <BubbleContent
           className={cn(
             'rounded-2xl px-4 whitespace-pre-wrap',

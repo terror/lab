@@ -65,10 +65,6 @@ async function cleanup() {
   }
 }
 
-function from(workspace) {
-  return (name) => import(Bun.resolveSync(name, join(repo, workspace)));
-}
-
 function freePort() {
   const probe = Bun.serve({ fetch: () => new Response(), port: 0 });
   const { port } = probe;
@@ -133,7 +129,7 @@ async function serve(port) {
 
   delete process.env.SENTRY_DSN;
 
-  const load = from('apps/server');
+  const load = (name) => import(Bun.resolveSync(name, join(repo, 'apps/server')));
   const ai = await load('@earendil-works/pi-ai');
   const { applyMigrations, createDatabase } = await load('@lab/db');
   const migrating = createDatabase(url);
@@ -416,8 +412,6 @@ function director({ context, cookie, origin, page, server }) {
   const app = page.frame('app');
   const camera = { scale: 1, x: 0, y: 0 };
 
-  const wait = (ms) => Bun.sleep(ms);
-
   const rect = async (target) => {
     await target.waitFor({ timeout: 10_000 });
     await target.scrollIntoViewIfNeeded();
@@ -445,7 +439,7 @@ function director({ context, cookie, origin, page, server }) {
       [`translate(${left}px, ${top}px)`]
     );
 
-    await wait(GLIDE);
+    await Bun.sleep(GLIDE);
     await page.mouse.move(...point(left, top), { steps: 4 });
   };
 
@@ -471,7 +465,7 @@ function director({ context, cookie, origin, page, server }) {
 
   const click = async (target, options) => {
     await move(target);
-    await wait(80);
+    await Bun.sleep(80);
 
     await page.evaluate(() => {
       const cursor = document.querySelector('#cursor');
@@ -524,13 +518,13 @@ function director({ context, cookie, origin, page, server }) {
       );
 
       await page.keyboard.press(keys);
-      void wait(900).then(() => pill(undefined, 'key'));
+      void Bun.sleep(900).then(() => pill(undefined, 'key'));
     },
     restart: server.restart,
     type: async (text, delay = 45) => {
       await page.keyboard.type(text, { delay });
     },
-    wait,
+    wait: Bun.sleep,
     zoom: async (target, scale) => {
       const view = [width + MARGIN * 2, height + TITLE_BAR + MARGIN * 2];
 
@@ -571,7 +565,7 @@ function director({ context, cookie, origin, page, server }) {
         [`translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`]
       );
 
-      await wait(RAMP);
+      await Bun.sleep(RAMP);
     },
   };
 }

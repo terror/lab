@@ -45,7 +45,6 @@ import { useSteady } from '@/lib/chat/steady';
 import type { Span } from '@/lib/chat/transcript';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
-import { say } from '@/lib/feel/voice';
 import { plural } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -265,7 +264,7 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
       {leave && <RunLineNote>You can leave this</RunLineNote>}
       {stalled && (
         <RunLineNote className='shrink-10000'>
-          {say('stall', undefined, '')}
+          still on it, the model is slow right now
         </RunLineNote>
       )}
       {retry && <RunLineSummary>{retry.error}</RunLineSummary>}

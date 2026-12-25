@@ -94,11 +94,9 @@ function NoModels() {
 }
 
 function DictateButton({
-  disabled,
   listening,
   onClick,
 }: {
-  disabled: boolean;
   listening: boolean;
   onClick: () => void;
 }) {
@@ -123,7 +121,6 @@ function DictateButton({
         listening &&
           'bg-foreground text-background hover:bg-foreground/90 hover:text-background motion-safe:animate-pulse'
       )}
-      disabled={disabled}
       label={listening ? 'Stop dictation' : 'Dictate'}
       onClick={onClick}
     >
@@ -260,7 +257,7 @@ function Placeholder({ text }: { text: string }) {
   return (
     <span
       aria-hidden='true'
-      className='pointer-events-none absolute inset-x-0 top-0 grid px-5 pt-4 leading-relaxed text-muted-foreground select-none peer-disabled:opacity-50'
+      className='pointer-events-none absolute inset-x-0 top-0 grid px-5 pt-4 leading-relaxed text-muted-foreground select-none'
     >
       <AnimatePresence initial={false}>
         <m.span
@@ -281,7 +278,6 @@ export function Composer({
   answering = false,
   attachments,
   commandContext = noCommandContext,
-  disabled,
   draft,
   error,
   inputRef,
@@ -303,7 +299,6 @@ export function Composer({
   answering?: boolean;
   attachments: Attachment[];
   commandContext?: CommandContext;
-  disabled?: boolean;
   draft: string;
   error?: string;
   inputRef?: Ref<HTMLTextAreaElement>;
@@ -341,7 +336,6 @@ export function Composer({
     watching &&
       draft === '' &&
       attachments.length === 0 &&
-      disabled !== true &&
       running !== true &&
       submitting !== true &&
       !listening
@@ -493,10 +487,9 @@ export function Composer({
             {...commands.textbox}
             aria-label='Message'
             className={cn(
-              'peer max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-relaxed placeholder:text-muted-foreground disabled:opacity-50',
+              'max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-relaxed placeholder:text-muted-foreground',
               tips && 'placeholder:text-transparent'
             )}
-            disabled={disabled}
             maxRows={12}
             minRows={1}
             aria-description={tip}
@@ -520,21 +513,15 @@ export function Composer({
         </div>
         <div className='flex items-center gap-2 px-3 pb-3'>
           <AttachMenu
-            disabled={disabled}
             intake={intake}
             onBackground={onBackground && background}
           />
           <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
             {!drafting && onModelChange && (
-              <ModelPicker
-                disabled={disabled}
-                onChange={onModelChange}
-                value={model}
-              />
+              <ModelPicker onChange={onModelChange} value={model} />
             )}
             {dictation.supported && (!drafting || listening) && (
               <DictateButton
-                disabled={disabled === true}
                 listening={listening}
                 onClick={listening ? dictation.stop : dictation.start}
               />
@@ -542,7 +529,7 @@ export function Composer({
             {steering && (
               <DraftAction
                 aria-keyshortcuts='Meta+Enter'
-                disabled={disabled || blocked}
+                disabled={blocked}
                 hint='Steer the current answer'
                 keys='⌘↵'
                 onClick={() => submit(true)}
@@ -554,7 +541,7 @@ export function Composer({
             )}
             {stoppable && !empty && (
               <DraftAction
-                disabled={disabled || blocked}
+                disabled={blocked}
                 hint={hint}
                 keys='↵'
                 type='submit'
@@ -563,7 +550,7 @@ export function Composer({
               </DraftAction>
             )}
             <SendOrStop
-              disabled={disabled || blocked}
+              disabled={blocked}
               onStop={onStop}
               stopping={stoppable}
             />

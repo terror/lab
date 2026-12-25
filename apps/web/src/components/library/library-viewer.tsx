@@ -56,12 +56,7 @@ function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
   }
 
   if (item.upload?.mimeType === 'application/pdf') {
-    return (
-      <PdfPages
-        className='max-h-128 overflow-y-auto rounded-xl bg-muted p-3'
-        url={libraryOriginalUrl(item.id)}
-      />
-    );
+    return <PdfPages url={libraryOriginalUrl(item.id)} />;
   }
 
   return <FilePreview id={item.id} />;

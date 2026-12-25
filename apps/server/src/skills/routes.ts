@@ -43,8 +43,6 @@ function saved(result: SkillChange) {
 
     throw new HTTPException(status, { message });
   }
-
-  return result.skill;
 }
 
 async function read(ownerId: string) {

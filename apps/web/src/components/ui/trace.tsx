@@ -7,19 +7,6 @@ import { cn } from '@/lib/utils';
 import { ChevronRightIcon } from 'lucide-react';
 import * as React from 'react';
 
-function Trace({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot='trace'
-      className={cn(
-        'flex w-full min-w-0 flex-col gap-2 *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:rounded-control *:has-[>[data-slot=trace-line]]:text-left',
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 function TraceLine({
   className,
   status,
@@ -149,7 +136,6 @@ function TraceCollapsibleContent({
 }
 
 export {
-  Trace,
   TraceLine,
   TraceIcon,
   TraceTitle,

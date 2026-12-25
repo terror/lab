@@ -14,8 +14,8 @@ import { artifactIdParam, pinsQueryOptions } from '@/lib/data/artifacts';
 import { authClient, useUser } from '@/lib/data/auth';
 import { openConversation } from '@/lib/data/conversation-stream';
 import {
+  conversationsQueryOptions,
   prefetchSidebar,
-  projectChatsQueryOptions,
 } from '@/lib/data/conversations';
 import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
@@ -140,7 +140,7 @@ async function loadSidebar() {
 
 async function loadProjectChats(id: number) {
   await queryClient.infiniteQuery({
-    ...projectChatsQueryOptions(id, await loadChatSort()),
+    ...conversationsQueryOptions({ project: id }, await loadChatSort()),
     staleTime: 'static',
   });
 }

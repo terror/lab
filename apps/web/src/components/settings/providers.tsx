@@ -181,12 +181,10 @@ function ProviderPicker({
 function ConnectDialog({
   initial,
   onOpenChange,
-  open,
   providers,
 }: {
   initial: string | undefined;
   onOpenChange: (open: boolean) => void;
-  open: boolean;
   providers: Provider[];
 }) {
   const refresh = useRefresh();
@@ -218,7 +216,7 @@ function ConnectDialog({
   };
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={onOpenChange} open>
       <DialogContent className='sm:max-w-md'>
         <form className='flex flex-col gap-6' onSubmit={onSubmit}>
           <DialogHeader>
@@ -346,12 +344,12 @@ function ConnectedProvider({
 
 export function Providers() {
   const providers = useQuery(providersQueryOptions);
-  const [dialog, setDialog] = useState<{ initial?: string; key: number }>();
+  const [dialog, setDialog] = useState<{ initial?: string }>();
 
   const all = providers.data ?? [];
   const connected = all.filter(({ configured }) => configured);
 
-  const open = (initial?: string) => setDialog({ initial, key: Date.now() });
+  const open = (initial?: string) => setDialog({ initial });
 
   return (
     <>
@@ -386,14 +384,8 @@ export function Providers() {
       </ul>
       {dialog && (
         <ConnectDialog
-          key={dialog.key}
           initial={dialog.initial}
-          onOpenChange={(next) => {
-            if (!next) {
-              setDialog(undefined);
-            }
-          }}
-          open
+          onOpenChange={() => setDialog(undefined)}
           providers={all}
         />
       )}

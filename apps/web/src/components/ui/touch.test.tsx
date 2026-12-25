@@ -21,8 +21,7 @@ test('buttons, switches, and checkboxes get a 44px hit area on a touch screen', 
       ))}
       <Button className='size-5'>bar</Button>
       <Switch aria-label='baz' />
-      <Switch aria-label='qux' size='sm' />
-      <Checkbox aria-label='quux' />
+      <Checkbox aria-label='qux' />
     </>
   );
 
@@ -38,5 +37,5 @@ test('buttons, switches, and checkboxes get a 44px hit area on a touch screen', 
     );
   });
 
-  expect(smallest).toEqual([44, 44, 44, 44, 44, 44, 44, 44, 44]);
+  expect(smallest).toEqual([44, 44, 44, 44, 44, 44, 44, 44]);
 });

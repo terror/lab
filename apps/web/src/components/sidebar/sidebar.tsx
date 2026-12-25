@@ -250,37 +250,27 @@ export function Sidebar({
         initial={{ opacity: 0 }}
         transition={fade.fast}
       >
-        <SidebarContent
-          onNavigate={onNavigate}
-          onProject={onProject}
-          onSelect={onSelect}
-          onToggle={onToggle}
-          rail={rail}
-          recents={recents}
-          selected={selected}
-          user={user}
-        />
+        {rail ? (
+          <SidebarRail
+            onNavigate={onNavigate}
+            onToggle={onToggle}
+            selected={selected}
+            user={user}
+          />
+        ) : (
+          <SidebarPanel
+            onNavigate={onNavigate}
+            onProject={onProject}
+            onSelect={onSelect}
+            onToggle={onToggle}
+            recents={recents}
+            selected={selected}
+            user={user}
+          />
+        )}
       </m.div>
     </AnimatePresence>
   );
-}
-
-function SidebarContent({
-  rail,
-  ...props
-}: Parameters<typeof SidebarPanel>[0] & { rail: boolean }) {
-  if (rail && props.onToggle) {
-    return (
-      <SidebarRail
-        onNavigate={props.onNavigate}
-        onToggle={props.onToggle}
-        selected={props.selected}
-        user={props.user}
-      />
-    );
-  }
-
-  return <SidebarPanel {...props} />;
 }
 
 function SidebarPanel({

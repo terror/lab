@@ -17,9 +17,10 @@ import { report } from '../core/report';
 
 export function observe<T>(
   select: (changes: readonly CommitChange[]) => readonly T[],
-  handle: (items: readonly T[]) => Promise<void>,
-  queue = serial()
+  handle: (items: readonly T[]) => Promise<void>
 ) {
+  const queue = serial();
+
   return {
     flush: queue.flush,
     start: () => {

@@ -9,14 +9,12 @@ const icons: Record<'done' | 'failed' | 'stopped', LucideIcon> = {
 };
 
 function StatusIcon({
-  className,
   status,
 }: {
-  className?: string;
   status: 'done' | 'failed' | 'running' | 'stopped';
 }) {
   if (status === 'running') {
-    return <Dot className={className} tone='live' />;
+    return <Dot tone='live' />;
   }
 
   const Icon = icons[status];
@@ -26,8 +24,7 @@ function StatusIcon({
       aria-hidden='true'
       className={cn(
         'size-4 shrink-0',
-        status === 'failed' && 'text-destructive',
-        className
+        status === 'failed' && 'text-destructive'
       )}
       data-slot='status-icon'
       data-status={status}

@@ -3,26 +3,14 @@ import { cn } from '@/lib/utils';
 import * as React from 'react';
 
 const sizes = {
-  lg: { box: 40, cell: 8, gap: 5 },
-  md: { box: 20, cell: 4, gap: 3 },
-  sm: { box: 16, cell: 3, gap: 2 },
+  lg: { box: 40, cell: 8 },
+  md: { box: 20, cell: 4 },
+  sm: { box: 16, cell: 3 },
 };
 
 type Face =
   | { kind: 'app'; seed: `app:${string}:${string}` }
-  | { kind: 'connector'; seed: `connector:${string}` }
-  | { kind: 'project'; seed: `project:${string}` };
-
-function frame(box: number) {
-  const side = box - 2;
-
-  return [
-    `M1 0h${side}v1h-${side}z`,
-    `M1 ${box - 1}h${side}v1h-${side}z`,
-    `M0 1h1v${side}h-1z`,
-    `M${box - 1} 1h1v${side}h-1z`,
-  ].join('');
-}
+  | { kind: 'connector'; seed: `connector:${string}` };
 
 function Sigil({
   className,
@@ -45,11 +33,7 @@ function Sigil({
     );
   }, [seed]);
 
-  const { cell, gap, ...bare } = sizes[size];
-
-  const framed = kind === 'project';
-
-  const box = framed ? cell * SIDE + (gap + 1) * 2 : bare.box;
+  const { box, cell } = sizes[size];
 
   const inset = (box - cell * SIDE) / 2;
 
@@ -68,7 +52,6 @@ function Sigil({
       viewBox={`0 0 ${box} ${box}`}
       {...props}
     >
-      {framed && <path d={frame(box)} data-part='frame' />}
       {cells.map(({ at, before }) => (
         <rect
           key={at}

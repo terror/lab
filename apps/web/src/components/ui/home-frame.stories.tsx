@@ -4,7 +4,6 @@ import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
 import { Button } from './button';
 import { HomeFrame } from './home-frame';
-import { Skeleton } from './skeleton';
 
 const meta = preview.meta({
   component: HomeFrame,
@@ -13,7 +12,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          'The frame of the home page. The message box’s top edge sits at --home-anchor: 38% of the panel’s height. A short panel holds it at 14rem so the heading and brief still fit, and a very short one raises it so the box stays on screen. What goes above it grows upward from that line and what goes below hangs from it, so content that arrives late never moves the box you are about to type in. The frame fills its parent, so give that a height.',
+          'The frame of the home page. The message box’s top edge sits at --home-anchor: 38% of the panel’s height. A short panel holds it at 14rem so the heading and brief still fit, and a very short one raises it so the box stays on screen. What goes above it grows upward from that line, so content that arrives late never moves the box you are about to type in. The frame fills its parent, so give that a height.',
       },
     },
   },
@@ -37,22 +36,18 @@ function Frame() {
             )}
           </>
         }
-        below={
-          <div className='flex flex-col gap-3 pt-5'>
-            {arrived && <Skeleton className='h-11 w-full' />}
-            <Button
-              className='self-center'
-              onClick={() => setArrived(!arrived)}
-              size='sm'
-              variant='outline'
-            >
-              {arrived ? 'Clear the news' : 'Let the news arrive'}
-            </Button>
-          </div>
-        }
       >
         <div className='rounded-card border p-4 text-sm text-muted-foreground'>
           Ask anything…
+        </div>
+        <div className='flex justify-center pt-5'>
+          <Button
+            onClick={() => setArrived(!arrived)}
+            size='sm'
+            variant='outline'
+          >
+            {arrived ? 'Clear the news' : 'Let the news arrive'}
+          </Button>
         </div>
       </HomeFrame>
     </div>
