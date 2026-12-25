@@ -208,3 +208,47 @@ test('people can leave, but the admin can’t leave, be removed or be deleted', 
     spared: true,
   });
 });
+
+test('someone who deletes their account is gone until invited again', async () => {
+  const admin = await signInAdmin();
+
+  const people = async () => {
+    const {
+      invites,
+      people: listed,
+      removed,
+    } = (await call(admin, 'GET', '/people')).body;
+
+    return [invites, listed, removed].map(names);
+  };
+
+  const before = await people();
+
+  const erase = async (email: string, allowed: string[]) => {
+    const { headers } = await join(email);
+
+    env.LAB_ALLOWED_EMAILS = allowed;
+
+    const standing = () => access({ email, emailVerified: true });
+
+    const { status } = await call(headers, 'DELETE', '/profile');
+
+    const after = [status, await standing(), await people()];
+
+    await call(admin, 'POST', '/people/invites', { email });
+
+    const invited = await standing();
+
+    await db.delete(schema.workspaceMember);
+
+    return [...after, invited];
+  };
+
+  expect([
+    await erase('foo@erased.com', []),
+    await erase('bar@erased.com', ['*@erased.com']),
+  ]).toEqual([
+    [204, 'uninvited', before, 'active'],
+    [204, 'removed', before, 'active'],
+  ]);
+});
