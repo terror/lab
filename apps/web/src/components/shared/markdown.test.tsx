@@ -1,4 +1,4 @@
-import { renderWithQuery, stubPreferences } from '@/test/helpers';
+import { emulateTouch, renderWithQuery, stubPreferences } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
 
@@ -140,4 +140,33 @@ test('code blocks and tables can be scrolled from the keyboard', async () => {
       ['group', 'Code', '0'],
       ['group', 'Table', '0'],
     ]);
+});
+
+test('table buttons show above the table on a touch screen', async () => {
+  await emulateTouch();
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'| foo |\n| --- |\n| bar |'}</Markdown>
+  );
+
+  await expect
+    .poll(() => {
+      const controls = screen.container.querySelector(
+        '[data-streamdown=table-wrapper] > div:first-child'
+      );
+
+      const heading = screen.container.querySelector('th');
+
+      return (
+        controls &&
+        heading && {
+          above:
+            controls.getBoundingClientRect().bottom <=
+            heading.getBoundingClientRect().top,
+          opacity: getComputedStyle(controls).opacity,
+        }
+      );
+    })
+    .toEqual({ above: true, opacity: '1' });
 });
