@@ -101,7 +101,7 @@ export function wordFile(
   );
 }
 
-function pdf(objects: string[]) {
+function pdf(objects: string[], encryption = '') {
   const header = '%PDF-1.4\n';
 
   const bodies = objects.map(
@@ -121,7 +121,7 @@ function pdf(objects: string[]) {
     ...offsets.map(
       (offset) => `${String(offset).padStart(10, '0')} 00000 n \n`
     ),
-    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`,
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R ${encryption}>>\nstartxref\n${start}\n%%EOF`,
   ].join('');
 
   return new Blob([header, ...bodies, xref], { type: 'application/pdf' });
@@ -159,6 +159,19 @@ export function chinesePdf(text: string) {
     '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Foo /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R >>',
     '<< /Type /FontDescriptor /FontName /Foo /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>',
   ]);
+}
+
+export function lockedPdf() {
+  const key = '0'.repeat(64);
+
+  return pdf(
+    [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [] /Count 0 >>',
+      `<< /Filter /Standard /V 1 /R 2 /O <${key}> /U <${key}> /P -4 >>`,
+    ],
+    '/Encrypt 3 0 R /ID [<00> <00>] '
+  );
 }
 
 export function scannedPdf(pages: number) {

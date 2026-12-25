@@ -1,9 +1,9 @@
-import { scannedPdf, wordFile } from '@/test/files';
+import { lockedPdf, scannedPdf, wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { documentTypes } from '@lab/server/schemas';
 import { expect, test, vi } from 'vitest';
 
-import { readAttachment, textLimit } from './attachments';
+import { readAttachment, readLibraryItem, textLimit } from './attachments';
 
 function limit(contextWindow: number) {
   return textLimit({ contextWindow, name: 'foo' });
@@ -168,7 +168,38 @@ test('files that can’t be attached say why', async () => {
   );
   await refused(
     'foo.pdf',
+    [lockedPdf()],
+    'Couldn’t attach foo.pdf because it has a password. Remove the password and try again.'
+  );
+  await refused(
+    'foo.pdf',
+    ['bar'],
+    'Couldn’t read foo.pdf. Save a new copy as a PDF and try again.'
+  );
+  await refused(
+    'foo.pdf',
     [scannedPdf(9)],
     'Couldn’t attach foo.pdf because each of its 9 scanned pages counts as a file, and you can attach up to 8 files. Try fewer pages.'
   );
+});
+
+test('a library file that can’t be reached says so', async () => {
+  stubFetch(() => Promise.reject(new TypeError('foo')));
+
+  await expect(
+    readLibraryItem(
+      {
+        conversation: { id: 1, title: null },
+        createdAt: '',
+        id: 1,
+        kind: 'file',
+        mimeType: 'text/plain',
+        name: 'foo',
+        preview: null,
+        size: 3,
+        upload: null,
+      },
+      textLimit(undefined)
+    )
+  ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
 });

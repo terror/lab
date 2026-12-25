@@ -56,3 +56,13 @@ test('a downloaded app finds its saved data after changing its title', async () 
 
   expect([await posted(html), await posted(html)]).toEqual([null, 'qux']);
 });
+
+test('an app that can’t be downloaded says so', async () => {
+  stubFetch(() => Promise.reject(new TypeError('foo')));
+
+  await expect(
+    standalone('foo', '<script src="/frame/vendor/chart.js"></script>', {
+      dark: false,
+    })
+  ).rejects.toThrow(new Error('Couldn’t download this app. Try again.'));
+});

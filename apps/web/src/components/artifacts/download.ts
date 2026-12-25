@@ -38,10 +38,10 @@ async function inlined(html: string) {
   const scripts = new Map(
     await Promise.all(
       [...new Set(paths)].map(async (path) => {
-        const response = await fetch(path);
+        const response = await fetch(path).catch(() => undefined);
 
-        if (!response.ok) {
-          throw new Error('The app couldn’t be downloaded. Try again.');
+        if (!response?.ok) {
+          throw new Error('Couldn’t download this app. Try again.');
         }
 
         const code = await response.text();
