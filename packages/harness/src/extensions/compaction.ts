@@ -18,6 +18,8 @@ const TOOL_INPUT = 300;
 
 const MAX_TOKENS = 8_192;
 
+const OWN_MAX_TOKENS = 16_384;
+
 function cut(value: string, limit: number) {
   return value.length > limit
     ? `${value.slice(0, limit)} [${value.length - limit} more characters]`
@@ -84,26 +86,44 @@ export function compaction(onHelperUsage: HelperUsage) {
 
           const transcript = serialize(messages);
 
-          const candidates = helperModels(api.models, agent?.model).filter(
-            ({ contextWindow }) => transcript.length <= contextWindow * 2
-          );
+          const summarize = async (
+            candidates: ReturnType<typeof helperModels>,
+            maxTokens: number
+          ) => {
+            const answer = await completeHelper(api.models, candidates, {
+              input: transcript,
+              maxTokens,
+              onUsage: (message) =>
+                onHelperUsage(api.conversationId, 'compaction', message),
+              prompt: instructions ? `${PROMPT}\n\n${instructions}` : PROMPT,
+              signal: context.abortSignal,
+            });
 
-          const answer = await completeHelper(api.models, candidates, {
-            input: transcript,
-            maxTokens: MAX_TOKENS,
-            onUsage: (message) =>
-              onHelperUsage(api.conversationId, 'compaction', message),
-            prompt: instructions ? `${PROMPT}\n\n${instructions}` : PROMPT,
-            signal: context.abortSignal,
-          });
+            context.abortSignal?.throwIfAborted();
 
-          context.abortSignal?.throwIfAborted();
+            return answer?.message.stopReason === 'stop' ? answer.text : '';
+          };
 
-          if (answer?.message.stopReason !== 'stop' || !answer.text) {
-            return undefined;
-          }
+          const candidates = helperModels(api.models, agent?.model);
 
-          return { summary: await api.memo('summary', answer.text, context) };
+          const own = candidates.at(-1);
+
+          const summary =
+            (await summarize(
+              candidates.filter(
+                ({ contextWindow }) => transcript.length <= contextWindow * 2
+              ),
+              MAX_TOKENS
+            )) ||
+            (own &&
+              (await summarize(
+                [own],
+                Math.min(OWN_MAX_TOKENS, own.maxTokens)
+              )));
+
+          return summary
+            ? { summary: await api.memo('summary', summary, context) }
+            : undefined;
         },
       }),
     ],

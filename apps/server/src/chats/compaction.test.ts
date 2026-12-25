@@ -96,6 +96,11 @@ test('a summary that was cut off is written again by the chat’s own model', as
 
   const items = await entries(headers, id);
 
+  const usage = await db
+    .select({ kind: schema.usageEvent.kind, model: schema.usageEvent.model })
+    .from(schema.usageEvent)
+    .where(eq(schema.usageEvent.conversationId, id));
+
   expect({
     kept: JSON.stringify(
       items.filter(({ kind }) => kind === 'pi.compaction')
@@ -104,6 +109,7 @@ test('a summary that was cut off is written again by the chat’s own model', as
       complete.mock.calls[0]?.[1].messages[0]?.content ?? '',
       ''
     ),
+    usage: usage.filter(({ kind }) => kind === 'compaction'),
   }).toEqual({
     kept: false,
     transcript: [
@@ -114,6 +120,10 @@ test('a summary that was cut off is written again by the chat’s own model', as
       'assistant: bar',
       'user: baz',
     ].join('\n\n'),
+    usage: [
+      { kind: 'compaction', model: 'faux-1' },
+      { kind: 'compaction', model: 'anthropic/claude-sonnet-5.5' },
+    ],
   });
 });
 
