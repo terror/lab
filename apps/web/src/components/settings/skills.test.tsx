@@ -91,9 +91,13 @@ test('a skill is edited in a dialog', async () => {
   });
 });
 
-test('a deleted skill comes back with Undo', async () => {
+test('a deleted skill comes back with Undo, even after leaving the page', async () => {
+  const deleted = Promise.withResolvers<Response>();
+
   const fetch = stubFetch((_, init) =>
-    Response.json({ skills: init?.method === 'DELETE' ? [] : [skill] })
+    init?.method === 'DELETE'
+      ? deleted.promise
+      : Response.json({ skills: [skill] })
   );
 
   const { screen } = await renderWithQuery(
@@ -105,6 +109,10 @@ test('a deleted skill comes back with Undo', async () => {
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
+  await screen.rerender(<Toaster />);
+
+  deleted.resolve(Response.json({ skills: [] }));
+
   await screen.getByRole('button', { name: 'Undo' }).click();
 
   await expect
