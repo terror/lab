@@ -1,27 +1,20 @@
 import { Globe } from 'lucide-react';
 
-import { counted, quoted, text } from './format';
-import { PreviewList, PreviewPassage } from './previews';
-import type { ToolRenderers } from './types';
+import { counted, namedTitle, quoted, text } from './format';
+import { PreviewList, passagePreview } from './previews';
+import type { ToolRenderers, TypedView } from './types';
+
+const pageTitle = namedTitle(
+  ({ details }: TypedView<'web_fetch'>) => details?.title,
+  { unnamed: 'a page' }
+);
 
 export const webRenderers = {
   web_fetch: {
     icon: Globe,
-    preview: ({ details }) => {
-      const passage = text(details?.passage);
-
-      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
-    },
+    preview: passagePreview,
     summary: ({ details }) => text(details?.domain),
-    title: ({ active, details }) => {
-      const title = text(details?.title);
-
-      if (active) {
-        return 'Reading a page';
-      }
-
-      return title ? `Read “${title}”` : 'Read a page';
-    },
+    title: pageTitle('Reading a page', 'Read'),
     yields: 'source',
   },
   web_search: {

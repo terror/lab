@@ -4,12 +4,17 @@ import type { ToolDetails } from '@lab/server/schemas';
 import { FileText, Folder } from 'lucide-react';
 
 import { counted, declined, namedTitle, readRange, text } from './format';
-import { PreviewList, PreviewPassage } from './previews';
+import { PreviewList, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 type Project = ToolDetails<'project_create'>['project'];
 
 type View = TypedView<'project_create' | 'project_update'>;
+
+const fileTitle = namedTitle(
+  ({ details }: TypedView<'project_file_read'>) => details?.name,
+  { named: (name) => name, unnamed: 'a project file' }
+);
 
 function projectItem({ id, name }: Project) {
   return {
@@ -92,21 +97,9 @@ export const projectRenderers = {
   },
   project_file_read: {
     icon: FileText,
-    preview: ({ details }) => {
-      const passage = text(details?.passage);
-
-      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
-    },
+    preview: passagePreview,
     summary: ({ details }) => readRange(details),
-    title: ({ active, details }) => {
-      const name = text(details?.name);
-
-      if (active) {
-        return 'Reading a project file';
-      }
-
-      return name ? `Read ${name}` : 'Read a project file';
-    },
+    title: fileTitle('Reading a project file', 'Read'),
     yields: 'source',
   },
   project_list: {

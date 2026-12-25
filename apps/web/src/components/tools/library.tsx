@@ -1,28 +1,21 @@
 import { formatBytes, shortDate } from '@/lib/format';
 import { FileText, Search } from 'lucide-react';
 
-import { counted, quoted, readRange, text } from './format';
-import { PreviewList, PreviewPassage } from './previews';
-import type { ToolRenderers } from './types';
+import { counted, namedTitle, quoted, readRange } from './format';
+import { PreviewList, passagePreview } from './previews';
+import type { ToolRenderers, TypedView } from './types';
+
+const fileTitle = namedTitle(
+  ({ details }: TypedView<'library_read'>) => details?.name,
+  { named: (name) => name, unnamed: 'a file' }
+);
 
 export const libraryRenderers = {
   library_read: {
-    preview: ({ details }) => {
-      const passage = text(details?.passage);
-
-      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
-    },
+    preview: passagePreview,
     icon: FileText,
     summary: ({ details }) => readRange(details),
-    title: ({ active, details }) => {
-      const name = text(details?.name);
-
-      if (active) {
-        return 'Reading a file';
-      }
-
-      return name ? `Read ${name}` : 'Read a file';
-    },
+    title: fileTitle('Reading a file', 'Read'),
     yields: 'source',
   },
   library_search: {

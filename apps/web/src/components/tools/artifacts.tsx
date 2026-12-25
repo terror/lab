@@ -96,6 +96,14 @@ const artifactTitle = namedTitle(
   { unnamed: 'an app' }
 );
 
+function appPreview(name: string, meta: string) {
+  const title = text(name);
+
+  return title ? (
+    <PreviewList items={[{ key: title, label: title, meta }]} />
+  ) : undefined;
+}
+
 export const artifactRenderers = {
   artifact_create: {
     icon: LayoutTemplate,
@@ -105,40 +113,14 @@ export const artifactRenderers = {
   },
   artifact_read: {
     icon: LayoutTemplate,
-    preview: ({ details }) => {
-      const title = text(details?.title);
-
-      return details && title ? (
-        <PreviewList
-          items={[
-            {
-              key: title,
-              label: title,
-              meta: `version ${details.version}`,
-            },
-          ]}
-        />
-      ) : undefined;
-    },
+    preview: ({ details }) =>
+      details && appPreview(details.title, `version ${details.version}`),
     title: artifactTitle('Reading an app', 'Read'),
   },
   artifact_state_read: {
     icon: LayoutTemplate,
-    preview: ({ details }) => {
-      const title = text(details?.title);
-
-      return details && title ? (
-        <PreviewList
-          items={[
-            {
-              key: title,
-              label: title,
-              meta: plural(details.keys, 'saved value'),
-            },
-          ]}
-        />
-      ) : undefined;
-    },
+    preview: ({ details }) =>
+      details && appPreview(details.title, plural(details.keys, 'saved value')),
     title: artifactTitle('Reading saved data', 'Read saved data from'),
   },
   artifact_update: {

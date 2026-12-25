@@ -12,8 +12,15 @@ import {
   Upload,
 } from 'lucide-react';
 
-import { field, pathTitle, readRange, seconds, text } from './format';
-import { PreviewCode, PreviewList, PreviewPassage } from './previews';
+import {
+  field,
+  namedTitle,
+  pathTitle,
+  readRange,
+  seconds,
+  text,
+} from './format';
+import { PreviewCode, PreviewList, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 function Terminal({ active, args, output }: TypedView<'sandbox_exec'>) {
@@ -48,14 +55,6 @@ function SavedFile({ details }: TypedView<'sandbox_save'>) {
   }
 
   return <FileChip href={uploadUrl(uploadId)} name={name} size={size} />;
-}
-
-function Listing({ output }: TypedView<'sandbox_list'>) {
-  return output ? (
-    <pre className='max-h-64 overflow-auto rounded-card bg-foreground/4 px-3.5 py-3 font-mono text-xs/relaxed whitespace-pre-wrap text-foreground/80'>
-      {output}
-    </pre>
-  ) : undefined;
 }
 
 function filePreview({
@@ -99,6 +98,11 @@ function changedText(value: unknown) {
     .join('\n\n');
 }
 
+const savedTitle = namedTitle(
+  ({ details }: TypedView<'sandbox_save'>) => details?.name,
+  { named: (name) => `${name} to your library`, unnamed: 'a file' }
+);
+
 export const sandboxRenderers = {
   sandbox_edit: {
     icon: FilePen,
@@ -130,32 +134,21 @@ export const sandboxRenderers = {
   },
   sandbox_list: {
     icon: FolderTree,
-    preview: (view) => <Listing {...view} />,
+    preview: ({ output }) =>
+      output ? <PreviewCode>{output}</PreviewCode> : undefined,
     title: ({ active, args }) =>
       `${active ? 'Listing' : 'Listed'} ${text(args.path) ?? 'files'}`,
   },
   sandbox_read: {
     icon: FileText,
-    preview: ({ details }) => {
-      const passage = text(details?.passage);
-
-      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
-    },
+    preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: pathTitle('Reading a file', 'Read'),
   },
   sandbox_save: {
     icon: Download,
     inline: (view) => <SavedFile {...view} />,
-    title: ({ active, details }) => {
-      const name = text(details?.name);
-
-      if (active) {
-        return 'Saving a file';
-      }
-
-      return name ? `Saved ${name} to your library` : 'Saved a file';
-    },
+    title: savedTitle('Saving a file', 'Saved'),
     yields: 'file',
   },
   sandbox_upload: {
