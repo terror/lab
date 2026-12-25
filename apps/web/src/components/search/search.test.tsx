@@ -477,3 +477,31 @@ test('enter before a search answers is dropped once you do something else', asyn
     await landing('{Escape}'),
   ]).toEqual(['/c/1', '/', '/', '/']);
 });
+
+test('the enter that ends a composition does not open what a search finds', async () => {
+  const bar = Promise.withResolvers<Response>();
+
+  stubWorkspace(undefined, [], { bar: () => bar.promise });
+
+  const { router, screen } = await openSearch();
+
+  const input = screen.getByRole('combobox', { name: 'Search Lab' });
+
+  await input.fill('bar');
+
+  input.element().dispatchEvent(
+    new KeyboardEvent('keydown', {
+      bubbles: true,
+      isComposing: true,
+      key: 'Enter',
+    })
+  );
+
+  bar.resolve(found(1));
+
+  await expect.poll(values).toEqual(['chat-1', 'ask']);
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(router.state.location.pathname).toBe('/');
+});
