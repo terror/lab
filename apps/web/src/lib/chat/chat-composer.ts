@@ -104,6 +104,7 @@ export function useChatComposer(id: number, about?: string) {
       quotes,
       submitting: send.isPending,
     },
+    resetSend: send.reset,
     send: send.mutate,
   };
 }

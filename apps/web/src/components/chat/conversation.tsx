@@ -123,11 +123,13 @@ const ignore = () => undefined;
 
 function useConversationComposer(id: number, question: string | undefined) {
   const { scrollToEnd } = useMessageScroller();
-  const { composer, send } = useChatComposer(id);
+  const { composer, resetSend, send } = useChatComposer(id);
   const { attachments, inputRef, onQuotesChange, quotes, submitting } =
     composer;
 
   const answer = useAnswer(id, question ?? '');
+
+  const { reset: resetAnswer } = answer;
 
   const [, setPreferredModel] = usePreferredModel();
 
@@ -139,11 +141,13 @@ function useConversationComposer(id: number, question: string | undefined) {
 
   const submit = (content: string, steer: boolean) => {
     scrollToEnd({ behavior: 'smooth' });
+    resetAnswer();
     send({ attachments, content, quotes, steer });
   };
 
   const reply = async (content: string) => {
     scrollToEnd({ behavior: 'smooth' });
+    resetSend();
 
     try {
       await answer.mutateAsync(withQuotes(quotes, content));
@@ -166,9 +170,10 @@ function useConversationComposer(id: number, question: string | undefined) {
   const choose = useCallback(
     (content: string) => {
       scrollToEnd({ behavior: 'smooth' });
+      resetAnswer();
       send({ attachments: [], content, quotes: [], steer: false });
     },
-    [scrollToEnd, send]
+    [resetAnswer, scrollToEnd, send]
   );
 
   return {
