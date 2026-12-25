@@ -82,27 +82,27 @@ export async function chatsDuring(
 
   const rows = await db
     .select({
-      id: table.conversationId,
+      id: schema.conversation.id,
       opening: sql<
         string | null
       >`left((array_agg(${table.text} order by ${table.entryId}) filter (where ${table.role} = 'user'))[1], ${OPENING_LENGTH})`,
       title: schema.conversation.title,
       updatedAt,
     })
-    .from(table)
+    .from(schema.conversation)
     .innerJoin(
-      schema.conversation,
-      eq(schema.conversation.id, table.conversationId)
+      shownMessages(ownerId),
+      eq(table.conversationId, schema.conversation.id)
     )
     .where(
       and(
         eq(table.ownerId, ownerId),
-        ne(table.conversationId, exclude),
+        ne(schema.conversation.id, exclude),
         isNull(schema.conversation.deletedAt),
         during(period)
       )
     )
-    .groupBy(table.conversationId, schema.conversation.title)
+    .groupBy(schema.conversation.id)
     .orderBy(desc(updatedAt))
     .limit(limit);
 
@@ -121,7 +121,9 @@ function shownMessages(ownerId: string) {
       ${table.createdAt},
       ${table.entryId},
       ${table.ownerId},
-      ${table.search}
+      ${table.role},
+      ${table.search},
+      ${table.text}
     from ${table}
     union all
     (
@@ -130,7 +132,9 @@ function shownMessages(ownerId: string) {
         ${table.createdAt},
         ${table.entryId},
         ${table.ownerId},
-        ${table.search}
+        ${table.role},
+        ${table.search},
+        ${table.text}
       from ${ancestors(ownerId)}
       join ${table} on ${table.conversationId} = ancestor.source
       where ancestor.trashed

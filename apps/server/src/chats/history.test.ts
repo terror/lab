@@ -97,7 +97,7 @@ test('chats are found by the days they were active in the user’s timezone', as
   ]);
 });
 
-test('a branched chat is read with the messages it shares', async () => {
+test('a branched chat is read and listed with the messages it shares', async () => {
   const headers = await signIn();
 
   const id = await chat(headers, { content: 'foo' });
@@ -116,13 +116,25 @@ test('a branched chat is read with the messages it shares', async () => {
     kind: 'edit',
   });
 
+  await db
+    .update(schema.messageText)
+    .set({ createdAt: new Date('2026-01-02') })
+    .where(eq(schema.messageText.conversationId, id));
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
   await call(headers, 'PATCH', '/memory', { referenceChats: true });
 
-  script(toolCall('chat_read', { id: edited }), fauxAssistantMessage('qux'));
+  script(
+    toolCall('chat_read', { id: edited }),
+    toolCall('chat_search', { after: '2026-01-02', before: '2026-01-02' }),
+    fauxAssistantMessage('qux')
+  );
 
   const reader = await chat(headers, { content: 'quux' });
 
   expect(await toolOutputs(headers, reader)).toEqual([
     'foo\n\nuser: foo\n\nassistant: foo\n\nuser: baz\n\nassistant: foo',
+    `[${edited}] foo (2026-01-02): foo`,
   ]);
 });
