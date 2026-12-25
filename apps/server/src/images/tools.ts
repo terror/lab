@@ -1,4 +1,8 @@
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import {
+  type ConversationId,
+  defineExtension,
+  section,
+} from '@earendil-works/pi-durable';
 import {
   arr,
   int,
@@ -11,7 +15,28 @@ import {
   text,
 } from '@lab/harness';
 
+import { isShared, requireChat } from '../core/records';
+import { flushLibrary } from '../library/items';
+import { chatImages } from '../library/service';
 import { generateImage, imagesAvailable } from './service';
+
+const LISTED_IMAGES = 20;
+
+async function sources(conversationId: ConversationId) {
+  const { id: chatId } = await requireChat(conversationId);
+
+  if (!(await isShared(chatId))) {
+    return ', which library_search finds.';
+  }
+
+  await flushLibrary();
+
+  const listed = await chatImages(chatId, LISTED_IMAGES);
+
+  return listed.length > 0
+    ? `. The newest images in this chat are ${listed.map(({ id, name }) => `[${id}] ${name}`).join(', ')}.`
+    : '.';
+}
 
 const imageGenerate = labTool({
   name: 'image_generate',
@@ -65,9 +90,9 @@ const imageGenerate = labTool({
 export const images = defineExtension({
   name: 'lab.images',
   sections: [
-    section('images', async () =>
+    section('images', async ({ conversationId }) =>
       (await imagesAvailable())
-        ? "You can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. Each image is saved to the user's library and shown in the chat."
+        ? `You can create images with image_generate. To edit or combine images, pass their library ids${await sources(conversationId)} Each image is saved to the user's library and shown in the chat.`
         : undefined
     ),
   ],

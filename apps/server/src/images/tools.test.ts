@@ -65,6 +65,15 @@ function stubGateway(...replies: Response[]) {
   );
 }
 
+const model = {
+  id: 'anthropic/claude-haiku-5.5',
+  provider: 'vercel-ai-gateway',
+};
+
+function picture(name: string) {
+  return { data: 'Zm9v', mimeType: 'image/png', name, type: 'image' };
+}
+
 function generate(images: Record<string, number[]> = {}) {
   return toolCall('image_generate', { name: 'foo', prompt: 'bar', ...images });
 }
@@ -323,5 +332,48 @@ test('stopping a chat cancels its image generation', async () => {
   }).toEqual({
     aborted: true,
     outputs: ['<harness>\n[error] Tool image_generate was aborted\n</harness>'],
+  });
+});
+
+test('a shared chat lists its images so they can be edited', async () => {
+  const headers = await signIn();
+
+  const member = await call(await signIn(), 'GET', '/auth/get-session');
+
+  const gateway = stubGateway(image());
+
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
+
+  await chat(headers, { attachments: [picture('foo')], content: 'foo', model });
+
+  prompts.length = 0;
+
+  script(() => {
+    const [, id] = /\[(\d+)\] bar\b/.exec(prompts[0]?.images ?? '') ?? [];
+
+    return generate({ images: [Number(id)] });
+  }, fauxAssistantMessage('baz'));
+
+  const id = await chat(headers, {
+    attachments: [picture('bar')],
+    content: 'foo',
+    model,
+    people: [member.body.user.id],
+  });
+
+  const { body } = await call(headers, 'GET', '/library');
+
+  const [edited, source] = body.items as { id: number }[];
+
+  expect({
+    edits: gateway.mock.calls.filter(
+      ([input]) => url(input).pathname === '/v1/chat/completions'
+    ).length,
+    outputs: await toolOutputs(headers, id),
+    section: prompts[0]?.images,
+  }).toEqual({
+    edits: 1,
+    outputs: [`Saved foo.png to the library as id ${edited?.id}.`],
+    section: `<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids. The newest images in this chat are [${source?.id}] bar. Each image is saved to the user's library and shown in the chat.\n</images>`,
   });
 });
