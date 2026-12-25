@@ -14,11 +14,12 @@ import {
 } from '@/components/ui/sheet';
 import { appSeed, useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
+import { focusNewChat } from '@/lib/data/capabilities';
 import { useChatTitle } from '@/lib/data/conversations';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
-import { usePathId, useShownPath } from '@/lib/location';
+import { useCurrentPath, usePathId, useShownPath } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { pages } from '@/lib/pages';
@@ -51,10 +52,15 @@ function Content({ className }: { className?: string }) {
 }
 
 function useNavigation() {
+  const currentPath = useCurrentPath();
   const navigate = useNavigate();
 
   return {
     navigateTo: (to: NavPath) => {
+      if (to === '/' && currentPath() === '/') {
+        focusNewChat();
+      }
+
       void navigate({ to });
     },
     openProject: (id: number) => {
