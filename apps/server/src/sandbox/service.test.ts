@@ -1124,7 +1124,7 @@ test.skipIf(!Bun.which('timeout'))(
     spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
     spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
 
-    const command = 'touch foo && (sleep 1; touch bar) | cat';
+    const command = 'true &\ntouch foo && (sleep 1; touch bar) | cat';
 
     script(toolCall('sandbox_exec', { command }));
 
@@ -1145,7 +1145,7 @@ test.skipIf(!Bun.which('timeout'))(
     expect({ commands, files: await readdir(join(dir, cwd)) }).toEqual({
       commands: [
         {
-          line: `timeout -s KILL 120 bash -lc echo $PPID > /tmp/lab-ID; trap 'rm -f /tmp/lab-ID' EXIT; mkdir -p '${cwd}' && cd '${cwd}' && ${command}`,
+          line: `timeout -s KILL 120 bash -lc echo $PPID > /tmp/lab-ID; trap 'rm -f /tmp/lab-ID' EXIT; mkdir -p '${cwd}' && cd '${cwd}' || exit 1\n${command}`,
           sudo: false,
           timeoutMs: 125_000,
         },
