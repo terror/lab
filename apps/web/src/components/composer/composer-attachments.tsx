@@ -49,10 +49,24 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { toast } from 'sonner';
 
 const LibraryPicker = lazy(async () => ({
   default: (await import('@/components/library/library-picker')).LibraryPicker,
 }));
+
+function pastedText(data: DataTransfer, files: File[]) {
+  const lines = data
+    .getData('text/plain')
+    .trim()
+    .split(/[\r\n]+/);
+
+  return (
+    lines[0] !== '' &&
+    files.every(({ type }) => type.startsWith('image/')) &&
+    !lines.every((line) => files.some(({ name }) => line.endsWith(name)))
+  );
+}
 
 type Group = { attachments: Attachment[]; name: string };
 
@@ -150,10 +164,23 @@ export function useAttachmentIntake({
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files];
 
-    if (files.length > 0) {
-      event.preventDefault();
-      void addFiles(files);
+    if (files.length === 0) {
+      return;
     }
+
+    if (pastedText(event.clipboardData, files)) {
+      toast('Pasted the text.', {
+        action: {
+          label: files.length === 1 ? 'Attach image' : 'Attach images',
+          onClick: () => void addFiles(files),
+        },
+      });
+
+      return;
+    }
+
+    event.preventDefault();
+    void addFiles(files);
   };
 
   return {
