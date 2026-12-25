@@ -40,6 +40,7 @@ import {
 } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useDark } from '@/lib/feel/theme';
+import { useOpenSettings } from '@/lib/location';
 import { onNative } from '@/lib/native';
 import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
@@ -599,6 +600,7 @@ function Palette({
 
 export function SearchProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const openSettings = useOpenSettings();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ProjectEditing>();
@@ -640,7 +642,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       search: () => setOpen((current) => !current),
       settings: () => {
         setOpen(false);
-        void navigate({ to: '/settings' });
+        openSettings();
       },
     };
 
@@ -663,7 +665,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       stopCommands();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [navigate, newChat, shortcuts]);
+  }, [newChat, openSettings, shortcuts]);
 
   const value = useMemo(() => ({ openSearch }), [openSearch]);
 

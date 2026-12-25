@@ -12,10 +12,10 @@ import {
 } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
 import { formatSpend } from '@/lib/format';
+import { useOpenSettings } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -193,7 +193,7 @@ export function BudgetAlert() {
     undefined
   );
 
-  const navigate = useNavigate();
+  const openSettings = useOpenSettings();
 
   const level = budget.data && budgetLevel(budget.data);
 
@@ -211,16 +211,14 @@ export function BudgetAlert() {
     toast(messages[level], {
       action: {
         label: 'View usage',
-        onClick: () => {
-          void navigate({ search: { section: 'usage' }, to: '/settings' });
-        },
+        onClick: () => openSettings('usage'),
       },
       duration: 10_000,
       id: 'budget',
     });
 
     setAlerted(key);
-  }, [alerted, level, navigate, setAlerted]);
+  }, [alerted, level, openSettings, setAlerted]);
 
   return null;
 }

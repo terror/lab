@@ -1,3 +1,4 @@
+import { useOpenSettings } from '@/lib/location';
 import { type PagePath, pages } from '@/lib/pages';
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
@@ -69,6 +70,7 @@ export type Row = {
 
 export function useGo(onDone: () => void) {
   const navigate = useNavigate();
+  const openSettings = useOpenSettings();
 
   return useMemo(
     () => ({
@@ -94,16 +96,16 @@ export function useGo(onDone: () => void) {
           to: '/projects/$projectId',
         });
       },
-      route: (to: '/' | PagePath | '/settings') => {
+      route: (to: PagePath) => {
         onDone();
         void navigate({ to });
       },
-      settings: (section: SettingsSection) => {
+      settings: (section?: SettingsSection) => {
         onDone();
-        void navigate({ search: { section }, to: '/settings' });
+        openSettings(section);
       },
     }),
-    [navigate, onDone]
+    [navigate, onDone, openSettings]
   );
 }
 
@@ -116,7 +118,7 @@ export function destinationRow(
     icon,
     key: `go-${key}`,
     keys: shortcut && shortcutKeys[shortcut],
-    onSelect: () => (section ? go.settings(section) : go.route(to)),
+    onSelect: () => (to === '/settings' ? go.settings(section) : go.route(to)),
     title,
   };
 }

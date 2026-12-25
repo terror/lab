@@ -85,7 +85,7 @@ function NoComputer() {
     <EmptyState
       action={
         <Button asChild size='sm' variant='outline'>
-          <Link search={{ section: 'providers' }} to='/settings'>
+          <Link replace search={{ section: 'providers' }} state to='/settings'>
             Open Providers
           </Link>
         </Button>
