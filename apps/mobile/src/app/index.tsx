@@ -152,11 +152,13 @@ function ChatList() {
 
   const chats = [pinned, shared, recent];
 
-  const failed = chats.find(({ error }) => error)?.error;
+  const failed = [...chats, projects].find(({ error }) => error)?.error;
 
-  const empty = chats.every(({ data }) => data?.length === 0)
-    ? 'No chats yet'
-    : undefined;
+  const empty =
+    chats.every(({ data }) => data?.length === 0) &&
+    projects.data?.every((project) => project.chats === 0)
+      ? 'No chats yet'
+      : undefined;
 
   const message = failed?.message ?? empty;
 

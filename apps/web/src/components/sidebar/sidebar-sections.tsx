@@ -199,6 +199,16 @@ function ProjectChats({
 }) {
   const chats = useConversations({ project: id });
 
+  if (chats.status === 'failed') {
+    return (
+      <CompactLoadError
+        className='pl-8'
+        onRetry={chats.retry}
+        subject='chats'
+      />
+    );
+  }
+
   if (chats.status !== 'ready') {
     return null;
   }
