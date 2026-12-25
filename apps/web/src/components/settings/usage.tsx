@@ -8,7 +8,7 @@ import { Pills } from '@/components/ui/pills';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type Usage, usageQueryOptions } from '@/lib/data/usage';
+import { type Usage, usageQueryOptions, usageRange } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { calendarDate, formatSpend, spendFormat } from '@/lib/format';
@@ -20,15 +20,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { z } from 'zod';
 
 const ranges = [
   { label: '7 days', value: '7' },
   { label: '30 days', value: '30' },
   { label: '90 days', value: '90' },
 ];
-
-const rangeSchema = z.number().int();
 
 const compactFormat = {
   maximumFractionDigits: 1,
@@ -285,7 +282,7 @@ function UsageSkeleton() {
 }
 
 export function UsagePanel() {
-  const [days, setDays] = usePersistentState('usage-range', rangeSchema, 30);
+  const [days, setDays] = usePersistentState(...usageRange);
 
   const usage = useQuery({
     ...usageQueryOptions(days),

@@ -160,30 +160,32 @@ export function Settings() {
   return (
     <div className='@container flex h-svh view-screen flex-col bg-background'>
       {!phone && (
-        <header className='flex shrink-0 items-center px-2 py-2'>
+        <header className='view-header flex shrink-0 items-center bg-background px-2 py-2'>
           <BackToChat />
         </header>
       )}
       <div className='min-h-0 flex-1 overflow-y-auto'>
-        <div className='mx-auto flex w-full max-w-5xl'>
+        <div className='mx-auto flex min-h-full w-full max-w-5xl'>
           <SettingsNav current={section ?? 'appearance'} sections={sections} />
-          {!section && <SettingsList sections={sections} />}
-          <Page className={cn(!section && 'hidden @2xl:flex')}>
-            {!phone && (
-              <Button
-                asChild
-                className='-mb-4 -ml-2 self-start @2xl:hidden'
-                size='sm'
-                variant='quiet'
-              >
-                <Link replace to='/settings'>
-                  <ChevronLeft aria-hidden='true' />
-                  Settings
-                </Link>
-              </Button>
-            )}
-            <Panel />
-          </Page>
+          <div key={section} className='min-w-0 flex-1 view-page bg-background'>
+            {!section && <SettingsList sections={sections} />}
+            <Page className={cn(!section && 'hidden @2xl:flex')}>
+              {!phone && (
+                <Button
+                  asChild
+                  className='-mb-4 -ml-2 self-start @2xl:hidden'
+                  size='sm'
+                  variant='quiet'
+                >
+                  <Link replace to='/settings'>
+                    <ChevronLeft aria-hidden='true' />
+                    Settings
+                  </Link>
+                </Button>
+              )}
+              <Panel />
+            </Page>
+          </div>
         </div>
       </div>
     </div>

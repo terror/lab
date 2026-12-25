@@ -1,9 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
+import { z } from 'zod';
 
 import { call, client } from './client';
 
 export type Usage = InferResponseType<typeof client.usage.$get, 200>;
+
+export const usageRange = ['usage-range', z.number().int(), 30] as const;
 
 export const usageQueryKey = ['usage'];
 
