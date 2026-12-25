@@ -7,7 +7,7 @@ import {
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 
 import { requestApproval } from './host-input';
-import { errorMessage, failure, once, text } from './results';
+import { caught, once, text } from './results';
 
 export type ConnectorTool = {
   description: string;
@@ -91,8 +91,8 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
         execute: async (args, api, context): Promise<ToolExecutionResult> => {
           const input = args as Record<string, unknown>;
 
-          const run = async () => {
-            try {
+          const run = () =>
+            caught(async () => {
               const result = await once(api, 'result', context, async () => {
                 if (!trusted && (await api.memo<true>('started', context))) {
                   throw new Error(INTERRUPTED);
@@ -104,10 +104,7 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
               });
 
               return { isError: result.isError, output: text(result.text) };
-            } catch (error) {
-              return failure(errorMessage(error));
-            }
-          };
+            });
 
           if (trusted) {
             return run();

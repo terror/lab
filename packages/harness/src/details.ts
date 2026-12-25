@@ -74,6 +74,13 @@ const libraryEntry = record({
   size: int(),
 });
 
+const passage = {
+  end: opt(int()),
+  passage: opt(str()),
+  start: opt(int()),
+  total: opt(int()),
+};
+
 const project = record({
   id: int(),
   instructions: opt(str()),
@@ -215,14 +222,7 @@ const validators = {
   }),
   forget: details({ id: str(), text: opt(str()) }),
   image_generate: compile(savedFile),
-  library_read: details({
-    end: opt(int()),
-    id: int(),
-    name: opt(str()),
-    passage: opt(str()),
-    start: opt(int()),
-    total: opt(int()),
-  }),
+  library_read: details({ ...passage, id: int(), name: opt(str()) }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
   memory_read: details({ details: opt(str()), id: str(), text: str() }),
   memory_update: details({ id: opt(str()), text: opt(str()) }),
@@ -232,28 +232,14 @@ const validators = {
   preferences_update: details({ change: settings, preferences: opt(settings) }),
   project_create: details({ project }),
   project_delete: details({ chats: opt(int()), project }),
-  project_file_read: details({
-    end: opt(int()),
-    id: int(),
-    name: opt(str()),
-    passage: opt(str()),
-    start: opt(int()),
-    total: opt(int()),
-  }),
+  project_file_read: details({ ...passage, id: int(), name: opt(str()) }),
   project_list: details({ count: int(), projects: arr(project) }),
   project_update: details({ project: opt(project) }),
   remember: details({ id: opt(str()), text: opt(str()) }),
   sandbox_edit: compile(written),
   sandbox_exec: details({ durationMs: opt(num()), exitCode: int() }),
   sandbox_list: details({ path: str() }),
-  sandbox_read: details({
-    end: opt(int()),
-    passage: opt(str()),
-    path: str(),
-    size: opt(int()),
-    start: opt(int()),
-    total: opt(int()),
-  }),
+  sandbox_read: details({ ...passage, path: str(), size: opt(int()) }),
   sandbox_save: compile(savedFile),
   sandbox_upload: compile(written),
   sandbox_write: compile(written),

@@ -1,3 +1,4 @@
+import { ListRow } from '@/components/list-link';
 import { LoadError } from '@/components/load-error';
 import { useWorkspacePeople } from '@/lib/chats';
 import { useColors } from '@/lib/theme';
@@ -9,7 +10,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
 } from 'react-native';
 
 function PersonOption({
@@ -31,19 +31,17 @@ function PersonOption({
       onPress={onPress}
     >
       {({ pressed }) => (
-        <View
-          style={[styles.person, pressed && { backgroundColor: colors.muted }]}
-        >
-          <Text
-            numberOfLines={1}
-            style={[styles.name, { color: colors.foreground }]}
-          >
-            {name}
-          </Text>
-          <Text style={[styles.name, { color: colors.foreground }]}>
-            {checked ? '✓' : ''}
-          </Text>
-        </View>
+        <ListRow
+          label={name}
+          pressed={pressed}
+          status={
+            checked && (
+              <Text style={[styles.check, { color: colors.foreground }]}>
+                ✓
+              </Text>
+            )
+          }
+        />
       )}
     </Pressable>
   );
@@ -117,16 +115,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 16,
   },
-  name: {
-    flexShrink: 1,
+  check: {
     fontSize: 16,
-  },
-  person: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
   },
 });
