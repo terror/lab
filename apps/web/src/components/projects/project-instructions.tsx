@@ -28,7 +28,8 @@ export function ProjectInstructions({
   } = useFormDraft(
     `project-instructions:${project.id}`,
     draftSchema,
-    project.instructions
+    project.instructions,
+    true
   );
 
   const save = useProjectSave(

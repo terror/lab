@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { z } from 'zod';
 
 import { readStored, removeStored, usePersistentState } from './storage';
@@ -17,8 +18,10 @@ export function useFormDraft<T>(
 
   const [draft, setDraft] = usePersistentState(key, schema, undefined);
   const [base, setBase] = usePersistentState(baseKey, schema, undefined);
+  const [touched, setTouched] = useState(false);
 
-  const outdated = versioned && !same(base, saved);
+  const current = touched || !versioned || same(base, saved);
+  const shown = current ? draft : undefined;
 
   const discard = () => {
     removeStored(key);
@@ -33,10 +36,11 @@ export function useFormDraft<T>(
         return;
       }
 
-      if (versioned) {
+      if (versioned && shown === undefined) {
         setBase(saved);
       }
 
+      setTouched(true);
       setDraft(next);
     },
     settle: (sent: T) => {
@@ -48,6 +52,6 @@ export function useFormDraft<T>(
         setBase(sent);
       }
     },
-    value: outdated ? saved : (draft ?? saved),
+    value: shown ?? saved,
   };
 }

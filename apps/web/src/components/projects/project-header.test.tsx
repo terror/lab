@@ -1,7 +1,7 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
 import { useAddProjectFiles } from '@/lib/data/project-files';
-import type { ListedProject } from '@/lib/data/projects';
+import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -85,6 +85,21 @@ async function header(
   return { screen, writes };
 }
 
+function LiveHeader() {
+  const projects = useProjects();
+  const uploads = useAddProjectFiles(7);
+
+  const project = projects.data?.projects[0];
+
+  return project ? (
+    <ProjectHeader
+      onRename={() => undefined}
+      project={project}
+      uploads={uploads}
+    />
+  ) : null;
+}
+
 async function line(project: Partial<ListedProject>) {
   const { screen } = await header({ ...empty, ...project });
 
@@ -119,6 +134,39 @@ test('instructions are changed from the line', async () => {
     .toEqual([
       ['PATCH', '/api/projects/7', JSON.stringify({ instructions: 'bar' })],
     ]);
+});
+
+test('a half-finished instruction draft gives way to a newer version of the project', async () => {
+  let instructions = 'foo';
+
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/projects'
+        ? { projects: [{ ...empty, instructions }] }
+        : { files: [], project: { ...empty, instructions } }
+    )
+  );
+
+  const { client, screen } = await renderWithRouter(LiveHeader);
+
+  const open = screen.getByRole('button', { name: 'Instructions' });
+  const field = screen.getByRole('textbox', { name: 'Instructions' });
+
+  await open.click();
+  await field.fill('bar');
+  await userEvent.keyboard('{Escape}');
+  await open.click();
+
+  await expect.element(field).toHaveValue('bar');
+
+  await userEvent.keyboard('{Escape}');
+
+  instructions = 'baz';
+
+  await client.refetchQueries();
+  await open.click();
+
+  await expect.element(field).toHaveValue('baz');
 });
 
 test('files are added by choosing or dropping, and removed after confirming', async () => {
