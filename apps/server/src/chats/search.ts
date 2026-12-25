@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
-import { contains } from '../core/records';
+import { contains, ownsOrFollows } from '../core/records';
 import { words } from '../core/text';
 import { validator } from '../http/validator';
 import { SEARCH_LENGTH } from '../lengths';
@@ -33,18 +33,19 @@ function includesAll(text: string, query: string) {
   return words(query).every((word) => lower.includes(word.toLowerCase()));
 }
 
-async function chats(ownerId: string, query: string): Promise<ChatResult[]> {
+async function chats(userId: string, query: string): Promise<ChatResult[]> {
   const titled = await db
     .select({
       id: conversation.id,
       lastMessageAt: conversation.lastMessageAt,
+      ownerId: conversation.ownerId,
       projectId: conversation.projectId,
       title: conversation.title,
     })
     .from(conversation)
     .where(
       and(
-        eq(conversation.ownerId, ownerId),
+        ownsOrFollows(userId),
         isNull(conversation.deletedAt),
         ...words(query).map((word) => contains(conversation.title, word))
       )
@@ -52,14 +53,17 @@ async function chats(ownerId: string, query: string): Promise<ChatResult[]> {
     .orderBy(desc(conversation.lastMessageAt))
     .limit(LIMIT);
 
-  const messages = await searchMessages(ownerId, query, { limit: LIMIT });
+  const messages = await searchMessages(userId, query, {
+    limit: LIMIT,
+    shared: true,
+  });
 
   const seen = new Set(titled.map(({ id }) => id));
 
   return [
-    ...titled.map(({ id, lastMessageAt, projectId, title }) => ({
+    ...titled.map(({ id, lastMessageAt, ownerId, projectId, title }) => ({
       id,
-      projectId,
+      projectId: ownerId === userId ? projectId : null,
       snippet: messages.find((match) => match.id === id)?.snippet ?? null,
       title,
       updatedAt: lastMessageAt.toISOString(),

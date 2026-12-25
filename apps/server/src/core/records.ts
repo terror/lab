@@ -92,11 +92,15 @@ export function follows(userId: string) {
   );
 }
 
+export function ownsOrFollows(userId: string) {
+  return or(eq(schema.conversation.ownerId, userId), follows(userId));
+}
+
 export function openChat(userId: string, id: ConversationId) {
   return and(
     eq(schema.conversation.id, id),
     isNull(schema.conversation.deletedAt),
-    or(eq(schema.conversation.ownerId, userId), follows(userId))
+    ownsOrFollows(userId)
   );
 }
 

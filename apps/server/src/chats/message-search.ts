@@ -4,6 +4,7 @@ import { and, desc, eq, gte, isNull, lt, max, ne, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
+import { ownsOrFollows } from '../core/records';
 import { storable } from '../core/text';
 
 const table = schema.messageText;
@@ -119,7 +120,13 @@ export async function searchMessages(
     exclude,
     limit,
     period = { timezone: 'UTC' },
-  }: { exclude?: ConversationId; limit: number; period?: Period }
+    shared = false,
+  }: {
+    exclude?: ConversationId;
+    limit: number;
+    period?: Period;
+    shared?: boolean;
+  }
 ): Promise<MessageMatch[]> {
   const phrases = storable(query).match(/"[^"]+"|[^\s"]+/g) ?? [];
 
@@ -142,7 +149,7 @@ export async function searchMessages(
       select
         ${table.conversationId} as id,
         ${schema.conversation.title} as title,
-        ${schema.conversation.projectId} as project_id,
+        max(${schema.conversation.projectId}) filter (where ${schema.conversation.ownerId} = ${ownerId}) as project_id,
         max(${table.createdAt})::text as updated_at,
         max(ts_rank(${table.search}, ${terms})) as score,
         (array_agg(
@@ -150,7 +157,7 @@ export async function searchMessages(
         ))[1] as entry_id
       from ${table}
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
-      where ${table.ownerId} = ${ownerId}
+      where ${shared ? ownsOrFollows(ownerId) : eq(table.ownerId, ownerId)}
         and ${table.conversationId} <> ${exclude ?? 0}
         and ${schema.conversation.deletedAt} is null
         and ${table.search} @@ ${terms}
