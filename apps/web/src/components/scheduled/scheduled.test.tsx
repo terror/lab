@@ -179,3 +179,54 @@ test('next runs stay current while the page is open', async () => {
     vi.useRealTimers();
   }
 });
+
+async function runTask(leave: boolean) {
+  const started = Promise.withResolvers<Response>();
+
+  stubFetch(({ pathname }, init) => {
+    if (init?.method === 'POST') {
+      return started.promise;
+    }
+
+    return pathname === '/api/schedules'
+      ? Response.json({
+          tasks: [
+            {
+              conversationId: 7,
+              description: 'bar',
+              enabled: true,
+              id: 1,
+              nextRunAt: null,
+              title: 'foo',
+            },
+          ],
+        })
+      : Response.json({ default: null, models: [] });
+  });
+
+  const { client, router, screen } = await renderWithRouter(Scheduled, {
+    path: '/scheduled',
+  });
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Run now' }).click();
+  await expect.poll(() => client.isMutating()).toBe(1);
+
+  if (leave) {
+    await router.navigate({ to: '/library' });
+  }
+
+  started.resolve(Response.json({ task: { conversationId: 7 } }));
+
+  await expect.poll(() => client.isMutating()).toBe(0);
+  await screen.unmount();
+
+  return router.state.location.pathname;
+}
+
+test('a task you ran opens its chat only if you stay on the page', async () => {
+  expect([await runTask(false), await runTask(true)]).toEqual([
+    '/c/7',
+    '/library',
+  ]);
+});

@@ -29,6 +29,7 @@ import {
 } from '@/lib/data/schedules';
 import { useMoment } from '@/lib/feel/moment';
 import { type EmptyView, emptyCopy } from '@/lib/feel/voice';
+import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { untilRun } from '@lab/client/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -155,6 +156,7 @@ function TaskSummary({
 
 function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   const navigate = useNavigate();
+  const currentPath = useCurrentPath();
 
   const toggle = useScheduleAction(setTaskEnabled);
   const queryClient = useQueryClient();
@@ -162,7 +164,7 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   const run = useScheduleAction(runTask, async ({ task: ran }) => {
     await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
 
-    if (ran.conversationId !== null) {
+    if (ran.conversationId !== null && currentPath() === '/scheduled') {
       await navigate({ params: { id: ran.conversationId }, to: '/c/$id' });
     }
   });
