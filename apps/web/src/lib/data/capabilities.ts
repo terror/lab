@@ -32,49 +32,49 @@ type Capability = {
   tip?: string;
 };
 
-const catalog: Capability[] = [
-  {
+const catalog: { [Id in CapabilityId]: Capability & { id: Id } } = {
+  apps: {
     icon: AppWindow,
     id: 'apps',
     label: 'Make an app that remembers',
     prompt: 'Make me a tiny app that remembers …',
     tip: 'Ask for a tiny app that remembers things',
   },
-  {
+  schedules: {
     icon: CalendarClock,
     id: 'schedules',
     label: 'Run something every morning',
     prompt: 'Every weekday at 8am, …',
     tip: 'Ask Lab to do something every morning',
   },
-  {
+  images: {
     icon: ImageIcon,
     id: 'images',
     label: 'Draw something',
     prompt: 'Make an image of …',
     tip: 'Ask Lab to draw something',
   },
-  {
+  helpers: {
     icon: UsersRound,
     id: 'helpers',
     label: 'Compare options side by side',
     prompt: 'Compare three options for … and have a helper research each',
     tip: 'Ask Lab to send helpers after a big question',
   },
-  {
+  plan: {
     icon: ListChecks,
     id: 'plan',
     label: 'Plan something with a checklist',
     prompt: 'Plan out … as a checklist and tick it off as you go',
     tip: 'Ask for a plan and Lab ticks it off as it goes',
   },
-  { icon: GitBranch, id: 'branches', label: 'Try another answer' },
-  {
+  branches: { icon: GitBranch, id: 'branches', label: 'Try another answer' },
+  palette: {
     icon: Search,
     id: 'palette',
     label: 'Search everything',
   },
-];
+};
 
 const capabilitiesQueryOptions = queryOptions({
   queryKey: ['capabilities'],
@@ -95,7 +95,7 @@ export function useCapabilities(enabled = true) {
 
   const tried = { ...data, palette: seen.includes('palette') };
 
-  return catalog.map((capability) => ({
+  return Object.values(catalog).map((capability) => ({
     ...capability,
     tip:
       capability.id === 'palette'
