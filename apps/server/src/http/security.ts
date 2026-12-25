@@ -18,7 +18,7 @@ export function contentSecurityPolicy(html: string) {
     fontSrc: ["'self'", 'data:'],
     formAction: ["'self'"],
     frameAncestors: ["'none'"],
-    imgSrc: ["'self'", 'data:', 'blob:'],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://lh3.googleusercontent.com'],
     objectSrc: ["'none'"],
     scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...inlineScriptHashes(html)],
     styleSrc: ["'self'", "'unsafe-inline'"],
