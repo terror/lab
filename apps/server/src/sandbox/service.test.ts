@@ -25,6 +25,7 @@ import {
   call,
   chat,
   settle,
+  stopsQuickly,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
@@ -253,6 +254,65 @@ function memoryProvider(): SandboxProvider & {
     },
   };
 }
+
+test('stopping a chat does not wait for a computer that is stuck', async () => {
+  const headers = await signIn();
+
+  const stuck = Promise.withResolvers<undefined>();
+
+  const waiting = [0, 1, 2].map(() => Promise.withResolvers<void>());
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    read: () => {
+      waiting.shift()?.resolve();
+
+      return stuck.promise;
+    },
+  });
+
+  const read = toolCall('sandbox_read', { path: 'foo' });
+
+  const stops = async (
+    tool: string,
+    ...steps: ReturnType<typeof toolCall>[]
+  ) => {
+    const [next] = waiting;
+
+    script(...steps);
+
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+    });
+
+    await next?.promise;
+
+    await stopsQuickly(headers, body.id);
+
+    expect(await toolOutputs(headers, body.id)).toEqual([
+      `<harness>\n[error] Tool ${tool} was aborted\n</harness>`,
+    ]);
+  };
+
+  await stops('sandbox_read', read);
+
+  await stops(
+    'codemode',
+    toolCall('codemode', {
+      code: 'return await tools.sandbox_read({ path: "foo" });',
+    })
+  );
+
+  await stops(
+    'delegate',
+    toolCall('delegate', { tasks: [{ prompt: 'foo', title: 'bar' }] }),
+    read
+  );
+
+  stuck.reject(new Error('bar'));
+
+  await settle();
+});
 
 test('paths are listed from the chat’s folder and not run by the shell', async () => {
   const headers = await signIn();

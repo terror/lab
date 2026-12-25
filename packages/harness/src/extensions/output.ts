@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord/context';
+import { type Context, awaitWithContext } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
   type Extension,
@@ -154,8 +154,16 @@ function ownLimits(extension: Extension): Extension {
     ...extension,
     tools: extension.tools?.map((tool) => ({
       ...tool,
-      execute: async (args, api, context) =>
-        limitOutput(await tool.execute(args, api, context), api, context),
+      execute: async (args, api, context) => {
+        context.abortSignal?.throwIfAborted();
+
+        const result = await awaitWithContext(
+          tool.execute(args, api, context),
+          context
+        );
+
+        return limitOutput(result, api, context);
+      },
       outputLimits,
     })),
   };
