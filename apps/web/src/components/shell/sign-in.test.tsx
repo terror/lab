@@ -1,4 +1,6 @@
+import { Toaster } from '@/components/ui/sonner';
 import { authClient } from '@/lib/data/auth';
+import { queryClient } from '@/lib/data/query-client';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -14,6 +16,24 @@ function App() {
 
   return session.data ? <p>{session.data.user.name}</p> : <SignIn />;
 }
+
+test('a browser that can’t sign in says so', async () => {
+  stubFetch(() => Response.json({}, { status: 500 }));
+
+  const { screen } = await renderWithQuery(
+    <>
+      <SignIn />
+      <Toaster />
+    </>,
+    queryClient
+  );
+
+  await screen.getByRole('button', { name: 'Continue with Google' }).click();
+
+  await expect
+    .element(screen.getByText('Couldn’t sign in. Try again.'))
+    .toBeVisible();
+});
 
 test('the desktop app signs in with what the browser hands back', async () => {
   window.labDesktop = { invoke: vi.fn() };

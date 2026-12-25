@@ -61,12 +61,17 @@ function BrowserSignIn() {
   const error = new URLSearchParams(search).get('error');
 
   const signIn = useMutation({
-    mutationFn: () =>
-      authClient.signIn.social({
+    mutationFn: async () => {
+      const result = await authClient.signIn.social({
         provider: 'google',
         callbackURL: error ? '/' : `${pathname}${search}`,
         errorCallbackURL: '/',
-      }),
+      });
+
+      if (result.error) {
+        throw new Error('Couldn’t sign in. Try again.');
+      }
+    },
   });
 
   return (
