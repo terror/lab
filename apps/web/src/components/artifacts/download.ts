@@ -85,7 +85,7 @@ export function useDownloadApp() {
   return useMutation({
     mutationFn: async ({ html, kit, title }: Download) =>
       download(
-        `${title.replaceAll(/[^\w-]+/g, '-').toLowerCase()}.html`,
+        `${title.replaceAll(/[^\p{L}\p{M}\p{N}_-]+/gu, '-').toLowerCase()}.html`,
         new Blob([await standalone(title, html, { dark, kit })], {
           type: 'text/html',
         })
