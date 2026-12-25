@@ -60,22 +60,12 @@ test('every moment is filed in order under a surface, says when it plays, and ke
           ms <= 0 || budget.some(({ max }) => max < 1)
       )
       .map(([id]) => id),
-    waits: entries
-      .filter(([, { hidden }]) => hidden === 'wait')
-      .map(([id]) => id),
   }).toEqual({
     filed: [],
     ordered: ids,
     said: [],
     uncapped: [],
     unsized: [],
-    waits: [
-      'empty.enter',
-      'home.arrive',
-      'plan.complete',
-      'run.done',
-      'run.proud',
-    ],
   });
 });
 

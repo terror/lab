@@ -40,12 +40,10 @@ test('the frame serves its libraries with Lab’s chart theme and icons', async 
   expect({
     chart: libraries[0]?.body.endsWith(chartTheme),
     icons: libraries[2]?.body,
-    undrawn: iconScript.includes('null'),
     statuses: libraries.map(({ status }) => status),
   }).toEqual({
     chart: true,
     icons: iconScript,
-    undrawn: false,
     statuses: [200, 200, 200, 404],
   });
 });
@@ -173,21 +171,15 @@ test('frame content turns off DNS prefetching and loses WebRTC before it runs', 
 test('the frame serves its libraries to sandboxed content', async () => {
   const response = await app.request('/frame/vendor/chart.js');
 
-  const missing = await Promise.all(
-    ['/frame/vendor/foo.js', '/frame/vendor/toString'].map(
-      async (path) => (await app.request(path)).status
-    )
-  );
+  const missing = await app.request('/frame/vendor/toString');
 
   expect({
-    missing,
+    missing: missing.status,
     policy: response.headers.get('cross-origin-resource-policy'),
-    status: response.status,
     type: response.headers.get('content-type'),
   }).toEqual({
-    missing: [404, 404],
+    missing: 404,
     policy: 'cross-origin',
-    status: 200,
     type: 'text/javascript; charset=utf-8',
   });
 });

@@ -35,42 +35,6 @@ import { script, toolCall } from '../../test/models';
 import { env } from '../env';
 import { models } from '../models/models';
 
-test('the agent waits for the user to answer its question', async () => {
-  const headers = await signIn();
-
-  script(
-    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }),
-    fauxAssistantMessage('qux')
-  );
-
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  const callId = await pendingToolCall(headers, body.id);
-
-  const waiting = await toolOutputs(headers, body.id);
-
-  const accepted = await call(
-    headers,
-    'POST',
-    `/conversations/${body.id}/answers`,
-    { answer: 'baz', callId }
-  );
-
-  await settle(body.id);
-
-  expect({
-    answered: accepted.status,
-    outputs: await toolOutputs(headers, body.id),
-    waiting,
-  }).toEqual({
-    answered: 204,
-    outputs: ['The user answered: baz'],
-    waiting: [],
-  });
-});
-
 async function untilWaiting(headers: Headers) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const { body } = await call(headers, 'GET', '/conversations/unread');

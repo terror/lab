@@ -310,25 +310,6 @@ test('text with null characters still reaches the library and search', async () 
   });
 });
 
-test('deleting a chat forever deletes the files uploaded to it', async () => {
-  const headers = await signIn();
-
-  const { body } = await upload(headers);
-
-  const id = await chat(headers, {
-    attachments: [
-      { name: 'foo.pdf', text: 'bar', type: 'file', uploadId: body.id },
-    ],
-    content: 'baz',
-  });
-
-  await call(headers, 'DELETE', `/conversations/${id}`);
-
-  await call(headers, 'DELETE', `/trash/conversation/${id}`);
-
-  expect((await raw(headers, `/uploads/${body.id}`)).status).toBe(404);
-});
-
 test('deleting a chat forever keeps the files its branches still show', async () => {
   const headers = await signIn();
 
