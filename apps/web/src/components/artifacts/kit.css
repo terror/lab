@@ -647,8 +647,7 @@ svg text {
 @media (pointer: coarse) {
   button,
   input,
-  select,
-  textarea {
+  select {
     min-height: 2.5rem;
   }
 
