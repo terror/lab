@@ -296,6 +296,35 @@ test('changing when a task runs or how it reads asks first', async () => {
   );
 });
 
+test('a task’s description follows its schedule', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  script(
+    toolCall('schedule_update', { cron: '0 7 31 * *', id }),
+    toolCall('schedule_update', { cron: '0 7 * * *', id }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  const changing = await answered(headers, [['bar', 'approved']]);
+
+  const [{ cron, description }] = (await call(headers, 'GET', '/schedules'))
+    .body.tasks;
+
+  expect({
+    cron,
+    description,
+    refused: (await toolOutputs(headers, changing))[0],
+  }).toEqual({
+    cron: '0 7 * * *',
+    description: 'Every day at 7:00 AM, UTC',
+    refused: 'Pass a description of the new schedule too.',
+  });
+});
+
 test('a task with no runs left can be paused but not resumed', async () => {
   const headers = await signIn();
 
