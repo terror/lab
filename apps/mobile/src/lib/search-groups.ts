@@ -1,6 +1,7 @@
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
 import {
+  type SettingsSection,
   settingMatches,
   settingsLabels,
   visibleSections,
@@ -22,10 +23,17 @@ export type Result = {
   title: string;
 };
 
-const destinations = [
+type Destination = { href: string; label: string; section?: SettingsSection };
+
+const destinations: Destination[] = [
   ...pages,
+  { href: '/projects', label: 'Projects' },
   { href: '/settings', label: 'Settings' },
-  { href: '/settings?section=trash', label: settingsLabels.trash },
+  {
+    href: '/settings?section=trash',
+    label: settingsLabels.trash,
+    section: 'trash',
+  },
 ];
 
 export function searchGroups(
@@ -61,13 +69,17 @@ export function searchGroups(
       })
     ),
     files: (results?.files ?? []).map(({ createdAt, id, name }) => ({
-      href: '/library',
+      href: `/library?item=${id}&q=${encodeURIComponent(name)}`,
       key: `file-${id}`,
       meta: ago(createdAt),
       title: name,
     })),
     pages: destinations
-      .filter(({ label }) => matches(label, query))
+      .filter(
+        ({ label, section }) =>
+          matches(label, query) ||
+          (section !== undefined && settingMatches(section, query))
+      )
       .map(({ href, label }) => ({ href, key: href, title: label })),
     projects: (results?.projects ?? []).map(({ chats, id, name }) => ({
       href: `/projects/${id}`,

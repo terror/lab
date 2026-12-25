@@ -30,7 +30,7 @@ export function useSearch(query: string) {
       ),
       results: results.data,
     }),
-    pending: results.isPending,
+    pending: results.isPending || results.isPlaceholderData,
     retry: () => void results.refetch(),
   };
 }

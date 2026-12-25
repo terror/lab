@@ -33,7 +33,7 @@ test('results open the page they came from', () => {
         title: 'Untitled chat',
       },
     ],
-    pages: ['/scheduled', '/settings', '/settings?section=trash'],
+    pages: ['/scheduled', '/projects', '/settings', '/settings?section=trash'],
     scheduled: [],
     settings: [
       '/settings?section=appearance',
@@ -44,4 +44,31 @@ test('results open the page they came from', () => {
       '/settings?section=usage',
     ],
   });
+});
+
+test('files and other words for a page open the right place', () => {
+  const { files, pages } = searchGroups('restore', {
+    admin: false,
+    projectNames: new Map(),
+    results: {
+      apps: [],
+      chats: [],
+      files: [
+        {
+          createdAt: new Date().toISOString(),
+          id: 1,
+          kind: 'file',
+          name: 'foo & bar',
+          size: 1,
+        },
+      ],
+      projects: [],
+      schedules: [],
+    },
+  });
+
+  expect([...files, ...pages].map(({ href }) => href)).toEqual([
+    '/library?item=1&q=foo%20%26%20bar',
+    '/settings?section=trash',
+  ]);
 });
