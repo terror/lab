@@ -27,7 +27,6 @@ type Destination = { href: string; label: string; section?: SettingsSection };
 
 const destinations: Destination[] = [
   ...pages,
-  { href: '/projects', label: 'Projects' },
   { href: '/settings', label: 'Settings' },
   {
     href: '/settings?section=trash',
