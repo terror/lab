@@ -10,7 +10,7 @@ const remote =
   /<(?:script|link|img|iframe|video|audio)\b[^>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^"'\s>]+|@import\b|\bfetch\(|\bXMLHttpRequest\b/i;
 
 const color =
-  /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?=[\s;,)"'}])|\b(?:rgb|hsl)a?\(/gi;
+  /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?=[\s;,)"'}])(?![^;(){}"']*\{)|\b(?:rgb|hsl)a?\(/gi;
 
 const HARD_COLORS = 3;
 
