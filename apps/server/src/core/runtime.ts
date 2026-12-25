@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { adoptGlobalDocs, openHarness, purgeConversations } from '@lab/harness';
+import { openHarness, purgeConversations } from '@lab/harness';
 import * as Sentry from '@sentry/bun';
-import { inArray, sql } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 
 import { env } from '../env';
 import { extensions } from '../extensions';
@@ -49,15 +49,6 @@ export async function openLabHarness() {
   });
 
   installHarness(opened);
-
-  const [admin] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(sql`lower(${schema.user.email}) = lower(${env.LAB_ADMIN_EMAIL})`);
-
-  if (admin) {
-    await adoptGlobalDocs(opened, admin.id, BACKGROUND_CONTEXT);
-  }
 }
 
 export async function exitOnFailure(

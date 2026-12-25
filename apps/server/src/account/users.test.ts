@@ -1,9 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { defineDoc } from '@earendil-works/pi-durable';
-import { adoptGlobalDocs, userDocs } from '@lab/harness';
+import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
-import { randomUUID } from 'node:crypto';
 
 import { signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
@@ -64,36 +62,4 @@ test('settings and memories belong to the user who made them', async () => {
     fooMemories: ['baz'],
     timezones: ['Asia/Tokyo', undefined],
   });
-});
-
-test('global settings from before users are adopted once', async () => {
-  const legacy = defineDoc<{ instructions: string; memories: never[] }>({
-    checkpointWhen: () => true,
-    initial: () => ({ instructions: '', memories: [] }),
-    kind: 'lab.memory',
-    scope: 'session',
-    version: 1,
-  });
-
-  await harness().commit(async (tx) => {
-    (await tx.doc(legacy)).instructions = 'foo';
-  }, BACKGROUND_CONTEXT);
-
-  const ownerId = randomUUID();
-
-  const instructions = async () =>
-    (await harness().snapshot(userDocs.memory, ownerId, BACKGROUND_CONTEXT))
-      ?.instructions;
-
-  await adoptGlobalDocs(harness(), ownerId, BACKGROUND_CONTEXT);
-
-  const adopted = await instructions();
-
-  await harness().commit(async (tx) => {
-    (await tx.doc(userDocs.memory, ownerId, null)).instructions = 'bar';
-  }, BACKGROUND_CONTEXT);
-
-  await adoptGlobalDocs(harness(), ownerId, BACKGROUND_CONTEXT);
-
-  expect([adopted, await instructions()]).toEqual(['foo', 'bar']);
 });

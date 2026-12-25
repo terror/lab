@@ -23,7 +23,6 @@ export {
   completeHelper,
   helperModels,
 } from './helper';
-export { adoptGlobalDocs } from './adopt';
 export { purgeConversations } from './purge';
 export { createRegistry } from '@earendil-works/pi-durable';
 
