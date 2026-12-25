@@ -1,11 +1,6 @@
-import type { ToolResult } from '@/components/tools';
 import { readApproval } from '@lab/server/schemas';
 
-import type { Part, Round, Row, Span } from './transcript';
-
-type Call = Extract<Part, { type: 'toolCall' }>;
-
-type Results = ReadonlyMap<string, ToolResult>;
+import type { Call, Part, Results, Round, Row, Span } from './transcript';
 
 export type Step =
   | { call: Call; kind: 'tool'; span?: Span }

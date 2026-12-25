@@ -1,10 +1,9 @@
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Plan } from '@/components/chat/plan';
 import { Run, RunHead } from '@/components/chat/run';
-import type { Retry as Backoff } from '@/components/chat/run-facts';
+import type { Backoff } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
 import { Markdown } from '@/components/shared/markdown';
-import type { ToolProgress, ToolResult } from '@/components/tools';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Message, MessageContent } from '@/components/ui/message';
 import { StatusIcon } from '@/components/ui/status-icon';
@@ -13,7 +12,14 @@ import { Choose } from '@/lib/chat/choose';
 import type { Clock } from '@/lib/chat/presence';
 import { runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
-import type { Part, Round, Span } from '@/lib/chat/transcript';
+import type {
+  Call,
+  Part,
+  Progress,
+  Results,
+  Round,
+  Span,
+} from '@/lib/chat/transcript';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
@@ -27,10 +33,8 @@ import {
 import { m } from 'motion/react';
 import { type ReactNode, use, useContext, useState } from 'react';
 
-export type { ToolProgress, ToolResult };
-
 type Segment =
-  | { calls: Extract<Part, { type: 'toolCall' }>[]; key: string; kind: 'tools' }
+  | { calls: Call[]; key: string; kind: 'tools' }
   | { index: number; key: string; kind: 'text'; text: string };
 
 function segments(parts: readonly Part[]) {
@@ -117,8 +121,8 @@ function Segments({
   working,
 }: {
   parts: readonly Part[];
-  progress: ReadonlyMap<string, ToolProgress>;
-  results: ReadonlyMap<string, ToolResult>;
+  progress: Progress;
+  results: Results;
   segments: readonly Segment[];
   streaming: boolean;
   working: boolean;
@@ -214,8 +218,8 @@ export function AssistantMessage({
   onRetry?: Retry;
   parts: readonly Part[];
   plan?: ShownPlan;
-  progress: ReadonlyMap<string, ToolProgress>;
-  results: ReadonlyMap<string, ToolResult>;
+  progress: Progress;
+  results: Results;
   retrying?: boolean;
   rounds?: readonly Round[];
   slip?: boolean;

@@ -1,8 +1,7 @@
-import type { ToolResult } from '@/components/tools';
 import { expect, test } from 'vitest';
 
 import { runTiming, steps } from './spans';
-import type { Part, Row } from './transcript';
+import type { Part, Row, ToolResult } from './transcript';
 
 function call(id: string, name = 'foo', content = '') {
   return { arguments: { content }, id, name, type: 'toolCall' } as const;

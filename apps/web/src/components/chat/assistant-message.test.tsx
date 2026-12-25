@@ -1,9 +1,10 @@
 import { ToolConversation } from '@/components/tools';
+import type { ToolResult } from '@/lib/chat/transcript';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
-import { AssistantMessage, type ToolResult } from './assistant-message';
+import { AssistantMessage } from './assistant-message';
 
 const parts = [
   {

@@ -1,4 +1,3 @@
-import type { ToolProgress, ToolResult } from '@/components/tools';
 import { imageSource } from '@/lib/data/attachments';
 import { client } from '@/lib/data/client';
 import type { Fork } from '@/lib/data/conversations';
@@ -23,6 +22,25 @@ export type Part =
       name: string;
       arguments: Record<string, unknown>;
     };
+
+export type Call = Extract<Part, { type: 'toolCall' }>;
+
+export type ToolResult = {
+  details?: unknown;
+  output: string;
+  span?: Span;
+  status: 'done' | 'failed' | 'stopped';
+};
+
+export type ToolProgress = {
+  details?: unknown;
+  output?: string;
+  status: 'pending' | 'running' | 'done';
+};
+
+export type Results = ReadonlyMap<string, ToolResult>;
+
+export type Progress = ReadonlyMap<string, ToolProgress>;
 
 export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
 
@@ -429,19 +447,10 @@ export function streamRows(
 ) {
   const last = rows.at(-1);
 
-  if (!visible(partial)) {
-    if (!running || last?.row.kind === 'assistant') {
-      return rows;
-    }
+  const shown = visible(partial);
 
-    const pending: Row = {
-      key: next,
-      kind: 'assistant',
-      parts: noParts,
-      streaming: true,
-    };
-
-    return [...rows, { key: next, row: pending }];
+  if (!shown && (!running || last?.row.kind === 'assistant')) {
+    return rows;
   }
 
   if (last?.row.kind === 'assistant') {
@@ -460,17 +469,14 @@ export function streamRows(
   const row: Row = {
     key: next,
     kind: 'assistant',
-    parts: partial,
+    parts: shown ? partial : noParts,
     streaming: true,
   };
 
   return [...rows, { key: next, row }];
 }
 
-export function toolHistory(
-  rows: readonly Row[],
-  results: ReadonlyMap<string, ToolResult>
-) {
+export function toolHistory(rows: readonly Row[], results: Results) {
   return rows
     .flatMap((row) => (row.kind === 'assistant' ? row.parts : []))
     .flatMap((part) =>

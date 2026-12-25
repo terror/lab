@@ -1,15 +1,12 @@
 import {
+  type Backoff,
   callsOf,
   countdown,
   currentCall,
   facts,
-  type Progress,
-  type Results,
-  type Retry,
 } from '@/components/chat/run-facts';
 import {
   approvalId,
-  type Call,
   callStatus,
   Pause,
   resultId,
@@ -41,7 +38,7 @@ import { locate } from '@/lib/chat/locate';
 import { type Clock, presence, usePresence } from '@/lib/chat/presence';
 import { type Step, worked } from '@/lib/chat/spans';
 import { useSteady } from '@/lib/chat/steady';
-import type { Span } from '@/lib/chat/transcript';
+import type { Call, Progress, Results, Span } from '@/lib/chat/transcript';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { plural } from '@/lib/format';
@@ -101,7 +98,7 @@ type Live = {
   clock: Clock | undefined;
   progress: Progress;
   results: Results;
-  retry: Retry | undefined;
+  retry: Backoff | undefined;
   writing: boolean;
 };
 
@@ -420,16 +417,10 @@ export const RunHead = createContext<
   ((element: HTMLElement | null) => void) | undefined
 >(undefined);
 
-type RunProps = {
-  activity: string | undefined;
-  clock: Clock | undefined;
-  progress: Progress;
-  results: Results;
-  retry: Retry | undefined;
+type RunProps = Omit<Live, 'calls'> & {
   span: Span | undefined;
   steps: readonly Step[];
   working: boolean;
-  writing: boolean;
 };
 
 export function Run({

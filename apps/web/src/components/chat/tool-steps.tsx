@@ -5,10 +5,8 @@ import {
   ToolBody,
   ToolConversation,
   ToolHistory,
-  type ToolProgress,
   type ToolRecord,
   toolRenderer,
-  type ToolResult,
   type ToolView,
 } from '@/components/tools';
 import { StatusIcon } from '@/components/ui/status-icon';
@@ -22,7 +20,12 @@ import {
   TraceTitle,
 } from '@/components/ui/trace';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
-import type { Part, Span } from '@/lib/chat/transcript';
+import type {
+  Call,
+  Span,
+  ToolProgress,
+  ToolResult,
+} from '@/lib/chat/transcript';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/server/schemas';
 import { useContext, useState } from 'react';
@@ -36,8 +39,6 @@ const steps: Record<
   running: { line: 'running' },
   stopped: { label: 'Stopped', line: 'pending' },
 };
-
-export type Call = Extract<Part, { type: 'toolCall' }>;
 
 export function callStatus(
   result: ToolResult | undefined,
