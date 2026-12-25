@@ -51,6 +51,24 @@ test('a connector is added by its URL and lists its tools', async () => {
   });
 });
 
+test('a connecting connector updates on its own', async () => {
+  stubFetch(() =>
+    Response.json({ connectors: [connector] })
+  ).mockResolvedValueOnce(
+    Response.json({
+      connectors: [{ ...connector, status: 'connecting', tools: [] }],
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await expect.element(screen.getByText('Connecting…')).toBeVisible();
+
+  await expect
+    .element(screen.getByText('2 tools'), { timeout: 4_000 })
+    .toBeVisible();
+});
+
 test('a half-written connector is still there after closing', async () => {
   stubFetch(() => Response.json({ connectors: [] }));
 
