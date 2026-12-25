@@ -94,6 +94,8 @@ const refusals = {
 
 const origin = new URL(env.LAB_ORIGIN).origin;
 
+export const clearSiteData = ['clear-site-data', '"cache"'] as const;
+
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const openedDirectly = new Set([null, 'none']);
@@ -129,6 +131,11 @@ export const auth = betterAuth({
     '/update-user',
   ],
   hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/sign-out') {
+        ctx.setHeader(...clearSiteData);
+      }
+    }),
     before: createAuthMiddleware(async (ctx) => {
       if (
         ctx.path === '/expo-authorization-proxy' &&

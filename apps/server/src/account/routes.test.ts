@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, upload } from '../../test/client';
+import { call, raw, upload } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
 
@@ -58,6 +58,22 @@ test('a profile picture can be uploaded and removed', async () => {
     removed: null,
     set: { body: { image: shown }, status: 200 },
     shown: set.body.image,
+  });
+});
+
+test('deleting an account clears its files from the browser', async () => {
+  const headers = await signIn();
+
+  const response = await raw(headers, '/profile', 'DELETE');
+
+  expect({
+    body: await response.text(),
+    clearSiteData: response.headers.get('clear-site-data'),
+    status: response.status,
+  }).toEqual({
+    body: '',
+    clearSiteData: '"cache"',
+    status: 204,
   });
 });
 

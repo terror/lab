@@ -12,7 +12,7 @@ import { BODY_BYTES, validator } from '../http/validator';
 import { leave } from '../people/access';
 import { eraseSelf } from '../people/removal';
 import { imageTypes } from '../schemas';
-import { isAdmin, requireUser } from './auth';
+import { clearSiteData, isAdmin, requireUser } from './auth';
 import { exportAccount } from './service';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
@@ -56,6 +56,8 @@ const profile = new Hono()
     }
 
     await eraseSelf(user);
+
+    c.header(...clearSiteData);
 
     return c.body(null, 204);
   })
