@@ -1,5 +1,5 @@
 import preview from '../../../.storybook/preview';
-import { Kbd, KbdGroup } from './kbd';
+import { Kbd, Keys } from './kbd';
 
 const meta = preview.meta({
   component: Kbd,
@@ -15,10 +15,7 @@ export const Shortcuts = meta.story({
       </span>
       <span className='flex items-center gap-2'>
         Steer the current answer
-        <KbdGroup>
-          <Kbd>⌘</Kbd>
-          <Kbd>↵</Kbd>
-        </KbdGroup>
+        <Keys keys={['⌘', '↵']} />
       </span>
     </div>
   ),

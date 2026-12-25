@@ -68,8 +68,7 @@
     --tw-exit-translate-y: 0 !important;
     --tw-exit-scale: 1 !important;
   }
-  [class*='animate-accordion'],
-  [class*='animate-collapsible'] {
+  [class*='animate-accordion'] {
     animation-duration: 1ms !important;
   }
 }

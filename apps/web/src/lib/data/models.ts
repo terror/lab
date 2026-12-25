@@ -1,5 +1,5 @@
 import { usePersistentState } from '@/lib/storage';
-import { thinkingLevelSchema } from '@lab/server/schemas';
+import { modelSchema, type thinkingLevelSchema } from '@lab/server/schemas';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
@@ -14,22 +14,15 @@ export const modelsQueryOptions = queryOptions({
   staleTime: Infinity,
 });
 
-export type Model = InferResponseType<
-  typeof client.models.$get,
-  200
->['models'][number];
+type Catalog = InferResponseType<typeof client.models.$get, 200>;
+
+export type Model = Catalog['models'][number];
 
 export type ThinkingLevel = z.infer<typeof thinkingLevelSchema>;
 
-const modelChoiceSchema = z.object({
-  id: z.string(),
-  provider: z.string(),
-  thinkingLevel: thinkingLevelSchema.optional(),
-});
+export type ModelChoice = z.infer<typeof modelSchema>;
 
-export type ModelChoice = z.infer<typeof modelChoiceSchema>;
-
-const preferredModelSchema = modelChoiceSchema.optional();
+const preferredModelSchema = modelSchema.optional();
 
 export function usePreferredModel() {
   return usePersistentState('model', preferredModelSchema, undefined);
@@ -69,12 +62,7 @@ export function useFavoriteModels() {
 }
 
 function preferredOrDefault(
-  catalog:
-    | {
-        default: ModelChoice | null;
-        models: { id: string; provider: string }[];
-      }
-    | undefined,
+  catalog: Catalog | undefined,
   preferred: ModelChoice | undefined
 ) {
   const available = catalog?.models.some(

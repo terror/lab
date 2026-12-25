@@ -4,10 +4,10 @@ import { domAnimation } from 'motion/react';
 import { expect, test } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
-import { fade, stagger, story, useMaxFeatures } from './motion';
+import { fade, story, useMaxFeatures } from './motion';
 import max from './motion-max';
 
-test('tween durations and stagger match the stylesheet tokens', () => {
+test('tween durations match the stylesheet tokens', () => {
   const probe = document.createElement('div');
 
   document.body.append(probe);
@@ -21,12 +21,10 @@ test('tween durations and stagger match the stylesheet tokens', () => {
   expect({
     base: seconds('base'),
     fast: seconds('fast'),
-    stagger: seconds('stagger'),
     story: seconds('story'),
   }).toEqual({
     base: fade.base.duration,
     fast: fade.fast.duration,
-    stagger,
     story,
   });
 

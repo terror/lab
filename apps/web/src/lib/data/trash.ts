@@ -33,22 +33,18 @@ export async function restoreFromTrash(item: TrashRef) {
   await call(client.trash[':kind'][':id'].restore.$post(param(item)));
 }
 
-export async function deleteForever(item: TrashRef) {
-  const { chats } = await call(
-    client.trash[':kind'][':id'].$delete(param(item))
-  );
-
+function clearDrafts({ chats }: { chats: number[] }) {
   for (const chat of chats) {
     clearDraft(chat);
   }
 }
 
-export async function emptyTrash() {
-  const { chats } = await call(client.trash.$delete());
+export async function deleteForever(item: TrashRef) {
+  clearDrafts(await call(client.trash[':kind'][':id'].$delete(param(item))));
+}
 
-  for (const chat of chats) {
-    clearDraft(chat);
-  }
+export async function emptyTrash() {
+  clearDrafts(await call(client.trash.$delete()));
 }
 
 export const trashedQueryKeys = [
