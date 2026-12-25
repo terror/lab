@@ -163,7 +163,7 @@ function Group({ heading, rows }: { heading: string; rows: readonly Row[] }) {
   );
 }
 
-function EmptyQuery({
+function useIdleGroups({
   onDone,
   onNewChat,
   onNewProject,
@@ -253,14 +253,15 @@ function EmptyQuery({
       verb: 'Try',
     }));
 
-  return (
-    <>
-      <Group heading='Recent' rows={recent} />
-      <Group heading='Try' rows={tries} />
-      <Group heading='Go to' rows={destinationRows} />
-      <Group heading='Actions' rows={actions} />
-    </>
-  );
+  return {
+    groups: [
+      { heading: 'Recent', rows: recent },
+      { heading: 'Try', rows: tries },
+      { heading: 'Go to', rows: destinationRows },
+      { heading: 'Actions', rows: actions },
+    ],
+    loading: pinned.status === 'loading' || recents.status === 'loading',
+  };
 }
 
 function ScopePills({
@@ -350,6 +351,13 @@ function Palette({
     onDone
   );
 
+  const idle = useIdleGroups({
+    onDone,
+    onNewChat,
+    onNewProject,
+    onTry: tryable ? onTry : undefined,
+  });
+
   const counts: Record<SearchScope, number> = {
     apps: groups.apps.length,
     chats: groups.chats.length,
@@ -368,12 +376,15 @@ function Palette({
     return { ...previewRows(groups[id], scope !== 'all'), id, label };
   });
 
+  const idleRows = query ? [] : idle.groups.flatMap(({ rows }) => rows);
+
   const keys = [
+    ...idleRows.map(({ key }) => key),
     ...sections.flatMap(({ hidden, id, rows }) => [
       ...rows.map(({ key }) => key),
       ...(hidden > 0 ? [`more-${id}`] : []),
     ]),
-    'ask',
+    ...(query ? ['ask'] : []),
   ];
 
   const current = keys.find((key) => key === choice.key) ?? keys[0] ?? '';
@@ -386,7 +397,9 @@ function Palette({
     ? outdated(highlighted.id)
     : query !== '' && pending && choice.key === undefined;
 
-  const settling = query !== search.trim() || unanswered;
+  const arriving = query === '' && idle.loading && choice.key === undefined;
+
+  const settling = query !== search.trim() || unanswered || arriving;
 
   const visible: (SearchScope | 'all')[] = [
     'all',
@@ -411,7 +424,9 @@ function Palette({
   };
 
   const openHighlighted = useEffectEvent(() => {
-    const row = highlighted?.rows.find(({ key }) => key === current);
+    const row = [...idleRows, ...(highlighted?.rows ?? [])].find(
+      ({ key }) => key === current
+    );
 
     if (row) {
       row.onSelect();
@@ -468,7 +483,7 @@ function Palette({
         }
       }}
       shouldFilter={false}
-      value={query ? current : undefined}
+      value={current}
     >
       <div className='flex h-12 items-center gap-3 px-4'>
         <Search aria-hidden='true' className='size-4 text-muted-foreground' />
@@ -505,14 +520,10 @@ function Palette({
         </p>
       )}
       <CommandList className='max-h-96 px-1.5 pb-1.5'>
-        {!query && (
-          <EmptyQuery
-            onDone={onDone}
-            onNewChat={onNewChat}
-            onNewProject={onNewProject}
-            onTry={tryable ? onTry : undefined}
-          />
-        )}
+        {!query &&
+          idle.groups.map(({ heading, rows }) => (
+            <Group key={heading} heading={heading} rows={rows} />
+          ))}
         {sections.map(({ hidden, id, label, rows }) => (
           <CommandGroup key={id} heading={label}>
             {rows.map((row) => (

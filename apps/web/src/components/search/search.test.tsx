@@ -139,6 +139,34 @@ test('an empty query lists chats, places to go, and actions', async () => {
   expect(hints()).toBe('↑↓navigate↵openescclose');
 });
 
+test('pressing enter before the latest chats arrive opens the latest one', async () => {
+  const held = Promise.withResolvers<void>();
+
+  const workspace = stubWorkspace().getMockImplementation();
+
+  stubFetch(async (url, init) => {
+    if (url.pathname === '/api/conversations') {
+      await held.promise;
+    }
+
+    return workspace?.(url, init) ?? Response.error();
+  });
+
+  const { router } = await openSearch();
+
+  await expect.poll(() => values()[0]).toBe('go-library');
+
+  await userEvent.keyboard('{Enter}');
+
+  const before = router.state.location.pathname;
+
+  held.resolve();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/6');
+
+  expect(before).toBe('/');
+});
+
 test('a query lists the places to go whose title matches it', async () => {
   stubWorkspace();
 
