@@ -1,12 +1,15 @@
 import type { Context } from '@earendil-works/chord/context';
 import type {
+  ConversationId,
   Cursor,
   EntryRecord,
-  ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 import { type ToolName, isToolName } from '@lab/harness';
 
 import { messageData } from '../chats/message-entry';
+import { harness } from '../core/harness';
+
+export const OUTSIDE_CALL_ID = 'copy';
 
 const PAGE = 100;
 
@@ -23,10 +26,10 @@ const outside: Record<ToolName, boolean> = {
   chat_rename: false,
   chat_search: true,
   codemode: true,
-  connector_add: false,
+  connector_add: true,
   connector_list: true,
   connector_remove: false,
-  connector_update: false,
+  connector_update: true,
   delegate: true,
   forget: false,
   image_generate: false,
@@ -71,20 +74,20 @@ function isOutside(entry: EntryRecord) {
     (entry.model ?? []).some(
       (message) =>
         message.role === 'toolResult' &&
-        (message.toolName.startsWith('mcp__') ||
-          (isToolName(message.toolName) && outside[message.toolName]))
+        (message.toolCallId === OUTSIDE_CALL_ID ||
+          !isToolName(message.toolName) ||
+          outside[message.toolName])
     )
   );
 }
 
 export async function readOutside(
-  api: ToolExecutionApi,
+  conversationId: ConversationId,
   context: Context,
   cursor?: Cursor
 ): Promise<boolean> {
-  const { items, next } = await api.commit(
-    (tx) =>
-      tx.scanEntries({ conversationId: api.conversationId }, PAGE, cursor),
+  const { items, next } = await harness().commit(
+    (tx) => tx.scanEntries({ conversationId }, PAGE, cursor),
     context
   );
 
@@ -92,5 +95,7 @@ export async function readOutside(
     return true;
   }
 
-  return next === undefined ? false : readOutside(api, context, next);
+  return next === undefined
+    ? false
+    : readOutside(conversationId, context, next);
 }

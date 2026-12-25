@@ -87,7 +87,7 @@ async function approve(
   context: Context,
   request: ApprovalRequest
 ) {
-  return (await readOutside(api, context))
+  return (await readOutside(api.conversationId, context))
     ? requestApproval(api, context, request)
     : { approval: undefined, approved: true };
 }
