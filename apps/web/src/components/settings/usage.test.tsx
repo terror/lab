@@ -43,15 +43,13 @@ async function renderUsage(fail = '') {
         )
   );
 
-  const { screen } = await renderWithRouter(UsagePanel, {
+  return renderWithRouter(UsagePanel, {
     client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   });
-
-  return screen;
 }
 
 test('daily spend names its peak day', async () => {
-  const screen = await renderUsage();
+  const { screen } = await renderUsage();
 
   await expect
     .element(screen.getByText(/^Most on/))
@@ -59,7 +57,7 @@ test('daily spend names its peak day', async () => {
 });
 
 test('focusing a day writes it into the caption', async () => {
-  const screen = await renderUsage();
+  const { screen } = await renderUsage();
 
   const day = screen.getByRole('button', { name: 'Jan 3: $1.00, 5 tokens' });
 
@@ -73,7 +71,7 @@ test('focusing a day writes it into the caption', async () => {
 });
 
 test('a range that fails to load shows the error instead of the last range', async () => {
-  const screen = await renderUsage('days=7');
+  const { screen } = await renderUsage('days=7');
 
   await expect.element(screen.getByText(/^Most on/)).toBeVisible();
 
@@ -81,4 +79,18 @@ test('a range that fails to load shows the error instead of the last range', asy
 
   await expect.element(screen.getByText('Couldn’t load usage')).toBeVisible();
   await expect.element(screen.getByText(/^Most on/)).not.toBeInTheDocument();
+});
+
+test('usage stays when a refresh fails', async () => {
+  const { client, screen } = await renderUsage();
+
+  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
+
+  stubFetch(() => new Response(null, { status: 500 }));
+
+  await client.invalidateQueries({ queryKey: ['usage'] });
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
 });

@@ -20,7 +20,7 @@ function pin(id: number, title: string) {
   return { ...listedChat(id, title), pinned: true };
 }
 
-test('a sidebar list that fails to load can be retried', async () => {
+test('a sidebar list that fails to load can be retried, and stays when a refresh fails', async () => {
   const state = { failing: true };
 
   stubFetch(() =>
@@ -34,7 +34,7 @@ test('a sidebar list that fails to load can be retried', async () => {
         })
   );
 
-  const { screen } = await renderSection(
+  const { client, screen } = await renderSection(
     <ProjectsSection
       onAll={() => undefined}
       onProject={() => undefined}
@@ -51,6 +51,14 @@ test('a sidebar list that fails to load can be retried', async () => {
   await screen.getByRole('button', { name: 'Retry' }).click();
 
   await expect.element(screen.getByText('foo')).toBeVisible();
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+
+  state.failing = true;
+
+  await client.invalidateQueries({ queryKey: ['projects'] });
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
   await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 });
 

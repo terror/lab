@@ -359,7 +359,7 @@ export function ProjectsSection({
         subject='projects'
         title='Projects'
       >
-        {projects.isError && (
+        {projects.isLoadingError && (
           <CompactLoadError
             className='pl-2'
             onRetry={() => projects.refetch()}
