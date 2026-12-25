@@ -1,4 +1,5 @@
-import { expect, test, vi } from 'vitest';
+import { captureFrame } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { SandboxFrame } from './sandbox-frame';
@@ -20,22 +21,6 @@ test('generated content runs in an isolated, offline frame', async () => {
     src: '/frame',
   });
 });
-
-function captureFrame() {
-  const ports: MessagePort[] = [];
-
-  vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(
-    Object.assign(Object.create(Window.prototype), {
-      postMessage: (
-        _message: unknown,
-        _origin: string,
-        transfer: MessagePort[]
-      ) => ports.push(...transfer),
-    })
-  );
-
-  return ports;
-}
 
 test('a theme switch restyles a frame without rendering its app again', async () => {
   const ports = captureFrame();

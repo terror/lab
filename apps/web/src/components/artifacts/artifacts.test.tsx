@@ -1,6 +1,11 @@
 import { toolRenderer } from '@/components/tools';
 import { ToolConversation, type ToolView } from '@/components/tools/types';
-import { renderWithQuery } from '@/test/helpers';
+import {
+  captureFrame,
+  renderWithQuery,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -14,6 +19,54 @@ test('a full-screen artifact opens focused on its dialog so Escape closes it', a
   await userEvent.keyboard('{Escape}');
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('an app in the chat loads again after it saves in full screen', async () => {
+  stubFetch(() => new Response(null, { status: 204 }));
+
+  const ports = captureFrame();
+
+  const { screen } = await renderWithRouter(() => (
+    <ToolConversation value={7}>{card(false)}</ToolConversation>
+  ));
+
+  const inline = () => screen.container.querySelector('iframe');
+
+  const visit = async (save: boolean) => {
+    const before = inline();
+    const opened = ports.length;
+
+    await screen.getByRole('button', { name: 'Full screen' }).click();
+
+    await expect.poll(() => ports.length).toBe(opened + 1);
+
+    if (save) {
+      const saved = new Promise((resolve) =>
+        ports.at(-1)?.addEventListener('message', resolve, { once: true })
+      );
+
+      ports.at(-1)?.start();
+      ports.at(-1)?.postMessage({
+        active: true,
+        args: { key: 'foo', value: 'bar' },
+        id: 1,
+        method: 'store.set',
+        type: 'call',
+      });
+
+      await saved;
+    }
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+    return inline() !== before;
+  };
+
+  await expect.poll(() => ports.length).toBe(1);
+
+  expect([await visit(false), await visit(true)]).toEqual([false, true]);
 });
 
 function card(active: boolean, history: ToolView['history'] = []) {

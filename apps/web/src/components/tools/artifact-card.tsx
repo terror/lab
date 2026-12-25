@@ -306,6 +306,34 @@ export function Live({
     ? undefined
     : (message: string) => setDraft((current) => addToDraft(current, message));
 
+  const room = useRef<HTMLDivElement>(null);
+  const changed = useRef(false);
+  const [reload, setReload] = useState<{ count: number; height?: number }>({
+    count: 0,
+  });
+
+  const onFullScreenCall =
+    onCall &&
+    ((method: string, args: unknown, active: boolean) => {
+      if (method === 'store.set' || method === 'store.delete') {
+        changed.current = true;
+      }
+
+      return onCall(method, args, active);
+    });
+
+  const closeFullScreen = () => {
+    setFullScreen(false);
+
+    if (changed.current) {
+      changed.current = false;
+
+      const height = room.current?.offsetHeight || undefined;
+
+      setReload(({ count }) => ({ count: count + 1, height }));
+    }
+  };
+
   const { title, version } = artifact;
 
   const html = useLibraryImages(artifact.html, conversationId);
@@ -377,11 +405,12 @@ export function Live({
         </header>
         <div className='px-4 pb-4'>
           {showCode && <PreviewCode>{artifact.html}</PreviewCode>}
-          <div hidden={showCode}>
+          <div hidden={showCode} ref={room}>
             {html !== undefined && (
               <SandboxFrame
-                arriving={arrival && develop}
-                from={arrival ? PREVIEW_HEIGHT : undefined}
+                key={reload.count}
+                arriving={arrival && develop && reload.count === 0}
+                from={reload.height ?? (arrival ? PREVIEW_HEIGHT : undefined)}
                 glide={glide}
                 html={html}
                 kit={artifact.kit}
@@ -397,14 +426,14 @@ export function Live({
         {fullScreen && (
           <FullScreen
             artifact={artifact}
-            onCall={onCall}
-            onClose={() => setFullScreen(false)}
+            onCall={onFullScreenCall}
+            onClose={closeFullScreen}
             onError={onError}
             onSend={
               onSend &&
               ((message) => {
                 onSend(message);
-                setFullScreen(false);
+                closeFullScreen();
               })
             }
             status={status}

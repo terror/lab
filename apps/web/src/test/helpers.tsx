@@ -80,6 +80,22 @@ export function hide(hidden: boolean) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
+export function captureFrame() {
+  const ports: MessagePort[] = [];
+
+  vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(
+    Object.assign(Object.create(Window.prototype), {
+      postMessage: (
+        _message: unknown,
+        _origin: string,
+        transfer: MessagePort[]
+      ) => ports.push(...transfer),
+    })
+  );
+
+  return ports;
+}
+
 export async function reduceMotion() {
   await cdp().send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
