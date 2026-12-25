@@ -137,3 +137,73 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
     ]);
   await expect.element(composer).toHaveValue('bob');
 });
+
+test('a message waits for the model picked before it', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const changed = Promise.withResolvers<Response>();
+
+  const fetch = stubFetch(({ pathname }) => {
+    switch (pathname) {
+      case '/api/conversations/1':
+        return Response.json({
+          forks: [],
+          id: 1,
+          projectId: null,
+          running: false,
+        });
+      case '/api/conversations/1/model':
+        return changed.promise;
+      case '/api/models':
+        return Response.json({
+          default: null,
+          models: ['foo', 'bar'].map((id) => ({
+            contextWindow: 1,
+            defaultLevel: 'off',
+            id,
+            input: ['text'],
+            name: id,
+            provider: 'baz',
+            providerName: 'baz',
+            thinkingLevels: ['off'],
+          })),
+        });
+      default:
+        return Response.json({});
+    }
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 1 },
+    docs: { 'pi.live': {} },
+    entries: [],
+  });
+
+  const messages = () =>
+    sent(fetch, 'POST').filter(
+      ([, path]) => path === '/api/conversations/1/messages'
+    ).length;
+
+  await screen.getByRole('button', { name: 'Model' }).click();
+  await screen.getByRole('textbox', { name: 'Search models' }).fill('bar');
+  await screen.getByRole('menuitem', { name: /bar/ }).click();
+  await screen.getByRole('textbox', { name: 'Message' }).fill('qux');
+
+  const send = screen.getByRole('button', { exact: true, name: 'Send' });
+
+  await send.click();
+
+  await expect.element(send).toBeDisabled();
+
+  const waiting = messages();
+
+  changed.resolve(new Response(null, { status: 204 }));
+
+  await expect.poll(messages).toBe(1);
+
+  expect(waiting).toBe(0);
+});
