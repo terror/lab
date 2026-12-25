@@ -22,12 +22,7 @@ import { z } from 'zod';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import {
-  chatOf,
-  conversationOwner,
-  liveChat,
-  requireOwner,
-} from '../core/records';
+import { liveChat, requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { SEARCH_LENGTH } from '../lengths';
 import { lineage } from './lineage';
@@ -50,11 +45,7 @@ async function readTranscript(
   conversationId: ConversationId,
   id: ConversationId
 ) {
-  const ownerId = await conversationOwner(conversationId);
-
-  if (!ownerId) {
-    return undefined;
-  }
+  const ownerId = await requireOwner(conversationId);
 
   const [chat] = await db
     .select({ title: schema.conversation.title })
@@ -95,11 +86,7 @@ export async function searchChats(
   query: string | undefined,
   period: Period
 ) {
-  const chat = await chatOf(conversationId);
-
-  if (!chat) {
-    return [];
-  }
+  const chat = await requireChat(conversationId);
 
   if (!query) {
     return chatsDuring(chat.ownerId, period, {

@@ -45,10 +45,9 @@ export const draftSchema = z.object({
   content: z.string().trim(),
 });
 
-export function nonEmpty(draft: {
-  attachments: Attachment[];
-  content: string;
-}) {
+type Draft = z.infer<typeof draftSchema>;
+
+export function nonEmpty(draft: Draft) {
   return draft.content.length > 0 || draft.attachments.length > 0;
 }
 
@@ -64,13 +63,7 @@ function escape(value: string) {
     .replaceAll('>', '&gt;');
 }
 
-function prompt({
-  attachments,
-  content,
-}: {
-  attachments: Attachment[];
-  content: string;
-}) {
+function prompt({ attachments, content }: Draft) {
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
     .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);
@@ -225,7 +218,7 @@ export async function selectConnectors(
 
 export async function submitMessage(
   conversation: Conversation,
-  draft: { attachments: Attachment[]; content: string; requestId?: string },
+  draft: Draft & { requestId?: string },
   whenBusy: 'followUp' | 'steer' = 'followUp'
 ) {
   if (draft.content.length > MESSAGE_LENGTH) {
