@@ -9,6 +9,7 @@ import { db } from '../core/db';
 import { contains } from '../core/records';
 import { validator } from '../http/validator';
 import { SEARCH_LENGTH } from '../lengths';
+import { flushAll } from '../pipelines/pipelines';
 import { listTasks } from '../schedules/service';
 import { type Segment, searchMessages } from './message-search';
 
@@ -146,6 +147,8 @@ const search = new Hono().use(requireUser).get('/', query, async (c) => {
   const ownerId = c.get('user').id;
 
   const { q } = c.req.valid('query');
+
+  await flushAll();
 
   const [
     appResults,

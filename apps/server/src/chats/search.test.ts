@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle } from '../../test/client';
+import { call, chat, create, settle } from '../../test/client';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 
@@ -58,6 +58,40 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     projects: [{ chats: 0, id: body.project.id, name: 'Lisbon qux' }],
     schedules: ['Lisbon weather'],
   });
+});
+
+test('search and export wait for a new title', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const { requests } = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: schema.conversation.id })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.id, id))
+      .for('update');
+
+    await call(headers, 'PATCH', `/conversations/${id}`, { title: 'bar' });
+
+    const started = Promise.all([
+      call(headers, 'GET', '/search?q=bar'),
+      call(headers, 'GET', '/profile/export'),
+    ]);
+
+    await Bun.sleep(200);
+
+    return { requests: started };
+  });
+
+  expect(
+    (await requests).map(({ body }) =>
+      body.chats.map((item: { id: number; title: string }) => [
+        item.id,
+        item.title,
+      ])
+    )
+  ).toEqual([[[id, 'bar']], [[id, 'bar']]]);
 });
 
 test('message matches report when they were sent in any server timezone', async () => {
