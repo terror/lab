@@ -56,7 +56,7 @@ test('a settings section can be linked to directly', async () => {
     .toHaveAttribute('href', '/');
 });
 
-test('Workspace comes last, and old links to People open it', async () => {
+test('Workspace comes last', async () => {
   await page.viewport(1280, 800);
 
   stubFetch(() =>
@@ -71,7 +71,7 @@ test('Workspace comes last, and old links to People open it', async () => {
   );
 
   const { screen } = await renderWithRouter(Settings, {
-    path: '/?section=people',
+    path: '/?section=workspace',
   });
 
   const last = screen

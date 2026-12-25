@@ -117,13 +117,7 @@ test('a remember or forget that failed with an error shows no chip', () => {
       args: { id: 'baz', text: 'foo' },
       callId: 'bar',
       details,
-      history: [
-        {
-          args: { text: 'foo' },
-          details: { id: 'baz', text: 'foo' },
-          name: 'remember',
-        },
-      ],
+      history: [],
       output: 'qux',
     });
 

@@ -2,7 +2,6 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
-import { readDetails } from '@lab/server/schemas';
 import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
 import { declined, text } from './format';
@@ -75,29 +74,6 @@ const manageMemories = (
   <SettingsLink section='memory'>Manage memories</SettingsLink>
 );
 
-function forgottenText({ args, details, history }: TypedView<'forget'>) {
-  const saved = text(details?.text);
-
-  if (saved) {
-    return saved;
-  }
-
-  const id = text(args.id);
-
-  for (const record of history) {
-    const remembered =
-      record.name === 'remember'
-        ? readDetails('remember', record.details)
-        : undefined;
-
-    if (remembered && text(remembered.id) === id) {
-      return text(remembered.text) ?? text(record.args.text);
-    }
-  }
-
-  return undefined;
-}
-
 function savedText({ args, details }: TypedView<'memory_update' | 'remember'>) {
   return details?.id ? (text(details.text) ?? text(args.text)) : undefined;
 }
@@ -112,15 +88,15 @@ export const memoryRenderers = {
   forget: {
     actions: manageMemories,
     icon: BookmarkX,
-    inline: (view) => {
-      const note = forgottenText(view);
+    inline: ({ active, details }) => {
+      const note = text(details?.text);
 
-      return !view.active && view.details && note ? (
+      return !active && note ? (
         <MemoryChip kind='forgotten' text={note} />
       ) : undefined;
     },
-    preview: (view) => {
-      const note = forgottenText(view);
+    preview: ({ details }) => {
+      const note = text(details?.text);
 
       if (!note) {
         return (

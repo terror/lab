@@ -1,19 +1,25 @@
 import { readDetails } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 
-import { failedTitle, type ToolRecord, toolRenderer } from './';
+import { failedTitle, toolRenderer } from './';
 import { issueLines } from './errors';
 
 function line(
   name: string,
   active: boolean,
   args: Record<string, unknown> = {},
-  details?: unknown,
-  history: readonly ToolRecord[] = []
+  details?: unknown
 ) {
   const renderer = toolRenderer(name);
 
-  const view = { active, args, callId: 'bar', details, history, output: '' };
+  const view = {
+    active,
+    args,
+    callId: 'bar',
+    details,
+    history: [],
+    output: '',
+  };
 
   return [renderer.title(view), renderer.summary?.(view)];
 }
@@ -60,9 +66,6 @@ test('tools describe themselves while running and when done', () => {
     line('remember', false, { text: 'foo' }),
     line('forget', true),
     line('forget', false, { id: 'bar' }, { id: 'bar', text: 'foo' }),
-    line('forget', false, { id: 'bar' }, { id: 'bar' }, [
-      { args: { text: 'foo' }, details: { id: 'bar' }, name: 'remember' },
-    ]),
     line('forget', false, { id: 'bar' }, { id: 'bar' }),
     line('skill_create', true),
     line(
@@ -166,7 +169,6 @@ test('tools describe themselves while running and when done', () => {
     ['Updated a memory', undefined],
     ['Saved a memory', undefined],
     ['Forgetting a memory', undefined],
-    ['Forgot a memory', undefined],
     ['Forgot a memory', undefined],
     ['Forgot a memory', undefined],
     ['Creating a skill', undefined],
