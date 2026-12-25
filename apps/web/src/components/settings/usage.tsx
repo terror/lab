@@ -289,7 +289,7 @@ export function UsagePanel() {
     placeholderData: keepPreviousData,
   });
 
-  const data = usage.isError ? undefined : usage.data;
+  const { data } = usage;
 
   const rises = useMoment('places.ledger').on;
 
@@ -320,7 +320,7 @@ export function UsagePanel() {
           Spend
         </SectionHeading>
         {usage.isPending && <UsageSkeleton />}
-        {usage.isError && (
+        {usage.isLoadingError && (
           <LoadError onRetry={() => usage.refetch()} subject='usage' />
         )}
         {data?.models.length === 0 && (
