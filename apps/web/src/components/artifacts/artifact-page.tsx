@@ -224,7 +224,11 @@ function AppPage({
           />
           <AppMenu
             app={{ artifactId, conversationId, title: artifact.data.title }}
-            onDownload={() => download.mutate({ html, kit, title })}
+            onDownload={
+              past.isLoadingError
+                ? undefined
+                : () => download.mutate({ html, kit, title })
+            }
             owned={owned}
           />
         </div>
