@@ -14,6 +14,7 @@ import {
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
+import { assertNever } from '../assert';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
@@ -85,14 +86,17 @@ function message(error: unknown) {
 function resultText({ content, structuredContent }: CallToolResult) {
   const parts = content.map((part) => {
     switch (part.type) {
-      case 'text':
-        return part.text;
+      case 'audio':
+      case 'image':
+        return `[${part.type} content]`;
       case 'resource':
         return 'text' in part.resource ? part.resource.text : part.resource.uri;
       case 'resource_link':
         return `${part.name}: ${part.uri}`;
+      case 'text':
+        return part.text;
       default:
-        return `[${part.type} content]`;
+        return assertNever(part);
     }
   });
 
@@ -330,22 +334,26 @@ export function connectorState(id: number): ConnectorState {
     return { kind: 'connecting' };
   }
 
-  if (entry.kind === 'connected') {
-    return {
-      kind: 'connected',
-      tools: entry.connector.tools.map(({ description, name, readOnly }) => ({
-        description,
-        name,
-        readOnly,
-      })),
-    };
+  switch (entry.kind) {
+    case 'connected':
+      return {
+        kind: 'connected',
+        tools: entry.connector.tools.map(({ description, name, readOnly }) => ({
+          description,
+          name,
+          readOnly,
+        })),
+      };
+    case 'error':
+      return { kind: 'error', message: entry.message };
+    case 'off':
+      return { kind: 'off' };
+    case 'refreshFailed':
+    case 'signedOut':
+      return { kind: 'unauthorized' };
+    default:
+      return assertNever(entry);
   }
-
-  if (entry.kind === 'error') {
-    return { kind: 'error', message: entry.message };
-  }
-
-  return { kind: entry.kind === 'off' ? 'off' : 'unauthorized' };
 }
 
 export async function startConnectors(limit: number) {

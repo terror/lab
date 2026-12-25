@@ -1,5 +1,6 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import type { PagedList } from '@/lib/data/paged-list';
+import { assertNever } from '@lab/server/assert';
 import { useEffect, useRef } from 'react';
 
 export function LoadMore({ onLoadMore }: { onLoadMore: () => void }) {
@@ -44,17 +45,21 @@ export function MorePages({
 
   const { next } = list;
 
-  if (next.status === 'failed') {
-    return (
-      <CompactLoadError
-        className={className}
-        onRetry={next.load}
-        subject={subject}
-      />
-    );
+  switch (next.status) {
+    case 'failed':
+      return (
+        <CompactLoadError
+          className={className}
+          onRetry={next.load}
+          subject={subject}
+        />
+      );
+    case 'idle':
+      return <LoadMore onLoadMore={() => void next.load()} />;
+    case 'loading':
+    case 'none':
+      return null;
+    default:
+      return assertNever(next);
   }
-
-  return next.status === 'idle' ? (
-    <LoadMore onLoadMore={() => void next.load()} />
-  ) : null;
 }

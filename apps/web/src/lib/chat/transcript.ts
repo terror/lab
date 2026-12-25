@@ -10,6 +10,7 @@ import {
   type LiveState,
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/server/assert';
 import { MESSAGE_KIND } from '@lab/server/schemas';
 import { z } from 'zod';
 
@@ -124,26 +125,43 @@ export function toolResults(items: readonly TranscriptItem[]) {
   const results = new Map<string, ToolResult>();
 
   for (const item of items) {
-    const message = item.kind === 'entry' ? item.entry.model?.[0] : undefined;
-
-    if (message?.role === 'assistant') {
-      for (const part of message.content) {
-        if (part.type === 'toolCall') {
-          issued.set(part.id, message.timestamp + (message.durationMs ?? 0));
-        }
-      }
+    if (item.kind !== 'entry') {
+      continue;
     }
 
-    if (item.kind === 'entry' && message?.role === 'toolResult') {
-      const start = issued.get(message.toolCallId);
+    const message = item.entry.model?.[0];
 
-      results.set(message.toolCallId, {
-        details: message.details,
-        output: contentText(message.content),
-        span:
-          start === undefined ? undefined : { end: message.timestamp, start },
-        status: resultStatus(message.isError, item.entry.data),
-      });
+    if (!message) {
+      continue;
+    }
+
+    switch (message.role) {
+      case 'assistant':
+        for (const part of message.content) {
+          if (part.type === 'toolCall') {
+            issued.set(part.id, message.timestamp + (message.durationMs ?? 0));
+          }
+        }
+
+        break;
+      case 'system':
+      case 'user':
+        break;
+      case 'toolResult': {
+        const start = issued.get(message.toolCallId);
+
+        results.set(message.toolCallId, {
+          details: message.details,
+          output: contentText(message.content),
+          span:
+            start === undefined ? undefined : { end: message.timestamp, start },
+          status: resultStatus(message.isError, item.entry.data),
+        });
+
+        break;
+      }
+      default:
+        assertNever(message);
     }
   }
 
@@ -207,23 +225,36 @@ function shifted(
 }
 
 export function visible(parts: readonly Part[]) {
-  return parts.some(
-    (part) =>
-      (part.type === 'text' && part.text.length > 0) || part.type === 'toolCall'
-  );
+  return parts.some((part) => {
+    switch (part.type) {
+      case 'text':
+        return part.text.length > 0;
+      case 'thinking':
+        return false;
+      case 'toolCall':
+        return true;
+      default:
+        return assertNever(part);
+    }
+  });
 }
 
 function rowsFor(item: TranscriptItem): Row[] {
-  if (item.kind === 'earlier') {
-    return [{ key: 'earlier', kind: 'earlier' }];
+  switch (item.kind) {
+    case 'earlier':
+      return [{ key: 'earlier', kind: 'earlier' }];
+    case 'entry':
+      return entryRows(item.entry);
+    case 'gap':
+      return [{ gap: item, key: `gap-${item.after}`, kind: 'gap' }];
+    default:
+      return assertNever(item);
   }
+}
 
-  if (item.kind === 'gap') {
-    return [{ gap: item, key: `gap-${item.after}`, kind: 'gap' }];
-  }
-
-  const key = `entry-${item.entry.id}`;
-  const message = item.entry.model?.[0];
+function entryRows(entry: EntryRecord): Row[] {
+  const key = `entry-${entry.id}`;
+  const message = entry.model?.[0];
 
   if (message?.role === 'assistant') {
     const span = {
@@ -236,7 +267,7 @@ function rowsFor(item: TranscriptItem): Row[] {
     return visible(message.content)
       ? [
           {
-            entryId: item.entry.id,
+            entryId: entry.id,
             key,
             kind: 'assistant',
             model,
@@ -248,19 +279,19 @@ function rowsFor(item: TranscriptItem): Row[] {
       : [];
   }
 
-  if (item.entry.kind === CompactionEntry.kind) {
+  if (entry.kind === CompactionEntry.kind) {
     return [{ key, kind: 'compaction' }];
   }
 
-  if (!userKinds.has(item.entry.kind)) {
+  if (!userKinds.has(entry.kind)) {
     return [];
   }
 
   const bubble = messageBubble(
     key,
-    item.entry.data,
+    entry.data,
     message?.content,
-    messageImages(message?.content, item.entry)
+    messageImages(message?.content, entry)
   );
 
   if (!bubble.text && bubble.images.length === 0 && bubble.files.length === 0) {
@@ -270,7 +301,7 @@ function rowsFor(item: TranscriptItem): Row[] {
   return [
     {
       bubble,
-      entryId: item.entry.id,
+      entryId: entry.id,
       key,
       kind: 'user',
       sent: message?.timestamp,
@@ -366,17 +397,24 @@ export function keyRows(rows: readonly Row[]) {
   let user = 'start';
 
   for (const row of rows) {
-    if (row.kind === 'user') {
-      count = 0;
-      user = row.key;
-    } else if (row.kind === 'assistant') {
-      count += 1;
+    switch (row.kind) {
+      case 'assistant':
+        count += 1;
+        keyed.push({ key: `reply-${user}-${count}`, row });
+        break;
+      case 'compaction':
+      case 'earlier':
+      case 'gap':
+        keyed.push({ key: row.key, row });
+        break;
+      case 'user':
+        count = 0;
+        user = row.key;
+        keyed.push({ key: row.key, row });
+        break;
+      default:
+        assertNever(row);
     }
-
-    keyed.push({
-      key: row.kind === 'assistant' ? `reply-${user}-${count}` : row.key,
-      row,
-    });
   }
 
   return { next: `reply-${user}-${count + 1}`, rows: keyed };

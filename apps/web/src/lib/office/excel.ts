@@ -1,3 +1,5 @@
+import { assertNever } from '@lab/server/assert';
+
 import { openPackage } from './package';
 import { attribute, child, children, readUnits } from './xml';
 
@@ -108,30 +110,38 @@ function numberText(value: string, kind: Kind, date1904: boolean) {
     return value;
   }
 
-  if (kind === 'number' || serial < 0 || serial >= DAYS_TO_YEAR_10000) {
-    return String(Number(serial.toPrecision(SIGNIFICANT_DIGITS)));
+  const plain = String(Number(serial.toPrecision(SIGNIFICANT_DIGITS)));
+
+  if (serial < 0 || serial >= DAYS_TO_YEAR_10000) {
+    return plain;
   }
 
   const seconds = Math.round(serial * DAY_SECONDS);
   const day = Math.floor(seconds / DAY_SECONDS);
 
-  if (kind === 'date') {
-    return isoDate(day, date1904);
-  }
-
   const clock = new Date((seconds % DAY_SECONDS) * 1000)
     .toISOString()
     .slice(11, 19);
 
-  if (kind === 'duration') {
-    const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  switch (kind) {
+    case 'date':
+      return isoDate(day, date1904);
+    case 'datetime':
+      return day === 0 && !date1904
+        ? clock
+        : `${isoDate(day, date1904)}T${clock}`;
+    case 'duration': {
+      const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
 
-    return `${hours}${clock.slice(2)}`;
+      return `${hours}${clock.slice(2)}`;
+    }
+    case 'number':
+      return plain;
+    case 'time':
+      return clock;
+    default:
+      return assertNever(kind);
   }
-
-  return kind === 'time' || (day === 0 && !date1904)
-    ? clock
-    : `${isoDate(day, date1904)}T${clock}`;
 }
 
 function cellText(cell: Element, { date1904, kinds, strings }: Book) {

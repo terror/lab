@@ -23,6 +23,7 @@ import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import { useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
+import { assertNever } from '@lab/server/assert';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 
@@ -45,32 +46,33 @@ function ProjectChatList({
 }) {
   const emptyState = emptyCopy('project');
 
-  if (chats.status === 'loading') {
-    return <ListSkeleton />;
-  }
+  switch (chats.status) {
+    case 'failed':
+      return <LoadError onRetry={chats.retry} subject='chats' />;
+    case 'loading':
+      return <ListSkeleton />;
+    case 'ready':
+      if (chats.items.length === 0) {
+        return <EmptyState {...emptyState} />;
+      }
 
-  if (chats.status === 'failed') {
-    return <LoadError onRetry={chats.retry} subject='chats' />;
+      return (
+        <nav aria-label='Project chats' className='-mx-2'>
+          <ul className='flex flex-col gap-1'>
+            {earlier.map((chat) => (
+              <ConversationItem
+                key={chat.id}
+                conversation={chat}
+                selected={false}
+              />
+            ))}
+          </ul>
+          <MorePages className='pl-2' list={chats} subject='more chats' />
+        </nav>
+      );
+    default:
+      return assertNever(chats);
   }
-
-  if (chats.items.length === 0) {
-    return <EmptyState {...emptyState} />;
-  }
-
-  return (
-    <nav aria-label='Project chats' className='-mx-2'>
-      <ul className='flex flex-col gap-1'>
-        {earlier.map((chat) => (
-          <ConversationItem
-            key={chat.id}
-            conversation={chat}
-            selected={false}
-          />
-        ))}
-      </ul>
-      <MorePages className='pl-2' list={chats} subject='more chats' />
-    </nav>
-  );
 }
 
 function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {

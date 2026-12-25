@@ -7,6 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { assertNever } from '../assert';
 import { running } from '../chats/listing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -81,13 +82,16 @@ const schedules = new Hono()
       c.req.valid('json')
     );
 
-    if (result.kind === 'invalid') {
-      throw new HTTPException(400, { message: result.message });
+    switch (result.kind) {
+      case 'invalid':
+        throw new HTTPException(400, { message: result.message });
+      case 'missing':
+        throw new HTTPException(404, { message: MISSING });
+      case 'updated':
+        return c.json({ task: result.task });
+      default:
+        return assertNever(result);
     }
-
-    return c.json({
-      task: found(result.kind === 'updated' ? result.task : undefined, MISSING),
-    });
   })
   .post('/:id/run', rateLimit('messages'), idParam, async (c) => {
     const [row] = await db

@@ -18,6 +18,7 @@ import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
+import { assertNever } from '@lab/server/assert';
 import {
   type PlanStep,
   type RunEnding,
@@ -36,25 +37,28 @@ function segments(parts: readonly Part[]) {
   return parts.reduce<Segment[]>((grouped, part, index) => {
     const last = grouped.at(-1);
 
-    if (part.type === 'toolCall') {
-      if (last?.kind === 'tools') {
-        return [
-          ...grouped.slice(0, -1),
-          { ...last, calls: [...last.calls, part] },
-        ];
-      }
+    switch (part.type) {
+      case 'text':
+        return part.text
+          ? [
+              ...grouped,
+              { index, key: `text-${index}`, kind: 'text', text: part.text },
+            ]
+          : grouped;
+      case 'thinking':
+        return grouped;
+      case 'toolCall':
+        if (last?.kind === 'tools') {
+          return [
+            ...grouped.slice(0, -1),
+            { ...last, calls: [...last.calls, part] },
+          ];
+        }
 
-      return [...grouped, { calls: [part], key: part.id, kind: 'tools' }];
+        return [...grouped, { calls: [part], key: part.id, kind: 'tools' }];
+      default:
+        return assertNever(part);
     }
-
-    if (part.type !== 'text' || !part.text) {
-      return grouped;
-    }
-
-    return [
-      ...grouped,
-      { index, key: `text-${index}`, kind: 'text', text: part.text },
-    ];
   }, []);
 }
 
@@ -120,25 +124,30 @@ function Segments({
   working: boolean;
 }) {
   return list.map((segment) => {
-    if (segment.kind === 'tools') {
-      return segment.calls.map((call) => (
-        <ToolCards
-          key={call.id}
-          call={call}
-          progress={progress.get(call.id)}
-          result={results.get(call.id)}
-          working={working}
-        />
-      ));
+    switch (segment.kind) {
+      case 'text':
+        return (
+          <div key={segment.key} className='contents' data-quotable>
+            <Markdown
+              streaming={streaming && segment.index === parts.length - 1}
+            >
+              {segment.text}
+            </Markdown>
+          </div>
+        );
+      case 'tools':
+        return segment.calls.map((call) => (
+          <ToolCards
+            key={call.id}
+            call={call}
+            progress={progress.get(call.id)}
+            result={results.get(call.id)}
+            working={working}
+          />
+        ));
+      default:
+        return assertNever(segment);
     }
-
-    return (
-      <div key={segment.key} className='contents' data-quotable>
-        <Markdown streaming={streaming && segment.index === parts.length - 1}>
-          {segment.text}
-        </Markdown>
-      </div>
-    );
   });
 }
 

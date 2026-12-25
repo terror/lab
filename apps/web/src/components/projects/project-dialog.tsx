@@ -20,6 +20,7 @@ import {
   updateProject,
   useProjectSave,
 } from '@/lib/data/projects';
+import { assertNever } from '@lab/server/assert';
 import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
 import { type SubmitEvent, useState } from 'react';
 
@@ -53,15 +54,20 @@ function ProjectForm({
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (editing.kind === 'rename') {
-      rename.mutate({ id: editing.project.id, name }, { onSuccess: onClose });
-    } else {
-      create.mutate(name, {
-        onSuccess: (project) => {
-          onClose();
-          onCreated?.(project);
-        },
-      });
+    switch (editing.kind) {
+      case 'new':
+        create.mutate(name, {
+          onSuccess: (project) => {
+            onClose();
+            onCreated?.(project);
+          },
+        });
+        break;
+      case 'rename':
+        rename.mutate({ id: editing.project.id, name }, { onSuccess: onClose });
+        break;
+      default:
+        assertNever(editing);
     }
   };
 

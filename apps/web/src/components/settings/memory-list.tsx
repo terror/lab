@@ -25,6 +25,7 @@ import {
 } from '@/lib/data/memory';
 import { useFormDraft } from '@/lib/form-draft';
 import { conversationTitle } from '@lab/client/chats';
+import { assertNever } from '@lab/server/assert';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
@@ -83,13 +84,21 @@ function MemoryForm({
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (editing.kind === 'edit') {
-      edit.mutate(
-        { details: details.trim(), id: editing.memory.id, text: text.trim() },
-        { onSuccess }
-      );
-    } else {
-      add.mutate({ details: details.trim(), text: text.trim() }, { onSuccess });
+    switch (editing.kind) {
+      case 'edit':
+        edit.mutate(
+          { details: details.trim(), id: editing.memory.id, text: text.trim() },
+          { onSuccess }
+        );
+        break;
+      case 'new':
+        add.mutate(
+          { details: details.trim(), text: text.trim() },
+          { onSuccess }
+        );
+        break;
+      default:
+        assertNever(editing);
     }
   };
 

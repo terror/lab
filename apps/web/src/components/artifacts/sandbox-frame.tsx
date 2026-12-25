@@ -1,6 +1,7 @@
 import { spring } from '@/lib/feel/motion';
 import { useDark } from '@/lib/feel/theme';
 import type { TweakValues } from '@lab/server/app-kit';
+import { assertNever } from '@lab/server/assert';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -151,31 +152,38 @@ export function SandboxFrame({
     channel.port1.addEventListener('message', ({ data }) => {
       const message = messageSchema.safeParse(data).data;
 
-      if (message?.type === 'ready') {
-        channel.port1.postMessage(renderMessage(latest.current));
+      if (!message) {
+        return;
       }
 
-      if (message?.type === 'size') {
-        setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
-        setSized(true);
-      }
+      switch (message.type) {
+        case 'call':
+          void answer(message, handle.current).then((reply) =>
+            channel.port1.postMessage({
+              ...reply,
+              id: message.id,
+              type: 'reply',
+            })
+          );
+          break;
+        case 'error':
+          report.current?.(message.message);
+          break;
+        case 'ready':
+          channel.port1.postMessage(renderMessage(latest.current));
+          break;
+        case 'send':
+          if (navigator.userActivation.isActive) {
+            sendText.current?.(message.text);
+          }
 
-      if (message?.type === 'error') {
-        report.current?.(message.message);
-      }
-
-      if (message?.type === 'send' && navigator.userActivation.isActive) {
-        sendText.current?.(message.text);
-      }
-
-      if (message?.type === 'call') {
-        void answer(message, handle.current).then((reply) =>
-          channel.port1.postMessage({
-            ...reply,
-            id: message.id,
-            type: 'reply',
-          })
-        );
+          break;
+        case 'size':
+          setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
+          setSized(true);
+          break;
+        default:
+          assertNever(message);
       }
     });
 

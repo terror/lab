@@ -1,3 +1,4 @@
+import { assertNever } from '@lab/server/assert';
 const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;
@@ -64,10 +65,15 @@ export function followEvents(
     document.removeEventListener('visibilitychange', wake);
     window.removeEventListener('online', wake);
 
-    if (link.kind === 'waiting') {
-      window.clearTimeout(link.timer);
-    } else {
-      link.source.close();
+    switch (link.kind) {
+      case 'connected':
+        link.source.close();
+        break;
+      case 'waiting':
+        window.clearTimeout(link.timer);
+        break;
+      default:
+        assertNever(link);
     }
   };
 }

@@ -16,6 +16,7 @@ import {
   waitingTool,
 } from '@lab/harness';
 
+import { assertNever } from '../assert';
 import { latestMessage } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
@@ -77,18 +78,19 @@ const id = int({ description: 'The scheduled task id.', minimum: 1 });
 const missing = 'No scheduled task has that id.';
 
 function updateResult(result: ScheduleUpdate) {
-  if (result.kind === 'invalid') {
-    return failure(result.message);
+  switch (result.kind) {
+    case 'invalid':
+      return failure(result.message);
+    case 'missing':
+      return failure(missing);
+    case 'updated':
+      return {
+        details: { task: result.task },
+        output: text(`Updated ${line(result.task)}.`),
+      };
+    default:
+      return assertNever(result);
   }
-
-  if (result.kind === 'missing') {
-    return failure(missing);
-  }
-
-  return {
-    details: { task: result.task },
-    output: text(`Updated ${line(result.task)}.`),
-  };
 }
 
 const scheduleCreate = waitingTool({

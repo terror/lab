@@ -10,6 +10,7 @@ import {
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { assertNever } from '../assert';
 import { connectorsExtensionName } from '../connectors/connections';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
@@ -112,16 +113,19 @@ export function checkAttachments(
 }
 
 function entryFile(attachment: Attachment): MessageData['files'][number] {
-  if (attachment.type === 'file') {
-    return {
-      name: attachment.name,
-      text: attachment.text,
-      type: 'file',
-      ...(attachment.uploadId && { uploadId: attachment.uploadId }),
-    };
+  switch (attachment.type) {
+    case 'file':
+      return {
+        name: attachment.name,
+        text: attachment.text,
+        type: 'file',
+        ...(attachment.uploadId && { uploadId: attachment.uploadId }),
+      };
+    case 'image':
+      return { name: attachment.name, type: 'image' };
+    default:
+      return assertNever(attachment);
   }
-
-  return { name: attachment.name, type: 'image' };
 }
 
 function draftAttachments(
@@ -183,11 +187,14 @@ export async function stopAnswer(conversation: Conversation) {
 
 function attachmentBytes(attachments: readonly Attachment[]) {
   return attachments.reduce((total, attachment) => {
-    if (attachment.type === 'image') {
-      return total + Math.floor((attachment.data.length * 3) / 4);
+    switch (attachment.type) {
+      case 'file':
+        return total + Buffer.byteLength(attachment.text);
+      case 'image':
+        return total + Math.floor((attachment.data.length * 3) / 4);
+      default:
+        return assertNever(attachment);
     }
-
-    return total + Buffer.byteLength(attachment.text);
   }, 0);
 }
 

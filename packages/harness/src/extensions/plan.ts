@@ -7,6 +7,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, str } from '@earendil-works/pi-schema';
 
+import { assertNever } from '../assert';
 import { readDetails } from '../details';
 import {
   PLAN_LIMIT,
@@ -44,11 +45,14 @@ function listing(steps: readonly PlanStep[]) {
 }
 
 function planLines({ author, steps }: Plan) {
-  if (author === 'user') {
-    return [listing(steps), EDITED];
+  switch (author) {
+    case 'agent':
+      return steps.length > 0 ? [listing(steps)] : [];
+    case 'user':
+      return [listing(steps), EDITED];
+    default:
+      return assertNever(author);
   }
-
-  return steps.length > 0 ? [listing(steps)] : [];
 }
 
 function prompt(plan: Plan) {

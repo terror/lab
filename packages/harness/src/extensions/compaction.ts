@@ -6,6 +6,7 @@ import {
   hook,
 } from '@earendil-works/pi-durable';
 
+import { assertNever } from '../assert';
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
 
 const PROMPT =
@@ -30,15 +31,17 @@ function text(content: Message['content']) {
 
   return content
     .map((part) => {
-      if (part.type === 'text') {
-        return part.text;
+      switch (part.type) {
+        case 'image':
+        case 'thinking':
+          return '';
+        case 'text':
+          return part.text;
+        case 'toolCall':
+          return `[called ${part.name} with ${cut(JSON.stringify(part.arguments), TOOL_INPUT)}]`;
+        default:
+          return assertNever(part);
       }
-
-      if (part.type === 'toolCall') {
-        return `[called ${part.name} with ${cut(JSON.stringify(part.arguments), TOOL_INPUT)}]`;
-      }
-
-      return '';
     })
     .filter(Boolean)
     .join('\n');
@@ -47,11 +50,16 @@ function text(content: Message['content']) {
 function serialize(messages: readonly Message[]) {
   return messages
     .map((message) => {
-      if (message.role === 'toolResult') {
-        return `tool ${message.toolName}: ${cut(text(message.content), TOOL_OUTPUT)}`;
+      switch (message.role) {
+        case 'assistant':
+        case 'system':
+        case 'user':
+          return `${message.role}: ${text(message.content)}`;
+        case 'toolResult':
+          return `tool ${message.toolName}: ${cut(text(message.content), TOOL_OUTPUT)}`;
+        default:
+          return assertNever(message);
       }
-
-      return `${message.role}: ${text(message.content)}`;
     })
     .join('\n\n');
 }

@@ -18,6 +18,7 @@ import type { useAddProjectFiles } from '@/lib/data/project-files';
 import type { ListedProject } from '@/lib/data/projects';
 import { plural } from '@/lib/format';
 import { usePhone } from '@/lib/media';
+import { assertNever } from '@lab/server/assert';
 import { Fragment, useRef, useState } from 'react';
 
 const sections: Record<FlaskPart, { description: string; title: string }> = {
@@ -60,6 +61,40 @@ function knowledge({ files, instructions, memories }: ListedProject) {
     ...items.filter(({ known }) => known),
     ...items.filter(({ known, part }) => !known && part !== 'memories'),
   ];
+}
+
+function Section({
+  add,
+  onAdd,
+  onClose,
+  part,
+  project,
+}: {
+  add: ReturnType<typeof useAddProjectFiles>;
+  onAdd: () => void;
+  onClose: () => void;
+  part: FlaskPart;
+  project: ListedProject;
+}) {
+  switch (part) {
+    case 'files':
+      return (
+        <>
+          <ProjectFiles
+            adding={add.isPending}
+            onAdd={onAdd}
+            projectId={project.id}
+          />
+          {add.error && <ErrorMessage>{add.error.message}</ErrorMessage>}
+        </>
+      );
+    case 'instructions':
+      return <ProjectInstructions onClose={onClose} project={project} />;
+    case 'memories':
+      return <ProjectMemories projectId={project.id} />;
+    default:
+      return assertNever(part);
+  }
 }
 
 export function ProjectHeader({
@@ -169,25 +204,13 @@ export function ProjectHeader({
             </SheetDescription>
           </SheetHeader>
           <div className='flex flex-col gap-4 px-4 pb-4'>
-            {section === 'instructions' && (
-              <ProjectInstructions
-                onClose={() => setOpen(false)}
-                project={project}
-              />
-            )}
-            {section === 'files' && (
-              <ProjectFiles
-                adding={add.isPending}
-                onAdd={pick}
-                projectId={project.id}
-              />
-            )}
-            {section === 'files' && add.error && (
-              <ErrorMessage>{add.error.message}</ErrorMessage>
-            )}
-            {section === 'memories' && (
-              <ProjectMemories projectId={project.id} />
-            )}
+            <Section
+              add={add}
+              onAdd={pick}
+              onClose={() => setOpen(false)}
+              part={section}
+              project={project}
+            />
           </div>
         </SheetContent>
       </Sheet>

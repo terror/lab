@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { listPins } from '../artifacts/pins';
 import artifacts from '../artifacts/routes';
+import { assertNever } from '../assert';
 import { harness } from '../core/harness';
 import { toEntryId, toSubmissionId } from '../core/ids';
 import { registry } from '../core/registry';
@@ -439,15 +440,17 @@ const conversations = new Hono()
         conversation.id
       );
 
-      if (result === 'not_found') {
-        throw new HTTPException(404, { message: 'Message not found' });
+      switch (result) {
+        case 'aborted':
+          return c.body(null, 204);
+        case 'already_placed':
+        case 'settled':
+          throw new HTTPException(409, { message: 'Message was already sent' });
+        case 'not_found':
+          throw new HTTPException(404, { message: 'Message not found' });
+        default:
+          return assertNever(result);
       }
-
-      if (result !== 'aborted') {
-        throw new HTTPException(409, { message: 'Message was already sent' });
-      }
-
-      return c.body(null, 204);
     }
   )
   .put('/:id/model', idParam, ownedChat, modelSelection, async (c) => {

@@ -13,6 +13,7 @@ import {
   text,
 } from '@lab/harness';
 
+import { assertNever } from '../assert';
 import { SEARCH_LENGTH } from '../lengths';
 import { readLibrary, searchLibrary } from './service';
 
@@ -63,36 +64,40 @@ const read = readTool({
       return failure(`No library item has the id ${id}.`);
     }
 
-    if (content.kind === 'image') {
-      return {
-        details: { id, name: content.name },
-        output: [
-          ...text(content.name),
-          {
-            data: content.data,
-            mimeType: content.mimeType,
-            type: 'image' as const,
+    switch (content.kind) {
+      case 'file': {
+        const shown = page(content.text, offset ?? 0, length ?? READ_LENGTH, {
+          ending: 'file',
+          next: (end) => `Call library_read with offset ${end} to continue.`,
+        });
+
+        return {
+          details: {
+            end: shown.end,
+            id,
+            name: content.name,
+            passage: shown.passage,
+            start: shown.start,
+            total: shown.total,
           },
-        ],
-      };
+          output: text(`${content.name}\n\n${shown.text}`),
+        };
+      }
+      case 'image':
+        return {
+          details: { id, name: content.name },
+          output: [
+            ...text(content.name),
+            {
+              data: content.data,
+              mimeType: content.mimeType,
+              type: 'image' as const,
+            },
+          ],
+        };
+      default:
+        return assertNever(content);
     }
-
-    const shown = page(content.text, offset ?? 0, length ?? READ_LENGTH, {
-      ending: 'file',
-      next: (end) => `Call library_read with offset ${end} to continue.`,
-    });
-
-    return {
-      details: {
-        end: shown.end,
-        id,
-        name: content.name,
-        passage: shown.passage,
-        start: shown.start,
-        total: shown.total,
-      },
-      output: text(`${content.name}\n\n${shown.text}`),
-    };
   },
 });
 

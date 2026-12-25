@@ -29,6 +29,7 @@ import { fade, spring, stagger } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { usePersistentState } from '@/lib/storage';
 import { period } from '@/lib/time';
+import { assertNever } from '@lab/server/assert';
 import {
   Link,
   useNavigate,
@@ -256,6 +257,20 @@ function TileSkeletons() {
   );
 }
 
+function NextItems({ next }: { next: NextPage<LibraryItem> }) {
+  switch (next.status) {
+    case 'failed':
+      return <LoadError onRetry={next.load} subject='more of your library' />;
+    case 'idle':
+      return <LoadMore onLoadMore={() => void next.load()} />;
+    case 'loading':
+    case 'none':
+      return null;
+    default:
+      return assertNever(next);
+  }
+}
+
 export function Library() {
   const {
     filter = 'all',
@@ -478,12 +493,7 @@ export function Library() {
             />
           )}
         </LayoutScope>
-        {showsItems && next.status === 'failed' && (
-          <LoadError onRetry={next.load} subject='more of your library' />
-        )}
-        {showsItems && next.status === 'idle' && (
-          <LoadMore onLoadMore={() => void next.load()} />
-        )}
+        {showsItems && <NextItems next={next} />}
       </Page>
     </div>
   );

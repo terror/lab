@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/app.ts",
     "./app-kit": "./src/app-kit.ts",
+    "./assert": "./src/assert.ts",
     "./lengths": "./src/lengths.ts",
     "./schemas": "./src/schemas.ts"
   },
