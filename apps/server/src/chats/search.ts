@@ -8,14 +8,13 @@ import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
 import { contains, ownsOrFollows } from '../core/records';
 import { words } from '../core/text';
-import { validator } from '../http/validator';
-import { SEARCH_LENGTH } from '../lengths';
+import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
 import { flushAll } from '../pipelines/pipelines';
 import { listTasks } from '../schedules/service';
 import { type Segment, searchMessages } from './message-search';
 
-const LIMIT = 8;
+const LIMIT = 50;
 
 const conversation = schema.conversation;
 
@@ -121,10 +120,7 @@ async function files(ownerId: string, query: string) {
   }));
 }
 
-const query = validator(
-  'query',
-  z.object({ q: z.string().trim().min(1).max(SEARCH_LENGTH) })
-);
+const query = validator('query', z.object({ q: searchText }));
 
 const search = new Hono().use(requireUser).get('/', query, async (c) => {
   const ownerId = c.get('user').id;

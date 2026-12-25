@@ -60,6 +60,34 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
   });
 });
 
+test('a long search finds more than a few matches', async () => {
+  const headers = await signIn();
+
+  await Promise.all(
+    Array.from({ length: 9 }, () =>
+      call(headers, 'POST', '/projects', { name: 'foo' })
+    )
+  );
+
+  const query = encodeURIComponent(Array(51).fill('foo').join(' '));
+
+  const [search, ...library] = await Promise.all(
+    [
+      `/search?q=${query}`,
+      `/library?search=${query}`,
+      `/library/apps?search=${query}`,
+    ].map((path) => call(headers, 'GET', path))
+  );
+
+  expect([search?.body.projects?.length, library]).toEqual([
+    9,
+    [
+      { body: { items: [], next: null }, status: 200 },
+      { body: { apps: [] }, status: 200 },
+    ],
+  ]);
+});
+
 test('search and export wait for a new title', async () => {
   const headers = await signIn();
 
