@@ -94,9 +94,7 @@ const mimeTypes: Record<string, string> = {
 };
 
 function mimeType(name: string) {
-  const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
-
-  return mimeTypes[extension] ?? 'application/octet-stream';
+  return mimeTypes[name.split('.').at(-1)?.toLowerCase() ?? ''];
 }
 
 type Computer = SandboxComputer & {
@@ -416,7 +414,8 @@ export async function saveFile(
 
   const fileName = name ?? posix.basename(path);
 
-  const type = mimeType(fileName);
+  const type =
+    mimeType(fileName) ?? mimeType(path) ?? 'application/octet-stream';
 
   const uploadId = await storeUpload(computer.ownerId, {
     content,
