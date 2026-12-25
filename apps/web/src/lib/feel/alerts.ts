@@ -1,3 +1,4 @@
+import { runEndingTitles } from '@/lib/chat/run-failure';
 import { usePersistentState } from '@/lib/storage';
 import { conversationTitle } from '@lab/client/chats';
 import { useNavigate } from '@tanstack/react-router';
@@ -55,10 +56,10 @@ function alertsFor({ finished, needsYou }: Away): Alert[] {
       title: `Needs you · ${conversationTitle(chat.title)}`,
     })),
     ...finished.map((chat) => ({
-      body: chat.preview,
+      body: chat.failure ? runEndingTitles[chat.failure] : chat.preview,
       id: chat.id,
       key: finishedKey(chat),
-      title: `Done · ${conversationTitle(chat.title)}`,
+      title: `${chat.failure ? 'Didn’t finish' : 'Done'} · ${conversationTitle(chat.title)}`,
     })),
   ];
 }

@@ -7,6 +7,7 @@ import { SIDE, sigil } from './sigil';
 
 const signals = {
   done: { color: '#f1be58', prefix: 'Done · ' },
+  failed: { color: '#f09082', prefix: 'Didn’t finish · ' },
   needsYou: { color: '#f09082', prefix: 'Needs you · ' },
 };
 
@@ -21,6 +22,10 @@ function arrived({
 }: NonNullable<ReturnType<typeof useAway>>): Signal | undefined {
   if (needsYou.length > 0) {
     return 'needsYou';
+  }
+
+  if (finished.some(({ failure }) => failure)) {
+    return 'failed';
   }
 
   if (finished.length > 0) {

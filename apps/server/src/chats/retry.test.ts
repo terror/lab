@@ -106,6 +106,7 @@ test('a retried answer is unread, and finished when it arrived', async () => {
     [],
     [
       {
+        failure: null,
         finishedAt: new Date(timestamp).toISOString(),
         id,
         preview: 'baz',
@@ -115,6 +116,34 @@ test('a retried answer is unread, and finished when it arrived', async () => {
       },
     ],
   ]);
+});
+
+test('a chat whose latest answer failed says why and when', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await settle(id);
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'bar', stopReason: 'error' })
+  );
+
+  const sentAt = new Date();
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await settle(id);
+
+  const [unread] = (await call(headers, 'GET', '/conversations/unread')).body
+    .chats;
+
+  expect([
+    unread.failure,
+    new Date(unread.finishedAt).getTime() >= sentAt.getTime(),
+  ]).toEqual(['model_error', true]);
 });
 
 test('a provider that is down for a while still gets to answer', async () => {

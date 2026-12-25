@@ -3,6 +3,7 @@ import { QuestionCard } from '@/components/asks/question-card';
 import { Dot } from '@/components/ui/dot';
 import { ListRow } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
+import { runEndingTitles } from '@/lib/chat/run-failure';
 import { type UnreadChats, useUnreadChats } from '@/lib/data/conversations';
 import { activityLabels, conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
@@ -72,13 +73,13 @@ export function Ask({
 }
 
 export function UnreadRow({
-  chat: { id, preview, title },
+  chat: { failure, id, preview, title },
 }: {
   chat: UnreadChats['chats'][number];
 }) {
   return (
     <NowRow
-      detail={preview}
+      detail={failure ? runEndingTitles[failure] : preview}
       id={id}
       label={activityLabels.unread}
       mark={<Dot tone='attention' />}

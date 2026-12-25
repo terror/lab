@@ -39,6 +39,7 @@ import { contains } from '../core/records';
 import { SEARCH_LENGTH } from '../lengths';
 import { flushProjections } from '../pipelines/projections';
 import { sortSchema } from '../schemas';
+import { chatFailure } from './ending';
 import { flushHistory } from './history';
 import { plain } from './message-search';
 
@@ -426,7 +427,7 @@ export async function listUnread(user: User) {
 
   const task = schema.scheduledTask;
 
-  const [previews, scheduled, starts, plans] = await Promise.all([
+  const [previews, scheduled, starts, plans, failures] = await Promise.all([
     db
       .selectDistinctOn([text.conversationId], {
         createdAt: text.createdAt,
@@ -451,6 +452,7 @@ export async function listUnread(user: User) {
     Promise.all(
       goingIds.map((id) => harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT))
     ),
+    Promise.all(ids.map(chatFailure)),
   ]);
 
   const answers = new Map(previews.map((answer) => [answer.id, answer]));
@@ -460,14 +462,24 @@ export async function listUnread(user: User) {
   const started = new Map(starts.map(({ id, startedAt }) => [id, startedAt]));
 
   return {
-    chats: finished.map(({ finishedAt, id, projectId, title }) => ({
-      finishedAt: (answers.get(id)?.createdAt ?? finishedAt).toISOString(),
-      id,
-      preview: plain(answers.get(id)?.preview ?? ''),
-      projectId,
-      scheduled: tasks.has(id),
-      title,
-    })),
+    chats: finished.map(({ finishedAt, id, projectId, title }, index) => {
+      const answer = answers.get(id);
+
+      const failure = failures[index] ?? null;
+
+      return {
+        failure,
+        finishedAt: (failure
+          ? finishedAt
+          : (answer?.createdAt ?? finishedAt)
+        ).toISOString(),
+        id,
+        preview: plain(answer?.preview ?? ''),
+        projectId,
+        scheduled: tasks.has(id),
+        title,
+      };
+    }),
     runs: going.map(({ id, projectId, title }, index) => ({
       id,
       projectId,

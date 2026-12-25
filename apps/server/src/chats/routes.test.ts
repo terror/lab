@@ -1043,6 +1043,7 @@ test('unread conversations from the last day are listed with a preview', async (
   expect(body).toEqual({
     chats: [
       {
+        failure: null,
         finishedAt: body.chats[0].finishedAt,
         id,
         preview: 'foo',

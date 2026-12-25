@@ -97,6 +97,14 @@ test('turning notifications on tells you about chats while Lab is in the backgro
         scheduled: false,
         title: 'baz',
       },
+      {
+        failure: 'faulted',
+        finishedAt: '2026-01-01T00:00:00.000Z',
+        id: 4,
+        preview: 'bar',
+        scheduled: true,
+        title: 'baz',
+      },
     ],
     waiting: [
       {
@@ -123,6 +131,11 @@ test('turning notifications on tells you about chats while Lab is in the backgro
     },
     { body: 'qux', tag: 'lab-3', title: 'Needs you · Untitled chat' },
     { body: 'bar', tag: 'lab-2', title: 'Done · baz' },
+    {
+      body: 'Couldn’t finish this answer',
+      tag: 'lab-4',
+      title: 'Didn’t finish · baz',
+    },
   ]);
 
   Reflect.deleteProperty(document, 'hidden');
