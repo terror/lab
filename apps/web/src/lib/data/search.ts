@@ -11,6 +11,21 @@ export type Segment = SearchResults['chats'][number]['snippet'] extends
   ? S
   : never;
 
+export function useChatMatches(id: number, query: string) {
+  return useQuery({
+    enabled: query.length > 0,
+    placeholderData: keepPreviousData,
+    queryKey: ['matches', id, query],
+    queryFn: ({ signal }) =>
+      call(
+        client.conversations[':id'].matches.$get(
+          { param: { id: String(id) }, query: { q: query } },
+          { init: { signal } }
+        )
+      ),
+  });
+}
+
 export function useWorkspaceSearch(query: string) {
   return useQuery({
     enabled: query.length > 0,

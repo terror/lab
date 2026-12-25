@@ -255,7 +255,7 @@ export function useTranscript(
   stream: ReturnType<typeof useConversation>,
   viewport: RefObject<HTMLElement | null>
 ) {
-  const { fillGap, loadEarlier, pulse, view } = stream;
+  const { fillGap, loadEarlier, loadTo, pulse, view } = stream;
 
   const earlier = useMutation({
     mutationFn: () =>
@@ -263,6 +263,11 @@ export function useTranscript(
   });
 
   const gap = useMutation({ mutationFn: fillGap });
+
+  const back = useMutation({
+    mutationFn: (entryId: number) =>
+      loadTo(entryId, (update) => keepPlace(viewport.current, update)),
+  });
 
   const live = view?.docs['pi.live'] as LiveState | undefined;
 
@@ -344,9 +349,12 @@ export function useTranscript(
     failure,
     gap,
     history,
+    items: view?.items,
+    keyed: keyed.rows,
     last,
     latest: committed.findLast(({ kind }) => kind === 'assistant'),
-    loading: earlier.isPending || gap.isPending,
+    loadTo: back.mutate,
+    loading: earlier.isPending || gap.isPending || back.isPending,
     onEarlier: earlier.mutate,
     onGap: gap.mutate,
     progress,

@@ -1,4 +1,4 @@
-import type { Gap } from '@/lib/chat/transcript';
+import { type Gap, missingAt } from '@/lib/chat/transcript';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Op, applyImmutable } from '@earendil-works/chord/delta';
 import {
@@ -101,6 +101,22 @@ class KeptChat {
 
     return view;
   }
+
+  async loadTo(entryId: number): Promise<TranscriptView | undefined> {
+    const missing = this.view && missingAt(this.view.items, entryId);
+
+    if (!missing) {
+      return this.view;
+    }
+
+    this.keepView(
+      missing.kind === 'gap'
+        ? await this.transcript.fillGap(missing, BACKGROUND_CONTEXT)
+        : await this.transcript.loadEarlier(BACKGROUND_CONTEXT)
+    );
+
+    return this.loadTo(entryId);
+  }
 }
 
 function keptKey(id: number, agent?: number) {
@@ -150,18 +166,27 @@ async function loadView(id: number, kept: KeptChat, signal: AbortSignal) {
 
 const WARM_WAIT_MS = 100;
 
-export async function openConversation(queryClient: QueryClient, id: number) {
+export async function openConversation(
+  queryClient: QueryClient,
+  id: number,
+  entryId?: number
+) {
   const kept = keptChat(queryClient, id);
 
+  const open = async () => {
+    await queryClient.query({
+      queryFn: ({ signal }) => loadView(id, kept, signal),
+      queryKey: ['opening', id],
+      staleTime: OPENING_FRESH_MS,
+    });
+
+    if (entryId !== undefined) {
+      await kept.loadTo(entryId);
+    }
+  };
+
   await readySoon(
-    [
-      queryClient.query(conversationSummaryQueryOptions(id)),
-      queryClient.query({
-        queryFn: ({ signal }) => loadView(id, kept, signal),
-        queryKey: ['opening', id],
-        staleTime: OPENING_FRESH_MS,
-      }),
-    ],
+    [queryClient.query(conversationSummaryQueryOptions(id)), open()],
     kept.view && WARM_WAIT_MS
   );
 }
@@ -274,5 +299,16 @@ export function useConversation(id: number, agent?: number) {
     [kept, show]
   );
 
-  return { view, plan, pulse, loadEarlier, fillGap };
+  const loadTo = useCallback(
+    async (entryId: number, commit: (update: () => void) => void) => {
+      const next = await kept.loadTo(entryId);
+
+      if (next) {
+        commit(() => show(next));
+      }
+    },
+    [kept, show]
+  );
+
+  return { view, plan, pulse, loadEarlier, loadTo, fillGap };
 }

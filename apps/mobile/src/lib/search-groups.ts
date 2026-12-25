@@ -58,9 +58,12 @@ export function searchGroups(
       })
     ),
     chats: (results?.chats ?? []).map(
-      ({ id, projectId, snippet, title, updatedAt }) => ({
+      ({ entryId, id, projectId, snippet, title, updatedAt }) => ({
         chip: projectId === null ? undefined : projectNames.get(projectId),
-        href: `/c/${id}`,
+        href:
+          entryId === null
+            ? `/c/${id}`
+            : `/c/${id}?at=${entryId}&q=${encodeURIComponent(query)}`,
         key: `chat-${id}`,
         meta: ago(updatedAt),
         snippet,

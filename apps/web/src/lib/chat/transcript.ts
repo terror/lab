@@ -256,7 +256,12 @@ export type Row =
 
 export type Span = { end: number; start: number };
 
-export type Round = { at: number; parts: number; span: Span };
+export type Round = {
+  at: number;
+  entryId?: number;
+  parts: number;
+  span: Span;
+};
 
 function joined(first: Span | undefined, second: Span | undefined) {
   if (!first || !second) {
@@ -327,7 +332,14 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
             kind: 'assistant',
             model,
             parts: message.content,
-            rounds: [{ at: 0, parts: message.content.length, span }],
+            rounds: [
+              {
+                at: 0,
+                entryId: entry.id,
+                parts: message.content.length,
+                span,
+              },
+            ],
             span,
           },
         ]
@@ -463,7 +475,7 @@ export function mergeReplies(rows: readonly Row[]) {
   return merged;
 }
 
-type KeyedRow = { key: string; row: Row };
+export type KeyedRow = { key: string; row: Row };
 
 export function keyRows(rows: readonly Row[]) {
   const keyed: KeyedRow[] = [];
@@ -494,6 +506,32 @@ export function keyRows(rows: readonly Row[]) {
   }
 
   return { next: `reply-${user}-${count + 1}`, rows: keyed };
+}
+
+export function rowAt(rows: readonly KeyedRow[], entryId: number) {
+  return rows.findLast(
+    ({ row }) =>
+      (row.kind === 'assistant' || row.kind === 'user') &&
+      row.entryId !== undefined &&
+      row.entryId <= entryId
+  );
+}
+
+export function missingAt(items: readonly TranscriptItem[], entryId: number) {
+  const oldest = items.find((item) => item.kind === 'entry')?.entry.id ?? 0;
+
+  return items.find((item) => {
+    switch (item.kind) {
+      case 'earlier':
+        return entryId < oldest;
+      case 'entry':
+        return false;
+      case 'gap':
+        return item.after < entryId && entryId < item.upTo;
+      default:
+        return assertNever(item);
+    }
+  });
 }
 
 const noParts: readonly Part[] = [];

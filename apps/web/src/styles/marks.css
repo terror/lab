@@ -825,6 +825,28 @@
   animation: var(--animate-locate-wash);
 }
 
+@keyframes found-wash {
+  from {
+    background-color: var(--muted);
+    box-shadow: 0 0 0 0.5rem var(--muted);
+  }
+}
+
+[data-found] {
+  border-radius: var(--radius-control);
+  animation: found-wash var(--motion-story) var(--ease-in) var(--motion-story)
+    backwards;
+}
+
+::highlight(found) {
+  background-color: color-mix(in oklab, var(--foreground) 20%, transparent);
+}
+
+::highlight(found-current) {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
 [data-slot='live-mark'][data-state='broken']
   :where([data-part='blue'], [data-part='yellow']) {
   transform: translate(var(--dx), var(--dy));

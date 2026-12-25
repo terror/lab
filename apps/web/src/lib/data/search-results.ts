@@ -81,9 +81,14 @@ export function useGo(onDone: () => void) {
           to: '/apps/$conversationId/$artifactId',
         });
       },
-      chat: (id: number) => {
+      chat: (id: number, found?: { at: number; q: string }) => {
         onDone();
-        void navigate({ params: { id }, to: '/c/$id' });
+        void navigate({
+          params: { id },
+          search: found,
+          state: found && { visit: Date.now() },
+          to: '/c/$id',
+        });
       },
       file: (item: number, q: string) => {
         onDone();
@@ -165,7 +170,11 @@ export function useResultGroups(query: string, onDone: () => void) {
         icon: MessageSquare,
         key: `chat-${chat.id}`,
         meta: ago(chat.updatedAt),
-        onSelect: () => go.chat(chat.id),
+        onSelect: () =>
+          go.chat(
+            chat.id,
+            chat.entryId === null ? undefined : { at: chat.entryId, q: query }
+          ),
         snippet: chat.snippet,
         title: conversationTitle(chat.title),
       })),

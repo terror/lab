@@ -1,6 +1,6 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
@@ -46,6 +46,23 @@ export async function lineage(
   }
 
   return [segment, ...(await lineage(parent.conversationId, parent.entryId))];
+}
+
+export function within(
+  segments: readonly Segment[],
+  {
+    conversationId,
+    entryId,
+  }: { conversationId: AnyPgColumn; entryId: AnyPgColumn }
+) {
+  return or(
+    ...segments.map(({ cutoff, id }) =>
+      and(
+        eq(conversationId, id),
+        cutoff === undefined ? undefined : lte(entryId, cutoff)
+      )
+    )
+  );
 }
 
 export function ancestors(ownerId: string) {
