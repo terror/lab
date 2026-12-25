@@ -209,6 +209,37 @@ test('on a wide screen Settings opens on Appearance beside the nav', async () =>
     .toBeVisible();
 });
 
+test('a section opens at its top after another was scrolled', async () => {
+  await page.viewport(1280, 300);
+
+  stubFetch(() => Response.json({ admin: false }));
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({ component: Settings }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  await expect
+    .element(screen.getByRole('heading', { level: 1, name: 'Appearance' }))
+    .toBeVisible();
+
+  const scroller = screen.container.querySelector('.overflow-y-auto');
+
+  scroller?.scrollTo(0, 100);
+
+  const before = scroller?.scrollTop;
+
+  router.history.push('/?section=shortcuts');
+
+  await expect
+    .element(screen.getByRole('heading', { level: 1, name: 'Shortcuts' }))
+    .toBeVisible();
+
+  expect([before, scroller?.scrollTop]).toEqual([100, 0]);
+});
+
 test('the line numbers setting saves to the account', async () => {
   await page.viewport(1280, 800);
 
