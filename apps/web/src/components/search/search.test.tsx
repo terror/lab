@@ -4,8 +4,8 @@ import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
 import { renderWithRouter, requestUrl, sent, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
-import { QueryClient } from '@tanstack/react-query';
-import { expect, test } from 'vitest';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
+import { expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search';
@@ -246,7 +246,7 @@ test('a failed search says so instead of reporting no matches', async () => {
   await expect.element(screen.getByText('No matches for “foo”.')).toBeVisible();
 });
 
-test('asking Lab right after typing asks about the whole query', async () => {
+test('asking Lab right after typing asks about the whole query and keeps it if that fails', async () => {
   const fetch = stubWorkspace();
 
   const { screen } = await openSearch(queryClient);
@@ -276,6 +276,28 @@ test('asking Lab right after typing asks about the whole query', async () => {
       JSON.stringify({ attachments: [], content: 'foo' }),
     ],
   ]);
+
+  await expect
+    .poll(() => window.localStorage.getItem('lab:foo:draft:new'))
+    .toBe('"foo"');
+});
+
+test('asking Lab while offline says it will be sent later', async () => {
+  onTestFinished(() => onlineManager.setOnline(true));
+
+  stubWorkspace();
+
+  const { screen } = await openSearch();
+
+  onlineManager.setOnline(false);
+
+  await userEvent.keyboard('foo{Meta>}{Enter}{/Meta}');
+
+  await expect
+    .element(
+      screen.getByText('You’re offline. Lab will send this when you’re back.')
+    )
+    .toBeVisible();
 });
 
 test('the search box points at the selected result', async () => {

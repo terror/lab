@@ -19,6 +19,7 @@ import {
   useCapabilities,
 } from '@/lib/data/capabilities';
 import {
+  addToDraft,
   useDraft,
   useLatestChats,
   usePinnedConversations,
@@ -42,6 +43,7 @@ import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useDark } from '@/lib/feel/theme';
 import { useOpenSettings } from '@/lib/location';
 import { onNative } from '@/lib/native';
+import { useOnline } from '@/lib/online';
 import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import {
@@ -77,6 +79,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { toast } from 'sonner';
 
 const SearchContext = createContext<{ openSearch: () => void }>({
   openSearch: () => undefined,
@@ -325,6 +328,8 @@ function Palette({
   const [model] = useChatModel();
   const [tryable] = useState(!drafted);
 
+  const [, setDraft] = useDraft('new');
+  const online = useOnline();
   const start = useStartChat({ inlineError: false });
 
   const [search, setSearch] = useState('');
@@ -405,7 +410,14 @@ function Palette({
     }
 
     onDone();
-    start.mutate({ attachments: [], content, model });
+
+    if (!online) {
+      toast('You’re offline. Lab will send this when you’re back.');
+    }
+
+    start
+      .mutateAsync({ attachments: [], content, model })
+      .catch(() => setDraft((draft) => addToDraft(draft, content)));
   };
 
   const openHighlighted = useEffectEvent(() => {
