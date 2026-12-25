@@ -7,6 +7,7 @@ import {
   settleDraft,
   useDraft,
 } from '@/lib/data/conversations';
+import { useLateError } from '@/lib/data/mutations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type SetStateAction, useRef, useState } from 'react';
 
@@ -23,6 +24,7 @@ export function useChatComposer(id: number, about?: string) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [quotes, setQuotes] = useState<string[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const lateError = useLateError();
 
   const send = useMutation({
     meta: { inlineError: true },
@@ -36,6 +38,7 @@ export function useChatComposer(id: number, about?: string) {
         message.attachments,
         message.steer
       ),
+    onError: lateError,
     onSuccess: (_, sent) => {
       settleDraft(id, sent.content);
 

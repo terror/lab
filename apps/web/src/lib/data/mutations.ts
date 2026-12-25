@@ -4,13 +4,31 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
 export function invalidateAll(queryClient: QueryClient, queryKeys: QueryKey[]) {
   return Promise.all(
     queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
   );
+}
+
+export function useLateError() {
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  return useCallback((error: Error) => {
+    if (!mounted.current) {
+      toast.error(error.message);
+    }
+  }, []);
 }
 
 export function useRefreshMutation<T = void, R = unknown>(
@@ -32,15 +50,7 @@ export function useRefreshMutation<T = void, R = unknown>(
   }
 ) {
   const queryClient = useQueryClient();
-  const mounted = useRef(false);
-
-  useEffect(() => {
-    mounted.current = true;
-
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const lateError = useLateError();
 
   return useMutation({
     meta: { inlineError },
@@ -48,8 +58,8 @@ export function useRefreshMutation<T = void, R = unknown>(
     onError: (error) => {
       onError?.(error);
 
-      if (inlineError && !mounted.current) {
-        toast.error(error.message);
+      if (inlineError) {
+        lateError(error);
       }
     },
     onSuccess: async (result, value) => {
