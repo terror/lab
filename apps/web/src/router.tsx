@@ -17,7 +17,7 @@ import {
   prefetchSidebar,
   projectChatsQueryOptions,
 } from '@/lib/data/conversations';
-import { openLibrary } from '@/lib/data/library';
+import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
 import {
   preferencesQueryOptions,
@@ -177,6 +177,7 @@ const libraryRoute = createRoute({
   getParentRoute: () => chatRoute,
   loader: () => openLibrary(queryClient),
   path: '/library',
+  validateSearch: (search) => librarySearchSchema.parse(search),
 });
 
 const scheduledRoute = createRoute({

@@ -19,6 +19,7 @@ import {
   type LibraryApp,
   type LibraryItem,
   type LibraryKind,
+  librarySearchSchema,
   useLibraryApps,
   useLibrarySearch,
 } from '@/lib/data/library';
@@ -28,10 +29,14 @@ import { fade, spring, stagger } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { usePersistentState } from '@/lib/storage';
 import { period } from '@/lib/time';
-import { Link } from '@tanstack/react-router';
+import {
+  Link,
+  useNavigate,
+  useSearch as useLocationSearch,
+} from '@tanstack/react-router';
 import { Search } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
 import { z } from 'zod';
 
 type Filter = 'all' | 'app' | LibraryKind;
@@ -252,16 +257,58 @@ function TileSkeletons() {
 }
 
 export function Library() {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [open, setOpen] = useState<{ id: number; stepped: boolean }>();
+  const {
+    filter = 'all',
+    item: open,
+    q = '',
+  } = librarySearchSchema.parse(useLocationSearch({ strict: false }));
+
+  const navigate = useNavigate();
+
+  const [stepped, setStepped] = useState(false);
+
+  const visitWith = (change: z.output<typeof librarySearchSchema>) =>
+    void navigate({
+      replace: true,
+      search: (current) => ({ ...current, ...change }),
+      to: '/library',
+    });
+
+  const setFilter = (next: Filter) =>
+    visitWith({ filter: next === 'all' ? undefined : next });
+
+  const setOpen = (item: number | undefined) => {
+    setStepped(false);
+    visitWith({ item });
+  };
 
   const grows = useMoment('places.grow').on;
 
   const kind = filter === 'all' || filter === 'app' ? undefined : filter;
 
-  const library = useLibrarySearch(kind);
+  const library = useLibrarySearch(kind, q);
 
   const { list, query, search, setSearch } = library;
+
+  const [visited, setVisited] = useState(q);
+
+  if (visited !== q) {
+    setVisited(q);
+
+    if (q !== query) {
+      setSearch(q);
+    }
+  }
+
+  const keepQuery = useEffectEvent((next: string) => {
+    if (next !== q) {
+      visitWith({ q: next || undefined });
+    }
+  });
+
+  useEffect(() => {
+    keepQuery(query);
+  }, [query]);
 
   const made = useLibraryApps(query);
 
@@ -286,7 +333,7 @@ export function Library() {
 
   const clear = () => {
     setSearch('');
-    setFilter('all');
+    visitWith({ filter: undefined, q: undefined });
   };
 
   const glide = items.length <= RESHELVE_LIMIT;
@@ -392,8 +439,8 @@ export function Library() {
                   enter={enter}
                   glide={glide}
                   items={group}
-                  onOpen={(id) => setOpen({ id, stepped: false })}
-                  shared={grows && open?.stepped !== true}
+                  onOpen={setOpen}
+                  shared={grows && !stepped}
                   title={title}
                 />
               ))}
@@ -407,21 +454,27 @@ export function Library() {
               )}
             </AnimatePresence>
           </div>
-          {open && (
+          {open !== undefined && (
             <Viewer
-              grow={grows && !open.stepped}
+              grow={grows && !stepped}
               hasMore={next.status !== 'none'}
-              id={open.id}
+              id={open}
               items={items}
               onClose={() => setOpen(undefined)}
               onLoadMore={async () =>
                 next.status === 'none' ? items : next.load()
               }
-              onOpen={(id) =>
-                setOpen((current) =>
-                  current?.id === open.id ? { id, stepped: true } : current
-                )
-              }
+              onOpen={(id) => {
+                setStepped(true);
+                void navigate({
+                  replace: true,
+                  search: (current) => ({
+                    ...current,
+                    item: current.item === open ? id : current.item,
+                  }),
+                  to: '/library',
+                });
+              }}
             />
           )}
         </LayoutScope>

@@ -1,5 +1,5 @@
 import { readStored, setStorageUser, writeStored } from '@/lib/storage';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { fetchedPaths, renderWithQuery, stubFetch } from '@/test/helpers';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -123,6 +123,66 @@ test('apps are shelved first and can be shown on their own', async () => {
   await expect.element(screen.getByRole('link', { name: 'bob' })).toBeVisible();
 
   expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
+});
+
+function start(href: string) {
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: [href] }),
+    routeTree: createRootRoute({ component: Library }),
+  });
+
+  return { router, view: <RouterProvider router={router} /> };
+}
+
+test('the filter, search and open file are kept in the address', async () => {
+  const fetch = stubFetch(({ pathname }) =>
+    pathname === '/api/library/2'
+      ? new Response('baz')
+      : Response.json({
+          apps: [],
+          items: [
+            {
+              conversation: { id: 1, title: 'foo' },
+              createdAt: new Date(0).toISOString(),
+              id: 2,
+              kind: 'file',
+              name: 'bar',
+              size: 1,
+              upload: null,
+            },
+          ],
+          next: null,
+        })
+  );
+
+  const first = start('/library');
+
+  const { screen } = await renderWithQuery(first.view);
+
+  await screen.getByText('Files', { exact: true }).click();
+  await screen.getByRole('textbox', { name: 'Search library' }).fill('bar');
+
+  const href = () => first.router.state.location.href;
+
+  await expect.poll(href).toBe('/library?filter=file&q=bar');
+
+  await screen.getByRole('button', { name: 'bar' }).click();
+
+  await expect.poll(href).toBe('/library?filter=file&q=bar&item=2');
+
+  await screen.unmount();
+
+  fetch.mockClear();
+
+  const second = await renderWithQuery(start(href()).view);
+
+  await expect
+    .element(second.screen.getByRole('dialog', { name: 'bar' }))
+    .toBeVisible();
+
+  expect(
+    fetchedPaths(fetch).filter((path) => path.startsWith('/api/library?'))
+  ).toEqual(['/api/library?kind=file&search=bar']);
 });
 
 test('a closed viewer stays closed when the next page arrives', async () => {
