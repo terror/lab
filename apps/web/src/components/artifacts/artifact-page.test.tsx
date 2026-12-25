@@ -405,4 +405,41 @@ test('an earlier version that can’t load says so', async () => {
   await expect
     .element(screen.getByText('Couldn’t load version 1'))
     .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Options for baz' }).click();
+
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('menuitem')
+        .elements()
+        .map(({ textContent }) => textContent)
+    )
+    .toEqual(['Rename', 'Make your own']);
+});
+
+test('versions that can’t load are retried from their menu', async () => {
+  const { rendered, state } = renderPage('bar', 2, false);
+
+  const { screen } = await rendered;
+
+  const versions = screen.getByRole('button', { name: 'Version 2' });
+
+  await expect.element(versions).toBeVisible();
+
+  state.failing = true;
+
+  await versions.click();
+
+  await expect
+    .element(screen.getByText('Couldn’t load versions.'))
+    .toBeVisible();
+
+  state.failing = false;
+
+  await screen.getByRole('menuitem', { name: 'Retry' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitemradio', { name: /^Version 1/ }))
+    .toBeVisible();
 });

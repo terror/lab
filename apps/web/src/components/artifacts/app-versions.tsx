@@ -1,7 +1,9 @@
+import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -10,6 +12,7 @@ import {
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { useArtifactVersions } from '@/lib/data/artifacts';
 import { ago } from '@lab/client/time';
+import { RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export function VersionMenu({
@@ -57,6 +60,22 @@ export function VersionMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='start' className='max-h-80 overflow-y-auto'>
         <DropdownMenuLabel>Versions</DropdownMenuLabel>
+        {versions.isLoadingError && (
+          <>
+            <ErrorMessage className='px-1.5 py-1'>
+              Couldn’t load versions.
+            </ErrorMessage>
+            <DropdownMenuItem
+              onSelect={(event) => {
+                event.preventDefault();
+                void versions.refetch();
+              }}
+            >
+              <RotateCw aria-hidden='true' />
+              Retry
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuRadioGroup
           onValueChange={(value) => onSelect(Number(value))}
           value={String(shown)}
