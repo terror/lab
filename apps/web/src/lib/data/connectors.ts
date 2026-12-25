@@ -14,6 +14,10 @@ export const connectorsQueryOptions = queryOptions({
   queryKey: ['connectors'],
   queryFn: ({ signal }) =>
     call(client.connectors.$get(undefined, { init: { signal } })),
+  refetchInterval: ({ state }) =>
+    state.data?.connectors.some(({ status }) => status === 'connecting')
+      ? 2_000
+      : false,
 });
 
 export function createConnector(json: ConnectorFields) {
