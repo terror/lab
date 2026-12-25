@@ -14,10 +14,13 @@ import {
 } from '@lab/harness';
 
 import { assertNever } from '../assert';
+import { requireOwner } from '../core/records';
 import { SEARCH_LENGTH } from '../lengths';
 import { readLibrary, searchLibrary } from './service';
 
 const READ_LENGTH = 100_000;
+
+const SEARCH_LIMIT = 20;
 
 function line({ chat, createdAt, id, kind, name, size }: LibraryEntry) {
   return `[${id}] ${name} (${kind}, ${size} bytes, ${createdAt.slice(0, 10)}${chat ? `, from "${chat}"` : ''})`;
@@ -37,10 +40,14 @@ const search = readTool({
     ),
   }),
   execute: async ({ kind, query }, api) => {
-    const entries = await searchLibrary(api.conversationId, {
-      kind,
-      search: query?.trim() || undefined,
-    });
+    const entries = await searchLibrary(
+      await requireOwner(api.conversationId),
+      {
+        kind,
+        limit: SEARCH_LIMIT,
+        search: query?.trim() || undefined,
+      }
+    );
 
     return {
       details: { count: entries.length, entries },

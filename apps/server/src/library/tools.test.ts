@@ -19,6 +19,7 @@ test('the agent searches and reads the library in pages', async () => {
 
   script(
     toolCall('library_search', { query: 'foo txt' }),
+    toolCall('library_search', { query: '???' }),
     toolCall('library_read', { id: item.id, length: 3, offset: 2 }),
     fauxAssistantMessage('baz')
   );
@@ -40,6 +41,7 @@ test('the agent searches and reads the library in pages', async () => {
   ]).toEqual([
     [
       `[${item.id}] foo.txt (file, 10 bytes, ${item.createdAt.slice(0, 10)}, from "foo")`,
+      'No matching files.',
       'foo.txt\n\ncde\n\n[Showing characters 2–5 of 10. Call library_read with offset 5 to continue.]',
     ],
     [`No library item has the id ${item.id}.`],
