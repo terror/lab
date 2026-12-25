@@ -138,7 +138,7 @@ function ProjectSkeleton() {
 
 function ProjectPage({ id }: { id: number }) {
   const project = useProject(id);
-  const add = useAddProjectFiles(id);
+  const uploads = useAddProjectFiles(id);
 
   const [editing, setEditing] = useState<ProjectEditing>();
 
@@ -149,7 +149,7 @@ function ProjectPage({ id }: { id: number }) {
   const current = project.data;
 
   return (
-    <ProjectDrop onFiles={add.mutate}>
+    <ProjectDrop onFiles={uploads.add}>
       <div className='min-h-0 flex-1 overflow-y-auto'>
         <Page>
           {project.isPending && <ProjectSkeleton />}
@@ -162,11 +162,11 @@ function ProjectPage({ id }: { id: number }) {
           {current && (
             <>
               <ProjectHeader
-                add={add}
                 onRename={() =>
                   setEditing({ kind: 'rename', project: current })
                 }
                 project={current}
+                uploads={uploads}
               />
               <ProjectComposer id={id} name={current.name} />
               <ProjectNow id={id} />

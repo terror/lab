@@ -18,12 +18,16 @@ export function useRefreshMutation<T = void, R = unknown>(
   {
     inlineError,
     invalidate = [],
+    onError,
     onSuccess,
+    scope,
     set,
   }: {
     inlineError?: boolean;
     invalidate?: QueryKey[];
+    onError?: (error: Error) => void;
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
+    scope?: string;
     set?: QueryKey;
   }
 ) {
@@ -42,6 +46,8 @@ export function useRefreshMutation<T = void, R = unknown>(
     meta: { inlineError },
     mutationFn,
     onError: (error) => {
+      onError?.(error);
+
       if (inlineError && !mounted.current) {
         toast.error(error.message);
       }
@@ -55,5 +61,6 @@ export function useRefreshMutation<T = void, R = unknown>(
       return onSuccess?.(result, queryClient, value);
     },
     onSettled: () => invalidateAll(queryClient, invalidate),
+    scope: scope === undefined ? undefined : { id: scope },
   });
 }

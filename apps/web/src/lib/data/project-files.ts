@@ -1,5 +1,6 @@
 import { MAX_ATTACHMENT_TEXT } from '@lab/server/schemas';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { readAttachment } from './attachments';
 import { call, client } from './client';
@@ -46,23 +47,42 @@ async function addProjectFile(projectId: number, file: File) {
 }
 
 export function useAddProjectFiles(projectId: number) {
-  return useRefreshMutation(
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const { isPending, mutate } = useRefreshMutation(
     async (files: File[]) => {
-      const results = await Promise.allSettled(
-        files.map((file) => addProjectFile(projectId, file))
-      );
+      const failures: unknown[] = [];
 
-      const failed = results.find((result) => result.status === 'rejected');
+      for (const file of files) {
+        try {
+          await addProjectFile(projectId, file);
+        } catch (error) {
+          failures.push(error);
+        }
+      }
 
-      if (failed) {
-        throw failed.reason;
+      if (failures.length > 0) {
+        throw failures[0];
       }
     },
     {
       inlineError: true,
       invalidate: [filesKey(projectId), projectsQueryOptions.queryKey],
+      onError: ({ message }) =>
+        setErrors((current) => [...new Set([...current, message])]),
+      scope: `project-files:${projectId}`,
     }
   );
+
+  const add = (files: File[]) => {
+    if (!isPending) {
+      setErrors([]);
+    }
+
+    mutate(files);
+  };
+
+  return { add, errors, isPending };
 }
 
 export function useRemoveProjectFile(projectId: number) {

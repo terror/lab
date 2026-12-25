@@ -64,28 +64,30 @@ function knowledge({ files, instructions, memories }: ListedProject) {
 }
 
 function Section({
-  add,
   onAdd,
   onClose,
   part,
   project,
+  uploads,
 }: {
-  add: ReturnType<typeof useAddProjectFiles>;
   onAdd: () => void;
   onClose: () => void;
   part: FlaskPart;
   project: ListedProject;
+  uploads: ReturnType<typeof useAddProjectFiles>;
 }) {
   switch (part) {
     case 'files':
       return (
         <>
           <ProjectFiles
-            adding={add.isPending}
+            adding={uploads.isPending}
             onAdd={onAdd}
             projectId={project.id}
           />
-          {add.error && <ErrorMessage>{add.error.message}</ErrorMessage>}
+          {uploads.errors.map((message) => (
+            <ErrorMessage key={message}>{message}</ErrorMessage>
+          ))}
         </>
       );
     case 'instructions':
@@ -98,13 +100,13 @@ function Section({
 }
 
 export function ProjectHeader({
-  add,
   onRename,
   project,
+  uploads,
 }: {
-  add: ReturnType<typeof useAddProjectFiles>;
   onRename: () => void;
   project: ListedProject;
+  uploads: ReturnType<typeof useAddProjectFiles>;
 }) {
   const phone = usePhone();
   const input = useRef<HTMLInputElement>(null);
@@ -139,7 +141,7 @@ export function ProjectHeader({
                 {index > 0 && <span aria-hidden='true'>·</span>}
                 <Button
                   className='h-auto p-0 font-normal text-muted-foreground hover:text-foreground'
-                  disabled={part === 'files' && add.isPending}
+                  disabled={part === 'files' && uploads.isPending}
                   onBlur={() => setLit(undefined)}
                   onClick={() =>
                     part === 'files' && !known ? pick() : show(part)
@@ -150,7 +152,9 @@ export function ProjectHeader({
                   type='button'
                   variant='link'
                 >
-                  {part === 'files' && add.isPending ? 'Adding files…' : label}
+                  {part === 'files' && uploads.isPending
+                    ? 'Adding files…'
+                    : label}
                 </Button>
               </Fragment>
             ))}
@@ -163,7 +167,9 @@ export function ProjectHeader({
           </span>
         }
       />
-      {add.error && <ErrorMessage>{add.error.message}</ErrorMessage>}
+      {uploads.errors.map((message) => (
+        <ErrorMessage key={message}>{message}</ErrorMessage>
+      ))}
       <input
         aria-label='Project files'
         className='hidden'
@@ -172,7 +178,7 @@ export function ProjectHeader({
           const chosen = [...(event.target.files ?? [])];
 
           if (chosen.length > 0) {
-            add.mutate(chosen);
+            uploads.add(chosen);
           }
 
           event.target.value = '';
@@ -205,11 +211,11 @@ export function ProjectHeader({
           </SheetHeader>
           <div className='flex flex-col gap-4 px-4 pb-4'>
             <Section
-              add={add}
               onAdd={pick}
               onClose={() => setOpen(false)}
               part={section}
               project={project}
+              uploads={uploads}
             />
           </div>
         </SheetContent>
