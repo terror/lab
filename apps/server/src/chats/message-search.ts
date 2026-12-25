@@ -27,7 +27,7 @@ export type MessageMatch = {
 };
 
 function segments(headline: string): Segment[] {
-  return headline
+  return plain(headline)
     .split(START)
     .flatMap((part, index) => {
       if (index === 0) {
@@ -41,7 +41,6 @@ function segments(headline: string): Segment[] {
         { match: false, text: rest },
       ];
     })
-    .map(({ match, text }) => ({ match, text: plain(text) }))
     .filter(({ text }) => text.length > 0);
 }
 
