@@ -279,7 +279,7 @@ test('uploaded Word and Excel files must be zip files', async () => {
   ]);
 });
 
-test('text with null characters still reaches the library and search', async () => {
+test('text with null characters still reaches the library and search by its words', async () => {
   const headers = await signIn();
 
   const id = await chat(headers, {
@@ -288,7 +288,7 @@ test('text with null characters still reaches the library and search', async () 
   });
 
   const [library, search] = await Promise.all([
-    call(headers, 'GET', '/library'),
+    call(headers, 'GET', '/library?search=txt%20foo'),
     call(headers, 'GET', '/search?q=baz'),
   ]);
 

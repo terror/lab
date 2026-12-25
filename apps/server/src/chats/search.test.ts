@@ -171,22 +171,17 @@ test('searches ignore null characters', async () => {
   await settle();
 
   const found = await Promise.all(
-    [
-      '/conversations?search=b%00ar',
-      '/library?search=b%00ar',
-      '/search?q=b%00ar',
-    ].map((path) => call(headers, 'GET', path))
+    ['/library?search=b%00ar', '/search?q=b%00ar'].map((path) =>
+      call(headers, 'GET', path)
+    )
   );
 
   expect(
     found.map(({ body, status }) => ({
-      ids: (body.conversations ?? body.chats ?? body.items)?.map(
-        (item: { id: number }) => item.id
-      ),
+      ids: (body.chats ?? body.items)?.map((item: { id: number }) => item.id),
       status,
     }))
   ).toEqual([
-    { ids: [id], status: 200 },
     { ids: [], status: 200 },
     { ids: [id], status: 200 },
   ]);

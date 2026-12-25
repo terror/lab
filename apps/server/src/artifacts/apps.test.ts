@@ -60,7 +60,7 @@ test('apps are listed once under their latest title until their chat is deleted'
 
   const others = await call(await signIn(), 'GET', '/library/apps');
 
-  const matches = [await list('?search=QUX'), await list('?search=bar')];
+  const matches = [await list('?search=QUX%20baz'), await list('?search=bar')];
 
   await call(headers, 'DELETE', `/conversations/${id}`);
 
