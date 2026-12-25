@@ -9,6 +9,7 @@ import {
 } from '@/lib/data/project-files';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
+import { inPhoneApp } from '@/lib/native';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -62,7 +63,12 @@ function FileRow({
       {uploadId === null ? (
         summary
       ) : (
-        <a href={uploadUrl(uploadId)} rel='noreferrer' target='_blank'>
+        <a
+          download={inPhoneApp() ? name : undefined}
+          href={uploadUrl(uploadId)}
+          rel='noreferrer'
+          target='_blank'
+        >
           {summary}
         </a>
       )}
