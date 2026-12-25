@@ -53,19 +53,21 @@ function Scheduled({ live, task }: { live: boolean; task: Task }) {
   );
 }
 
-function taskPreview({ details }: View) {
-  const task = details?.task;
+function taskPreview(describe: (task: Task) => string) {
+  return ({ details }: View) => {
+    const task = details?.task;
 
-  if (!task) {
-    return undefined;
-  }
+    if (!task) {
+      return undefined;
+    }
 
-  return (
-    <div className='flex flex-col gap-1.5'>
-      <p className='text-sm text-muted-foreground'>{schedule(task)}</p>
-      <PreviewPassage>{task.prompt}</PreviewPassage>
-    </div>
-  );
+    return (
+      <div className='flex flex-col gap-1.5'>
+        <p className='text-sm text-muted-foreground'>{describe(task)}</p>
+        <PreviewPassage>{task.prompt}</PreviewPassage>
+      </div>
+    );
+  };
 }
 
 function approvedTask({ details }: View, live: boolean) {
@@ -80,7 +82,7 @@ export const scheduleRenderers = {
   schedule_create: {
     approved: approvedTask,
     icon: CalendarClock,
-    preview: taskPreview,
+    preview: taskPreview(schedule),
     title: declined(
       taskTitle('Scheduling a task', 'Scheduled'),
       'Didn’t schedule a task'
@@ -88,7 +90,7 @@ export const scheduleRenderers = {
   },
   schedule_delete: {
     icon: CalendarClock,
-    preview: taskPreview,
+    preview: taskPreview(({ description }) => description),
     title: taskTitle('Deleting a scheduled task', 'Deleted'),
   },
   schedule_list: {
@@ -115,7 +117,7 @@ export const scheduleRenderers = {
   schedule_update: {
     approved: approvedTask,
     icon: CalendarClock,
-    preview: taskPreview,
+    preview: taskPreview(schedule),
     title: declined(
       taskTitle('Updating a scheduled task', 'Updated'),
       'Didn’t change a scheduled task'

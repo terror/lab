@@ -91,6 +91,7 @@ const bases: Record<string, string> = {
   Finding: 'find',
   Forgetting: 'forget',
   Listing: 'list',
+  Looking: 'look',
   Moving: 'move',
   Pinning: 'pin',
   Reading: 'read',
