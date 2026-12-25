@@ -5,6 +5,8 @@ import { every } from 'hono/combine';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { SEARCH_LENGTH } from '../lengths';
+
 export const BODY_BYTES = 1_000_000;
 
 export function validator<
@@ -38,6 +40,12 @@ export function validator<
 export const plainText = z
   .string()
   .refine((value) => !value.includes('\0'), 'Text can’t have null characters');
+
+export const searchText = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((text) => text.slice(0, SEARCH_LENGTH));
 
 export const positiveId = z.coerce.number().int().positive();
 

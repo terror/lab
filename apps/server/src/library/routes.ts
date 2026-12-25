@@ -13,8 +13,7 @@ import { toConversationId } from '../core/ids';
 import { contains, isShared, openItem } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
-import { idParam, validator } from '../http/validator';
-import { SEARCH_LENGTH } from '../lengths';
+import { idParam, searchText, validator } from '../http/validator';
 import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
@@ -42,14 +41,14 @@ const listing = validator(
       .optional(),
     kind: z.enum(['file', 'image']).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
-    search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
+    search: searchText.optional(),
   })
 );
 
 const appListing = validator(
   'query',
   z.object({
-    search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
+    search: searchText.optional(),
   })
 );
 
