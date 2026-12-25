@@ -31,6 +31,34 @@ function reply(id: number, label: string) {
   };
 }
 
+const question = {
+  conversationId: 1,
+  id: 1,
+  kind: 'pi.assistant',
+  model: [
+    {
+      content: [
+        {
+          arguments: { options: ['foo'], question: 'bar' },
+          id: 'baz',
+          name: 'ask_user',
+          type: 'toolCall',
+        },
+      ],
+      role: 'assistant',
+      timestamp: 0,
+    },
+  ],
+};
+
+function emit(live: object) {
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 1 },
+    docs: { 'pi.live': live },
+    entries: [question],
+  });
+}
+
 test('typing while Lab asks a question answers it', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
@@ -50,31 +78,7 @@ test('typing while Lab asks a question answers it', async () => {
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {} } },
-    entries: [
-      {
-        conversationId: 1,
-        id: 1,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [
-              {
-                arguments: { options: ['foo'], question: 'bar' },
-                id: 'baz',
-                name: 'ask_user',
-                type: 'toolCall',
-              },
-            ],
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
-  });
+  emit({ run: {} });
 
   const composer = screen.getByRole('textbox', { name: 'Message' });
 
@@ -88,6 +92,53 @@ test('typing while Lab asks a question answers it', async () => {
     '/api/conversations/1/answers',
     JSON.stringify({ answer: 'qux', callId: 'baz' }),
   ]);
+});
+
+test('an error about an answer or a message goes away with the next try', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const responses = [
+    Response.json({ error: 'foo' }, { status: 409 }),
+    Response.json({ error: 'bar' }, { status: 409 }),
+    new Response(null, { status: 204 }),
+  ];
+
+  stubFetch(({ pathname }) => {
+    if (/(answers|messages)$/.test(pathname)) {
+      return responses.shift() ?? Response.error();
+    }
+
+    return Response.json(
+      pathname === '/api/conversations/1'
+        ? { forks: [], id: 1, projectId: null, running: true }
+        : { default: null, models: [] }
+    );
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  const alert = screen.getByRole('alert');
+
+  emit({ run: {} });
+
+  await screen.getByRole('textbox', { name: 'Message' }).fill('baz');
+  await screen.getByRole('button', { name: 'Answer' }).click();
+
+  await expect.element(alert).toHaveTextContent('foo');
+
+  emit({});
+
+  await screen.getByRole('button', { name: 'Send' }).last().click();
+
+  await expect.element(alert).toHaveTextContent('bar');
+
+  emit({ run: {} });
+
+  await screen.getByRole('button', { name: 'Answer' }).click();
+
+  await expect.element(alert).not.toBeInTheDocument();
 });
 
 test('choosing from the latest reply sends it as a message and keeps the draft', async () => {
