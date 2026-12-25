@@ -23,7 +23,10 @@ export async function call<T extends ClientResponse<unknown>>(
     return await parseResponse(response);
   } catch (error) {
     if (!(error instanceof DetailedError)) {
-      throw error;
+      throw new Error(
+        'Couldn’t reach Lab. Check your connection and try again.',
+        { cause: error }
+      );
     }
 
     const body = errorSchema.safeParse(error.detail?.data);
