@@ -71,28 +71,25 @@ export const blankConnector: ConnectorFields = { name: '', url: '' };
 
 function ByUrl({
   fields,
+  onAdded,
   onBack,
   onChange,
   onClose,
 }: {
   fields: ConnectorFields;
+  onAdded: (fields: ConnectorFields) => void;
   onBack: () => void;
   onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
 }) {
-  const create = useConnectorsUpdate(createConnector, true);
+  const create = useConnectorsUpdate(createConnector, true, onAdded);
 
   const edit = (key: keyof ConnectorFields) => (value: string) =>
     onChange({ ...fields, [key]: value });
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    create.mutate(fields, {
-      onSuccess: () => {
-        onChange(blankConnector);
-        onClose();
-      },
-    });
+    create.mutate(fields, { onSuccess: onClose });
   };
 
   return (
@@ -235,11 +232,13 @@ function Services({
 export function AddConnector({
   connectors,
   fields,
+  onAdded,
   onChange,
   onClose,
 }: {
   connectors: readonly Connector[];
   fields: ConnectorFields;
+  onAdded: (fields: ConnectorFields) => void;
   onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
 }) {
@@ -249,6 +248,7 @@ export function AddConnector({
     return (
       <ByUrl
         fields={fields}
+        onAdded={onAdded}
         onBack={() => setByUrl(false)}
         onChange={onChange}
         onClose={onClose}

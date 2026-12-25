@@ -25,7 +25,6 @@ import {
 } from '@/lib/data/memory';
 import { useFormDraft } from '@/lib/form-draft';
 import { conversationTitle } from '@lab/client/chats';
-import { assertNever } from '@lab/server/assert';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
@@ -62,19 +61,21 @@ function MemoryForm({
 
   const { details, text } = value;
 
-  const add = useMemoryUpdate(addMemory, true);
-  const edit = useMemoryUpdate(editMemory, true);
+  const save = useMemoryUpdate(
+    (memory: typeof blank) => {
+      const json = { details: memory.details.trim(), text: memory.text.trim() };
 
-  const save = editing.kind === 'edit' ? edit : add;
+      return editing.kind === 'edit'
+        ? editMemory({ ...json, id: editing.memory.id })
+        : addMemory(json);
+    },
+    true,
+    settle
+  );
 
   const { action, title } = copy[editing.kind];
 
   const project = editing.kind === 'edit' ? editing.memory.project : null;
-
-  const onSuccess = () => {
-    settle(value);
-    onClose();
-  };
 
   const onCancel = () => {
     discard();
@@ -83,23 +84,7 @@ function MemoryForm({
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    switch (editing.kind) {
-      case 'edit':
-        edit.mutate(
-          { details: details.trim(), id: editing.memory.id, text: text.trim() },
-          { onSuccess }
-        );
-        break;
-      case 'new':
-        add.mutate(
-          { details: details.trim(), text: text.trim() },
-          { onSuccess }
-        );
-        break;
-      default:
-        assertNever(editing);
-    }
+    save.mutate(value, { onSuccess: onClose });
   };
 
   return (

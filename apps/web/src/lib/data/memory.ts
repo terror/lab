@@ -61,11 +61,13 @@ export function undoMerges() {
 
 export function useMemoryUpdate<T>(
   mutationFn: (value: T) => Promise<MemoryState>,
-  inlineError = false
+  inlineError = false,
+  onSaved?: (value: T) => void
 ) {
   return useRefreshMutation(mutationFn, {
     inlineError,
     invalidate: [projectsQueryOptions.queryKey],
+    onSuccess: (_, _queryClient, value) => onSaved?.(value),
     set: memoryQueryOptions.queryKey,
   });
 }

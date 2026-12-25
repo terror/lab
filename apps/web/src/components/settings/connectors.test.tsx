@@ -191,3 +191,30 @@ test('trusting a connector’s read-only tools asks first, and untrusting does n
       ['PUT', '/api/connectors/1/trust', '{"readOnly":false}'],
     ]);
 });
+
+test('a connector added after its dialog closed is not offered again', async () => {
+  const created = Promise.withResolvers<Response>();
+
+  stubFetch((_, init) =>
+    init?.method === 'POST'
+      ? created.promise
+      : Response.json({ connectors: [] })
+  );
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByRole('button', { name: 'Add by URL' }).click();
+  await screen.getByLabelText('Name').fill('foo');
+  await screen.getByLabelText('URL').fill('https://foo.com/mcp');
+  await screen.getByRole('button', { name: 'Add' }).click();
+  await userEvent.keyboard('{Escape}');
+
+  created.resolve(Response.json({ connectors: [connector] }));
+
+  await expect.element(screen.getByText('2 tools')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  await expect.element(screen.getByText('Notion')).toBeVisible();
+});

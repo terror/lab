@@ -1,5 +1,6 @@
 import { renderWithQuery, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { Providers } from './providers';
 
@@ -91,4 +92,42 @@ test('a provider is picked by searching for it, and picking another clears an er
   await screen.getByRole('option', { name: 'Baz' }).click();
 
   await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
+});
+
+test('a provider saved after its dialog closed leaves the next one open', async () => {
+  const saved = Promise.withResolvers<Response>();
+
+  const provider = {
+    configured: true,
+    fields: [{ id: 'apiKey', label: 'API key', secret: true }],
+    kind: 'model',
+    kindLabel: 'bar',
+  };
+
+  const fetch = stubFetch((_, init) =>
+    init?.method === 'PUT'
+      ? saved.promise
+      : Response.json({
+          providers: [
+            { ...provider, id: 'foo', name: 'Foo' },
+            { ...provider, id: 'baz', name: 'Baz' },
+          ],
+        })
+  );
+
+  const { screen } = await renderWithQuery(<Providers />);
+
+  await screen.getByRole('button', { name: 'Edit Foo' }).click();
+  await screen.getByLabelText('API key').fill('bar');
+  await screen.getByRole('button', { name: 'Save' }).click();
+  await userEvent.keyboard('{Escape}');
+  await screen.getByRole('button', { name: 'Edit Baz' }).click();
+  await screen.getByLabelText('API key').fill('qux');
+
+  const loads = fetch.mock.calls.length;
+
+  saved.resolve(new Response(null, { status: 204 }));
+
+  await expect.poll(() => fetch.mock.calls.length).toBeGreaterThan(loads);
+  await expect.element(screen.getByLabelText('API key')).toHaveValue('qux');
 });

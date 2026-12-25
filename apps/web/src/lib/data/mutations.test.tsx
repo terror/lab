@@ -1,4 +1,5 @@
-import { renderHookWithQuery } from '@/test/helpers';
+import { Toaster } from '@/components/ui/sonner';
+import { renderHookWithQuery, renderWithQuery } from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
@@ -19,4 +20,21 @@ test('a slow load does not overwrite what was just saved', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(result.current.query.data).toBe('bar');
+});
+
+test('a failed save says so once its form is gone', async () => {
+  const { screen } = await renderWithQuery(<Toaster />);
+  const saved = Promise.withResolvers<string>();
+
+  const { result, unmount } = await renderHookWithQuery(() =>
+    useRefreshMutation(() => saved.promise, { inlineError: true })
+  );
+
+  result.current.mutate();
+
+  await unmount();
+
+  saved.reject(new Error('foo'));
+
+  await expect.element(screen.getByText('foo')).toBeVisible();
 });

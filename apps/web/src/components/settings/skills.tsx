@@ -36,7 +36,6 @@ import {
   useSkillsUpdate,
 } from '@/lib/data/skills';
 import { useFormDraft } from '@/lib/form-draft';
-import { assertNever } from '@lab/server/assert';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
@@ -105,20 +104,19 @@ function SkillForm({
       : blank
   );
 
-  const create = useSkillsUpdate(createSkill, true);
-  const update = useSkillsUpdate(updateSkill, true);
-
-  const save = editing.kind === 'edit' ? update : create;
+  const save = useSkillsUpdate(
+    (skill: SkillFields) =>
+      editing.kind === 'edit'
+        ? updateSkill({ ...skill, id: editing.skill.id })
+        : createSkill(skill),
+    true,
+    settle
+  );
 
   const complete = Object.values(fields).every((value) => value.trim());
 
   const edit = (key: keyof SkillFields) => (value: string) =>
     setFields({ ...fields, [key]: value });
-
-  const onSuccess = () => {
-    settle(fields);
-    onClose();
-  };
 
   const onCancel = () => {
     discard();
@@ -127,17 +125,7 @@ function SkillForm({
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    switch (editing.kind) {
-      case 'edit':
-        update.mutate({ ...fields, id: editing.skill.id }, { onSuccess });
-        break;
-      case 'new':
-        create.mutate(fields, { onSuccess });
-        break;
-      default:
-        assertNever(editing);
-    }
+    save.mutate(fields, { onSuccess: onClose });
   };
 
   return (

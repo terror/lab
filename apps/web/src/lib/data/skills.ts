@@ -27,10 +27,12 @@ export function updateSkill({ id, ...json }: SkillFields & { id: string }) {
 
 export function useSkillsUpdate<T>(
   mutationFn: (value: T) => Promise<SkillsState>,
-  inlineError = false
+  inlineError = false,
+  onSaved?: (value: T) => void
 ) {
   return useRefreshMutation(mutationFn, {
     inlineError,
+    onSuccess: (_, _queryClient, value) => onSaved?.(value),
     set: skillsQueryOptions.queryKey,
   });
 }
