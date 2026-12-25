@@ -11,6 +11,7 @@ import { shownIn } from '../chats/lineage';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, isShared, openItem } from '../core/records';
+import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, validator } from '../http/validator';
@@ -124,8 +125,10 @@ const library = new Hono()
           eq(table.ownerId, user.id),
           isNull(schema.conversation.deletedAt),
           kind === undefined ? undefined : eq(table.kind, kind),
-          search === undefined ? undefined : contains(table.name, search),
-          cursor === undefined ? undefined : after(cursor)
+          cursor === undefined ? undefined : after(cursor),
+          ...(search === undefined ? [] : words(search)).map((word) =>
+            contains(table.name, word)
+          )
         )
       )
       .orderBy(desc(table.createdAt), desc(table.entryId), asc(table.position))
@@ -166,7 +169,7 @@ const library = new Hono()
     return c.json({
       apps: await listApps(
         c.get('user').id,
-        search === undefined ? [] : [search]
+        search === undefined ? [] : words(search)
       ),
     });
   })

@@ -35,8 +35,6 @@ import { z } from 'zod';
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { contains } from '../core/records';
-import { SEARCH_LENGTH } from '../lengths';
 import { flushProjections } from '../pipelines/projections';
 import { sortSchema } from '../schemas';
 import { chatFailure } from './ending';
@@ -48,7 +46,6 @@ export const listSchema = z.object({
   filter: z.enum(['all', 'pinned', 'recent']).default('all'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   project: z.coerce.number().int().positive().optional(),
-  search: z.string().trim().min(1).max(SEARCH_LENGTH).optional(),
   sort: sortSchema.default('activity'),
 });
 
@@ -241,7 +238,7 @@ function planStep(steps: readonly { status: string; text: string }[]) {
 
 export async function listConversations(
   user: User,
-  { cursor, filter, limit, project, search, sort }: z.infer<typeof listSchema>
+  { cursor, filter, limit, project, sort }: z.infer<typeof listSchema>
 ) {
   await flushProjections();
 
@@ -272,10 +269,7 @@ export async function listConversations(
         project === undefined
           ? undefined
           : eq(schema.conversation.projectId, project),
-        cursor === undefined ? undefined : after(cursor, sort),
-        search === undefined
-          ? undefined
-          : contains(schema.conversation.title, search)
+        cursor === undefined ? undefined : after(cursor, sort)
       )
     )
     .orderBy(
