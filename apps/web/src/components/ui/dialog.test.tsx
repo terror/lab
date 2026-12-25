@@ -10,6 +10,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from './dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './dropdown-menu';
 
 function Opener() {
   const [open, setOpen] = useState(false);
@@ -33,6 +39,45 @@ test('a dialog opened without a trigger gives focus back when it closes', async 
   await screen.getByRole('button', { name: 'foo' }).click();
 
   await expect.element(screen.getByRole('dialog')).toBeVisible();
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'foo' }))
+    .toHaveFocus();
+});
+
+function MenuOpener() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger>foo</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={() => setOpen(true)}>
+            bar
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog onOpenChange={setOpen} open={open}>
+        <DialogContent>
+          <DialogTitle>baz</DialogTitle>
+          <DialogDescription>qux</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+test('a dialog opened from a menu gives focus back to the menu’s button', async () => {
+  const screen = await render(<MenuOpener />);
+
+  await screen.getByRole('button', { name: 'foo' }).click();
+  await screen.getByRole('menuitem', { name: 'bar' }).click();
+
+  await expect.element(screen.getByRole('dialog')).toBeVisible();
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
 
   await userEvent.keyboard('{Escape}');
 
