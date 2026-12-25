@@ -3,6 +3,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
+import { undoToast } from './undo';
 
 type SkillsState = InferResponseType<typeof client.skills.$get, 200>;
 
@@ -24,10 +25,6 @@ export function updateSkill({ id, ...json }: SkillFields & { id: string }) {
   return call(client.skills[':id'].$patch({ json, param: { id } }));
 }
 
-export function deleteSkill(id: string) {
-  return call(client.skills[':id'].$delete({ param: { id } }));
-}
-
 export function useSkillsUpdate<T>(
   mutationFn: (value: T) => Promise<SkillsState>,
   inlineError = false
@@ -36,4 +33,19 @@ export function useSkillsUpdate<T>(
     inlineError,
     set: skillsQueryOptions.queryKey,
   });
+}
+
+export function useDeleteSkill() {
+  const restore = useSkillsUpdate(createSkill);
+
+  return useRefreshMutation(
+    ({ id }: Skill) => call(client.skills[':id'].$delete({ param: { id } })),
+    {
+      onSuccess: (_, _queryClient, { description, instructions, name }) =>
+        undoToast('Skill deleted.', () =>
+          restore.mutate({ description, instructions, name })
+        ),
+      set: skillsQueryOptions.queryKey,
+    }
+  );
 }

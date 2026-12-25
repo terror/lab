@@ -30,12 +30,11 @@ import {
   type Skill,
   type SkillFields,
   createSkill,
-  deleteSkill,
   skillsQueryOptions,
   updateSkill,
+  useDeleteSkill,
   useSkillsUpdate,
 } from '@/lib/data/skills';
-import { undoToast } from '@/lib/data/undo';
 import { useFormDraft } from '@/lib/form-draft';
 import { assertNever } from '@lab/server/assert';
 import {
@@ -267,18 +266,9 @@ function SkillRow({
 export function Skills() {
   const skills = useQuery(skillsQueryOptions);
 
-  const remove = useSkillsUpdate(deleteSkill);
-  const restore = useSkillsUpdate(createSkill);
+  const remove = useDeleteSkill();
 
   const [editing, setEditing] = useState<Editing>();
-
-  const onDelete = ({ description, id, instructions, name }: Skill) =>
-    remove.mutate(id, {
-      onSuccess: () =>
-        undoToast('Skill deleted.', () =>
-          restore.mutate({ description, instructions, name })
-        ),
-    });
 
   return (
     <>
@@ -307,7 +297,7 @@ export function Skills() {
           <SkillRow
             key={skill.id}
             deleting={remove.isPending}
-            onDelete={() => onDelete(skill)}
+            onDelete={() => remove.mutate(skill)}
             onEdit={() => setEditing({ kind: 'edit', skill })}
             skill={skill}
           />
