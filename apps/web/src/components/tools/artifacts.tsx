@@ -50,10 +50,10 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
   return Math.max(
     0,
     ...history
-      .filter(
-        ({ args, name }) => name.startsWith('artifact_') && text(args.id) === id
+      .filter(({ args, name }) => writes.has(name) && text(args.id) === id)
+      .map(
+        ({ details }) => readDetails('artifact_update', details)?.version ?? 0
       )
-      .map(({ details }) => readDetails('artifact_read', details)?.version ?? 0)
   );
 }
 
