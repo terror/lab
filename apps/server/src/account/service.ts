@@ -3,17 +3,14 @@ import { schema } from '@lab/db';
 import { readUserDocs, retireUserDocs } from '@lab/harness';
 import { asc, eq, sql } from 'drizzle-orm';
 
-import { appPipeline } from '../artifacts/apps';
-import { flushHistory } from '../chats/history';
 import { removeConnector } from '../connectors/connections';
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { flushAll } from '../pipelines/pipelines';
 import { listProjects } from '../projects/service';
 import { destroyComputer } from '../sandbox/service';
 import { listTasks } from '../schedules/service';
-import { flushHelperUsage } from '../usage/helpers';
-import { flushUsage } from '../usage/routes';
 
 type Owned = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends
@@ -26,12 +23,7 @@ type Owned = {
 type Unexported = 'account' | 'conversationDeletion' | 'session' | 'toolUse';
 
 async function ownedRows(ownerId: string) {
-  await Promise.all([
-    appPipeline.flush(),
-    flushHelperUsage(),
-    flushHistory(),
-    flushUsage(),
-  ]);
+  await flushAll();
 
   return {
     app: await db
