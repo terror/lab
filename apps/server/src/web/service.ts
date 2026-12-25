@@ -2,7 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
 import { requireOwner } from '../core/records';
-import { credentials } from '../models/credentials';
+import { apiKey } from '../models/credentials';
 import { recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 
@@ -70,12 +70,6 @@ const contentsSchema = z.object({
 const NOT_CONFIGURED =
   "Web search isn't set up. The user can add an Exa key in Settings → Providers.";
 
-async function exaKey() {
-  const credential = await credentials.read('exa');
-
-  return credential?.type === 'api_key' ? credential.key : undefined;
-}
-
 const costSchema = z.object({
   costDollars: z.object({ total: z.number() }).optional(),
 });
@@ -106,7 +100,7 @@ async function exa(
   body: object,
   signal: AbortSignal | undefined
 ) {
-  const key = await exaKey();
+  const key = await apiKey('exa');
 
   if (!key) {
     throw new Error(NOT_CONFIGURED);
@@ -144,7 +138,7 @@ async function exa(
 }
 
 export async function webAvailable() {
-  return (await exaKey()) !== undefined;
+  return (await apiKey('exa')) !== undefined;
 }
 
 export async function fetchPage(

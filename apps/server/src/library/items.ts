@@ -7,6 +7,7 @@ import { messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { decodeText, storable } from '../core/text';
 import { entryPipeline } from '../pipelines/pipeline';
+import { imageTypes } from '../schemas';
 
 const table = schema.libraryItem;
 
@@ -159,12 +160,7 @@ function savedFile(entry: EntryRecord) {
   return tool && readDetails(tool, message.details);
 }
 
-const imageTypes = new Set([
-  'image/gif',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-]);
+const pictures = new Set<string>(imageTypes);
 
 async function savedItems(
   entry: EntryRecord,
@@ -201,7 +197,7 @@ async function savedItems(
     uploadId: saved.uploadId,
   };
 
-  if (imageTypes.has(saved.mimeType)) {
+  if (pictures.has(saved.mimeType)) {
     return [
       {
         ...base,

@@ -217,3 +217,9 @@ export const credentials: CredentialStore = {
     cache.set(providerId, undefined);
   },
 };
+
+export async function apiKey(providerId: string) {
+  const credential = await credentials.read(providerId);
+
+  return credential?.type === 'api_key' ? credential.key : undefined;
+}

@@ -6,6 +6,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { ownedProject } from '../projects/service';
 
 const table = schema.artifactPin;
 
@@ -64,13 +65,7 @@ export async function pinArtifact(
     const [project] = await db
       .select({ id: projects.id })
       .from(projects)
-      .where(
-        and(
-          eq(projects.id, projectId),
-          eq(projects.ownerId, ownerId),
-          isNull(projects.deletedAt)
-        )
-      );
+      .where(ownedProject(ownerId, projectId));
 
     if (!project) {
       return false;
