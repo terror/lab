@@ -123,42 +123,14 @@
         "jsx-a11y/no-noninteractive-tabindex": "off",
         "jsx-a11y/prefer-tag-over-role": "off",
         "react/forbid-elements": "off",
-        "tailwindcss/no-arbitrary-value": "off",
-        "tailwindcss/no-restricted-classes": [
-          "error",
-          {
-            "patterns": [
-              {
-                "message": "Text takes the ink tier. Raw and wash fail contrast.",
-                "pattern": "(^|:)!?(text|decoration|caret|placeholder|stroke)-spark-(coral|blue|yellow)(-wash)?(/|!|$)"
-              },
-              {
-                "message": "Ink is full strength. A faded ink fails contrast.",
-                "pattern": "(^|:)!?(text|decoration|caret|placeholder|stroke)-spark-(coral|blue|yellow)-ink/"
-              },
-              {
-                "message": "A spark never colors a border, ring, or outline.",
-                "pattern": "(^|:)!?(inset-)?(border|ring|outline|divide)(-[a-z]+)*-spark-"
-              },
-              {
-                "message": "Text takes the ink tier. Raw and wash fail contrast.",
-                "pattern": "(^|:)!?(text|decoration|caret|placeholder|stroke|fill)-status-(attention|live|done)(-wash)?(/|!|$)"
-              },
-              {
-                "message": "Ink is full strength. A faded ink fails contrast.",
-                "pattern": "(^|:)!?(text|decoration|caret|placeholder|stroke|fill)-status-(attention|live|done)-ink/"
-              },
-              {
-                "message": "A status never colors a border, ring, or outline.",
-                "pattern": "(^|:)!?(inset-)?(border|ring|outline|divide)(-[a-z]+)*-status-"
-              }
-            ]
-          }
-        ]
+        "tailwindcss/no-arbitrary-value": "off"
       }
     },
     {
-      "files": ["apps/web/src/components/shared/lab-mark.tsx"],
+      "files": [
+        "apps/web/src/components/shared/lab-mark.tsx",
+        "apps/web/src/components/ui/**"
+      ],
       "rules": {
         "tailwindcss/no-restricted-classes": [
           "error",

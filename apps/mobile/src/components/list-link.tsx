@@ -47,6 +47,24 @@ export function ListLink({ href, label }: { href: string; label: string }) {
   );
 }
 
+export function RowButton({
+  color,
+  label,
+  onPress,
+}: {
+  color?: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole='button' onPress={onPress}>
+      {({ pressed }) => (
+        <ListRow color={color} label={label} pressed={pressed} />
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   label: {
     flex: 1,

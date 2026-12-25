@@ -1,5 +1,5 @@
 import { ChatLink } from '@/components/chat-link';
-import { ListLink, ListRow } from '@/components/list-link';
+import { ListLink, RowButton } from '@/components/list-link';
 import { SearchResults } from '@/components/search-results';
 import {
   type SectionAction,
@@ -24,7 +24,7 @@ import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useState } from 'react';
-import { Alert, Pressable, SectionList, StyleSheet, Text } from 'react-native';
+import { Alert, SectionList, StyleSheet, Text } from 'react-native';
 
 type Row = Chat | { href: string; label: string };
 
@@ -89,22 +89,6 @@ function HomeToolbar() {
         />
       </Stack.Toolbar>
     </>
-  );
-}
-
-function ShowMore({ onPress }: { onPress: () => void }) {
-  const colors = useColors();
-
-  return (
-    <Pressable accessibilityRole='button' onPress={onPress}>
-      {({ pressed }) => (
-        <ListRow
-          color={colors.mutedForeground}
-          label='Show more'
-          pressed={pressed}
-        />
-      )}
-    </Pressable>
   );
 }
 
@@ -198,7 +182,13 @@ function ChatList() {
         'href' in item ? <ListLink {...item} /> : <ChatLink chat={item} />
       }
       renderSectionFooter={({ section: { more } }) =>
-        more ? <ShowMore onPress={more} /> : null
+        more ? (
+          <RowButton
+            color={colors.mutedForeground}
+            label='Show more'
+            onPress={more}
+          />
+        ) : null
       }
       renderSectionHeader={({ section: { action, title } }) =>
         title ? <SectionHeading action={action} title={title} /> : null

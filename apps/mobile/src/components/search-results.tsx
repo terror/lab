@@ -19,7 +19,7 @@ import {
   View,
 } from 'react-native';
 
-import { ListRow } from './list-link';
+import { RowButton } from './list-link';
 import { SectionHeading } from './section-heading';
 
 function ResultLink({ result }: { result: Result }) {
@@ -72,24 +72,6 @@ function ResultLink({ result }: { result: Result }) {
         )}
       </Pressable>
     </Link>
-  );
-}
-
-function RowButton({
-  color,
-  label,
-  onPress,
-}: {
-  color?: string;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole='button' onPress={onPress}>
-      {({ pressed }) => (
-        <ListRow color={color} label={label} pressed={pressed} />
-      )}
-    </Pressable>
   );
 }
 
