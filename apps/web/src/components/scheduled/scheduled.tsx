@@ -1,16 +1,13 @@
 import { StartComposer } from '@/components/composer/start-composer';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { Options } from '@/components/shared/options';
 import { Dot } from '@/components/ui/dot';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
-import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Page, PageHeader } from '@/components/ui/page';
@@ -36,7 +33,6 @@ import { cn } from '@/lib/utils';
 import { untilRun } from '@lab/client/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 
 type Filter = 'active' | 'all' | 'paused';
@@ -201,36 +197,25 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
 
   const actions = (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <IconButton
-            label={`Options for ${task.title}`}
-            size='icon-sm'
-            tip='Options'
-          >
-            <Ellipsis aria-hidden='true' />
-          </IconButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='end'>
-          <DropdownMenuItem onSelect={() => run.mutate(task.id)}>
-            Run now
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              toggle.mutate({ enabled: !task.enabled, id: task.id })
-            }
-          >
-            {task.enabled ? 'Pause' : 'Resume'}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => setConfirming(true)}
-            variant='destructive'
-          >
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Options name={task.title}>
+        <DropdownMenuItem onSelect={() => run.mutate(task.id)}>
+          Run now
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            toggle.mutate({ enabled: !task.enabled, id: task.id })
+          }
+        >
+          {task.enabled ? 'Pause' : 'Resume'}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => setConfirming(true)}
+          variant='destructive'
+        >
+          Delete
+        </DropdownMenuItem>
+      </Options>
       <ConfirmDialog
         action='Delete'
         description='This can’t be undone. To stop it for a while, pause it instead.'

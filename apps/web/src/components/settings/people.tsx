@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { Options } from '@/components/shared/options';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,19 +11,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
 } from '@/components/ui/field';
-import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -44,8 +39,8 @@ import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EMAIL_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
-import { Ellipsis, Plus } from 'lucide-react';
-import { type ReactNode, type SubmitEvent, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { type SubmitEvent, useState } from 'react';
 import { toast } from 'sonner';
 
 function InviteForm({ onClose }: { onClose: () => void }) {
@@ -108,19 +103,6 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-function Options({ children, name }: { children: ReactNode; name: string }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton label={`Options for ${name}`} size='icon-sm' tip='Options'>
-          <Ellipsis aria-hidden='true' />
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end'>{children}</DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
