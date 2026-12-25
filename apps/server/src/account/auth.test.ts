@@ -60,6 +60,20 @@ test('account changes that Lab never makes are turned off', async () => {
   expect(statuses).toEqual(Array.from({ length: 7 }, () => 404));
 });
 
+test('signing out clears stored files from the browser', async () => {
+  const headers = await signIn();
+
+  const response = await raw(headers, '/auth/sign-out', 'POST', {});
+
+  expect({
+    clearSiteData: response.headers.get('clear-site-data'),
+    status: response.status,
+  }).toEqual({
+    clearSiteData: '"cache"',
+    status: 200,
+  });
+});
+
 test('changes from other sites are rejected', async () => {
   const headers = await signIn();
 
