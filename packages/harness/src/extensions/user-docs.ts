@@ -66,7 +66,7 @@ export const userDocs = {
   skills: userDoc<SkillsState>('skills', () => ({ skills: [] })),
 };
 
-export const userDocEntries =
+const userDocEntries =
   Object.entries<SessionDocFamilyToken<JsonObject, null>>(userDocs);
 
 export async function readUserDocs(
