@@ -137,16 +137,18 @@ function transitioned(
     case 'edit': {
       const next = { ...current, ...transition.change };
 
-      const invalid = cronError(next.cron, next.timezone);
+      const rescheduled =
+        next.cron !== current.cron || next.timezone !== current.timezone;
+
+      const retimed = rescheduled || next.enabled !== current.enabled;
+
+      const invalid =
+        (rescheduled || (retimed && next.enabled)) &&
+        cronError(next.cron, next.timezone);
 
       if (invalid) {
         return { kind: 'invalid', message: invalid };
       }
-
-      const retimed =
-        next.cron !== current.cron ||
-        next.enabled !== current.enabled ||
-        next.timezone !== current.timezone;
 
       return {
         change: {

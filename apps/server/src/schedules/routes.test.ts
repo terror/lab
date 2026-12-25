@@ -25,6 +25,7 @@ import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
+import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { models } from '../models/models';
 import { runDueTasks } from './scheduler';
@@ -293,6 +294,37 @@ test('changing when a task runs or how it reads asks first', async () => {
     'Name: bar',
     'Schedule: Every day at 9:00 AM, Tokyo time'
   );
+});
+
+test('a task with no runs left can be paused but not resumed', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const [finished] = await db
+    .insert(schema.scheduledTask)
+    .values({
+      ...task,
+      cron: '0 0 9 1 1 * 2020',
+      ownerId: (await conversationOwner(id)) ?? '',
+    })
+    .returning({ id: schema.scheduledTask.id });
+
+  const change = (enabled: boolean) =>
+    call(headers, 'PATCH', `/schedules/${finished?.id}`, { enabled });
+
+  const paused = await change(false);
+
+  expect({
+    paused: [paused.status, paused.body.task?.enabled],
+    resumed: await change(true),
+  }).toEqual({
+    paused: [200, false],
+    resumed: {
+      body: { error: 'Invalid schedule: it never runs.' },
+      status: 400,
+    },
+  });
 });
 
 test('only retiming a due task moves its run', async () => {
