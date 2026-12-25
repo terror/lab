@@ -30,7 +30,7 @@ const symbols: Record<string, string> = {
 };
 
 const reserved =
-  /^CmdOrCtrl\+(BracketLeft|BracketRight|Key[ACHMNQRTVWXZ]|Alt\+KeyH|Shift\+(Key[NQTWZ]|Digit[345]))$/;
+  /^CmdOrCtrl\+(BracketLeft|BracketRight|Key[ACFHMNQRTVWXZ]|Alt\+KeyH|Shift\+(Key[NQTWZ]|Digit[345]))$/;
 
 const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
@@ -104,6 +104,10 @@ const ariaNames: Record<string, string> = {
 
 export function ariaShortcut(keys: string[]) {
   return keys.map((key) => ariaNames[key] ?? key).join('+');
+}
+
+export function findPressed(event: KeyboardEvent) {
+  return pressedShortcut(event) === 'CmdOrCtrl+KeyF';
 }
 
 export function shortcutCommand(event: KeyboardEvent, changed: Shortcuts) {

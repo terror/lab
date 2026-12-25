@@ -26,7 +26,7 @@ import { registry } from '../core/registry';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { idParam, positiveId, validator } from '../http/validator';
+import { idParam, positiveId, searchText, validator } from '../http/validator';
 import { ANSWER_LENGTH, CHAT_TITLE_LENGTH } from '../lengths';
 import { defaultModel, findModel, modelChange, models } from '../models/models';
 import { moveChat } from '../projects/service';
@@ -45,6 +45,7 @@ import {
 } from './actions';
 import { branchChat, branchSchema, chatForks, newestEntry } from './branches';
 import { openingView, streamEvents } from './event-streams';
+import { flushHistory } from './history';
 import { imageAt, stripImages } from './images';
 import {
   awaited,
@@ -54,6 +55,7 @@ import {
   listUnread,
   running,
 } from './listing';
+import { findMessages } from './message-search';
 import {
   DRAFT_BYTES,
   MESSAGE_BYTES,
@@ -137,6 +139,8 @@ const entriesSchema = z.object({
 });
 
 const entriesQuery = validator('query', entriesSchema);
+
+const findQuery = validator('query', z.object({ q: searchText }));
 
 const listQuery = validator('query', listSchema);
 
@@ -275,6 +279,13 @@ const conversations = new Hono()
   .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
     c.json(await entryPage(c.var.conversation, c.req.valid('query')))
   )
+  .get('/:id/matches', idParam, readableChat, findQuery, async (c) => {
+    await flushHistory();
+
+    return c.json(
+      await findMessages(c.var.conversation.id, c.req.valid('query').q)
+    );
+  })
   .get(
     '/:id/subagents/:agentId/entries',
     subagentParams,

@@ -1,12 +1,24 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, desc, eq, gte, isNull, lt, max, ne, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNull,
+  lt,
+  max,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { ownsOrFollows } from '../core/records';
+import { contains, ownsOrFollows } from '../core/records';
 import { storable } from '../core/text';
-import { ancestors } from './lineage';
+import { ancestors, lineage, within } from './lineage';
 
 const table = schema.messageText;
 
@@ -21,6 +33,7 @@ export type Period = { after?: string; before?: string; timezone: string };
 export type Segment = { match: boolean; text: string };
 
 export type MessageMatch = {
+  entryId: number;
   id: ConversationId;
   projectId: number | null;
   snippet: Segment[];
@@ -144,6 +157,52 @@ function shownMessages(ownerId: string) {
   ) as ${table}`;
 }
 
+function searchTerms(query: string) {
+  const phrases = storable(query).match(/"[^"]+"|[^\s"]+/g) ?? [];
+
+  const anyPhrase = phrases
+    .map((phrase) => `"${phrase.replaceAll('"', '')}"`)
+    .join(' or ');
+
+  return sql`websearch_to_tsquery('english', ${anyPhrase})`;
+}
+
+const MARKS = `StartSel=${START}, StopSel=${STOP}`;
+
+export async function findMessages(id: ConversationId, query: string) {
+  const terms = searchTerms(query);
+
+  const exact = storable(query).replaceAll('"', '').trim();
+
+  const rows = await db
+    .select({
+      entryId: table.entryId,
+      marked: sql<string>`ts_headline('english', ${table.text}, ${terms}, ${`HighlightAll=true, ${MARKS}`})`,
+    })
+    .from(table)
+    .where(
+      and(
+        within(await lineage(id), table),
+        or(
+          sql`${table.search} @@ ${terms}`,
+          exact ? contains(table.text, exact) : undefined
+        )
+      )
+    )
+    .orderBy(asc(table.entryId));
+
+  const words = rows.flatMap(({ marked }) =>
+    segments(marked).flatMap(({ match, text }) =>
+      match ? [text.toLowerCase()] : []
+    )
+  );
+
+  return {
+    entries: rows.map(({ entryId }) => entryId),
+    words: [...new Set(words)],
+  };
+}
+
 export async function searchMessages(
   ownerId: string,
   query: string,
@@ -159,17 +218,12 @@ export async function searchMessages(
     shared?: boolean;
   }
 ): Promise<MessageMatch[]> {
-  const phrases = storable(query).match(/"[^"]+"|[^\s"]+/g) ?? [];
+  const terms = searchTerms(query);
 
-  const anyPhrase = phrases
-    .map((phrase) => `"${phrase.replaceAll('"', '')}"`)
-    .join(' or ');
-
-  const terms = sql`websearch_to_tsquery('english', ${anyPhrase})`;
-
-  const options = `MaxWords=24, MinWords=8, StartSel=${START}, StopSel=${STOP}`;
+  const options = `MaxWords=24, MinWords=8, ${MARKS}`;
 
   const rows = await db.execute<{
+    entry_id: number;
     id: number;
     project_id: number | null;
     snippet: string;
@@ -198,6 +252,7 @@ export async function searchMessages(
       limit ${limit}
     )
     select
+      best.entry_id,
       best.id,
       best.title,
       best.project_id,
@@ -209,6 +264,7 @@ export async function searchMessages(
   `);
 
   return [...rows].map((row) => ({
+    entryId: Number(row.entry_id),
     id: toConversationId(Number(row.id)),
     projectId: row.project_id === null ? null : Number(row.project_id),
     snippet: segments(row.snippet),

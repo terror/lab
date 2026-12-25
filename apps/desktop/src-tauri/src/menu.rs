@@ -37,6 +37,8 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     .copy()
     .paste()
     .select_all()
+    .separator()
+    .item(&Command::Find.item(app)?)
     .build()?;
 
   let view = SubmenuBuilder::new(app, "View")

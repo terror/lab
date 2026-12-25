@@ -10,7 +10,24 @@ test('results open the page they came from', () => {
     projectNames: new Map([[2, 'foo']]),
     results: {
       apps: [],
-      chats: [{ id: 1, projectId: 2, snippet: null, title: null, updatedAt }],
+      chats: [
+        {
+          entryId: 3,
+          id: 1,
+          projectId: 2,
+          snippet: null,
+          title: null,
+          updatedAt,
+        },
+        {
+          entryId: null,
+          id: 4,
+          projectId: null,
+          snippet: null,
+          title: 'bar',
+          updatedAt,
+        },
+      ],
       files: [],
       projects: [],
       schedules: [],
@@ -26,11 +43,19 @@ test('results open the page they came from', () => {
     chats: [
       {
         chip: 'foo',
-        href: '/c/1',
+        href: '/c/1?at=3&q=s',
         key: 'chat-1',
         meta: '1m',
         snippet: null,
         title: 'Untitled chat',
+      },
+      {
+        chip: undefined,
+        href: '/c/4',
+        key: 'chat-4',
+        meta: '1m',
+        snippet: null,
+        title: 'bar',
       },
     ],
     pages: ['/scheduled', '/projects', '/settings', '/settings?section=trash'],

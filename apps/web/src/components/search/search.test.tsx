@@ -419,6 +419,7 @@ function found(...ids: number[]) {
   return Response.json({
     apps: [],
     chats: ids.map((id) => ({
+      entryId: 9,
       id,
       projectId: null,
       snippet: null,
@@ -457,7 +458,7 @@ test('enter before a search answers opens what it finds', async () => {
 
   bar.resolve(found(1));
 
-  await expect.poll(() => router.state.location.pathname).toBe('/c/1');
+  await expect.poll(() => router.state.location.href).toBe('/c/1?at=9&q=bar');
 });
 
 async function landing(change: string) {

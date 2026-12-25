@@ -1,6 +1,7 @@
 import { AskCard } from '@/components/asks/needs-you';
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
+import { type Arrival, FindBar, useFind } from '@/components/chat/find';
 import { Dock, RunHead } from '@/components/chat/run';
 import { asks, cheerOf, questionOf } from '@/components/chat/run-facts';
 import { SelectionMenu } from '@/components/chat/selection-menu';
@@ -56,6 +57,7 @@ import {
 import { useArrivals } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
 import { useInView } from '@/lib/in-view';
+import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/server/assert';
@@ -74,10 +76,12 @@ import {
 
 export function Conversation({
   agent,
+  arrival,
   id,
   onAgent,
 }: {
   agent?: number;
+  arrival?: Arrival;
   id: number;
   onAgent?: (agent: number | undefined) => void;
 }) {
@@ -106,6 +110,7 @@ export function Conversation({
   return (
     <MessageScrollerProvider autoScroll={!ran}>
       <ConversationView
+        arrival={arrival}
         header={<ChatHeader id={id} />}
         id={id}
         onSubagent={onAgent}
@@ -121,7 +126,11 @@ const noForks: Fork[] = [];
 
 const ignore = () => undefined;
 
-function useConversationComposer(id: number, question: string | undefined) {
+function useConversationComposer(
+  id: number,
+  question: string | undefined,
+  onSend: () => void
+) {
   const { scrollToEnd } = useMessageScroller();
   const { composer, resetSend, send } = useChatComposer(id);
   const { attachments, inputRef, onQuotesChange, quotes, submitting } =
@@ -140,12 +149,14 @@ function useConversationComposer(id: number, question: string | undefined) {
   });
 
   const submit = (content: string, steer: boolean) => {
+    onSend();
     scrollToEnd({ behavior: 'smooth' });
     resetAnswer();
     send({ attachments, content, quotes, steer });
   };
 
   const reply = async (content: string) => {
+    onSend();
     scrollToEnd({ behavior: 'smooth' });
     resetSend();
 
@@ -169,11 +180,12 @@ function useConversationComposer(id: number, question: string | undefined) {
 
   const choose = useCallback(
     (content: string) => {
+      onSend();
       scrollToEnd({ behavior: 'smooth' });
       resetAnswer();
       send({ attachments: [], content, quotes: [], steer: false });
     },
-    [resetAnswer, scrollToEnd, send]
+    [onSend, resetAnswer, scrollToEnd, send]
   );
 
   return {
@@ -277,11 +289,13 @@ function runStage(ready: boolean, running: boolean): RunStage {
 }
 
 function ConversationView({
+  arrival,
   header,
   id,
   onSubagent,
   subagent,
 }: {
+  arrival: Arrival | undefined;
   header: ReactNode;
   id: number;
   onSubagent: ((agent: number | undefined) => void) | undefined;
@@ -294,6 +308,10 @@ function ConversationView({
   const viewport = useRef<HTMLDivElement>(null);
 
   const transcript = useTranscript(id, stream, viewport);
+
+  const find = useFind({ arrival, id, transcript, viewport });
+
+  const touch = useMediaQuery('(pointer: coarse)');
 
   const {
     activity,
@@ -394,7 +412,8 @@ function ConversationView({
 
   const { choose, quote, ...composer } = useConversationComposer(
     id,
-    busy ? questionOf(ledger, progress, results) : undefined
+    busy ? questionOf(ledger, progress, results) : undefined,
+    find.close
   );
 
   const shownPlan = useMemo(
@@ -484,7 +503,19 @@ function ConversationView({
         <SubagentSplit onClose={() => onSubagent?.(undefined)} pane={pane}>
           {header}
           {!reader && <SelectionMenu onQuote={quote} />}
-          <div className='flex min-h-0 flex-1 flex-col'>
+          <div className='relative flex min-h-0 flex-1 flex-col'>
+            {find.open && (
+              <FindBar
+                find={find}
+                onClose={() => {
+                  find.close();
+
+                  if (!touch) {
+                    composer.inputRef.current?.focus();
+                  }
+                }}
+              />
+            )}
             <MessageScroller className='flex-1'>
               <MessageScrollerViewport aria-label='Transcript' ref={viewport}>
                 <MessageScrollerContent
@@ -516,7 +547,9 @@ function ConversationView({
                                 arrived(key) &&
                                 'animate-in duration-base fade-in slide-in-from-bottom-1'
                             ),
-                            eager: index >= rows.length - EAGER_ROWS,
+                            eager:
+                              index >= rows.length - EAGER_ROWS ||
+                              key === find.row,
                             scrollAnchor: row === anchor && !loading,
                           })}
                           mark={retry.isPending ? 'recover' : broken}

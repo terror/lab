@@ -131,7 +131,12 @@ function Segments({
     switch (segment.kind) {
       case 'text':
         return (
-          <div key={segment.key} className='contents' data-quotable>
+          <div
+            key={segment.key}
+            className='contents'
+            data-part={segment.index}
+            data-quotable
+          >
             <Markdown
               streaming={streaming && segment.index === parts.length - 1}
             >

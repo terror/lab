@@ -42,8 +42,9 @@ import {
   lazyRouteComponent,
   createRouter,
   notFound,
+  useLocation,
 } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 function Root() {
@@ -94,13 +95,20 @@ function NewChatPage() {
 
 function ConversationPage() {
   const { id } = conversationRoute.useParams();
-  const { agent } = conversationRoute.useSearch();
+  const { agent, at, q } = conversationRoute.useSearch();
   const navigate = conversationRoute.useNavigate();
+  const visit = useLocation({ select: ({ state }) => state.visit });
+
+  const arrival = useMemo(
+    () => (at === undefined ? undefined : { at, q, visit }),
+    [at, q, visit]
+  );
 
   return (
     <Conversation
       key={id}
       agent={agent}
+      arrival={arrival}
       id={id}
       onAgent={(next) => void navigate({ search: { agent: next } })}
     />
@@ -109,6 +117,8 @@ function ConversationPage() {
 
 const conversationSearchSchema = z.object({
   agent: z.number().int().positive().optional().catch(undefined),
+  at: z.number().int().positive().optional().catch(undefined),
+  q: z.coerce.string().optional().catch(undefined),
 });
 
 function positiveId(value: string) {
@@ -224,9 +234,11 @@ const conversationRoute = createRoute({
     parse: ({ id }) => ({ id: positiveId(id) }),
     stringify: ({ id }) => ({ id: String(id) }),
   },
-  loader: async ({ params }) => {
+  loader: async ({ location, params }) => {
+    const { at } = conversationSearchSchema.parse(location.search);
+
     await Promise.allSettled([
-      openConversation(queryClient, params.id),
+      openConversation(queryClient, params.id, at),
       loadMarkdown(),
     ]);
   },
@@ -314,6 +326,10 @@ if (inPhoneApp()) {
 }
 
 declare module '@tanstack/react-router' {
+  interface HistoryState {
+    visit?: number;
+  }
+
   interface Register {
     router: typeof router;
   }

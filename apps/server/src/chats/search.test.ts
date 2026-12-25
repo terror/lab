@@ -3,9 +3,10 @@ import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, settle } from '../../test/client';
+import { call, chat, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
+import { MESSAGE_KIND } from '../schemas';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
   const headers = await signIn();
@@ -57,6 +58,46 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     files: [],
     projects: [{ chats: 0, id: body.project.id, name: 'Lisbon qux' }],
     schedules: ['Lisbon weather'],
+  });
+});
+
+test('finding in a chat lists every message that matches and the words to mark', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo bar' });
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: '100% bars',
+  });
+
+  await settle(id);
+
+  const [first, second] = (await entries(headers, id)).filter(
+    ({ kind }) => kind === MESSAGE_KIND
+  );
+
+  const matches = async (query: string) =>
+    (
+      await call(
+        headers,
+        'GET',
+        `/conversations/${id}/matches?q=${encodeURIComponent(query)}`
+      )
+    ).body;
+
+  const { body: results } = await call(headers, 'GET', '/search?q=foo');
+
+  expect({
+    found: await Promise.all(['bar', '0% b', '"', 'qux'].map(matches)),
+    opened: results.chats.map(({ entryId }: { entryId: number }) => entryId),
+  }).toEqual({
+    found: [
+      { entries: [first?.id, second?.id], words: ['bar', 'bars'] },
+      { entries: [second?.id], words: [] },
+      { entries: [], words: [] },
+      { entries: [], words: [] },
+    ],
+    opened: [first?.id],
   });
 });
 

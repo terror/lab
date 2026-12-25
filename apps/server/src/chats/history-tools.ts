@@ -17,7 +17,7 @@ import {
   opt,
   str,
 } from '@lab/harness';
-import { and, asc, eq, lte, or } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '../core/db';
@@ -25,7 +25,7 @@ import { toConversationId } from '../core/ids';
 import { liveChat, requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { SEARCH_LENGTH } from '../lengths';
-import { lineage } from './lineage';
+import { lineage, within } from './lineage';
 import {
   type Period,
   chatsDuring,
@@ -56,21 +56,10 @@ async function readTranscript(
     return undefined;
   }
 
-  const segments = await lineage(id);
-
   const messages = await db
     .select({ role: table.role, text: table.text })
     .from(table)
-    .where(
-      or(
-        ...segments.map(({ cutoff, id: segment }) =>
-          and(
-            eq(table.conversationId, segment),
-            cutoff === undefined ? undefined : lte(table.entryId, cutoff)
-          )
-        )
-      )
-    )
+    .where(within(await lineage(id), table))
     .orderBy(asc(table.entryId));
 
   return {

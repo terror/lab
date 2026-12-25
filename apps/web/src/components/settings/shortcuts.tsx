@@ -28,6 +28,7 @@ const writingShortcuts: Shortcut[] = [
 ];
 
 const searchShortcuts: Shortcut[] = [
+  { keys: ['⌘', 'F'], label: 'Find in this chat' },
   { keys: ['⌘', '↵'], label: 'Ask Lab' },
   { keys: ['⇥'], label: 'Filter results' },
 ];

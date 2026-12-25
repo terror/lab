@@ -4,6 +4,7 @@ use super::*;
 pub(crate) enum Command {
   Back,
   CheckForUpdates,
+  Find,
   Forward,
   NewChat,
   Reload,
@@ -12,9 +13,10 @@ pub(crate) enum Command {
 }
 
 impl Command {
-  const ALL: [Self; 7] = [
+  const ALL: [Self; 8] = [
     Self::Back,
     Self::CheckForUpdates,
+    Self::Find,
     Self::Forward,
     Self::NewChat,
     Self::Reload,
@@ -26,6 +28,7 @@ impl Command {
     match self {
       Self::Back => Some("CmdOrCtrl+["),
       Self::CheckForUpdates => None,
+      Self::Find => Some("CmdOrCtrl+F"),
       Self::Forward => Some("CmdOrCtrl+]"),
       Self::NewChat => Some("CmdOrCtrl+N"),
       Self::Reload => Some("CmdOrCtrl+R"),
@@ -42,6 +45,7 @@ impl Command {
     match self {
       Self::Back => "back",
       Self::CheckForUpdates => "check-for-updates",
+      Self::Find => "find",
       Self::Forward => "forward",
       Self::NewChat => "new-chat",
       Self::Reload => "reload",
@@ -64,6 +68,7 @@ impl Command {
     match self {
       Self::Back => "Back",
       Self::CheckForUpdates => "Check for updates…",
+      Self::Find => "Find",
       Self::Forward => "Forward",
       Self::NewChat => "New chat",
       Self::Reload => "Reload",
@@ -76,7 +81,7 @@ impl Command {
     match self {
       Self::Back => window.eval("history.back();"),
       Self::Forward => window.eval("history.forward();"),
-      Self::CheckForUpdates | Self::NewChat | Self::Search | Self::Settings => {
+      Self::CheckForUpdates | Self::Find | Self::NewChat | Self::Search | Self::Settings => {
         show(window)?;
         emit(window, "lab:command", self.id())
       }

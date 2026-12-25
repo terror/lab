@@ -19,6 +19,7 @@ const LIMIT = 50;
 const conversation = schema.conversation;
 
 type ChatResult = {
+  entryId: number | null;
   id: number;
   projectId: number | null;
   snippet: Segment[] | null;
@@ -60,13 +61,18 @@ async function chats(userId: string, query: string): Promise<ChatResult[]> {
   const seen = new Set(titled.map(({ id }) => id));
 
   return [
-    ...titled.map(({ id, lastMessageAt, ownerId, projectId, title }) => ({
-      id,
-      projectId: ownerId === userId ? projectId : null,
-      snippet: messages.find((match) => match.id === id)?.snippet ?? null,
-      title,
-      updatedAt: lastMessageAt.toISOString(),
-    })),
+    ...titled.map(({ id, lastMessageAt, ownerId, projectId, title }) => {
+      const match = messages.find((message) => message.id === id);
+
+      return {
+        entryId: match?.entryId ?? null,
+        id,
+        projectId: ownerId === userId ? projectId : null,
+        snippet: match?.snippet ?? null,
+        title,
+        updatedAt: lastMessageAt.toISOString(),
+      };
+    }),
     ...messages.filter(({ id }) => !seen.has(id)),
   ].slice(0, LIMIT);
 }
