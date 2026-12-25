@@ -29,6 +29,8 @@ const projectTable = schema.project;
 
 const deletion = schema.conversationDeletion;
 
+const claims = new Set<string>();
+
 const outsideTrashedProject = sql`not exists (select 1 from ${projectTable} where ${projectTable.id} = ${table.projectId} and ${projectTable.deletedAt} is not null)`;
 
 const purged = sql`exists (select 1 from ${deletion} where ${deletion.id} = ${table.id})`;
@@ -294,12 +296,41 @@ export async function moveToTrash(
   return chats !== undefined;
 }
 
-export function restoreFromTrash(kind: TrashKind, ownerId: string, id: number) {
-  return trashables[kind].restore(ownerId, id);
+async function claimed<T>(
+  kind: TrashKind,
+  ownerId: string,
+  id: number,
+  task: () => Promise<T>
+): Promise<T | undefined> {
+  const key = `${ownerId}:${kind}:${id}`;
+
+  if (claims.has(key)) {
+    return undefined;
+  }
+
+  claims.add(key);
+
+  try {
+    return await task();
+  } finally {
+    claims.delete(key);
+  }
+}
+
+export async function restoreFromTrash(
+  kind: TrashKind,
+  ownerId: string,
+  id: number
+) {
+  const restored = await claimed(kind, ownerId, id, () =>
+    trashables[kind].restore(ownerId, id)
+  );
+
+  return restored ?? false;
 }
 
 export function purgeFromTrash(kind: TrashKind, ownerId: string, id: number) {
-  return trashables[kind].purge(ownerId, id);
+  return claimed(kind, ownerId, id, () => trashables[kind].purge(ownerId, id));
 }
 
 export async function listTrash(ownerId: string) {

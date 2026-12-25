@@ -850,7 +850,7 @@ test('a chat or account whose computer cannot be cleaned up is kept', async () =
   });
 });
 
-test('a chat or project restored while it is deleted forever is kept', async () => {
+test('a chat or project can’t be restored while it is deleted forever', async () => {
   const headers = await signIn();
 
   const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
@@ -864,12 +864,16 @@ test('a chat or project restored while it is deleted forever is kept', async () 
   await call(headers, 'DELETE', `/conversations/${id}`);
   await call(headers, 'DELETE', `/projects/${project}`);
 
-  const restores = [`conversation/${id}`, `project/${project}`];
+  const pending = [`conversation/${id}`, `project/${project}`];
+
+  const restored = new Array<unknown>();
 
   useSandboxProvider({
     ...memoryProvider(),
     remove: async () => {
-      await call(headers, 'POST', `/trash/${restores.shift()}/restore`);
+      restored.push(
+        await call(headers, 'POST', `/trash/${pending.shift()}/restore`)
+      );
     },
   });
 
@@ -887,12 +891,17 @@ test('a chat or project restored while it is deleted forever is kept', async () 
 
   expect({
     chats: chats.map(({ status }) => status),
-    projects: listed.projects.map((item: { id: number }) => item.id),
+    projects: listed.projects,
     purged,
+    restored,
   }).toEqual({
-    chats: [200, 200],
-    projects: [project],
+    chats: [404, 404],
+    projects: [],
     purged: [
+      { body: { chats: [id] }, status: 200 },
+      { body: { chats: [inside] }, status: 200 },
+    ],
+    restored: [
       { body: { error: 'Not in the trash' }, status: 404 },
       { body: { error: 'Not in the trash' }, status: 404 },
     ],
