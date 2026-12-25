@@ -1,8 +1,8 @@
 import { Composer } from '@/components/composer/composer';
-import type { Attachment } from '@/lib/data/attachments';
+import { useUnsentAttachments } from '@/lib/data/attachments';
 import { settleDraft, useDraft, useStartChat } from '@/lib/data/conversations';
 import { useChatModel } from '@/lib/data/models';
-import { type Ref, useState } from 'react';
+import type { Ref } from 'react';
 
 export function StartComposer({
   background = false,
@@ -23,7 +23,7 @@ export function StartComposer({
 }) {
   const [draft, setDraft] = useDraft(draftKey);
   const [model, setModel] = useChatModel();
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachments, setAttachments] = useUnsentAttachments(draftKey);
 
   const start = useStartChat({ people, projectId });
 
@@ -33,16 +33,17 @@ export function StartComposer({
     start.reset();
     behind.reset();
 
-    return via
-      .mutateAsync({ attachments, content: prompt(content), model })
-      .then(
-        () => {
-          settleDraft(draftKey, content);
+    try {
+      await via.mutateAsync({ attachments, content: prompt(content), model });
+    } catch {
+      return;
+    }
 
-          return true;
-        },
-        () => false
-      );
+    settleDraft(draftKey, content);
+
+    setAttachments((current) =>
+      current.filter((attachment) => !attachments.includes(attachment))
+    );
   };
 
   return (
@@ -54,17 +55,7 @@ export function StartComposer({
       model={model}
       onAttachmentsChange={setAttachments}
       onBackground={
-        background
-          ? async (content) => {
-              if (await send(behind, content)) {
-                setAttachments((current) =>
-                  current.filter(
-                    (attachment) => !attachments.includes(attachment)
-                  )
-                );
-              }
-            }
-          : undefined
+        background ? (content) => void send(behind, content) : undefined
       }
       onDraftChange={(value) => {
         if (start.isError) {

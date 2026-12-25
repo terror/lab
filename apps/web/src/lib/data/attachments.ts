@@ -1,3 +1,4 @@
+import { useUnsent } from '@/lib/storage';
 import { assertNever } from '@lab/server/assert';
 import {
   ATTACHMENT_LIMIT,
@@ -422,6 +423,12 @@ export async function readLibraryItem(
     default:
       return assertNever(item.kind);
   }
+}
+
+const noAttachments: Attachment[] = [];
+
+export function useUnsentAttachments(composer: number | string) {
+  return useUnsent(`attachments:${composer}`, noAttachments);
 }
 
 export function imageSource({

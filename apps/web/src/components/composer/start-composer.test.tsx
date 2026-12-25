@@ -250,3 +250,28 @@ test('a started chat clears its draft without waiting for the chat list', async 
 
   await expect.element(message).toHaveValue('');
 });
+
+test('an attached file waits for you to come back and goes once it is sent', async () => {
+  const { router, screen } = await open(<StartComposer draft='new' />);
+
+  const attached = screen.getByRole('button', { name: 'Remove foo.txt' });
+
+  await userEvent.upload(
+    document.querySelector('input[type=file]') ?? document.body,
+    new File(['bar'], 'foo.txt', { type: 'text/plain' })
+  );
+
+  await expect.element(attached).toBeVisible();
+
+  await router.navigate({ params: { id: 2 }, to: '/c/$id' });
+  await expect.element(attached).not.toBeInTheDocument();
+  await router.navigate({ to: '/' });
+  await expect.element(attached).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Send' }).click();
+  await expect.poll(() => router.state.location.pathname).toBe('/c/1');
+  await router.navigate({ to: '/' });
+
+  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+  await expect.element(attached).not.toBeInTheDocument();
+});

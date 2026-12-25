@@ -223,7 +223,7 @@ const RowContent = memo(function RowContent({
       return (
         <UserMessage
           bubble={row.bubble}
-          editable
+          entryId={row.entryId}
           onEdit={
             onBranch &&
             ((content) =>
