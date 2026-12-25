@@ -1,4 +1,4 @@
-import { scannedPdf, textPdf } from '@/test/files';
+import { chinesePdf, scannedPdf, textPdf } from '@/test/files';
 import { expect, test } from 'vitest';
 
 import { readPdf } from './pdf';
@@ -10,6 +10,12 @@ test('text and a first-page thumbnail are read from a PDF', async () => {
     text: 'foo\nbar',
     thumbnail: 'image/png',
   });
+});
+
+test('text in a Chinese font is read from a PDF', async () => {
+  const { text } = await readPdf(chinesePdf('foo'), 0);
+
+  expect(text).toBe('foo');
 });
 
 test('pages without text are turned into pictures', async () => {

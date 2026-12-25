@@ -127,6 +127,16 @@ function pdf(objects: string[]) {
   return new Blob([header, ...bodies, xref], { type: 'application/pdf' });
 }
 
+function fontPdf(stream: string, fonts: string[]) {
+  return pdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    ...fonts,
+  ]);
+}
+
 export function textPdf(lines: string[]) {
   const stream = lines
     .map(
@@ -134,12 +144,20 @@ export function textPdf(lines: string[]) {
     )
     .join('\n');
 
-  return pdf([
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  return fontPdf(stream, [
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+}
+
+export function chinesePdf(text: string) {
+  const codes = Array.from(text, (character) =>
+    character.charCodeAt(0).toString(16).padStart(4, '0')
+  ).join('');
+
+  return fontPdf(`BT /F1 12 Tf 20 180 Td <${codes}> Tj ET`, [
+    '<< /Type /Font /Subtype /Type0 /BaseFont /Foo /Encoding /UniGB-UCS2-H /DescendantFonts [6 0 R] >>',
+    '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Foo /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 2 >> /FontDescriptor 7 0 R >>',
+    '<< /Type /FontDescriptor /FontName /Foo /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>',
   ]);
 }
 
