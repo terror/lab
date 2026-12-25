@@ -49,6 +49,7 @@ export function useChatComposer(id: number, about?: string) {
 
       void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
     },
+    scope: { id: `composer:${id}` },
   });
 
   const stop = useMutation({

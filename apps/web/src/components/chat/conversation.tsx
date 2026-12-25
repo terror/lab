@@ -134,6 +134,7 @@ function useConversationComposer(id: number, question: string | undefined) {
   const changeModel = useMutation({
     mutationFn: (model: ModelChoice) => setConversationModel(id, model),
     onSuccess: (_, model) => setPreferredModel(model),
+    scope: { id: `composer:${id}` },
   });
 
   const submit = (content: string, steer: boolean) => {
