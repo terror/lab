@@ -43,6 +43,26 @@ test('next runs read as relative times', () => {
   ]);
 });
 
+test('times just short of the next unit do not count past it', () => {
+  expect([
+    before(3_580_000),
+    before(23.7 * 3_600_000),
+    relative(3_580_000),
+    relative(23.7 * 3_600_000),
+    untilRun(new Date(now + 23.7 * 3_600_000).toISOString(), now),
+    relative(-3_580_000),
+    relative(-23.7 * 3_600_000),
+  ]).toEqual([
+    '59m',
+    '23h',
+    'in 1 hour',
+    'in 23 hours',
+    'tomorrow',
+    '1 hour ago',
+    'yesterday',
+  ]);
+});
+
 test('days are named by the calendar, not by hours', () => {
   const saturday = new Date(2026, 0, 10, 21);
   const monday = new Date(2026, 0, 12, 8);

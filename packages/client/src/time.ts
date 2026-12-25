@@ -31,11 +31,11 @@ export function ago(value: string, now = Date.now()) {
   const days = calendarDays(date, new Date(now));
 
   if (elapsed < HOUR) {
-    return `${Math.max(1, Math.round(elapsed / MINUTE))}m`;
+    return `${Math.max(1, Math.floor(elapsed / MINUTE))}m`;
   }
 
   if (elapsed < DAY || days === 0) {
-    return `${Math.round(elapsed / HOUR)}h`;
+    return `${Math.floor(elapsed / HOUR)}h`;
   }
 
   if (days === 1) {
@@ -51,15 +51,17 @@ export function ago(value: string, now = Date.now()) {
 
 function distance(from: Date, to: Date) {
   const delta = to.getTime() - from.getTime();
+  const minutes = Math.round(delta / MINUTE);
+  const hours = Math.round(delta / HOUR);
   const days = calendarDays(from, to);
 
-  if (Math.abs(delta) >= DAY && days !== 0) {
-    return { count: days, unit: 'day' };
+  if (Math.abs(minutes) < 60) {
+    return { count: minutes, unit: 'minute' };
   }
 
-  return Math.abs(delta) >= HOUR
-    ? { count: Math.round(delta / HOUR), unit: 'hour' }
-    : { count: Math.round(delta / MINUTE), unit: 'minute' };
+  return Math.abs(hours) < 24 || days === 0
+    ? { count: Math.max(-23, Math.min(23, hours)), unit: 'hour' }
+    : { count: days, unit: 'day' };
 }
 
 export function untilRun(at: string, now = Date.now()) {
