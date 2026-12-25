@@ -1,8 +1,10 @@
+**/.env
+**/.env.*
 **/dist
 **/node_modules
+**/storybook-static
+**/target
 *.sqlite
 *.sqlite-*
 .claude
-.env
-.env.*
 .git
