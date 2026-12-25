@@ -160,19 +160,17 @@ export function NewSharedChat({
           continued.current = false;
         }}
       >
-        {open && (
-          <PeopleForm
-            initial={[]}
-            kind='new'
-            onClose={onClose}
-            onSubmit={(people) => {
-              continued.current = true;
-              onClose();
-              onContinue?.();
-              void navigate({ search: { people }, to: '/' });
-            }}
-          />
-        )}
+        <PeopleForm
+          initial={[]}
+          kind='new'
+          onClose={onClose}
+          onSubmit={(people) => {
+            continued.current = true;
+            onClose();
+            onContinue?.();
+            void navigate({ search: { people }, to: '/' });
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -242,6 +240,26 @@ function PeopleList({
   );
 }
 
+function SharedPeople({ id, onClose }: { id: number; onClose: () => void }) {
+  const summary = useConversationSummary(id);
+
+  const shared = summary.data?.shared;
+
+  if (!shared) {
+    return undefined;
+  }
+
+  return summary.data?.owned ? (
+    <EditPeople
+      id={id}
+      initial={shared.people.map((person) => person.id)}
+      onClose={onClose}
+    />
+  ) : (
+    <PeopleList onClose={onClose} owner={shared.owner} people={shared.people} />
+  );
+}
+
 export function ChatPeople({
   id,
   onClose,
@@ -251,27 +269,10 @@ export function ChatPeople({
   onClose: () => void;
   open: boolean;
 }) {
-  const summary = useConversationSummary(open ? id : undefined);
-
-  const shared = summary.data?.shared;
-
   return (
     <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
       <DialogContent className='sm:max-w-md'>
-        {shared && summary.data?.owned && (
-          <EditPeople
-            id={id}
-            initial={shared.people.map((person) => person.id)}
-            onClose={onClose}
-          />
-        )}
-        {shared && !summary.data?.owned && (
-          <PeopleList
-            onClose={onClose}
-            owner={shared.owner}
-            people={shared.people}
-          />
-        )}
+        <SharedPeople id={id} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );

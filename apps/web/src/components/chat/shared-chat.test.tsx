@@ -128,7 +128,7 @@ test('someone reading along can’t write, choose or manage the chat', async () 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
 
-test('the owner chooses who can read a shared chat', async () => {
+test('the owner chooses who can read a shared chat in a dialog that fades out whole', async () => {
   const { screen, sent } = await open(true);
 
   await expect.element(screen.getByRole('textbox')).toBeVisible();
@@ -136,6 +136,8 @@ test('the owner chooses who can read a shared chat', async () => {
   expect(screen.getByRole('button', { name: 'Edit' }).query()).toBeNull();
 
   await screen.getByRole('button', { name: 'People in this chat' }).click();
+
+  const dialog = screen.getByRole('dialog').element();
 
   await expect
     .element(screen.getByRole('checkbox', { name: 'bar' }))
@@ -155,4 +157,6 @@ test('the owner chooses who can read a shared chat', async () => {
       ],
     ]);
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  expect(dialog.querySelector('h2')?.textContent).toBe('People in this chat');
 });

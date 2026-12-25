@@ -397,6 +397,8 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
 
   await screen.getByRole('button', { name: 'New shared chat' }).click();
 
+  const dialog = screen.getByRole('dialog').element();
+
   await expect
     .element(screen.getByRole('button', { name: 'Continue' }))
     .toBeDisabled();
@@ -407,6 +409,9 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
   await expect
     .poll(() => router.state.location.href)
     .toBe('/?people=%5B%22qux%22%5D');
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  expect(dialog.querySelector('h2')?.textContent).toBe('New shared chat');
 });
 
 async function middles(collapsed: boolean, names: string[]) {
