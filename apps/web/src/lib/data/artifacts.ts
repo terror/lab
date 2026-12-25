@@ -75,7 +75,11 @@ export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
     name === 'store.get' ? calls(name, args, active) : undefined;
 }
 
-export function artifactCalls(conversationId: number, artifactId: string) {
+export function artifactCalls(
+  conversationId: number,
+  artifactId: string,
+  reader = false
+) {
   const param = { artifactId, id: String(conversationId) };
 
   const artifact = client.conversations[':id'].artifacts[':artifactId'];
@@ -104,6 +108,12 @@ export function artifactCalls(conversationId: number, artifactId: string) {
     [
       'ask',
       method(z.object({ prompt: z.string() }), async ({ prompt }, active) => {
+        if (reader) {
+          throw new Error(
+            'Only the person who started this chat can ask Lab here.'
+          );
+        }
+
         if (!active) {
           throw new Error('lab.ask needs a click or key press in the app.');
         }
