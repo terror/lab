@@ -200,6 +200,8 @@ export async function exportAccount(user: {
   };
 }
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 async function ownedChats(client: Pick<typeof db, 'select'>, ownerId: string) {
   return client
     .select({ id: schema.conversation.id })
@@ -207,7 +209,10 @@ async function ownedChats(client: Pick<typeof db, 'select'>, ownerId: string) {
     .where(eq(schema.conversation.ownerId, ownerId));
 }
 
-export async function deleteAccount(ownerId: string) {
+export async function deleteAccount(
+  ownerId: string,
+  forget?: (tx: Transaction) => Promise<void>
+) {
   const [conversations, connectors] = await Promise.all([
     ownedChats(db, ownerId),
     db
@@ -255,5 +260,7 @@ export async function deleteAccount(ownerId: string) {
     }
 
     await tx.delete(schema.user).where(eq(schema.user.id, ownerId));
+
+    await forget?.(tx);
   });
 }

@@ -10,9 +10,10 @@ import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
 import { leave } from '../people/access';
+import { eraseSelf } from '../people/removal';
 import { imageTypes } from '../schemas';
 import { isAdmin, requireUser } from './auth';
-import { deleteAccount, exportAccount } from './service';
+import { exportAccount } from './service';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
 
@@ -54,7 +55,7 @@ const profile = new Hono()
       });
     }
 
-    await deleteAccount(user.id);
+    await eraseSelf(user);
 
     return c.body(null, 204);
   })

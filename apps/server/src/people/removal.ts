@@ -39,6 +39,18 @@ async function erase(id: string, before: Date) {
   return person;
 }
 
+export function eraseSelf({ email, id }: { email: string; id: string }) {
+  const address = email.toLowerCase();
+
+  return deleteAccount(id, async (tx) => {
+    await tx.delete(table).where(eq(table.email, address));
+
+    if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
+      await tx.insert(table).values({ email: address, removedAt: new Date() });
+    }
+  });
+}
+
 export async function eraseNow(id: string) {
   found(await erase(id, new Date()), 'Person not found');
 }
