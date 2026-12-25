@@ -80,7 +80,7 @@ async function database() {
   );
 
   if (!['127.0.0.1', 'localhost'].includes(base.hostname)) {
-    fail('DATABASE_URL must point at a local database');
+    throw new Error('DATABASE_URL must point at a local database');
   }
 
   const name = `lab_demo_${process.pid}`;
@@ -412,6 +412,8 @@ function director({ context, cookie, origin, page, server }) {
   const app = page.frame('app');
   const camera = { scale: 1, x: 0, y: 0 };
 
+  let presses = 0;
+
   const rect = async (target) => {
     await target.waitFor({ timeout: 10_000 });
     await target.scrollIntoViewIfNeeded();
@@ -491,7 +493,7 @@ function director({ context, cookie, origin, page, server }) {
       });
 
       if (!response.ok) {
-        fail(`${method} ${path} answered ${response.status}`);
+        throw new Error(`${method} ${path} answered ${response.status}`);
       }
 
       return response.status === 204 ? undefined : response.json();
@@ -509,6 +511,10 @@ function director({ context, cookie, origin, page, server }) {
     },
     page,
     press: async (keys) => {
+      presses += 1;
+
+      const press = presses;
+
       await pill(
         keys
           .split('+')
@@ -518,7 +524,9 @@ function director({ context, cookie, origin, page, server }) {
       );
 
       await page.keyboard.press(keys);
-      void Bun.sleep(900).then(() => pill(undefined, 'key'));
+      void Bun.sleep(900).then(() =>
+        press === presses ? pill(undefined, 'key') : undefined
+      );
     },
     restart: server.restart,
     type: async (text, delay = 45) => {
