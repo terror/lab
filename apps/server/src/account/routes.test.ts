@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call } from '../../test/client';
+import { call, upload } from '../../test/client';
 import app from '../app';
 
 async function setPicture(headers: Headers, picture: File) {
@@ -56,4 +56,29 @@ test('a profile picture can be uploaded and removed', async () => {
     set: { body: { image: shown }, status: 200 },
     shown: set.body.image,
   });
+});
+
+test('other people can load a profile picture but not other files', async () => {
+  const [headers, other] = [await signIn(), await signIn()];
+
+  const set = await setPicture(
+    headers,
+    new File(['foo'], 'foo.png', { type: 'image/png' })
+  );
+
+  const { body } = await upload(headers);
+
+  const file = `/api/uploads/${body.id}`;
+
+  await call(other, 'POST', '/auth/update-user', { image: file });
+
+  const picture = await app.request(set.body.image ?? '', { headers: other });
+
+  const hidden = await app.request(file, { headers: other });
+
+  expect({
+    forged: await image(other),
+    hidden: hidden.status,
+    picture: [picture.status, await picture.text()],
+  }).toEqual({ forged: file, hidden: 404, picture: [200, 'foo'] });
 });
