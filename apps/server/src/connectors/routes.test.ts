@@ -781,6 +781,36 @@ test('a connector that couldn’t renew its sign-in is tried again', async () =>
   ]);
 });
 
+test('a connector is tried again after the database fails', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.id, body.connectors[0].id));
+
+  spyOn(db, 'select').mockImplementationOnce(() => {
+    throw new Error('foo');
+  });
+
+  const reason = await refreshConnector(row!).catch(String);
+
+  const failed = connectorState(row!.id);
+
+  await retryConnectors();
+
+  expect([reason, failed, connectorState(row!.id).kind]).toEqual([
+    'Error: foo',
+    { kind: 'error', message: 'Couldn’t connect' },
+    'connected',
+  ]);
+});
+
 test('authorization servers can read Lab’s client metadata without signing in', async () => {
   expect(
     await call(new Headers(), 'GET', '/connectors/client-metadata.json')
