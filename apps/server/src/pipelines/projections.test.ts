@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create } from '../../test/client';
+import { branch, call, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { projectAll } from './projections';
 
@@ -36,6 +36,40 @@ test('projections are restored from the harness', async () => {
   ).toEqual([
     { lastMessageAt: new Date(message.model[0].timestamp), title: 'foo' },
   ]);
+});
+
+test('a retried reply keeps its place when its chat is renamed', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const reply = (await entries(headers, id)).at(-1)!;
+
+  const retried = await branch(headers, id, {
+    entryId: reply.id,
+    kind: 'retry',
+  });
+
+  const lastMessageAt = new Date(0);
+
+  await db
+    .update(schema.conversation)
+    .set({ lastMessageAt })
+    .where(eq(schema.conversation.id, retried));
+
+  await call(headers, 'PATCH', `/conversations/${retried}`, { title: 'bar' });
+
+  await settle();
+
+  expect(
+    await db
+      .select({
+        lastMessageAt: schema.conversation.lastMessageAt,
+        title: schema.conversation.title,
+      })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.id, retried))
+  ).toEqual([{ lastMessageAt, title: 'bar' }]);
 });
 
 test('a title with a null character is projected without it', async () => {
