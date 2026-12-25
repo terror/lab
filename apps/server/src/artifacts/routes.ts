@@ -23,6 +23,7 @@ import {
   STORE_KEY_LENGTH,
   STORE_VALUE_LENGTH,
 } from '../lengths';
+import { readOutside } from '../memory/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { copyArtifact } from './copy';
@@ -152,10 +153,19 @@ const artifacts = new Hono()
     readableChat,
     artifact,
     async (c) => {
+      const { conversation, ownerId } = c.var;
+
+      const { id: userId } = c.get('user');
+
+      const outside =
+        ownerId !== userId ||
+        (await readOutside(conversation.id, BACKGROUND_CONTEXT));
+
       const id = await copyArtifact(
-        c.get('user').id,
+        userId,
         c.req.valid('param').artifactId,
-        c.var.artifact
+        c.var.artifact,
+        outside
       );
 
       return c.json({ id }, 201);

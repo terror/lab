@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { userDocs } from '@lab/harness';
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
+import { signIn, signInAdmin } from '../../test/auth';
 import {
   answer,
   answered,
@@ -14,10 +14,13 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
+import { serveMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { memory } from './tools';
+
+const DECLINED = 'The user declined to save this memory.';
 
 test('memories and instructions can be managed', async () => {
   const headers = await signIn();
@@ -182,21 +185,111 @@ test('the agent asks before saving once a chat has read outside content', async 
   });
 });
 
-test('listing connectors counts as reading outside content', async () => {
-  const headers = await signIn();
+test('what a connector says counts as outside content', async () => {
+  const headers = await signInAdmin();
+
+  const server = serveMcp();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: server.url,
+  });
+
+  onTestFinished(async () => {
+    const { connectors } = (await call(headers, 'GET', '/connectors')).body;
+
+    for (const { id } of connectors) {
+      await call(headers, 'DELETE', `/connectors/${id}`);
+    }
+
+    await server.stop();
+  });
+
+  const calls: Parameters<typeof toolCall>[] = [
+    ['connector_list', {}],
+    ['tool_search', { query: 'foo' }],
+    ['connector_update', { id: body.connectors[0].id, name: 'Bar' }],
+  ];
+
+  for (const [name, args] of calls) {
+    script(
+      toolCall(name, args),
+      toolCall('remember', { text: 'foo' }, 'bar'),
+      fauxAssistantMessage('baz')
+    );
+
+    const id = await answered(headers, [['bar', 'denied']]);
+
+    expect((await toolOutputs(headers, id)).at(-1)).toBe(DECLINED);
+  }
 
   script(
-    toolCall('connector_list', {}),
+    toolCall('connector_add', { name: 'Baz', url: server.url }, 'foo'),
     toolCall('remember', { text: 'foo' }, 'bar'),
     fauxAssistantMessage('baz')
   );
 
-  const id = await answered(headers, [['bar', 'denied']]);
-
-  expect(await toolOutputs(headers, id)).toEqual([
-    'The user has no connectors.',
-    'The user declined to save this memory.',
+  const id = await answered(headers, [
+    ['foo', 'approved'],
+    ['bar', 'denied'],
   ]);
+
+  expect((await toolOutputs(headers, id)).at(-1)).toBe(DECLINED);
+});
+
+async function copyAndSave(headers: Headers, source: number) {
+  const { id } = (
+    await call(headers, 'POST', `/conversations/${source}/artifacts/bar/copy`)
+  ).body;
+
+  await settle();
+
+  script(
+    toolCall('remember', { text: 'foo' }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
+
+  return id;
+}
+
+test('a copied app counts as outside content unless it is your own', async () => {
+  const [owner, member] = [await signIn(), await signIn()];
+
+  const { user } = (await call(member, 'GET', '/auth/get-session')).body;
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const shared = await chat(owner, { content: 'foo', people: [user.id] });
+
+  const own = await copyAndSave(owner, shared);
+
+  await settle(own);
+
+  const { memories } = (await call(owner, 'GET', '/memory')).body;
+
+  expect(memories.map(({ text }: { text: string }) => text)).toEqual(['foo']);
+
+  const theirs = await copyAndSave(member, shared);
+
+  await answer(member, theirs, 'bar', 'denied');
+  await settle(theirs);
+
+  const again = await copyAndSave(member, theirs);
+
+  await answer(member, again, 'bar', 'denied');
+  await settle(again);
+
+  expect([
+    (await toolOutputs(member, theirs)).at(-1),
+    (await toolOutputs(member, again)).at(-1),
+  ]).toEqual([DECLINED, DECLINED]);
 });
 
 test('a memory links to the chat it came from until the chat is deleted', async () => {

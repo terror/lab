@@ -6,6 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { readChat, startChat } from '../chats/actions';
 import type { MessageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
+import { OUTSIDE_CALL_ID } from '../memory/outside';
 import { defaultModel, modelChange } from '../models/models';
 import { MESSAGE_KIND } from '../schemas';
 
@@ -18,12 +19,11 @@ const free = {
   totalTokens: 0,
 };
 
-const CALL_ID = 'copy';
-
 export async function copyArtifact(
   userId: string,
   id: string,
-  { content, kit, title }: Artifact
+  { content, kit, title }: Artifact,
+  outside: boolean
 ) {
   const chosen = await defaultModel();
 
@@ -44,6 +44,8 @@ export async function copyArtifact(
   );
 
   const timestamp = Date.now();
+
+  const callId = outside ? OUTSIDE_CALL_ID : 'own-copy';
 
   const reply = {
     api: model.api,
@@ -77,7 +79,7 @@ export async function copyArtifact(
             content: [
               {
                 arguments: { content, id, title },
-                id: CALL_ID,
+                id: callId,
                 name: 'artifact_create',
                 type: 'toolCall',
               },
@@ -101,7 +103,7 @@ export async function copyArtifact(
             isError: false,
             role: 'toolResult',
             timestamp,
-            toolCallId: CALL_ID,
+            toolCallId: callId,
             toolName: 'artifact_create',
           },
         ],
