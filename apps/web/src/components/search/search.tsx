@@ -488,7 +488,7 @@ function Palette({
       setChoice({ key: choice.key, kind: 'opening', query: search.trim() });
     }
 
-    if (event.key === 'Tab' && query) {
+    if (event.key === 'Tab' && query && scoped) {
       event.preventDefault();
 
       setChoice({ kind: 'browsing' });

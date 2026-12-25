@@ -1,6 +1,7 @@
 import { readStored, writeStored } from '@/lib/storage';
 import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { z } from 'zod';
 
 import { Library } from './library';
@@ -192,4 +193,40 @@ test('a closed viewer stays closed when the next page arrives', async () => {
     .element(screen.getByRole('button', { name: 'qux' }))
     .toBeVisible();
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('arrow keys still step back from the last image', async () => {
+  const image = {
+    conversation: { id: 1, title: 'foo' },
+    createdAt: new Date(0).toISOString(),
+    kind: 'image',
+    size: 1,
+    upload: null,
+  };
+
+  stubFetch(() =>
+    Response.json({
+      apps: [],
+      items: [
+        { ...image, id: 2, name: 'bar' },
+        { ...image, id: 3, name: 'baz' },
+      ],
+      next: null,
+    })
+  );
+
+  const { screen } = await renderWithRouter(Library);
+
+  await screen.getByRole('button', { name: 'bar' }).click();
+  await screen.getByRole('button', { name: 'Next' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'baz' }))
+    .toBeVisible();
+
+  await userEvent.keyboard('{ArrowLeft}');
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'bar' }))
+    .toBeVisible();
 });

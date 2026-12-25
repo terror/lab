@@ -56,6 +56,7 @@ function RailButton({
     <Tooltip>
       <TooltipTrigger asChild>
         <button
+          aria-current={active ? 'page' : undefined}
           aria-keyshortcuts={shortcut && ariaShortcut(shortcut)}
           aria-label={label}
           className={cn(

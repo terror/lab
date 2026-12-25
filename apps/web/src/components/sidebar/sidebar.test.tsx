@@ -438,3 +438,11 @@ test('the top row lines up with the chat header, close to the rows below', async
     [24, 68, 112],
   ]);
 });
+
+test('the collapsed rail says which page is open', async () => {
+  const { screen } = await renderSidebar({ collapsed: true, path: '/' });
+
+  await expect
+    .element(screen.getByRole('button', { name: 'New chat' }))
+    .toHaveAttribute('aria-current', 'page');
+});
