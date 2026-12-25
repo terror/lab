@@ -1,7 +1,26 @@
 import { stubFetch } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 import { standalone } from './download';
+
+function posted(html: string) {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const message = new Promise((resolve) => {
+    window.addEventListener('message', ({ data, source }) => {
+      if (source === frame.contentWindow) {
+        resolve(data);
+      }
+    });
+  });
+
+  frame.srcdoc = html;
+  document.body.append(frame);
+
+  return message;
+}
 
 test('a downloaded app runs on its own', async () => {
   stubFetch(() => new Response('window.foo = "</script>bar";'));
@@ -15,24 +34,25 @@ test('a downloaded app runs on its own', async () => {
     { dark: false, kit: 1 }
   );
 
-  const frame = document.createElement('iframe');
-
-  const message = new Promise((resolve) => {
-    window.addEventListener('message', ({ data, source }) => {
-      if (source === frame.contentWindow) {
-        resolve(data);
-      }
-    });
-  });
-
-  frame.srcdoc = html;
-  document.body.append(frame);
-
-  expect(await message).toEqual({
+  expect(await posted(html)).toEqual({
     saved: { foo: '</script>bar' },
     text: 'baz',
     title: '<foo>',
   });
+});
 
-  frame.remove();
+test('a downloaded app finds its saved data after changing its title', async () => {
+  const html = await standalone(
+    'foo',
+    `<script>
+      lab.store.get('bar').then(async (saved) => {
+        document.title = 'baz';
+        await lab.store.set('bar', 'qux');
+        parent.postMessage(saved, '*');
+      });
+    </script>`,
+    { dark: false }
+  );
+
+  expect([await posted(html), await posted(html)]).toEqual([null, 'qux']);
 });

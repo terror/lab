@@ -9,7 +9,8 @@ const vendored =
 
 const alone = `<script>
 (() => {
-  const name = (key) => 'lab:' + document.title + ':' + key;
+  const { title } = document;
+  const name = (key) => 'lab:' + title + ':' + key;
   window.lab = {
     ask: async () => { throw new Error('This part of the app only works in Lab.'); },
     send: () => undefined,
