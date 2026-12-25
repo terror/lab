@@ -255,7 +255,7 @@ export async function listFiles(conversationId: ConversationId, path: string) {
 
   const { exitCode, output } = await run(
     computer,
-    `[ -e ${target} ] && find ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' | sort -k3 | head -500`
+    `[ -r ${target} ] && find -H ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' 2>/dev/null | sort -k3 | head -500`
   );
 
   if (exitCode !== 0) {
