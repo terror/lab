@@ -67,3 +67,33 @@ test('only an app made with the kit gets its styles and icons', () => {
     { card: true, icons: true },
   ]);
 });
+
+test('a submit input looks like a button of the same class', async () => {
+  const frame = document.createElement('iframe');
+
+  const loaded = new Promise((resolve) => {
+    frame.addEventListener('load', resolve);
+  });
+
+  frame.srcdoc = framed(
+    ['danger', 'primary']
+      .map(
+        (name) =>
+          `<button class="${name}">foo</button><input type="submit" class="${name}">`
+      )
+      .join(''),
+    { dark: false, fill: true, kit: APP_KIT }
+  );
+
+  document.body.append(frame);
+
+  await loaded;
+
+  const [danger, dangerInput, primary, primaryInput] = [
+    ...(frame.contentDocument?.querySelectorAll('button, input') ?? []),
+  ].map((control) => getComputedStyle(control).backgroundColor);
+
+  frame.remove();
+
+  expect([dangerInput, primaryInput]).toEqual([danger, primary]);
+});

@@ -164,10 +164,7 @@ summary {
 input,
 select,
 textarea,
-button,
-input[type='submit'],
-input[type='button'],
-input[type='reset'] {
+button {
   min-height: 2rem;
   border: 1px solid var(--input);
   border-radius: calc(var(--radius) * 0.8);
