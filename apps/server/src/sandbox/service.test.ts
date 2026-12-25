@@ -9,7 +9,14 @@ import { APIError, Sandbox } from '@vercel/sandbox';
 import { afterEach, expect, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -297,11 +304,13 @@ test.skipIf(!gnuFind)(
 
     await Bun.write(join(dir, 'foo'), 'bar');
     await Bun.write(join(dir, '.baz', 'qux'), 'bar');
+    await mkdir(join(dir, '.baz', 'bob'), { mode: 0 });
+    await symlink('.baz', join(dir, '.bar'));
 
     useSandboxProvider({
       ...memoryProvider(),
       run: async (_computer, { command, onOutput }) => {
-        const { exitCode, stdout } = await Bun.$`bash -c ${command}`
+        const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
           .cwd(dir)
           .nothrow()
           .quiet();
@@ -314,7 +323,7 @@ test.skipIf(!gnuFind)(
 
     script(
       toolCall('sandbox_list', {}),
-      toolCall('sandbox_list', { path: '.baz' }),
+      toolCall('sandbox_list', { path: '.bar' }),
       fauxAssistantMessage('foo')
     );
 
@@ -322,7 +331,7 @@ test.skipIf(!gnuFind)(
 
     expect(await toolOutputs(headers, id)).toEqual([
       'foo (3 bytes)',
-      'qux (3 bytes)',
+      'bob/\nqux (3 bytes)',
     ]);
   }
 );
