@@ -122,9 +122,13 @@ export async function searchMessages(
     period = { timezone: 'UTC' },
   }: { exclude?: ConversationId; limit: number; period?: Period }
 ): Promise<MessageMatch[]> {
-  const anyWord = storable(query).trim().split(/\s+/).join(' or ');
+  const phrases = storable(query).match(/"[^"]+"|[^\s"]+/g) ?? [];
 
-  const terms = sql`websearch_to_tsquery('english', ${anyWord})`;
+  const anyPhrase = phrases
+    .map((phrase) => `"${phrase.replaceAll('"', '')}"`)
+    .join(' or ');
+
+  const terms = sql`websearch_to_tsquery('english', ${anyPhrase})`;
 
   const options = `MaxWords=24, MinWords=8, StartSel=${START}, StopSel=${STOP}`;
 
