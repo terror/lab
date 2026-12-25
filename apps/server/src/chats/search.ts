@@ -7,8 +7,10 @@ import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
 import { contains } from '../core/records';
+import { words } from '../core/text';
 import { validator } from '../http/validator';
 import { SEARCH_LENGTH } from '../lengths';
+import { searchLibrary } from '../library/service';
 import { flushAll } from '../pipelines/pipelines';
 import { listTasks } from '../schedules/service';
 import { type Segment, searchMessages } from './message-search';
@@ -24,12 +26,6 @@ type ChatResult = {
   title: string | null;
   updatedAt: string;
 };
-
-function words(query: string) {
-  const found = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-  return found.length > 0 ? found : [query];
-}
 
 function includesAll(text: string, query: string) {
   const lower = text.toLowerCase();
@@ -110,31 +106,14 @@ async function schedules(ownerId: string, query: string) {
 }
 
 async function files(ownerId: string, query: string) {
-  const item = schema.libraryItem;
+  const entries = await searchLibrary(ownerId, { limit: LIMIT, search: query });
 
-  const rows = await db
-    .select({
-      createdAt: item.createdAt,
-      id: item.id,
-      kind: item.kind,
-      name: item.name,
-      size: item.size,
-    })
-    .from(item)
-    .innerJoin(conversation, eq(conversation.id, item.conversationId))
-    .where(
-      and(
-        eq(item.ownerId, ownerId),
-        isNull(conversation.deletedAt),
-        ...words(query).map((word) => contains(item.name, word))
-      )
-    )
-    .orderBy(desc(item.createdAt), desc(item.id))
-    .limit(LIMIT);
-
-  return rows.map((row) => ({
-    ...row,
-    createdAt: row.createdAt.toISOString(),
+  return entries.map(({ createdAt, id, kind, name, size }) => ({
+    createdAt,
+    id,
+    kind,
+    name,
+    size,
   }));
 }
 

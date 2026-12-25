@@ -8,6 +8,12 @@ export function decodeText(content: Uint8Array) {
   }
 }
 
+export function words(query: string) {
+  const found = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  return found.length > 0 ? found : [query];
+}
+
 export function storable(text: string) {
   return text.replaceAll('\0', '');
 }

@@ -5,11 +5,10 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { assertNever } from '../assert';
 import { db } from '../core/db';
-import { chatOf, contains, conversationOwner, isShared } from '../core/records';
+import { chatOf, contains, isShared } from '../core/records';
+import { words } from '../core/text';
 
 const table = schema.libraryItem;
-
-const SEARCH_LIMIT = 20;
 
 type LibraryContent =
   | { kind: 'binary'; name: string; size: number }
@@ -69,15 +68,13 @@ export async function readLibrary(
 }
 
 export async function searchLibrary(
-  conversationId: ConversationId,
-  { kind, search }: { kind?: LibraryEntry['kind']; search?: string }
+  ownerId: string,
+  {
+    kind,
+    limit,
+    search,
+  }: { kind?: LibraryEntry['kind']; limit: number; search?: string }
 ): Promise<LibraryEntry[]> {
-  const ownerId = await conversationOwner(conversationId);
-
-  if (!ownerId) {
-    return [];
-  }
-
   const rows = await db
     .select({
       chat: schema.conversation.title,
@@ -88,7 +85,7 @@ export async function searchLibrary(
       size: table.size,
     })
     .from(table)
-    .leftJoin(
+    .innerJoin(
       schema.conversation,
       eq(schema.conversation.id, table.conversationId)
     )
@@ -97,18 +94,16 @@ export async function searchLibrary(
         eq(table.ownerId, ownerId),
         isNull(schema.conversation.deletedAt),
         kind === undefined ? undefined : eq(table.kind, kind),
-        ...(search ?? '')
-          .split(/[^\p{L}\p{N}]+/u)
-          .filter(Boolean)
-          .map((term) => contains(table.name, term))
+        ...(search === undefined ? [] : words(search)).map((word) =>
+          contains(table.name, word)
+        )
       )
     )
     .orderBy(desc(table.createdAt), desc(table.id))
-    .limit(SEARCH_LIMIT);
+    .limit(limit);
 
   return rows.map((row) => ({
     ...row,
-    chat: row.chat ?? null,
     createdAt: row.createdAt.toISOString(),
   }));
 }
