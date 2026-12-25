@@ -77,3 +77,34 @@ test('reading aloud can be stopped and started again when the browser never says
 
   expect(speak.mock.calls.map(([{ text }]) => text)).toEqual(['foo', 'foo']);
 });
+
+test('reading aloud leaves out formatting but not the signs in the text', async () => {
+  vi.spyOn(window.speechSynthesis, 'cancel').mockReturnValue();
+
+  const speak = vi.spyOn(window.speechSynthesis, 'speak').mockReturnValue();
+
+  const { screen } = await renderWithQuery(
+    <MessageActions
+      latest
+      model={undefined}
+      onRetry={undefined}
+      spin={false}
+      text={[
+        '# foo',
+        '> **bar *baz*** _qux_ ~~bob~~',
+        '* `foo_bar` C# 5 > 3 * 2 ~10 a_b_c',
+        '[foo](https://foo.com/a_(b))',
+        '|foo|',
+        '|---|',
+        '***',
+      ].join('\n')}
+      versions={null}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Read aloud' }).click();
+
+  expect(speak.mock.calls.map(([{ text }]) => text)).toEqual([
+    'foo\nbar baz qux bob\nfoo_bar C# 5 > 3 * 2 ~10 a_b_c\nfoo\nfoo\n\n',
+  ]);
+});

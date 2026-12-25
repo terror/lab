@@ -36,7 +36,7 @@ export function cited(text: string, href: string) {
 
 export function withoutCitations(markdown: string) {
   return markdown.replace(
-    /\s*\[([^\]]*)\]\(([^)\s]*)\)/g,
+    /\s*\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))*)\)/g,
     (link, text: string, href: string) => (cited(text, href) ? '' : link)
   );
 }
