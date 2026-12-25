@@ -1,7 +1,7 @@
-import { stubFetch } from '@/test/helpers';
-import { expect, onTestFinished, test } from 'vitest';
+import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
-import { standalone } from './download';
+import { standalone, useDownloadApp } from './download';
 
 function posted(html: string) {
   const frame = document.createElement('iframe');
@@ -39,6 +39,22 @@ test('a downloaded app runs on its own', async () => {
     text: 'baz',
     title: '<foo>',
   });
+});
+
+test('a downloaded app’s file is named after its title in any language', async () => {
+  const names = new Array<string>();
+
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    names.push(this.download);
+  });
+
+  const { result } = await renderHookWithQuery(useDownloadApp);
+
+  await result.current.mutateAsync({ html: '', title: 'Foo: 買い物 リスト' });
+
+  expect(names).toEqual(['foo-買い物-リスト.html']);
 });
 
 test('a downloaded app finds its saved data after changing its title', async () => {
