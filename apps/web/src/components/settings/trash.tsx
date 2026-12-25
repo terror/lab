@@ -1,15 +1,10 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { Options } from '@/components/shared/options';
 import { Button } from '@/components/ui/button';
 import { Dissolve } from '@/components/ui/dissolve';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
-import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import {
@@ -26,7 +21,7 @@ import { emptyCopy } from '@/lib/feel/voice';
 import { plural, shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
 import { useQuery } from '@tanstack/react-query';
-import { Ellipsis, Folder, type LucideIcon, MessageSquare } from 'lucide-react';
+import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 import {
   AnimatePresence,
   m,
@@ -101,26 +96,15 @@ function TrashRow({
           >
             Restore
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                label={`Options for ${name}`}
-                size='icon-sm'
-                tip='Options'
-              >
-                <Ellipsis aria-hidden='true' />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align='end'>
-              <DropdownMenuItem
-                disabled={pending}
-                onSelect={() => setConfirming(true)}
-                variant='destructive'
-              >
-                Delete forever
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Options name={name}>
+            <DropdownMenuItem
+              disabled={pending}
+              onSelect={() => setConfirming(true)}
+              variant='destructive'
+            >
+              Delete forever
+            </DropdownMenuItem>
+          </Options>
           <ConfirmDialog
             action='Delete forever'
             description={`“${name}” will be deleted permanently. This can’t be undone.`}

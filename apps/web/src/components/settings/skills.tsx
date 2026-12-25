@@ -1,4 +1,5 @@
 import { LoadError } from '@/components/shared/load-error';
+import { Options } from '@/components/shared/options';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
   Field,
@@ -21,7 +17,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
-import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
@@ -42,7 +37,7 @@ import {
   SKILL_NAME_LENGTH,
 } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
-import { Ellipsis, Plus, WandSparkles } from 'lucide-react';
+import { Plus, WandSparkles } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
@@ -214,26 +209,15 @@ function SkillRow({
           >
             Edit
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                label={`Options for ${skill.name}`}
-                size='icon-sm'
-                tip='Options'
-              >
-                <Ellipsis aria-hidden='true' />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align='end'>
-              <DropdownMenuItem
-                disabled={deleting}
-                onSelect={onDelete}
-                variant='destructive'
-              >
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Options name={skill.name}>
+            <DropdownMenuItem
+              disabled={deleting}
+              onSelect={onDelete}
+              variant='destructive'
+            >
+              Delete
+            </DropdownMenuItem>
+          </Options>
         </>
       }
     >
