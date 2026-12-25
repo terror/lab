@@ -217,6 +217,19 @@ async function callTool(
   }
 }
 
+async function opened(
+  client: Client,
+  transport: StreamableHTTPClientTransport
+) {
+  const late = async () => {
+    await Bun.sleep(TIMEOUT);
+
+    throw new Error('The server took too long to answer');
+  };
+
+  await Promise.race([client.connect(transport, { timeout: TIMEOUT }), late()]);
+}
+
 async function connect({
   id,
   name,
@@ -232,7 +245,7 @@ async function connect({
       fetch: await connectorFetch({ id, ownerId }),
     });
 
-    await client.connect(transport, { timeout: TIMEOUT });
+    await opened(client, transport);
 
     const tools = await listTools(client);
 
