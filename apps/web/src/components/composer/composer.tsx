@@ -211,6 +211,11 @@ function SendOrStop({
   );
 }
 
+const deferred = {
+  answer: { hint: 'Answer Lab’s question', label: 'Answer' },
+  queue: { hint: 'Send after this answer', label: 'Queue' },
+};
+
 const activity = ['keydown', 'pointerdown', 'wheel'] as const;
 
 function useIdle(active: boolean) {
@@ -272,6 +277,7 @@ function Placeholder({ text }: { text: string }) {
 }
 
 export function Composer({
+  answering = false,
   attachments,
   commandContext = noCommandContext,
   disabled,
@@ -293,6 +299,7 @@ export function Composer({
   submitting,
   tips,
 }: {
+  answering?: boolean;
   attachments: Attachment[];
   commandContext?: CommandContext;
   disabled?: boolean;
@@ -345,7 +352,9 @@ export function Composer({
 
   const drafting = running === true && !empty;
 
-  const steering = drafting && onSteer !== undefined;
+  const steering = drafting && onSteer !== undefined && !answering;
+
+  const { hint, label } = deferred[answering ? 'answer' : 'queue'];
 
   const stoppable = running === true && onStop !== undefined;
 
@@ -544,11 +553,11 @@ export function Composer({
             {stoppable && !empty && (
               <DraftAction
                 disabled={disabled || blocked}
-                hint='Send after this answer'
+                hint={hint}
                 keys='↵'
                 type='submit'
               >
-                Queue
+                {label}
               </DraftAction>
             )}
             <SendOrStop
