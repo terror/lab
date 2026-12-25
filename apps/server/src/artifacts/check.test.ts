@@ -43,6 +43,14 @@ test('a new app that breaks or ignores the theme is sent back with what to fix',
   ]);
 });
 
+test('character codes and ids are not colors', async () => {
+  expect(
+    await problems(
+      '<style>#add, #bad p {} #dad {}</style><p>&#8217;&#8220;&#8221;</p>'
+    )
+  ).toEqual([[]]);
+});
+
 test('an edit that breaks an app is sent back once', async () => {
   const broken = '<script>let foo = ;</script>';
 
