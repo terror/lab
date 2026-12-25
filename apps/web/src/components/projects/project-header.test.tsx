@@ -26,8 +26,27 @@ const memory = {
   text: 'bar',
 };
 
-async function header(project: ListedProject) {
+function dropFiles(...names: string[]) {
+  const dataTransfer = new DataTransfer();
+
+  for (const name of names) {
+    dataTransfer.items.add(new File([name], name, { type: 'text/plain' }));
+  }
+
+  document
+    .querySelector('h1')
+    ?.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }));
+}
+
+async function header(
+  project: ListedProject,
+  onAdd?: (name: string) => Promise<Response>
+) {
   const fetch = stubFetch((url, init) => {
+    if (onAdd && init?.method === 'POST' && typeof init.body === 'string') {
+      return onAdd(JSON.parse(init.body).name);
+    }
+
     if (init?.method === 'DELETE' && url.pathname.includes('files')) {
       return new Response(null, { status: 204 });
     }
@@ -43,11 +62,15 @@ async function header(project: ListedProject) {
   });
 
   function Root() {
-    const add = useAddProjectFiles(7);
+    const uploads = useAddProjectFiles(7);
 
     return (
-      <ProjectDrop onFiles={add.mutate}>
-        <ProjectHeader add={add} onRename={() => undefined} project={project} />
+      <ProjectDrop onFiles={uploads.add}>
+        <ProjectHeader
+          onRename={() => undefined}
+          project={project}
+          uploads={uploads}
+        />
         <Toaster />
       </ProjectDrop>
     );
@@ -108,14 +131,7 @@ test('files are added by choosing or dropping, and removed after confirming', as
 
   await expect.poll(() => writes().length).toBe(1);
 
-  const dataTransfer = new DataTransfer();
-
-  dataTransfer.items.add(new File(['c'], 'd.txt', { type: 'text/plain' }));
-
-  screen
-    .getByRole('heading')
-    .element()
-    .dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }));
+  dropFiles('d.txt');
 
   await expect.poll(() => writes().length).toBe(2);
 
@@ -132,10 +148,46 @@ test('files are added by choosing or dropping, and removed after confirming', as
     [
       'POST',
       '/api/projects/7/files',
-      JSON.stringify({ name: 'd.txt', text: 'c' }),
+      JSON.stringify({ name: 'd.txt', text: 'd.txt' }),
     ],
     ['DELETE', '/api/projects/7/files/2', undefined],
   ]);
+});
+
+function added(...names: string[]) {
+  return names.map((name) => [
+    'POST',
+    '/api/projects/7/files',
+    JSON.stringify({ name, text: name }),
+  ]);
+}
+
+test('files dropped during an upload wait their turn, and a failed one stops no others', async () => {
+  const held = Promise.withResolvers<void>();
+
+  const { screen, writes } = await header(empty, async (name) => {
+    await held.promise;
+
+    return name === 'baz'
+      ? Response.json({}, { status: 201 })
+      : Response.json({ error: `no ${name}` }, { status: 400 });
+  });
+
+  dropFiles('foo');
+
+  await expect.poll(writes).toEqual(added('foo'));
+
+  dropFiles('bar', 'baz');
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(writes()).toEqual(added('foo'));
+
+  held.resolve();
+
+  await expect.poll(writes).toEqual(added('foo', 'bar', 'baz'));
+  await expect.element(screen.getByText('no foo')).toBeVisible();
+  await expect.element(screen.getByText('no bar')).toBeVisible();
 });
 
 test('a forgotten memory can be undone while its sheet stays open', async () => {
