@@ -1,13 +1,13 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, asc, eq, exists, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { pruneUploads, reserveStorage } from '../files/storage';
 import { PROJECT_FILE_LIMIT } from '../lengths';
-import { projectOf } from './service';
+import { ownedProject, projectOf } from './service';
 
 const table = schema.projectFile;
 
@@ -17,14 +17,6 @@ const fields = {
   size: sql`octet_length(${table.content})`.mapWith(Number),
   uploadId: table.uploadId,
 };
-
-function live(ownerId: string, projectId: number) {
-  return and(
-    eq(schema.project.id, projectId),
-    eq(schema.project.ownerId, ownerId),
-    isNull(schema.project.deletedAt)
-  );
-}
 
 export async function listFiles(projectId: number) {
   return db
@@ -38,7 +30,7 @@ export async function ownedFiles(ownerId: string, projectId: number) {
   const [project] = await db
     .select({ id: schema.project.id })
     .from(schema.project)
-    .where(live(ownerId, projectId));
+    .where(ownedProject(ownerId, projectId));
 
   return project && listFiles(project.id);
 }
@@ -52,7 +44,7 @@ export async function addFile(
     const [project] = await tx
       .select({ id: schema.project.id })
       .from(schema.project)
-      .where(live(ownerId, projectId))
+      .where(ownedProject(ownerId, projectId))
       .for('update');
 
     if (!project) {
@@ -111,7 +103,7 @@ export async function removeFile(
           db
             .select({ id: schema.project.id })
             .from(schema.project)
-            .where(live(ownerId, projectId))
+            .where(ownedProject(ownerId, projectId))
         )
       )
     )

@@ -172,8 +172,6 @@ export async function trustConnector(
   id: number,
   trustReadOnly: boolean
 ) {
-  await existing(owner.id, id);
-
   const [connector] = await db
     .update(table)
     .set({ trustReadOnly })

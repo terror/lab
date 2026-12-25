@@ -63,14 +63,6 @@ test('the changelog loads from GitHub once and lists user-facing pull requests n
       ],
     ],
     [
-      'pulls',
-      Array.from({ length: 100 }, (_, index) => ({
-        body: 'Qux the quux.',
-        labels: [],
-        number: 100 + index,
-      })),
-    ],
-    [
       'repo:terror/lab is:pr is:merged label:user-facing',
       {
         items: [
@@ -93,7 +85,7 @@ test('the changelog loads from GitHub once and lists user-facing pull requests n
     const url = new URL(input);
 
     const [, kind = url.searchParams.get('q') ?? ''] =
-      /repos\/[^/]+\/[^/]+\/(commits|pulls)/.exec(url.pathname) ?? [];
+      /repos\/[^/]+\/[^/]+\/(commits)/.exec(url.pathname) ?? [];
 
     return Response.json(fixtures.get(kind) ?? null);
   };

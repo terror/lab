@@ -8,7 +8,7 @@ import { requireOwner } from '../core/records';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
-import { credentials } from '../models/credentials';
+import { apiKey } from '../models/credentials';
 import { imageTypes } from '../schemas';
 import { recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -66,12 +66,6 @@ const catalogSchema = z.object({
     })
   ),
 });
-
-async function gatewayKey() {
-  const credential = await credentials.read(PROVIDER);
-
-  return credential?.type === 'api_key' ? credential.key : undefined;
-}
 
 async function complete(
   key: string,
@@ -175,7 +169,7 @@ async function source(conversationId: ConversationId, id: number) {
 }
 
 export async function imagesAvailable() {
-  return (await gatewayKey()) !== undefined;
+  return (await apiKey(PROVIDER)) !== undefined;
 }
 
 export async function generateImage(
@@ -183,7 +177,7 @@ export async function generateImage(
   { images, name, prompt }: { images: number[]; name: string; prompt: string },
   signal: AbortSignal | undefined
 ) {
-  const key = await gatewayKey();
+  const key = await apiKey(PROVIDER);
 
   if (!key) {
     throw new Error(NOT_CONFIGURED);

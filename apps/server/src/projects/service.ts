@@ -28,7 +28,7 @@ function live(ownerId: string) {
   return and(eq(table.ownerId, ownerId), isNull(table.deletedAt));
 }
 
-function owned(ownerId: string, id: number) {
+export function ownedProject(ownerId: string, id: number) {
   return and(eq(table.id, id), live(ownerId));
 }
 
@@ -81,7 +81,7 @@ export async function updateProject(
   const [row] = await db
     .update(table)
     .set(change)
-    .where(owned(ownerId, id))
+    .where(ownedProject(ownerId, id))
     .returning(fields);
 
   return row;
@@ -95,7 +95,7 @@ export async function moveChat(
   const target =
     projectId === null
       ? sql`true`
-      : sql`exists (select 1 from ${table} where ${owned(ownerId, projectId)})`;
+      : sql`exists (select 1 from ${table} where ${ownedProject(ownerId, projectId)})`;
 
   const rows = await db
     .update(schema.conversation)
@@ -127,7 +127,7 @@ export async function trashProject(ownerId: string, id: number) {
     const [trashed] = await tx
       .update(table)
       .set({ deletedAt })
-      .where(owned(ownerId, id))
+      .where(ownedProject(ownerId, id))
       .returning({ id: table.id });
 
     if (!trashed) {
