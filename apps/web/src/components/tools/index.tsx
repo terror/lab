@@ -8,9 +8,7 @@ import { type ToolView } from './types';
 
 export {
   type CallStatus,
-  type ToolProgress,
   type ToolRecord,
-  type ToolResult,
   type ToolView,
   ToolConversation,
   ToolHistory,

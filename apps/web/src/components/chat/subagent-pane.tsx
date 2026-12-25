@@ -1,4 +1,3 @@
-import type { ToolProgress, ToolResult } from '@/components/tools';
 import { laneState, states, type Subagent } from '@/components/tools/delegate';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -13,6 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { StatusIcon } from '@/components/ui/status-icon';
+import type { Progress, Results } from '@/lib/chat/transcript';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';
@@ -39,8 +39,8 @@ function holding(
 
 export function lanesOf(
   agent: number,
-  results: ReadonlyMap<string, ToolResult>,
-  progress: ReadonlyMap<string, ToolProgress>
+  results: Results,
+  progress: Progress
 ): Lanes {
   const settled = holding(agent, results.values());
 

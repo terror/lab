@@ -1,21 +1,9 @@
+import type { ToolResult } from '@/lib/chat/transcript';
 import type { Approval, ToolDetails, ToolName } from '@lab/server/schemas';
 import { type LucideIcon } from 'lucide-react';
 import { createContext, type ReactNode } from 'react';
 
-export type ToolResult = {
-  details?: unknown;
-  output: string;
-  span?: { end: number; start: number };
-  status: 'done' | 'failed' | 'stopped';
-};
-
 export type CallStatus = ToolResult['status'] | 'running';
-
-export type ToolProgress = {
-  details?: unknown;
-  output?: string;
-  status: 'pending' | 'running' | 'done';
-};
 
 export type ToolRecord = {
   args: Record<string, unknown>;

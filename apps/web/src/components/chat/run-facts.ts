@@ -1,24 +1,16 @@
-import { type Call, callStatus } from '@/components/chat/tool-steps';
-import {
-  type ToolProgress,
-  toolRenderer,
-  type ToolResult,
-} from '@/components/tools';
+import { callStatus } from '@/components/chat/tool-steps';
+import { toolRenderer } from '@/components/tools';
 import { cheerFor } from '@/lib/chat/cheer';
 import { type Step, worked } from '@/lib/chat/spans';
-import type { Span } from '@/lib/chat/transcript';
+import type { Call, Progress, Results, Span } from '@/lib/chat/transcript';
 import { plural } from '@/lib/format';
 import { awaitsUser } from '@lab/server/schemas';
 
-export type Results = ReadonlyMap<string, ToolResult>;
-
-export type Progress = ReadonlyMap<string, ToolProgress>;
-
-export type Retry = { at: number; error: string };
+export type Backoff = { at: number; error: string };
 
 const MAX_FACTS = 2;
 
-export function countdown({ at }: Retry, now: number | undefined) {
+export function countdown({ at }: Backoff, now: number | undefined) {
   if (now === undefined) {
     return undefined;
   }

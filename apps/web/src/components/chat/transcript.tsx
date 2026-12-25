@@ -2,12 +2,10 @@ import {
   AssistantMessage,
   RunFailure,
   type ShownPlan,
-  type ToolProgress,
-  type ToolResult,
 } from '@/components/chat/assistant-message';
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Summarizing } from '@/components/chat/run';
-import type { Retry as Backoff } from '@/components/chat/run-facts';
+import type { Backoff } from '@/components/chat/run-facts';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import { LoadMore } from '@/components/shared/load-more';
 import { ToolConversation, ToolHistory } from '@/components/tools';
@@ -25,6 +23,8 @@ import {
   keyRows,
   mergeReplies,
   type Part,
+  type Progress,
+  type Results,
   type Row,
   streamRows,
   toolHistory,
@@ -46,14 +46,13 @@ import {
   memo,
   type ReactNode,
   type RefObject,
-  useCallback,
   useMemo,
 } from 'react';
 import { flushSync } from 'react-dom';
 
 const noParts: readonly Part[] = [];
 
-const noProgress: ReadonlyMap<string, ToolProgress> = new Map();
+const noProgress: Progress = new Map();
 
 function LoadRow({
   failed,
@@ -124,8 +123,8 @@ const TranscriptRow = memo(function TranscriptRow({
   onEarlier: () => void;
   onGap: (gap: Gap) => void;
   plan?: ShownPlan;
-  progress: ReadonlyMap<string, ToolProgress>;
-  results: ReadonlyMap<string, ToolResult>;
+  progress: Progress;
+  results: Results;
   retrying?: boolean;
   row: Row;
   slip?: boolean;
@@ -271,20 +270,6 @@ export function useTranscript(
     [keyed, partial, running]
   );
 
-  const loadEarlierMessages = earlier.mutate;
-
-  const fillMessageGap = gap.mutate;
-
-  const onEarlier = useCallback(
-    () => loadEarlierMessages(),
-    [loadEarlierMessages]
-  );
-
-  const onGap = useCallback(
-    (value: Gap) => fillMessageGap(value),
-    [fillMessageGap]
-  );
-
   const progress = useMemo(() => toolProgress(live?.tools), [live?.tools]);
 
   const first = live?.run?.first;
@@ -335,8 +320,8 @@ export function useTranscript(
     last,
     latest: committed.findLast(({ kind }) => kind === 'assistant'),
     loading: earlier.isPending || gap.isPending,
-    onEarlier,
-    onGap,
+    onEarlier: earlier.mutate,
+    onGap: gap.mutate,
     progress,
     results,
     rows,
