@@ -29,7 +29,7 @@ import {
   useSearch,
 } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { type ComponentType, useCallback, useRef } from 'react';
 
 const panels: Record<SettingsSection, ComponentType> = {
   appearance: Appearance,
@@ -157,6 +157,14 @@ export function Settings() {
 
   usePhoneTitle(section ? settingsLabels[section] : 'Settings');
 
+  const scroller = useRef<HTMLDivElement>(null);
+
+  const openAtTop = useCallback((opened: HTMLDivElement | null) => {
+    if (opened) {
+      scroller.current?.scrollTo(0, 0);
+    }
+  }, []);
+
   return (
     <div className='@container flex h-svh view-screen flex-col bg-background'>
       {!phone && (
@@ -164,10 +172,14 @@ export function Settings() {
           <BackToChat />
         </header>
       )}
-      <div className='min-h-0 flex-1 overflow-y-auto'>
+      <div className='min-h-0 flex-1 overflow-y-auto' ref={scroller}>
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
           <SettingsNav current={section ?? 'appearance'} sections={sections} />
-          <div key={section} className='min-w-0 flex-1 view-page bg-background'>
+          <div
+            key={section}
+            className='min-w-0 flex-1 view-page bg-background'
+            ref={openAtTop}
+          >
             {!section && <SettingsList sections={sections} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
               {!phone && (
