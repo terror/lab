@@ -15,7 +15,7 @@ import { registry } from '../core/registry';
 import type { modelChange } from '../models/models';
 import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
-import type { Parent } from './branches';
+import type { Parent } from './lineage';
 import { submitMessage } from './messages';
 import { addPeople, sharedAgent } from './sharing';
 

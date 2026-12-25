@@ -47,14 +47,17 @@ async function branched(reader: Reader, id: ConversationId) {
   return branch !== undefined;
 }
 
-function trashed(ownerId: string, id: ConversationId) {
+function inTrash(ownerId: string) {
   return and(
-    eq(table.id, id),
     eq(table.ownerId, ownerId),
     isNotNull(table.deletedAt),
     outsideTrashedProject,
     not(purged)
   );
+}
+
+function trashed(ownerId: string, id: ConversationId) {
+  return and(eq(table.id, id), inTrash(ownerId));
 }
 
 async function purgeChat(ownerId: string, id: ConversationId) {
@@ -141,14 +144,7 @@ const conversations: Trashable = {
     const rows = await db
       .select({ deletedAt: table.deletedAt, id: table.id, title: table.title })
       .from(table)
-      .where(
-        and(
-          eq(table.ownerId, ownerId),
-          isNotNull(table.deletedAt),
-          outsideTrashedProject,
-          not(purged)
-        )
-      );
+      .where(inTrash(ownerId));
 
     return rows.flatMap(({ deletedAt, id, title }) =>
       deletedAt ? [{ deletedAt, id, title }] : []
@@ -293,7 +289,7 @@ export async function moveToTrash(
     }
   }
 
-  return chats !== undefined;
+  return chats;
 }
 
 async function claimed<T>(

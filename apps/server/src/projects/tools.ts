@@ -18,7 +18,7 @@ import {
   str,
   waitingTool,
 } from '@lab/harness';
-import { and, eq, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
@@ -42,21 +42,11 @@ async function trash(conversationId: ConversationId, id: number) {
     (candidate) => candidate.id === id
   );
 
-  const chats = await db
-    .select({ id: schema.conversation.id })
-    .from(schema.conversation)
-    .where(
-      and(
-        eq(schema.conversation.projectId, id),
-        isNull(schema.conversation.deletedAt)
-      )
-    );
-
-  const trashed =
+  const chats =
     project &&
     (await moveToTrash('project', ownerId, id, { running: conversationId }));
 
-  return trashed ? { chats: chats.length, project } : undefined;
+  return chats && { chats: chats.length, project };
 }
 
 async function move(

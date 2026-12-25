@@ -31,8 +31,6 @@ import { checkAttachments, entryAttachments, submitMessage } from './messages';
 
 const table = schema.conversation;
 
-export type { Parent };
-
 type Fork = { after: number | null; chats: number[] };
 
 type Group = {
@@ -41,7 +39,7 @@ type Group = {
   original: ConversationId;
 };
 
-async function newestEntry(
+export async function newestEntry(
   conversation: Conversation,
   { maxEntryId, minEntryId }: { maxEntryId: EntryId; minEntryId?: EntryId }
 ) {

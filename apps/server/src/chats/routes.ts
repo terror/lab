@@ -43,7 +43,7 @@ import {
   readableChat,
   renameChat,
 } from './actions';
-import { branchChat, branchSchema, chatForks } from './branches';
+import { branchChat, branchSchema, chatForks, newestEntry } from './branches';
 import { openingView, streamEvents } from './event-streams';
 import { imageAt, stripImages } from './images';
 import {
@@ -290,19 +290,12 @@ const conversations = new Hono()
     async (c) => {
       const { entryId, index } = c.req.valid('param');
 
-      const { conversation } = c.var;
+      const entry = await newestEntry(c.var.conversation, {
+        maxEntryId: entryId,
+        minEntryId: entryId,
+      });
 
-      const { items } = await conversation.entries(
-        {
-          maxEntryId: entryId,
-          minEntryId: entryId,
-        },
-        1,
-        undefined,
-        BACKGROUND_CONTEXT
-      );
-
-      const image = found(imageAt(items[0], index), 'Image not found');
+      const image = found(imageAt(entry, index), 'Image not found');
 
       return c.body(
         Buffer.from(image.data, 'base64'),
