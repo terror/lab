@@ -1,6 +1,6 @@
 import { refetchOnForeground } from '@/lib/app-state';
 import { restoreTheme } from '@/lib/appearance';
-import { authClient } from '@/lib/auth';
+import { authClient, enterAccount } from '@/lib/auth';
 import { useNavigationTheme } from '@/lib/theme';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, ThemeProvider } from 'expo-router';
@@ -18,6 +18,10 @@ export default function Layout() {
 
   if (isPending) {
     return null;
+  }
+
+  if (data) {
+    enterAccount(data.user.id, queryClient);
   }
 
   const signedIn = data !== null;
