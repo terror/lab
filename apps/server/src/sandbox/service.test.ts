@@ -373,6 +373,29 @@ test('files move between the computer and the library', async () => {
   });
 });
 
+test('a picture saved with another name stays a picture', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    read: async () => new Uint8Array([0, 1, 2]),
+  });
+
+  script(
+    toolCall('sandbox_save', { name: 'bar', path: 'foo.png' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'baz' });
+
+  const { body } = await call(headers, 'GET', '/library');
+
+  expect([body.items[0].name, body.items[0].mimeType]).toEqual([
+    'bar',
+    'image/png',
+  ]);
+});
+
 test('a binary file saved to the library is named as one when read', async () => {
   const headers = await signIn();
 
