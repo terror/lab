@@ -1,5 +1,6 @@
 import { download } from '@/lib/download';
 import { useDark } from '@/lib/feel/theme';
+import { appBridge } from '@lab/server/app-kit';
 import { useMutation } from '@tanstack/react-query';
 
 import { type FrameView, framed } from './frame-theme';
@@ -11,15 +12,18 @@ const alone = `<script>
 (() => {
   const { title } = document;
   const name = (key) => 'lab:' + title + ':' + key;
-  window.lab = {
-    ask: async () => { throw new Error('This part of the app only works in Lab.'); },
-    send: () => undefined,
-    store: {
-      delete: async (key) => localStorage.removeItem(name(key)),
-      get: async (key) => JSON.parse(localStorage.getItem(name(key)) ?? 'null'),
-      set: async (key, value) => localStorage.setItem(name(key), JSON.stringify(value) ?? 'null'),
-    },
+  const stored = {
+    'store.delete': ({ key }) => localStorage.removeItem(name(key)),
+    'store.get': ({ key }) => localStorage.getItem(name(key)),
+    'store.set': ({ key, value }) => localStorage.setItem(name(key), value),
   };
+  const call = async (method, args) => {
+    if (!stored[method]) {
+      throw new Error('This part of the app only works in Lab.');
+    }
+    return stored[method](args);
+  };
+  window.lab = (${appBridge})(call, () => undefined);
 })();
 </script>`;
 

@@ -115,7 +115,7 @@ test('the frame runner names its content after the frame Lab shows it in', async
   expect(frame.names()).toEqual(['baz', 'bar']);
 });
 
-test('frame content stores JSON values and asks the model through calls to its runner', async () => {
+test('frame content reaches Lab only through messages to its runner', async () => {
   const { lab, posted, reply } = await bridge();
 
   const saved = lab?.store.set('foo', { bar: 1 });
@@ -124,6 +124,8 @@ test('frame content stores JSON values and asks the model through calls to its r
     .delete('foo')
     .catch((error: Error) => error.message);
   const answered = lab?.ask('qux');
+
+  lab?.send('foo');
 
   reply({ id: 1 });
   reply({ id: 2, value: '{"bar":1}' });
@@ -150,6 +152,7 @@ test('frame content stores JSON values and asks the model through calls to its r
       { args: { key: 'foo' }, id: 2, method: 'store.get', type: 'call' },
       { args: { key: 'foo' }, id: 3, method: 'store.delete', type: 'call' },
       { args: { prompt: 'qux' }, id: 4, method: 'ask', type: 'call' },
+      { text: 'foo', type: 'send' },
     ],
     saved: undefined,
   });
