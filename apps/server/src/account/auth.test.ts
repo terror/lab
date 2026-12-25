@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create } from '../../test/client';
+import { call, create, raw } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -38,6 +38,26 @@ test('the admin email still needs to be verified', async () => {
     await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: true }),
     await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: false }),
   ]).toEqual([true, false]);
+});
+
+test('account changes that Lab never makes are turned off', async () => {
+  const headers = await signIn();
+
+  const statuses = [];
+
+  for (const path of [
+    '/get-access-token',
+    '/link-social',
+    '/refresh-token',
+    '/revoke-other-sessions',
+    '/revoke-sessions',
+    '/unlink-account',
+    '/update-user',
+  ]) {
+    statuses.push((await raw(headers, `/auth${path}`, 'POST', {})).status);
+  }
+
+  expect(statuses).toEqual(Array.from({ length: 7 }, () => 404));
 });
 
 test('changes from other sites are rejected', async () => {

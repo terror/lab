@@ -1,8 +1,11 @@
+import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { call, upload } from '../../test/client';
 import app from '../app';
+import { db } from '../core/db';
 
 async function setPicture(headers: Headers, picture: File) {
   const form = new FormData();
@@ -70,7 +73,12 @@ test('other people can load a profile picture but not other files', async () => 
 
   const file = `/api/uploads/${body.id}`;
 
-  await call(other, 'POST', '/auth/update-user', { image: file });
+  const { user } = (await call(other, 'GET', '/auth/get-session')).body;
+
+  await db
+    .update(schema.user)
+    .set({ image: file })
+    .where(eq(schema.user.id, user.id));
 
   const picture = await app.request(set.body.image ?? '', { headers: other });
 
