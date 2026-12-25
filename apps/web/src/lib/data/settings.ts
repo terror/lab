@@ -55,6 +55,7 @@ export function useSettingsSections() {
 }
 
 export const settingsSearchSchema = z.object({
+  error: z.string().optional().catch(undefined),
   section: z
     .enum(settingsSections)
     .optional()

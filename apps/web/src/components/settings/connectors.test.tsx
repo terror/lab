@@ -236,3 +236,19 @@ test('a connector added after its dialog closed is not offered again', async () 
 
   await expect.element(screen.getByText('Notion')).toBeVisible();
 });
+
+test('a connector sign-in that failed says why', async () => {
+  stubFetch(() => Response.json({ connectors: [connector] }));
+
+  const { href } = window.location;
+
+  window.history.replaceState(null, '', '?error=expired');
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await expect
+    .element(screen.getByRole('alert'))
+    .toHaveTextContent('This sign-in expired. Sign in to the connector again.');
+
+  window.history.replaceState(null, '', href);
+});

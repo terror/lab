@@ -1,9 +1,9 @@
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { report } from '../core/report';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
@@ -43,6 +43,18 @@ const change = validator('json', connectorChange);
 
 const trust = validator('json', z.object({ readOnly: z.boolean() }));
 
+const SETTINGS = '/settings?section=connectors';
+
+async function signIn(run: () => Promise<string>) {
+  try {
+    return await run();
+  } catch (error) {
+    report(error);
+
+    return `${SETTINGS}&error=failed`;
+  }
+}
+
 function withoutSlash(issuer: string) {
   return issuer.replace(/\/$/, '');
 }
@@ -80,24 +92,28 @@ const connectors = new Hono()
 
     const row = await existing(user.id, c.req.valid('param').id);
 
-    const redirects = new Array<URL>();
+    return c.redirect(
+      await signIn(async () => {
+        const redirects = new Array<URL>();
 
-    const result = await auth(
-      connectorAuth(row.id, (url) => {
-        redirects.push(url);
-      }),
-      { fetchFn: await connectorFetch(row), serverUrl: row.url }
+        const result = await auth(
+          connectorAuth(row.id, (url) => {
+            redirects.push(url);
+          }),
+          { fetchFn: await connectorFetch(row), serverUrl: row.url }
+        );
+
+        const [target] = redirects;
+
+        if (result === 'REDIRECT' && target) {
+          return target.href;
+        }
+
+        await refreshConnector(row);
+
+        return SETTINGS;
+      })
     );
-
-    const [target] = redirects;
-
-    if (result === 'REDIRECT' && target) {
-      return c.redirect(target.href);
-    }
-
-    await refreshConnector(row);
-
-    return c.redirect('/settings?section=connectors');
   })
   .get('/callback', callback, async (c) => {
     const user = c.get('user');
@@ -108,37 +124,37 @@ const connectors = new Hono()
 
     const row = await existing(user.id, id);
 
-    if (!(await checkState(id, state))) {
-      throw new HTTPException(400, {
-        message: 'This sign-in expired. Sign in to the connector again.',
-      });
-    }
+    return c.redirect(
+      await signIn(async () => {
+        if (!(await checkState(id, state))) {
+          return `${SETTINGS}&error=expired`;
+        }
 
-    if (error || !code) {
-      await finishAuthorization(id);
+        if (error || !code) {
+          await finishAuthorization(id);
 
-      return c.redirect('/settings?section=connectors');
-    }
+          return SETTINGS;
+        }
 
-    const issuer = await connectorIssuer(id);
+        const issuer = await connectorIssuer(id);
 
-    if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
-      throw new HTTPException(400, {
-        message: 'The sign-in came back from an unexpected server.',
-      });
-    }
+        if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
+          return `${SETTINGS}&error=unexpected`;
+        }
 
-    await auth(connectorAuth(id), {
-      authorizationCode: code,
-      fetchFn: await connectorFetch(row),
-      serverUrl: row.url,
-    });
+        await auth(connectorAuth(id), {
+          authorizationCode: code,
+          fetchFn: await connectorFetch(row),
+          serverUrl: row.url,
+        });
 
-    await finishAuthorization(id);
+        await finishAuthorization(id);
 
-    await refreshConnector(row);
+        await refreshConnector(row);
 
-    return c.redirect('/settings?section=connectors');
+        return SETTINGS;
+      })
+    );
   })
   .post('/:id/reconnect', rateLimit('connectors'), idParam, async (c) => {
     const user = c.get('user');

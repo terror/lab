@@ -702,10 +702,19 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
     `/connectors/callback?code=baz&state=${connector.id}.qux`
   );
 
-  const finished = await raw(
-    headers,
-    `/connectors/callback?code=baz&state=${encodeURIComponent(state)}`
-  );
+  const finish = () =>
+    raw(
+      headers,
+      `/connectors/callback?code=baz&state=${encodeURIComponent(state)}`
+    );
+
+  server.setDown(true);
+
+  const failed = await finish();
+
+  server.setDown(false);
+
+  const finished = await finish();
 
   const [after] = (await call(headers, 'GET', '/connectors')).body.connectors;
 
@@ -713,16 +722,15 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
     after: [after.status, after.tools.length],
     authorize: [authorize.status, location.pathname],
     before: connector.status,
-    expired: [expired.status, await expired.json()],
+    expired: [expired.status, expired.headers.get('location')],
+    failed: [failed.status, failed.headers.get('location')],
     finished: [finished.status, finished.headers.get('location')],
   }).toEqual({
     after: ['connected', 2],
     authorize: [302, '/authorize'],
     before: 'unauthorized',
-    expired: [
-      400,
-      { error: 'This sign-in expired. Sign in to the connector again.' },
-    ],
+    expired: [302, '/settings?section=connectors&error=expired'],
+    failed: [302, '/settings?section=connectors&error=failed'],
     finished: [302, '/settings?section=connectors'],
   });
 });
@@ -763,15 +771,15 @@ test('a sign-in only comes back from the server it started with', async () => {
       `/connectors/callback?code=baz&state=${state}&iss=${issuer}`
     );
 
-    return [response.status, await response.text()];
+    return [response.status, response.headers.get('location')];
   };
 
   expect([
     await finish('https://foo.test'),
     await finish(new URL(server.url).origin),
   ]).toEqual([
-    [400, '{"error":"The sign-in came back from an unexpected server."}'],
-    [302, ''],
+    [302, '/settings?section=connectors&error=unexpected'],
+    [302, '/settings?section=connectors'],
   ]);
 });
 
