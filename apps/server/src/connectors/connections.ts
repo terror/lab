@@ -72,14 +72,16 @@ async function locked(id: number, task: () => Promise<void>) {
   }
 }
 
-export function connectorSlug(name: string) {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 24) || 'connector'
-  );
+export function nameSlug(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 24);
+}
+
+export function connectorSlug({ name, slug }: Pick<Row, 'name' | 'slug'>) {
+  return slug ?? (nameSlug(name) || 'connector');
 }
 
 function resultText({ content, structuredContent }: CallToolResult) {
@@ -233,6 +235,7 @@ async function connect({
   id,
   name,
   ownerId,
+  slug,
   trustReadOnly,
   url,
 }: Row): Promise<Entry> {
@@ -269,7 +272,7 @@ async function connect({
           };
         },
         name,
-        slug: connectorSlug(name),
+        slug: connectorSlug({ name, slug }),
         tools,
         trustReadOnly,
       },

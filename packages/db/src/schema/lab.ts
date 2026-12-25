@@ -129,6 +129,7 @@ export const connector = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    slug: text('slug'),
     url: text('url').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     trustReadOnly: boolean('trust_read_only').notNull().default(false),

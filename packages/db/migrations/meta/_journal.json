@@ -323,6 +323,13 @@
       "when": 1798133480916,
       "tag": "0045_project_files",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798216483625,
+      "tag": "0046_connector_slug",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
   connectorSlug,
   connectorState,
+  nameSlug,
   refreshConnector,
   removeConnector,
 } from './connections';
@@ -51,6 +52,24 @@ export async function listConnectors(ownerId: string) {
   };
 }
 
+function comparable(name: string) {
+  const folded = name.normalize('NFKC').toLowerCase();
+
+  return folded.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() || folded;
+}
+
+type Named = Pick<typeof table.$inferSelect, 'id' | 'name' | 'slug'>;
+
+function freeSlug(slug: string, id: number, others: Named[]): string {
+  return others.some((other) => connectorSlug(other) === slug)
+    ? freeSlug(`${slug}_${id}`, id, others)
+    : slug;
+}
+
+function newSlug(name: string, id: number, others: Named[]) {
+  return freeSlug(nameSlug(name) || `connector_${id}`, id, others);
+}
+
 async function claimName(
   tx: Transaction,
   ownerId: string,
@@ -64,19 +83,35 @@ async function claimName(
     .for('update');
 
   const rows = await tx
-    .select({ id: table.id, name: table.name })
+    .select({ id: table.id, name: table.name, slug: table.slug })
     .from(table)
     .where(eq(table.ownerId, ownerId));
 
-  const taken = rows.some(
-    (row) => row.id !== id && connectorSlug(row.name) === connectorSlug(name)
-  );
+  const others = rows.filter((row) => row.id !== id);
 
-  if (taken) {
+  if (others.some((row) => comparable(row.name) === comparable(name))) {
     throw new HTTPException(409, {
       message: 'A connector with that name already exists',
     });
   }
+
+  return { current: rows.find((row) => row.id === id), others };
+}
+
+async function renamed(
+  tx: Transaction,
+  ownerId: string,
+  id: number,
+  name: string
+) {
+  const { current, others } = await claimName(tx, ownerId, name, id);
+
+  const slug =
+    current && nameSlug(current.name) === nameSlug(name)
+      ? connectorSlug(current)
+      : newSlug(name, id, others);
+
+  return { name, slug };
 }
 
 type Owner = { id: string };
@@ -130,11 +165,19 @@ export async function addConnector(
   await checkUrl(owner, url);
 
   const [connector] = await db.transaction(async (tx) => {
-    await claimName(tx, owner.id, name);
+    const { others } = await claimName(tx, owner.id, name);
 
-    return tx
+    const [created] = await tx
       .insert(table)
       .values({ name, ownerId: owner.id, url })
+      .returning({ id: table.id });
+
+    const { id } = found(created, 'Connector not found');
+
+    return tx
+      .update(table)
+      .set({ slug: newSlug(name, id, others) })
+      .where(eq(table.id, id))
       .returning();
   });
 
@@ -155,13 +198,14 @@ export async function updateConnector(
   await existing(owner.id, id);
 
   const [connector] = await db.transaction(async (tx) => {
-    if (update.name !== undefined) {
-      await claimName(tx, owner.id, update.name, id);
-    }
+    const rename =
+      update.name === undefined
+        ? {}
+        : await renamed(tx, owner.id, id, update.name);
 
     return tx
       .update(table)
-      .set(update)
+      .set({ ...update, ...rename })
       .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
       .returning();
   });
