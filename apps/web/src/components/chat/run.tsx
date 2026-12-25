@@ -14,11 +14,10 @@ import {
   Pause,
   resultId,
   stepSummary,
-  stepTitle,
   ToolStep,
   toolView,
 } from '@/components/chat/tool-steps';
-import { ToolBody, ToolHistory } from '@/components/tools';
+import { stepTitle, ToolBody, ToolHistory } from '@/components/tools';
 import { text } from '@/components/tools/format';
 import { Dot } from '@/components/ui/dot';
 import { LiveMark } from '@/components/ui/live-mark';
