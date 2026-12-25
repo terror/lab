@@ -50,16 +50,15 @@ function EditMessage({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
     if (event.key === 'Escape') {
       onCancel();
     }
 
-    if (
-      event.key === 'Enter' &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing &&
-      !touch
-    ) {
+    if (event.key === 'Enter' && !event.shiftKey && !touch) {
       event.preventDefault();
       send();
     }

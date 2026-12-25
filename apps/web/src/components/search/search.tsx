@@ -473,6 +473,10 @@ function Palette({
   }, [answered]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
     if (event.key === 'Enter' && event.metaKey) {
       event.preventDefault();
       ask();
