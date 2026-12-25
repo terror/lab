@@ -26,9 +26,15 @@ export function failure(
 
 export function listing<T>(
   items: readonly T[],
-  { empty, line }: { empty: string; line: (item: T) => string }
+  {
+    empty,
+    line,
+    note,
+  }: { empty: string; line: (item: T) => string; note?: string }
 ) {
-  return text(items.length > 0 ? items.map(line).join('\n') : empty);
+  const lines = items.map(line).join('\n') || empty;
+
+  return text(note ? `${lines}\n\n[${note}]` : lines);
 }
 
 export function page(

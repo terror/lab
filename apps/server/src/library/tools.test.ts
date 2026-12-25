@@ -47,3 +47,32 @@ test('the agent searches and reads the library in pages', async () => {
     [`No library item has the id ${item.id}.`],
   ]);
 });
+
+test('a library search says when it leaves files out', async () => {
+  const headers = await signIn();
+
+  for (const _ of [1, 2, 3]) {
+    await chat(headers, {
+      attachments: Array.from({ length: 7 }, () => ({
+        name: 'foo',
+        text: 'bar',
+        type: 'file',
+      })),
+      content: 'baz',
+    });
+  }
+
+  script(toolCall('library_search', {}), fauxAssistantMessage('qux'));
+
+  const [output] = await toolOutputs(
+    headers,
+    await chat(headers, { content: 'baz' })
+  );
+
+  const lines = output?.split('\n') ?? [];
+
+  expect([lines.length, lines.at(-1)]).toEqual([
+    22,
+    '[Only the newest 20 are listed. Use a more specific query to find older ones.]',
+  ]);
+});
