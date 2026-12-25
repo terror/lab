@@ -241,9 +241,7 @@ test('a failed search says so instead of reporting no matches', async () => {
 
   stubWorkspace();
 
-  screen.getByRole('button', { name: 'Retry' }).element().focus();
-
-  await userEvent.keyboard('{Enter}');
+  await userEvent.keyboard('{Tab}{Enter}');
 
   await expect.element(screen.getByText('No matches for “foo”.')).toBeVisible();
 });

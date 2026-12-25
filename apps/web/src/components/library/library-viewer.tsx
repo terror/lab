@@ -25,7 +25,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
-import { type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 function FilePreview({ id }: { id: number }) {
   const text = useQuery(libraryTextQueryOptions(id));
@@ -64,6 +64,32 @@ function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
     default:
       return assertNever(item.kind);
   }
+}
+
+function ArrowKeys({
+  next,
+  previous,
+}: {
+  next: (() => void) | undefined;
+  previous: (() => void) | undefined;
+}) {
+  const onKeyDown = useEffectEvent(({ key }: KeyboardEvent) => {
+    if (key === 'ArrowLeft') {
+      previous?.();
+    }
+
+    if (key === 'ArrowRight') {
+      next?.();
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return null;
 }
 
 export function Viewer({
@@ -117,16 +143,6 @@ export function Viewer({
     return undefined;
   })();
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowLeft') {
-      previous?.();
-    }
-
-    if (event.key === 'ArrowRight') {
-      next?.();
-    }
-  };
-
   return (
     <Dialog
       onOpenChange={(open) => {
@@ -136,7 +152,8 @@ export function Viewer({
       }}
       open
     >
-      <DialogContent className='sm:max-w-3xl' onKeyDown={onKeyDown}>
+      <DialogContent className='sm:max-w-3xl'>
+        <ArrowKeys next={next} previous={previous} />
         <DialogHeader>
           <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
           <DialogDescription>
