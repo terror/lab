@@ -1,6 +1,7 @@
 import type { SettingsSection } from '@lab/client/settings';
 import { Link, useNavigate } from '@tanstack/react-router';
 
+import { text } from './format';
 import { type ToolView } from './types';
 
 const PREVIEW_ITEMS = 5;
@@ -94,6 +95,16 @@ export function PreviewPassage({ children }: { children: string }) {
       {children}
     </p>
   );
+}
+
+export function passagePreview({
+  details,
+}: {
+  details: { passage?: string } | undefined;
+}) {
+  const passage = text(details?.passage);
+
+  return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
 }
 
 export function PreviewCode({ children }: { children: string }) {

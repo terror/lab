@@ -2,28 +2,21 @@ import { shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 
-import { counted, quoted, readRange, text } from './format';
-import { PreviewList, PreviewPassage } from './previews';
-import type { ToolRenderers } from './types';
+import { counted, namedTitle, quoted, readRange, text } from './format';
+import { PreviewList, passagePreview } from './previews';
+import type { ToolRenderers, TypedView } from './types';
+
+const chatTitle = namedTitle(
+  ({ details }: TypedView<'chat_read'>) => details?.title ?? undefined,
+  { unnamed: 'a chat' }
+);
 
 export const chatRenderers = {
   chat_read: {
     icon: MessageSquareText,
-    preview: ({ details }) => {
-      const passage = text(details?.passage);
-
-      return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
-    },
+    preview: passagePreview,
     summary: ({ details }) => readRange(details),
-    title: ({ active, details }) => {
-      const title = text(details?.title);
-
-      if (active) {
-        return 'Reading a chat';
-      }
-
-      return title ? `Read “${title}”` : 'Read a chat';
-    },
+    title: chatTitle('Reading a chat', 'Read'),
     yields: 'source',
   },
   chat_search: {
