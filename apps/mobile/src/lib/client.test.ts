@@ -7,13 +7,23 @@ await mock.module('./auth', () => ({
 
 const { call, client } = await import('./client');
 
-test('a request that never gets an answer says Lab is out of reach', async () => {
-  globalThis.fetch = Object.assign(
-    () => Promise.reject(new Error('fetch failed: foo')),
-    { preconnect: () => {} }
-  );
+async function message(respond: () => Promise<Response>) {
+  globalThis.fetch = Object.assign(respond, { preconnect: () => {} });
 
-  expect(
-    await call(client.projects.$get()).catch(({ message }: Error) => message)
-  ).toBe('Couldn’t reach Lab. Check your connection and try again.');
+  return call(client.projects.$get()).then(
+    () => undefined,
+    (error: Error) => error.message
+  );
+}
+
+test('a failed request explains itself in words', async () => {
+  expect([
+    await message(() => Promise.reject(new Error('fetch failed: foo'))),
+    await message(async () => new Response('foo', { status: 502 })),
+    await message(async () => Response.json({ error: 'bar' }, { status: 400 })),
+  ]).toEqual([
+    'Couldn’t reach Lab. Check your connection and try again.',
+    'Couldn’t finish that. Try again.',
+    'bar',
+  ]);
 });

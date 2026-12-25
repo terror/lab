@@ -31,6 +31,8 @@ export async function call<T extends ClientResponse<unknown>>(
 
     const body = errorSchema.safeParse(error.detail?.data);
 
-    throw new Error(body.data?.error ?? error.message, { cause: error });
+    throw new Error(body.data?.error ?? 'Couldn’t finish that. Try again.', {
+      cause: error,
+    });
   }
 }
