@@ -56,10 +56,7 @@ export function useSettingsSections() {
 
 export const settingsSearchSchema = z.object({
   error: z.string().optional().catch(undefined),
-  section: z
-    .enum(settingsSections)
-    .optional()
-    .catch(({ value }) => (value === 'people' ? 'workspace' : undefined)),
+  section: z.enum(settingsSections).optional().catch(undefined),
 });
 
 const sectionQueries: Partial<
