@@ -35,6 +35,10 @@ export function validator<
   return Object.assign(every(limit, validate), validate);
 }
 
+export const plainText = z
+  .string()
+  .refine((value) => !value.includes('\0'), 'Text can’t have null characters');
+
 export const positiveId = z.coerce.number().int().positive();
 
 export const idParam = validator('param', z.object({ id: positiveId }));

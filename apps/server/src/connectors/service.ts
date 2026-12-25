@@ -8,6 +8,7 @@ import { checkPublicUrl } from '../core/addresses';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { found } from '../http/found';
+import { plainText } from '../http/validator';
 import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
   connectorSlug,
@@ -21,7 +22,7 @@ const table = schema.connector;
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export const connectorFields = z.object({
-  name: z.string().trim().min(1).max(CONNECTOR_NAME_LENGTH),
+  name: plainText.trim().min(1).max(CONNECTOR_NAME_LENGTH),
   url: z.url({ protocol: /^https?$/ }),
 });
 

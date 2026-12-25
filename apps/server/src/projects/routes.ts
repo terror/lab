@@ -4,7 +4,13 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { found } from '../http/found';
-import { BODY_BYTES, idParam, positiveId, validator } from '../http/validator';
+import {
+  BODY_BYTES,
+  idParam,
+  plainText,
+  positiveId,
+  validator,
+} from '../http/validator';
 import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
 import { MAX_ATTACHMENT_TEXT } from '../schemas';
 import { moveToTrash } from '../trash/service';
@@ -12,7 +18,7 @@ import { addFile, ownedFiles, removeFile } from './files';
 import { listOverviews } from './overview';
 import { createProject, projectLimitMessage, updateProject } from './service';
 
-const name = z.string().trim().min(1).max(PROJECT_NAME_LENGTH);
+const name = plainText.trim().min(1).max(PROJECT_NAME_LENGTH);
 
 const naming = validator('json', z.object({ name }));
 
@@ -20,7 +26,7 @@ const change = validator(
   'json',
   z
     .object({
-      instructions: z.string().max(PROJECT_INSTRUCTIONS_LENGTH).optional(),
+      instructions: plainText.max(PROJECT_INSTRUCTIONS_LENGTH).optional(),
       name: name.optional(),
     })
     .refine(
@@ -34,8 +40,7 @@ const BYTES_PER_CHAR = 6;
 const adding = validator(
   'json',
   z.object({
-    name: z
-      .string()
+    name: plainText
       .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
       .pipe(z.string().min(1).max(200)),
     text: z
