@@ -1,16 +1,9 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
-  requestUrl,
+  renderWithRouter,
+  sent,
   stubFetch,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 
 import { Conversation } from './conversation';
@@ -28,18 +21,7 @@ test('the plan shows under the turn that wrote it and locks when the run ends', 
     );
   });
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -83,21 +65,11 @@ test('the plan shows under the turn that wrote it and locks when the run ends', 
     .element(screen.getByRole('checkbox', { name: 'foo' }))
     .toBeDisabled();
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'PUT'
-        ? [
-            {
-              body: typeof init.body === 'string' && JSON.parse(init.body),
-              path: requestUrl(input).pathname,
-            },
-          ]
-        : []
-    )
-  ).toEqual([
-    {
-      body: { steps: [{ status: 'done', text: 'foo' }] },
-      path: '/api/conversations/1/plan',
-    },
+  expect(sent(fetch, 'PUT')).toEqual([
+    [
+      'PUT',
+      '/api/conversations/1/plan',
+      JSON.stringify({ steps: [{ status: 'done', text: 'foo' }] }),
+    ],
   ]);
 });

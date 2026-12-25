@@ -1,5 +1,9 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import {
+  renderWithQuery,
+  renderWithRouter,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { onlineManager } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -8,6 +12,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -17,6 +22,50 @@ afterEach(() => {
   delete window.ReactNativeWebView;
 });
 
+function stubStart(
+  start: () => Response | Promise<Response> = () =>
+    Response.json({ id: 1 }, { status: 201 })
+) {
+  return stubFetch(({ pathname }, init) =>
+    pathname === '/api/conversations' && init?.method === 'POST'
+      ? start()
+      : Response.json({ default: null, models: [] })
+  );
+}
+
+async function open(ui: ReactNode) {
+  const fetch = stubStart();
+
+  const rootRoute = createRootRoute();
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        component: () => ui,
+        getParentRoute: () => rootRoute,
+        path: '/',
+      }),
+      createRoute({
+        component: () => null,
+        getParentRoute: () => rootRoute,
+        path: '/c/$id',
+      }),
+    ]),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  const prompts = () =>
+    sent(fetch, 'POST').flatMap(([, path, body]) =>
+      path === '/api/conversations' && typeof body === 'string'
+        ? [JSON.parse(body).content]
+        : []
+    );
+
+  return { prompts, router, screen };
+}
+
 test('what the phone shares joins the draft', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
@@ -24,18 +73,9 @@ test('what the phone shares joins the draft', async () => {
 
   window.ReactNativeWebView = { postMessage };
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <StartComposer draft='new' />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <StartComposer draft='new' />
+  ));
 
   const message = screen.getByLabelText('Message');
 
@@ -59,38 +99,9 @@ test('what the phone shares joins the draft', async () => {
 });
 
 test('starting a chat sends the prompt and clears the draft', async () => {
-  const fetch = stubFetch(({ pathname }, init) =>
-    pathname === '/api/conversations' && init?.method === 'POST'
-      ? Response.json({ id: 1 }, { status: 201 })
-      : Response.json({ default: null, models: [] })
+  const { prompts, router, screen } = await open(
+    <StartComposer draft='scheduled' prompt={(content) => `bar ${content}`} />
   );
-
-  const rootRoute = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: () => (
-          <TooltipProvider>
-            <StartComposer
-              draft='scheduled'
-              prompt={(content) => `bar ${content}`}
-            />
-          </TooltipProvider>
-        ),
-        getParentRoute: () => rootRoute,
-        path: '/',
-      }),
-      createRoute({
-        component: () => null,
-        getParentRoute: () => rootRoute,
-        path: '/c/$id',
-      }),
-    ]),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
   await screen.getByLabelText('Message').fill('foo');
   await screen.getByLabelText('Message').click();
@@ -98,16 +109,7 @@ test('starting a chat sends the prompt and clears the draft', async () => {
 
   await expect.poll(() => router.state.location.pathname).toBe('/c/1');
 
-  const [, init] =
-    fetch.mock.calls.find(
-      ([input, request]) =>
-        request?.method === 'POST' &&
-        requestUrl(input).pathname === '/api/conversations'
-    ) ?? [];
-
-  expect(typeof init?.body === 'string' && JSON.parse(init.body).content).toBe(
-    'bar foo'
-  );
+  expect(prompts()).toEqual(['bar foo']);
 
   await expect
     .poll(() => window.localStorage.getItem('lab:foo:draft:scheduled'))
@@ -119,24 +121,11 @@ test('a chat started offline says so and starts once Lab is back online', async 
 }) => {
   onTestFinished(() => onlineManager.setOnline(true));
 
-  const fetch = stubFetch(({ pathname }, init) =>
-    pathname === '/api/conversations' && init?.method === 'POST'
-      ? Response.json({ id: 1 }, { status: 201 })
-      : Response.json({ default: null, models: [] })
-  );
+  const fetch = stubStart();
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <StartComposer draft='new' />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <StartComposer draft='new' />
+  ));
 
   await screen.getByLabelText('Message').fill('foo');
 
@@ -150,8 +139,7 @@ test('a chat started offline says so and starts once Lab is back online', async 
 
   await expect.element(status).toBeVisible();
 
-  const started = () =>
-    fetch.mock.calls.filter(([, init]) => init?.method === 'POST').length;
+  const started = () => sent(fetch, 'POST').length;
 
   const before = started();
 
@@ -164,49 +152,11 @@ test('a chat started offline says so and starts once Lab is back online', async 
 });
 
 test('option-enter or the menu starts a chat in the background and stays on the page', async () => {
-  const fetch = stubFetch(({ pathname }, init) =>
-    pathname === '/api/conversations' && init?.method === 'POST'
-      ? Response.json({ id: 1 }, { status: 201 })
-      : Response.json({ default: null, models: [] })
+  const { prompts, router, screen } = await open(
+    <StartComposer background draft='scheduled' />
   );
 
-  const rootRoute = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: () => (
-          <TooltipProvider>
-            <StartComposer background draft='scheduled' />
-          </TooltipProvider>
-        ),
-        getParentRoute: () => rootRoute,
-        path: '/',
-      }),
-      createRoute({
-        component: () => null,
-        getParentRoute: () => rootRoute,
-        path: '/c/$id',
-      }),
-    ]),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
-
   const message = screen.getByLabelText('Message');
-
-  const started = () =>
-    fetch.mock.calls
-      .filter(
-        ([input, request]) =>
-          request?.method === 'POST' &&
-          requestUrl(input).pathname === '/api/conversations'
-      )
-      .map(
-        ([, request]) =>
-          typeof request?.body === 'string' && JSON.parse(request.body).content
-      );
 
   await message.fill('foo');
   await message.click();
@@ -220,7 +170,7 @@ test('option-enter or the menu starts a chat in the background and stays on the 
 
   await expect.element(message).toHaveValue('');
 
-  expect([started(), router.state.location.pathname]).toEqual([
+  expect([prompts(), router.state.location.pathname]).toEqual([
     ['foo', 'bar'],
     '/',
   ]);
@@ -229,26 +179,11 @@ test('option-enter or the menu starts a chat in the background and stays on the 
 test('what you type while a chat starts in the background stays', async () => {
   const started = Promise.withResolvers<Response>();
 
-  stubFetch(({ pathname }, init) =>
-    pathname === '/api/conversations' && init?.method === 'POST'
-      ? started.promise
-      : Response.json({ default: null, models: [] })
-  );
+  stubStart(() => started.promise);
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <StartComposer background draft='scheduled' />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { client, screen } = await renderWithQuery(
-    <RouterProvider router={router} />
-  );
+  const { client, screen } = await renderWithRouter(() => (
+    <StartComposer background draft='scheduled' />
+  ));
 
   const message = screen.getByLabelText('Message');
 

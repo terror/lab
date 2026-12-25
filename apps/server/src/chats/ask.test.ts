@@ -4,7 +4,6 @@ import {
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
 import { type Extension, defineExtension } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import {
   type Connector,
   QuestionsDoc,
@@ -22,10 +21,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, pendingToolCall, settle, toolOutputs } from '../../test/client';
+import {
+  answer,
+  answered,
+  call,
+  listed,
+  pendingToolCall,
+  settle,
+  spent,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { models } from '../models/models';
 
@@ -45,7 +51,7 @@ test('the agent waits for the user to answer its question', async () => {
 
   const waiting = await toolOutputs(headers, body.id);
 
-  const answered = await call(
+  const accepted = await call(
     headers,
     'POST',
     `/conversations/${body.id}/answers`,
@@ -55,7 +61,7 @@ test('the agent waits for the user to answer its question', async () => {
   await settle(body.id);
 
   expect({
-    answered: answered.status,
+    answered: accepted.status,
     outputs: await toolOutputs(headers, body.id),
     waiting,
   }).toEqual({
@@ -113,36 +119,14 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
 
   await settle(body.id);
 
-  const answered = await call(headers, 'GET', '/conversations');
+  const settled = await call(headers, 'GET', '/conversations');
 
-  expect({ answered: answered.body.conversations, waiting }).toEqual({
-    answered: [
-      {
-        id: body.id,
-        owned: true,
-        pinned: false,
-        projectId: null,
-        running: false,
-        shared: false,
-        title: 'foo',
-        unread: true,
-        waiting: false,
-      },
-    ],
+  expect({ answered: settled.body.conversations, waiting }).toEqual({
+    answered: [listed(body.id)],
     waiting: {
       list: {
         conversations: [
-          {
-            id: body.id,
-            owned: true,
-            pinned: false,
-            projectId: null,
-            running: true,
-            shared: false,
-            title: 'foo',
-            unread: false,
-            waiting: true,
-          },
+          listed(body.id, { running: true, unread: false, waiting: true }),
         ],
         next: null,
       },
@@ -284,36 +268,20 @@ test('an answer only settles the call it was given for', async () => {
 
   script(toolCall('schedule_create', task, 'baz'), fauxAssistantMessage('qux'));
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await untilWaiting(headers);
-
-  await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-    answer: 'approved',
-    callId: 'baz',
-  });
-
-  await settle(body.id);
+  const id = await answered(headers, [['baz', 'approved']]);
 
   script(
     toolCall('schedule_create', { ...task, title: 'quux' }, 'baz'),
     fauxAssistantMessage('qux')
   );
 
-  await call(headers, 'POST', `/conversations/${body.id}/messages`, {
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
     content: 'foo',
   });
 
-  await untilWaiting(headers);
+  await answer(headers, id, 'baz', 'denied');
 
-  await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-    answer: 'denied',
-    callId: 'baz',
-  });
-
-  await settle(body.id);
+  await settle(id);
 
   const { tasks } = (await call(headers, 'GET', '/schedules')).body;
 
@@ -403,56 +371,41 @@ test('an approval can be denied but not approved over the monthly limit', async 
 
   await untilWaiting(headers);
 
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: body.id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId: (await conversationOwner(body.id)) ?? '',
-    provider: 'foo',
-  });
+  await spent(body.id);
 
   env.LAB_MONTHLY_LIMIT = 1;
 
-  try {
-    const approved = await call(
-      headers,
-      'POST',
-      `/conversations/${body.id}/answers`,
-      { answer: 'approved', callId: 'baz' }
-    );
+  const approved = await call(
+    headers,
+    'POST',
+    `/conversations/${body.id}/answers`,
+    { answer: 'approved', callId: 'baz' }
+  );
 
-    const denied = await call(
-      headers,
-      'POST',
-      `/conversations/${body.id}/answers`,
-      { answer: 'denied', callId: 'baz' }
-    );
+  const denied = await call(
+    headers,
+    'POST',
+    `/conversations/${body.id}/answers`,
+    { answer: 'denied', callId: 'baz' }
+  );
 
-    await settle(body.id);
+  await settle(body.id);
 
-    expect({
-      approved,
-      denied: denied.status,
-      tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
-    }).toEqual({
-      approved: {
-        body: {
-          error:
-            'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
-        },
-        status: 402,
+  expect({
+    approved,
+    denied: denied.status,
+    tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
+  }).toEqual({
+    approved: {
+      body: {
+        error:
+          'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
       },
-      denied: 204,
-      tasks: [],
-    });
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+      status: 402,
+    },
+    denied: 204,
+    tasks: [],
+  });
 });
 
 async function afterRestart(
@@ -483,7 +436,7 @@ async function afterRestart(
 
   const first = await open();
 
-  const answer = async (
+  const store = async (
     chat: Awaited<ReturnType<typeof first.createConversation>>,
     value: string
   ) => {
@@ -509,7 +462,7 @@ async function afterRestart(
   );
 
   if (answers.before) {
-    await answer(conversation, answers.before);
+    await store(conversation, answers.before);
   }
 
   await conversation.submit(
@@ -528,7 +481,7 @@ async function afterRestart(
   );
 
   if (reopened && answers.after) {
-    await answer(reopened, answers.after);
+    await store(reopened, answers.after);
   }
 
   await reopened?.waitForIdle(BACKGROUND_CONTEXT);

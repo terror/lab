@@ -1,41 +1,23 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { fetchedPaths, renderWithQuery, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+  fetchedPaths,
+  listedChat,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 
 import { PinnedSection, ProjectsSection } from './sidebar-sections';
 
 function renderSection(section: ReactNode) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => <TooltipProvider>{section}</TooltipProvider>,
-    }),
+  return renderWithRouter(() => section, {
+    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   });
-
-  return renderWithQuery(
-    <RouterProvider router={router} />,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
 }
 
 function pin(id: number, title: string) {
-  return {
-    id,
-    pinned: true,
-    projectId: null,
-    running: false,
-    title,
-    unread: false,
-    waiting: false,
-  };
+  return { ...listedChat(id, title), pinned: true };
 }
 
 test('a sidebar list that fails to load can be retried', async () => {

@@ -1,5 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { BudgetPanel } from './budget';
@@ -28,11 +28,10 @@ test('a removed budget comes back with Undo', async () => {
     )
     .toHaveValue(25);
 
-  expect(
-    fetch.mock.calls.flatMap(([, init]) =>
-      init?.method === 'PUT' ? [init.body] : []
-    )
-  ).toEqual([JSON.stringify({ limit: null }), JSON.stringify({ limit: 25 })]);
+  expect(sent(fetch, 'PUT')).toEqual([
+    ['PUT', '/api/usage/budget', '{"limit":null}'],
+    ['PUT', '/api/usage/budget', '{"limit":25}'],
+  ]);
 });
 
 test('the budget flask reads what share of the budget is spent', async () => {

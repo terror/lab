@@ -7,33 +7,37 @@ import { call } from '../../test/client';
 import { db } from '../core/db';
 import { credentials } from './credentials';
 
-test('provider keys can be added and removed', async () => {
-  const headers = await signInAdmin();
+async function groq(headers: Headers) {
+  const { body } = await call(headers, 'GET', '/providers');
 
-  async function groq() {
-    const { body } = await call(headers, 'GET', '/providers');
+  const models = await call(headers, 'GET', '/models');
 
-    const models = await call(headers, 'GET', '/models');
+  return {
+    models: models.body.models.some(
+      ({ provider }: { provider: string }) => provider === 'groq'
+    ),
+    provider: body.providers.find(({ id }: { id: string }) => id === 'groq'),
+  };
+}
 
-    return {
-      models: models.body.models.some(
-        ({ provider }: { provider: string }) => provider === 'groq'
-      ),
-      provider: body.providers.find(({ id }: { id: string }) => id === 'groq'),
-    };
-  }
-
-  expect(await groq()).toEqual({
-    models: false,
+function expected(configured: boolean) {
+  return {
+    models: configured,
     provider: {
-      configured: false,
+      configured,
       fields: [{ id: 'apiKey', label: 'API key', secret: true }],
       id: 'groq',
       kind: 'model',
       kindLabel: 'Models',
       name: 'Groq',
     },
-  });
+  };
+}
+
+test('provider keys can be added and removed', async () => {
+  const headers = await signInAdmin();
+
+  expect(await groq(headers)).toEqual(expected(false));
 
   expect(
     await call(headers, 'PUT', '/providers/groq', {
@@ -42,17 +46,7 @@ test('provider keys can be added and removed', async () => {
     })
   ).toEqual({ body: null, status: 204 });
 
-  expect(await groq()).toEqual({
-    models: true,
-    provider: {
-      configured: true,
-      fields: [{ id: 'apiKey', label: 'API key', secret: true }],
-      id: 'groq',
-      kind: 'model',
-      kindLabel: 'Models',
-      name: 'Groq',
-    },
-  });
+  expect(await groq(headers)).toEqual(expected(true));
 
   const [row] = await db
     .select()
@@ -66,17 +60,7 @@ test('provider keys can be added and removed', async () => {
     status: 204,
   });
 
-  expect(await groq()).toEqual({
-    models: false,
-    provider: {
-      configured: false,
-      fields: [{ id: 'apiKey', label: 'API key', secret: true }],
-      id: 'groq',
-      kind: 'model',
-      kindLabel: 'Models',
-      name: 'Groq',
-    },
-  });
+  expect(await groq(headers)).toEqual(expected(false));
 });
 
 test('unknown providers are rejected', async () => {
@@ -94,26 +78,7 @@ test('environment variables do not configure providers', async () => {
   process.env.GROQ_API_KEY = 'foo';
 
   try {
-    const { body } = await call(headers, 'GET', '/providers');
-
-    const models = await call(headers, 'GET', '/models');
-
-    expect({
-      groq: body.providers.find(({ id }: { id: string }) => id === 'groq'),
-      models: models.body.models.some(
-        ({ provider }: { provider: string }) => provider === 'groq'
-      ),
-    }).toEqual({
-      groq: {
-        configured: false,
-        fields: [{ id: 'apiKey', label: 'API key', secret: true }],
-        id: 'groq',
-        kind: 'model',
-        kindLabel: 'Models',
-        name: 'Groq',
-      },
-      models: false,
-    });
+    expect(await groq(headers)).toEqual(expected(false));
   } finally {
     delete process.env.GROQ_API_KEY;
   }

@@ -1,16 +1,9 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
+  renderWithRouter,
   requestUrl,
   stubFetch,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -25,18 +18,7 @@ test('earlier messages load when their place in the transcript comes into view',
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  await renderWithQuery(<RouterProvider router={router} />);
+  await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
@@ -76,20 +58,11 @@ test('loading earlier messages leaves the ones on screen where they are', async 
     pathname.endsWith('/entries') ? page.promise : Response.json({ models: [] })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <div className='flex h-100 flex-col'>
-            <Conversation id={1} />
-          </div>
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <div className='flex h-100 flex-col'>
+      <Conversation id={1} />
+    </div>
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

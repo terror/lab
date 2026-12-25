@@ -1,4 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
@@ -27,16 +27,10 @@ test('trashed chats can be restored or deleted forever', async () => {
   await screen.getByRole('button', { name: 'Delete forever' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method && init.method !== 'GET'
-          ? [[init.method, requestUrl(input).pathname]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'DELETE', 'PATCH', 'POST', 'PUT'))
     .toEqual([
-      ['POST', '/api/trash/conversation/7/restore'],
-      ['DELETE', '/api/trash'],
+      ['POST', '/api/trash/conversation/7/restore', undefined],
+      ['DELETE', '/api/trash', undefined],
     ]);
 });
 

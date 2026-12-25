@@ -1,6 +1,5 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePathId } from '@/lib/location';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { listedChat, renderWithQuery, stubFetch } from '@/test/helpers';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -83,17 +82,7 @@ async function renderSidebar({
 
     const conversations =
       searchParams.get('project') === '7'
-        ? [
-            {
-              id: 1,
-              pinned: false,
-              projectId: 7,
-              running: false,
-              title: 'bar',
-              unread: false,
-              waiting: false,
-            },
-          ]
+        ? [{ ...listedChat(1, 'bar'), projectId: 7 }]
         : [];
 
     return Response.json({ conversations, next: null });
@@ -101,24 +90,22 @@ async function renderSidebar({
 
   function Root() {
     return (
-      <TooltipProvider>
-        <Sidebar
-          collapsed={collapsed}
-          onNavigate={() => undefined}
-          onProject={onProject}
-          onSelect={() => undefined}
-          onToggle={() => undefined}
-          selected={usePathId('c')}
-          user={{
-            createdAt: new Date(0),
-            email: 'foo@bar.com',
-            emailVerified: true,
-            id: 'foo',
-            name: 'foo',
-            updatedAt: new Date(0),
-          }}
-        />
-      </TooltipProvider>
+      <Sidebar
+        collapsed={collapsed}
+        onNavigate={() => undefined}
+        onProject={onProject}
+        onSelect={() => undefined}
+        onToggle={() => undefined}
+        selected={usePathId('c')}
+        user={{
+          createdAt: new Date(0),
+          email: 'foo@bar.com',
+          emailVerified: true,
+          id: 'foo',
+          name: 'foo',
+          updatedAt: new Date(0),
+        }}
+      />
     );
   }
 
@@ -277,17 +264,7 @@ test('hiding a section folds its list away', async () => {
 
 test('the recents header sorts chats from a menu', async () => {
   const { screen } = await renderSidebar({
-    recents: [
-      {
-        id: 4,
-        pinned: false,
-        projectId: null,
-        running: false,
-        title: 'quux',
-        unread: false,
-        waiting: false,
-      },
-    ],
+    recents: [listedChat(4, 'quux')],
   });
 
   const sort = screen.getByRole('button', { name: 'Sort chats' });
@@ -317,17 +294,7 @@ test('the recents header sorts chats from a menu', async () => {
 test('a new sort keeps the chats listed until they load in that order', async () => {
   const { screen } = await renderSidebar({
     pending: 'sort',
-    recents: [
-      {
-        id: 4,
-        pinned: false,
-        projectId: null,
-        running: false,
-        title: 'quux',
-        unread: false,
-        waiting: false,
-      },
-    ],
+    recents: [listedChat(4, 'quux')],
   });
 
   const chat = screen.getByRole('link', { name: 'quux' });
@@ -342,15 +309,7 @@ test('a new sort keeps the chats listed until they load in that order', async ()
 });
 
 function pin(id: number, title: string) {
-  return {
-    id,
-    pinned: true,
-    projectId: null,
-    running: false,
-    title,
-    unread: false,
-    waiting: false,
-  };
+  return { ...listedChat(id, title), pinned: true };
 }
 
 test('pinned chats keep loading past the first page', async () => {

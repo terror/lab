@@ -1,5 +1,5 @@
 import '@/index.css';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -53,16 +53,12 @@ test('fonts and their size save to the account', async () => {
   await screen.getByRole('button', { name: 'Reset' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PATCH')
-        .map(([input, init]) => [requestUrl(input).pathname, init?.body])
-    )
+    .poll(() => sent(fetch, 'PATCH'))
     .toEqual([
-      ['/api/preferences', JSON.stringify({ font: 'serif' })],
-      ['/api/preferences', JSON.stringify({ font: 'Foo' })],
-      ['/api/preferences', JSON.stringify({ fontSize: 17 })],
-      ['/api/preferences', JSON.stringify({ fontSize: 16 })],
+      ['PATCH', '/api/preferences', JSON.stringify({ font: 'serif' })],
+      ['PATCH', '/api/preferences', JSON.stringify({ font: 'Foo' })],
+      ['PATCH', '/api/preferences', JSON.stringify({ fontSize: 17 })],
+      ['PATCH', '/api/preferences', JSON.stringify({ fontSize: 16 })],
     ]);
 });
 

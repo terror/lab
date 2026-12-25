@@ -1,12 +1,5 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { FakeEventSource, renderWithRouter, stubChat } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
@@ -72,28 +65,9 @@ function box(element: Element | null | undefined) {
 }
 
 test('a run’s line heads its reply from the first moment and becomes the receipt without moving anything', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
+  stubChat({ running: true });
 
-  stubFetch(({ pathname }) =>
-    Response.json(
-      pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running: true }
-        : { default: null, models: [] }
-    )
-  );
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

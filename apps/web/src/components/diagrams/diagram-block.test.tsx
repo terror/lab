@@ -1,15 +1,11 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
 import { DiagramBlock } from './diagram-block';
 
 function open(code: string, isIncomplete = false) {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   return renderWithQuery(
     <DiagramBlock code={code} isIncomplete={isIncomplete} language='mermaid' />

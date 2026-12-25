@@ -1,5 +1,4 @@
 import '@/index.css';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { useNote } from '@/lib/data/hints';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
@@ -17,17 +16,15 @@ function Planned() {
   useNote('plan', true);
 
   return (
-    <TooltipProvider>
-      <Composer
-        attachments={[]}
-        draft={draft}
-        model={undefined}
-        onAttachmentsChange={() => undefined}
-        onDraftChange={setDraft}
-        onModelChange={() => undefined}
-        onSubmit={() => undefined}
-      />
-    </TooltipProvider>
+    <Composer
+      attachments={[]}
+      draft={draft}
+      model={undefined}
+      onAttachmentsChange={() => undefined}
+      onDraftChange={setDraft}
+      onModelChange={() => undefined}
+      onSubmit={() => undefined}
+    />
   );
 }
 

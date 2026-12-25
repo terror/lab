@@ -1,16 +1,10 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
+  hide,
+  renderWithRouter,
   requestUrl,
   stubFetch,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -21,32 +15,12 @@ afterEach(() => {
   FakeEventSource.current = undefined;
 });
 
-function hide(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', {
-    configurable: true,
-    get: () => hidden,
-  });
-
-  document.dispatchEvent(new Event('visibilitychange'));
-}
-
 async function open() {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   const fetch = stubFetch(() => Response.json({}));
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  await renderWithQuery(<RouterProvider router={router} />);
+  await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

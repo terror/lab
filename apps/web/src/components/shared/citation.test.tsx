@@ -1,5 +1,4 @@
 import { ToolHistory } from '@/components/tools';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
@@ -10,25 +9,23 @@ test('a cited page shows as a tag with its title and passage on hover', async ()
   stubFetch(() => Response.json({ preferences: { lineNumbers: false } }));
 
   const { screen } = await renderWithQuery(
-    <TooltipProvider>
-      <ToolHistory
-        value={[
-          {
-            args: {},
-            details: {
-              results: [
-                { snippet: 'bar', title: 'Foo', url: 'https://foo.com/a' },
-              ],
-            },
-            name: 'web_search',
+    <ToolHistory
+      value={[
+        {
+          args: {},
+          details: {
+            results: [
+              { snippet: 'bar', title: 'Foo', url: 'https://foo.com/a' },
+            ],
           },
-        ]}
-      >
-        <Markdown streaming={false}>
-          {'Baz [foo.com](https://foo.com/a) [qux](https://foo.com/a)'}
-        </Markdown>
-      </ToolHistory>
-    </TooltipProvider>
+          name: 'web_search',
+        },
+      ]}
+    >
+      <Markdown streaming={false}>
+        {'Baz [foo.com](https://foo.com/a) [qux](https://foo.com/a)'}
+      </Markdown>
+    </ToolHistory>
   );
 
   const tag = screen.getByRole('link', { name: 'foo.com' });

@@ -2,13 +2,7 @@ import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import type { ListedProject } from '@/lib/data/projects';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -59,21 +53,11 @@ async function header(project: ListedProject) {
     );
   }
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Root }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Root);
 
   await expect.element(screen.getByRole('heading')).toBeVisible();
 
-  const writes = () =>
-    fetch.mock.calls.flatMap(([url, init]) =>
-      init?.method === 'GET'
-        ? []
-        : [[init?.method, requestUrl(url).pathname, init?.body]]
-    );
+  const writes = () => sent(fetch, 'DELETE', 'PATCH', 'POST', 'PUT');
 
   return { screen, writes };
 }

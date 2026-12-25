@@ -1,15 +1,11 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
 
 import { Markdown } from './markdown';
 
 test('mermaid code blocks render as diagrams', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>
@@ -29,11 +25,7 @@ test('mermaid code blocks render as diagrams', async () => {
 });
 
 test('mermaid diagrams follow theme switches', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>
@@ -57,11 +49,7 @@ test('mermaid diagrams follow theme switches', async () => {
 });
 
 test('a streaming reply ends in a pulsing caret that fades once it finishes', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <>
@@ -112,11 +100,7 @@ test('a streaming reply ends in a pulsing caret that fades once it finishes', as
 });
 
 test('finished messages are not patched as if they were cut off', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>{'**foo** *bar'}</Markdown>
@@ -128,11 +112,7 @@ test('finished messages are not patched as if they were cut off', async () => {
 });
 
 test('single line breaks are kept', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>{'foo\nbar'}</Markdown>
@@ -144,11 +124,7 @@ test('single line breaks are kept', async () => {
 });
 
 test('streamed words fade in', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming>{'foo bar'}</Markdown>
@@ -164,11 +140,7 @@ test('streamed words fade in', async () => {
 });
 
 test('code blocks and tables can be scrolled from the keyboard', async () => {
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>

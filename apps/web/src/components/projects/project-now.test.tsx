@@ -1,10 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { ProjectNow } from './project-now';
@@ -16,8 +10,8 @@ function Now() {
 test('a project shows what is happening in it and takes answers', async () => {
   const chat = { projectId: 7, title: 'foo' };
 
-  const fetch = stubFetch((url) =>
-    requestUrl(url).pathname === '/api/conversations/unread'
+  const fetch = stubFetch(({ pathname }) =>
+    pathname === '/api/conversations/unread'
       ? Response.json({
           chats: [
             { ...chat, id: 1, preview: 'bar' },
@@ -45,28 +39,21 @@ test('a project shows what is happening in it and takes answers', async () => {
       : new Response(null, { status: 204 })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Now }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Now);
 
   await screen.getByRole('button', { name: 'b' }).click();
   await screen.getByRole('button', { name: 'Approve' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([url, init]) =>
-        init?.method === 'POST' ? [[requestUrl(url).pathname, init.body]] : []
-      )
-    )
+    .poll(() => sent(fetch, 'POST'))
     .toEqual([
       [
+        'POST',
         '/api/conversations/4/answers',
         JSON.stringify({ answer: 'b', callId: 'a' }),
       ],
       [
+        'POST',
         '/api/conversations/5/answers',
         JSON.stringify({ answer: 'approved', callId: 'f' }),
       ],

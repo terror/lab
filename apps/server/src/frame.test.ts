@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { runInNewContext } from 'node:vm';
 
 import { bridge, runner } from '../test/frame';
 import app from './app';
@@ -159,30 +158,15 @@ test('frame content stores JSON values and asks the model through calls to its r
 });
 
 test('frame content turns off DNS prefetching and loses WebRTC before it runs', async () => {
-  const frame = await runner();
-
   const meta = '<meta http-equiv="x-dns-prefetch-control" content="off">';
-
-  const script =
-    new RegExp(`^${meta}<script>([^]*)</script>foo$`).exec(
-      frame.render('foo', true)
-    )?.[1] ?? '';
 
   const content = { RTCPeerConnection: 'bar', webkitRTCPeerConnection: 'baz' };
 
-  runInNewContext(script, {
-    addEventListener: () => undefined,
-    document: { documentElement: {} },
-    parent: { postMessage: () => undefined },
-    ResizeObserver: class {
-      observe() {}
-    },
-    window: content,
-  });
+  await bridge(content);
 
   expect({
     content: Object.keys(content),
-    rendered: frame.render('foo', false),
+    rendered: (await runner()).render('foo', false),
   }).toEqual({ content: ['lab'], rendered: `${meta}foo` });
 });
 

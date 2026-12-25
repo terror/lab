@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import { call, chat, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 
 test('the agent searches and reads the library in pages', async () => {
@@ -12,8 +12,6 @@ test('the agent searches and reads the library in pages', async () => {
     attachments: [{ name: 'foo.txt', text: 'abcdefghij', type: 'file' }],
     content: 'bar',
   });
-
-  await settle();
 
   const { body } = await call(headers, 'GET', '/library');
 

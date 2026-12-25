@@ -1,54 +1,41 @@
 import { ToolCards } from '@/components/chat/tool-steps';
-import { renderWithQuery } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 async function strip(task: object) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <ToolCards
-          call={{
-            arguments: {},
-            id: 'foo',
-            name: 'schedule_create',
-            type: 'toolCall',
-          }}
-          progress={undefined}
-          result={{
-            details: {
-              approval: { action: 'bar', decision: 'approved', summary: [] },
-              task: {
-                conversationId: 1,
-                cron: '0 9 * * *',
-                description: 'baz',
-                enabled: true,
-                id: 1,
-                lastError: null,
-                lastRunAt: null,
-                nextRunAt: null,
-                prompt: 'qux',
-                timezone: 'UTC',
-                title: 'quux',
-                ...task,
-              },
-            },
-            output: '',
-            status: 'done',
-          }}
-          working={false}
-        />
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <ToolCards
+      call={{
+        arguments: {},
+        id: 'foo',
+        name: 'schedule_create',
+        type: 'toolCall',
+      }}
+      progress={undefined}
+      result={{
+        details: {
+          approval: { action: 'bar', decision: 'approved', summary: [] },
+          task: {
+            conversationId: 1,
+            cron: '0 9 * * *',
+            description: 'baz',
+            enabled: true,
+            id: 1,
+            lastError: null,
+            lastRunAt: null,
+            nextRunAt: null,
+            prompt: 'qux',
+            timezone: 'UTC',
+            title: 'quux',
+            ...task,
+          },
+        },
+        output: '',
+        status: 'done',
+      }}
+      working={false}
+    />
+  ));
 
   const link = screen.getByRole('link');
 

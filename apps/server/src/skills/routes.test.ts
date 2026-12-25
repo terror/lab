@@ -1,49 +1,28 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import type { Skill } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
-  answer,
+  answered,
   call,
-  chat,
   create,
-  settle,
+  ran,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { skills } from './tools';
 
-type Listed = {
-  description: string;
-  id: string;
-  instructions: string;
-  name: string;
-};
-
-function fields({ description, instructions, name }: Listed) {
+function fields({ description, instructions, name }: Skill) {
   return { description, instructions, name };
 }
 
 async function listed(headers: Headers) {
   const { body } = await call(headers, 'GET', '/skills');
 
-  return (body.skills as Listed[]).map(fields);
-}
-
-async function answered(headers: Headers, answers: [string, string][]) {
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  for (const [callId, value] of answers) {
-    await answer(headers, body.id, callId, value);
-  }
-
-  await settle(body.id);
-
-  return body.id as number;
+  return (body.skills as Skill[]).map(fields);
 }
 
 test('skills can be managed from settings', async () => {
@@ -116,7 +95,7 @@ test('the agent creates, reads, updates, and deletes skills', async () => {
   const details = [
     ...(await toolDetails(headers, created)),
     ...(await toolDetails(headers, changed)),
-  ].map((detail) => detail && fields(detail as Listed));
+  ].map((detail) => detail && fields(detail as Skill));
 
   expect({
     details,
@@ -198,23 +177,16 @@ test('the agent saves or changes a skill only once the user approves', async () 
 test('tools that change saved instructions are only offered to the model', async () => {
   const headers = await signIn();
 
-  script(
-    toolCall('codemode', {
-      code: 'const names = new Set(ALL_TOOLS.map(({ name }) => name)); return ["project_update", "skill_create", "skill_read", "skill_update"].filter((name) => names.has(name));',
-    }),
-    fauxAssistantMessage('foo')
-  );
-
-  const outputs = await toolOutputs(
-    headers,
-    await chat(headers, { content: 'foo' })
-  );
-
-  expect(outputs).toHaveLength(1);
-
-  expect(outputs[0]).toMatch(
-    /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\["skill_read"\]$/
-  );
+  expect(
+    await ran(
+      headers,
+      'const names = new Set(ALL_TOOLS.map(({ name }) => name)); return ["project_update", "skill_create", "skill_read", "skill_update"].filter((name) => names.has(name));'
+    )
+  ).toEqual([
+    expect.stringMatching(
+      /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\["skill_read"\]$/
+    ),
+  ]);
 });
 
 test('saved skills are listed in the prompt', async () => {

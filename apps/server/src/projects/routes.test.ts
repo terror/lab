@@ -3,11 +3,10 @@ import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
-  answer,
+  answered,
   call,
   chat,
   create,
-  settle,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
@@ -138,15 +137,10 @@ test('the agent changes project instructions only once the user approves', async
     fauxAssistantMessage('foo')
   );
 
-  const chatId = (
-    await call(headers, 'POST', '/conversations', { content: 'foo' })
-  ).body.id;
-
-  await answer(headers, chatId, 'foo', 'denied');
-
-  await answer(headers, chatId, 'bar', 'approved');
-
-  await settle(chatId);
+  const chatId = await answered(headers, [
+    ['foo', 'denied'],
+    ['bar', 'approved'],
+  ]);
 
   expect({
     details: await toolDetails(headers, chatId),

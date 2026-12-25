@@ -1,14 +1,7 @@
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { queryClient } from '@/lib/data/query-client';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -44,21 +37,14 @@ async function renderHeader(
     return new Response(null, { status: 204 });
   });
 
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/c/1'] }),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <ChatHeader id={1} />
-          <Toaster />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(
-    <RouterProvider router={router} />,
-    client
+  const { screen } = await renderWithRouter(
+    () => (
+      <>
+        <ChatHeader id={1} />
+        <Toaster />
+      </>
+    ),
+    { client, path: '/c/1' }
   );
 
   return { fetch, screen };
@@ -105,12 +91,10 @@ test('the chat header renames the chat from its menu', async () => {
   await userEvent.keyboard('baz{Enter}');
 
   await expect
-    .poll(() =>
-      fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PATCH')
-        .map(([input, init]) => [requestUrl(input).pathname, init?.body])
-    )
-    .toEqual([['/api/conversations/1', JSON.stringify({ title: 'baz' })]]);
+    .poll(() => sent(fetch, 'PATCH'))
+    .toEqual([
+      ['PATCH', '/api/conversations/1', JSON.stringify({ title: 'baz' })],
+    ]);
 
   await expect
     .element(screen.getByRole('button', { name: 'Chat options' }))
@@ -134,11 +118,7 @@ test('a second Pin click before the pins reload unpins the chat', async () => {
   patched.resolve(new Response(null, { status: 204 }));
 
   await expect
-    .poll(() =>
-      fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PATCH')
-        .map(([, init]) => init?.body)
-    )
+    .poll(() => sent(fetch, 'PATCH').map(([, , body]) => body))
     .toEqual([
       JSON.stringify({ pinned: true }),
       JSON.stringify({ pinned: false }),

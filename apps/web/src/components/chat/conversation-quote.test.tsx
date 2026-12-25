@@ -1,45 +1,19 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
+  renderWithRouter,
   requestUrl,
-  stubFetch,
+  stubChat,
 } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '@/index.css';
 
 import { Conversation } from './conversation';
 
 test('text selected in a reply can be quoted in the next message', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
+  const fetch = stubChat();
 
-  const fetch = stubFetch(({ pathname }) =>
-    Response.json(
-      pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running: false }
-        : { default: null, models: [] }
-    )
-  );
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

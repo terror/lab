@@ -5,7 +5,15 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { signIn } from '../test/auth';
-import { call, chat, settle, toolDetails } from '../test/client';
+import {
+  call,
+  chat,
+  entries,
+  raw,
+  settle,
+  toolDetails,
+  upload,
+} from '../test/client';
 import { script, toolCall } from '../test/models';
 import app from './app';
 import { db } from './core/db';
@@ -177,18 +185,7 @@ function expand(
 }
 
 async function send(headers: Headers, { body, method, path }: Case) {
-  const response = await app.request(
-    path,
-    {
-      body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {
-        ...Object.fromEntries(headers),
-        'content-type': 'application/json',
-      },
-      method,
-    },
-    { timeout: () => undefined }
-  );
+  const response = await raw(headers, path.slice('/api'.length), method, body);
 
   if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
     await response.body?.cancel();
@@ -212,21 +209,11 @@ function named<T extends { name?: string; text?: string }>(items: T[]) {
 }
 
 async function seed(headers: Headers): Promise<Fixtures> {
-  const form = new FormData();
-
-  form.set(
-    'document',
-    new File([secret], 'foo.pdf', { type: 'application/pdf' })
-  );
-  form.set('thumbnail', new File(['bar'], 'bar.png', { type: 'image/png' }));
-
-  const uploaded = await app.request('/api/uploads', {
-    body: form,
+  const { body: uploaded } = await upload(
     headers,
-    method: 'POST',
-  });
-
-  const { id: upload } = (await uploaded.json()) as { id: string };
+    new File([secret], 'foo.pdf', { type: 'application/pdf' }),
+    new File(['bar'], 'bar.png', { type: 'image/png' })
+  );
 
   script(
     toolCall('artifact_create', {
@@ -242,7 +229,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
   const id = await chat(headers, {
     attachments: [
       { data: 'Zm9v', mimeType: 'image/png', name: secret, type: 'image' },
-      { name: secret, text: secret, type: 'file', uploadId: upload },
+      { name: secret, text: secret, type: 'file', uploadId: uploaded.id },
     ],
     content: secret,
     model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
@@ -265,14 +252,8 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   await settle(id);
 
-  const { body: entries } = await call(
-    headers,
-    'GET',
-    `${conversation}/entries?order=ascending`
-  );
-
   const { id: entryId } = defined(
-    (entries.items as { id: number; model?: { role: string }[] }[]).find(
+    (await entries(headers, id)).find(
       ({ model }) => model?.[0]?.role === 'user'
     )
   );
@@ -390,7 +371,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
         { id: trashedChat, kind: 'conversation' },
         { id: trashedProject, kind: 'project' },
       ],
-      uploads: [{ id: upload }],
+      uploads: [{ id: uploaded.id }],
     },
     references: { entryId, projectId: project },
   };

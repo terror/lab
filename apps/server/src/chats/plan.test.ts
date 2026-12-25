@@ -7,9 +7,11 @@ import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
+  branch,
   call,
   chat,
   create,
+  entries,
   raw,
   settle,
   toolOutputs,
@@ -197,29 +199,19 @@ test('a retried reply starts from the plan it had before it', async () => {
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
-  const retried = (body.items as { id: number; model?: { role: string }[] }[])
+  const reply = (await entries(headers, id))
     .filter(({ model }) => model?.[0]?.role === 'assistant')
     .at(2);
 
   prompts.length = 0;
 
-  const { body: branch } = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    { entryId: retried?.id, kind: 'retry' }
-  );
-
-  await settle(branch.id);
+  const retried = await branch(headers, id, {
+    entryId: reply?.id,
+    kind: 'retry',
+  });
 
   expect({
-    plan: await harness().snapshot(PlanDoc, branch.id, BACKGROUND_CONTEXT),
+    plan: await harness().snapshot(PlanDoc, retried, BACKGROUND_CONTEXT),
     prompts: prompts.map(({ plan }) => plan),
   }).toEqual({
     plan: {

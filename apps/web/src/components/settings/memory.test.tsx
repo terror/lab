@@ -1,11 +1,10 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+  renderWithQuery,
+  renderWithRouter,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Memory } from './memory';
@@ -73,12 +72,12 @@ test('a memory is edited from a dialog', async () => {
     .element(screen.getByRole('form', { name: 'Edit memory' }))
     .not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls.flatMap(([url, init]) =>
-      init?.method === 'PATCH' ? [[requestUrl(url).pathname, init.body]] : []
-    )
-  ).toEqual([
-    ['/api/memory/bar', JSON.stringify({ details: 'qux', text: 'baz' })],
+  expect(sent(fetch, 'PATCH')).toEqual([
+    [
+      'PATCH',
+      '/api/memory/bar',
+      JSON.stringify({ details: 'qux', text: 'baz' }),
+    ],
   ]);
 });
 
@@ -100,19 +99,12 @@ test('a deleted memory comes back with Undo', async () => {
     })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <>
-          <Memory />
-          <Toaster />
-        </>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <>
+      <Memory />
+      <Toaster />
+    </>
+  ));
 
   await expect
     .element(screen.getByRole('link', { name: 'baz' }))
@@ -126,13 +118,7 @@ test('a deleted memory comes back with Undo', async () => {
   await screen.getByRole('button', { name: 'Undo' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' || init?.method === 'POST'
-          ? [[init.method, requestUrl(input).pathname, init.body]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'DELETE', 'POST'))
     .toEqual([
       ['DELETE', '/api/memory/bar', undefined],
       [
@@ -168,14 +154,8 @@ test('merged memories can be undone or kept', async () => {
     .element(screen.getByText('Lab merged some memories'))
     .not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls.flatMap(([url, init]) =>
-      init?.method === 'POST' || init?.method === 'DELETE'
-        ? [[init.method, requestUrl(url).pathname]]
-        : []
-    )
-  ).toEqual([
-    ['POST', '/api/memory/merges/undo'],
-    ['DELETE', '/api/memory/merges'],
+  expect(sent(fetch, 'POST', 'DELETE')).toEqual([
+    ['POST', '/api/memory/merges/undo', undefined],
+    ['DELETE', '/api/memory/merges', undefined],
   ]);
 });

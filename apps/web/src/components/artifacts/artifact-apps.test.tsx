@@ -2,17 +2,11 @@ import { artifactCalls, usePins } from '@/lib/data/artifacts';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import {
   renderHookWithQuery,
-  renderWithQuery,
+  renderWithRouter,
   stubFetch,
 } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { act } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -137,12 +131,7 @@ test('an app in a project links to its page, marked when updated since last open
     })
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Apps }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Apps);
 
   const link = screen.getByRole('link');
 

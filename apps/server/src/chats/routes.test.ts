@@ -8,9 +8,13 @@ import { eq, inArray } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import {
   call,
+  chat,
   create,
+  entries,
   idle,
+  listed,
   pendingToolCall,
+  pretendRunning,
   raw,
   settle,
 } from '../../test/client';
@@ -35,19 +39,7 @@ test('created conversations are listed with their generated title', async () => 
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [
-        {
-          id,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(id)],
       next: null,
     },
     status: 200,
@@ -76,11 +68,7 @@ test('messages longer than the limit are rejected', async () => {
 
   const id = await create(headers);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
+  const [first] = await entries(headers, id);
 
   const content = 'a'.repeat(MESSAGE_LENGTH + 1);
 
@@ -95,7 +83,7 @@ test('messages longer than the limit are rejected', async () => {
       call(headers, 'POST', `/conversations/${id}/messages`, { content }),
       call(headers, 'POST', `/conversations/${id}/branches`, {
         content,
-        entryId: body.items[0].id,
+        entryId: first!.id,
         kind: 'edit',
       }),
     ])
@@ -212,16 +200,11 @@ test('messages are added to the transcript', async () => {
 
   await idle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
+  const items = await entries(headers, id);
 
   expect(
-    body.items.flatMap(
-      ({ kind, data }: { kind: string; data: { text: string } }) =>
-        kind === 'lab.message' ? [data.text] : []
+    items.flatMap(({ kind, data }) =>
+      kind === 'lab.message' ? [(data as { text: string }).text] : []
     )
   ).toEqual(['foo', 'bar']);
 });
@@ -240,30 +223,7 @@ test('conversations are listed by their latest message', async () => {
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-        {
-          id: second,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(first), listed(second)],
       next: null,
     },
     status: 200,
@@ -280,19 +240,7 @@ test('conversations are listed in pages', async () => {
 
   expect(page).toEqual({
     body: {
-      conversations: [
-        {
-          id: second,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(second)],
       next: expect.any(String),
     },
     status: 200,
@@ -306,19 +254,7 @@ test('conversations are listed in pages', async () => {
     )
   ).toEqual({
     body: {
-      conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(first)],
       next: null,
     },
     status: 200,
@@ -367,19 +303,7 @@ test('paging continues after the cursor chat is deleted', async () => {
     )
   ).toEqual({
     body: {
-      conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(first)],
       next: null,
     },
     status: 200,
@@ -404,19 +328,7 @@ test('conversations can be listed by creation', async () => {
 
   expect(page).toEqual({
     body: {
-      conversations: [
-        {
-          id: second,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(second)],
       next: expect.any(String),
     },
     status: 200,
@@ -430,19 +342,7 @@ test('conversations can be listed by creation', async () => {
     )
   ).toEqual({
     body: {
-      conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(first)],
       next: null,
     },
     status: 200,
@@ -452,23 +352,15 @@ test('conversations can be listed by creation', async () => {
 test('attachment names are escaped in the prompt', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
+  const id = await chat(headers, {
     attachments: [{ name: 'foo"<bar>&', text: 'baz', type: 'file' }],
     content: 'foo',
   });
 
-  await idle(body.id);
-
-  const entries = await call(
-    headers,
-    'GET',
-    `/conversations/${body.id}/entries?order=ascending`
-  );
+  const items = await entries(headers, id);
 
   expect(
-    entries.body.items.find(
-      ({ kind }: { kind: string }) => kind === 'lab.message'
-    ).model[0].content
+    items.find(({ kind }) => kind === 'lab.message')?.model?.[0]?.content
   ).toBe('foo\n\n<file name="foo&quot;&lt;bar&gt;&amp;">\nbaz\n</file>');
 });
 
@@ -494,28 +386,8 @@ test('conversations can be listed by title', async () => {
   expect(page).toEqual({
     body: {
       conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'bar',
-          unread: true,
-          waiting: false,
-        },
-        {
-          id: second,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'Qux',
-          unread: true,
-          waiting: false,
-        },
+        listed(first, { title: 'bar' }),
+        listed(second, { title: 'Qux' }),
       ],
       next: expect.any(String),
     },
@@ -530,19 +402,7 @@ test('conversations can be listed by title', async () => {
     )
   ).toEqual({
     body: {
-      conversations: [
-        {
-          id: third,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: null,
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(third, { title: null })],
       next: null,
     },
     status: 200,
@@ -560,19 +420,7 @@ test('conversations can be searched by title', async () => {
 
   expect(await call(headers, 'GET', '/conversations?search=foo%25')).toEqual({
     body: {
-      conversations: [
-        {
-          id: first,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'Foo%',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(first, { title: 'Foo%' })],
       next: null,
     },
     status: 200,
@@ -584,33 +432,11 @@ test('running conversations are marked in the list', async () => {
 
   const id = await create(headers);
 
-  const inspection = await harness().inspect(BACKGROUND_CONTEXT);
-
-  spyOn(harness(), 'inspect').mockResolvedValueOnce({
-    ...inspection,
-    tasks: [
-      {
-        record: { background: false, conversationId: id },
-        state: { kind: 'running' },
-      } as (typeof inspection.tasks)[number],
-    ],
-  });
+  await pretendRunning(id);
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [
-        {
-          id,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: true,
-          shared: false,
-          title: 'foo',
-          unread: false,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(id, { running: true, unread: false })],
       next: null,
     },
     status: 200,
@@ -629,19 +455,7 @@ test('read conversations are not unread', async () => {
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [
-        {
-          id,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'foo',
-          unread: false,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(id, { unread: false })],
       next: null,
     },
     status: 200,
@@ -779,19 +593,7 @@ test('conversations can be renamed', async () => {
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [
-        {
-          id,
-          owned: true,
-          pinned: false,
-          projectId: null,
-          running: false,
-          shared: false,
-          title: 'bar',
-          unread: true,
-          waiting: false,
-        },
-      ],
+      conversations: [listed(id, { title: 'bar' })],
       next: null,
     },
     status: 200,
@@ -958,7 +760,7 @@ test('conversations are hidden from other users', async () => {
 test('images are served by url instead of inline', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
+  const id = await chat(headers, {
     attachments: [
       { data: 'Zm9v', mimeType: 'image/png', name: 'foo.png', type: 'image' },
     ],
@@ -966,32 +768,24 @@ test('images are served by url instead of inline', async () => {
     model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
   });
 
-  await idle(body.id);
+  const items = await entries(headers, id);
 
-  const entries = await call(
-    headers,
-    'GET',
-    `/conversations/${body.id}/entries?order=ascending`
-  );
+  const opening = await call(headers, 'GET', `/conversations/${id}/view`);
 
-  const opening = await call(headers, 'GET', `/conversations/${body.id}/view`);
-
-  const message = entries.body.items.find(
-    ({ kind }: { kind: string }) => kind === 'lab.message'
-  );
+  const message = items.find(({ kind }) => kind === 'lab.message');
 
   const image = await raw(
     headers,
-    `/conversations/${body.id}/entries/${message.id}/images/0`
+    `/conversations/${id}/entries/${message?.id}/images/0`
   );
 
   const missing = await raw(
     headers,
-    `/conversations/${body.id}/entries/${message.id}/images/1`
+    `/conversations/${id}/entries/${message?.id}/images/1`
   );
 
   expect({
-    content: message.model[0].content,
+    content: message?.model?.[0]?.content,
     image: [image.headers.get('content-type'), await image.text()],
     missing: missing.status,
     opening: opening.body,
@@ -1004,9 +798,9 @@ test('images are served by url instead of inline', async () => {
     missing: 404,
     opening: {
       view: {
-        conversation: expect.objectContaining({ id: body.id }),
+        conversation: expect.objectContaining({ id }),
         docs: expect.any(Object),
-        entries: entries.body.items,
+        entries: items,
       },
     },
   });
@@ -1080,17 +874,7 @@ test('running conversations are listed with their start and plan step instead of
 
   const id = await create(headers);
 
-  const inspection = await harness().inspect(BACKGROUND_CONTEXT);
-
-  spyOn(harness(), 'inspect').mockResolvedValueOnce({
-    ...inspection,
-    tasks: [
-      {
-        record: { background: false, conversationId: id },
-        state: { kind: 'running' },
-      } as (typeof inspection.tasks)[number],
-    ],
-  });
+  await pretendRunning(id);
 
   const { body } = await call(headers, 'GET', '/conversations/unread');
 

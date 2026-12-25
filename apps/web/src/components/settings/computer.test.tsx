@@ -1,10 +1,4 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Computer } from './computer';
@@ -18,12 +12,7 @@ test('without a computer the admin is sent to Providers', async () => {
     )
   );
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({ component: Computer }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(Computer);
 
   await expect
     .element(screen.getByRole('link', { name: 'Open Providers' }))

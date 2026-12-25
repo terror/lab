@@ -1,17 +1,10 @@
-import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   FakeEventSource,
-  renderWithQuery,
+  renderWithRouter,
   requestUrl,
   stubFetch,
 } from '@/test/helpers';
 import '@/index.css';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 
 import { Conversation } from './conversation';
@@ -45,18 +38,9 @@ async function open(
 
   fetch.mockClear();
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <TooltipProvider>
-          <Conversation id={1} />
-        </TooltipProvider>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(() => (
+    <Conversation id={1} />
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 

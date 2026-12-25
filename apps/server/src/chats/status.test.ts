@@ -54,8 +54,6 @@ test('thinking is summarized once for every tab watching a chat', async () => {
     models: ['anthropic/claude-haiku-5.5'],
     sent: ['foo: foo', 'bar: foo'],
   });
-
-  complete.mockRestore();
 });
 
 function helper(provider: string, modelId: string) {

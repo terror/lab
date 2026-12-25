@@ -6,7 +6,7 @@ import {
 import { schema } from '@lab/db';
 import type { NetworkMode } from '@lab/harness';
 import { APIError, Sandbox } from '@vercel/sandbox';
-import { afterEach, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, expect, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -746,14 +746,10 @@ test('only the admin gets a computer unless everyone is allowed', async () => {
 
   env.LAB_COMPUTER_USERS = 'admin';
 
-  try {
-    expect({
-      admin: await computerProvider(await signInAdmin()),
-      user: await computerProvider(await signIn()),
-    }).toEqual({ admin: 'Foo', user: null });
-  } finally {
-    env.LAB_COMPUTER_USERS = 'everyone';
-  }
+  expect({
+    admin: await computerProvider(await signInAdmin()),
+    user: await computerProvider(await signIn()),
+  }).toEqual({ admin: 'Foo', user: null });
 });
 
 test('a computer is cleaned up after its user loses access to it', async () => {
@@ -772,21 +768,17 @@ test('a computer is cleaned up after its user loses access to it', async () => {
 
   env.LAB_COMPUTER_USERS = 'admin';
 
-  try {
-    await call(headers, 'DELETE', `/conversations/${id}`);
-    await call(headers, 'DELETE', `/trash/conversation/${id}`);
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
 
-    const files = [...provider.files.keys()];
+  const files = [...provider.files.keys()];
 
-    await call(headers, 'DELETE', '/profile');
+  await call(headers, 'DELETE', '/profile');
 
-    expect({ computers: [...provider.computers.keys()], files }).toEqual({
-      computers: [],
-      files: [],
-    });
-  } finally {
-    env.LAB_COMPUTER_USERS = 'everyone';
-  }
+  expect({ computers: [...provider.computers.keys()], files }).toEqual({
+    computers: [],
+    files: [],
+  });
 });
 
 test('a chat or account whose computer cannot be cleaned up is kept', async () => {
@@ -924,6 +916,8 @@ async function useVercel() {
     key: 'baz',
     type: 'api_key',
   }));
+
+  onTestFinished(() => credentials.delete('vercel-sandbox'));
 }
 
 test('a computer is created once, and turning its internet off meanwhile is not lost', async () => {
@@ -975,21 +969,17 @@ test('a computer is created once, and turning its internet off meanwhile is not 
     fauxAssistantMessage('foo')
   );
 
-  try {
-    const chatting = chat(headers, { content: 'foo' });
+  const chatting = chat(headers, { content: 'foo' });
 
-    await started.promise;
+  await started.promise;
 
-    const changing = call(headers, 'PATCH', '/computer', { network: 'none' });
+  const changing = call(headers, 'PATCH', '/computer', { network: 'none' });
 
-    await Bun.sleep(100);
+  await Bun.sleep(100);
 
-    finished.resolve();
+  finished.resolve();
 
-    await Promise.all([changing, chatting]);
-  } finally {
-    await credentials.delete('vercel-sandbox');
-  }
+  await Promise.all([changing, chatting]);
 
   expect({
     created: created.mock.calls,
@@ -1100,39 +1090,35 @@ test.skipIf(!Bun.which('timeout'))(
 
     script(toolCall('sandbox_exec', { command }));
 
-    try {
-      const { body } = await call(headers, 'POST', '/conversations', {
-        content: 'baz',
-      });
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'baz',
+    });
 
-      const cwd = `chats/${body.id}`;
+    const cwd = `chats/${body.id}`;
 
-      while (!existsSync(join(dir, cwd, 'foo'))) {
-        await Bun.sleep(20);
-      }
-
-      await call(headers, 'POST', `/conversations/${body.id}/abort`);
-      await settle(body.id);
-      await Bun.sleep(1_200);
-
-      expect({ commands, files: await readdir(join(dir, cwd)) }).toEqual({
-        commands: [
-          {
-            line: `timeout -s KILL 120 bash -lc echo $PPID > /tmp/lab-ID; trap 'rm -f /tmp/lab-ID' EXIT; mkdir -p '${cwd}' && cd '${cwd}' && ${command}`,
-            sudo: false,
-            timeoutMs: 125_000,
-          },
-          {
-            line: 'bash -c until [ -s /tmp/lab-ID ]; do sleep 0.1; done; kill -KILL -- -$(cat /tmp/lab-ID); rm -f /tmp/lab-ID',
-            sudo: true,
-            timeoutMs: 5_000,
-          },
-        ],
-        files: ['foo'],
-      });
-    } finally {
-      await credentials.delete('vercel-sandbox');
+    while (!existsSync(join(dir, cwd, 'foo'))) {
+      await Bun.sleep(20);
     }
+
+    await call(headers, 'POST', `/conversations/${body.id}/abort`);
+    await settle(body.id);
+    await Bun.sleep(1_200);
+
+    expect({ commands, files: await readdir(join(dir, cwd)) }).toEqual({
+      commands: [
+        {
+          line: `timeout -s KILL 120 bash -lc echo $PPID > /tmp/lab-ID; trap 'rm -f /tmp/lab-ID' EXIT; mkdir -p '${cwd}' && cd '${cwd}' && ${command}`,
+          sudo: false,
+          timeoutMs: 125_000,
+        },
+        {
+          line: 'bash -c until [ -s /tmp/lab-ID ]; do sleep 0.1; done; kill -KILL -- -$(cat /tmp/lab-ID); rm -f /tmp/lab-ID',
+          sudo: true,
+          timeoutMs: 5_000,
+        },
+      ],
+      files: ['foo'],
+    });
   }
 );
 
@@ -1164,12 +1150,8 @@ test('a computer outlives a long command, keeps one saved copy, and leaves none 
     fauxAssistantMessage('bar')
   );
 
-  try {
-    await chat(headers, { content: 'baz' });
-    await call(headers, 'DELETE', '/computer');
-  } finally {
-    await credentials.delete('vercel-sandbox');
-  }
+  await chat(headers, { content: 'baz' });
+  await call(headers, 'DELETE', '/computer');
 
   const retention = {
     keepLastSnapshots: { count: 1, expiration: 0 },

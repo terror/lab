@@ -1,4 +1,8 @@
-import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import {
+  renderHookWithQuery,
+  stubFetch,
+  stubPreferences,
+} from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { expect, test, vi } from 'vitest';
 
@@ -25,11 +29,7 @@ test('the phone app hears about the saved theme and not the default', async () =
 
   window.ReactNativeWebView = { postMessage };
 
-  stubFetch(() =>
-    Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
-    })
-  );
+  stubPreferences();
 
   await renderHookWithQuery(() => useStoredPreferences());
 

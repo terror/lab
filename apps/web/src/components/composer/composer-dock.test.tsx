@@ -1,8 +1,8 @@
 import '@/index.css';
 import { holdGlide } from '@/lib/feel/glide';
+import { reduceMotion } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
 
 import { ComposerDock } from './composer-dock';
 
@@ -39,18 +39,8 @@ test('the dock glides the composer down from where home held it', async () => {
   ]);
 });
 
-test('under reduced motion the dock leaves the composer where it lands', async ({
-  onTestFinished,
-}) => {
-  await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: '' }],
-    });
-  });
+test('under reduced motion the dock leaves the composer where it lands', async () => {
+  await reduceMotion();
 
   expect(await dockKeyframes()).toEqual([]);
 });

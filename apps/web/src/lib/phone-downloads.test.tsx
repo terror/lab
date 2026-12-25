@@ -38,5 +38,4 @@ test('downloads open the share sheet in the phone app', async () => {
     ]);
 
   stop();
-  vi.unstubAllGlobals();
 });

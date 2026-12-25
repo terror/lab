@@ -17,8 +17,10 @@ import {
   call,
   chat,
   create,
+  entries,
   raw,
   settle,
+  spent,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
@@ -518,19 +520,9 @@ test('subagents that fail are reported beside the ones that finish', async () =>
 
     const id = await chat(headers, { content: 'foo' });
 
-    const { body } = await call(
-      headers,
-      'GET',
-      `/conversations/${id}/entries?order=ascending`
-    );
-
-    type Entry = {
-      model?: { content: { text: string }[]; isError: boolean; role: string }[];
-    };
-
-    return (body.items as Entry[]).flatMap(({ model: [message] = [] }) =>
+    return (await entries(headers, id)).flatMap(({ model: [message] = [] }) =>
       message?.role === 'toolResult'
-        ? [[message.isError, message.content[0]?.text]]
+        ? [[message.isError, (message.content as { text: string }[])[0]?.text]]
         : []
     );
   }
@@ -556,18 +548,7 @@ test('delegating stops at the monthly limit', async () => {
 
   const id = await create(headers);
 
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
-    provider: 'foo',
-  });
+  await spent(id);
 
   script(() => {
     env.LAB_MONTHLY_LIMIT = 1;
@@ -575,15 +556,11 @@ test('delegating stops at the monthly limit', async () => {
     return delegated;
   });
 
-  try {
-    await call(headers, 'POST', `/conversations/${id}/messages`, {
-      content: 'foo',
-    });
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
 
-    await settle(id);
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+  await settle(id);
 
   expect({
     outputs: await toolOutputs(headers, id),
@@ -601,18 +578,7 @@ test('subagents stop once the chat reaches the monthly limit', async () => {
 
   const id = await create(headers);
 
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: id,
-    cost: 2,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
-    provider: 'foo',
-  });
+  await spent(id);
 
   const before = prompts.length;
 
@@ -625,15 +591,11 @@ test('subagents stop once the chat reaches the monthly limit', async () => {
     }
   );
 
-  try {
-    await call(headers, 'POST', `/conversations/${id}/messages`, {
-      content: 'foo',
-    });
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
 
-    await settle(id);
-  } finally {
-    env.LAB_MONTHLY_LIMIT = undefined;
-  }
+  await settle(id);
 
   expect(prompts.length - before).toBe(2);
 });

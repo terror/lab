@@ -1,9 +1,8 @@
 import '@/index.css';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { tryPrompt } from '@/lib/data/capabilities';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   RouterProvider,
@@ -128,11 +127,9 @@ async function renderHome({
       ].map((path) =>
         createRoute({
           component: () => (
-            <TooltipProvider>
-              <div className='flex h-screen flex-col'>
-                <NewChat people={people} user={{ id: user }} />
-              </div>
-            </TooltipProvider>
+            <div className='flex h-screen flex-col'>
+              <NewChat people={people} user={{ id: user }} />
+            </div>
           ),
           getParentRoute: () => rootRoute,
           path,
@@ -148,21 +145,25 @@ async function renderHome({
   return { client, fetch, router, screen };
 }
 
+async function homeMark(user?: string) {
+  const { screen } = await renderHome({ user });
+
+  await expect.element(screen.getByRole('heading')).toBeVisible();
+
+  const state = screen.container
+    .querySelector('[data-slot=live-mark]')
+    ?.getAttribute('data-state');
+
+  await screen.unmount();
+
+  return state;
+}
+
 test('the mark assembles on the first visit of a session and rests after', async () => {
   const states = [];
 
   for (const _ of [1, 2]) {
-    const { screen } = await renderHome();
-
-    await expect.element(screen.getByRole('heading')).toBeVisible();
-
-    states.push(
-      screen.container
-        .querySelector('[data-slot=live-mark]')
-        ?.getAttribute('data-state')
-    );
-
-    await screen.unmount();
+    states.push(await homeMark());
   }
 
   expect(states).toEqual(['assemble', 'idle']);
@@ -174,17 +175,7 @@ test('the next user in the same tab gets a first visit of their own', async () =
   for (const user of ['foo', 'bar']) {
     setStorageUser(user);
 
-    const { screen } = await renderHome({ user });
-
-    await expect.element(screen.getByRole('heading')).toBeVisible();
-
-    states.push(
-      screen.container
-        .querySelector('[data-slot=live-mark]')
-        ?.getAttribute('data-state')
-    );
-
-    await screen.unmount();
+    states.push(await homeMark(user));
   }
 
   expect(states).toEqual(['assemble', 'assemble']);
@@ -199,17 +190,7 @@ test('the first home visit of a new day in the same tab is a first visit', async
     for (const day of [16, 18]) {
       vi.setSystemTime(new Date(2026, 10, day, 9));
 
-      const { screen } = await renderHome();
-
-      await expect.element(screen.getByRole('heading')).toBeVisible();
-
-      states.push(
-        screen.container
-          .querySelector('[data-slot=live-mark]')
-          ?.getAttribute('data-state')
-      );
-
-      await screen.unmount();
+      states.push(await homeMark());
     }
   } finally {
     vi.useRealTimers();
@@ -271,8 +252,6 @@ test('home steps aside and holds the composer in place while a chat starts', asy
 });
 
 test('trying a prompt drafts it and selects its blank', async () => {
-  setStorageUser('foo');
-
   const { screen } = await renderHome();
 
   await expect.element(screen.getByLabelText('Message')).toBeVisible();
@@ -330,12 +309,12 @@ test('a shared chat says who can read it and starts with them', async () => {
   await screen.getByRole('button', { name: 'Send' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([, init]) =>
-        init?.method === 'POST' && typeof init.body === 'string'
-          ? [JSON.parse(init.body)]
-          : []
-      )
-    )
-    .toEqual([{ attachments: [], content: 'baz', people: ['bar'] }]);
+    .poll(() => sent(fetch, 'POST'))
+    .toEqual([
+      [
+        'POST',
+        '/api/conversations',
+        JSON.stringify({ attachments: [], content: 'baz', people: ['bar'] }),
+      ],
+    ]);
 });

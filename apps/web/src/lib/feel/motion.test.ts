@@ -1,8 +1,8 @@
 import '@/index.css';
+import { reduceMotion } from '@/test/helpers';
 import { domAnimation } from 'motion/react';
 import { expect, test } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
 
 import { fade, stagger, story, useMaxFeatures } from './motion';
 import max from './motion-max';
@@ -51,20 +51,10 @@ function entrance() {
   return read;
 }
 
-test('reduced motion takes the travel and zoom out of an entrance', async ({
-  onTestFinished,
-}) => {
+test('reduced motion takes the travel and zoom out of an entrance', async () => {
   const moving = entrance();
 
-  await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: '' }],
-    });
-  });
+  await reduceMotion();
 
   expect({ moving, reduced: entrance() }).toEqual({
     moving: { scale: '.95', y: 'calc(2*0.25rem)' },

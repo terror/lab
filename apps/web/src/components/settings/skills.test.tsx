@@ -1,5 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, requestUrl, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -108,13 +108,7 @@ test('a deleted skill comes back with Undo', async () => {
   await screen.getByRole('button', { name: 'Undo' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' || init?.method === 'POST'
-          ? [[init.method, requestUrl(input).pathname, init.body]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'DELETE', 'POST'))
     .toEqual([
       ['DELETE', '/api/skills/qux', undefined],
       [

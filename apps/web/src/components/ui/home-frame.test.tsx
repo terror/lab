@@ -1,7 +1,7 @@
 import '@/index.css';
+import { emulateTouch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
 
 import { HomeFrame } from './home-frame';
 
@@ -44,14 +44,8 @@ test('the anchor stays at 38% of the frame while what sits above fits, holds at 
   expect(tops).toEqual([304, 304, 224, 172, 372]);
 });
 
-test('on a phone the box docks at the bottom of the frame, after what sits above and below it', async ({
-  onTestFinished,
-}) => {
-  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
-
-  onTestFinished(async () => {
-    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
-  });
+test('on a phone the box docks at the bottom of the frame, after what sits above and below it', async () => {
+  await emulateTouch();
 
   const screen = await render(
     <div className='h-125'>

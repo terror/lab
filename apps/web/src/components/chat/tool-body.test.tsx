@@ -1,11 +1,5 @@
 import { ToolBody } from '@/components/tools';
-import { renderWithQuery } from '@/test/helpers';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { renderWithQuery, renderWithRouter } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 test('a failed tool explains its error and keeps the raw output', async () => {
@@ -62,19 +56,12 @@ function PinBody({ pinned }: { pinned: boolean }) {
 }
 
 test('a chat preview says whether it was pinned or unpinned', async () => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: createRootRoute({
-      component: () => (
-        <>
-          <PinBody pinned />
-          <PinBody pinned={false} />
-        </>
-      ),
-    }),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { screen } = await renderWithRouter(() => (
+    <>
+      <PinBody pinned />
+      <PinBody pinned={false} />
+    </>
+  ));
 
   await expect
     .poll(() =>

@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, raw, settle } from '../../test/client';
+import { call, chat, raw, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/auth';
 import { connectorState } from '../connectors/connections';
@@ -31,7 +31,7 @@ test('suspending someone locks them out and stops their work until restored', as
     return fauxAssistantMessage('bar');
   });
 
-  const chat = await call(headers, 'POST', '/conversations', {
+  const created = await call(headers, 'POST', '/conversations', {
     content: 'foo',
   });
 
@@ -59,7 +59,7 @@ test('suspending someone locks them out and stops their work until restored', as
     title: 'baz',
   });
 
-  const stream = await raw(headers, `/conversations/${chat.body.id}/events`);
+  const stream = await raw(headers, `/conversations/${created.body.id}/events`);
 
   const reader = stream.body?.getReader();
 
@@ -80,7 +80,7 @@ test('suspending someone locks them out and stops their work until restored', as
   const suspended = await change(true);
 
   await closed();
-  await settle(chat.body.id);
+  await settle(created.body.id);
 
   const during = {
     access: await access(person),
@@ -140,38 +140,23 @@ test('each person has their own monthly limit', async () => {
     emailVerified: true,
   });
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const conversationId = await chat(headers, { content: 'foo' });
 
-  await settle(body.id);
+  const ownerId = (await conversationOwner(conversationId)) ?? '';
 
-  const ownerId = (await conversationOwner(body.id)) ?? '';
-
-  await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    conversationId: body.id,
-    cost: 25,
-    createdAt: new Date(),
-    input: 0,
-    model: 'foo',
-    output: 0,
-    ownerId,
-    provider: 'foo',
-  });
+  await spent(conversationId, 25);
 
   const listed = async (method: string, change?: object) => {
     const path = method === 'GET' ? '/people' : `/people/${ownerId}`;
 
-    const { limit, spent } = (
-      await call(admin, method, path, change)
-    ).body.people.find(({ id }: { id: string }) => id === ownerId);
+    const found = (await call(admin, method, path, change)).body.people.find(
+      ({ id }: { id: string }) => id === ownerId
+    );
 
     return {
       blocked: await checkSpend(ownerId).then(() => false, String),
-      limit,
-      spent,
+      limit: found.limit,
+      spent: found.spent,
     };
   };
 

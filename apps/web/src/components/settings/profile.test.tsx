@@ -1,4 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { assert, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -75,15 +75,7 @@ test('people can export their data and delete their account', async () => {
     .getByRole('button', { name: 'Delete account' })
     .click();
 
-  await expect
-    .poll(() =>
-      fetch.mock.calls.some(
-        ([input, init]) =>
-          init?.method === 'DELETE' &&
-          requestUrl(input).pathname === '/api/profile'
-      )
-    )
-    .toBe(true);
+  await expect.poll(() => sentPaths(fetch, 'DELETE')).toContain('/api/profile');
 });
 
 test('leaving Lab offers a copy of their data first', async () => {
@@ -102,14 +94,8 @@ test('leaving Lab offers a copy of their data first', async () => {
   await dialog.getByRole('button', { name: 'Leave Lab' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.some(
-        ([input, init]) =>
-          init?.method === 'POST' &&
-          requestUrl(input).pathname === '/api/profile/leave'
-      )
-    )
-    .toBe(true);
+    .poll(() => sentPaths(fetch, 'POST'))
+    .toContain('/api/profile/leave');
 });
 
 test('the admin cannot leave or delete their account', async () => {
@@ -137,11 +123,7 @@ test('removing the profile picture asks first', async () => {
     .click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'DELETE' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'DELETE'))
     .toEqual(['/api/profile/picture']);
 });
 
@@ -174,24 +156,20 @@ test('the picture menu opens by keyboard and shows an upload in progress', async
   await expect.element(edit).toHaveAttribute('aria-busy', 'true');
   await expect.element(input).toHaveValue('');
 
-  const call = fetch.mock.calls.find(([, init]) => init?.method === 'PUT');
+  const [, path, body] = sent(fetch, 'PUT')[0] ?? [];
 
-  assert(call);
+  assert(body instanceof FormData);
 
-  const [url, init] = call;
-
-  assert(init?.body instanceof FormData);
-
-  const file = init.body.get('picture');
+  const file = body.get('picture');
 
   assert(file instanceof File);
 
-  expect([
-    requestUrl(url).pathname,
-    file.name,
-    file.type,
-    await file.text(),
-  ]).toEqual(['/api/profile/picture', 'foo.png', 'image/png', 'bar']);
+  expect([path, file.name, file.type, await file.text()]).toEqual([
+    '/api/profile/picture',
+    'foo.png',
+    'image/png',
+    'bar',
+  ]);
 
   picture.resolve(Response.json({ image: '/bar.png' }));
 

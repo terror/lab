@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
+import { useTicks } from '../../../.storybook/ticks';
 import { Plan } from './plan';
 
 const texts = [
@@ -36,13 +35,7 @@ function status(index: number, step: number) {
 }
 
 function Live() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((current) => current + 1), 1_200);
-
-    return () => clearInterval(timer);
-  }, []);
+  const step = useTicks(1_200);
 
   const phase = step % 6;
 

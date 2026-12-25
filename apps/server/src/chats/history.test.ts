@@ -4,7 +4,14 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import {
+  branch,
+  call,
+  chat,
+  entries,
+  settle,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 
@@ -101,30 +108,17 @@ test('a branched chat is read with the messages it shares', async () => {
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
+  const items = await entries(headers, id);
 
-  const { body: branch } = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    {
-      content: 'baz',
-      entryId: body.items.findLast(
-        ({ kind }: { kind: string }) => kind === 'lab.message'
-      ).id,
-      kind: 'edit',
-    }
-  );
-
-  await settle(branch.id);
+  const edited = await branch(headers, id, {
+    content: 'baz',
+    entryId: items.findLast(({ kind }) => kind === 'lab.message')!.id,
+    kind: 'edit',
+  });
 
   await call(headers, 'PATCH', '/memory', { referenceChats: true });
 
-  script(toolCall('chat_read', { id: branch.id }), fauxAssistantMessage('qux'));
+  script(toolCall('chat_read', { id: edited }), fauxAssistantMessage('qux'));
 
   const reader = await chat(headers, { content: 'quux' });
 

@@ -1,10 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import type { ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
+import { expect, onTestFinished, spyOn } from 'bun:test';
 
 import app from '../src/app';
+import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
+import { conversationOwner } from '../src/core/records';
 import { flushAll } from '../src/pipelines/pipelines';
 import { script, toolCall } from './models';
 
@@ -14,14 +18,7 @@ export async function call(
   path: string,
   body?: unknown
 ) {
-  const response = await app.request(`/api${path}`, {
-    body: body === undefined ? undefined : JSON.stringify(body),
-    headers: {
-      ...Object.fromEntries(headers),
-      'content-type': 'application/json',
-    },
-    method,
-  });
+  const response = await raw(headers, path, method, body);
 
   const text = await response.text();
 
@@ -97,6 +94,171 @@ export async function chat(headers: Headers, body: object) {
   return toConversationId(created.id);
 }
 
+export async function answered(
+  headers: Headers,
+  answers: [callId: string, value: string][]
+) {
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  for (const [callId, value] of answers) {
+    await answer(headers, body.id, callId, value);
+  }
+
+  await settle(body.id);
+
+  return toConversationId(body.id);
+}
+
+export type Item = {
+  conversationId: ConversationId;
+  data?: unknown;
+  id: EntryId;
+  kind: string;
+  model?: {
+    content: unknown;
+    isError?: boolean;
+    model?: string;
+    role: string;
+  }[];
+};
+
+export async function entries(headers: Headers, id: number) {
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/entries?order=ascending`
+  );
+
+  return body.items as Item[];
+}
+
+export async function branch(headers: Headers, id: number, body: object) {
+  const created = await call(
+    headers,
+    'POST',
+    `/conversations/${id}/branches`,
+    body
+  );
+
+  await settle(created.body.id);
+
+  return toConversationId(created.body.id);
+}
+
+export function listed(id: number, overrides: object = {}) {
+  return {
+    id,
+    owned: true,
+    pinned: false,
+    projectId: null,
+    running: false,
+    shared: false,
+    title: 'foo',
+    unread: true,
+    waiting: false,
+    ...overrides,
+  };
+}
+
+export async function upload(
+  headers: Headers,
+  document = new File(['foo'], 'foo.pdf', { type: 'application/pdf' }),
+  thumbnail?: File
+) {
+  const form = new FormData();
+
+  form.set('document', document);
+
+  if (thumbnail) {
+    form.set('thumbnail', thumbnail);
+  }
+
+  const response = await app.request('/api/uploads', {
+    body: form,
+    headers,
+    method: 'POST',
+  });
+
+  return {
+    body: JSON.parse(await response.text()),
+    status: response.status,
+  };
+}
+
+export async function spent(id: ConversationId, cost = 2) {
+  await db.insert(schema.usageEvent).values({
+    cacheRead: 0,
+    cacheWrite: 0,
+    conversationId: id,
+    cost,
+    createdAt: new Date(),
+    input: 0,
+    model: 'foo',
+    output: 0,
+    ownerId: (await conversationOwner(id)) ?? '',
+    provider: 'foo',
+  });
+}
+
+export async function connectProvider(headers: Headers, id: string) {
+  await call(headers, 'PUT', `/providers/${id}`, {
+    apiKey: 'qux',
+    method: 'api_key',
+  });
+
+  onTestFinished(async () => {
+    await call(headers, 'DELETE', `/providers/${id}`);
+  });
+}
+
+export async function pretendRunning(id: ConversationId) {
+  const inspection = await harness().inspect(BACKGROUND_CONTEXT);
+
+  spyOn(harness(), 'inspect').mockResolvedValueOnce({
+    ...inspection,
+    tasks: [
+      {
+        record: { background: false, conversationId: id },
+        state: { kind: 'running' },
+      } as (typeof inspection.tasks)[number],
+    ],
+  });
+}
+
+export function hangingFetch() {
+  const started = Promise.withResolvers<AbortSignal | null | undefined>();
+
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      (_input: string | Request | URL, init?: RequestInit) => {
+        started.resolve(init?.signal);
+
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason)
+          );
+        });
+      },
+      { preconnect: fetch.preconnect }
+    )
+  );
+
+  return started.promise;
+}
+
+export async function stopsQuickly(headers: Headers, id: number) {
+  const stopped = call(headers, 'POST', `/conversations/${id}/abort`);
+
+  expect(
+    await Promise.race([
+      stopped.then(({ status }) => status),
+      Bun.sleep(1_000).then(() => 'still running'),
+    ])
+  ).toBe(200);
+}
+
 export function artifactChat(headers: Headers) {
   script(
     toolCall('artifact_create', {
@@ -110,8 +272,24 @@ export function artifactChat(headers: Headers) {
   return chat(headers, { content: 'foo' });
 }
 
-export function raw(headers: Headers, path: string) {
-  return app.request(`/api${path}`, { headers }, { timeout: () => undefined });
+export function raw(
+  headers: Headers,
+  path: string,
+  method = 'GET',
+  body?: unknown
+) {
+  return app.request(
+    `/api${path}`,
+    {
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        ...Object.fromEntries(headers),
+        'content-type': 'application/json',
+      },
+      method,
+    },
+    { timeout: () => undefined }
+  );
 }
 
 type ToolResultEntry = {
@@ -142,6 +320,12 @@ export async function toolOutputs(headers: Headers, id: number) {
 
 export async function toolDetails(headers: Headers, id: number) {
   return (await toolResults(headers, id)).map(({ details }) => details);
+}
+
+export async function ran(headers: Headers, code: string) {
+  script(toolCall('codemode', { code }), fauxAssistantMessage('foo'));
+
+  return toolOutputs(headers, await chat(headers, { content: 'foo' }));
 }
 
 type ToolCallEntry = {

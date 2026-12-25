@@ -12,8 +12,11 @@ import { z } from 'zod';
 
 import { signIn } from '../../test/auth';
 import {
+  answered,
   call,
-  pendingToolCall,
+  chat,
+  entries,
+  pretendRunning,
   settle,
   toolDetails,
   toolOutputs,
@@ -36,22 +39,11 @@ const task = {
 };
 
 async function ask(headers: Headers, answer: string) {
-  script(toolCall('schedule_create', task), fauxAssistantMessage('baz'));
+  script(toolCall('schedule_create', task, 'foo'), fauxAssistantMessage('baz'));
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const id = await answered(headers, [['foo', answer]]);
 
-  const callId = await pendingToolCall(headers, body.id);
-
-  await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-    answer,
-    callId,
-  });
-
-  await settle(body.id);
-
-  return { id: body.id, outputs: await toolOutputs(headers, body.id) };
+  return { id, outputs: await toolOutputs(headers, id) };
 }
 
 test('scheduled tasks need approval and run once when due', async () => {
@@ -93,33 +85,20 @@ test('scheduled tasks need approval and run once when due', async () => {
     fauxAssistantMessage('baz')
   );
 
-  const updating = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const updating = await chat(headers, { content: 'foo' });
 
-  await settle(updating.body.id);
-
-  const invalid = await toolOutputs(headers, updating.body.id);
+  const invalid = await toolOutputs(headers, updating);
 
   script(
-    toolCall('schedule_update', { cron: '* * * * *', id: created.id }),
+    toolCall('schedule_update', { cron: '* * * * *', id: created.id }, 'foo'),
     fauxAssistantMessage('baz')
   );
 
-  const retiming = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await call(headers, 'POST', `/conversations/${retiming.body.id}/answers`, {
-    answer: 'denied',
-    callId: await pendingToolCall(headers, retiming.body.id),
-  });
-
-  await settle(retiming.body.id);
+  const retiming = await answered(headers, [['foo', 'denied']]);
 
   const approvals = [
     ...(await toolDetails(headers, approved.id)),
-    ...(await toolDetails(headers, retiming.body.id)),
+    ...(await toolDetails(headers, retiming)),
   ].map((detail) => z.object({ approval: z.unknown() }).parse(detail).approval);
 
   const paused = await call(headers, 'PATCH', `/schedules/${created.id}`, {
@@ -246,18 +225,9 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
     fauxAssistantMessage('baz')
   );
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+  const id = await answered(headers, [['qux', 'denied']]);
 
-  await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-    answer: 'denied',
-    callId: await pendingToolCall(headers, body.id),
-  });
-
-  await settle(body.id);
-
-  const declined = await toolOutputs(headers, body.id);
+  const declined = await toolOutputs(headers, id);
 
   await db
     .update(schema.scheduledTask)
@@ -266,11 +236,7 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   env.LAB_ALLOWED_EMAILS = [];
 
-  try {
-    await runDueTasks(new Date('2026-01-01T00:00:30Z'));
-  } finally {
-    env.LAB_ALLOWED_EMAILS = ['*'];
-  }
+  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
 
   const [stored] = await db
     .select({
@@ -298,23 +264,14 @@ test('changing when a task runs or how it reads asks first', async () => {
     ...summary: string[]
   ) {
     script(
-      toolCall('schedule_update', { id: created.id, ...change }),
+      toolCall('schedule_update', { id: created.id, ...change }, 'foo'),
       fauxAssistantMessage('baz')
     );
 
-    const { body } = await call(headers, 'POST', '/conversations', {
-      content: 'foo',
-    });
-
-    await call(headers, 'POST', `/conversations/${body.id}/answers`, {
-      answer: 'denied',
-      callId: await pendingToolCall(headers, body.id),
-    });
-
-    await settle(body.id);
+    const id = await answered(headers, [['foo', 'denied']]);
 
     expect({
-      details: await toolDetails(headers, body.id),
+      details: await toolDetails(headers, id),
       tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
     }).toEqual({
       details: [
@@ -574,17 +531,7 @@ test('a task says whether its chat is running', async () => {
 
   const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
 
-  const inspection = await harness().inspect(BACKGROUND_CONTEXT);
-
-  spyOn(harness(), 'inspect').mockResolvedValueOnce({
-    ...inspection,
-    tasks: [
-      {
-        record: { background: false, conversationId: created.conversationId },
-        state: { kind: 'running' },
-      } as (typeof inspection.tasks)[number],
-    ],
-  });
+  await pretendRunning(created.conversationId);
 
   const { tasks } = (await call(headers, 'GET', '/schedules')).body;
 
@@ -615,14 +562,8 @@ test('a run that was sent before a crash is not sent again', async () => {
   await due();
   await due();
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
   expect(
-    body.items.flatMap(({ data, kind }: { data: unknown; kind: string }) =>
+    (await entries(headers, id)).flatMap(({ data, kind }) =>
       kind === 'lab.message' ? [data] : []
     )
   ).toEqual([
@@ -713,17 +654,10 @@ test('a run left behind by a failed answer does not hold up the next', async () 
 
   await settle(id);
 
-  const { body } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
   expect({
     errors: [first, second],
-    messages: body.items.flatMap(
-      ({ data, kind }: { data: { text: string }; kind: string }) =>
-        kind === 'lab.message' ? [data.text] : []
+    messages: (await entries(headers, id)).flatMap(({ data, kind }) =>
+      kind === 'lab.message' ? [(data as { text: string }).text] : []
     ),
   }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
 });
@@ -744,11 +678,7 @@ test('Lab is told the time once per message, in the person’s timezone', async 
       return toolCall('schedule_list', {});
     });
 
-    const { body } = await call(headers, 'POST', '/conversations', {
-      content: 'foo',
-    });
-
-    await settle(body.id);
+    await chat(headers, { content: 'foo' });
 
     const told = [
       '<date>\nToday is Wednesday, January 2, 2030.\n</date>',

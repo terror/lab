@@ -3,6 +3,8 @@ import {
   fetchedPaths,
   renderWithQuery,
   requestUrl,
+  sent,
+  sentPaths,
   stubFetch,
 } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
@@ -162,13 +164,7 @@ test('an app opens as a page that moves between projects or leaves them', async 
   await screen.getByRole('menuitem', { name: 'Remove from project' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'PUT' || init?.method === 'DELETE'
-          ? [[init.method, requestUrl(input).pathname, init.body]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'PUT', 'DELETE'))
     .toEqual([
       ['PUT', '/api/conversations/1/artifacts/bar/pin', '{"projectId":8}'],
       ['DELETE', '/api/conversations/1/artifacts/bar/pin', undefined],
@@ -230,11 +226,7 @@ test('an app updated since it was last opened shows its new version and is marke
     .toBe('bazv2');
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'POST' ? [requestUrl(input).pathname] : []
-      )
-    )
+    .poll(() => sentPaths(fetch, 'POST'))
     .toEqual(['/api/conversations/1/artifacts/bar/pin/seen']);
 });
 
@@ -262,7 +254,7 @@ test('an unpinned app shows its version without rolling up to it', async () => {
   observer.disconnect();
 
   expect({
-    posts: fetch.mock.calls.filter(([, init]) => init?.method === 'POST'),
+    posts: sent(fetch, 'POST'),
     rolled: texts.some((text) => text?.includes('v0') || text?.includes('v1')),
   }).toEqual({ posts: [], rolled: false });
 });
@@ -323,11 +315,9 @@ test('an earlier version of an app is previewed and restored', async () => {
     .element(screen.getByRole('heading', { name: 'baz' }))
     .toBeVisible();
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'POST' ? [requestUrl(input).pathname] : []
-    )
-  ).toEqual(['/api/conversations/1/artifacts/bar/versions/1/restore']);
+  expect(sentPaths(fetch, 'POST')).toEqual([
+    '/api/conversations/1/artifacts/bar/versions/1/restore',
+  ]);
 });
 
 test('an app is renamed or copied from its menu', async () => {
@@ -348,13 +338,7 @@ test('an app is renamed or copied from its menu', async () => {
   await screen.getByRole('menuitem', { name: 'Make your own' }).click();
 
   await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        init?.method === 'PATCH' || init?.method === 'POST'
-          ? [[init.method, requestUrl(input).pathname, init.body]]
-          : []
-      )
-    )
+    .poll(() => sent(fetch, 'PATCH', 'POST'))
     .toEqual([
       ['PATCH', '/api/conversations/1/artifacts/bar', '{"title":"foo"}'],
       ['POST', '/api/conversations/1/artifacts/bar/copy', undefined],
@@ -374,11 +358,9 @@ test('an app’s controls are tried out and then saved', async () => {
     .element(screen.getByRole('region', { name: 'Tweaks' }))
     .not.toBeInTheDocument();
 
-  expect(
-    fetch.mock.calls.flatMap(([, init]) =>
-      init?.method === 'PATCH' ? [init.body] : []
-    )
-  ).toEqual(['{"tweaks":{"foo":3}}']);
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/conversations/1/artifacts/bar', '{"tweaks":{"foo":3}}'],
+  ]);
 });
 
 test('a control changed while saving stays open', async () => {

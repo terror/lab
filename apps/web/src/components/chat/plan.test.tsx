@@ -1,6 +1,6 @@
 import { ToolConversation } from '@/components/tools';
 import { confetti } from '@/lib/feel/confetti';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -34,15 +34,7 @@ test('each edit sends the whole plan', async () => {
   await userEvent.keyboard('{Enter}');
 
   await expect
-    .poll(() =>
-      fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PUT')
-        .map(([input, init]) => ({
-          body: typeof init?.body === 'string' && JSON.parse(init.body),
-          method: init?.method,
-          path: requestUrl(input).pathname,
-        }))
-    )
+    .poll(() => sent(fetch, 'PUT'))
     .toEqual(
       [
         [
@@ -68,11 +60,11 @@ test('each edit sends the whole plan', async () => {
           { status: 'active', text: 'qux' },
           { status: 'pending', text: 'quux' },
         ],
-      ].map((steps) => ({
-        body: { steps },
-        method: 'PUT',
-        path: '/api/conversations/7/plan',
-      }))
+      ].map((steps) => [
+        'PUT',
+        '/api/conversations/7/plan',
+        JSON.stringify({ steps }),
+      ])
     );
 });
 
@@ -99,7 +91,7 @@ test('an edit stays while the one before it is still saving', async () => {
   );
 
   expect({
-    saves: fetch.mock.calls.filter(([, init]) => init?.method === 'PUT').length,
+    saves: sent(fetch, 'PUT').length,
     steps: screen.getByRole('checkbox').elements().length,
   }).toEqual({ saves: 1, steps: 0 });
 
@@ -131,7 +123,7 @@ test('the enter that ends a composition keeps editing the step', async () => {
 
   expect({
     editing: document.activeElement === input.element(),
-    sent: fetch.mock.calls.filter(([, init]) => init?.method === 'PUT'),
+    sent: sent(fetch, 'PUT'),
   }).toEqual({ editing: true, sent: [] });
 });
 

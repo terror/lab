@@ -3,8 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, idle, raw, settle } from '../../test/client';
-import app from '../app';
+import { branch, call, chat, entries, raw, upload } from '../../test/client';
 import { db } from '../core/db';
 import { documentTypes } from '../schemas';
 import { libraryPipeline } from './items';
@@ -25,7 +24,7 @@ function contents(items: Item[]) {
 test('attachments are collected into the library', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
+  const id = await chat(headers, {
     attachments: [
       { data: 'Zm9v', mimeType: 'image/png', name: 'foo.png', type: 'image' },
       { name: 'bar.txt', text: 'bar', type: 'file' },
@@ -35,20 +34,17 @@ test('attachments are collected into the library', async () => {
     model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
   });
 
-  await idle(body.id);
-  await settle();
-
   const recorded = await call(headers, 'GET', '/library');
 
   await db
     .delete(schema.libraryItem)
-    .where(eq(schema.libraryItem.conversationId, body.id));
+    .where(eq(schema.libraryItem.conversationId, id));
 
   await libraryPipeline.backfill();
 
   const library = await call(headers, 'GET', '/library');
 
-  const conversation = { id: body.id, title: 'foo' };
+  const conversation = { id, title: 'foo' };
 
   expect([contents(recorded.body.items), contents(library.body.items)]).toEqual(
     Array.from({ length: 2 }, () => [
@@ -119,13 +115,10 @@ test('text extracted from a document downloads as a text file', async () => {
   const headers = await signIn();
 
   async function downloaded(name: string) {
-    const { body } = await call(headers, 'POST', '/conversations', {
+    await chat(headers, {
       attachments: [{ name, text: 'bar', type: 'file' }],
       content: 'baz',
     });
-
-    await idle(body.id);
-    await settle();
 
     const library = await call(headers, 'GET', `/library?search=${name}`);
 
@@ -150,25 +143,22 @@ test('text extracted from a document downloads as a text file', async () => {
 test('the library backfill resumes from its checkpoint', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'POST', '/conversations', {
+  const id = await chat(headers, {
     attachments: [{ name: 'foo.txt', text: 'bar', type: 'file' }],
     content: 'baz',
   });
 
-  await idle(body.id);
-  await settle();
-
   const remove = () =>
     db
       .delete(schema.libraryItem)
-      .where(eq(schema.libraryItem.conversationId, body.id));
+      .where(eq(schema.libraryItem.conversationId, id));
 
   const count = async () =>
     (
       await db
         .select({ id: schema.libraryItem.id })
         .from(schema.libraryItem)
-        .where(eq(schema.libraryItem.conversationId, body.id))
+        .where(eq(schema.libraryItem.conversationId, id))
     ).length;
 
   await remove();
@@ -182,33 +172,21 @@ test('the library backfill resumes from its checkpoint', async () => {
   expect([first, await count()]).toEqual([1, 0]);
 });
 
-async function upload(headers: Headers, document: File) {
-  const form = new FormData();
-
-  form.set('document', document);
-  form.set('thumbnail', new File(['bar'], 'bar.png', { type: 'image/png' }));
-
-  const response = await app.request('/api/uploads', {
-    body: form,
-    headers,
-    method: 'POST',
-  });
-
-  return {
-    body: (await response.json()) as { error?: string; id?: string },
-    status: response.status,
-  };
-}
-
 test('uploaded pdfs keep their original and thumbnail', async () => {
   const headers = await signIn();
 
   const pdf = new File(['foobar'], 'foo.pdf', { type: 'application/pdf' });
 
+  const thumbnail = new File(['bar'], 'bar.png', { type: 'image/png' });
+
   const [mine, theirs, rejected] = [
-    await upload(headers, pdf),
-    await upload(await signIn(), pdf),
-    await upload(headers, new File(['foo'], 'foo.txt', { type: 'text/plain' })),
+    await upload(headers, pdf, thumbnail),
+    await upload(await signIn(), pdf, thumbnail),
+    await upload(
+      headers,
+      new File(['foo'], 'foo.txt', { type: 'text/plain' }),
+      thumbnail
+    ),
   ];
 
   const id = await chat(headers, {
@@ -335,10 +313,7 @@ test('text with null characters still reaches the library and search', async () 
 test('deleting a chat forever deletes the files uploaded to it', async () => {
   const headers = await signIn();
 
-  const { body } = await upload(
-    headers,
-    new File(['foo'], 'foo.pdf', { type: 'application/pdf' })
-  );
+  const { body } = await upload(headers);
 
   const id = await chat(headers, {
     attachments: [
@@ -357,10 +332,7 @@ test('deleting a chat forever deletes the files uploaded to it', async () => {
 test('deleting a chat forever keeps the files its branches still show', async () => {
   const headers = await signIn();
 
-  const { body } = await upload(
-    headers,
-    new File(['foo'], 'foo.pdf', { type: 'application/pdf' })
-  );
+  const { body } = await upload(headers);
 
   const id = await chat(headers, {
     attachments: [
@@ -369,24 +341,14 @@ test('deleting a chat forever keeps the files its branches still show', async ()
     content: 'baz',
   });
 
-  const { body: entries } = await call(
-    headers,
-    'GET',
-    `/conversations/${id}/entries?order=ascending`
-  );
-
-  const reply = (entries.items as { id: number; model?: { role: string }[] }[])
+  const reply = (await entries(headers, id))
     .filter(({ model }) => model?.[0]?.role === 'assistant')
     .at(-1);
 
-  const { body: branch } = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    { entryId: reply?.id, kind: 'retry' }
-  );
-
-  await settle(branch.id);
+  const retried = await branch(headers, id, {
+    entryId: reply?.id,
+    kind: 'retry',
+  });
 
   const purge = async (chatId: number) => {
     await call(headers, 'DELETE', `/conversations/${chatId}`);
@@ -401,7 +363,7 @@ test('deleting a chat forever keeps the files its branches still show', async ()
 
   expect({
     original: await purge(id),
-    branch: await purge(branch.id),
+    branch: await purge(retried),
   }).toEqual({
     original: { trash: [], upload: 200 },
     branch: { trash: [], upload: 404 },

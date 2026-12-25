@@ -3,6 +3,23 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+async function respond(mcp: McpServer, request: Request) {
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    enableJsonResponse: true,
+    sessionIdGenerator: undefined,
+  });
+
+  await mcp.connect(transport);
+
+  return transport.handleRequest(request);
+}
+
+function serve(fetch: (request: Request) => Promise<Response>) {
+  const server = Bun.serve({ fetch, hostname: '127.0.0.1', port: 0 });
+
+  return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
+}
+
 async function handleMcp(
   request: Request,
   extra: readonly string[] = [],
@@ -50,24 +67,11 @@ async function handleMcp(
     })
   );
 
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    enableJsonResponse: true,
-    sessionIdGenerator: undefined,
-  });
-
-  await mcp.connect(transport);
-
-  return transport.handleRequest(request);
+  return respond(mcp, request);
 }
 
 export function serveMcp(tools: readonly string[] = [], waiting?: () => void) {
-  const server = Bun.serve({
-    fetch: (request) => handleMcp(request, tools, waiting),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
+  return serve((request) => handleMcp(request, tools, waiting));
 }
 
 async function endlessMcp(request: Request) {
@@ -81,24 +85,11 @@ async function endlessMcp(request: Request) {
     tools: [{ inputSchema: { type: 'object' }, name: 'baz' }],
   }));
 
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    enableJsonResponse: true,
-    sessionIdGenerator: undefined,
-  });
-
-  await mcp.connect(transport);
-
-  return transport.handleRequest(request);
+  return respond(mcp, request);
 }
 
 export function serveEndlessMcp() {
-  const server = Bun.serve({
-    fetch: endlessMcp,
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
+  return serve(endlessMcp);
 }
 
 type Tokens = { access_token: string; refresh_token: string };
@@ -181,12 +172,6 @@ async function protectedMcp(
 export function serveProtectedMcp(slash = '') {
   const state: Protection = { down: false, issued: [], slash };
 
-  const server = Bun.serve({
-    fetch: (request) => protectedMcp(request, state),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
   return {
     expire: () => {
       const last = state.issued.at(-1);
@@ -198,35 +183,26 @@ export function serveProtectedMcp(slash = '') {
     setDown: (down: boolean) => {
       state.down = down;
     },
-    stop: () => server.stop(true),
-    url: `${server.url.href}mcp`,
+    ...serve((request) => protectedMcp(request, state)),
   };
 }
 
 export function serveExpiringMcp() {
   const sessions = ['foo'];
 
-  const server = Bun.serve({
-    fetch: async (request) => {
-      const session = request.headers.get('mcp-session-id');
+  const server = serve(async (request) => {
+    const session = request.headers.get('mcp-session-id');
 
-      if (session !== null && session !== sessions.at(-1)) {
-        return new Response('Session not found', { status: 404 });
-      }
+    if (session !== null && session !== sessions.at(-1)) {
+      return new Response('Session not found', { status: 404 });
+    }
 
-      const response = await handleMcp(request);
+    const response = await handleMcp(request);
 
-      response.headers.set('mcp-session-id', sessions.at(-1) ?? '');
+    response.headers.set('mcp-session-id', sessions.at(-1) ?? '');
 
-      return response;
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return response;
   });
 
-  return {
-    expire: () => sessions.push('bar'),
-    stop: () => server.stop(true),
-    url: `${server.url.href}mcp`,
-  };
+  return { ...server, expire: () => sessions.push('bar') };
 }

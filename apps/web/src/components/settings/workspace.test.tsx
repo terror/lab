@@ -1,4 +1,4 @@
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { catalog } from '../../../.storybook/fixtures';
@@ -41,12 +41,9 @@ test('the admin picks the model new chats start with', async () => {
     .element(screen.getByRole('button', { name: 'Model: Foo 1' }))
     .toBeVisible();
 
-  expect(
-    fetch.mock.calls.flatMap(([input, init]) =>
-      init?.method === 'PUT' ? [[requestUrl(input).pathname, init.body]] : []
-    )
-  ).toEqual([
+  expect(sent(fetch, 'PUT')).toEqual([
     [
+      'PUT',
       '/api/workspace/default-model',
       JSON.stringify({
         id: second?.id,

@@ -4,6 +4,7 @@ import { expect } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
+import { useTicks } from '../../../.storybook/ticks';
 import { AssistantMessage } from './assistant-message';
 
 const answer = `Here is a **three day** plan.
@@ -117,13 +118,7 @@ const steps = [
 ];
 
 function RapidActivity() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((current) => current + 1), 150);
-
-    return () => clearInterval(timer);
-  }, []);
+  const step = useTicks(150);
 
   return (
     <AssistantMessage
@@ -186,13 +181,7 @@ const searches = [
 ] as const;
 
 function Steps() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((current) => current + 1), 1_200);
-
-    return () => clearInterval(timer);
-  }, []);
+  const step = useTicks(1_200);
 
   const phase = step % 7;
 
@@ -234,13 +223,7 @@ const turns = [
 ];
 
 function Finishes() {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setStep((current) => current + 1), 2_400);
-
-    return () => clearInterval(timer);
-  }, []);
+  const step = useTicks(2_400);
 
   const turn = turns[Math.floor(step / 2) % turns.length] ?? turns[0];
 
@@ -282,13 +265,7 @@ const asks = [
 ] as const;
 
 function Asks() {
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setTick((current) => current + 1), 500);
-
-    return () => clearInterval(timer);
-  }, []);
+  const tick = useTicks(500);
 
   const round = Math.floor(tick / 36);
 
@@ -349,13 +326,7 @@ const outcomes = {
 } as const;
 
 function Tries() {
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setTick((current) => current + 1), 500);
-
-    return () => clearInterval(timer);
-  }, []);
+  const tick = useTicks(500);
 
   const attempt =
     tries.find(({ until }) => (tick % 32) / 2 < until) ?? tries[0];

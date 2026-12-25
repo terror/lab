@@ -9,9 +9,8 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, create, raw, settle } from '../../test/client';
+import { call, chat, create, raw, settle, upload } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import app from '../app';
 import { db } from '../core/db';
 import { extensions } from '../extensions';
 import { readLibrary } from '../library/service';
@@ -35,22 +34,12 @@ function share(owner: Person, people: Person[], body: object = {}) {
   });
 }
 
-async function upload(headers: Headers) {
-  const form = new FormData();
-
-  form.set(
-    'document',
-    new File(['foo'], 'foo.pdf', { type: 'application/pdf' })
-  );
-
-  const response = await app.request('/api/uploads', {
-    body: form,
-    headers,
-    method: 'POST',
-  });
-
-  return ((await response.json()) as { id: string }).id;
-}
+const image = {
+  attachments: [
+    { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+  ],
+  model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+};
 
 function attachment(uploadId: string) {
   return { name: 'foo.pdf', text: 'bar', type: 'file', uploadId };
@@ -62,18 +51,7 @@ async function status(
   path: string,
   body?: unknown
 ) {
-  const response = await app.request(
-    `/api${path}`,
-    {
-      body: body === undefined ? undefined : JSON.stringify(body),
-      headers: {
-        ...Object.fromEntries(headers),
-        'content-type': 'application/json',
-      },
-      method,
-    },
-    { timeout: () => undefined }
-  );
+  const response = await raw(headers, path, method, body);
 
   await response.body?.cancel();
 
@@ -106,7 +84,7 @@ test('people in a shared chat can read it but not write in it, and nobody else c
     person(),
   ]);
 
-  const uploadId = await upload(owner.headers);
+  const { id: uploadId } = (await upload(owner.headers)).body;
 
   script(
     toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
@@ -241,13 +219,6 @@ test('Lab gets only the shared tools and nothing private in a shared chat', asyn
 test('Lab can only open files from the shared chat itself', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
-  const image = {
-    attachments: [
-      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-    ],
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
-  };
-
   const hidden = await chat(owner.headers, { content: 'foo', ...image });
 
   const id = await share(owner, [member], image);
@@ -260,13 +231,6 @@ test('Lab can only open files from the shared chat itself', async () => {
 
 test('an app in a shared chat can only show images from that chat', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
-
-  const image = {
-    attachments: [
-      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-    ],
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
-  };
 
   const hidden = await chat(member.headers, { content: 'foo', ...image });
 
@@ -292,7 +256,7 @@ test('attaching someone else’s file to a shared chat doesn’t open it', async
     person(),
   ]);
 
-  const uploadId = await upload(outsider.headers);
+  const { id: uploadId } = (await upload(outsider.headers)).body;
 
   await share(owner, [member], { attachments: [attachment(uploadId)] });
 
