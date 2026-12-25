@@ -280,35 +280,6 @@ function useIdleGroups({
   };
 }
 
-function ScopePills({
-  counts,
-  onScope,
-  scope,
-}: {
-  counts: Record<SearchScope, number>;
-  onScope: (scope: SearchScope | 'all') => void;
-  scope: SearchScope | 'all';
-}) {
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-
-  const pills = [
-    { count: total, label: 'All', value: 'all' as const },
-    ...searchScopes
-      .filter(({ id }) => counts[id] > 0)
-      .map(({ id, label }) => ({ count: counts[id], label, value: id })),
-  ];
-
-  return (
-    <Pills
-      className='overflow-x-auto px-2.5 py-1.5'
-      label='Scope'
-      onValueChange={onScope}
-      options={pills}
-      value={scope}
-    />
-  );
-}
-
 function Footer({ ask, scope }: { ask: boolean; scope: boolean }) {
   const hints: [string[], string, boolean][] = [
     [['↑', '↓'], 'navigate', true],
@@ -382,20 +353,9 @@ function Palette({
     onTry: tryable ? onTry : undefined,
   });
 
-  const counts: Record<SearchScope, number> = {
-    actions: groups.actions.length,
-    apps: groups.apps.length,
-    chats: groups.chats.length,
-    files: groups.files.length,
-    pages: groups.pages.length,
-    projects: groups.projects.length,
-    scheduled: groups.scheduled.length,
-    settings: groups.settings.length,
-  };
+  const found = searchScopes.filter(({ id }) => groups[id].length > 0);
 
-  const shown = searchScopes.filter(
-    ({ id }) => counts[id] > 0 && (scope === 'all' || scope === id)
-  );
+  const shown = found.filter(({ id }) => scope === 'all' || scope === id);
 
   const sections = shown.map(({ id, label }) => {
     return { ...previewRows(groups[id], scope !== 'all'), id, label };
@@ -428,7 +388,7 @@ function Palette({
 
   const visible: (SearchScope | 'all')[] = [
     'all',
-    ...searchScopes.filter(({ id }) => counts[id] > 0).map(({ id }) => id),
+    ...found.map(({ id }) => id),
   ];
 
   const scoped = visible.length > 1;
@@ -529,7 +489,24 @@ function Palette({
       </div>
       <div className='h-px bg-border' />
       {scoped && (
-        <ScopePills counts={counts} onScope={setScope} scope={scope} />
+        <Pills
+          className='overflow-x-auto px-2.5 py-1.5'
+          label='Scope'
+          onValueChange={setScope}
+          options={[
+            {
+              count: found.reduce((sum, { id }) => sum + groups[id].length, 0),
+              label: 'All',
+              value: 'all',
+            },
+            ...found.map(({ id, label }) => ({
+              count: groups[id].length,
+              label,
+              value: id,
+            })),
+          ]}
+          value={scope}
+        />
       )}
       {searchFailed && (
         <div className='flex items-center justify-between gap-2 pt-2 pr-2.5 pl-5'>

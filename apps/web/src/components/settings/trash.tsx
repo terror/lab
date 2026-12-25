@@ -23,7 +23,7 @@ import {
 import { useMoment } from '@/lib/feel/moment';
 import { dissolve } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
-import { shortDate } from '@/lib/format';
+import { plural, shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
 import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Folder, type LucideIcon, MessageSquare } from 'lucide-react';
@@ -219,7 +219,7 @@ export function Trash() {
       )}
       <ConfirmDialog
         action='Delete forever'
-        description={`${count} ${count === 1 ? 'item' : 'items'} will be deleted permanently. This can’t be undone.`}
+        description={`${plural(count, 'item')} will be deleted permanently. This can’t be undone.`}
         onConfirm={() => {
           setEmptying(true);
           empty.mutate(undefined, { onError: () => setEmptying(false) });
