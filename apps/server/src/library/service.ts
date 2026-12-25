@@ -12,6 +12,7 @@ const table = schema.libraryItem;
 const SEARCH_LIMIT = 20;
 
 type LibraryContent =
+  | { kind: 'binary'; name: string; size: number }
   | { kind: 'file'; name: string; text: string }
   | { data: string; kind: 'image'; mimeType: string; name: string };
 
@@ -33,6 +34,7 @@ export async function readLibrary(
       kind: table.kind,
       mimeType: table.mimeType,
       name: table.name,
+      size: table.size,
     })
     .from(table)
     .where(
@@ -51,7 +53,9 @@ export async function readLibrary(
 
   switch (item.kind) {
     case 'file':
-      return { kind: 'file', name: item.name, text: bytes.toString('utf8') };
+      return bytes.byteLength === 0 && item.size > 0
+        ? { kind: 'binary', name: item.name, size: item.size }
+        : { kind: 'file', name: item.name, text: bytes.toString('utf8') };
     case 'image':
       return {
         data: bytes.toString('base64'),
