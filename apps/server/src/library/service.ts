@@ -68,6 +68,17 @@ export async function readLibrary(
   }
 }
 
+export function chatImages(conversationId: ConversationId, limit: number) {
+  return db
+    .select({ id: table.id, name: table.name })
+    .from(table)
+    .where(
+      and(eq(table.conversationId, conversationId), eq(table.kind, 'image'))
+    )
+    .orderBy(desc(table.createdAt), desc(table.id))
+    .limit(limit);
+}
+
 export async function searchLibrary(
   ownerId: string,
   {
