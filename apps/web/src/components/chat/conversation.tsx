@@ -2,7 +2,7 @@ import { AskCard } from '@/components/asks/needs-you';
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { Dock, RunHead } from '@/components/chat/run';
-import { asks, cheerOf } from '@/components/chat/run-facts';
+import { asks, cheerOf, questionOf } from '@/components/chat/run-facts';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
   SubagentPane,
@@ -29,6 +29,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChatComposer } from '@/lib/chat/chat-composer';
 import { Choose } from '@/lib/chat/choose';
+import { withQuotes } from '@/lib/chat/quotes';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
@@ -41,6 +42,8 @@ import {
   readConversation,
   refreshChatLists,
   retryChat,
+  settleDraft,
+  useAnswer,
   useBranch,
   useConversationSummary,
 } from '@/lib/data/conversations';
@@ -55,10 +58,12 @@ import { useMoment } from '@/lib/feel/moment';
 import { useInView } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
 import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
+import { ANSWER_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
+  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -115,11 +120,13 @@ const noForks: Fork[] = [];
 
 const ignore = () => undefined;
 
-function useConversationComposer(id: number) {
+function useConversationComposer(id: number, question: string | undefined) {
   const { scrollToEnd } = useMessageScroller();
   const { composer, send } = useChatComposer(id);
   const { attachments, inputRef, onQuotesChange, quotes, submitting } =
     composer;
+
+  const answer = useAnswer(id, question ?? '');
 
   const [, setPreferredModel] = usePreferredModel();
 
@@ -133,6 +140,27 @@ function useConversationComposer(id: number) {
     send({ attachments, content, quotes, steer });
   };
 
+  const reply = async (content: string) => {
+    scrollToEnd({ behavior: 'smooth' });
+
+    try {
+      await answer.mutateAsync(withQuotes(quotes, content));
+    } catch {
+      return;
+    }
+
+    settleDraft(id, content);
+
+    onQuotesChange((current) =>
+      current.filter((quote) => !quotes.includes(quote))
+    );
+  };
+
+  const answering =
+    question !== undefined &&
+    attachments.length === 0 &&
+    withQuotes(quotes, composer.draft.trim()).length <= ANSWER_LENGTH;
+
   const choose = useCallback(
     (content: string) => {
       scrollToEnd({ behavior: 'smooth' });
@@ -143,14 +171,25 @@ function useConversationComposer(id: number) {
 
   return {
     ...composer,
+    answering,
     choose: submitting ? undefined : choose,
+    error: answer.error?.message ?? composer.error,
+    onDraftChange: (value: SetStateAction<string>) => {
+      if (answer.isError) {
+        answer.reset();
+      }
+
+      composer.onDraftChange(value);
+    },
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
     onSteer: (content: string) => submit(content, true),
-    onSubmit: (content: string) => submit(content, false),
+    onSubmit: (content: string) =>
+      answering ? void reply(content) : submit(content, false),
     quote: (text: string) => {
       onQuotesChange((current) => [...current, text]);
       inputRef.current?.focus();
     },
+    submitting: submitting || answer.isPending,
   };
 }
 
@@ -333,7 +372,17 @@ function ConversationView({
 
   const queued = queuedMessages(inbox);
 
-  const { choose, quote, ...composer } = useConversationComposer(id);
+  const reply = last?.kind === 'assistant' ? last : undefined;
+
+  const ledger = useMemo(
+    () => (reply ? steps(reply.parts, reply.rounds ?? [], results) : []),
+    [reply, results]
+  );
+
+  const { choose, quote, ...composer } = useConversationComposer(
+    id,
+    busy ? questionOf(ledger, progress, results) : undefined
+  );
 
   const shownPlan = useMemo(
     () =>
@@ -386,13 +435,6 @@ function ConversationView({
   const [card, setCard] = useState<HTMLElement | null>(null);
 
   const answerable = useInView(card) && card !== null;
-
-  const reply = last?.kind === 'assistant' ? last : undefined;
-
-  const ledger = useMemo(
-    () => (reply ? steps(reply.parts, reply.rounds ?? [], results) : []),
-    [reply, results]
-  );
 
   const hop = useMoment(
     failure === undefined ? cheerOf(ledger, reply?.span, results) : undefined,

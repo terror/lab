@@ -108,6 +108,16 @@ export function currentCall(
   );
 }
 
+export function questionOf(
+  steps: readonly Step[],
+  progress: Progress,
+  results: Results
+) {
+  const current = currentCall(callsOf(steps), progress, results);
+
+  return current?.name === 'ask_user' ? current.id : undefined;
+}
+
 export function asks(
   steps: readonly Step[],
   progress: Progress,
