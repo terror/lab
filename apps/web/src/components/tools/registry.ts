@@ -12,6 +12,7 @@ import { chatRenderers } from './chats';
 import { codemodeRenderers } from './codemode';
 import { connectorRenderers } from './connectors';
 import { delegateRenderers } from './delegate';
+import { failedTitle } from './format';
 import { imageRenderers } from './images';
 import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
@@ -23,14 +24,19 @@ import { projectRenderers } from './project';
 import { sandboxRenderers } from './sandbox';
 import { scheduleRenderers } from './schedule';
 import { skillRenderers } from './skills';
-import type { FallbackRenderer, ToolRenderers, ToolView } from './types';
+import type {
+  CallStatus,
+  FallbackRenderer,
+  ToolRenderers,
+  ToolView,
+} from './types';
 import { webRenderers } from './web';
 
 const renderers: ToolRenderers = {
   ...artifactRenderers,
   ...askRenderers,
   ...chatRenderers,
-  ...codemodeRenderers((name, view) => toolRenderer(name).title(view)),
+  ...codemodeRenderers(stepTitle),
   ...connectorRenderers,
   ...delegateRenderers,
   ...imageRenderers,
@@ -97,4 +103,19 @@ function fallback(name: string): FallbackRenderer {
 
 export function toolRenderer(name: string): FallbackRenderer {
   return isToolName(name) ? typed(name, renderers) : fallback(name);
+}
+
+export function stepTitle(name: string, view: ToolView, status: CallStatus) {
+  const renderer = toolRenderer(name);
+
+  const active = renderer.title({ ...view, active: true });
+
+  const titles: Record<CallStatus, string> = {
+    done: renderer.title({ ...view, active: false }),
+    failed: failedTitle(active),
+    running: active,
+    stopped: active,
+  };
+
+  return titles[status];
 }

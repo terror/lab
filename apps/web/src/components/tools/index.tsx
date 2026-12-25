@@ -7,6 +7,7 @@ import { toolRenderer } from './registry';
 import { type ToolView } from './types';
 
 export {
+  type CallStatus,
   type ToolProgress,
   type ToolRecord,
   type ToolResult,
@@ -15,7 +16,7 @@ export {
   ToolHistory,
 } from './types';
 export { failedTitle } from './format';
-export { toolRenderer } from './registry';
+export { stepTitle, toolRenderer } from './registry';
 
 export function ToolBody(props: ToolView & { name: string }) {
   const [raw, setRaw] = useState(false);

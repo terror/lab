@@ -1,6 +1,7 @@
 import { ApprovalCard } from '@/components/asks/approval-card';
 import {
-  failedTitle,
+  type CallStatus,
+  stepTitle,
   ToolBody,
   ToolConversation,
   ToolHistory,
@@ -25,8 +26,6 @@ import type { Part, Span } from '@/lib/chat/transcript';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/server/schemas';
 import { useContext, useState } from 'react';
-
-export type CallStatus = ToolResult['status'] | 'running';
 
 const steps: Record<
   CallStatus,
@@ -93,21 +92,6 @@ function took(span: Span | undefined) {
   return span && span.end - span.start >= TIMED_MS
     ? duration(span.end - span.start)
     : undefined;
-}
-
-export function stepTitle(name: string, view: ToolView, status: CallStatus) {
-  const renderer = toolRenderer(name);
-
-  const active = renderer.title({ ...view, active: true });
-
-  const titles: Record<CallStatus, string> = {
-    done: renderer.title({ ...view, active: false }),
-    failed: failedTitle(active),
-    running: active,
-    stopped: active,
-  };
-
-  return titles[status];
 }
 
 export function stepSummary(name: string, view: ToolView, status: CallStatus) {

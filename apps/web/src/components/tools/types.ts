@@ -9,6 +9,8 @@ export type ToolResult = {
   status: 'done' | 'failed' | 'stopped';
 };
 
+export type CallStatus = ToolResult['status'] | 'running';
+
 export type ToolProgress = {
   details?: unknown;
   output?: string;
