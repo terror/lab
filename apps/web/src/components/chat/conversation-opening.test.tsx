@@ -46,6 +46,10 @@ async function openApp() {
       return Response.json({ tasks: [] });
     }
 
+    if (pathname === '/api/trash') {
+      return Response.json({ items: [] });
+    }
+
     if (pathname === '/api/conversations/1') {
       return Response.json(chat);
     }
@@ -140,4 +144,36 @@ test('a chat loads once on hover and appears complete', async () => {
 
   expect([...seen]).toEqual(['foo: baz']);
   expect(views()).toHaveLength(1);
+});
+
+test('a settings section appears in one transition with its list already loaded', async () => {
+  const { screen } = await openApp();
+
+  await router.navigate({ to: '/settings' });
+
+  const transition = vi.spyOn(document, 'startViewTransition');
+
+  const seen = new Set<boolean>();
+
+  const observer = new MutationObserver(() => {
+    if (document.querySelector('h1')?.textContent === 'Trash') {
+      seen.add(document.querySelector('[aria-busy=true]') !== null);
+    }
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  await screen
+    .getByRole('link', { exact: true, name: 'Trash' })
+    .first()
+    .click();
+
+  await expect
+    .element(screen.getByRole('heading', { level: 1, name: 'Trash' }))
+    .toBeVisible();
+
+  observer.disconnect();
+
+  expect([...seen]).toEqual([false]);
+  expect(transition).toHaveBeenCalledOnce();
 });

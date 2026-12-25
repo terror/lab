@@ -1,10 +1,11 @@
-import { useAdmin } from '@/lib/data/profile';
 import { inPhoneApp } from '@/lib/native';
+import { readStored } from '@/lib/storage';
 import {
   type SettingsSection,
   settingsSections,
   visibleSections,
 } from '@lab/client/settings';
+import type { QueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Brain,
@@ -21,6 +22,18 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import { z } from 'zod';
+
+import { computerQueryOptions } from './computer';
+import { connectorsQueryOptions } from './connectors';
+import { memoryQueryOptions } from './memory';
+import { modelsQueryOptions } from './models';
+import { peopleQueryOptions } from './people';
+import { useAdmin } from './profile';
+import { providersQueryOptions } from './providers';
+import { readySoon } from './ready';
+import { skillsQueryOptions } from './skills';
+import { trashQueryOptions } from './trash';
+import { budgetQueryOptions, usageQueryOptions, usageRange } from './usage';
 
 export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   appearance: Palette,
@@ -47,3 +60,47 @@ export const settingsSearchSchema = z.object({
     .optional()
     .catch(({ value }) => (value === 'people' ? 'workspace' : undefined)),
 });
+
+const sectionQueries: Partial<
+  Record<SettingsSection, (queryClient: QueryClient) => Promise<unknown>[]>
+> = {
+  computer: (queryClient) => [
+    queryClient.query({ ...computerQueryOptions, staleTime: 'static' }),
+  ],
+  connectors: (queryClient) => [
+    queryClient.query({ ...connectorsQueryOptions, staleTime: 'static' }),
+  ],
+  memory: (queryClient) => [
+    queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),
+  ],
+  profile: (queryClient) => [
+    queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),
+  ],
+  providers: (queryClient) => [
+    queryClient.query({ ...providersQueryOptions, staleTime: 'static' }),
+  ],
+  skills: (queryClient) => [
+    queryClient.query({ ...skillsQueryOptions, staleTime: 'static' }),
+  ],
+  trash: (queryClient) => [
+    queryClient.query({ ...trashQueryOptions, staleTime: 'static' }),
+  ],
+  usage: (queryClient) => [
+    queryClient.query({ ...budgetQueryOptions, staleTime: 'static' }),
+    queryClient.query({
+      ...usageQueryOptions(readStored(...usageRange)),
+      staleTime: 'static',
+    }),
+  ],
+  workspace: (queryClient) => [
+    queryClient.query({ ...modelsQueryOptions, staleTime: 'static' }),
+    queryClient.query({ ...peopleQueryOptions, staleTime: 'static' }),
+  ],
+};
+
+export function openSettings(
+  queryClient: QueryClient,
+  section: SettingsSection | undefined
+) {
+  return readySoon((section && sectionQueries[section]?.(queryClient)) ?? []);
+}

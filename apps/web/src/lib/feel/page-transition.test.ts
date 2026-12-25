@@ -3,11 +3,23 @@ import { expect, test } from 'vitest';
 
 import { transitionTypes } from './page-transition';
 
+function place(path: string) {
+  const { pathname, searchParams } = new URL(path, location.origin);
+
+  return {
+    pathname,
+    search: { section: searchParams.get('section') ?? undefined },
+  };
+}
+
 function types(from: string | undefined, to: string) {
+  const fromLocation = from === undefined ? undefined : place(from);
+  const toLocation = place(to);
+
   return transitionTypes({
-    fromLocation: from === undefined ? undefined : { pathname: from },
-    pathChanged: from !== to,
-    toLocation: { pathname: to },
+    fromLocation,
+    pathChanged: fromLocation?.pathname !== toLocation.pathname,
+    toLocation,
   });
 }
 
@@ -27,7 +39,18 @@ test('each move between pages gets one kind of transition', () => {
     types('/c/1', '/library'),
     types('/c/1', '/settings'),
     types('/settings', '/library'),
-  ]).toEqual([false, false, ['chat'], ['page'], ['screen'], ['screen']]);
+    types('/settings?section=foo', '/settings?section=foo'),
+    types('/settings?section=foo', '/settings?section=bar'),
+  ]).toEqual([
+    false,
+    false,
+    ['chat'],
+    ['page'],
+    ['screen'],
+    ['screen'],
+    false,
+    ['page'],
+  ]);
 });
 
 test('the page you leave fades over a new page that already takes clicks', async ({

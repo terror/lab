@@ -1,6 +1,6 @@
 import { inPhoneApp } from '@/lib/native';
 
-type Place = { pathname: string };
+type Place = { pathname: string; search: { section?: string } };
 
 function chatting(path: string) {
   return path === '/' || path.startsWith('/c/');
@@ -15,8 +15,14 @@ export function transitionTypes({
   pathChanged: boolean;
   toLocation: Place;
 }) {
-  if (!fromLocation || !pathChanged) {
+  if (!fromLocation) {
     return false;
+  }
+
+  if (!pathChanged) {
+    return (
+      fromLocation.search.section !== toLocation.search.section && ['page']
+    );
   }
 
   const paths = [fromLocation.pathname, toLocation.pathname];

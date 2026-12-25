@@ -27,7 +27,7 @@ import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
 import { readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
-import { settingsSearchSchema } from '@/lib/data/settings';
+import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
 import { Alerts } from '@/lib/feel/alerts';
 import { useFonts } from '@/lib/feel/fonts';
 import { pageTransition } from '@/lib/feel/page-transition';
@@ -259,8 +259,10 @@ const settingsRoute = createRoute({
     'Settings'
   ),
   getParentRoute: () => rootRoute,
-  path: '/settings',
   validateSearch: (search) => settingsSearchSchema.parse(search),
+  loaderDeps: ({ search }) => ({ section: search.section }),
+  loader: ({ deps }) => openSettings(queryClient, deps.section),
+  path: '/settings',
 });
 
 const desktopSearchSchema = z.object({

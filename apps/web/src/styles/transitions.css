@@ -28,8 +28,13 @@
   animation: view-arrive var(--motion-base) var(--ease-out);
 }
 
-:root:active-view-transition-type(page) .view-page {
-  --view-rise: 0.375rem;
+:root:active-view-transition-type(page) {
+  .view-page {
+    --view-rise: 0.375rem;
+  }
+  .view-header {
+    view-transition-name: header;
+  }
 }
 
 :root:active-view-transition-type(screen) {
@@ -43,6 +48,10 @@
 
 ::view-transition {
   pointer-events: none;
+}
+
+::view-transition-group(header) {
+  z-index: 1;
 }
 
 ::view-transition-old(page),
