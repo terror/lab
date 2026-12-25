@@ -35,6 +35,8 @@ test('trashed chats can be restored or deleted forever', async () => {
 });
 
 test('emptying the trash shows the empty state once the rows are gone', async () => {
+  const emptied = Promise.withResolvers<void>();
+
   let items = [
     {
       deletedAt: '2026-01-02T00:00:00.000Z',
@@ -44,8 +46,10 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
     },
   ];
 
-  stubFetch(({ pathname }, init) => {
+  stubFetch(async ({ pathname }, init) => {
     if (init?.method === 'DELETE') {
+      await emptied.promise;
+
       items = [];
 
       return Response.json({ chats: [] });
@@ -61,11 +65,19 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
   await screen.getByRole('button', { name: 'Empty trash' }).click();
   await screen.getByRole('button', { name: 'Delete forever' }).click();
 
+  await expect
+    .element(screen.getByRole('button', { name: 'Restore foo' }))
+    .toBeDisabled();
+
+  emptied.resolve();
+
   await expect.element(screen.getByText('Nothing to throw out')).toBeVisible();
   await expect.element(screen.getByText('foo')).not.toBeInTheDocument();
 });
 
-test('deleting a project forever clears the drafts of its chats', async () => {
+test('deleting a project forever turns off Restore and clears the drafts of its chats', async () => {
+  const deleted = Promise.withResolvers<Response>();
+
   stubFetch(({ pathname }) =>
     pathname === '/api/trash'
       ? Response.json({
@@ -78,7 +90,7 @@ test('deleting a project forever clears the drafts of its chats', async () => {
             },
           ],
         })
-      : Response.json({ chats: [8] })
+      : deleted.promise
   );
 
   window.localStorage.setItem('lab:foo:draft:8', '"bar"');
@@ -91,6 +103,12 @@ test('deleting a project forever clears the drafts of its chats', async () => {
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Delete forever' })
     .click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Restore foo' }))
+    .toBeDisabled();
+
+  deleted.resolve(Response.json({ chats: [8] }));
 
   await expect
     .poll(() => window.localStorage.getItem('lab:foo:draft:8'))

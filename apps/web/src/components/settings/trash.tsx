@@ -50,7 +50,15 @@ const MotionListRow = m.create(ListRow);
 
 const gone = { opacity: 0, transition: { duration: 0 } };
 
-function TrashRow({ index, item }: { index: number; item: TrashItem }) {
+function TrashRow({
+  busy,
+  index,
+  item,
+}: {
+  busy: boolean;
+  index: number;
+  item: TrashItem;
+}) {
   const [confirming, setConfirming] = useState(false);
 
   const restore = useTrashAction(restoreFromTrash);
@@ -63,6 +71,8 @@ function TrashRow({ index, item }: { index: number; item: TrashItem }) {
   const { icon: Icon, name: title } = kinds[item.kind];
 
   const name = title(item);
+
+  const pending = busy || restore.isPending || remove.isPending;
 
   const deleting = !remove.isIdle && !remove.isError;
 
@@ -84,7 +94,7 @@ function TrashRow({ index, item }: { index: number; item: TrashItem }) {
         <>
           <Button
             aria-label={`Restore ${name}`}
-            disabled={restore.isPending}
+            disabled={pending}
             onClick={() => restore.mutate(item)}
             size='sm'
             variant='quiet'
@@ -103,7 +113,7 @@ function TrashRow({ index, item }: { index: number; item: TrashItem }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem
-                disabled={remove.isPending}
+                disabled={pending}
                 onSelect={() => setConfirming(true)}
                 variant='destructive'
               >
@@ -199,6 +209,7 @@ export function Trash() {
             {trash.data?.map((item, index) => (
               <TrashRow
                 key={`${item.kind}-${item.id}`}
+                busy={empty.isPending}
                 index={index}
                 item={item}
               />
