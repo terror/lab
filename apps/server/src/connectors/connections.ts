@@ -3,6 +3,7 @@ import {
   type Connector,
   type ConnectorTool,
   connectorsExtension,
+  errorMessage,
   installExtension,
 } from '@lab/harness';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
@@ -45,6 +46,8 @@ const retried = new Set<Entry['kind']>(['error', 'refreshFailed']);
 
 const RETRY_MS = 5 * 60_000;
 
+const ERROR_LENGTH = 300;
+
 const TIMEOUT = 15_000;
 
 const TOOL_PAGES = 20;
@@ -77,10 +80,6 @@ export function connectorSlug(name: string) {
       .replace(/^_+|_+$/g, '')
       .slice(0, 24) || 'connector'
   );
-}
-
-function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function resultText({ content, structuredContent }: CallToolResult) {
@@ -276,7 +275,11 @@ async function connect({
       };
     }
 
-    return { kind: 'error', message: message(error), ownerId };
+    return {
+      kind: 'error',
+      message: errorMessage(error).slice(0, ERROR_LENGTH),
+      ownerId,
+    };
   }
 }
 

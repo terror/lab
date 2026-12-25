@@ -88,6 +88,10 @@ async function endlessMcp(request: Request) {
   return respond(mcp, request);
 }
 
+export function serveBrokenMcp(body: string) {
+  return serve(async () => new Response(body, { status: 500 }));
+}
+
 export function serveEndlessMcp() {
   return serve(endlessMcp);
 }
