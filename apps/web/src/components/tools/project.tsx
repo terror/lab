@@ -25,7 +25,9 @@ function projectPreview({ details }: View) {
   ) : undefined;
 }
 
-const projectTitle = namedTitle(({ details }: View) => details?.project?.name);
+const projectTitle = namedTitle(({ details }: View) => details?.project?.name, {
+  unnamed: 'a project',
+});
 
 export const projectRenderers = {
   chat_move: {

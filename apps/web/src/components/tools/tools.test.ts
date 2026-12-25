@@ -97,6 +97,7 @@ test('tools describe themselves while running and when done', () => {
     line('ask_user', true),
     line('plan_update', true),
     line('plan_update', false),
+    line('project_create', false),
     line(
       'sandbox_exec',
       false,
@@ -176,6 +177,7 @@ test('tools describe themselves while running and when done', () => {
     ['Asking you a question', undefined],
     ['Updating the plan', undefined],
     ['Updated the plan', undefined],
+    ['Created a project', undefined],
     ['Ran ls', 'exit 0 · 1.5s'],
     ['Edited bar.txt', '3 B'],
     ['Wrote bar.txt', '3 B'],
@@ -243,10 +245,12 @@ test('a failed tool says what it couldn’t do', () => {
   expect([
     failedTitle('Running foo'),
     failedTitle('Searching the web for “foo”'),
+    failedTitle('Looking through your chats'),
     failedTitle('Foo bar'),
   ]).toEqual([
     'Couldn’t run foo',
     'Couldn’t search the web for “foo”',
+    'Couldn’t look through your chats',
     'Foo bar failed',
   ]);
 });
@@ -266,6 +270,7 @@ test('validation issues read as plain language', () => {
       issue(['tasks', 5], 'type'),
       issue(['tasks', 6], 'type'),
       issue(['entries', 0, 'changes', 1, 'text'], 'unevaluatedProperties'),
+      issue(['queries', 2], 'unevaluatedItems'),
       issue(['queries', 2], 'unevaluatedItems'),
       issue(['bar'], 'type'),
       issue([], 'type'),

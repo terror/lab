@@ -1,6 +1,21 @@
 import { ToolCards } from '@/components/chat/tool-steps';
+import { toolRenderer } from '@/components/tools';
 import { renderWithRouter } from '@/test/helpers';
 import { expect, test } from 'vitest';
+
+const stored = {
+  conversationId: 1,
+  cron: '0 9 * * *',
+  description: 'baz',
+  enabled: true,
+  id: 1,
+  lastError: null,
+  lastRunAt: null,
+  nextRunAt: null,
+  prompt: 'qux',
+  timezone: 'UTC',
+  title: 'quux',
+};
 
 async function strip(task: object) {
   const { screen } = await renderWithRouter(() => (
@@ -15,20 +30,7 @@ async function strip(task: object) {
       result={{
         details: {
           approval: { action: 'bar', decision: 'approved', summary: [] },
-          task: {
-            conversationId: 1,
-            cron: '0 9 * * *',
-            description: 'baz',
-            enabled: true,
-            id: 1,
-            lastError: null,
-            lastRunAt: null,
-            nextRunAt: null,
-            prompt: 'qux',
-            timezone: 'UTC',
-            title: 'quux',
-            ...task,
-          },
+          task: { ...stored, ...task },
         },
         output: '',
         status: 'done',
@@ -56,4 +58,23 @@ test('an approved schedule says when it runs next', async () => {
     await strip({ nextRunAt: new Date(now - 3_600_000).toISOString() }),
     await strip({ enabled: false }),
   ]).toEqual(['Next run in 2 hours', 'baz', 'Paused']);
+});
+
+test('a deleted schedule does not say when it runs next', async () => {
+  const { screen } = await renderWithRouter(() => (
+    <>
+      {toolRenderer('schedule_delete').preview?.({
+        active: false,
+        args: {},
+        callId: 'foo',
+        details: { task: { ...stored, enabled: false } },
+        history: [],
+        output: '',
+      })}
+    </>
+  ));
+
+  await expect.element(screen.getByText('qux')).toBeVisible();
+
+  expect(screen.container.textContent).toBe('bazqux');
 });

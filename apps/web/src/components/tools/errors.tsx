@@ -69,7 +69,7 @@ function label({ index, name }: Item) {
 function numbers(indexes: readonly number[]) {
   const runs: number[][] = [];
 
-  for (const index of [...new Set(indexes)].toSorted((a, b) => a - b)) {
+  for (const index of indexes.toSorted((a, b) => a - b)) {
     const run = runs.at(-1);
 
     if (run && run.at(-1) === index - 1) {
@@ -143,7 +143,9 @@ export function issueLines(issues: readonly ToolIssue[]) {
     }
   }
 
-  return [...groups.values()].map(line);
+  return [...groups.values()].map((group) =>
+    line({ ...group, indexes: [...new Set(group.indexes)] })
+  );
 }
 
 export function ToolFailure({ error }: { error: ToolError }) {
