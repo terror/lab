@@ -119,6 +119,15 @@ export const auth = betterAuth({
   baseURL: env.LAB_ORIGIN,
   basePath: '/api/auth',
   database: drizzleAdapter(db, { provider: 'pg', schema }),
+  disabledPaths: [
+    '/get-access-token',
+    '/link-social',
+    '/refresh-token',
+    '/revoke-other-sessions',
+    '/revoke-sessions',
+    '/unlink-account',
+    '/update-user',
+  ],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (
