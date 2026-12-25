@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -62,6 +62,8 @@ test('a chat can be compacted with the helper model', async () => {
 });
 
 test('a summary that was cut off is written again by the chat’s own model', async () => {
+  setSystemTime(new Date());
+
   const headers = await signIn();
 
   script(

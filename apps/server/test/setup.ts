@@ -1,6 +1,6 @@
 import { fauxProvider } from '@earendil-works/pi-ai';
 import { SQL } from 'bun';
-import { afterAll, afterEach, mock } from 'bun:test';
+import { afterAll, afterEach, mock, setSystemTime } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -43,6 +43,7 @@ afterAll(async () => {
 
 afterEach(() => {
   mock.restore();
+  setSystemTime();
   Object.assign(env, initial);
 });
 
