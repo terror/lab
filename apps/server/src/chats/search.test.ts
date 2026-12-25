@@ -130,6 +130,23 @@ test('searches ignore null characters', async () => {
   ]);
 });
 
+test('message search matches quoted phrases and ignores a leading dash', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'bar baz' });
+
+  await chat(headers, { content: 'baz bar' });
+
+  await settle();
+
+  const search = async (query: string) =>
+    (
+      await call(headers, 'GET', `/search?q=${encodeURIComponent(query)}`)
+    ).body.chats.map((item: { id: number }) => item.id);
+
+  expect([await search('"bar baz"'), await search('-qux')]).toEqual([[id], []]);
+});
+
 test('searching for a symbol finds only what has it', async () => {
   const headers = await signIn();
 
