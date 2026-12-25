@@ -67,7 +67,7 @@ test('signing out clears the query cache', async () => {
 });
 
 test('a failed sign-out stays signed in', async () => {
-  respond.mockImplementation(() => {
+  respond.mockImplementationOnce(() => {
     throw new Error('foo');
   });
 
