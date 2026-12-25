@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 
 import { call, client } from './client';
 import { pagedList } from './paged-list';
@@ -28,6 +29,12 @@ export type LibraryApp = InferResponseType<
 >['apps'][number];
 
 export type LibraryKind = LibraryItem['kind'];
+
+export const librarySearchSchema = z.object({
+  filter: z.enum(['app', 'file', 'image']).optional().catch(undefined),
+  item: z.number().int().positive().optional().catch(undefined),
+  q: z.coerce.string().optional().catch(undefined),
+});
 
 export function libraryItemUrl(id: number, download = false, chat?: number) {
   return client.library[':id'].$url({
@@ -114,8 +121,8 @@ function useDebounced(value: string) {
   return debounced;
 }
 
-export function useLibrarySearch(kind: LibraryKind | undefined) {
-  const [search, setSearch] = useState('');
+export function useLibrarySearch(kind: LibraryKind | undefined, initial = '') {
+  const [search, setSearch] = useState(initial);
 
   const query = useDebounced(search.trim());
 

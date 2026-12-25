@@ -79,6 +79,10 @@ export function useGo(onDone: () => void) {
         onDone();
         void navigate({ params: { id }, to: '/c/$id' });
       },
+      file: (item: number, q: string) => {
+        onDone();
+        void navigate({ search: { item, q }, to: '/library' });
+      },
       project: (id: number) => {
         onDone();
         void navigate({
@@ -163,7 +167,7 @@ export function useResultGroups(query: string, onDone: () => void) {
         icon: File,
         key: `file-${file.id}`,
         meta: ago(file.createdAt),
-        onSelect: () => go.route('/library'),
+        onSelect: () => go.file(file.id, file.name),
         title: file.name,
       })),
       pages: destinations
