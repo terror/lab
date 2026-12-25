@@ -1,5 +1,5 @@
 import { toolRenderer } from '@/components/tools';
-import { ToolConversation } from '@/components/tools/types';
+import { ToolConversation, type ToolView } from '@/components/tools/types';
 import { renderWithQuery } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -16,13 +16,13 @@ test('a full-screen artifact opens focused on its dialog so Escape closes it', a
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
-function card(active: boolean) {
+function card(active: boolean, history: ToolView['history'] = []) {
   return toolRenderer('artifact_create').inline?.({
     active,
     args: { content: 'foo', id: 'bar', title: 'baz' },
     callId: 'qux',
     details: active ? undefined : { id: 'bar', title: 'baz', version: 1 },
-    history: [],
+    history,
     output: '',
   });
 }
@@ -125,4 +125,18 @@ test('an app being changed keeps its working version on screen', async () => {
     frame: screen.container.querySelector('iframe')?.title,
     text: screen.container.textContent,
   }).toEqual({ frame: 'Qux', text: 'Updating Qux' });
+});
+
+test('an app stays on screen when a restored version is read later', async () => {
+  const { screen } = await renderWithQuery(
+    card(false, [
+      {
+        args: { id: 'bar' },
+        details: { id: 'bar', title: 'baz', version: 2 },
+        name: 'artifact_read',
+      },
+    ])
+  );
+
+  expect(screen.container.querySelector('iframe')?.title).toBe('baz');
 });
