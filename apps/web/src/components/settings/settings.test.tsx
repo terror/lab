@@ -144,6 +144,47 @@ test('on a narrow screen the section list opens a section', async () => {
     .toBeVisible();
 });
 
+test('back from a section opened in the list returns to the list, and back to chat skips it', async () => {
+  await page.viewport(414, 896);
+
+  stubFetch(() => Response.json({ admin: false }));
+
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/library'] }),
+    routeTree: createRootRoute({ component: Settings }),
+  });
+
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+
+  const open = async () => {
+    await screen.getByRole('link', { name: 'Appearance' }).click();
+
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe('/settings?section=appearance');
+  };
+
+  router.history.push('/settings');
+
+  await open();
+
+  router.history.back();
+
+  await expect.poll(() => router.state.location.href).toBe('/settings');
+
+  await open();
+
+  await screen.getByRole('link', { name: 'Settings' }).click();
+
+  await expect.poll(() => router.state.location.href).toBe('/settings');
+
+  await open();
+
+  await screen.getByRole('link', { name: 'Back to chat' }).click();
+
+  await expect.poll(() => router.state.location.href).toBe('/library');
+});
+
 test('on a wide screen Settings opens on Appearance beside the nav', async () => {
   await page.viewport(1280, 800);
 

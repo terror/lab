@@ -24,12 +24,18 @@ import { cn } from '@/lib/utils';
 import { type SettingsSection, settingsLabels } from '@lab/client/settings';
 import {
   Link,
-  useCanGoBack,
+  useLocation,
   useRouter,
   useSearch,
 } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ComponentType } from 'react';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    listed?: boolean;
+  }
+}
 
 const panels: Record<SettingsSection, ComponentType> = {
   appearance: Appearance,
@@ -71,6 +77,7 @@ function SettingsNav({
             )}
             replace
             search={{ section: id }}
+            state
             to='/settings'
           >
             <Icon aria-hidden='true' className='size-4' />
@@ -94,8 +101,8 @@ function SettingsList({ sections }: { sections: SettingsSection[] }) {
             return (
               <ListRow key={id} asChild>
                 <Link
-                  replace={!inPhoneApp()}
                   search={{ section: id }}
+                  state={{ listed: true }}
                   to='/settings'
                 >
                   <Icon
@@ -117,17 +124,50 @@ function SettingsList({ sections }: { sections: SettingsSection[] }) {
   );
 }
 
+function BackToSettings() {
+  const router = useRouter();
+  const listed = useLocation({ select: ({ state }) => state.listed });
+
+  return (
+    <Button
+      asChild
+      className='-mb-4 -ml-2 self-start @2xl:hidden'
+      size='sm'
+      variant='quiet'
+    >
+      <Link
+        onClick={(event) => {
+          if (listed) {
+            event.preventDefault();
+            router.history.back();
+          }
+        }}
+        replace
+        to='/settings'
+      >
+        <ChevronLeft aria-hidden='true' />
+        Settings
+      </Link>
+    </Button>
+  );
+}
+
 function BackToChat() {
   const router = useRouter();
-  const canGoBack = useCanGoBack();
+
+  const { __TSR_index: index, listed } = useLocation({
+    select: ({ state }) => state,
+  });
+
+  const steps = listed ? 2 : 1;
 
   return (
     <Button asChild size='sm' variant='quiet'>
       <Link
         onClick={(event) => {
-          if (canGoBack) {
+          if (index >= steps) {
             event.preventDefault();
-            router.history.back();
+            router.history.go(-steps);
           }
         }}
         to='/'
@@ -170,19 +210,7 @@ export function Settings() {
           <div key={section} className='min-w-0 flex-1 view-page bg-background'>
             {!section && <SettingsList sections={sections} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
-              {!phone && (
-                <Button
-                  asChild
-                  className='-mb-4 -ml-2 self-start @2xl:hidden'
-                  size='sm'
-                  variant='quiet'
-                >
-                  <Link replace to='/settings'>
-                    <ChevronLeft aria-hidden='true' />
-                    Settings
-                  </Link>
-                </Button>
-              )}
+              {!phone && <BackToSettings />}
               <Panel />
             </Page>
           </div>
