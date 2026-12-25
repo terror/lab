@@ -23,11 +23,19 @@ import {
   useForgetMemory,
   useMemoryUpdate,
 } from '@/lib/data/memory';
+import { useFormDraft } from '@/lib/form-draft';
 import { conversationTitle } from '@lab/client/chats';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
+import { z } from 'zod';
+
+const draftSchema = z
+  .object({ details: z.string(), text: z.string() })
+  .optional();
+
+const blank = { details: '', text: '' };
 
 type Editing = { kind: 'edit'; memory: SavedMemory } | { kind: 'new' };
 
@@ -43,13 +51,15 @@ function MemoryForm({
   editing: Editing;
   onClose: () => void;
 }) {
-  const [text, setText] = useState(
-    editing.kind === 'edit' ? editing.memory.text : ''
+  const { discard, setValue, settle, value } = useFormDraft(
+    `memory:${editing.kind === 'edit' ? editing.memory.id : 'new'}`,
+    draftSchema,
+    editing.kind === 'edit'
+      ? { details: editing.memory.details ?? '', text: editing.memory.text }
+      : blank
   );
 
-  const [details, setDetails] = useState(
-    (editing.kind === 'edit' && editing.memory.details) || ''
-  );
+  const { details, text } = value;
 
   const add = useMemoryUpdate(addMemory, true);
   const edit = useMemoryUpdate(editMemory, true);
@@ -60,19 +70,26 @@ function MemoryForm({
 
   const project = editing.kind === 'edit' ? editing.memory.project : null;
 
+  const onSuccess = () => {
+    settle(value);
+    onClose();
+  };
+
+  const onCancel = () => {
+    discard();
+    onClose();
+  };
+
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (editing.kind === 'edit') {
       edit.mutate(
         { details: details.trim(), id: editing.memory.id, text: text.trim() },
-        { onSuccess: onClose }
+        { onSuccess }
       );
     } else {
-      add.mutate(
-        { details: details.trim(), text: text.trim() },
-        { onSuccess: onClose }
-      );
+      add.mutate({ details: details.trim(), text: text.trim() }, { onSuccess });
     }
   };
 
@@ -97,7 +114,9 @@ function MemoryForm({
             className='min-h-24'
             id='memory-text'
             maxLength={MEMORY_LENGTH}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) =>
+              setValue({ details, text: event.target.value })
+            }
             value={text}
           />
         </Field>
@@ -107,7 +126,9 @@ function MemoryForm({
             className='max-h-80 min-h-24'
             id='memory-details'
             maxLength={MEMORY_DETAILS_LENGTH}
-            onChange={(event) => setDetails(event.target.value)}
+            onChange={(event) =>
+              setValue({ details: event.target.value, text })
+            }
             placeholder='Longer notes Lab opens only when they help.'
             value={details}
           />
@@ -115,7 +136,7 @@ function MemoryForm({
         {save.error && <FieldError>{save.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
+        <Button onClick={onCancel} type='button' variant='ghost'>
           Cancel
         </Button>
         <Button disabled={!text.trim() || save.isPending} type='submit'>

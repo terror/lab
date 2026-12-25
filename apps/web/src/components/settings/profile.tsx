@@ -31,30 +31,34 @@ import {
   useAdmin,
   usePictureUpdate,
 } from '@/lib/data/profile';
+import { useFormDraft } from '@/lib/form-draft';
 import { cn } from '@/lib/utils';
 import { INSTRUCTIONS_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
+import { z } from 'zod';
+
+const draftSchema = z.string().optional();
 
 function Instructions({ saved }: { saved: string }) {
-  const [edited, setEdited] = useState<string>();
+  const { setValue, settle, value } = useFormDraft(
+    'instructions',
+    draftSchema,
+    saved
+  );
+
   const description = useId();
 
   const save = useMemoryUpdate((instructions: string) =>
     updateMemory({ instructions })
   );
 
-  const value = edited ?? saved;
-
   const dirty = value !== saved;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate(value, {
-      onSuccess: () =>
-        setEdited((current) => (current === value ? undefined : current)),
-    });
+    save.mutate(value, { onSuccess: () => settle(value) });
   };
 
   return (
@@ -84,7 +88,7 @@ function Instructions({ saved }: { saved: string }) {
         className='max-h-80 min-h-24 resize-none'
         id='instructions'
         maxLength={INSTRUCTIONS_LENGTH}
-        onChange={(event) => setEdited(event.target.value)}
+        onChange={(event) => setValue(event.target.value)}
         placeholder='I’m a software engineer. Keep answers short and show code first.'
         value={value}
       />

@@ -32,7 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
-import { AddConnector } from './add-connector';
+import { AddConnector, blankConnector } from './add-connector';
 
 const statuses: Record<
   Connector['status'],
@@ -278,6 +278,7 @@ export function Connectors() {
   const connectors = useQuery(connectorsQueryOptions);
 
   const [adding, setAdding] = useState(false);
+  const [fields, setFields] = useState(blankConnector);
 
   return (
     <>
@@ -311,6 +312,8 @@ export function Connectors() {
           {adding && (
             <AddConnector
               connectors={connectors.data?.connectors ?? []}
+              fields={fields}
+              onChange={setFields}
               onClose={() => setAdding(false)}
             />
           )}
