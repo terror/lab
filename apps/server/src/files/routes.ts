@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, eq, exists, or } from 'drizzle-orm';
+import { and, eq, exists, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -74,6 +74,20 @@ async function readable(id: string, userId: string) {
                 and(
                   eq(schema.libraryItem.uploadId, schema.upload.id),
                   openItem(userId)
+                )
+              )
+          ),
+          exists(
+            db
+              .select({ id: schema.user.id })
+              .from(schema.user)
+              .where(
+                and(
+                  eq(schema.user.id, schema.upload.ownerId),
+                  eq(
+                    schema.user.image,
+                    sql`'/api/uploads/' || ${schema.upload.id}::text`
+                  )
                 )
               )
           )
