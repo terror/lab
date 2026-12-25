@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { alertedChat } from './feel/alerts';
 import { onNative } from './native';
 
 const permissionSchema = z.enum(['default', 'denied', 'granted']);
@@ -46,16 +47,29 @@ class DesktopNotification extends EventTarget {
   }
 }
 
-export async function installDesktopNotifications() {
+export async function installDesktopNotifications(
+  openChat: (id: number) => void
+) {
   Object.defineProperty(window, 'Notification', {
     configurable: true,
     value: DesktopNotification,
     writable: true,
   });
 
-  onNative('lab:notification', (tag) =>
-    shown.get(tag)?.dispatchEvent(new Event('click'))
-  );
+  onNative('lab:notification', (tag) => {
+    const notification = shown.get(tag);
+
+    if (notification) {
+      notification.dispatchEvent(new Event('click'));
+      return;
+    }
+
+    const chat = alertedChat(tag);
+
+    if (chat !== undefined) {
+      openChat(chat);
+    }
+  });
 
   window.addEventListener(
     'focus',

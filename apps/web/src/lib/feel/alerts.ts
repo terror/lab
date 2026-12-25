@@ -39,6 +39,16 @@ export function showAlert(
   }
 }
 
+function alertTag(id: number) {
+  return `lab-${id}`;
+}
+
+export function alertedChat(tag: string) {
+  const id = /^lab-(\d+)$/.exec(tag)?.[1];
+
+  return id === undefined ? undefined : Number(id);
+}
+
 function wanted(ask: Away['needsYou'][number]['ask']) {
   if (!ask) {
     return '';
@@ -79,7 +89,7 @@ export function Alerts() {
       if (!sent.current.has(key)) {
         sent.current.add(key);
 
-        showAlert(title, { body, tag: `lab-${id}` }, () => {
+        showAlert(title, { body, tag: alertTag(id) }, () => {
           void navigate({ params: { id }, to: '/c/$id' });
         });
       }
