@@ -7,7 +7,7 @@ import {
   LiveDoc,
   type LiveState,
 } from '@earendil-works/pi-durable';
-import { completeHelper, helperModels } from '@lab/harness';
+import { completeHelper, helperModels, plainTitle } from '@lab/harness';
 
 import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
@@ -80,7 +80,7 @@ class StatusReporter {
         signal: this.#signal,
       });
 
-      const status = answer?.text.replace(/^["']|["'.]$/g, '');
+      const status = plainTitle(answer?.text ?? '');
 
       if (
         answer?.message.stopReason !== 'error' &&

@@ -1,3 +1,4 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationView } from '@earendil-works/pi-durable';
 import { helperModels } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
@@ -35,7 +36,9 @@ test('thinking is summarized once for every tab watching a chat', async () => {
 
   const [foo, bar] = [subscribe('foo'), subscribe('bar')];
 
-  const complete = spyOn(models, 'completeSimple');
+  const complete = spyOn(models, 'completeSimple').mockResolvedValueOnce(
+    fauxAssistantMessage('"foo."')
+  );
 
   await Promise.all([
     foo.report(view('foo'.repeat(100))),

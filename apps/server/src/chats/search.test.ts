@@ -16,7 +16,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     title: 'Lisbon foo',
   });
 
-  const mentioned = await chat(headers, { content: 'bar lisbon baz' });
+  const mentioned = await chat(headers, { content: 'bar lisbon - baz' });
 
   const { body } = await call(headers, 'POST', '/projects', {
     name: 'Lisbon qux',
@@ -50,7 +50,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
         [
           { match: false, text: 'bar ' },
           { match: true, text: 'lisbon' },
-          { match: false, text: ' baz' },
+          { match: false, text: ' - baz' },
         ],
       ],
     ],
