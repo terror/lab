@@ -225,6 +225,7 @@ function keepPlace(viewport: HTMLElement | null, update: () => void) {
 }
 
 export function useTranscript(
+  id: number,
   stream: ReturnType<typeof useConversation>,
   viewport: RefObject<HTMLElement | null>
 ) {
@@ -244,8 +245,9 @@ export function useTranscript(
   const results = useMemo(() => toolResults(view?.items ?? []), [view?.items]);
 
   const committed = useMemo(
-    () => mergeReplies((view?.items ?? []).flatMap(cachedRows)),
-    [view?.items]
+    () =>
+      mergeReplies((view?.items ?? []).flatMap((item) => cachedRows(id, item))),
+    [id, view?.items]
   );
 
   const history = useMemo(

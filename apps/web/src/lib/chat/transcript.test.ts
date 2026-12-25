@@ -2,6 +2,7 @@ import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { expect, test } from 'vitest';
 
 import {
+  cachedRows,
   keyRows,
   type Part,
   type Row,
@@ -125,6 +126,42 @@ test('tool results carry when they ran and whether they were stopped', () => {
     b: { output: 'foo', status: 'failed' },
     c: { output: 'foo', status: 'stopped' },
   });
+});
+
+test('an image from an earlier version loads through the open chat', () => {
+  const item = {
+    entry: {
+      conversationId: 1,
+      data: { text: 'foo' },
+      id: 3,
+      kind: 'lab.message',
+      model: [
+        {
+          content: [{ data: '', mimeType: 'image/png', type: 'image' }],
+          role: 'user',
+          timestamp: 4,
+        },
+      ],
+    },
+    kind: 'entry',
+  } as unknown as TranscriptItem;
+
+  expect(cachedRows(2, item)).toEqual([
+    {
+      bubble: {
+        files: [],
+        id: 'entry-3',
+        images: [
+          `${window.location.origin}/api/conversations/2/entries/3/images/0`,
+        ],
+        text: 'foo',
+      },
+      entryId: 3,
+      key: 'entry-3',
+      kind: 'user',
+      sent: 4,
+    },
+  ]);
 });
 
 test('queued messages show what was typed and attached, not the prompt', () => {
