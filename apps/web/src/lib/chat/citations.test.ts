@@ -17,7 +17,7 @@ test('a link counts as a citation when it names the site of the page it opens', 
 test('citations are left out of plain text', () => {
   expect(
     withoutCitations(
-      'Foo [foo.com](https://foo.com/a) [bar.com](https://bar.com/b). [Baz](https://baz.com/c)'
+      'Foo [foo.com](https://foo.com/a_(b)) [bar.com](https://bar.com/b). [Baz](https://baz.com/c)'
     )
   ).toBe('Foo. [Baz](https://baz.com/c)');
 });
