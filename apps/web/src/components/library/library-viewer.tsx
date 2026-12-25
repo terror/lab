@@ -1,4 +1,5 @@
 import { PdfPages } from '@/components/files/pdf-pages';
+import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -12,6 +13,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   type LibraryItem,
+  isBinary,
   libraryItemUrl,
   libraryOriginalUrl,
   libraryTextQueryOptions,
@@ -27,16 +29,28 @@ import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
 import { useEffect, useEffectEvent } from 'react';
 
-function FilePreview({ id }: { id: number }) {
-  const text = useQuery(libraryTextQueryOptions(id));
+function FilePreview({ item }: { item: LibraryItem }) {
+  const text = useQuery(libraryTextQueryOptions(item.id));
 
   if (text.isPending) {
     return <Skeleton className='h-48 rounded-xl' />;
   }
 
+  if (text.isLoadingError) {
+    return <LoadError onRetry={() => text.refetch()} subject='this file' />;
+  }
+
+  if (isBinary(item, text.data)) {
+    return (
+      <p className='rounded-xl bg-muted px-4 py-16 text-center text-sm text-muted-foreground'>
+        This file has no preview. Download it to open it.
+      </p>
+    );
+  }
+
   return (
     <pre className='max-h-128 min-h-48 overflow-auto rounded-xl bg-muted p-4 font-mono text-xs/relaxed whitespace-pre-wrap'>
-      {text.data ?? 'Couldn’t load this file.'}
+      {text.data}
     </pre>
   );
 }
@@ -47,7 +61,7 @@ function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
       return item.upload?.mimeType === 'application/pdf' ? (
         <PdfPages url={libraryOriginalUrl(item.id)} />
       ) : (
-        <FilePreview id={item.id} />
+        <FilePreview item={item} />
       );
     case 'image':
       return (

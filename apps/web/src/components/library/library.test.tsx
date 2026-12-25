@@ -1,5 +1,6 @@
 import { readStored, writeStored } from '@/lib/storage';
 import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { z } from 'zod';
@@ -20,10 +21,10 @@ test('a search with no matches offers to show everything', async () => {
   await expect.element(screen.getByText('Empty shelves')).toBeVisible();
 });
 
-test('a saved file that is not a pdf opens as text', async () => {
+async function openFile(answer: () => Response) {
   stubFetch(({ pathname }) => {
     if (pathname === '/api/library/1') {
-      return new Response('foo,bar');
+      return answer();
     }
 
     return Response.json({
@@ -45,13 +46,39 @@ test('a saved file that is not a pdf opens as text', async () => {
     });
   });
 
-  const { screen } = await renderWithRouter(Library);
+  const { screen } = await renderWithRouter(Library, {
+    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  });
 
   await screen.getByRole('button', { name: 'foo.csv' }).click();
 
+  return screen.getByRole('dialog');
+}
+
+test('a saved file that is not a pdf opens as text', async () => {
+  const dialog = await openFile(() => new Response('foo,bar'));
+
+  await expect.element(dialog.getByText('foo,bar')).toBeVisible();
+});
+
+test('a file saved without its text says it has no preview', async () => {
+  const dialog = await openFile(() => new Response(''));
+
   await expect
-    .element(screen.getByRole('dialog').getByText('foo,bar'))
+    .element(
+      dialog.getByText('This file has no preview. Download it to open it.')
+    )
     .toBeVisible();
+});
+
+test('a file that can’t load can be tried again', async () => {
+  const answers = [new Response('', { status: 500 }), new Response('bar')];
+
+  const dialog = await openFile(() => answers.shift() ?? new Response('baz'));
+
+  await dialog.getByRole('button', { name: 'Retry' }).click();
+
+  await expect.element(dialog.getByText('bar', { exact: true })).toBeVisible();
 });
 
 test('a visit to the Library marks everything before it as seen', async ({

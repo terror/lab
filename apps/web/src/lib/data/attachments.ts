@@ -11,7 +11,12 @@ import {
   imageTypes,
 } from '@lab/server/schemas';
 
-import { type LibraryItem, libraryItemUrl } from './library';
+import {
+  type LibraryItem,
+  isBinary,
+  libraryItemUrl,
+  libraryOriginalUrl,
+} from './library';
 import { uploadDocument } from './uploads';
 
 export type { Attachment };
@@ -355,36 +360,64 @@ export async function readAttachment(
   return [{ name: file.name, text, type: 'file' }];
 }
 
+async function fetchItem(url: string, name: string) {
+  const response = await fetch(url).catch(() => undefined);
+
+  if (!response?.ok) {
+    throw new Error(`Couldn’t load ${name}. Try again.`);
+  }
+
+  return response;
+}
+
+async function readOriginal(
+  { id, name, upload }: LibraryItem,
+  limit: TextLimit
+) {
+  const response = await fetchItem(libraryOriginalUrl(id), name);
+
+  const attachments = await readAttachment(
+    new File([await response.blob()], name, {
+      type: upload?.mimeType ?? undefined,
+    }),
+    limit
+  );
+
+  return attachments.map((attachment) => ({ ...attachment, libraryId: id }));
+}
+
 export async function readLibraryItem(
   item: LibraryItem,
   limit: TextLimit
-): Promise<Attachment> {
-  const response = await fetch(libraryItemUrl(item.id)).catch(() => undefined);
-
-  if (!response?.ok) {
-    throw new Error(`Couldn’t load ${item.name}. Try again.`);
-  }
+): Promise<Attachment[]> {
+  const response = await fetchItem(libraryItemUrl(item.id), item.name);
 
   switch (item.kind) {
     case 'file': {
       const text = await response.text();
 
+      if (isBinary(item, text)) {
+        return readOriginal(item, limit);
+      }
+
       checkText(item.name, text, limit);
 
-      return {
-        libraryId: item.id,
-        name: item.name,
-        text,
-        type: 'file',
-        ...(item.upload && { uploadId: item.upload.id }),
-      };
+      return [
+        {
+          libraryId: item.id,
+          name: item.name,
+          text,
+          type: 'file',
+          ...(item.upload && { uploadId: item.upload.id }),
+        },
+      ];
     }
     case 'image': {
       const attachment = await readImage(
         new File([await response.blob()], item.name, { type: item.mimeType })
       );
 
-      return { ...attachment, libraryId: item.id };
+      return [{ ...attachment, libraryId: item.id }];
     }
     default:
       return assertNever(item.kind);

@@ -187,7 +187,7 @@ export function useAttachmentIntake({
   return {
     addFiles,
     addItems: (items: LibraryItem[]) =>
-      attach(items, async (item) => [await readLibraryItem(item, limit)]),
+      attach(items, (item) => readLibraryItem(item, limit)),
     attached: new Set(
       attachments.flatMap(({ libraryId }) =>
         libraryId === undefined ? [] : [libraryId]

@@ -183,23 +183,41 @@ test('files that can’t be attached say why', async () => {
   );
 });
 
+const libraryItem = {
+  conversation: { id: 1, title: null },
+  createdAt: '',
+  id: 1,
+  kind: 'file' as const,
+  mimeType: 'text/plain',
+  name: 'foo',
+  preview: null,
+  size: 3,
+  upload: { id: 'bar', mimeType: documentTypes.docx, thumbnail: false },
+};
+
 test('a library file that can’t be reached says so', async () => {
   stubFetch(() => Promise.reject(new TypeError('foo')));
 
   await expect(
-    readLibraryItem(
-      {
-        conversation: { id: 1, title: null },
-        createdAt: '',
-        id: 1,
-        kind: 'file',
-        mimeType: 'text/plain',
-        name: 'foo',
-        preview: null,
-        size: 3,
-        upload: null,
-      },
-      textLimit(undefined)
-    )
+    readLibraryItem(libraryItem, textLimit(undefined))
   ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
+});
+
+test('a library file saved without its text is read from the original', async () => {
+  const content = await wordFile(paragraph);
+
+  stubFetch(({ pathname }) => {
+    switch (pathname) {
+      case '/api/library/1':
+        return new Response('');
+      case '/api/library/1/original':
+        return new Response(content);
+      default:
+        return Response.json({ id: 'baz' }, { status: 201 });
+    }
+  });
+
+  expect(await readLibraryItem(libraryItem, textLimit(undefined))).toEqual([
+    { libraryId: 1, name: 'foo', text: 'foo', type: 'file', uploadId: 'baz' },
+  ]);
 });
