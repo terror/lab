@@ -1,9 +1,10 @@
 import { schema } from '@lab/db';
+import { errorMessage } from '@lab/harness';
 import { and, asc, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { PRIVATE_ADDRESS, checkPublicUrl } from '../core/addresses';
+import { checkPublicUrl } from '../core/addresses';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { found } from '../http/found';
@@ -86,8 +87,8 @@ async function checkUrl(owner: Owner, url: string) {
 
   try {
     await checkPublicUrl(new URL(url));
-  } catch {
-    throw new HTTPException(400, { message: PRIVATE_ADDRESS });
+  } catch (error) {
+    throw new HTTPException(400, { message: errorMessage(error) });
   }
 }
 

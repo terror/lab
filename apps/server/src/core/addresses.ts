@@ -34,9 +34,6 @@ for (const [network, prefix] of [
 
 const MAPPED = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
 
-export const PRIVATE_ADDRESS =
-  'Connectors can only reach public internet addresses';
-
 export function isPrivateAddress(address: string) {
   const mapped = MAPPED.exec(address)?.[1];
 
@@ -53,17 +50,25 @@ export async function checkPublicUrl(url: URL) {
 
 type Check = (address: string) => boolean;
 
+async function find(host: string) {
+  try {
+    return await lookup(host, { all: true });
+  } catch {
+    throw new Error(`Couldn’t find ${host}`);
+  }
+}
+
 async function resolveAddress(host: string, refuse: Check) {
   const addresses = isIP(host)
     ? [host]
-    : (await lookup(host, { all: true }))
+    : (await find(host))
         .toSorted((a, b) => a.family - b.family)
         .map(({ address }) => address);
 
   const [first] = addresses;
 
   if (!first || addresses.some(refuse)) {
-    throw new Error(PRIVATE_ADDRESS);
+    throw new Error('Connectors can only reach public internet addresses');
   }
 
   return first;

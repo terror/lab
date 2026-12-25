@@ -134,7 +134,7 @@ async function attempt(
       output: text(`${done(connector)}\n${line(connector)}`),
     };
   } catch (error) {
-    return failure(errorMessage(error));
+    return failure(errorMessage(error), details);
   }
 }
 

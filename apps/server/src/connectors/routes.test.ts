@@ -16,6 +16,7 @@ import {
   toolOutputs,
 } from '../../test/client';
 import {
+  serveBrokenMcp,
   serveEndlessMcp,
   serveExpiringMcp,
   serveMcp,
@@ -196,6 +197,22 @@ test('unreachable connectors report why', async () => {
     'error',
     'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
   ]);
+});
+
+test('a long error from a server is cut short', async () => {
+  const { url } = track(serveBrokenMcp('foo'.repeat(1000)));
+
+  const { body } = await call(await signInAdmin(), 'POST', '/connectors', {
+    name: 'Foo',
+    url,
+  });
+
+  expect(body.connectors[0].error).toBe(
+    `Streamable HTTP error: Error POSTing to endpoint: ${'foo'.repeat(1000)}`.slice(
+      0,
+      300
+    )
+  );
 });
 
 test('servers that keep paging their tools fail to connect', async () => {
@@ -476,15 +493,48 @@ test('connectors belong to the user who added them', async () => {
 });
 
 test('only the admin can connect to private addresses', async () => {
-  expect(
-    await call(await signIn(), 'POST', '/connectors', {
-      name: 'Foo',
-      url: mcp(),
-    })
-  ).toEqual({
-    body: { error: 'Connectors can only reach public internet addresses' },
-    status: 400,
-  });
+  const headers = await signIn();
+
+  const add = (url: string) =>
+    call(headers, 'POST', '/connectors', { name: 'Foo', url });
+
+  expect([await add(mcp()), await add('https://foo.invalid')]).toEqual([
+    {
+      body: { error: 'Connectors can only reach public internet addresses' },
+      status: 400,
+    },
+    { body: { error: 'Couldn’t find foo.invalid' }, status: 400 },
+  ]);
+});
+
+test('an approved connector that can’t be added keeps its approval', async () => {
+  const headers = await signInAdmin();
+
+  const url = mcp();
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url });
+
+  script(
+    toolCall('connector_add', { name: 'Foo', url }, 'foo'),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await answered(headers, [['foo', 'approved']]);
+
+  expect(await toolDetails(headers, id)).toEqual([
+    {
+      approval: {
+        action: 'Add the “Foo” connector',
+        decision: 'approved',
+        summary: [url, 'Lab will be able to use its tools in your chats.'],
+      },
+      error: {
+        issues: [],
+        kind: 'failed',
+        message: 'A connector with that name already exists',
+      },
+    },
+  ]);
 });
 
 test('tools that ask the user are only offered to the model', async () => {
