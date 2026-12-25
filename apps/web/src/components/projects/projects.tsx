@@ -3,7 +3,7 @@ import {
   ProjectDialog,
 } from '@/components/projects/project-dialog';
 import { ProjectFlask } from '@/components/projects/project-flask';
-import { useProjectNow } from '@/components/projects/project-now';
+import { useProjectActivity } from '@/components/projects/project-now';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dot } from '@/components/ui/dot';
@@ -21,32 +21,22 @@ import { useState } from 'react';
 const grid = 'grid grid-cols-1 gap-2 @md:grid-cols-2 @2xl:grid-cols-3';
 
 function ProjectStatus({ id }: { id: number }) {
-  const { chats, runs, waiting } = useProjectNow(id);
+  const activity = useProjectActivity(id);
 
-  if (waiting.length > 0) {
-    return (
-      <>
-        <Dot tone='attention' />
-        {activityLabels.waiting}
-      </>
-    );
+  if (activity === 'idle') {
+    return null;
   }
 
-  if (runs.length > 0) {
-    return (
-      <>
-        <LiveMark className='size-4' state='thinking' />
-        {activityLabels.running}
-      </>
-    );
-  }
-
-  return chats.length > 0 ? (
+  return (
     <>
-      <Dot tone='attention' />
-      {activityLabels.unread}
+      {activity === 'running' ? (
+        <LiveMark className='size-4' state='thinking' />
+      ) : (
+        <Dot tone='attention' />
+      )}
+      {activityLabels[activity]}
     </>
-  ) : null;
+  );
 }
 
 function ProjectTile({ project }: { project: ListedProject }) {
