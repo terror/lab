@@ -3,6 +3,8 @@ import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 
 import { call, client } from './client';
+import { useRefreshMutation } from './mutations';
+import { undoToast } from './undo';
 
 export type Usage = InferResponseType<typeof client.usage.$get, 200>;
 
@@ -32,8 +34,22 @@ export const budgetQueryOptions = queryOptions({
   refetchInterval: 300_000,
 });
 
-export function setBudget(limit: number | null) {
+function setBudget(limit: number | null) {
   return call(client.usage.budget.$put({ json: { limit } }));
+}
+
+export function useBudgetSave() {
+  return useRefreshMutation(setBudget, { set: budgetQueryOptions.queryKey });
+}
+
+export function useRemoveBudget() {
+  const restore = useBudgetSave();
+
+  return useRefreshMutation<number>(() => setBudget(null), {
+    onSuccess: (_, _queryClient, previous) =>
+      undoToast('Budget removed.', () => restore.mutate(previous)),
+    set: budgetQueryOptions.queryKey,
+  });
 }
 
 export function budgetLevel({ limit, spent }: Pick<Budget, 'limit' | 'spent'>) {

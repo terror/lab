@@ -1,5 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { People } from './people';
@@ -21,32 +21,18 @@ const person = {
   suspended: false,
 };
 
-function stubPeople(initial: (typeof invite)[]) {
-  let invites = initial;
-
-  return stubFetch((_, init) => {
-    if (init?.method === 'POST') {
-      invites = [invite];
-    }
-
-    if (init?.method === 'DELETE') {
-      invites = [];
-    }
-
-    return Response.json({
-      invites,
-      people: [person],
-      removed: [],
-    });
-  });
-}
-
 test('inviting someone lists them and offers a link to copy', async () => {
   const copy = vi
     .spyOn(navigator.clipboard, 'writeText')
     .mockResolvedValue(undefined);
 
-  const fetch = stubPeople([]);
+  const fetch = stubFetch((_, init) =>
+    Response.json({
+      invites: init?.method === 'POST' ? [invite] : [],
+      people: [person],
+      removed: [],
+    })
+  );
 
   const { screen } = await renderWithQuery(
     <>
@@ -78,18 +64,38 @@ test('inviting someone lists them and offers a link to copy', async () => {
   ]).toEqual([[[window.location.origin]], { email: 'foo@bar.com' }]);
 });
 
-test('canceling an invite removes it', async () => {
-  const fetch = stubPeople([invite]);
+test('a canceled invite comes back with Undo, even after leaving the page', async () => {
+  const canceled = Promise.withResolvers<Response>();
 
-  const { screen } = await renderWithQuery(<People />);
+  const fetch = stubFetch((_, init) =>
+    init?.method === 'DELETE'
+      ? canceled.promise
+      : Response.json({ invites: [invite], people: [person], removed: [] })
+  );
+
+  const { screen } = await renderWithQuery(
+    <>
+      <People />
+      <Toaster />
+    </>
+  );
 
   await screen.getByRole('button', { name: 'Options for foo@bar.com' }).click();
-
   await screen.getByRole('menuitem', { name: 'Cancel invite' }).click();
+  await screen.rerender(<Toaster />);
 
-  await expect.element(screen.getByText('foo@bar.com')).not.toBeInTheDocument();
+  canceled.resolve(
+    Response.json({ invites: [], people: [person], removed: [] })
+  );
 
-  expect(sentPaths(fetch, 'DELETE')).toEqual(['/api/people/invites/7']);
+  await screen.getByRole('button', { name: 'Undo' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'DELETE', 'POST'))
+    .toEqual([
+      ['DELETE', '/api/people/invites/7', undefined],
+      ['POST', '/api/people/invites', '{"email":"foo@bar.com"}'],
+    ]);
 });
 
 test('someone can be suspended and let back in', async () => {

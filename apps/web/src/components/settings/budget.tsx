@@ -2,13 +2,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Meter } from '@/components/ui/meter';
-import { useRefreshMutation } from '@/lib/data/mutations';
-import { undoToast } from '@/lib/data/undo';
 import {
   type Budget,
   budgetLevel,
   budgetQueryOptions,
-  setBudget,
+  useBudgetSave,
+  useRemoveBudget,
 } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
 import { formatSpend } from '@/lib/format';
@@ -91,31 +90,26 @@ function Spent({ limit, spent }: { limit: number; spent: number }) {
 }
 
 function BudgetForm({ budget }: { budget: Budget }) {
-  const [value, setValue] = useState(budget.limit?.toString() ?? '');
+  const { limit: saved } = budget;
 
-  const save = useRefreshMutation(setBudget, {
-    set: budgetQueryOptions.queryKey,
-  });
+  const [draft, setDraft] = useState<string>();
 
+  const save = useBudgetSave();
+  const remove = useRemoveBudget();
+
+  const value = draft ?? saved?.toString() ?? '';
   const limit = Number(value);
+  const pending = save.isPending || remove.isPending;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     save.mutate(limit);
   };
 
-  const remove = (previous: number) => {
-    setValue('');
-    save.mutate(null, {
-      onSuccess: () =>
-        undoToast('Budget removed.', () => {
-          setValue(String(previous));
-          save.mutate(previous);
-        }),
-    });
+  const onRemove = (previous: number) => {
+    setDraft(undefined);
+    remove.mutate(previous);
   };
-
-  const { limit: saved } = budget;
 
   return (
     <form className='flex items-center gap-2' onSubmit={onSubmit}>
@@ -124,14 +118,14 @@ function BudgetForm({ budget }: { budget: Budget }) {
         className='w-32'
         inputMode='decimal'
         min='0.01'
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => setDraft(event.target.value)}
         placeholder='$50'
         step='0.01'
         type='number'
         value={value}
       />
       <Button
-        disabled={!(limit > 0) || save.isPending}
+        disabled={!(limit > 0) || pending}
         size='sm'
         type='submit'
         variant='secondary'
@@ -140,8 +134,8 @@ function BudgetForm({ budget }: { budget: Budget }) {
       </Button>
       {saved !== null && (
         <Button
-          disabled={save.isPending}
-          onClick={() => remove(saved)}
+          disabled={pending}
+          onClick={() => onRemove(saved)}
           size='sm'
           type='button'
           variant='ghost'
