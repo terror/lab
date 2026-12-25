@@ -5,7 +5,7 @@ import {
 } from '@/components/projects/project-dialog';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectMenu } from '@/components/projects/project-menu';
-import { useProjectNow } from '@/components/projects/project-now';
+import { useProjectActivity } from '@/components/projects/project-now';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import {
@@ -44,7 +44,7 @@ import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath, usePathId } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { activityLabels, chatActivity, chatSorts } from '@lab/client/chats';
+import { activityLabels, chatSorts } from '@lab/client/chats';
 import { ArrowDownUp, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -238,15 +238,9 @@ function ProjectRow({
   project: ListedProject;
 }) {
   const presence = useRowPresence();
-  const { chats, runs, waiting } = useProjectNow(project.id);
+  const current = useProjectActivity(project.id);
 
-  const activity = expanded
-    ? 'idle'
-    : chatActivity({
-        running: runs.length > 0,
-        unread: chats.length > 0,
-        waiting: waiting.length > 0,
-      });
+  const activity = expanded ? 'idle' : current;
 
   const indicator = indicators[activity];
 

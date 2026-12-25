@@ -1,7 +1,7 @@
 import { Ask, RunRow, UnreadRow } from '@/components/asks/chat-now';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { useUnreadChats } from '@/lib/data/conversations';
-import { conversationTitle } from '@lab/client/chats';
+import { chatActivity, conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
 
 export function useProjectNow(projectId: number) {
@@ -15,6 +15,16 @@ export function useProjectNow(projectId: number) {
     runs: data?.runs.filter(inProject) ?? [],
     waiting: data?.waiting.filter(inProject) ?? [],
   };
+}
+
+export function useProjectActivity(projectId: number) {
+  const { chats, runs, waiting } = useProjectNow(projectId);
+
+  return chatActivity({
+    running: runs.length > 0,
+    unread: chats.length > 0,
+    waiting: waiting.length > 0,
+  });
 }
 
 export function ProjectNow({ id: projectId }: { id: number }) {
