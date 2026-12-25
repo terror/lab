@@ -60,6 +60,12 @@ function withinSentence(label: string) {
   return label.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase());
 }
 
+const list = new Intl.ListFormat('en');
+
+function savedFields({ fields }: Provider) {
+  return list.format(fields.map(({ label }) => withinSentence(label)));
+}
+
 function ProviderFields({
   onChange,
   provider,
@@ -299,7 +305,7 @@ function ConnectedProvider({
           </DropdownMenu>
           <ConfirmDialog
             action='Delete'
-            description={`Lab will delete the saved API key for ${provider.name}. This can’t be undone.`}
+            description={`Lab will delete the saved ${savedFields(provider)} for ${provider.name}. This can’t be undone.`}
             onConfirm={() => remove.mutate()}
             onOpenChange={setConfirming}
             open={confirming}
@@ -311,7 +317,9 @@ function ConnectedProvider({
       <ProviderLogo id={provider.id} name={provider.name} />
       <span className='flex min-w-0 flex-col'>
         <span className='truncate font-medium'>{provider.name}</span>
-        <span className='truncate text-muted-foreground'>API key</span>
+        <span className='truncate text-muted-foreground'>
+          {provider.fields.map(({ label }) => label).join(', ')}
+        </span>
       </span>
     </ListRow>
   );
