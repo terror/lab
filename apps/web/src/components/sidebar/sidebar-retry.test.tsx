@@ -45,7 +45,10 @@ test('a sidebar list that fails to load can be retried', async () => {
     state.failing
       ? new Response(null, { status: 500 })
       : Response.json({
+          chats: [],
           projects: [{ chats: 0, id: 1, instructions: '', name: 'foo' }],
+          runs: [],
+          waiting: [],
         })
   );
 

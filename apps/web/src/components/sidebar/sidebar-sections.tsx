@@ -5,9 +5,13 @@ import {
 } from '@/components/projects/project-dialog';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectMenu } from '@/components/projects/project-menu';
+import { useProjectNow } from '@/components/projects/project-now';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
-import { ConversationItem } from '@/components/sidebar/conversation-item';
+import {
+  ConversationItem,
+  indicators,
+} from '@/components/sidebar/conversation-item';
 import {
   MotionSidebarRow,
   SidebarRow,
@@ -35,12 +39,12 @@ import {
   usePinnedConversations,
 } from '@/lib/data/conversations';
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';
-import { useProjects } from '@/lib/data/projects';
+import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { usePath, usePathId } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { chatSorts } from '@lab/client/chats';
+import { activityLabels, chatActivity, chatSorts } from '@lab/client/chats';
 import { ArrowDownUp, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -227,6 +231,64 @@ function ProjectChats({
   );
 }
 
+function ProjectRow({
+  expanded,
+  onRename,
+  onSelect,
+  page,
+  project,
+}: {
+  expanded: boolean;
+  onRename: () => void;
+  onSelect: () => void;
+  page: boolean;
+  project: ListedProject;
+}) {
+  const presence = useRowPresence();
+  const { chats, runs, waiting } = useProjectNow(project.id);
+
+  const activity = expanded
+    ? 'idle'
+    : chatActivity({
+        running: runs.length > 0,
+        unread: chats.length > 0,
+        waiting: waiting.length > 0,
+      });
+
+  const indicator = indicators[activity];
+
+  return (
+    <MotionSidebarRow
+      {...presence}
+      actions={
+        <ProjectMenu
+          className={rowAction}
+          onRename={onRename}
+          project={project}
+        />
+      }
+      asChild
+      className={cn(indicator?.attention && 'font-medium')}
+      selected={page}
+      status={indicator?.mark}
+    >
+      <button
+        aria-current={page ? 'page' : undefined}
+        aria-expanded={page ? expanded : undefined}
+        data-project-row={project.id}
+        onClick={onSelect}
+        type='button'
+      >
+        <ProjectFlask project={project} />
+        <span className='truncate'>{project.name}</span>
+        {indicator && (
+          <span className='sr-only'>{activityLabels[activity]}</span>
+        )}
+      </button>
+    </MotionSidebarRow>
+  );
+}
+
 export function ProjectsSection({
   onAll,
   onProject,
@@ -241,8 +303,6 @@ export function ProjectsSection({
   const path = usePath();
   const projects = useProjects();
   const summary = useConversationSummary(selected);
-
-  const presence = useRowPresence();
 
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState<ProjectEditing>();
@@ -315,47 +375,27 @@ export function ProjectsSection({
         )}
         <ul className='flex flex-col gap-0.5'>
           <AnimatePresence initial={false}>
-            {shown.map((project) => {
-              const page = path === `/projects/${project.id}`;
-
-              return (
-                <Fragment key={project.id}>
-                  <MotionSidebarRow
-                    {...presence}
-                    actions={
-                      <ProjectMenu
-                        className={rowAction}
-                        onRename={() => setEditing({ kind: 'rename', project })}
-                        project={project}
-                      />
-                    }
-                    asChild
-                    selected={page}
-                  >
-                    <button
-                      aria-current={page ? 'page' : undefined}
-                      aria-expanded={page ? project.id === showing : undefined}
-                      data-project-row={project.id}
-                      onClick={() => select(project.id)}
-                      type='button'
-                    >
-                      <ProjectFlask project={project} />
-                      <span className='truncate'>{project.name}</span>
-                    </button>
-                  </MotionSidebarRow>
-                  {project.id === showing && (
-                    <li>
-                      <ProjectChats
-                        id={project.id}
-                        onProject={onProject}
-                        onSelect={onSelect}
-                        selected={selected}
-                      />
-                    </li>
-                  )}
-                </Fragment>
-              );
-            })}
+            {shown.map((project) => (
+              <Fragment key={project.id}>
+                <ProjectRow
+                  expanded={project.id === showing}
+                  onRename={() => setEditing({ kind: 'rename', project })}
+                  onSelect={() => select(project.id)}
+                  page={path === `/projects/${project.id}`}
+                  project={project}
+                />
+                {project.id === showing && (
+                  <li>
+                    <ProjectChats
+                      id={project.id}
+                      onProject={onProject}
+                      onSelect={onSelect}
+                      selected={selected}
+                    />
+                  </li>
+                )}
+              </Fragment>
+            ))}
           </AnimatePresence>
           {!expanded && all.length > shown.length && (
             <ShowMore onClick={() => setExpanded(true)} />

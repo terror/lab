@@ -37,7 +37,7 @@ import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { type CSSProperties, Fragment, type ReactNode, useRef } from 'react';
 
-const indicators: Record<
+export const indicators: Record<
   ReturnType<typeof chatActivity>,
   { attention: boolean; mark: ReactNode } | undefined
 > = {
