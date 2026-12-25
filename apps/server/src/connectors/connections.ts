@@ -283,18 +283,24 @@ async function connect({
 async function replace(id: number, ownerId: string) {
   await disconnect(id);
 
-  const [row] = await db
-    .select()
-    .from(schema.connector)
-    .where(eq(schema.connector.id, id));
+  try {
+    const [row] = await db
+      .select()
+      .from(schema.connector)
+      .where(eq(schema.connector.id, id));
 
-  if (row) {
-    const active = row.enabled && (await policy(ownerId)).active;
+    if (row) {
+      const active = row.enabled && (await policy(ownerId)).active;
 
-    entries.set(id, active ? await connect(row) : { kind: 'off', ownerId });
+      entries.set(id, active ? await connect(row) : { kind: 'off', ownerId });
+    }
+  } catch (error) {
+    entries.set(id, { kind: 'error', message: 'Couldn’t connect', ownerId });
+
+    throw error;
+  } finally {
+    syncOwner(ownerId);
   }
-
-  syncOwner(ownerId);
 }
 
 export function refreshConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
