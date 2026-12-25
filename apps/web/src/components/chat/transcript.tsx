@@ -22,10 +22,12 @@ import {
   type Gap,
   keyRows,
   mergeReplies,
+  ownResults,
   type Part,
   type Progress,
   type Results,
   type Row,
+  sameResults,
   streamRows,
   toolHistory,
   toolProgress,
@@ -47,6 +49,7 @@ import {
   type ReactNode,
   type RefObject,
   useMemo,
+  useState,
 } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -90,7 +93,31 @@ function LoadRow({
   );
 }
 
+function useOwnResults(row: Row, results: Results): Results {
+  const own = ownResults(row, results);
+
+  const [shown, setShown] = useState(own);
+
+  if (sameResults(shown, own)) {
+    return shown;
+  }
+
+  setShown(own);
+
+  return own;
+}
+
 const TranscriptRow = memo(function TranscriptRow({
+  results,
+  row,
+  ...props
+}: ComponentProps<typeof RowContent>) {
+  const own = useOwnResults(row, results);
+
+  return <RowContent {...props} results={own} row={row} />;
+});
+
+const RowContent = memo(function RowContent({
   activity,
   backoff,
   clock,
