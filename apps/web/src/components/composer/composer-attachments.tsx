@@ -284,6 +284,17 @@ export function AttachmentPreviews({
 
 type Source = { icon: LucideIcon; label: string; run: () => void };
 
+function SheetAction({ icon: Icon, label, run }: Source) {
+  return (
+    <ListRow asChild>
+      <button onClick={run} type='button'>
+        <Icon aria-hidden='true' className='size-4 text-muted-foreground' />
+        {label}
+      </button>
+    </ListRow>
+  );
+}
+
 function SourceMenu({
   disabled,
   onBackground,
@@ -307,6 +318,11 @@ function SourceMenu({
       <Plus aria-hidden='true' />
     </IconButton>
   );
+
+  const choose = (run: () => void) => () => {
+    setOpen(false);
+    run();
+  };
 
   if (!phone) {
     return (
@@ -354,23 +370,24 @@ function SourceMenu({
           </SheetDescription>
         </SheetHeader>
         <ul className='px-4 pb-4'>
-          {sources.map(({ icon: Icon, label, run }) => (
-            <ListRow key={label} asChild>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  run();
-                }}
-                type='button'
-              >
-                <Icon
-                  aria-hidden='true'
-                  className='size-4 text-muted-foreground'
-                />
-                {label}
-              </button>
-            </ListRow>
+          {sources.map(({ icon, label, run }) => (
+            <SheetAction
+              key={label}
+              icon={icon}
+              label={label}
+              run={choose(run)}
+            />
           ))}
+          {onBackground && (
+            <>
+              <li aria-hidden='true' className='my-1 h-px bg-border' />
+              <SheetAction
+                icon={SendHorizontal}
+                label='Start in background'
+                run={choose(onBackground)}
+              />
+            </>
+          )}
         </ul>
       </SheetContent>
     </Sheet>

@@ -18,6 +18,8 @@ import { userEvent } from 'vitest/browser';
 
 import { StartComposer } from './start-composer';
 
+const matchMedia = window.matchMedia.bind(window);
+
 afterEach(() => {
   delete window.ReactNativeWebView;
 });
@@ -174,6 +176,29 @@ test('option-enter or the menu starts a chat in the background and stays on the 
     ['foo', 'bar'],
     '/',
   ]);
+});
+
+test('on a phone the attach sheet starts a chat in the background', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    matchMedia(
+      query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
+    )
+  );
+
+  const { prompts, router, screen } = await open(
+    <StartComposer background draft='scheduled' />
+  );
+
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('foo');
+  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Start in background' }).click();
+
+  await expect.element(message).toHaveValue('');
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  expect([prompts(), router.state.location.pathname]).toEqual([['foo'], '/']);
 });
 
 test('what you type while a chat starts in the background stays', async () => {
