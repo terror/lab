@@ -154,7 +154,7 @@ function FavoriteButton({
 }) {
   return (
     <button
-      aria-label={favorite ? `Unfavorite ${name}` : `Favorite ${name}`}
+      aria-label={`Favorite ${name}`}
       aria-pressed={favorite}
       className={cn(
         'flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:text-foreground',
