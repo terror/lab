@@ -47,6 +47,16 @@ async function revokeSession() {
   return !revoked.error;
 }
 
+let account: string | undefined;
+
+export function enterAccount(id: string, queryClient: QueryClient) {
+  if (account !== undefined && account !== id) {
+    queryClient.clear();
+  }
+
+  account = id;
+}
+
 export async function signOut(queryClient: QueryClient) {
   if (!(await revokeSession().catch(() => false))) {
     throw new Error('Couldn’t sign out. Check your connection and try again.');

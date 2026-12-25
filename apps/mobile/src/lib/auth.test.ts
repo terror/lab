@@ -35,7 +35,26 @@ globalThis.fetch = Object.assign(
   { preconnect: () => {} }
 );
 
-const { signOut } = await import('./auth');
+const { enterAccount, signOut } = await import('./auth');
+
+test('the next person signed in sees nothing loaded for the last one', () => {
+  const queryClient = new QueryClient();
+
+  enterAccount('foo', queryClient);
+
+  queryClient.setQueryData(['conversations'], 'bar');
+
+  enterAccount('foo', queryClient);
+
+  const kept = queryClient.getQueryData(['conversations']);
+
+  enterAccount('baz', queryClient);
+
+  expect({ cached: queryClient.getQueryCache().getAll(), kept }).toEqual({
+    cached: [],
+    kept: 'bar',
+  });
+});
 
 test('signing out clears the query cache', async () => {
   const queryClient = new QueryClient();
