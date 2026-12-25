@@ -4,12 +4,13 @@ import { expect, test } from 'vitest';
 
 import { BudgetPanel } from './budget';
 
-test('a removed budget comes back with Undo', async () => {
+test('a removed budget comes back with Undo, even after leaving the page', async () => {
+  const removed = Promise.withResolvers<Response>();
+
   const fetch = stubFetch((_, init) =>
-    Response.json({
-      limit: typeof init?.body === 'string' ? JSON.parse(init.body).limit : 25,
-      spent: 0,
-    })
+    init?.body === '{"limit":null}'
+      ? removed.promise
+      : Response.json({ limit: 25, spent: 0 })
   );
 
   const { screen } = await renderWithQuery(
@@ -20,6 +21,19 @@ test('a removed budget comes back with Undo', async () => {
   );
 
   await screen.getByRole('button', { name: 'Remove' }).click();
+  await screen.rerender(<Toaster />);
+
+  removed.resolve(Response.json({ limit: null, spent: 0 }));
+
+  await expect.element(screen.getByText('Budget removed.')).toBeVisible();
+
+  await screen.rerender(
+    <>
+      <BudgetPanel />
+      <Toaster />
+    </>
+  );
+
   await screen.getByRole('button', { name: 'Undo' }).click();
 
   await expect

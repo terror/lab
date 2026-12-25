@@ -30,16 +30,15 @@ import {
   type Invite,
   type Person,
   type RemovedPerson,
-  cancelInvite,
   deletePerson,
   invitePerson,
   peopleQueryOptions,
   setLimit,
   setRemoved,
   setSuspended,
+  useCancelInvite,
   usePeopleUpdate,
 } from '@/lib/data/people';
-import { undoToast } from '@/lib/data/undo';
 import { budgetLevel } from '@/lib/data/usage';
 import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -297,15 +296,10 @@ function PersonRow({ person }: { person: Person }) {
   );
 }
 
-function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
-  const cancel = usePeopleUpdate(cancelInvite);
-  const restore = usePeopleUpdate(invitePerson);
+function InviteRow({ invite }: { invite: Invite }) {
+  const cancel = useCancelInvite();
 
-  const onCancel = () =>
-    cancel.mutate(id, {
-      onSuccess: () =>
-        undoToast('Invite canceled.', () => restore.mutate(email)),
-    });
+  const { createdAt, email } = invite;
 
   return (
     <ListRow
@@ -313,7 +307,7 @@ function InviteRow({ invite: { createdAt, email, id } }: { invite: Invite }) {
         <Options name={email}>
           <DropdownMenuItem
             disabled={cancel.isPending}
-            onSelect={onCancel}
+            onSelect={() => cancel.mutate(invite)}
             variant='destructive'
           >
             Cancel invite

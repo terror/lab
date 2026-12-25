@@ -3,6 +3,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
+import { undoToast } from './undo';
 
 type PeopleState = InferResponseType<typeof client.people.$get, 200>;
 
@@ -20,12 +21,6 @@ export const peopleQueryOptions = queryOptions({
 
 export function invitePerson(email: string) {
   return call(client.people.invites.$post({ json: { email } }));
-}
-
-export function cancelInvite(id: number) {
-  return call(
-    client.people.invites[':id'].$delete({ param: { id: String(id) } })
-  );
 }
 
 export function setSuspended({
@@ -62,4 +57,18 @@ export function usePeopleUpdate<T, R extends PeopleState>(
     inlineError,
     set: peopleQueryOptions.queryKey,
   });
+}
+
+export function useCancelInvite() {
+  const restore = usePeopleUpdate(invitePerson);
+
+  return useRefreshMutation(
+    ({ id }: Invite) =>
+      call(client.people.invites[':id'].$delete({ param: { id: String(id) } })),
+    {
+      onSuccess: (_, _queryClient, { email }) =>
+        undoToast('Invite canceled.', () => restore.mutate(email)),
+      set: peopleQueryOptions.queryKey,
+    }
+  );
 }
