@@ -206,6 +206,14 @@ const scheduleUpdate = waitingTool({
       return failure(invalid);
     }
 
+    const words = scheduleWords(nextCron, nextZone);
+
+    const retimed = nextCron !== task.cron || nextZone !== task.timezone;
+
+    if (retimed && !words && change.description === undefined) {
+      return failure('Pass a description of the new schedule too.');
+    }
+
     const { approval, approved } = await requestApproval(api, context, {
       action:
         change.enabled === true
@@ -218,7 +226,7 @@ const scheduleUpdate = waitingTool({
           : `Description: ${change.description}`,
         change.cron === undefined && change.timezone === undefined
           ? ''
-          : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
+          : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
         change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
       ].filter(Boolean),
     });
@@ -231,7 +239,11 @@ const scheduleUpdate = waitingTool({
     }
 
     const result = await once(api, 'updated', context, () =>
-      updateTask(ownerId, taskId, change)
+      updateTask(
+        ownerId,
+        taskId,
+        retimed ? { description: words, ...change } : change
+      )
     );
 
     return {
