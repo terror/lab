@@ -204,6 +204,32 @@ test('project instructions follow the custom instructions in the prompt', async 
   });
 });
 
+test('names and instructions with null characters are refused', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const path = `/projects/${body.project.id}`;
+
+  const refused = async (method: string, target: string, input: object) =>
+    (await call(headers, method, target, input)).body.error;
+
+  expect([
+    await refused('POST', '/projects', { name: 'foo\0' }),
+    await refused('PATCH', path, { instructions: 'foo\0' }),
+    await refused('POST', `${path}/files`, { name: 'foo\0', text: 'bar' }),
+    await refused('POST', '/connectors', {
+      name: 'foo\0',
+      url: 'https://foo.test',
+    }),
+  ]).toEqual([
+    '✖ Text can’t have null characters\n  → at name',
+    '✖ Text can’t have null characters\n  → at instructions',
+    '✖ Text can’t have null characters\n  → at name',
+    '✖ Text can’t have null characters\n  → at name',
+  ]);
+});
+
 test('chats can be moved into and out of projects', async () => {
   const headers = await signIn();
 
