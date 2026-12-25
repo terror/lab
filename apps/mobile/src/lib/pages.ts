@@ -1,10 +1,10 @@
+import { pageTitles } from '@lab/client/pages';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
-export const pages = [
-  { href: '/scheduled', label: 'Scheduled' },
-  { href: '/library', label: 'Library' },
-  { href: '/projects', label: 'Projects' },
-];
+export const pages = Object.entries(pageTitles).map(([href, label]) => ({
+  href,
+  label,
+}));
 
 export function onLab(url: string, origin: string) {
   return URL.canParse(url) && new URL(url).origin === origin;
