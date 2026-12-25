@@ -287,7 +287,7 @@ function ConversationView({
 
   const viewport = useRef<HTMLDivElement>(null);
 
-  const transcript = useTranscript(stream, viewport);
+  const transcript = useTranscript(id, stream, viewport);
 
   const {
     activity,

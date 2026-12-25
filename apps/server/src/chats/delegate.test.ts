@@ -14,6 +14,7 @@ import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
 import {
+  branch,
   call,
   chat,
   create,
@@ -251,6 +252,43 @@ test('a subagent opens only through the chat that started it', async () => {
     ],
     refused: [404, 404],
   });
+});
+
+test('an edited chat opens only the subagents started before the edit', async () => {
+  const headers = await signIn();
+
+  const turn = [
+    delegated,
+    reporting(),
+    reporting(),
+    fauxAssistantMessage('done'),
+  ];
+
+  script(...turn, ...turn);
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'bar',
+  });
+
+  await settle(id);
+
+  const [before = 0, , after = 0] = await subagents(harness(), id);
+
+  const edited = await branch(headers, id, {
+    content: 'baz',
+    entryId: (await entries(headers, id)).findLast(
+      ({ kind }) => kind === 'lab.message'
+    )!.id,
+    kind: 'edit',
+  });
+
+  expect([
+    await follow(headers, edited, before),
+    await follow(headers, edited, after),
+    await follow(await signIn(), edited, before),
+  ]).toEqual([200, 404, 404]);
 });
 
 test('a chat and its subagents say when there are more messages to load', async () => {

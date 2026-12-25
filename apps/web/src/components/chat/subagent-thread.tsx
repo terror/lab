@@ -50,7 +50,7 @@ export function SubagentThread({ agent, id }: { agent: number; id: number }) {
 
   const viewport = useRef<HTMLDivElement>(null);
 
-  const transcript = useTranscript(stream, viewport);
+  const transcript = useTranscript(agent, stream, viewport);
 
   return (
     <MessageScrollerProvider>

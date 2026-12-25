@@ -90,7 +90,7 @@ function imageParts(content: unknown) {
   });
 }
 
-function messageImages(content: unknown, entry: EntryRecord) {
+function messageImages(chatId: number, content: unknown, entry: EntryRecord) {
   return imageParts(content).map((image, index) => {
     if (image.data) {
       return imageSource(image);
@@ -101,7 +101,7 @@ function messageImages(content: unknown, entry: EntryRecord) {
     ].$url({
       param: {
         entryId: String(entry.id),
-        id: String(entry.conversationId),
+        id: String(chatId),
         index: String(index),
       },
     }).href;
@@ -239,12 +239,12 @@ export function visible(parts: readonly Part[]) {
   });
 }
 
-function rowsFor(item: TranscriptItem): Row[] {
+function rowsFor(chatId: number, item: TranscriptItem): Row[] {
   switch (item.kind) {
     case 'earlier':
       return [{ key: 'earlier', kind: 'earlier' }];
     case 'entry':
-      return entryRows(item.entry);
+      return entryRows(chatId, item.entry);
     case 'gap':
       return [{ gap: item, key: `gap-${item.after}`, kind: 'gap' }];
     default:
@@ -252,7 +252,7 @@ function rowsFor(item: TranscriptItem): Row[] {
   }
 }
 
-function entryRows(entry: EntryRecord): Row[] {
+function entryRows(chatId: number, entry: EntryRecord): Row[] {
   const key = `entry-${entry.id}`;
   const message = entry.model?.[0];
 
@@ -291,7 +291,7 @@ function entryRows(entry: EntryRecord): Row[] {
     key,
     entry.data,
     message?.content,
-    messageImages(message?.content, entry)
+    messageImages(chatId, message?.content, entry)
   );
 
   if (!bubble.text && bubble.images.length === 0 && bubble.files.length === 0) {
@@ -350,7 +350,7 @@ export function ownsPlan(row: Row, callId: string | null | undefined) {
 
 const rowCache = new WeakMap<object, Row[]>();
 
-export function cachedRows(item: TranscriptItem) {
+export function cachedRows(chatId: number, item: TranscriptItem) {
   const source = item.kind === 'entry' ? item.entry : item;
 
   const cached = rowCache.get(source);
@@ -359,7 +359,7 @@ export function cachedRows(item: TranscriptItem) {
     return cached;
   }
 
-  const rows = rowsFor(item);
+  const rows = rowsFor(chatId, item);
 
   rowCache.set(source, rows);
 

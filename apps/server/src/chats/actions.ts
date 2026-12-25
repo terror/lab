@@ -15,7 +15,7 @@ import { registry } from '../core/registry';
 import type { modelChange } from '../models/models';
 import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
-import type { Parent } from './lineage';
+import { lineage, type Parent } from './lineage';
 import { submitMessage } from './messages';
 import { addPeople, sharedAgent } from './sharing';
 
@@ -78,9 +78,16 @@ export const ownedSubagent = createMiddleware<{
     BACKGROUND_CONTEXT
   );
 
+  const segments = await lineage(c.get('conversation').id);
+
+  const started = segments.some(
+    (segment) =>
+      segment.id === record?.owner?.conversationId &&
+      (segment.cutoff === undefined || id < segment.cutoff)
+  );
+
   const subagent =
-    record?.owner?.conversationId === c.get('conversation').id &&
-    (await harness().conversation(id, BACKGROUND_CONTEXT));
+    started && (await harness().conversation(id, BACKGROUND_CONTEXT));
 
   if (!subagent) {
     throw new HTTPException(404, { message: 'Subagent not found' });
