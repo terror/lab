@@ -1,4 +1,5 @@
 import '@/index.css';
+import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { scannedPdf } from '@/test/files';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
@@ -363,6 +364,61 @@ test('pasted files fill the attachment slots that are left', async () => {
   expect(onAttachmentsChange.mock.calls.map(([update]) => update([]))).toEqual([
     [{ name: 'bar', text: 'bar', type: 'file' }],
   ]);
+});
+
+test('pasted text is kept and its picture can be attached', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onAttachmentsChange = vi.fn();
+
+  const { screen } = await renderWithQuery(
+    <TooltipProvider>
+      <Composer
+        attachments={[]}
+        draft=''
+        model={undefined}
+        onAttachmentsChange={onAttachmentsChange}
+        onDraftChange={() => undefined}
+        onModelChange={() => undefined}
+        onSubmit={() => undefined}
+      />
+      <Toaster />
+    </TooltipProvider>
+  );
+
+  const canvas = new OffscreenCanvas(1, 1);
+
+  canvas.getContext('2d');
+
+  const image = await canvas.convertToBlob();
+
+  const paste = (text: string) => {
+    const clipboardData = new DataTransfer();
+
+    clipboardData.setData('text/plain', text);
+    clipboardData.items.add(
+      new File([image], 'foo.png', { type: 'image/png' })
+    );
+
+    return screen
+      .getByLabelText('Message')
+      .element()
+      .dispatchEvent(
+        new ClipboardEvent('paste', {
+          bubbles: true,
+          cancelable: true,
+          clipboardData,
+        })
+      );
+  };
+
+  expect([paste('foo.png'), paste('bar')]).toEqual([false, true]);
+
+  await expect.poll(() => onAttachmentsChange.mock.calls.length).toBe(1);
+
+  await screen.getByRole('button', { name: 'Attach image' }).click();
+
+  await expect.poll(() => onAttachmentsChange.mock.calls.length).toBe(2);
 });
 
 test('a scan with more pages than there is room for is left out', async () => {
