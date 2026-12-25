@@ -1,11 +1,30 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/pdf';
+import { assertNever } from '@lab/server/assert';
 import { useEffect, useRef, useState } from 'react';
 
 const MAX_PAGES = 50;
 
 type Status = 'error' | 'loading' | 'ready';
+
+function Notice({ status }: { status: Status }) {
+  switch (status) {
+    case 'error':
+      return <ErrorMessage>Couldn’t load this PDF.</ErrorMessage>;
+    case 'loading':
+      return (
+        <>
+          <span className='sr-only'>Loading PDF</span>
+          <Skeleton className='aspect-3/4 h-auto w-full rounded-md' />
+        </>
+      );
+    case 'ready':
+      return null;
+    default:
+      return assertNever(status);
+  }
+}
 
 export function PdfPages({ url }: { url: string }) {
   const pages = useRef<HTMLDivElement>(null);
@@ -80,15 +99,7 @@ export function PdfPages({ url }: { url: string }) {
 
   return (
     <div className='flex max-h-128 flex-col gap-3 overflow-y-auto rounded-xl bg-muted p-3'>
-      {status === 'loading' && (
-        <>
-          <span className='sr-only'>Loading PDF</span>
-          <Skeleton className='aspect-3/4 h-auto w-full rounded-md' />
-        </>
-      )}
-      {status === 'error' && (
-        <ErrorMessage>Couldn’t load this PDF.</ErrorMessage>
-      )}
+      <Notice status={status} />
       <div ref={pages} className='flex flex-col gap-3' />
     </div>
   );

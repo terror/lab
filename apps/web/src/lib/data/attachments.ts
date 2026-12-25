@@ -1,3 +1,4 @@
+import { assertNever } from '@lab/server/assert';
 import {
   ATTACHMENT_LIMIT,
   ATTACHMENT_NAME_LENGTH,
@@ -353,25 +354,30 @@ export async function readLibraryItem(
     throw new Error(`Couldn’t load ${item.name}. Try again.`);
   }
 
-  if (item.kind === 'file') {
-    const text = await response.text();
+  switch (item.kind) {
+    case 'file': {
+      const text = await response.text();
 
-    checkText(item.name, text, limit);
+      checkText(item.name, text, limit);
 
-    return {
-      libraryId: item.id,
-      name: item.name,
-      text,
-      type: 'file',
-      ...(item.upload && { uploadId: item.upload.id }),
-    };
+      return {
+        libraryId: item.id,
+        name: item.name,
+        text,
+        type: 'file',
+        ...(item.upload && { uploadId: item.upload.id }),
+      };
+    }
+    case 'image': {
+      const attachment = await readImage(
+        new File([await response.blob()], item.name, { type: item.mimeType })
+      );
+
+      return { ...attachment, libraryId: item.id };
+    }
+    default:
+      return assertNever(item.kind);
   }
-
-  const attachment = await readImage(
-    new File([await response.blob()], item.name, { type: item.mimeType })
-  );
-
-  return { ...attachment, libraryId: item.id };
 }
 
 export function imageSource({

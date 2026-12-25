@@ -5,6 +5,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cited, samePage } from '@/lib/chat/citations';
+import { assertNever } from '@lab/server/assert';
 import { readDetails } from '@lab/server/schemas';
 import { type ComponentProps, useContext } from 'react';
 import type { ExtraProps } from 'streamdown';
@@ -14,11 +15,17 @@ type Node = NonNullable<ExtraProps['node']>['children'][number];
 type Source = { passage: string | undefined; title: string };
 
 function textOf(node: Node): string {
-  if (node.type === 'text') {
-    return node.value;
+  switch (node.type) {
+    case 'comment':
+    case 'raw':
+      return '';
+    case 'element':
+      return node.children.map(textOf).join('');
+    case 'text':
+      return node.value;
+    default:
+      return assertNever(node);
   }
-
-  return node.type === 'element' ? node.children.map(textOf).join('') : '';
 }
 
 function sourceOf(

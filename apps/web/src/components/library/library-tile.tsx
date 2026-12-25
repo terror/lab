@@ -5,6 +5,7 @@ import {
 } from '@/lib/data/library';
 import { spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
+import { assertNever } from '@lab/server/assert';
 import { Check } from 'lucide-react';
 import { m } from 'motion/react';
 
@@ -55,34 +56,37 @@ function TileContent({
   item: LibraryItem;
   layoutId?: string;
 }) {
-  if (item.kind === 'image') {
-    return (
-      <>
-        <m.span
-          className='block size-full'
-          layoutId={layoutId}
-          transition={spring.glide}
-        >
-          <img
-            alt=''
-            className='size-full object-cover transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'
-            decoding='async'
-            loading='lazy'
-            src={libraryItemUrl(item.id)}
-          />
-        </m.span>
-        <span className='absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/60 px-3 pt-6 pb-2 text-left text-xs font-medium text-white hover-reveal group-hover:opacity-100 group-has-focus-visible:opacity-100'>
-          {item.name}
-        </span>
-      </>
-    );
+  switch (item.kind) {
+    case 'file':
+      return item.upload?.thumbnail ? (
+        <DocumentTile item={item} />
+      ) : (
+        <FileTile item={item} />
+      );
+    case 'image':
+      return (
+        <>
+          <m.span
+            className='block size-full'
+            layoutId={layoutId}
+            transition={spring.glide}
+          >
+            <img
+              alt=''
+              className='size-full object-cover transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'
+              decoding='async'
+              loading='lazy'
+              src={libraryItemUrl(item.id)}
+            />
+          </m.span>
+          <span className='absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/60 px-3 pt-6 pb-2 text-left text-xs font-medium text-white hover-reveal group-hover:opacity-100 group-has-focus-visible:opacity-100'>
+            {item.name}
+          </span>
+        </>
+      );
+    default:
+      return assertNever(item.kind);
   }
-
-  if (item.upload?.thumbnail) {
-    return <DocumentTile item={item} />;
-  }
-
-  return <FileTile item={item} />;
 }
 
 export function Tile({

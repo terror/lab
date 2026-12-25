@@ -4,6 +4,7 @@ import { eventScript, leavesLab, onLab, screenPath } from '@/lib/pages';
 import { takeShared } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { phoneMessageSchema } from '@lab/client/phone';
+import { assertNever } from '@lab/server/assert';
 import { useMutation } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -86,7 +87,11 @@ export function WebPage({
       JSON.parse(nativeEvent.data)
     );
 
-    switch (message?.type) {
+    if (!message) {
+      return;
+    }
+
+    switch (message.type) {
       case 'composing':
         if (shared) {
           attach.mutate();
@@ -106,6 +111,8 @@ export function WebPage({
         setStatus('ready');
         setTitle(message.title);
         break;
+      default:
+        assertNever(message);
     }
   };
 

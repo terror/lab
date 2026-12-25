@@ -3,6 +3,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Pills } from '@/components/ui/pills';
 import { Slider } from '@/components/ui/slider';
 import type { Tweak, TweakValues } from '@lab/server/app-kit';
+import { assertNever } from '@lab/server/assert';
 
 const colors = ['Default', 'Blue', 'Orange', 'Green', 'Purple', 'Gold', 'Pink'];
 
@@ -13,61 +14,63 @@ function Control({
   onChange: (value: number | string) => void;
   tweak: Tweak;
 }) {
-  if (tweak.type === 'choice') {
-    return (
-      <Pills
-        className='flex-wrap'
-        label={tweak.label}
-        onValueChange={onChange}
-        options={tweak.options}
-        value={tweak.value}
-      />
-    );
-  }
-
-  if (tweak.type === 'range') {
-    const text = `${tweak.value}${tweak.unit ?? ''}`;
-
-    return (
-      <>
-        <Slider
-          className='w-28'
+  switch (tweak.type) {
+    case 'choice':
+      return (
+        <Pills
+          className='flex-wrap'
           label={tweak.label}
-          max={tweak.max}
-          min={tweak.min}
-          onValueChange={([value]) => value !== undefined && onChange(value)}
-          step={tweak.step ?? 1}
-          value={[tweak.value]}
-          valueText={text}
+          onValueChange={onChange}
+          options={tweak.options}
+          value={tweak.value}
         />
-        <span className='text-muted-foreground tabular-nums'>{text}</span>
-      </>
-    );
-  }
+      );
+    case 'color':
+      return (
+        <fieldset className='flex items-center'>
+          <legend className='sr-only'>{tweak.label}</legend>
+          {colors.map((color, index) => (
+            <IconButton
+              key={color}
+              aria-pressed={index === tweak.value}
+              className='rounded-full aria-pressed:border-foreground'
+              label={color}
+              onClick={() => onChange(index)}
+              size='icon-sm'
+            >
+              <span
+                className='size-4 rounded-full'
+                style={{
+                  backgroundColor:
+                    index === 0 ? 'var(--primary)' : `var(--chart-${index})`,
+                }}
+              />
+            </IconButton>
+          ))}
+        </fieldset>
+      );
+    case 'range': {
+      const text = `${tweak.value}${tweak.unit ?? ''}`;
 
-  return (
-    <fieldset className='flex items-center'>
-      <legend className='sr-only'>{tweak.label}</legend>
-      {colors.map((color, index) => (
-        <IconButton
-          key={color}
-          aria-pressed={index === tweak.value}
-          className='rounded-full aria-pressed:border-foreground'
-          label={color}
-          onClick={() => onChange(index)}
-          size='icon-sm'
-        >
-          <span
-            className='size-4 rounded-full'
-            style={{
-              backgroundColor:
-                index === 0 ? 'var(--primary)' : `var(--chart-${index})`,
-            }}
+      return (
+        <>
+          <Slider
+            className='w-28'
+            label={tweak.label}
+            max={tweak.max}
+            min={tweak.min}
+            onValueChange={([value]) => value !== undefined && onChange(value)}
+            step={tweak.step ?? 1}
+            value={[tweak.value]}
+            valueText={text}
           />
-        </IconButton>
-      ))}
-    </fieldset>
-  );
+          <span className='text-muted-foreground tabular-nums'>{text}</span>
+        </>
+      );
+    }
+    default:
+      return assertNever(tweak);
+  }
 }
 
 export function AppTweaks({

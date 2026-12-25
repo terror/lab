@@ -12,6 +12,8 @@ import {
   union,
 } from '@earendil-works/pi-schema';
 
+import { assertNever } from './assert';
+
 const NAME = '^[a-z][a-z0-9-]{0,29}$';
 
 const CSS_VALUE = '^[\\w .%#(),+-]{1,60}$';
@@ -59,13 +61,16 @@ const block =
   /(<script\b[^>]*\bid=["']?lab-tweaks\b[^>]*>)([\s\S]*?)(<\/script>)/i;
 
 function allowed(item: Tweak) {
-  if (item.type === 'choice') {
-    return item.options.some(({ value }) => value === item.value);
+  switch (item.type) {
+    case 'choice':
+      return item.options.some(({ value }) => value === item.value);
+    case 'color':
+      return true;
+    case 'range':
+      return item.value >= item.min && item.value <= item.max;
+    default:
+      return assertNever(item);
   }
-
-  return (
-    item.type === 'color' || (item.value >= item.min && item.value <= item.max)
-  );
 }
 
 function valid(value: unknown): value is Tweak[] {
@@ -116,11 +121,16 @@ export function setTweaks(html: string, values: TweakValues) {
 }
 
 function cssValue(item: Tweak) {
-  if (item.type === 'color') {
-    return item.value === 0 ? 'var(--primary)' : `var(--chart-${item.value})`;
+  switch (item.type) {
+    case 'choice':
+      return item.value;
+    case 'color':
+      return item.value === 0 ? 'var(--primary)' : `var(--chart-${item.value})`;
+    case 'range':
+      return `${item.value}${item.unit ?? ''}`;
+    default:
+      return assertNever(item);
   }
-
-  return item.type === 'range' ? `${item.value}${item.unit ?? ''}` : item.value;
 }
 
 export function tweakStyle(html: string, values: TweakValues = {}) {

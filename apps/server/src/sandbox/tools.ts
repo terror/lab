@@ -25,6 +25,7 @@ import {
   userDocs,
 } from '@lab/harness';
 
+import { assertNever } from '../assert';
 import { requireOwner } from '../core/records';
 import { preparePicture, readPicture } from './pictures';
 import {
@@ -107,11 +108,14 @@ function missing(target: string) {
 }
 
 function unreadable(target: string, file: UnreadableFile) {
-  if (file.kind === 'large') {
-    return `${target} is over ${file.limit} bytes, too large to read. Look at parts of it with sandbox_exec, for example with head or grep.`;
+  switch (file.kind) {
+    case 'binary':
+      return `${target} is a binary file of ${file.size} bytes. Save it to the library with sandbox_save to share it.`;
+    case 'large':
+      return `${target} is over ${file.limit} bytes, too large to read. Look at parts of it with sandbox_exec, for example with head or grep.`;
+    default:
+      return assertNever(file);
   }
-
-  return `${target} is a binary file of ${file.size} bytes. Save it to the library with sandbox_save to share it.`;
 }
 
 async function showPage(
@@ -201,33 +205,44 @@ const sandboxRead = readTool({
         return failure(missing(args.path));
       }
 
-      if (file.kind !== 'text') {
-        return {
-          details: {
-            path: args.path,
-            ...(file.kind === 'binary' && { size: file.size }),
-          },
-          output: isPdf(file.content)
-            ? await showPage(args, file, api, context)
-            : await showPicture(args.path, file, api, context),
-        };
+      switch (file.kind) {
+        case 'binary':
+        case 'large':
+          return {
+            details: {
+              path: args.path,
+              ...(file.kind === 'binary' && { size: file.size }),
+            },
+            output: isPdf(file.content)
+              ? await showPage(args, file, api, context)
+              : await showPicture(args.path, file, api, context),
+          };
+        case 'text': {
+          const shown = page(
+            file.text,
+            args.offset ?? 0,
+            SANDBOX_OUTPUT_LENGTH,
+            {
+              ending: 'file',
+              next: (end) =>
+                `Call sandbox_read with offset ${end} to continue.`,
+            }
+          );
+
+          return {
+            details: {
+              end: shown.end,
+              passage: file.text.slice(shown.start, shown.start + 600),
+              path: args.path,
+              start: shown.start,
+              total: shown.total,
+            },
+            output: text(shown.text),
+          };
+        }
+        default:
+          return assertNever(file);
       }
-
-      const shown = page(file.text, args.offset ?? 0, SANDBOX_OUTPUT_LENGTH, {
-        ending: 'file',
-        next: (end) => `Call sandbox_read with offset ${end} to continue.`,
-      });
-
-      return {
-        details: {
-          end: shown.end,
-          passage: file.text.slice(shown.start, shown.start + 600),
-          path: args.path,
-          start: shown.start,
-          total: shown.total,
-        },
-        output: text(shown.text),
-      };
     }),
 });
 

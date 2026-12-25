@@ -5,6 +5,7 @@ import type { ScheduledTask } from '@lab/harness';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
+import { assertNever } from '../assert';
 import { chatFailure } from '../chats/ending';
 import { latestMessage, messageData } from '../chats/message-entry';
 import { db } from '../core/db';
@@ -132,47 +133,50 @@ function transitioned(
   transition: Transition,
   now: Date
 ): Outcome {
-  if (transition.kind === 'edit') {
-    const next = { ...current, ...transition.change };
+  switch (transition.kind) {
+    case 'edit': {
+      const next = { ...current, ...transition.change };
 
-    const invalid = cronError(next.cron, next.timezone);
+      const invalid = cronError(next.cron, next.timezone);
 
-    if (invalid) {
-      return { kind: 'invalid', message: invalid };
+      if (invalid) {
+        return { kind: 'invalid', message: invalid };
+      }
+
+      const retimed =
+        next.cron !== current.cron ||
+        next.enabled !== current.enabled ||
+        next.timezone !== current.timezone;
+
+      return {
+        change: {
+          ...transition.change,
+          nextRunAt: retimed ? nextRun(next, now) : current.nextRunAt,
+        },
+        kind: 'changed',
+      };
     }
+    case 'ran': {
+      const { dueAt, lastError } = transition;
 
-    const retimed =
-      next.cron !== current.cron ||
-      next.enabled !== current.enabled ||
-      next.timezone !== current.timezone;
+      if (current.nextRunAt?.getTime() !== dueAt.getTime()) {
+        return { kind: 'unchanged' };
+      }
 
-    return {
-      change: {
-        ...transition.change,
-        nextRunAt: retimed ? nextRun(next, now) : current.nextRunAt,
-      },
-      kind: 'changed',
-    };
-  }
-
-  if (transition.kind === 'ran') {
-    const { dueAt, lastError } = transition;
-
-    if (current.nextRunAt?.getTime() !== dueAt.getTime()) {
-      return { kind: 'unchanged' };
+      return {
+        change: { lastError, lastRunAt: now, nextRunAt: nextRun(current, now) },
+        kind: 'changed',
+      };
     }
+    case 'skip':
+      if (current.nextRunAt === null || current.nextRunAt > now) {
+        return { kind: 'unchanged' };
+      }
 
-    return {
-      change: { lastError, lastRunAt: now, nextRunAt: nextRun(current, now) },
-      kind: 'changed',
-    };
+      return { change: { nextRunAt: nextRun(current, now) }, kind: 'changed' };
+    default:
+      return assertNever(transition);
   }
-
-  if (current.nextRunAt === null || current.nextRunAt > now) {
-    return { kind: 'unchanged' };
-  }
-
-  return { change: { nextRunAt: nextRun(current, now) }, kind: 'changed' };
 }
 
 export async function transitionTask(
@@ -193,19 +197,21 @@ export async function transitionTask(
 
     const outcome = transitioned(current, transition, now);
 
-    if (outcome.kind === 'invalid') {
-      return outcome;
+    switch (outcome.kind) {
+      case 'changed': {
+        const { change } = outcome;
+
+        await tx.update(table).set(change).where(eq(table.id, id));
+
+        return { kind: 'updated', task: toTask({ ...current, ...change }) };
+      }
+      case 'invalid':
+        return outcome;
+      case 'unchanged':
+        return { kind: 'updated', task: toTask(current) };
+      default:
+        return assertNever(outcome);
     }
-
-    if (outcome.kind === 'unchanged') {
-      return { kind: 'updated', task: toTask(current) };
-    }
-
-    const { change } = outcome;
-
-    await tx.update(table).set(change).where(eq(table.id, id));
-
-    return { kind: 'updated', task: toTask({ ...current, ...change }) };
   });
 }
 

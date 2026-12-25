@@ -37,6 +37,7 @@ import { useConversation } from '@/lib/data/conversation-stream';
 import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
 import type { InboxState, LiveState } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/server/assert';
 import { chatActivity } from '@lab/server/schemas';
 import type { RunEnding } from '@lab/server/schemas';
 import { useMutation } from '@tanstack/react-query';
@@ -53,6 +54,42 @@ import { flushSync } from 'react-dom';
 const noParts: readonly Part[] = [];
 
 const noProgress: ReadonlyMap<string, ToolProgress> = new Map();
+
+function LoadRow({
+  failed,
+  label,
+  loading,
+  onLoad,
+}: {
+  failed: boolean;
+  label: string;
+  loading: boolean;
+  onLoad: () => void;
+}) {
+  if (failed) {
+    return (
+      <div className='flex justify-center'>
+        <Button disabled={loading} onClick={onLoad} size='sm' variant='ghost'>
+          {label}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div aria-busy={loading} className='flex h-8 flex-col justify-center gap-2'>
+      {loading ? (
+        <>
+          <span className='sr-only'>Loading messages</span>
+          <Skeleton className='w-2/3' />
+          <Skeleton className='w-1/2' />
+        </>
+      ) : (
+        <LoadMore onLoadMore={onLoad} />
+      )}
+    </div>
+  );
+}
 
 const TranscriptRow = memo(function TranscriptRow({
   activity,
@@ -95,95 +132,83 @@ const TranscriptRow = memo(function TranscriptRow({
   versions?: Versions;
   working: boolean;
 }) {
-  if (row.kind === 'compaction') {
-    return (
-      <div className='flex items-center gap-3 text-xs text-muted-foreground'>
-        <span className='h-px flex-1 bg-border' />
-        Earlier messages summarized
-        <span className='h-px flex-1 bg-border' />
-      </div>
-    );
-  }
-
-  if (row.kind === 'earlier' || row.kind === 'gap') {
-    const load = () => (row.kind === 'gap' ? onGap(row.gap) : onEarlier());
-
-    if (failed) {
-      return (
-        <div className='flex justify-center'>
-          <Button disabled={loading} onClick={load} size='sm' variant='ghost'>
-            {row.kind === 'gap'
-              ? 'Load missing messages'
-              : 'Load earlier messages'}
-          </Button>
-        </div>
-      );
-    }
-
-    return (
-      <div
-        aria-busy={loading}
-        className='flex h-8 flex-col justify-center gap-2'
-      >
-        {loading ? (
-          <>
-            <span className='sr-only'>Loading messages</span>
-            <Skeleton className='w-2/3' />
-            <Skeleton className='w-1/2' />
-          </>
-        ) : (
-          <LoadMore onLoadMore={load} />
-        )}
-      </div>
-    );
-  }
-
   const switcher = versions && <VersionSwitcher {...versions} />;
 
-  if (row.kind === 'assistant') {
-    const { entryId } = row;
+  switch (row.kind) {
+    case 'assistant': {
+      const { entryId } = row;
 
-    const retry =
-      onBranch && entryId !== undefined
-        ? (model?: ModelChoice) => onBranch({ entryId, kind: 'retry', model })
-        : undefined;
+      const retry =
+        onBranch && entryId !== undefined
+          ? (model?: ModelChoice) => onBranch({ entryId, kind: 'retry', model })
+          : undefined;
 
-    return (
-      <AssistantMessage
-        activity={activity}
-        backoff={backoff}
-        clock={clock}
-        failure={failure}
-        hop={hop}
-        latest={latest}
-        model={row.model}
-        onRetry={retry}
-        parts={row.parts}
-        plan={plan}
-        progress={progress}
-        results={results}
-        retrying={retrying}
-        rounds={row.rounds}
-        slip={slip}
-        span={row.span}
-        streaming={row.streaming ?? false}
-        versions={switcher}
-        working={working}
-      />
-    );
+      return (
+        <AssistantMessage
+          activity={activity}
+          backoff={backoff}
+          clock={clock}
+          failure={failure}
+          hop={hop}
+          latest={latest}
+          model={row.model}
+          onRetry={retry}
+          parts={row.parts}
+          plan={plan}
+          progress={progress}
+          results={results}
+          retrying={retrying}
+          rounds={row.rounds}
+          slip={slip}
+          span={row.span}
+          streaming={row.streaming ?? false}
+          versions={switcher}
+          working={working}
+        />
+      );
+    }
+    case 'compaction':
+      return (
+        <div className='flex items-center gap-3 text-xs text-muted-foreground'>
+          <span className='h-px flex-1 bg-border' />
+          Earlier messages summarized
+          <span className='h-px flex-1 bg-border' />
+        </div>
+      );
+    case 'earlier':
+      return (
+        <LoadRow
+          failed={failed}
+          label='Load earlier messages'
+          loading={loading}
+          onLoad={onEarlier}
+        />
+      );
+    case 'gap':
+      return (
+        <LoadRow
+          failed={failed}
+          label='Load missing messages'
+          loading={loading}
+          onLoad={() => onGap(row.gap)}
+        />
+      );
+    case 'user':
+      return (
+        <UserMessage
+          bubble={row.bubble}
+          editable
+          onEdit={
+            onBranch &&
+            ((content) =>
+              onBranch({ content, entryId: row.entryId, kind: 'edit' }))
+          }
+          versions={switcher}
+        />
+      );
+    default:
+      return assertNever(row);
   }
-
-  return (
-    <UserMessage
-      bubble={row.bubble}
-      editable
-      onEdit={
-        onBranch &&
-        ((content) => onBranch({ content, entryId: row.entryId, kind: 'edit' }))
-      }
-      versions={switcher}
-    />
-  );
 });
 
 function keepPlace(viewport: HTMLElement | null, update: () => void) {

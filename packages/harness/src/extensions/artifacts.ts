@@ -11,6 +11,7 @@ import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { checkAppEdit, checkNewApp } from '../app-check';
 import { APP_KIT, appGuide } from '../app-kit';
+import { assertNever } from '../assert';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
@@ -60,33 +61,16 @@ type Rewind = {
 
 const artifactTools = new Set(['artifact_create', 'artifact_update']);
 
-function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
-  if (AppEntry.is(entry)) {
-    const { at: _, id, ...change } = entry.data;
+type ToolResultMessage = Extract<
+  NonNullable<EntryRecord['model']>[number],
+  { role: 'toolResult' }
+>;
 
-    return {
-      artifacts: { ...artifacts, [id]: { ...change, kind: 'html' } },
-      created,
-    };
-  }
-
-  const message = entry.model?.[0];
-
-  if (message?.role === 'assistant') {
-    const calls = message.content.flatMap((part) =>
-      part.type === 'toolCall' && part.name === 'artifact_create'
-        ? [[part.id, (part.arguments as { content: string }).content]]
-        : []
-    );
-
-    return { artifacts, created: { ...created, ...Object.fromEntries(calls) } };
-  }
-
-  if (
-    message?.role !== 'toolResult' ||
-    message.isError ||
-    !artifactTools.has(message.toolName)
-  ) {
+function rewoundResult(
+  { artifacts, created }: Rewind,
+  message: ToolResultMessage
+): Rewind {
+  if (message.isError || !artifactTools.has(message.toolName)) {
     return { artifacts, created };
   }
 
@@ -113,6 +97,45 @@ function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
     },
     created,
   };
+}
+
+function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
+  if (AppEntry.is(entry)) {
+    const { at: _, id, ...change } = entry.data;
+
+    return {
+      artifacts: { ...artifacts, [id]: { ...change, kind: 'html' } },
+      created,
+    };
+  }
+
+  const message = entry.model?.[0];
+
+  if (!message) {
+    return { artifacts, created };
+  }
+
+  switch (message.role) {
+    case 'assistant': {
+      const calls = message.content.flatMap((part) =>
+        part.type === 'toolCall' && part.name === 'artifact_create'
+          ? [[part.id, (part.arguments as { content: string }).content]]
+          : []
+      );
+
+      return {
+        artifacts,
+        created: { ...created, ...Object.fromEntries(calls) },
+      };
+    }
+    case 'system':
+    case 'user':
+      return { artifacts, created };
+    case 'toolResult':
+      return rewoundResult({ artifacts, created }, message);
+    default:
+      return assertNever(message);
+  }
 }
 
 async function foldEntries<T>(
@@ -259,20 +282,27 @@ const artifactCreate = labTool({
       return 'created';
     }, context);
 
-    if (result === 'exists') {
-      return failure(`An artifact with the id "${id}" already exists.`);
+    switch (result) {
+      case 'created':
+        return {
+          details: {
+            id,
+            kit: APP_KIT,
+            size: content.length,
+            title,
+            version: 1,
+          },
+          output: text(
+            `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${checkNewApp(content)}`
+          ),
+        };
+      case 'exists':
+        return failure(`An artifact with the id "${id}" already exists.`);
+      case 'full':
+        return failure(`This chat already has ${ARTIFACT_LIMIT} artifacts.`);
+      default:
+        return assertNever(result);
     }
-
-    if (result === 'full') {
-      return failure(`This chat already has ${ARTIFACT_LIMIT} artifacts.`);
-    }
-
-    return {
-      details: { id, kit: APP_KIT, size: content.length, title, version: 1 },
-      output: text(
-        `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${checkNewApp(content)}`
-      ),
-    };
   },
 });
 

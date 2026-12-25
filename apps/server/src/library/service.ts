@@ -3,6 +3,7 @@ import { schema } from '@lab/db';
 import type { LibraryEntry } from '@lab/harness';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
+import { assertNever } from '../assert';
 import { db } from '../core/db';
 import { chatOf, contains, conversationOwner, isShared } from '../core/records';
 
@@ -48,16 +49,19 @@ export async function readLibrary(
 
   const bytes = Buffer.from(item.content);
 
-  if (item.kind === 'image') {
-    return {
-      data: bytes.toString('base64'),
-      kind: 'image',
-      mimeType: item.mimeType,
-      name: item.name,
-    };
+  switch (item.kind) {
+    case 'file':
+      return { kind: 'file', name: item.name, text: bytes.toString('utf8') };
+    case 'image':
+      return {
+        data: bytes.toString('base64'),
+        kind: 'image',
+        mimeType: item.mimeType,
+        name: item.name,
+      };
+    default:
+      return assertNever(item.kind);
   }
-
-  return { kind: 'file', name: item.name, text: bytes.toString('utf8') };
 }
 
 export async function searchLibrary(

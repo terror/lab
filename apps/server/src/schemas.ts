@@ -11,6 +11,8 @@ import {
   THEMES,
 } from '@lab/harness/preferences';
 
+import { assertNever } from './assert';
+
 export {
   PLAN_LIMIT,
   PLAN_STATUSES,
@@ -73,13 +75,21 @@ export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
 export function messageEnding(
   message: Message | undefined
 ): RunEnding | undefined {
-  if (message?.role === 'toolResult') {
-    return 'spend_limit';
+  if (!message) {
+    return undefined;
   }
 
-  return message?.role === 'assistant' && message.stopReason === 'length'
-    ? 'length_limit'
-    : undefined;
+  switch (message.role) {
+    case 'assistant':
+      return message.stopReason === 'length' ? 'length_limit' : undefined;
+    case 'system':
+    case 'user':
+      return undefined;
+    case 'toolResult':
+      return 'spend_limit';
+    default:
+      return assertNever(message);
+  }
 }
 
 export const MAX_ATTACHMENT_TEXT = 4_000_000;

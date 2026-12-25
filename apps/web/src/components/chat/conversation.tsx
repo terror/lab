@@ -58,6 +58,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { useInView } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
 import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/server/assert';
 import { ANSWER_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -222,36 +223,42 @@ function useRunEnd(id: number, stage: RunStage) {
   });
 
   useEffect(() => {
-    if (stage !== 'idle') {
-      ran.current = ran.current || stage === 'running';
+    switch (stage) {
+      case 'connecting':
+        return undefined;
+      case 'idle': {
+        const ended = ran.current;
 
-      return undefined;
-    }
+        ran.current = false;
 
-    const ended = ran.current;
+        if (!document.hidden) {
+          markRead(ended);
 
-    ran.current = false;
+          return undefined;
+        }
 
-    if (!document.hidden) {
-      markRead(ended);
+        if (ended) {
+          void refreshAgentWrites(queryClient);
+        }
 
-      return undefined;
-    }
+        const read = () => {
+          if (!document.hidden) {
+            document.removeEventListener('visibilitychange', read);
+            markRead(false);
+          }
+        };
 
-    if (ended) {
-      void refreshAgentWrites(queryClient);
-    }
+        document.addEventListener('visibilitychange', read);
 
-    const read = () => {
-      if (!document.hidden) {
-        document.removeEventListener('visibilitychange', read);
-        markRead(false);
+        return () => document.removeEventListener('visibilitychange', read);
       }
-    };
+      case 'running':
+        ran.current = true;
 
-    document.addEventListener('visibilitychange', read);
-
-    return () => document.removeEventListener('visibilitychange', read);
+        return undefined;
+      default:
+        return assertNever(stage);
+    }
   }, [markRead, queryClient, stage]);
 }
 

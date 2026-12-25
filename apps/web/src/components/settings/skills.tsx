@@ -37,6 +37,7 @@ import {
 } from '@/lib/data/skills';
 import { undoToast } from '@/lib/data/undo';
 import { useFormDraft } from '@/lib/form-draft';
+import { assertNever } from '@lab/server/assert';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
@@ -128,10 +129,15 @@ function SkillForm({
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (editing.kind === 'edit') {
-      update.mutate({ ...fields, id: editing.skill.id }, { onSuccess });
-    } else {
-      create.mutate(fields, { onSuccess });
+    switch (editing.kind) {
+      case 'edit':
+        update.mutate({ ...fields, id: editing.skill.id }, { onSuccess });
+        break;
+      case 'new':
+        create.mutate(fields, { onSuccess });
+        break;
+      default:
+        assertNever(editing);
     }
   };
 

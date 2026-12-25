@@ -20,6 +20,7 @@ import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
+import { assertNever } from '@lab/server/assert';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
@@ -41,25 +42,28 @@ function FilePreview({ id }: { id: number }) {
 }
 
 function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
-  if (item.kind === 'image') {
-    return (
-      <div className='flex justify-center rounded-xl bg-muted'>
-        <m.img
-          alt={item.name}
-          className='max-h-128 rounded-xl object-contain'
-          layoutId={grow ? `library-${item.id}` : undefined}
-          src={libraryItemUrl(item.id)}
-          transition={spring.glide}
-        />
-      </div>
-    );
+  switch (item.kind) {
+    case 'file':
+      return item.upload?.mimeType === 'application/pdf' ? (
+        <PdfPages url={libraryOriginalUrl(item.id)} />
+      ) : (
+        <FilePreview id={item.id} />
+      );
+    case 'image':
+      return (
+        <div className='flex justify-center rounded-xl bg-muted'>
+          <m.img
+            alt={item.name}
+            className='max-h-128 rounded-xl object-contain'
+            layoutId={grow ? `library-${item.id}` : undefined}
+            src={libraryItemUrl(item.id)}
+            transition={spring.glide}
+          />
+        </div>
+      );
+    default:
+      return assertNever(item.kind);
   }
-
-  if (item.upload?.mimeType === 'application/pdf') {
-    return <PdfPages url={libraryOriginalUrl(item.id)} />;
-  }
-
-  return <FilePreview id={item.id} />;
 }
 
 export function Viewer({

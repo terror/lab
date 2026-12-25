@@ -28,6 +28,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { cn } from '@/lib/utils';
+import { assertNever } from '@lab/server/assert';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
@@ -134,6 +135,48 @@ function Tools({ tools }: Pick<Connector, 'tools'>) {
   );
 }
 
+function Remedy({
+  connector,
+  onReconnect,
+  reconnecting,
+}: {
+  connector: Connector;
+  onReconnect: () => void;
+  reconnecting: boolean;
+}) {
+  switch (connector.status) {
+    case 'connected':
+    case 'connecting':
+    case 'off':
+      return null;
+    case 'error':
+      return (
+        <Button
+          className='max-sm:ml-12 max-sm:self-start'
+          disabled={reconnecting}
+          onClick={onReconnect}
+          size='sm'
+          variant='outline'
+        >
+          Reconnect
+        </Button>
+      );
+    case 'unauthorized':
+      return (
+        <Button
+          asChild
+          className='max-sm:ml-12 max-sm:self-start'
+          size='sm'
+          variant='outline'
+        >
+          <a href={authorizeUrl(connector.id)}>Sign in</a>
+        </Button>
+      );
+    default:
+      return assertNever(connector.status);
+  }
+}
+
 function ConnectorRow({ connector }: { connector: Connector }) {
   const toggle = useConnectorsUpdate(setConnectorEnabled);
   const reconnect = useConnectorsUpdate(reconnectConnector);
@@ -180,27 +223,11 @@ function ConnectorRow({ connector }: { connector: Connector }) {
                 <Identity connector={connector} />
               </div>
             )}
-            {connector.status === 'unauthorized' && (
-              <Button
-                asChild
-                className='max-sm:ml-12 max-sm:self-start'
-                size='sm'
-                variant='outline'
-              >
-                <a href={authorizeUrl(connector.id)}>Sign in</a>
-              </Button>
-            )}
-            {connector.status === 'error' && (
-              <Button
-                className='max-sm:ml-12 max-sm:self-start'
-                disabled={reconnect.isPending}
-                onClick={() => reconnect.mutate(connector.id)}
-                size='sm'
-                variant='outline'
-              >
-                Reconnect
-              </Button>
-            )}
+            <Remedy
+              connector={connector}
+              onReconnect={() => reconnect.mutate(connector.id)}
+              reconnecting={reconnect.isPending}
+            />
           </div>
           <div className='flex h-10 items-center gap-3 pointer-coarse:gap-5'>
             <DropdownMenu>

@@ -6,6 +6,7 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { runEndingTitles } from '@/lib/chat/run-failure';
 import { type UnreadChats, useUnreadChats } from '@/lib/data/conversations';
 import { activityLabels, conversationTitle } from '@lab/client/chats';
+import { assertNever } from '@lab/server/assert';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
@@ -49,27 +50,34 @@ export function Ask({
   ask: UnreadChats['waiting'][number]['ask'];
   id: number;
 }) {
-  if (ask?.kind === 'question') {
-    return (
-      <QuestionCard
-        active
-        answer={undefined}
-        callId={ask.callId}
-        conversationId={id}
-        options={ask.options}
-        question={ask.question}
-      />
-    );
+  if (!ask) {
+    return null;
   }
 
-  return ask ? (
-    <ApprovalCard
-      active
-      approval={ask}
-      callId={ask.callId}
-      conversationId={id}
-    />
-  ) : null;
+  switch (ask.kind) {
+    case 'approval':
+      return (
+        <ApprovalCard
+          active
+          approval={ask}
+          callId={ask.callId}
+          conversationId={id}
+        />
+      );
+    case 'question':
+      return (
+        <QuestionCard
+          active
+          answer={undefined}
+          callId={ask.callId}
+          conversationId={id}
+          options={ask.options}
+          question={ask.question}
+        />
+      );
+    default:
+      return assertNever(ask);
+  }
 }
 
 export function UnreadRow({
