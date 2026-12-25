@@ -48,9 +48,9 @@ export function calendarDate(value: string, now = new Date()) {
 }
 
 export function formatBytes(size: number) {
-  const power = Math.min(
-    sizeUnits.length - 1,
-    Math.floor(Math.log10(Math.max(size, 1)) / 3)
+  const power = sizeUnits.findIndex(
+    (_, index) =>
+      index === sizeUnits.length - 1 || size / 1000 ** index < 999.95
   );
 
   return `${sizeNumber.format(size / 1000 ** power)} ${sizeUnits[power]}`;
