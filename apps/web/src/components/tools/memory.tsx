@@ -96,7 +96,11 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: ({ details }) => {
-      const note = text(details?.text);
+      if (!details?.id) {
+        return undefined;
+      }
+
+      const note = text(details.text);
 
       if (!note) {
         return (
@@ -108,7 +112,10 @@ export const memoryRenderers = {
 
       return <MemoryNote forgotten text={note} />;
     },
-    title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
+    title: declined(
+      ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
+      'Didn’t forget a memory'
+    ),
   },
   memory_read: {
     actions: manageMemories,

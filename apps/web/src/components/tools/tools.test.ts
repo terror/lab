@@ -202,23 +202,44 @@ test('a tool the user declined says what it didn’t do', () => {
     line('connector_add', false, {}, details),
     line('connector_remove', false, {}, details),
     line('connector_update', false, {}, details),
+    line('forget', false, {}, details),
     line('project_update', false, {}, details),
     line('schedule_create', false, {}, details),
+    line('schedule_delete', false, {}, details),
     line('schedule_update', false, {}, details),
     line('skill_create', false, {}, details),
+    line('skill_delete', false, {}, details),
     line('skill_update', false, {}, details),
     line('trash_purge', false, {}, details),
   ]).toEqual([
     ['Didn’t add a connector', undefined],
     ['Didn’t remove a connector', undefined],
     ['Didn’t turn on a connector', undefined],
+    ['Didn’t forget a memory', undefined],
     ['Didn’t change a project', undefined],
     ['Didn’t schedule a task', undefined],
+    ['Didn’t delete a scheduled task', undefined],
     ['Didn’t change a scheduled task', undefined],
     ['Didn’t save a skill', undefined],
+    ['Didn’t delete a skill', undefined],
     ['Didn’t change a skill', undefined],
     ['Didn’t delete forever', undefined],
   ]);
+});
+
+test('a declined forget has no preview', () => {
+  expect(
+    toolRenderer('forget').preview?.({
+      active: false,
+      args: {},
+      callId: 'bar',
+      details: {
+        approval: { action: 'foo', decision: 'denied', summary: [] },
+      },
+      history: [],
+      output: '',
+    })
+  ).toBeUndefined();
 });
 
 function pinSteps(pinned: boolean) {

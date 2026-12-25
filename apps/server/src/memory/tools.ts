@@ -1,20 +1,13 @@
-import type { Context } from '@earendil-works/chord/context';
-import {
-  type ToolExecutionApi,
-  defineExtension,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
   bool,
   obj,
   opt,
   str,
-  type ApprovalRequest,
   type MemoryState,
   failure,
-  labTool,
+  once,
   readTool,
-  requestApproval,
   text,
   userDocs,
   waitingTool,
@@ -25,7 +18,7 @@ import { requireChat, requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { projectOf } from '../projects/service';
-import { readOutside } from './outside';
+import { approve } from './outside';
 import { addMemory, editMemory, removeMemory } from './service';
 import { tidy } from './tidy';
 
@@ -80,16 +73,6 @@ function render(
   ].filter(Boolean);
 
   return parts.length > 0 ? parts.join('\n\n') : undefined;
-}
-
-async function approve(
-  api: ToolExecutionApi,
-  context: Context,
-  request: ApprovalRequest
-) {
-  return (await readOutside(api.conversationId, context))
-    ? requestApproval(api, context, request)
-    : { approval: undefined, approved: true };
 }
 
 const caution =
@@ -278,28 +261,48 @@ const update = waitingTool({
   },
 });
 
-const forget = labTool({
+const forget = waitingTool({
   name: 'forget',
   description:
-    'Forget a remembered fact by its id. Use it when the user asks you to forget something or a remembered fact no longer matters. When a fact has changed, use memory_update instead.',
-  callers: ['model', 'tools'],
+    'Forget a remembered fact by its id. Use it when the user asks you to forget something or a remembered fact no longer matters. When a fact has changed, use memory_update instead. The user approves it first when this chat has read outside content.',
   parameters: obj({
     id: memoryId,
   }),
   execute: async ({ id }, api, context) => {
     const key = await requireOwner(api.conversationId);
 
-    const removed = await api.commit(
-      async (tx) => removeMemory(await tx.doc(userDocs.memory, key, null), id),
-      context
+    const fact = await once(
+      api,
+      'text',
+      context,
+      async () =>
+        (await api.snapshot(userDocs.memory, key, context))?.memories.find(
+          (entry) => entry.id === id
+        )?.text ?? null
     );
 
-    if (!removed) {
+    if (fact === null) {
       return failure(missing(id));
     }
 
+    const { approval, approved } = await approve(api, context, {
+      action: 'Forget a memory',
+      summary: [fact],
+    });
+
+    if (!approved) {
+      return {
+        details: { approval },
+        output: text('The user declined to forget this memory.'),
+      };
+    }
+
+    await api.commit(async (tx) => {
+      removeMemory(await tx.doc(userDocs.memory, key, null), id);
+    }, context);
+
     return {
-      details: { id, text: removed.text },
+      details: { approval, id, text: fact },
       output: text(`Forgot [${id}].`),
     };
   },

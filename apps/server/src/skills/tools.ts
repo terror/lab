@@ -6,7 +6,7 @@ import {
   type Approval,
   type Skill,
   failure,
-  labTool,
+  once,
   readTool,
   requestApproval,
   text,
@@ -22,6 +22,7 @@ import {
   SKILL_LIMIT,
   SKILL_NAME_LENGTH,
 } from '../lengths';
+import { approve } from '../memory/outside';
 import {
   type SkillChange,
   createSkill,
@@ -214,27 +215,47 @@ const skillUpdate = waitingTool({
   },
 });
 
-const skillDelete = labTool({
+const skillDelete = waitingTool({
   name: 'skill_delete',
-  description: 'Delete a saved skill. Use it when the user asks to remove one.',
-  callers: ['model', 'tools'],
+  description:
+    'Delete a saved skill. Use it when the user asks to remove one. The user approves it first when this chat has read outside content.',
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const key = await requireOwner(api.conversationId);
 
-    const removed = await api.commit(
-      async (tx) =>
-        deleteSkill(await tx.doc(userDocs.skills, key, null), args.id),
-      context
+    const skill = await once(
+      api,
+      'skill',
+      context,
+      async () =>
+        (await api.snapshot(userDocs.skills, key, context))?.skills.find(
+          (entry) => entry.id === args.id
+        ) ?? null
     );
 
-    if (!removed) {
+    if (!skill) {
       return failure(failures.missing);
     }
 
+    const { approval, approved } = await approve(api, context, {
+      action: `Delete the “${skill.name}” skill`,
+      summary: [skill.description],
+    });
+
+    if (!approved) {
+      return {
+        details: { approval },
+        output: text('The user declined to delete this skill.'),
+      };
+    }
+
+    await api.commit(async (tx) => {
+      deleteSkill(await tx.doc(userDocs.skills, key, null), skill.id);
+    }, context);
+
     return {
-      details: removed,
-      output: text(`Deleted the skill [${removed.id}] ${removed.name}.`),
+      details: { ...skill, approval },
+      output: text(`Deleted the skill [${skill.id}] ${skill.name}.`),
     };
   },
 });

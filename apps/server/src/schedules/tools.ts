@@ -7,7 +7,6 @@ import {
   str,
   type ScheduledTask,
   failure,
-  labTool,
   readTool,
   listing,
   once,
@@ -22,6 +21,7 @@ import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { TIMEZONE_LENGTH } from '../lengths';
+import { approve } from '../memory/outside';
 import {
   type ScheduleUpdate,
   createTask,
@@ -256,20 +256,46 @@ const scheduleUpdate = waitingTool({
   },
 });
 
-const scheduleDelete = labTool({
+const scheduleDelete = waitingTool({
   name: 'schedule_delete',
-  description: 'Delete a scheduled task.',
-  callers: ['model', 'tools'],
+  description:
+    'Delete a scheduled task. The user approves it first when this chat has read outside content.',
   parameters: obj({ id }),
-  execute: async (args, api) => {
-    const task = await deleteTask(
-      await requireOwner(api.conversationId),
-      args.id
+  execute: async (args, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const task = await once(
+      api,
+      'task',
+      context,
+      async () =>
+        (await listTasks(ownerId)).find(
+          (candidate) => candidate.id === args.id
+        ) ?? null
     );
 
-    return task
-      ? { details: { task }, output: text(`Deleted ${line(task)}.`) }
-      : failure(missing);
+    if (!task) {
+      return failure(missing);
+    }
+
+    const { approval, approved } = await approve(api, context, {
+      action: `Delete the “${task.title}” scheduled task`,
+      summary: [task.description, task.prompt],
+    });
+
+    if (!approved) {
+      return {
+        details: { approval },
+        output: text('The user declined to delete this task.'),
+      };
+    }
+
+    await deleteTask(ownerId, task.id);
+
+    return {
+      details: { approval, task },
+      output: text(`Deleted ${line(task)}.`),
+    };
   },
 });
 

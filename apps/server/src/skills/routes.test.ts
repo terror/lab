@@ -174,13 +174,13 @@ test('the agent saves or changes a skill only once the user approves', async () 
   });
 });
 
-test('tools that change saved instructions are only offered to the model', async () => {
+test('tools that change or delete what is saved are only offered to the model', async () => {
   const headers = await signIn();
 
   expect(
     await ran(
       headers,
-      'const names = new Set(ALL_TOOLS.map(({ name }) => name)); return ["project_update", "skill_create", "skill_read", "skill_update"].filter((name) => names.has(name));'
+      'const names = new Set(ALL_TOOLS.map(({ name }) => name)); return ["forget", "project_update", "schedule_delete", "skill_create", "skill_delete", "skill_read", "skill_update"].filter((name) => names.has(name));'
     )
   ).toEqual([
     expect.stringMatching(

@@ -64,7 +64,10 @@ export const skillRenderers = {
     actions: manageSkills,
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard deleted details={details} />,
-    title: skillTitle('Deleting a skill', 'Deleted'),
+    title: declined(
+      skillTitle('Deleting a skill', 'Deleted'),
+      'Didn’t delete a skill'
+    ),
   },
   skill_read: {
     actions: manageSkills,
