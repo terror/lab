@@ -6,6 +6,7 @@ import { expect, test } from 'bun:test';
 import { signIn } from '../../test/auth';
 import {
   answer,
+  answered,
   call,
   chat,
   create,
@@ -179,6 +180,23 @@ test('the agent asks before saving once a chat has read outside content', async 
       ],
     },
   });
+});
+
+test('listing connectors counts as reading outside content', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('connector_list', {}),
+    toolCall('remember', { text: 'foo' }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await answered(headers, [['bar', 'denied']]);
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    'The user has no connectors.',
+    'The user declined to save this memory.',
+  ]);
 });
 
 test('a memory links to the chat it came from until the chat is deleted', async () => {
