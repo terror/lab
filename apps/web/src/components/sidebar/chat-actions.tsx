@@ -20,6 +20,7 @@ import {
 } from '@/lib/data/chat-changes';
 import { useProjects } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
+import { CHAT_TITLE_LENGTH } from '@lab/server/lengths';
 import {
   Folder,
   FolderInput,
@@ -92,6 +93,7 @@ export function RenameInput({
         'w-full rounded-lg bg-sidebar-accent px-2 py-1.5 text-sm text-sidebar-accent-foreground outline-none',
         className
       )}
+      maxLength={CHAT_TITLE_LENGTH}
       onBlur={commit}
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={onKeyDown}

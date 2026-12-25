@@ -1,4 +1,5 @@
 import '@/index.css';
+import { ChatHeader } from '@/components/chat/chat-header';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { conversationsQueryKey } from '@/lib/data/conversations';
@@ -195,6 +196,50 @@ test('leaving a rename returns focus to the chat’s options', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Options for foo' }))
     .toHaveFocus();
+});
+
+function names() {
+  return [
+    document.querySelector('h1')?.textContent,
+    document.querySelector('li a')?.textContent,
+  ];
+}
+
+test('a new name shows at once and goes back if it can’t be saved', async () => {
+  const saved = Promise.withResolvers<Response>();
+
+  stubFetch((_, init) =>
+    init?.method === 'PATCH'
+      ? saved.promise
+      : Response.json({ ...chat, projects: [] })
+  );
+
+  const { screen } = await renderWithRouter(() => (
+    <>
+      <ChatHeader id={1} />
+      <ul>
+        <ConversationItem conversation={chat} selected={false} />
+      </ul>
+    </>
+  ));
+
+  await expect.poll(names).toEqual(['foo', 'foo']);
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Rename' }).click();
+
+  const field = screen.getByRole('textbox', { name: 'Chat title' });
+
+  await expect.element(field).toHaveAttribute('maxlength', '200');
+
+  await field.fill('bar');
+  await userEvent.keyboard('{Enter}');
+
+  await expect.poll(names).toEqual(['bar', 'bar']);
+
+  saved.resolve(Response.json({ error: 'baz' }, { status: 500 }));
+
+  await expect.poll(names).toEqual(['foo', 'foo']);
 });
 
 test('undoing an undone move puts the chat back in the project', async () => {
@@ -407,7 +452,7 @@ test('renaming a chat while it is being pinned keeps it pinned', async () => {
   await screen.getByRole('menuitem', { name: 'Rename' }).click();
   await screen.getByRole('textbox', { name: 'Chat title' }).fill('bar');
   await userEvent.keyboard('{Enter}');
-  await menu.click();
+  await screen.getByRole('button', { name: 'Options for bar' }).click();
 
   await expect
     .element(screen.getByRole('menuitem', { name: 'Unpin' }))

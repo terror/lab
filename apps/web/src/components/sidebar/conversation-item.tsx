@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
+import { useNewTitle } from '@/lib/data/conversations';
 import { useHandoff } from '@/lib/feel/handoff';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
@@ -101,11 +102,11 @@ export function ConversationItem({
 
   const handoff = useHandoff(current);
 
-  const arrived = useMoment('row.title', {
-    when: conversation.title !== null,
-  }).on;
+  const known = useNewTitle(conversation.id) ?? conversation.title;
 
-  const title = conversationTitle(conversation.title);
+  const arrived = useMoment('row.title', { when: known !== null }).on;
+
+  const title = conversationTitle(known);
 
   if (renaming.editing) {
     return (
