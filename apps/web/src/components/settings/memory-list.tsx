@@ -56,7 +56,8 @@ function MemoryForm({
     draftSchema,
     editing.kind === 'edit'
       ? { details: editing.memory.details ?? '', text: editing.memory.text }
-      : blank
+      : blank,
+    editing.kind === 'edit'
   );
 
   const { details, text } = value;

@@ -96,7 +96,8 @@ function SkillForm({
           instructions: editing.skill.instructions,
           name: editing.skill.name,
         }
-      : blank
+      : blank,
+    editing.kind === 'edit'
   );
 
   const save = useSkillsUpdate(

@@ -65,6 +65,33 @@ test('a half-written skill is still there after closing, until it is cancelled',
   await expect.element(name).toHaveValue('');
 });
 
+test('a half-finished edit gives way to a newer version of the skill', async () => {
+  let saved = skill;
+
+  stubFetch(() => Response.json({ skills: [saved] }));
+
+  const { client, screen } = await renderWithQuery(<Skills />);
+
+  const open = screen.getByRole('button', { name: 'Edit foo' });
+  const instructions = screen.getByLabelText('Instructions');
+
+  await open.click();
+  await instructions.fill('quux');
+  await userEvent.keyboard('{Escape}');
+  await open.click();
+
+  await expect.element(instructions).toHaveValue('quux');
+
+  await userEvent.keyboard('{Escape}');
+
+  saved = { ...skill, instructions: 'corge' };
+
+  await client.refetchQueries();
+  await open.click();
+
+  await expect.element(instructions).toHaveValue('corge');
+});
+
 test('a skill is edited in a dialog', async () => {
   const fetch = stubFetch(() => Response.json({ skills: [skill] }));
 
