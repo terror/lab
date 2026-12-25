@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import {
   conversationsQueryKey,
   deleteConversation,
+  renameKey,
   updateConversation,
 } from './conversations';
 import { invalidateAll } from './mutations';
@@ -37,6 +38,7 @@ export function useRenameChat(id: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: renameKey(id),
     mutationFn: (title: string) => updateConversation(id, { title }),
     onSettled: () => invalidateAll(queryClient, [conversationsQueryKey]),
     scope: { id: `chat:${id}` },

@@ -15,6 +15,7 @@ import {
   skipToken,
   useInfiniteQuery,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -397,9 +398,25 @@ export async function cancelSubmission(id: number, submission: number) {
   );
 }
 
+export function renameKey(id: number | undefined) {
+  return ['rename-chat', id];
+}
+
+export function useNewTitle(id: number | undefined) {
+  return useMutationState({
+    filters: { mutationKey: renameKey(id), status: 'pending' },
+    select: ({ state }) => state.variables as string,
+  }).at(-1);
+}
+
 export function useChatTitle(id: number | undefined) {
   const queryClient = useQueryClient();
   const summary = useConversationSummary(id);
+  const renamed = useNewTitle(id);
+
+  if (renamed !== undefined) {
+    return renamed;
+  }
 
   if (summary.data) {
     return summary.data.title;
