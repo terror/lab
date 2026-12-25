@@ -27,6 +27,7 @@ import {
   trustConnector,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
+import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/server/assert';
 import { useQuery } from '@tanstack/react-query';
@@ -43,8 +44,7 @@ const statuses: Record<
   }
 > = {
   connected: {
-    label: ({ tools }) =>
-      `${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`,
+    label: ({ tools }) => plural(tools.length, 'tool'),
     tone: 'on',
   },
   connecting: { label: () => 'Connecting…', tone: 'live' },
