@@ -22,6 +22,7 @@ async function renderSidebar({
   pinned = [],
   recents = [],
   shared = [],
+  waiting = [{ id: 2, title: 'baz' }],
 }: {
   chats?: unknown[];
   collapsed?: boolean;
@@ -32,6 +33,7 @@ async function renderSidebar({
   pinned?: unknown[][];
   recents?: unknown[];
   shared?: unknown[];
+  waiting?: unknown[];
 } = {}) {
   stubFetch(({ pathname, searchParams }) => {
     if (pathname === '/api/projects') {
@@ -44,7 +46,7 @@ async function renderSidebar({
       return Response.json({
         chats,
         runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
-        waiting: [{ id: 2, title: 'baz' }],
+        waiting,
       });
     }
 
@@ -161,6 +163,26 @@ test('clicking the open project collapses and expands its chats', async () => {
   await project.click();
 
   await expect.element(screen.getByText('bar')).toBeVisible();
+});
+
+test('a project says a chat in it needs you until its chats are shown', async () => {
+  const { screen } = await renderSidebar({
+    waiting: [{ id: 1, projectId: 7, title: 'bar' }],
+  });
+
+  await expect.element(screen.getByText('bar')).toBeVisible();
+
+  const project = document.querySelector('[data-project-row]');
+
+  const shown = project?.textContent;
+
+  await screen.getByRole('button', { name: 'foo', exact: true }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'fooNeeds you' }))
+    .toBeVisible();
+
+  expect(shown).toBe('foo');
 });
 
 test('clicking a project from one of its chats opens the project', async () => {
