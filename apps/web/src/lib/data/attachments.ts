@@ -74,6 +74,10 @@ function tooLarge(name: string) {
   return `Couldn’t attach ${name} because it’s too large. Try a smaller file.`;
 }
 
+function hasPassword(name: string) {
+  return `Couldn’t attach ${name} because it has a password. Remove the password and try again.`;
+}
+
 export function tooManyPages(name: string, pages: number) {
   return `Couldn’t attach ${name} because each of its ${pages} scanned pages counts as a file, and you can attach up to ${ATTACHMENT_LIMIT} files. Try fewer pages.`;
 }
@@ -112,7 +116,16 @@ async function readPdf(file: File, limit: TextLimit): Promise<Attachment[]> {
   const { images, pages, text, thumbnail } = await parsePdf(
     file,
     ATTACHMENT_LIMIT
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.name === 'PasswordException') {
+      throw new Error(hasPassword(file.name), { cause: error });
+    }
+
+    throw new Error(
+      `Couldn’t read ${file.name}. Save a new copy as a PDF and try again.`,
+      { cause: error }
+    );
+  });
 
   if (!text) {
     return readPages(file.name, pages, images);
@@ -160,9 +173,7 @@ async function checkOldOffice(file: File) {
   const content = new TextDecoder('utf-16le').decode(await file.arrayBuffer());
 
   if (content.includes('EncryptedPackage')) {
-    throw new Error(
-      `Couldn’t attach ${file.name} because it has a password. Remove the password and try again.`
-    );
+    throw new Error(hasPassword(file.name));
   }
 
   throw new Error(
@@ -348,9 +359,9 @@ export async function readLibraryItem(
   item: LibraryItem,
   limit: TextLimit
 ): Promise<Attachment> {
-  const response = await fetch(libraryItemUrl(item.id));
+  const response = await fetch(libraryItemUrl(item.id)).catch(() => undefined);
 
-  if (!response.ok) {
+  if (!response?.ok) {
     throw new Error(`Couldn’t load ${item.name}. Try again.`);
   }
 

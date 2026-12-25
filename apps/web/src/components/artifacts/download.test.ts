@@ -83,3 +83,13 @@ test('a downloaded app deletes its data and leaves out what needs Lab', async ()
     saved: null,
   });
 });
+
+test('an app that can’t be downloaded says so', async () => {
+  stubFetch(() => Promise.reject(new TypeError('foo')));
+
+  await expect(
+    standalone('foo', '<script src="/frame/vendor/chart.js"></script>', {
+      dark: false,
+    })
+  ).rejects.toThrow(new Error('Couldn’t download this app. Try again.'));
+});
