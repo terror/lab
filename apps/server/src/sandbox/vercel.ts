@@ -281,7 +281,7 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
             String(timeoutMs / 1_000),
             'bash',
             '-lc',
-            `echo $PPID > ${group}; trap 'rm -f ${group}' EXIT; mkdir -p ${quoted(cwd)} && cd ${quoted(cwd)} && ${command}`,
+            `echo $PPID > ${group}; trap 'rm -f ${group}' EXIT; mkdir -p ${quoted(cwd)} && cd ${quoted(cwd)} || exit 1\n${command}`,
           ],
           cmd: 'timeout',
           signal: connection.signal,
