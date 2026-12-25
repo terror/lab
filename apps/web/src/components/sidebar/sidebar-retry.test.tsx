@@ -62,6 +62,50 @@ test('a sidebar list that fails to load can be retried, and stays when a refresh
   await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 });
 
+test('a project’s chats that fail to load can be retried', async () => {
+  const projects = {
+    projects: [{ chats: 1, id: 1, instructions: '', name: 'bar' }],
+  };
+
+  const answers = [new Response(null, { status: 500 })];
+
+  stubFetch(({ pathname }) => {
+    if (pathname === '/api/conversations') {
+      return (
+        answers.shift() ??
+        Response.json({ conversations: [listedChat(1, 'foo')], next: null })
+      );
+    }
+
+    return Response.json({ chats: [], ...projects, runs: [], waiting: [] });
+  });
+
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  client.setQueryData(['projects'], projects);
+
+  const { screen } = await renderWithRouter(
+    () => (
+      <ProjectsSection
+        onAll={() => undefined}
+        onProject={() => undefined}
+        selected={undefined}
+      />
+    ),
+    { client, path: '/projects/1' }
+  );
+
+  await expect
+    .element(screen.getByRole('alert'))
+    .toHaveTextContent('Couldn’t load chats.');
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  await expect.element(screen.getByRole('link', { name: 'foo' })).toBeVisible();
+});
+
 test('pinned chats stay listed when a refresh fails', async () => {
   const state = { failing: false };
 

@@ -1,3 +1,4 @@
+import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -149,6 +150,17 @@ function BudgetForm({ budget }: { budget: Budget }) {
 
 export function BudgetPanel() {
   const budget = useQuery(budgetQueryOptions);
+
+  if (budget.isLoadingError) {
+    return (
+      <Card variant='outline'>
+        <CompactLoadError
+          onRetry={() => budget.refetch()}
+          subject='your budget'
+        />
+      </Card>
+    );
+  }
 
   if (!budget.data) {
     return null;
