@@ -10,8 +10,8 @@ afterEach(() => {
   window.Notification = browser;
 });
 
-function click() {
-  window.dispatchEvent(new CustomEvent('lab:notification', { detail: 'baz' }));
+function click(tag: string) {
+  window.dispatchEvent(new CustomEvent('lab:notification', { detail: tag }));
 }
 
 test('notifications go through the desktop app', async () => {
@@ -26,7 +26,9 @@ test('notifications go through the desktop app', async () => {
 
   window.labDesktop = { invoke };
 
-  await installDesktopNotifications();
+  const reopened = vi.fn();
+
+  await installDesktopNotifications(reopened);
 
   const before = Notification.permission;
 
@@ -36,18 +38,21 @@ test('notifications go through the desktop app', async () => {
 
   showAlert('foo', { body: 'bar', tag: 'baz' }, opened);
 
-  click();
-  click();
+  click('baz');
+  click('baz');
+  click('lab-1');
 
   expect({
     after: Notification.permission,
     before,
     opened: opened.mock.calls.length,
+    reopened: reopened.mock.calls,
     sent: invoke.mock.calls.find(([command]) => command === 'notify'),
   }).toEqual({
     after: 'granted',
     before: 'default',
     opened: 1,
+    reopened: [[1]],
     sent: ['notify', { body: 'bar', tag: 'baz', title: 'foo' }],
   });
 });

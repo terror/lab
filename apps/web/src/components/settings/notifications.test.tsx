@@ -9,7 +9,7 @@ test('allowing notifications in System Settings turns the switch back on', async
 
   window.labDesktop = { invoke };
 
-  await installDesktopNotifications();
+  await installDesktopNotifications(vi.fn());
 
   const screen = await render(<Notifications />);
 

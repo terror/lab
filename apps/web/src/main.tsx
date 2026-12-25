@@ -28,7 +28,9 @@ initSentry();
 watchModality();
 
 if (inDesktopApp()) {
-  void installDesktopNotifications();
+  void installDesktopNotifications((id) => {
+    void router.navigate({ params: { id }, to: '/c/$id' });
+  });
 }
 
 if (inPhoneApp()) {
