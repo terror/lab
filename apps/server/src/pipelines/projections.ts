@@ -48,7 +48,8 @@ const lastMessage: Projection = {
 
     const entry = conversation && (await latestMessage(conversation));
 
-    const timestamp = entry?.model?.[0]?.timestamp;
+    const timestamp =
+      entry?.conversationId === id ? entry.model?.[0]?.timestamp : undefined;
 
     return timestamp === undefined
       ? {}
