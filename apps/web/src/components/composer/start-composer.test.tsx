@@ -1,3 +1,4 @@
+import { useLatestChats } from '@/lib/data/conversations';
 import {
   renderWithQuery,
   renderWithRouter,
@@ -221,4 +222,31 @@ test('what you type while a chat starts in the background stays', async () => {
 
   await expect.poll(() => client.isMutating()).toBe(0);
   await expect.element(message).toHaveValue('bar');
+});
+
+function Listed() {
+  useLatestChats();
+
+  return <StartComposer draft='new' />;
+}
+
+test('a started chat clears its draft without waiting for the chat list', async () => {
+  stubFetch(({ pathname }, init) => {
+    if (init?.method === 'POST') {
+      return Response.json({ id: 1 }, { status: 201 });
+    }
+
+    return pathname === '/api/conversations'
+      ? new Promise<Response>(() => {})
+      : Response.json({ default: null, models: [] });
+  });
+
+  const { screen } = await renderWithRouter(Listed);
+
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('foo');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect.element(message).toHaveValue('');
 });

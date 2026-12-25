@@ -219,7 +219,7 @@ export function useStartChat({
         await navigate({ params: { id }, to: '/c/$id' });
       }
 
-      await refreshChatLists(queryClient);
+      void refreshChatLists(queryClient);
     },
   });
 }
