@@ -2,6 +2,8 @@ import { queryOptions } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
+import { modelsQueryOptions } from './models';
+import { invalidateAll, useRefreshMutation } from './mutations';
 
 export const providersQueryOptions = queryOptions({
   queryKey: ['providers'],
@@ -29,4 +31,18 @@ export async function connectProvider(id: string, connection: Connection) {
 
 export async function removeProviderKey(id: string) {
   await call(client.providers[':id'].$delete({ param: { id } }));
+}
+
+export function useProviderUpdate(
+  mutationFn: () => Promise<void>,
+  inlineError = false
+) {
+  return useRefreshMutation(mutationFn, {
+    inlineError,
+    onSuccess: (_, queryClient) =>
+      invalidateAll(queryClient, [
+        providersQueryOptions.queryKey,
+        modelsQueryOptions.queryKey,
+      ]),
+  });
 }

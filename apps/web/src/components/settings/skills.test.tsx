@@ -130,3 +130,28 @@ test('a deleted skill comes back with Undo, even after leaving the page', async 
       ],
     ]);
 });
+
+test('a skill saved after its dialog closed leaves nothing half-written', async () => {
+  const created = Promise.withResolvers<Response>();
+
+  stubFetch((_, init) =>
+    init?.method === 'POST' ? created.promise : Response.json({ skills: [] })
+  );
+
+  const { screen } = await renderWithQuery(<Skills />);
+
+  await screen.getByRole('button', { name: 'New skill' }).click();
+  await screen.getByLabelText('Name').fill('foo');
+  await screen.getByLabelText('When to use it').fill('bar');
+  await screen.getByLabelText('Instructions').fill('baz');
+  await screen.getByRole('button', { name: 'Create' }).click();
+  await userEvent.keyboard('{Escape}');
+
+  created.resolve(Response.json({ skills: [skill] }));
+
+  await expect.element(screen.getByText('foo')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'New skill' }).click();
+
+  await expect.element(screen.getByLabelText('Name')).toHaveValue('');
+});

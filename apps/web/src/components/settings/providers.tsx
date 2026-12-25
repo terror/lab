@@ -37,14 +37,14 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
-import { modelsQueryOptions } from '@/lib/data/models';
 import {
   type Provider,
   connectProvider,
   providersQueryOptions,
   removeProviderKey,
+  useProviderUpdate,
 } from '@/lib/data/providers';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
@@ -54,19 +54,6 @@ function kindGroups(providers: readonly Provider[]) {
       providers.map(({ kind, kindLabel }) => [kind, { kind, label: kindLabel }])
     ).values(),
   ];
-}
-
-function useRefresh() {
-  const queryClient = useQueryClient();
-
-  return async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: providersQueryOptions.queryKey,
-      }),
-      queryClient.invalidateQueries({ queryKey: modelsQueryOptions.queryKey }),
-    ]);
-  };
 }
 
 function withinSentence(label: string) {
@@ -187,32 +174,24 @@ function ConnectDialog({
   onOpenChange: (open: boolean) => void;
   providers: Provider[];
 }) {
-  const refresh = useRefresh();
   const [selected, setSelected] = useState(initial);
   const [values, setValues] = useState<Record<string, string>>({});
 
   const provider = providers.find(({ id }) => id === selected);
 
-  const connect = useMutation({
-    meta: { inlineError: true },
-    mutationFn: () => {
-      const { apiKey = '', ...settings } = values;
+  const connect = useProviderUpdate(() => {
+    const { apiKey = '', ...settings } = values;
 
-      return connectProvider(provider?.id ?? '', {
-        apiKey,
-        method: 'api_key',
-        ...(Object.keys(settings).length > 0 && { settings }),
-      });
-    },
-    onSuccess: async () => {
-      onOpenChange(false);
-      await refresh();
-    },
-  });
+    return connectProvider(provider?.id ?? '', {
+      apiKey,
+      method: 'api_key',
+      ...(Object.keys(settings).length > 0 && { settings }),
+    });
+  }, true);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    connect.mutate();
+    connect.mutate(undefined, { onSuccess: () => onOpenChange(false) });
   };
 
   return (
@@ -282,13 +261,9 @@ function ConnectedProvider({
   onEdit: () => void;
   provider: Provider;
 }) {
-  const refresh = useRefresh();
   const [confirming, setConfirming] = useState(false);
 
-  const remove = useMutation({
-    mutationFn: () => removeProviderKey(provider.id),
-    onSuccess: refresh,
-  });
+  const remove = useProviderUpdate(() => removeProviderKey(provider.id));
 
   return (
     <ListRow

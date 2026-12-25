@@ -49,10 +49,15 @@ export async function deleteProject(id: number) {
   await call(client.projects[':id'].$delete({ param: { id: String(id) } }));
 }
 
-export function useProjectSave<T>(mutationFn: (value: T) => Promise<Project>) {
+export function useProjectSave<T>(
+  mutationFn: (value: T) => Promise<Project>,
+  onSaved?: (value: T) => void
+) {
   return useRefreshMutation(mutationFn, {
     inlineError: true,
-    onSuccess: (_, queryClient) =>
-      invalidateAll(queryClient, [projectsQueryOptions.queryKey]),
+    onSuccess: async (_, queryClient, value) => {
+      await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
+      onSaved?.(value);
+    },
   });
 }

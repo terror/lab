@@ -4,6 +4,8 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 
 export function invalidateAll(queryClient: QueryClient, queryKeys: QueryKey[]) {
   return Promise.all(
@@ -26,10 +28,24 @@ export function useRefreshMutation<T = void, R = unknown>(
   }
 ) {
   const queryClient = useQueryClient();
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   return useMutation({
     meta: { inlineError },
     mutationFn,
+    onError: (error) => {
+      if (inlineError && !mounted.current) {
+        toast.error(error.message);
+      }
+    },
     onSuccess: async (result, value) => {
       if (set) {
         await queryClient.cancelQueries({ exact: true, queryKey: set });

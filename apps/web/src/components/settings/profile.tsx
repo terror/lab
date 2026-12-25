@@ -50,15 +50,17 @@ function Instructions({ saved }: { saved: string }) {
 
   const description = useId();
 
-  const save = useMemoryUpdate((instructions: string) =>
-    updateMemory({ instructions })
+  const save = useMemoryUpdate(
+    (instructions: string) => updateMemory({ instructions }),
+    false,
+    settle
   );
 
   const dirty = value !== saved;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate(value, { onSuccess: () => settle(value) });
+    save.mutate(value);
   };
 
   return (

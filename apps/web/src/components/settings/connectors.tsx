@@ -340,6 +340,11 @@ export function Connectors() {
             <AddConnector
               connectors={connectors.data?.connectors ?? []}
               fields={fields}
+              onAdded={(added) =>
+                setFields((current) =>
+                  current === added ? blankConnector : current
+                )
+              }
               onChange={setFields}
               onClose={() => setAdding(false)}
             />

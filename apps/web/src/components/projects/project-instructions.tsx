@@ -31,20 +31,14 @@ export function ProjectInstructions({
     project.instructions
   );
 
-  const save = useProjectSave(updateProject);
+  const save = useProjectSave(
+    (value: string) => updateProject({ id: project.id, instructions: value }),
+    settle
+  );
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    save.mutate(
-      { id: project.id, instructions },
-      {
-        onSuccess: () => {
-          settle(instructions);
-          onClose();
-        },
-      }
-    );
+    save.mutate(instructions, { onSuccess: onClose });
   };
 
   const onCancel = () => {
