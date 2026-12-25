@@ -4,6 +4,7 @@ import type { LibraryEntry } from '@lab/harness';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { assertNever } from '../assert';
+import { shownIn } from '../chats/lineage';
 import { db } from '../core/db';
 import { chatOf, contains, isShared } from '../core/records';
 import { words } from '../core/text';
@@ -87,7 +88,7 @@ export async function searchLibrary(
     .from(table)
     .innerJoin(
       schema.conversation,
-      eq(schema.conversation.id, table.conversationId)
+      eq(schema.conversation.id, shownIn(ownerId, table))
     )
     .where(
       and(

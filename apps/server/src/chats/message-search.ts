@@ -5,6 +5,7 @@ import { and, desc, eq, gte, isNull, lt, max, ne, sql } from 'drizzle-orm';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { storable } from '../core/text';
+import { ancestors } from './lineage';
 
 const table = schema.messageText;
 
@@ -112,6 +113,32 @@ export async function chatsDuring(
   }));
 }
 
+function shownMessages(ownerId: string) {
+  return sql`(
+    select
+      ${table.conversationId},
+      ${table.createdAt},
+      ${table.entryId},
+      ${table.ownerId},
+      ${table.search}
+    from ${table}
+    union all
+    (
+      select distinct on (${table.entryId})
+        ancestor.id,
+        ${table.createdAt},
+        ${table.entryId},
+        ${table.ownerId},
+        ${table.search}
+      from ${ancestors(ownerId)}
+      join ${table} on ${table.conversationId} = ancestor.source
+      where ancestor.trashed
+        and ${table.entryId} <= ancestor.cutoff
+      order by ${table.entryId}, ancestor.id desc
+    )
+  ) as ${table}`;
+}
+
 export async function searchMessages(
   ownerId: string,
   query: string,
@@ -148,7 +175,7 @@ export async function searchMessages(
         (array_agg(
           ${table.entryId} order by ts_rank(${table.search}, ${terms}) desc
         ))[1] as entry_id
-      from ${table}
+      from ${shownMessages(ownerId)}
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
       where ${table.ownerId} = ${ownerId}
         and ${table.conversationId} <> ${exclude ?? 0}

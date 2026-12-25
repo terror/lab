@@ -1,9 +1,17 @@
-import type { EntryRecord } from '@earendil-works/pi-durable';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type {
+  ConversationId,
+  Cursor,
+  EntryRecord,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { AppEntry, readDetails } from '@lab/harness';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
+import { ancestors } from '../chats/lineage';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
 import { contains } from '../core/records';
 import { storable } from '../core/text';
 import { entryPipeline } from '../pipelines/pipeline';
@@ -87,6 +95,110 @@ export const appPipeline = entryPipeline({
       }),
 });
 
+async function lastChange(
+  id: ConversationId,
+  artifactId: string,
+  cursor?: Cursor
+) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  const page = await conversation?.entries({}, 100, cursor, BACKGROUND_CONTEXT);
+
+  if (!page) {
+    return undefined;
+  }
+
+  const [change] = page.items.flatMap((entry) => {
+    const app = made(entry);
+
+    return app?.artifactId === artifactId
+      ? [{ ...app, entryId: entry.id, source: entry.conversationId }]
+      : [];
+  });
+
+  if (change || page.next === undefined) {
+    return change;
+  }
+
+  return lastChange(id, artifactId, page.next);
+}
+
+async function inheritedApps(ownerId: string) {
+  const own = alias(table, 'own');
+
+  const id = sql<ConversationId>`ancestor.id`;
+
+  const rows = await db
+    .select({
+      artifactId: table.artifactId,
+      changed: sql<boolean>`${table.entryId} > ancestor.cutoff`,
+      conversationId: id,
+      entryId: table.entryId,
+      source: table.conversationId,
+      title: table.title,
+      trashed: sql<boolean>`ancestor.trashed`,
+      updatedAt: table.updatedAt,
+    })
+    .from(table)
+    .innerJoin(
+      ancestors(ownerId),
+      eq(table.conversationId, sql`ancestor.source`)
+    )
+    .where(
+      notExists(
+        db
+          .select({ id: own.artifactId })
+          .from(own)
+          .where(
+            and(
+              eq(own.conversationId, id),
+              eq(own.artifactId, table.artifactId)
+            )
+          )
+      )
+    )
+    .orderBy(id, sql`ancestor.cutoff desc`);
+
+  const chains = Map.groupBy(
+    rows,
+    ({ artifactId, conversationId }) => `${conversationId}/${artifactId}`
+  );
+
+  const apps = await Promise.all(
+    [...chains.values()].map(async (chain) => {
+      const trashed = new Set(
+        chain.flatMap((row) => (row.trashed ? [row.source] : []))
+      );
+
+      const [nearest] = chain;
+
+      if (!nearest || trashed.size === 0) {
+        return [];
+      }
+
+      const { artifactId, conversationId } = nearest;
+
+      const shown = nearest.changed
+        ? await lastChange(conversationId, artifactId)
+        : nearest;
+
+      return shown && trashed.has(shown.source)
+        ? [
+            {
+              artifactId,
+              conversationId,
+              entryId: shown.entryId,
+              title: shown.title,
+              updatedAt: shown.updatedAt,
+            },
+          ]
+        : [];
+    })
+  );
+
+  return [...new Map(apps.flat().map((app) => [app.entryId, app])).values()];
+}
+
 export async function listApps(
   ownerId: string,
   terms: readonly string[],
@@ -98,6 +210,7 @@ export async function listApps(
     .select({
       artifactId: table.artifactId,
       conversationId: table.conversationId,
+      entryId: table.entryId,
       title: table.title,
       updatedAt: table.updatedAt,
     })
@@ -115,10 +228,27 @@ export async function listApps(
     )
     .orderBy(desc(table.updatedAt), desc(table.entryId));
 
-  const rows = await (limit === undefined ? query : query.limit(limit));
+  const [rows, inherited] = await Promise.all([
+    limit === undefined ? query : query.limit(limit),
+    inheritedApps(ownerId),
+  ]);
 
-  return rows.map((row) => ({
-    ...row,
-    updatedAt: row.updatedAt.toISOString(),
-  }));
+  const matching = inherited.filter(({ title }) =>
+    terms.every((term) =>
+      title.toLowerCase().includes(storable(term).toLowerCase())
+    )
+  );
+
+  return [...rows, ...matching]
+    .toSorted(
+      (a, b) =>
+        b.updatedAt.getTime() - a.updatedAt.getTime() || b.entryId - a.entryId
+    )
+    .slice(0, limit)
+    .map(({ artifactId, conversationId, title, updatedAt }) => ({
+      artifactId,
+      conversationId,
+      title,
+      updatedAt: updatedAt.toISOString(),
+    }));
 }

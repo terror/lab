@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
@@ -16,6 +17,7 @@ import {
   spent,
   type Item,
 } from '../../test/client';
+import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
@@ -365,4 +367,129 @@ test('branches are refused like messages', async () => {
       ({ id: listed }: { id: number }) => listed
     )
   ).toEqual([id]);
+});
+
+test('what a branch shows stays findable until the last branch is trashed', async () => {
+  const headers = await signIn();
+
+  const app = { content: 'foo', id: 'foo' };
+
+  script(
+    toolCall('artifact_create', { ...app, title: 'one' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const original = await chat(headers, {
+    attachments: [{ name: 'bar.txt', text: 'foo', type: 'file' }],
+    content: 'bar',
+  });
+
+  script(
+    toolCall('artifact_update', { ...app, title: 'two' }),
+    fauxAssistantMessage('foo')
+  );
+
+  await call(headers, 'POST', `/conversations/${original}/messages`, {
+    content: 'baz',
+  });
+
+  await idle(original);
+
+  const items = await entries(headers, original);
+
+  const edited = await branch(headers, original, {
+    content: 'qux',
+    entryId: items.findLast(({ kind }) => kind === 'lab.message')!.id,
+    kind: 'edit',
+  });
+
+  const late = await branch(headers, original, {
+    entryId: items.at(-1)!.id,
+    kind: 'retry',
+  });
+
+  const retried = await branch(headers, edited, {
+    entryId: (await entries(headers, edited)).at(-1)!.id,
+    kind: 'retry',
+  });
+
+  const trash = async (id: ConversationId) => {
+    await call(headers, 'DELETE', `/conversations/${id}`);
+
+    const [apps, files, ...searches] = await Promise.all(
+      [
+        '/library/apps',
+        '/library',
+        '/search?q=bar',
+        '/search?q=baz',
+        '/search?q=qux',
+      ].map((path) => call(headers, 'GET', path))
+    );
+
+    return {
+      apps: apps!.body.apps.map(
+        ({
+          conversationId,
+          title,
+        }: {
+          conversationId: number;
+          title: string;
+        }) => [conversationId, title]
+      ),
+      files: files!.body.items.map(
+        ({ conversation }: { conversation: { id: number } }) => conversation.id
+      ),
+      searches: searches.map(({ body }) => [
+        body.chats.map((found: { id: number }) => found.id),
+        body.files.length,
+      ]),
+    };
+  };
+
+  expect([
+    await trash(original),
+    await trash(late),
+    await trash(edited),
+    await trash(retried),
+  ]).toEqual([
+    {
+      apps: [
+        [late, 'two'],
+        [retried, 'one'],
+      ],
+      files: [retried],
+      searches: [
+        [[retried], 1],
+        [[late], 0],
+        [[edited], 0],
+      ],
+    },
+    {
+      apps: [[retried, 'one']],
+      files: [retried],
+      searches: [
+        [[retried], 1],
+        [[], 0],
+        [[edited], 0],
+      ],
+    },
+    {
+      apps: [[retried, 'one']],
+      files: [retried],
+      searches: [
+        [[retried], 1],
+        [[], 0],
+        [[retried], 0],
+      ],
+    },
+    {
+      apps: [],
+      files: [],
+      searches: [
+        [[], 0],
+        [[], 0],
+        [[], 0],
+      ],
+    },
+  ]);
 });
