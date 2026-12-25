@@ -3,8 +3,14 @@ import type {
   ConversationId,
   Cursor,
   EntryRecord,
+  ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { type ToolName, isToolName } from '@lab/harness';
+import {
+  type ApprovalRequest,
+  type ToolName,
+  isToolName,
+  requestApproval,
+} from '@lab/harness';
 
 import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
@@ -98,4 +104,14 @@ export async function readOutside(
   return next === undefined
     ? false
     : readOutside(conversationId, context, next);
+}
+
+export async function approve(
+  api: ToolExecutionApi,
+  context: Context,
+  request: ApprovalRequest
+) {
+  return (await readOutside(api.conversationId, context))
+    ? requestApproval(api, context, request)
+    : { approval: undefined, approved: true };
 }

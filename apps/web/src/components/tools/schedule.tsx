@@ -9,7 +9,7 @@ import { counted, declined, namedTitle, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
-type Task = ToolDetails<'schedule_delete'>['task'];
+type Task = ToolDetails<'schedule_list'>['tasks'][number];
 
 type View = TypedView<
   'schedule_create' | 'schedule_delete' | 'schedule_update'
@@ -91,7 +91,10 @@ export const scheduleRenderers = {
   schedule_delete: {
     icon: CalendarClock,
     preview: taskPreview(({ description }) => description),
-    title: taskTitle('Deleting a scheduled task', 'Deleted'),
+    title: declined(
+      taskTitle('Deleting a scheduled task', 'Deleted'),
+      'Didn’t delete a scheduled task'
+    ),
   },
   schedule_list: {
     icon: CalendarClock,

@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { userDocs } from '@lab/harness';
+import { type Approval, readApproval, userDocs } from '@lab/harness';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -183,6 +183,98 @@ test('the agent asks before saving once a chat has read outside content', async 
       ],
     },
   });
+});
+
+function deletions(decision: Approval['decision']) {
+  return [
+    { action: 'Forget a memory', decision, summary: ['foo'] },
+    { action: 'Delete the “foo” skill', decision, summary: ['bar'] },
+    {
+      action: 'Delete the “foo” scheduled task',
+      decision,
+      summary: ['bar', 'baz'],
+    },
+  ];
+}
+
+test('the agent asks before deleting once a chat has read outside content', async () => {
+  const headers = await signIn();
+
+  const memories = await call(headers, 'POST', '/memory', { text: 'foo' });
+
+  const skills = await call(headers, 'POST', '/skills', {
+    description: 'bar',
+    instructions: 'baz',
+    name: 'foo',
+  });
+
+  script(
+    toolCall(
+      'schedule_create',
+      { cron: '0 9 * * *', description: 'bar', prompt: 'baz', title: 'foo' },
+      'foo'
+    ),
+    fauxAssistantMessage('foo')
+  );
+
+  await answered(headers, [['foo', 'approved']]);
+
+  const { tasks } = (await call(headers, 'GET', '/schedules')).body;
+
+  const run = async (value: string) => {
+    script(
+      toolCall('connector_list', {}),
+      toolCall('forget', { id: memories.body.memories[0].id }, 'foo'),
+      toolCall('skill_delete', { id: skills.body.skills[0].id }, 'bar'),
+      toolCall('schedule_delete', { id: tasks[0].id }, 'baz'),
+      fauxAssistantMessage('foo')
+    );
+
+    const id = await answered(headers, [
+      ['foo', value],
+      ['bar', value],
+      ['baz', value],
+    ]);
+
+    const left = await Promise.all([
+      call(headers, 'GET', '/memory'),
+      call(headers, 'GET', '/skills'),
+      call(headers, 'GET', '/schedules'),
+    ]);
+
+    return {
+      approvals: (await toolDetails(headers, id))
+        .slice(1)
+        .map((details) => readApproval(details)),
+      left: [
+        left[0].body.memories.length,
+        left[1].body.skills.length,
+        left[2].body.tasks.length,
+      ],
+      outputs: (await toolOutputs(headers, id)).slice(1),
+    };
+  };
+
+  expect([await run('denied'), await run('approved')]).toEqual([
+    {
+      approvals: deletions('denied'),
+      left: [1, 1, 1],
+      outputs: [
+        'The user declined to forget this memory.',
+        'The user declined to delete this skill.',
+        'The user declined to delete this task.',
+      ],
+    },
+    {
+      approvals: deletions('approved'),
+      left: [0, 0, 0],
+      outputs: [
+        `Forgot [${memories.body.memories[0].id}].`,
+        `Deleted the skill [${skills.body.skills[0].id}] foo.`,
+        `Deleted [${tasks[0].id}] foo: bar (0 9 * * *, ${tasks[0].timezone}, next run ${tasks[0].nextRunAt}).`,
+      ],
+    },
+  ]);
 });
 
 test('what a connector says counts as outside content', async () => {
