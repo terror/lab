@@ -1,0 +1,22 @@
+import { scannedPdf } from '@/test/files';
+import { stubFetch } from '@/test/helpers';
+import { expect, test } from 'vitest';
+import { render } from 'vitest-browser-react';
+
+import { PdfPages } from './pdf-pages';
+
+test('a long pdf says where its preview ends', async () => {
+  stubFetch(() => new Response(scannedPdf(51)));
+
+  const screen = await render(<PdfPages url='foo' />);
+
+  await expect
+    .element(
+      screen.getByText(
+        'These are the first 50 pages. Download the PDF to see the rest.'
+      )
+    )
+    .toBeVisible();
+
+  expect(screen.container.querySelectorAll('canvas').length).toBe(50);
+});

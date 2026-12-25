@@ -30,6 +30,7 @@ export function PdfPages({ url }: { url: string }) {
   const pages = useRef<HTMLDivElement>(null);
 
   const [status, setStatus] = useState<Status>('loading');
+  const [cut, setCut] = useState(false);
 
   useEffect(() => {
     const element = pages.current;
@@ -43,6 +44,7 @@ export function PdfPages({ url }: { url: string }) {
     const { signal } = controller;
 
     setStatus('loading');
+    setCut(false);
 
     const loading = (async () => {
       const response = await fetch(url, { signal });
@@ -83,6 +85,10 @@ export function PdfPages({ url }: { url: string }) {
           setStatus('ready');
         }
       }
+
+      if (!signal.aborted) {
+        setCut(document.numPages > MAX_PAGES);
+      }
     })();
 
     loading.catch(() => {
@@ -101,6 +107,12 @@ export function PdfPages({ url }: { url: string }) {
     <div className='flex max-h-128 flex-col gap-3 overflow-y-auto rounded-xl bg-muted p-3'>
       <Notice status={status} />
       <div ref={pages} className='flex flex-col gap-3' />
+      {cut && (
+        <p className='py-1 text-center text-sm text-muted-foreground'>
+          These are the first {MAX_PAGES} pages. Download the PDF to see the
+          rest.
+        </p>
+      )}
     </div>
   );
 }
