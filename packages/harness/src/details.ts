@@ -304,8 +304,6 @@ export type Approval = Static<typeof approval>;
 
 export type ApprovalRequest = Omit<Approval, 'decision'>;
 
-export type ChatMatch = Static<typeof chatMatch>;
-
 export type ChatSummary = Static<typeof chat>;
 
 export type LibraryEntry = Static<typeof libraryEntry>;

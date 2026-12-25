@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { usePreference } from '@/lib/data/preferences';
 import { hasFont } from '@/lib/feel/fonts';
-import { type Theme, useTheme } from '@/lib/feel/theme';
+import type { Theme } from '@/lib/feel/theme';
 import { FONT_SIZE, fontSchema } from '@lab/server/schemas';
 import { type SubmitEvent, useState } from 'react';
 
@@ -184,7 +184,7 @@ function FontSizeSetting() {
 }
 
 export function Appearance() {
-  const [theme, setTheme] = useTheme();
+  const [theme, setTheme] = usePreference('theme');
   const [lineNumbers, setLineNumbers] = usePreference('lineNumbers');
 
   return (

@@ -1,7 +1,4 @@
-import {
-  BACKGROUND_CONTEXT,
-  type Context,
-} from '@earendil-works/chord/context';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Models } from '@earendil-works/pi-ai';
 import {
   type Extension,
@@ -40,16 +37,13 @@ export type HarnessOptions = {
   registry?: Registry;
 };
 
-export async function openHarness(
-  {
-    extensions,
-    models,
-    onReport,
-    path,
-    registry = createRegistry(),
-  }: HarnessOptions,
-  context: Context = BACKGROUND_CONTEXT
-): Promise<Harness> {
+export async function openHarness({
+  extensions,
+  models,
+  onReport,
+  path,
+  registry = createRegistry(),
+}: HarnessOptions): Promise<Harness> {
   const builtins = [...extensions, toolErrors(registry)].map((extension) =>
     installExtension(registry, extension)
   );
@@ -65,7 +59,7 @@ export async function openHarness(
         registry,
         settings: { extensions: builtins, retry: { maxRetries: MAX_RETRIES } },
       },
-      context
+      BACKGROUND_CONTEXT
     );
   } catch (error) {
     await storage.close(BACKGROUND_CONTEXT).catch(() => {});

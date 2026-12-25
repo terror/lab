@@ -5,7 +5,6 @@ import {
   Notes,
   type Picker,
   SearchField,
-  supportedLevels,
 } from '@/components/composer/model-options';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
@@ -136,7 +135,7 @@ function SheetLevels({
       <div className='px-4 pb-4'>
         <SectionHeading>Thinking</SectionHeading>
         <ul>
-          {supportedLevels(model).map((level) => (
+          {model.thinkingLevels.map((level) => (
             <ListRow key={level} asChild>
               <button
                 aria-current={level === selected ? 'true' : undefined}

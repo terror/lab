@@ -14,7 +14,7 @@ export const Conversation = meta.story({
     <div className='flex max-w-2xl flex-col gap-6'>
       <Message align='end'>
         <MessageContent>
-          <Bubble align='end' variant='muted'>
+          <Bubble align='end'>
             <BubbleContent className='rounded-2xl px-4 text-base'>
               Plan a three day trip to Kyoto.
             </BubbleContent>

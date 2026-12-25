@@ -11,7 +11,6 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   package:
@@ -95,7 +94,6 @@ jobs:
 
   release:
     needs: sign
-    if: github.ref_type == 'tag'
 
     runs-on: ubuntu-latest
 

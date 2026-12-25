@@ -1,20 +1,13 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/pdf';
-import { cn } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 
 const MAX_PAGES = 50;
 
 type Status = 'error' | 'loading' | 'ready';
 
-export function PdfPages({
-  className,
-  url,
-}: {
-  className?: string;
-  url: string;
-}) {
+export function PdfPages({ url }: { url: string }) {
   const pages = useRef<HTMLDivElement>(null);
 
   const [status, setStatus] = useState<Status>('loading');
@@ -86,7 +79,7 @@ export function PdfPages({
   }, [url]);
 
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    <div className='flex max-h-128 flex-col gap-3 overflow-y-auto rounded-xl bg-muted p-3'>
       {status === 'loading' && (
         <>
           <span className='sr-only'>Loading PDF</span>

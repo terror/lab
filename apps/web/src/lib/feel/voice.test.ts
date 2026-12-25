@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 
-import { say } from './voice';
+import { greetingFor } from './voice';
 
 test('greetings vary between work prompts', () => {
   const greetings = Array.from({ length: 40 }, (_, index) =>
-    say('greeting', undefined, `foo${index}`)
+    greetingFor(`foo${index}`)
   );
 
   expect(new Set(greetings)).toEqual(

@@ -32,10 +32,6 @@ import { usePreference } from './preferences';
 
 type ConversationSort = z.infer<typeof sortSchema>;
 
-export function useConversationSort() {
-  return usePreference('chatSort');
-}
-
 export const conversationsQueryKey = ['conversations'];
 
 const summaryKey = 'summary';
@@ -65,7 +61,10 @@ function scopeQuery(scope: ChatScope) {
     : { filter: scope.filter };
 }
 
-function conversationsQueryOptions(scope: ChatScope, sort: ConversationSort) {
+export function conversationsQueryOptions(
+  scope: ChatScope,
+  sort: ConversationSort
+) {
   return infiniteQueryOptions({
     queryKey: [...conversationsQueryKey, scope, sort],
     queryFn: ({ pageParam, signal }) =>
@@ -138,7 +137,7 @@ export function useUnreadChats() {
 }
 
 export function useConversations(scope = recent) {
-  const [sort] = useConversationSort();
+  const [sort] = usePreference('chatSort');
 
   return pagedList(useInfiniteQuery(conversationsQueryOptions(scope, sort)));
 }
@@ -413,13 +412,6 @@ export function useChatTitle(id: number | undefined) {
     .flatMap(([, data]) => data?.pages ?? [])
     .flatMap(({ conversations }) => conversations)
     .find((chat) => chat.id === id)?.title;
-}
-
-export function projectChatsQueryOptions(
-  project: number,
-  sort: ConversationSort
-) {
-  return conversationsQueryOptions({ project }, sort);
 }
 
 export async function prefetchSidebar(

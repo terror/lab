@@ -45,25 +45,15 @@ function settle() {
 }
 
 async function renderHome({
-  answer = () => new Response(null, { status: 204 }),
   chats = [],
   people,
-  pins = [],
-  projects = [],
   start = () => Response.json({ id: 1 }, { status: 201 }),
-  tasks = [],
-  tried = false,
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
 }: {
-  answer?: () => Response;
   chats?: object[];
   people?: string[];
-  pins?: object[];
-  projects?: object[];
   start?: () => Response | Promise<Response>;
-  tasks?: object[];
-  tried?: boolean;
   unread?: () => Response | Promise<Response>;
   user?: string;
 } = {}) {
@@ -73,26 +63,14 @@ async function renderHome({
   );
 
   const responses: Record<string, unknown> = {
-    '/api/capabilities': {
-      tried: {
-        apps: tried,
-        branches: tried,
-        helpers: tried,
-        images: false,
-        plan: tried,
-        schedules: tried,
-      },
-    },
+    '/api/capabilities': { tried: {} },
     '/api/conversations': { conversations: chats, next: null },
     '/api/conversations/people': {
       people: [{ id: 'bar', image: null, name: 'bar' }],
     },
-    '/api/conversations/pins': { pins },
     '/api/models': { default: null, models: [] },
     '/api/preferences': { preferences: defaultPreferences },
     '/api/profile': {},
-    '/api/projects': { projects },
-    '/api/schedules': { tasks },
   };
 
   const fetch = stubFetch(({ pathname }, init) => {
@@ -102,10 +80,6 @@ async function renderHome({
 
     if (pathname === '/api/conversations/unread') {
       return unread();
-    }
-
-    if (pathname.endsWith('/answers')) {
-      return answer();
     }
 
     return pathname in responses
@@ -118,13 +92,7 @@ async function renderHome({
   const router = createRouter({
     history: createMemoryHistory(),
     routeTree: rootRoute.addChildren(
-      [
-        '/',
-        '/apps/$conversationId/$artifactId',
-        '/c/$id',
-        '/projects/$projectId',
-        '/scheduled',
-      ].map((path) =>
+      ['/', '/c/$id'].map((path) =>
         createRoute({
           component: () => (
             <div className='flex h-screen flex-col'>
@@ -138,11 +106,9 @@ async function renderHome({
     ),
   });
 
-  const { client, screen } = await renderWithQuery(
-    <RouterProvider router={router} />
-  );
+  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
 
-  return { client, fetch, router, screen };
+  return { fetch, screen };
 }
 
 async function homeMark(user?: string) {
@@ -208,9 +174,7 @@ test('the greeting stays the same throughout a session', async () => {
     for (const hour of [14, 20]) {
       vi.setSystemTime(new Date(2026, 10, 18, hour));
 
-      const { screen } = await renderHome({
-        chats: [{ id: 1, projectId: null, title: 'foo', unread: false }],
-      });
+      const { screen } = await renderHome();
 
       await expect.element(screen.getByRole('heading')).toBeVisible();
 

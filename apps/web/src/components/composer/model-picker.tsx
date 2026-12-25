@@ -82,13 +82,11 @@ function ModelMenu({
 }
 
 export function ModelPicker({
-  disabled,
   onChange,
   side = 'top',
   trigger,
   value,
 }: {
-  disabled?: boolean;
   onChange: (model: ModelChoice) => void;
   side?: 'bottom' | 'top';
   trigger?: ReactElement;
@@ -108,7 +106,7 @@ export function ModelPicker({
           <Button
             aria-label={menu.current ? `Model: ${menu.current.name}` : 'Model'}
             className='min-w-0 shrink font-normal'
-            disabled={disabled || menu.options.length === 0}
+            disabled={menu.options.length === 0}
             type='button'
             variant='quiet'
           >

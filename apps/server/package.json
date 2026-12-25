@@ -5,7 +5,6 @@
   "exports": {
     ".": "./src/app.ts",
     "./app-kit": "./src/app-kit.ts",
-    "./cards": "./src/cards.ts",
     "./lengths": "./src/lengths.ts",
     "./schemas": "./src/schemas.ts"
   },

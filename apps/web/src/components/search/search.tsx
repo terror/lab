@@ -39,7 +39,7 @@ import {
   useResultGroups,
 } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { useDark, useTheme } from '@/lib/feel/theme';
+import { useDark } from '@/lib/feel/theme';
 import { onNative } from '@/lib/native';
 import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
@@ -175,7 +175,7 @@ function useActions({
   onNewProject: () => void;
 }): (Row & { words: string[] })[] {
   const shortcutKeys = useShortcutKeys();
-  const [, setTheme] = useTheme();
+  const [, setTheme] = usePreference('theme');
 
   const dark = useDark();
 

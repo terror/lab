@@ -2,35 +2,17 @@ import type { Pose } from '@/components/ui/empty-state';
 
 import { hash } from './seed';
 
-type Voice = {
-  greeting: undefined;
-  stall: undefined;
-};
+const greetings = [
+  'What are we working on?',
+  'What would you like to make?',
+  'What should we tackle next?',
+  'What would you like to explore?',
+  'Where should we start?',
+  'What can I help with?',
+] as const;
 
-type Lines<T> = (context: T) => readonly [string, ...string[]];
-
-const voice: { [K in keyof Voice]: Lines<Voice[K]> } = {
-  greeting: () => [
-    'What are we working on?',
-    'What would you like to make?',
-    'What should we tackle next?',
-    'What would you like to explore?',
-    'Where should we start?',
-    'What can I help with?',
-  ],
-  stall: () => ['still on it, the model is slow right now'],
-};
-
-export function say<K extends keyof Voice>(
-  key: K,
-  context: Voice[K],
-  seed: string
-) {
-  const lines: Lines<Voice[K]> = voice[key];
-
-  const pool = lines(context);
-
-  return pool[hash(`${key}:${seed}`) % pool.length] ?? pool[0];
+export function greetingFor(seed: string) {
+  return greetings[hash(`greeting:${seed}`) % greetings.length] ?? greetings[0];
 }
 
 type Copy = { description: string; title: string };

@@ -52,11 +52,9 @@ export function CompactLoadError({
 }
 
 export function LoadError({
-  className,
   onRetry,
   subject,
 }: {
-  className?: string;
   onRetry: Retry;
   subject: string;
 }) {
@@ -66,7 +64,6 @@ export function LoadError({
   return (
     <EmptyState
       action={<RetryButton onRetry={onRetry} />}
-      className={className}
       description='Check your connection and try again.'
       glyph={pose ? undefined : warning}
       pose='tipped'

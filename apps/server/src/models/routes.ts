@@ -12,13 +12,11 @@ import { keyProviders } from './models';
 
 const connection = validator(
   'json',
-  z.discriminatedUnion('method', [
-    z.object({
-      apiKey: z.string().trim().min(1),
-      method: z.literal('api_key'),
-      settings: z.record(z.string(), z.string().trim().min(1)).optional(),
-    }),
-  ])
+  z.object({
+    apiKey: z.string().trim().min(1),
+    method: z.literal('api_key'),
+    settings: z.record(z.string(), z.string().trim().min(1)).optional(),
+  })
 );
 
 const keyField = { id: 'apiKey', label: 'API key', secret: true };

@@ -192,21 +192,14 @@ function RunLineLink({
   );
 }
 
-function RunLineChevron({
-  className,
-  open,
-}: {
-  className?: string;
-  open: boolean;
-}) {
+function RunLineChevron({ open }: { open: boolean }) {
   return (
     <ChevronRightIcon
       data-slot='run-line-chevron'
       aria-hidden='true'
       className={cn(
         'size-4 shrink-0 transition-transform',
-        open && 'rotate-90',
-        className
+        open && 'rotate-90'
       )}
     />
   );

@@ -164,11 +164,7 @@ export async function updateConnector(
       .returning();
   });
 
-  const row = found(connector, 'Connector not found');
-
-  await refreshConnector(row);
-
-  return row;
+  await refreshConnector(found(connector, 'Connector not found'));
 }
 
 export async function trustConnector(
@@ -188,13 +184,11 @@ export async function trustConnector(
 }
 
 export async function deleteConnector(owner: Owner, id: number) {
-  const row = await existing(owner.id, id);
+  await existing(owner.id, id);
 
   await db
     .delete(table)
     .where(and(eq(table.id, id), eq(table.ownerId, owner.id)));
 
   await removeConnector(id);
-
-  return row;
 }

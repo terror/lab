@@ -136,14 +136,12 @@ function channel(id: ConversationId) {
 export function subscribeStatus(id: ConversationId, send: Send) {
   const subscribed = channel(id);
 
-  const listener: Send = (status) => send(status);
-
-  subscribed.listeners.add(listener);
+  subscribed.listeners.add(send);
 
   return {
     report: (view: ConversationView) => subscribed.reporter.report(view),
     unsubscribe: () => {
-      if (!subscribed.listeners.delete(listener)) {
+      if (!subscribed.listeners.delete(send)) {
         return;
       }
 
