@@ -1,4 +1,5 @@
 import { renderWithQuery } from '@/test/helpers';
+import { flushSync } from 'react-dom';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '@/index.css';
@@ -91,9 +92,7 @@ async function scroll(fill: boolean) {
     deltaY: 9,
   });
 
-  surface.dispatchEvent(event);
-
-  await new Promise(requestAnimationFrame);
+  flushSync(() => surface.dispatchEvent(event));
 
   const after = view();
 
