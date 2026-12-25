@@ -9,20 +9,45 @@ function same(a: unknown, b: unknown) {
 export function useFormDraft<T>(
   id: string,
   schema: z.ZodType<T | undefined>,
-  saved: T
+  saved: T,
+  versioned = false
 ) {
   const key = `form:${id}`;
+  const baseKey = `form-base:${id}`;
 
   const [draft, setDraft] = usePersistentState(key, schema, undefined);
+  const [base, setBase] = usePersistentState(baseKey, schema, undefined);
+
+  const outdated = versioned && !same(base, saved);
+
+  const discard = () => {
+    removeStored(key);
+    removeStored(baseKey);
+  };
 
   return {
-    discard: () => removeStored(key),
-    setValue: (next: T) => setDraft(same(next, saved) ? undefined : next),
+    discard,
+    setValue: (next: T) => {
+      if (same(next, saved)) {
+        discard();
+        return;
+      }
+
+      if (versioned) {
+        setBase(saved);
+      }
+
+      setDraft(next);
+    },
     settle: (sent: T) => {
-      if (same(readStored(key, schema, undefined), sent)) {
-        removeStored(key);
+      const kept = readStored(key, schema, undefined);
+
+      if (same(kept, sent)) {
+        discard();
+      } else if (versioned && kept !== undefined) {
+        setBase(sent);
       }
     },
-    value: draft ?? saved,
+    value: outdated ? saved : (draft ?? saved),
   };
 }

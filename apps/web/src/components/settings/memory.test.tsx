@@ -6,6 +6,7 @@ import {
   stubFetch,
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { Memory } from './memory';
 
@@ -79,6 +80,42 @@ test('a memory is edited from a dialog', async () => {
       JSON.stringify({ details: 'qux', text: 'baz' }),
     ],
   ]);
+});
+
+test('a half-finished edit gives way to a newer version of the memory', async () => {
+  const memory = { createdAt: 0, id: 'bar', text: 'foo' };
+
+  let details = 'baz';
+
+  stubFetch(() =>
+    Response.json({
+      instructions: '',
+      memories: [{ ...memory, details }],
+      merges: [],
+      referenceChats: false,
+    })
+  );
+
+  const { client, screen } = await renderWithQuery(<Memory />);
+
+  const open = screen.getByRole('button', { name: 'Edit foo' });
+  const input = screen.getByRole('textbox', { name: 'Details' });
+
+  await open.click();
+  await input.fill('qux');
+  await userEvent.keyboard('{Escape}');
+  await open.click();
+
+  await expect.element(input).toHaveValue('qux');
+
+  await userEvent.keyboard('{Escape}');
+
+  details = 'quux';
+
+  await client.refetchQueries();
+  await open.click();
+
+  await expect.element(input).toHaveValue('quux');
 });
 
 test('a deleted memory comes back with Undo', async () => {
