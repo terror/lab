@@ -26,7 +26,7 @@ import { z } from 'zod';
 import type { Attachment } from './attachments';
 import { call, callIfFound, client } from './client';
 import type { ModelChoice } from './models';
-import { useRefreshMutation } from './mutations';
+import { useLateError, useRefreshMutation } from './mutations';
 import { pagedList } from './paged-list';
 import { usePreference } from './preferences';
 
@@ -196,6 +196,7 @@ export function useStartChat({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const currentPath = useCurrentPath();
+  const lateError = useLateError();
 
   return useMutation({
     meta: { inlineError },
@@ -210,6 +211,7 @@ export function useStartChat({
       model: ModelChoice | undefined;
     }) =>
       createConversation(content, attachments, model, { people, projectId }),
+    onError: inlineError ? lateError : undefined,
     onMutate: currentPath,
     onSuccess: async (id, _variables, from) => {
       if (!background && currentPath() === from) {
