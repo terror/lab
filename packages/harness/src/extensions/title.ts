@@ -92,7 +92,11 @@ function generateTitle(onHelperUsage: HelperUsage) {
 
         runtime.signal.throwIfAborted();
 
-        return finish(plainTitle(answer?.text ?? ''));
+        return finish(
+          answer && answer.message.stopReason !== 'error'
+            ? plainTitle(answer.text)
+            : ''
+        );
       },
     },
     abort: async (_task, runtime, context) => {

@@ -49,6 +49,20 @@ test('the chat’s own model writes the title when the helper model fails', asyn
   });
 });
 
+test('a title cut off by an error is not kept', async () => {
+  spyOn(models, 'completeSimple').mockResolvedValue(
+    fauxAssistantMessage('foo b', { errorMessage: 'bar', stopReason: 'error' })
+  );
+
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect(
+    (await call(headers, 'GET', `/conversations/${id}`)).body.title
+  ).toBeNull();
+});
+
 test('a rename during title generation is kept', async () => {
   const headers = await signIn();
 
