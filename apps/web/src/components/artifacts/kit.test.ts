@@ -1,13 +1,14 @@
 import '@/index.css';
 import { contrast } from '@/foundations/contrast';
 import theme from '@/styles/theme.css?raw';
+import { emulateTouch } from '@/test/helpers';
 import {
   APP_KIT,
   appClassNames,
   appColors,
   appVariables,
 } from '@lab/server/app-kit';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 import { framed } from './frame-theme';
 import kit from './kit.css?raw';
@@ -68,32 +69,49 @@ test('only an app made with the kit gets its styles and icons', () => {
   ]);
 });
 
-test('a submit input looks like a button of the same class', async () => {
+async function loadFrame(html: string) {
   const frame = document.createElement('iframe');
 
   const loaded = new Promise((resolve) => {
     frame.addEventListener('load', resolve);
   });
 
-  frame.srcdoc = framed(
+  frame.srcdoc = framed(html, { dark: false, fill: true, kit: APP_KIT });
+
+  document.body.append(frame);
+
+  onTestFinished(() => frame.remove());
+
+  await loaded;
+
+  return frame;
+}
+
+test('a submit input looks like a button of the same class', async () => {
+  const frame = await loadFrame(
     ['danger', 'primary']
       .map(
         (name) =>
           `<button class="${name}">foo</button><input type="submit" class="${name}">`
       )
-      .join(''),
-    { dark: false, fill: true, kit: APP_KIT }
+      .join('')
   );
-
-  document.body.append(frame);
-
-  await loaded;
 
   const [danger, dangerInput, primary, primaryInput] = [
     ...(frame.contentDocument?.querySelectorAll('button, input') ?? []),
   ].map((control) => getComputedStyle(control).backgroundColor);
 
-  frame.remove();
-
   expect([dangerInput, primaryInput]).toEqual([danger, primary]);
+});
+
+test('a text area keeps its height on touch screens', async () => {
+  await emulateTouch();
+
+  const frame = await loadFrame('<button>foo</button><textarea></textarea>');
+
+  expect(
+    [
+      ...(frame.contentDocument?.querySelectorAll('button, textarea') ?? []),
+    ].map((control) => getComputedStyle(control).minHeight)
+  ).toEqual(['40px', '72px']);
 });
