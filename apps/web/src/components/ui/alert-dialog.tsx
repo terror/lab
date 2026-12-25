@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 
+import { useReturnFocus } from './return-focus';
+
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
@@ -35,6 +37,9 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  onBlur,
+  onCloseAutoFocus,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -46,6 +51,7 @@ function AlertDialogContent({
           'fixed top-1/2 left-1/2 z-50 grid w-full max-w-xs -translate-x-1/2 -translate-y-1/2 gap-4 rounded-dialog bg-popover p-5 text-popover-foreground shadow-lg duration-base ease-out outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-closed:zoom-out-95',
           className
         )}
+        {...useReturnFocus({ onBlur, onCloseAutoFocus, onOpenAutoFocus })}
         {...props}
       />
     </AlertDialogPortal>
