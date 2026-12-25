@@ -188,6 +188,38 @@ test('a query lists the places to go whose title matches it', async () => {
     .toEqual({ pathname: '/settings', search: { section: 'trash' } });
 });
 
+async function finds(query: string) {
+  stubWorkspace();
+
+  const { screen } = await openSearch();
+
+  await screen.getByRole('combobox', { name: 'Search Lab' }).fill(query);
+
+  await expect
+    .element(screen.getByText(`Ask Lab about “${query}”`))
+    .toBeVisible();
+
+  const listed = values();
+
+  await screen.unmount();
+
+  return listed;
+}
+
+test('a query finds actions, and settings by what they hold', async () => {
+  expect([
+    await finds('Dark'),
+    await finds('new project'),
+    await finds('mode'),
+    await finds('restore'),
+  ]).toEqual([
+    ['theme', 'settings-appearance', 'ask'],
+    ['new-project', 'ask'],
+    ['theme', 'settings-appearance', 'ask'],
+    ['go-trash', 'ask'],
+  ]);
+});
+
 test('a query without matches says so instead of showing scopes', async () => {
   stubWorkspace();
 

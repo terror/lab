@@ -1,7 +1,11 @@
 import { type PagePath, pages } from '@/lib/pages';
 import { conversationTitle } from '@lab/client/chats';
 import { type SearchScope, matches } from '@lab/client/search';
-import { type SettingsSection, settingsLabels } from '@lab/client/settings';
+import {
+  type SettingsSection,
+  settingMatches,
+  settingsLabels,
+} from '@lab/client/settings';
 import { ago, untilRun } from '@lab/client/time';
 import type { ShortcutCommand } from '@lab/server/schemas';
 import { useNavigate } from '@tanstack/react-router';
@@ -140,7 +144,7 @@ export function useResultGroups(query: string, onDone: () => void) {
 
   const data = query ? results.data : undefined;
 
-  const groups = useMemo<Record<SearchScope, Row[]>>(
+  const groups = useMemo<Record<Exclude<SearchScope, 'actions'>, Row[]>>(
     () => ({
       apps: (data?.apps ?? []).map(
         ({ artifactId, conversationId, title, updatedAt }) => ({
@@ -171,7 +175,11 @@ export function useResultGroups(query: string, onDone: () => void) {
         title: file.name,
       })),
       pages: destinations
-        .filter(({ title }) => matches(title, query))
+        .filter(
+          ({ section, title }) =>
+            matches(title, query) ||
+            (section !== undefined && settingMatches(section, query))
+        )
         .map((destination) => destinationRow(destination, go, shortcutKeys)),
       projects: (data?.projects ?? []).map((project) => ({
         icon: Folder,
@@ -197,7 +205,7 @@ export function useResultGroups(query: string, onDone: () => void) {
         .filter(
           (id) =>
             !destinations.some(({ section }) => section === id) &&
-            matches(settingsLabels[id], query)
+            settingMatches(id, query)
         )
         .map((id) => ({
           icon: settingsIcons[id],

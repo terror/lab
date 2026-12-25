@@ -5,6 +5,7 @@ export const searchScopes = [
   { id: 'apps', label: 'Apps' },
   { id: 'scheduled', label: 'Scheduled' },
   { id: 'files', label: 'Files' },
+  { id: 'actions', label: 'Actions' },
   { id: 'settings', label: 'Settings' },
 ] as const;
 
@@ -14,6 +15,13 @@ const PREVIEW = 3;
 
 export function matches(text: string, query: string) {
   return query !== '' && text.toLowerCase().includes(query.toLowerCase());
+}
+
+export function matchesWords(phrases: readonly string[], query: string) {
+  return (
+    query !== '' &&
+    phrases.some((phrase) => ` ${phrase}`.includes(` ${query.toLowerCase()}`))
+  );
 }
 
 export function previewRows<T>(rows: T[], expanded: boolean) {

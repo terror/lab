@@ -45,6 +45,8 @@ import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import {
   type SearchScope,
+  matches,
+  matchesWords,
   previewRows,
   searchScopes,
 } from '@lab/client/search';
@@ -163,15 +165,56 @@ function Group({ heading, rows }: { heading: string; rows: readonly Row[] }) {
   );
 }
 
-function useIdleGroups({
+function useActions({
   onDone,
   onNewChat,
   onNewProject,
-  onTry,
 }: {
   onDone: () => void;
   onNewChat: () => void;
   onNewProject: () => void;
+}): (Row & { words: string[] })[] {
+  const shortcutKeys = useShortcutKeys();
+  const [, setTheme] = useTheme();
+
+  const dark = useDark();
+
+  return [
+    {
+      icon: Plus,
+      key: 'new-chat',
+      keys: shortcutKeys['new-chat'],
+      onSelect: onNewChat,
+      title: 'New chat',
+      words: ['start chat', 'create chat'],
+    },
+    {
+      icon: FolderPlus,
+      key: 'new-project',
+      onSelect: onNewProject,
+      title: 'New project',
+      words: ['start project', 'create project', 'add project'],
+    },
+    {
+      icon: dark ? Sun : Moon,
+      key: 'theme',
+      onSelect: () => {
+        setTheme(dark ? 'light' : 'dark');
+        onDone();
+      },
+      title: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      words: ['dark mode', 'light mode'],
+    },
+  ];
+}
+
+function useIdleGroups({
+  actions,
+  onDone,
+  onTry,
+}: {
+  actions: Row[];
+  onDone: () => void;
   onTry: ((prompt: string) => void) | undefined;
 }) {
   const capabilities = useCapabilities(onTry !== undefined);
@@ -181,9 +224,6 @@ function useIdleGroups({
   const projectNames = useProjectNames();
   const go = useGo(onDone);
   const shortcutKeys = useShortcutKeys();
-  const [, setTheme] = useTheme();
-
-  const dark = useDark();
 
   const pinnedChats = loadedItems(pinned);
 
@@ -215,31 +255,6 @@ function useIdleGroups({
       onSelect: () => go.project(project.id),
       title: project.name,
     })),
-  ];
-
-  const actions: Row[] = [
-    {
-      icon: Plus,
-      key: 'new-chat',
-      keys: shortcutKeys['new-chat'],
-      onSelect: onNewChat,
-      title: 'New chat',
-    },
-    {
-      icon: FolderPlus,
-      key: 'new-project',
-      onSelect: onNewProject,
-      title: 'New project',
-    },
-    {
-      icon: dark ? Sun : Moon,
-      key: 'theme',
-      onSelect: () => {
-        setTheme(dark ? 'light' : 'dark');
-        onDone();
-      },
-      title: dark ? 'Switch to light theme' : 'Switch to dark theme',
-    },
   ];
 
   const tries: Row[] = (onTry ? (capabilities ?? []) : [])
@@ -346,19 +361,28 @@ function Palette({
 
   const query = useDeferredValue(search.trim());
 
-  const { failed, groups, outdated, pending, retry } = useResultGroups(
+  const { failed, outdated, pending, retry, ...results } = useResultGroups(
     query,
     onDone
   );
 
+  const actions = useActions({ onDone, onNewChat, onNewProject });
+
+  const groups: Record<SearchScope, Row[]> = {
+    ...results.groups,
+    actions: actions.filter(
+      ({ title, words }) => matches(title, query) || matchesWords(words, query)
+    ),
+  };
+
   const idle = useIdleGroups({
+    actions,
     onDone,
-    onNewChat,
-    onNewProject,
     onTry: tryable ? onTry : undefined,
   });
 
   const counts: Record<SearchScope, number> = {
+    actions: groups.actions.length,
     apps: groups.apps.length,
     chats: groups.chats.length,
     files: groups.files.length,
