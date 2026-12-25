@@ -41,6 +41,30 @@ test('a new skill is created in a dialog', async () => {
   });
 });
 
+test('a half-written skill is still there after closing, until it is cancelled', async () => {
+  stubFetch(() => Response.json({ skills: [] }));
+
+  const { screen } = await renderWithQuery(<Skills />);
+
+  const open = screen.getByRole('button', { name: 'New skill' });
+  const name = screen.getByLabelText('Name');
+
+  await open.click();
+  await name.fill('foo');
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(name).not.toBeInTheDocument();
+
+  await open.click();
+
+  await expect.element(name).toHaveValue('foo');
+
+  await screen.getByRole('button', { name: 'Cancel' }).click();
+  await open.click();
+
+  await expect.element(name).toHaveValue('');
+});
+
 test('a skill is edited in a dialog', async () => {
   const fetch = stubFetch(() => Response.json({ skills: [skill] }));
 

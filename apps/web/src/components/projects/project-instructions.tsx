@@ -6,8 +6,12 @@ import {
   updateProject,
   useProjectSave,
 } from '@/lib/data/projects';
+import { useFormDraft } from '@/lib/form-draft';
 import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
-import { type SubmitEvent, useState } from 'react';
+import type { SubmitEvent } from 'react';
+import { z } from 'zod';
+
+const draftSchema = z.string().optional();
 
 export function ProjectInstructions({
   onClose,
@@ -16,14 +20,36 @@ export function ProjectInstructions({
   onClose: () => void;
   project: Project;
 }) {
-  const [instructions, setInstructions] = useState(project.instructions);
+  const {
+    discard,
+    setValue: setInstructions,
+    settle,
+    value: instructions,
+  } = useFormDraft(
+    `project-instructions:${project.id}`,
+    draftSchema,
+    project.instructions
+  );
 
   const save = useProjectSave(updateProject);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    save.mutate({ id: project.id, instructions }, { onSuccess: onClose });
+    save.mutate(
+      { id: project.id, instructions },
+      {
+        onSuccess: () => {
+          settle(instructions);
+          onClose();
+        },
+      }
+    );
+  };
+
+  const onCancel = () => {
+    discard();
+    onClose();
   };
 
   return (
@@ -44,7 +70,7 @@ export function ProjectInstructions({
       />
       {save.error && <FieldError>{save.error.message}</FieldError>}
       <div className='flex justify-end gap-2'>
-        <Button onClick={onClose} type='button' variant='ghost'>
+        <Button onClick={onCancel} type='button' variant='ghost'>
           Cancel
         </Button>
         <Button disabled={save.isPending} type='submit'>

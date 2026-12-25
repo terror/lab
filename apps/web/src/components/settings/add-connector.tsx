@@ -67,23 +67,32 @@ const services = [
   },
 ];
 
+export const blankConnector: ConnectorFields = { name: '', url: '' };
+
 function ByUrl({
+  fields,
   onBack,
+  onChange,
   onClose,
 }: {
+  fields: ConnectorFields;
   onBack: () => void;
+  onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
 }) {
-  const [fields, setFields] = useState<ConnectorFields>({ name: '', url: '' });
-
   const create = useConnectorsUpdate(createConnector, true);
 
   const edit = (key: keyof ConnectorFields) => (value: string) =>
-    setFields((current) => ({ ...current, [key]: value }));
+    onChange({ ...fields, [key]: value });
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    create.mutate(fields, { onSuccess: onClose });
+    create.mutate(fields, {
+      onSuccess: () => {
+        onChange(blankConnector);
+        onClose();
+      },
+    });
   };
 
   return (
@@ -225,15 +234,26 @@ function Services({
 
 export function AddConnector({
   connectors,
+  fields,
+  onChange,
   onClose,
 }: {
   connectors: readonly Connector[];
+  fields: ConnectorFields;
+  onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
 }) {
-  const [byUrl, setByUrl] = useState(false);
+  const [byUrl, setByUrl] = useState(fields.name !== '' || fields.url !== '');
 
   if (byUrl) {
-    return <ByUrl onBack={() => setByUrl(false)} onClose={onClose} />;
+    return (
+      <ByUrl
+        fields={fields}
+        onBack={() => setByUrl(false)}
+        onChange={onChange}
+        onClose={onClose}
+      />
+    );
   }
 
   return (

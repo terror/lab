@@ -36,6 +36,7 @@ import {
   useSkillsUpdate,
 } from '@/lib/data/skills';
 import { undoToast } from '@/lib/data/undo';
+import { useFormDraft } from '@/lib/form-draft';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
@@ -44,6 +45,15 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Ellipsis, Plus, WandSparkles } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
+import { z } from 'zod';
+
+const draftSchema = z
+  .object({
+    description: z.string(),
+    instructions: z.string(),
+    name: z.string(),
+  })
+  .optional();
 
 const blank: SkillFields = { description: '', instructions: '', name: '' };
 
@@ -78,7 +88,14 @@ function SkillForm({
   editing: Editing;
   onClose: () => void;
 }) {
-  const [fields, setFields] = useState<SkillFields>(
+  const {
+    discard,
+    setValue: setFields,
+    settle,
+    value: fields,
+  } = useFormDraft<SkillFields>(
+    `skill:${editing.kind === 'edit' ? editing.skill.id : 'new'}`,
+    draftSchema,
     editing.kind === 'edit'
       ? {
           description: editing.skill.description,
@@ -96,18 +113,25 @@ function SkillForm({
   const complete = Object.values(fields).every((value) => value.trim());
 
   const edit = (key: keyof SkillFields) => (value: string) =>
-    setFields((current) => ({ ...current, [key]: value }));
+    setFields({ ...fields, [key]: value });
+
+  const onSuccess = () => {
+    settle(fields);
+    onClose();
+  };
+
+  const onCancel = () => {
+    discard();
+    onClose();
+  };
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (editing.kind === 'edit') {
-      update.mutate(
-        { ...fields, id: editing.skill.id },
-        { onSuccess: onClose }
-      );
+      update.mutate({ ...fields, id: editing.skill.id }, { onSuccess });
     } else {
-      create.mutate(fields, { onSuccess: onClose });
+      create.mutate(fields, { onSuccess });
     }
   };
 
@@ -163,7 +187,7 @@ function SkillForm({
         {save.error && <FieldError>{save.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
+        <Button onClick={onCancel} type='button' variant='ghost'>
           Cancel
         </Button>
         <Button disabled={!complete || save.isPending} type='submit'>

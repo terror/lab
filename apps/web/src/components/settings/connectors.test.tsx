@@ -1,6 +1,7 @@
 import { openSignIn } from '@/lib/data/connectors';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { Connectors } from './connectors';
 
@@ -48,6 +49,25 @@ test('a connector is added by its URL and lists its tools', async () => {
     name: 'foo',
     url: 'https://foo.com/mcp',
   });
+});
+
+test('a half-written connector is still there after closing', async () => {
+  stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  const name = screen.getByLabelText('Name');
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByRole('button', { name: 'Add by URL' }).click();
+  await name.fill('foo');
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(name).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  await expect.element(name).toHaveValue('foo');
 });
 
 test('picking a service adds it and goes straight to its sign-in, once', async () => {
