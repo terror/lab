@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ConnectorLogo } from '@/components/shared/connector-logo';
+import { ErrorMessage } from '@/components/shared/error-message';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -35,6 +36,11 @@ import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { AddConnector, blankConnector } from './add-connector';
+
+const signInErrors = new Map([
+  ['expired', 'This sign-in expired. Sign in to the connector again.'],
+  ['unexpected', 'The sign-in came back from an unexpected server.'],
+]);
 
 const statuses: Record<
   Connector['status'],
@@ -307,6 +313,8 @@ export function Connectors() {
   const [adding, setAdding] = useState(false);
   const [fields, setFields] = useState(blankConnector);
 
+  const error = new URLSearchParams(window.location.search).get('error');
+
   return (
     <>
       <PageHeader
@@ -319,6 +327,12 @@ export function Connectors() {
         description='Tools from other services.'
         title='Connectors'
       />
+      {error && (
+        <ErrorMessage>
+          {signInErrors.get(error) ??
+            'Couldn’t sign in to the connector. Try again.'}
+        </ErrorMessage>
+      )}
       {connectors.isPending && <ListSkeleton />}
       {connectors.isLoadingError && (
         <LoadError onRetry={() => connectors.refetch()} subject='connectors' />
