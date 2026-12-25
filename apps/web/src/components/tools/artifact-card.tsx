@@ -100,14 +100,16 @@ function painted(html: string) {
 function Working({ artifact }: { artifact: Shown }) {
   const conversationId = useContext(ToolConversation);
 
+  const readOnly = useContext(ReadOnly);
+
   const html = useLibraryImages(artifact.html, conversationId);
 
   const onCall = useMemo(
     () =>
       conversationId === undefined
         ? undefined
-        : artifactCalls(conversationId, artifact.id),
-    [artifact.id, conversationId]
+        : artifactCalls(conversationId, artifact.id, readOnly),
+    [artifact.id, conversationId, readOnly]
   );
 
   return (
@@ -298,8 +300,8 @@ export function Live({
     () =>
       conversationId === undefined
         ? undefined
-        : artifactCalls(conversationId, artifact.id),
-    [artifact.id, conversationId]
+        : artifactCalls(conversationId, artifact.id, readOnly),
+    [artifact.id, conversationId, readOnly]
   );
 
   const onSend = readOnly

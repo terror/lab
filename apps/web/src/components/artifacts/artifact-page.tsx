@@ -77,9 +77,12 @@ function AppPage({
   const { status } = useAppStatus(conversationId, artifactId);
   const from = useSeenVersion(conversationId, artifactId);
 
+  const chat = useConversationSummary(conversationId).data;
+  const owned = chat?.owned !== false;
+
   const onCall = useMemo(
-    () => artifactCalls(conversationId, artifactId),
-    [artifactId, conversationId]
+    () => artifactCalls(conversationId, artifactId, !owned),
+    [artifactId, conversationId, owned]
   );
 
   const download = useDownloadApp();
@@ -88,8 +91,6 @@ function AppPage({
 
   const { errors, onError } = useAppErrors(shown?.version);
   const queryClient = useQueryClient();
-  const chat = useConversationSummary(conversationId).data;
-  const owned = chat?.owned !== false;
   const running = chat?.running === true;
 
   useEffect(
