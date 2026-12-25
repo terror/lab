@@ -1,4 +1,6 @@
-import { useRouter, useRouterState } from '@tanstack/react-router';
+import type { SettingsSection } from '@lab/client/settings';
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
+import { useCallback } from 'react';
 
 export function usePath() {
   return useRouterState({ select: ({ location }) => location.pathname });
@@ -17,5 +19,24 @@ export function usePathId(section: 'c' | 'projects') {
 export function useCurrentPath() {
   const router = useRouter();
 
-  return () => router.state.location.pathname;
+  return useCallback(() => router.state.location.pathname, [router]);
+}
+
+export function useOpenSettings() {
+  const currentPath = useCurrentPath();
+  const navigate = useNavigate();
+
+  return useCallback(
+    (section?: SettingsSection) => {
+      const inside = currentPath() === '/settings';
+
+      void navigate({
+        replace: inside,
+        search: { section },
+        state: inside || undefined,
+        to: '/settings',
+      });
+    },
+    [currentPath, navigate]
+  );
 }

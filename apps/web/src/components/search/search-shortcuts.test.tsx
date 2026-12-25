@@ -40,6 +40,14 @@ test('keyboard shortcuts open settings and a new chat', async () => {
 
   await expect.poll(() => router.state.location.pathname).toBe('/settings');
 
+  router.history.push('/settings?foo=bar');
+
+  await userEvent.keyboard('{Control>},{/Control}');
+
+  await expect
+    .poll(() => [router.state.location.href, router.history.length])
+    .toEqual(['/settings', 3]);
+
   await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
