@@ -194,18 +194,17 @@ test('slash commands run from the composer', async () => {
   });
 });
 
-test('arrow keys move through slash commands and escape closes them', async () => {
+test('arrow keys move through slash commands and escape closes them until the next one', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
+  const commandContext = {
+    conversationId: 7,
+    lastReply: 'foo',
+    newChat: () => undefined,
+  };
+
   const { screen } = await renderWithQuery(
-    composer({
-      commandContext: {
-        conversationId: 7,
-        lastReply: 'foo',
-        newChat: () => undefined,
-      },
-      draft: '/',
-    })
+    composer({ commandContext, draft: '/' })
   );
 
   const message = screen.getByLabelText('Message');
@@ -230,10 +229,14 @@ test('arrow keys move through slash commands and escape closes them', async () =
 
   await userEvent.keyboard('{Escape}');
 
-  expect({
-    open: screen.container.querySelector('[aria-label="Commands"]') !== null,
-    selected,
-  }).toEqual({
+  const open =
+    screen.container.querySelector('[aria-label="Commands"]') !== null;
+
+  await screen.rerender(composer({ commandContext, draft: '' }));
+  await screen.rerender(composer({ commandContext, draft: '/' }));
+
+  expect({ next: current(), open, selected }).toEqual({
+    next: '/compactSummarize earlier messages to free up context',
     open: false,
     selected: [
       '/compactSummarize earlier messages to free up context',

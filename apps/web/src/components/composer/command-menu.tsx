@@ -14,11 +14,18 @@ export function useCommandMenu(
 ) {
   const id = useId();
   const [active, setActive] = useState(0);
-  const [dismissed, setDismissed] = useState<string>();
+  const [dismissed, setDismissed] = useState(false);
+  const [typed, setTyped] = useState(draft);
+
+  if (typed !== draft) {
+    setTyped(draft);
+    setActive(0);
+    setDismissed(false);
+  }
 
   const matches = matchCommands(draft, context);
 
-  const open = matches.length > 0 && dismissed !== draft;
+  const open = matches.length > 0 && !dismissed;
 
   const current = Math.min(active, matches.length - 1);
 
@@ -34,7 +41,7 @@ export function useCommandMenu(
       ArrowDown: () => setActive((current + 1) % matches.length),
       ArrowUp: () => setActive((current - 1 + matches.length) % matches.length),
       Enter: () => selected && run(selected),
-      Escape: () => setDismissed(draft),
+      Escape: () => setDismissed(true),
       Tab: () => selected && run(selected),
     };
 
