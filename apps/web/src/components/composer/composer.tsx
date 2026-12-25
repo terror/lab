@@ -29,6 +29,7 @@ import { useAdmin } from '@/lib/data/profile';
 import { fade, spring } from '@/lib/feel/motion';
 import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
+import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -318,6 +319,7 @@ export function Composer({
   const note = useCurrentNote();
   const [focused, setFocused] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
+  const online = useOnline();
 
   const content = draft.trim();
   const empty = !content && attachments.length === 0;
@@ -563,6 +565,11 @@ export function Composer({
         <ErrorMessage className='mt-2 px-4'>
           {attachError ?? dictationError ?? error}
         </ErrorMessage>
+      )}
+      {submitting && !online && (
+        <output className='mt-2 block px-4 text-sm text-muted-foreground'>
+          You’re offline. Lab will send this when you’re back.
+        </output>
       )}
       <NoModels />
       <MarginNote className='absolute inset-x-0 top-full px-5 pt-1.5'>
