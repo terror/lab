@@ -257,7 +257,7 @@ function Placeholder({ text }: { text: string }) {
   return (
     <span
       aria-hidden='true'
-      className='pointer-events-none absolute inset-x-0 top-0 grid px-5 pt-4 leading-relaxed text-muted-foreground select-none'
+      className='pointer-events-none absolute inset-x-0 top-0 grid px-5 pt-4 leading-snug text-muted-foreground select-none'
     >
       <AnimatePresence initial={false}>
         <m.span
@@ -487,7 +487,7 @@ export function Composer({
             {...commands.textbox}
             aria-label='Message'
             className={cn(
-              'max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-relaxed placeholder:text-muted-foreground',
+              'max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
               tips && 'placeholder:text-transparent'
             )}
             maxRows={12}
