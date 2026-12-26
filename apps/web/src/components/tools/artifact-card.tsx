@@ -5,6 +5,7 @@ import {
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
+import { keptHeight } from '@/components/artifacts/frame-height';
 import {
   type FrameCall,
   SandboxFrame,
@@ -340,6 +341,11 @@ export function Live({
 
   const html = useLibraryImages(artifact.html, conversationId);
 
+  const place =
+    conversationId === undefined
+      ? undefined
+      : appSeed(conversationId, artifact.id);
+
   useEffect(() => {
     built.delete(callId);
   }, [callId]);
@@ -407,7 +413,13 @@ export function Live({
         </header>
         <div className='px-4 pb-4'>
           {showCode && <PreviewCode>{artifact.html}</PreviewCode>}
-          <div hidden={showCode} ref={room}>
+          <div
+            hidden={showCode}
+            ref={room}
+            style={{
+              minHeight: html === undefined ? keptHeight(place) : undefined,
+            }}
+          >
             {html !== undefined && (
               <SandboxFrame
                 key={reload.count}
@@ -419,6 +431,7 @@ export function Live({
                 onCall={onCall}
                 onError={onError}
                 onSend={onSend}
+                place={place}
                 title={title}
               />
             )}

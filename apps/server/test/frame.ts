@@ -63,6 +63,8 @@ export async function runner() {
 
   let rendered = a;
 
+  const style: { colorScheme?: string } = {};
+
   for (const target of [a, b]) {
     Object.defineProperty(target, 'srcdoc', {
       set: (html: string) => {
@@ -76,7 +78,10 @@ export async function runner() {
   runInNewContext(script, {
     addEventListener: (_type: string, listener: Listener) =>
       listeners.push(listener),
-    document: { getElementById: (id: string) => (id === 'a' ? a : b) },
+    document: {
+      documentElement: { style },
+      getElementById: (id: string) => (id === 'a' ? a : b),
+    },
     navigator,
     parent,
   });
@@ -106,9 +111,10 @@ export async function runner() {
     reply(data: object) {
       port.onmessage({ data: { ...data, type: 'reply' } });
     },
-    retheme(theme: string) {
-      port.onmessage({ data: { theme, type: 'theme' } });
+    retheme(theme: string, dark: boolean) {
+      port.onmessage({ data: { dark, theme, type: 'theme' } });
     },
+    scheme: () => style.colorScheme,
     send(text: string) {
       dispatch({
         data: { text, type: 'send' },

@@ -1161,9 +1161,17 @@
   }
 }
 
+[data-slot='sandbox-frame'] {
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
 [data-slot='sandbox-frame'][data-preview] {
   filter: grayscale(1);
   opacity: 0.6;
+}
+
+[data-slot='sandbox-frame'][data-waiting] {
+  opacity: 0;
 }
 
 [data-slot='sandbox-frame'][data-arriving] {
