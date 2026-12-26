@@ -91,6 +91,16 @@ test('enter sends on desktop and adds a line on touch screens', async () => {
   expect([await enter('fine'), await enter('coarse')]).toEqual([[['foo']], []]);
 });
 
+test('lines sit close together, so the cursor in Safari and the Mac app is not much taller than the text', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(composer({ draft: 'foo' }));
+
+  expect(
+    getComputedStyle(screen.getByLabelText('Message').element()).lineHeight
+  ).toBe('22px');
+});
+
 test('a draft that waits during a run can be steered or queued, and the run stopped', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 

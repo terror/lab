@@ -81,7 +81,7 @@ function EditMessage({
     >
       <TextareaAutosize
         aria-label='Message'
-        className='resize-none bg-transparent px-1 text-base leading-relaxed outline-none'
+        className='resize-none bg-transparent px-1 text-base leading-snug outline-none'
         maxRows={12}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
