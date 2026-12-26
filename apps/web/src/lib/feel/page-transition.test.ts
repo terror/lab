@@ -35,6 +35,7 @@ test('each move between pages gets one kind of transition', () => {
   expect([
     types(undefined, '/'),
     types('/c/1', '/c/1'),
+    types('/c/1', '/c/2'),
     types('/', '/c/1'),
     types('/c/1', '/library'),
     types('/c/1', '/settings'),
@@ -42,6 +43,7 @@ test('each move between pages gets one kind of transition', () => {
     types('/settings?section=foo', '/settings?section=foo'),
     types('/settings?section=foo', '/settings?section=bar'),
   ]).toEqual([
+    false,
     false,
     false,
     ['chat'],
