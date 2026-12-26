@@ -58,6 +58,7 @@ test('the frame runner relays a send only during user activation in its content'
 
   expect(frame.posted).toEqual([
     { type: 'ready' },
+    { type: 'shown' },
     { text: 'baz', type: 'send' },
   ]);
 });
@@ -78,7 +79,10 @@ test('the frame runner relays calls and returns each reply to the frame that cal
   expect({ posted: frame.posted, received: frame.received() }).toEqual({
     posted: [
       { type: 'ready' },
+      { type: 'shown' },
       { active: false, args: 'bar', id: 1, method: 'baz', type: 'call' },
+      { type: 'shown' },
+      { type: 'shown' },
       { active: true, args: 'qux', id: 2, method: 'baz', type: 'call' },
     ],
     received: [{ error: undefined, id: 7, type: 'reply', value: 'quux' }],
@@ -89,9 +93,12 @@ test('the frame runner passes a new theme to its content without rendering again
   const frame = await runner();
 
   frame.render('foo', false);
-  frame.retheme('bar');
+  frame.retheme('bar', true);
 
-  expect(frame.received()).toEqual([{ theme: 'bar', type: 'theme' }]);
+  expect({ received: frame.received(), scheme: frame.scheme() }).toEqual({
+    received: [{ theme: 'bar', type: 'theme' }],
+    scheme: 'dark',
+  });
 });
 
 test('the frame runner unloads the content it replaces', async () => {

@@ -6,14 +6,18 @@ import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
+import { keepHeight, keptHeight } from './frame-height';
 import { type FrameView, frameTheme, framed } from './frame-theme';
 
 const MIN_HEIGHT = 48;
 
 const MAX_HEIGHT = 10_000;
 
+const SETTLED_MS = 300;
+
 const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('shown') }),
   z.object({ height: z.number(), type: z.literal('size') }),
   z.object({ message: z.string().max(500), type: z.literal('error') }),
   z.object({ text: z.string().max(2_000), type: z.literal('send') }),
@@ -56,7 +60,13 @@ type View = FrameView & {
 };
 
 function renderMessage({ html, scripts, title, ...view }: View) {
-  return { html: framed(html, view), scripts, title, type: 'render' };
+  return {
+    dark: view.dark,
+    html: framed(html, view),
+    scripts,
+    title,
+    type: 'render',
+  };
 }
 
 export function SandboxFrame({
@@ -70,6 +80,7 @@ export function SandboxFrame({
   onCall,
   onError,
   onSend,
+  place,
   preview = false,
   scripts = true,
   title,
@@ -85,6 +96,7 @@ export function SandboxFrame({
   onCall?: FrameCall;
   onError?: (message: string) => void;
   onSend?: (text: string) => void;
+  place?: string;
   preview?: boolean;
   scripts?: boolean;
   title: string;
@@ -107,7 +119,10 @@ export function SandboxFrame({
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
 
-  const [height, setHeight] = useState(from ?? MIN_HEIGHT);
+  const [height, setHeight] = useState(
+    () => from ?? keptHeight(place) ?? MIN_HEIGHT
+  );
+  const [drawn, setDrawn] = useState(false);
   const [sized, setSized] = useState(false);
   const [gliding, setGliding] = useState(from !== undefined);
   const [arrived, setArrived] = useState(false);
@@ -127,10 +142,21 @@ export function SandboxFrame({
   useEffect(() => {
     latest.current = { ...latest.current, dark, tweaks };
     port.current?.postMessage({
+      dark,
       theme: frameTheme(latest.current.html, { dark, tweaks }),
       type: 'theme',
     });
   }, [dark, tweaks]);
+
+  useEffect(() => {
+    if (!sized || place === undefined) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => keepHeight(place, height), SETTLED_MS);
+
+    return () => clearTimeout(timer);
+  }, [height, place, sized]);
 
   useEffect(() => () => port.current?.close(), []);
 
@@ -178,7 +204,11 @@ export function SandboxFrame({
           }
 
           break;
+        case 'shown':
+          setDrawn(true);
+          break;
         case 'size':
+          setDrawn(true);
           setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
           setSized(true);
           break;
@@ -212,6 +242,7 @@ export function SandboxFrame({
       data-arriving={(arriving && sized && !arrived) || undefined}
       data-preview={preview || (arriving && !sized) || undefined}
       data-slot='sandbox-frame'
+      data-waiting={!drawn || undefined}
       initial={false}
       onAnimationComplete={() => sized && setGliding(false)}
       onAnimationEnd={() => setArrived(true)}

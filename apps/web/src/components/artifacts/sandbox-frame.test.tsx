@@ -1,5 +1,6 @@
+import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { SandboxFrame } from './sandbox-frame';
@@ -120,4 +121,54 @@ test('calls from the frame get the handler’s answer or its error', async () =>
       { id: 1, type: 'reply', value: 'foo' },
       { error: 'baz', id: 2, type: 'reply' },
     ]);
+});
+
+test('an app opens again at the height it had, hidden until it is drawn', async () => {
+  onTestFinished(setStorageUser('foo'));
+
+  const ports = captureFrame();
+
+  const open = async () => {
+    const screen = await render(
+      <SandboxFrame html='foo' place='bar' title='baz' />
+    );
+
+    const frame = screen.getByTitle('baz').element();
+
+    const state = () => ({
+      height: frame instanceof HTMLElement && frame.style.height,
+      waiting: frame.hasAttribute('data-waiting'),
+    });
+
+    const opened = state();
+
+    await expect.poll(() => ports.length).toBe(1);
+
+    const port = ports.pop();
+
+    return { opened, port, screen, state };
+  };
+
+  const first = await open();
+
+  first.port?.postMessage({ height: 500, type: 'size' });
+
+  await expect.poll(first.state).toEqual({ height: '500px', waiting: false });
+
+  await expect
+    .poll(() => localStorage.getItem('lab:foo:app-heights'))
+    .toBe('{"bar":500}');
+
+  await first.screen.unmount();
+
+  const second = await open();
+
+  second.port?.postMessage({ type: 'shown' });
+
+  await expect.poll(second.state).toEqual({ height: '500px', waiting: false });
+
+  expect([first.opened, second.opened]).toEqual([
+    { height: '48px', waiting: true },
+    { height: '500px', waiting: true },
+  ]);
 });

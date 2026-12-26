@@ -65,6 +65,7 @@ const runner = `(() => {
         pending = -1;
         show(index);
         frames[1 - index].removeAttribute('srcdoc');
+        port.postMessage({ type: 'shown' });
       }
     });
   });
@@ -74,6 +75,9 @@ const runner = `(() => {
     if (!port && event.source === parent && data && data.type === 'lab:connect' && event.ports[0]) {
       port = event.ports[0];
       port.onmessage = ({ data: message }) => {
+        if (message && typeof message.dark === 'boolean') {
+          document.documentElement.style.colorScheme = message.dark ? 'dark' : 'light';
+        }
         if (message && message.type === 'render' && typeof message.html === 'string') {
           const scripts = message.scripts !== false;
           const next = 1 - shown;
