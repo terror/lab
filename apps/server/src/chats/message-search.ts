@@ -238,7 +238,7 @@ export async function searchMessages(
         max(${table.createdAt})::text as updated_at,
         max(ts_rank(${table.search}, ${terms})) as score,
         (array_agg(
-          ${table.entryId} order by ts_rank(${table.search}, ${terms}) desc
+          ${table.entryId} order by ts_rank(${table.search}, ${terms}) desc, ${table.entryId}
         ))[1] as entry_id
       from ${shownMessages(ownerId)}
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
