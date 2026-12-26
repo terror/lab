@@ -2,8 +2,8 @@ import { inPhoneApp } from '@/lib/native';
 
 type Place = { pathname: string; search: { section?: string } };
 
-function chatting(path: string) {
-  return path === '/' || path.startsWith('/c/');
+function startsChat(paths: string[]) {
+  return paths.includes('/') && paths.some((path) => path.startsWith('/c/'));
 }
 
 export function transitionTypes({
@@ -31,7 +31,7 @@ export function transitionTypes({
     return ['screen'];
   }
 
-  return [paths.every(chatting) ? 'chat' : 'page'];
+  return [startsChat(paths) ? 'chat' : 'page'];
 }
 
 export function pageTransition() {
