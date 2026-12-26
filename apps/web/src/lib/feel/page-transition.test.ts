@@ -45,7 +45,7 @@ test('each move between pages gets one kind of transition', () => {
   ]).toEqual([
     false,
     false,
-    false,
+    ['page'],
     ['chat'],
     ['page'],
     ['screen'],
