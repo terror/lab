@@ -7,7 +7,9 @@ use {
     sel,
   },
   objc2_app_kit::NSWritingToolsBehavior,
-  objc2_foundation::NSObjectProtocol,
+  objc2_foundation::{
+    NSDictionary, NSNumber, NSObjectProtocol, NSString, NSUserDefaults, ns_string,
+  },
   objc2_web_kit::WKWebViewConfiguration,
   std::{collections::BTreeMap, mem, ptr},
   tauri::{
@@ -30,6 +32,15 @@ mod notifications;
 mod updates;
 
 const WINDOW: &str = "main";
+
+fn disable_autocorrect(defaults: &NSUserDefaults) {
+  unsafe {
+    defaults.registerDefaults(&NSDictionary::<NSString, AnyObject>::from_slices(
+      &[ns_string!("WebAutomaticSpellingCorrectionEnabled")],
+      &[&NSNumber::new_bool(false)],
+    ));
+  }
+}
 
 fn disallow_writing_tools_affordance(class: &AnyClass) -> bool {
   unsafe extern "C-unwind" fn disallow(_this: *mut AnyObject, _selector: Sel) -> Bool {
@@ -104,6 +115,8 @@ fn main() {
       }
     })
     .setup(|app| {
+      disable_autocorrect(&NSUserDefaults::standardUserDefaults());
+
       notifications::listen(app.handle());
 
       if updates::configured(app.config()) {
@@ -241,6 +254,23 @@ mod tests {
     super::*,
     objc2::{class, runtime::ClassBuilder},
   };
+
+  #[test]
+  fn disable_autocorrect_registers_a_default() {
+    fn autocorrect(defaults: &NSUserDefaults) -> Option<bool> {
+      defaults
+        .objectForKey(ns_string!("WebAutomaticSpellingCorrectionEnabled"))
+        .map(|value| value.downcast::<NSNumber>().unwrap().as_bool())
+    }
+
+    let defaults = NSUserDefaults::standardUserDefaults();
+
+    assert_eq!(autocorrect(&defaults), None);
+
+    disable_autocorrect(&defaults);
+
+    assert_eq!(autocorrect(&defaults), Some(false));
+  }
 
   #[test]
   fn disallow_writing_tools_affordance_overrides_the_superclass() {
