@@ -22,7 +22,13 @@ export {
   type PlanStatus,
   type PlanStep,
 } from '@lab/harness/plan';
-export { chatActivity } from '@lab/harness/activity';
+export {
+  agentState,
+  chatActivity,
+  docKinds,
+  inboxState,
+  liveState,
+} from '@lab/harness/activity';
 export {
   cardExample,
   cardSignatures,

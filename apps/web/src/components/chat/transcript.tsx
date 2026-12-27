@@ -40,9 +40,8 @@ import {
 import { useConversation } from '@/lib/data/conversation-stream';
 import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
-import type { InboxState, LiveState } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/server/assert';
-import { chatActivity } from '@lab/server/schemas';
+import { chatActivity, inboxState, liveState } from '@lab/server/schemas';
 import type { RunEnding } from '@lab/server/schemas';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -273,7 +272,7 @@ export function useTranscript(
       loadTo(entryId, (update) => keepPlace(viewport.current, update)),
   });
 
-  const live = view?.docs['pi.live'] as LiveState | undefined;
+  const live = liveState(view);
 
   const partial = live?.generation?.message?.content ?? noParts;
 
@@ -299,10 +298,7 @@ export function useTranscript(
 
   const phase = runPhase(live, visible(partial));
 
-  const state = chatActivity(
-    live,
-    view?.docs['pi.inbox'] as InboxState | undefined
-  );
+  const state = chatActivity(live, inboxState(view));
 
   const running = state === 'asking' || state === 'running';
 

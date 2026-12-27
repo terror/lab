@@ -1,4 +1,9 @@
-import type { InboxState, LiveState } from '@earendil-works/pi-durable';
+import type {
+  AgentState,
+  ConversationView,
+  InboxState,
+  LiveState,
+} from '@earendil-works/pi-durable';
 
 import { awaitsUser } from './details';
 
@@ -7,6 +12,26 @@ export type ChatActivity = 'asking' | 'idle' | 'running' | 'stalled';
 export type LiveCall =
   | NonNullable<LiveState['nestedTools']>[number]
   | NonNullable<LiveState['tools']>[number];
+
+export const docKinds = {
+  agent: 'pi.agent',
+  inbox: 'pi.inbox',
+  live: 'pi.live',
+} as const;
+
+type Docs = Pick<ConversationView, 'docs'> | undefined;
+
+export function agentState(view: Docs) {
+  return view?.docs[docKinds.agent] as AgentState | undefined;
+}
+
+export function inboxState(view: Docs) {
+  return view?.docs[docKinds.inbox] as InboxState | undefined;
+}
+
+export function liveState(view: Docs) {
+  return view?.docs[docKinds.live] as LiveState | undefined;
+}
 
 export function liveCalls(live: LiveState | undefined): LiveCall[] {
   return [...(live?.tools ?? []), ...(live?.nestedTools ?? [])];

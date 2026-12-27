@@ -69,9 +69,9 @@ import { focusAtEnd } from '@/lib/focus';
 import { useInView } from '@/lib/in-view';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
-import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/server/assert';
 import { ANSWER_LENGTH } from '@lab/server/lengths';
+import { agentState, inboxState } from '@lab/server/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
@@ -387,8 +387,8 @@ function ConversationView({
     mutationFn: (submission: number) => cancelSubmission(id, submission),
   });
 
-  const inbox = view?.docs['pi.inbox'] as InboxState | undefined;
-  const agent = view?.docs['pi.agent'] as AgentState | undefined;
+  const inbox = inboxState(view);
+  const agent = agentState(view);
 
   const forks = summary.data?.forks ?? noForks;
 

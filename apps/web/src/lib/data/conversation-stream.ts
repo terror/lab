@@ -6,12 +6,11 @@ import {
   type Cursor,
   type EntryRecord,
   type EntryQuery,
-  type LiveState,
   type Page,
   type TranscriptView,
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
-import type { Plan } from '@lab/server/schemas';
+import { type Plan, liveState } from '@lab/server/schemas';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -220,7 +219,7 @@ export function useConversation(id: number, agent?: number) {
       status?: string;
     } = { began: Date.now(), fresh: false, running: false };
 
-    const live = () => base?.docs['pi.live'] as LiveState | undefined;
+    const live = () => liveState(base);
 
     const beat = (fresh: boolean) => {
       const at = Date.now();
