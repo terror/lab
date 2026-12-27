@@ -30,6 +30,7 @@ test('errors are reported only to the web app Sentry host', async () => {
 
   expect(contentSecurityPolicy('').connectSrc).toEqual([
     "'self'",
+    'blob:',
     new URL(dsn).origin,
   ]);
 });
