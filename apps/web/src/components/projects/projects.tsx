@@ -44,7 +44,7 @@ function ProjectTile({ project }: { project: ListedProject }) {
     <li className='grid'>
       <Link
         className='flex min-w-0 flex-col gap-6 rounded-xl bg-muted p-4 text-sm focus-ring-inset transition-colors hover:bg-accent'
-        params={{ projectId: String(project.id) }}
+        params={{ projectId: project.id }}
         to='/projects/$projectId'
       >
         <span className='flex items-start justify-between gap-2'>
@@ -118,7 +118,7 @@ export function Projects() {
         onClose={() => setEditing(undefined)}
         onCreated={({ id }) =>
           void navigate({
-            params: { projectId: String(id) },
+            params: { projectId: id },
             to: '/projects/$projectId',
           })
         }

@@ -66,7 +66,7 @@ function useNavigation() {
     },
     openProject: (id: number) => {
       void navigate({
-        params: { projectId: String(id) },
+        params: { projectId: id },
         to: '/projects/$projectId',
       });
     },
@@ -244,7 +244,7 @@ function usePageTitle() {
   const app = useArtifact(conversationId, artifactId);
 
   const project = projects.data?.projects.find(
-    (listed) => String(listed.id) === projectId
+    (listed) => listed.id === projectId
   );
 
   const chat =

@@ -97,7 +97,7 @@ export function useGo(onDone: () => void) {
       project: (id: number) => {
         onDone();
         void navigate({
-          params: { projectId: String(id) },
+          params: { projectId: id },
           to: '/projects/$projectId',
         });
       },

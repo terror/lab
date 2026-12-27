@@ -32,6 +32,7 @@ test('a failed upload stays with its project', async () => {
   const page = createRoute({
     component: Project,
     getParentRoute: () => chat,
+    params: { parse: ({ projectId }) => ({ projectId: Number(projectId) }) },
     path: '/projects/$projectId',
   });
 

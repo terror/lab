@@ -48,7 +48,7 @@ function PreviewRow({ chatId, href, label, meta, projectId }: PreviewItem) {
     return (
       <Link
         className={linkClass}
-        params={{ projectId: String(projectId) }}
+        params={{ projectId }}
         to='/projects/$projectId'
       >
         {content}

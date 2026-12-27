@@ -691,7 +691,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
         onClose={() => setEditing(undefined)}
         onCreated={(project) =>
           void navigate({
-            params: { projectId: String(project.id) },
+            params: { projectId: project.id },
             to: '/projects/$projectId',
           })
         }

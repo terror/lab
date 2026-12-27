@@ -175,7 +175,7 @@ function MemoryPlaces({
           Only in{' '}
           <Link
             className={placeClass}
-            params={{ projectId: String(project.id) }}
+            params={{ projectId: project.id }}
             to='/projects/$projectId'
           >
             {project.name}
