@@ -338,7 +338,7 @@ test('a task with no runs left can be paused but not resumed', async () => {
     .insert(schema.scheduledTask)
     .values({
       ...task,
-      cron: '0 0 9 1 1 * 2020',
+      cron: '0 0 31 2 *',
       ownerId: (await conversationOwner(id)) ?? '',
     })
     .returning({ id: schema.scheduledTask.id });
@@ -358,6 +358,23 @@ test('a task with no runs left can be paused but not resumed', async () => {
       status: 400,
     },
   });
+});
+
+test('a schedule has five fields', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('schedule_create', { ...task, cron: '* * * * * *' }),
+    toolCall('schedule_create', { ...task, cron: '0 30 9 * * *' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    "Invalid schedule: CronPattern: mode '5-part' requires exactly 5 parts, but pattern '* * * * * *' has 6 parts.",
+    "Invalid schedule: CronPattern: mode '5-part' requires exactly 5 parts, but pattern '0 30 9 * * *' has 6 parts.",
+  ]);
 });
 
 test('only retiming a due task moves its run', async () => {
