@@ -1,3 +1,4 @@
+import '@/index.css';
 import { queryClient } from '@/lib/data/query-client';
 import { router } from '@/router';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
@@ -30,7 +31,9 @@ async function renderWorkspace() {
   });
 
   const { screen } = await renderWithQuery(
-    <RouterProvider router={router} />,
+    <div style={{ height: 300, position: 'relative' }}>
+      <RouterProvider router={router} />
+    </div>,
     queryClient
   );
 
@@ -49,6 +52,16 @@ test('new chat puts the cursor in the message box, even from home', async () => 
   }
 });
 
+test('the workspace fits the page even when the screen is taller', async () => {
+  const screen = await renderWorkspace();
+
+  await expect
+    .poll(
+      () => screen.getByRole('main').element().getBoundingClientRect().bottom
+    )
+    .toBe(300);
+});
+
 test('the phone header names every page but home', async () => {
   const screen = await renderWorkspace();
 
@@ -56,7 +69,7 @@ test('the phone header names every page but home', async () => {
 
   await expect.poll(title).toBe('');
 
-  await router.navigate({ to: '/scheduled' });
+  await router.navigate({ to: '/scheduled', viewTransition: false });
 
   await expect.poll(title).toBe('Scheduled');
 });

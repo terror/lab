@@ -104,7 +104,7 @@ function DesktopWorkspace({
   );
 
   return (
-    <div className='h-visible bg-sidebar pt-safe px-safe'>
+    <div className='h-full bg-sidebar pt-safe px-safe'>
       <ResizablePanelGroup
         className={cn(
           animating &&
@@ -160,7 +160,7 @@ function MobileWorkspace({
   const home = useShownPath() === '/';
 
   return (
-    <div className='flex h-visible flex-col pt-safe px-safe'>
+    <div className='flex h-full flex-col pt-safe px-safe'>
       <header className='flex items-center gap-1 px-2 py-2'>
         <Button
           aria-label='Open menu'
@@ -302,7 +302,7 @@ export function Workspace() {
   useDocumentTitle(tab.title, tab.seed);
 
   return (
-    <div className='view-screen'>
+    <div className='fill-visible view-screen'>
       <WorkspaceLayout desktop={desktop} selected={selected} user={user} />
     </div>
   );
