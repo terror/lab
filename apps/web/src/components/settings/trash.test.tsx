@@ -99,6 +99,11 @@ test('deleting a project forever turns off Restore and clears the drafts of its 
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete forever' }).click();
+  await expect
+    .element(screen.getByRole('alertdialog', { name: 'Delete foo forever?' }))
+    .toHaveAccessibleDescription(
+      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.'
+    );
   await screen
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Delete forever' })
