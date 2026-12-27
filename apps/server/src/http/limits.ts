@@ -38,7 +38,7 @@ export function rateLimit(bucket: keyof typeof buckets) {
       c.header('Retry-After', String(seconds));
 
       throw new HTTPException(429, {
-        message: `You’re doing that too often. Try again in ${seconds} seconds.`,
+        message: `You’re doing that too often. Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
       });
     }
 
