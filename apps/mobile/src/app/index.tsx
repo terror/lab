@@ -24,7 +24,13 @@ import { chatSorts } from '@lab/client/chats';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useState } from 'react';
-import { Alert, SectionList, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  SectionList,
+  StyleSheet,
+  Text,
+} from 'react-native';
 
 type Row = Chat | { href: string; label: string };
 
@@ -92,6 +98,32 @@ function HomeToolbar() {
   );
 }
 
+function ListFooter({
+  loading,
+  message,
+}: {
+  loading: boolean;
+  message: string | undefined;
+}) {
+  const colors = useColors();
+
+  if (message) {
+    return (
+      <Text style={[styles.empty, { color: colors.mutedForeground }]}>
+        {message}
+      </Text>
+    );
+  }
+
+  if (loading) {
+    return (
+      <ActivityIndicator accessibilityLabel='Loading' style={styles.empty} />
+    );
+  }
+
+  return null;
+}
+
 function ChatList() {
   const colors = useColors();
 
@@ -152,6 +184,8 @@ function ChatList() {
 
   const chats = [pinned, shared, recent];
 
+  const loading = chats.some(({ isPending }) => isPending);
+
   const failed = [...chats, projects].find(({ error }) => error)?.error;
 
   const empty =
@@ -166,13 +200,7 @@ function ChatList() {
     <SectionList<Row, Section>
       contentInsetAdjustmentBehavior='automatic'
       keyExtractor={(row) => ('href' in row ? row.href : String(row.id))}
-      ListFooterComponent={
-        message ? (
-          <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-            {message}
-          </Text>
-        ) : undefined
-      }
+      ListFooterComponent={<ListFooter loading={loading} message={message} />}
       onEndReached={() => {
         if (recent.hasNextPage && !recent.isFetchingNextPage) {
           void recent.fetchNextPage();
