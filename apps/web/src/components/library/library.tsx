@@ -2,7 +2,7 @@ import { AppTile } from '@/components/library/app-tile';
 import { Tile } from '@/components/library/library-tile';
 import { Viewer } from '@/components/library/library-viewer';
 import { LoadError } from '@/components/shared/load-error';
-import { LoadMore } from '@/components/shared/load-more';
+import { MorePages } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -29,7 +29,6 @@ import { fade, spring, stagger } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { usePersistentState } from '@/lib/storage';
 import { period } from '@/lib/time';
-import { assertNever } from '@lab/server/assert';
 import {
   Link,
   useNavigate,
@@ -257,20 +256,6 @@ function TileSkeletons() {
   );
 }
 
-function NextItems({ next }: { next: NextPage<LibraryItem> }) {
-  switch (next.status) {
-    case 'failed':
-      return <LoadError onRetry={next.load} subject='more of your library' />;
-    case 'idle':
-      return <LoadMore onLoadMore={() => void next.load()} />;
-    case 'loading':
-    case 'none':
-      return null;
-    default:
-      return assertNever(next);
-  }
-}
-
 export function Library() {
   const {
     filter = 'all',
@@ -493,7 +478,7 @@ export function Library() {
             />
           )}
         </LayoutScope>
-        {showsItems && <NextItems next={next} />}
+        {showsItems && <MorePages list={list} subject='more of your library' />}
       </Page>
     </div>
   );
