@@ -1,17 +1,7 @@
-import {
-  type UnreadChats,
-  unreadChatsQueryOptions,
-} from '@/lib/data/conversations';
+import { unreadChatsQueryOptions } from '@/lib/data/conversations';
+import { finishedKey, waitingKey } from '@lab/client/alerts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
-
-export function finishedKey({ finishedAt, id }: UnreadChats['chats'][number]) {
-  return `${id} ${finishedAt}`;
-}
-
-export function waitingKey({ ask, id }: UnreadChats['waiting'][number]) {
-  return `${id} ${ask?.callId}`;
-}
 
 function subscribe(onChange: () => void) {
   document.addEventListener('visibilitychange', onChange);

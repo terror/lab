@@ -20,6 +20,20 @@ async function open(request) {
   }
 }
 
+async function openChat(id) {
+  const [page] = await self.clients.matchAll({ type: 'window' });
+
+  if (!page) {
+    await self.clients.openWindow(`/c/${id}`);
+
+    return;
+  }
+
+  page.postMessage({ chat: id }, []);
+
+  await page.focus();
+}
+
 self.addEventListener('install', (event) => event.waitUntil(store()));
 
 self.addEventListener('fetch', (event) => {
@@ -28,4 +42,22 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate' && request.destination === 'document') {
     event.respondWith(open(request));
   }
+});
+
+self.addEventListener('push', (event) => {
+  const { body, id, title } = event.data.json();
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      data: id,
+      icon: '/icon-192.png',
+      tag: `lab-${id}`,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openChat(event.notification.data));
 });

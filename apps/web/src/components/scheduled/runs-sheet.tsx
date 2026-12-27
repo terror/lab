@@ -19,7 +19,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { runEndingTitles } from '@/lib/chat/run-failure';
 import { appendDraft, conversationsQueryKey } from '@/lib/data/conversations';
 import { useRefreshMutation } from '@/lib/data/mutations';
 import { pagedList } from '@/lib/data/paged-list';
@@ -37,6 +36,7 @@ import { plural } from '@/lib/format';
 import { usePhone } from '@/lib/media';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { runEndingTitles } from '@lab/client/alerts';
 import { assertNever } from '@lab/server/assert';
 import type { RunEnding } from '@lab/server/schemas';
 import { useInfiniteQuery } from '@tanstack/react-query';

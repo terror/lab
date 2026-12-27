@@ -1,0 +1,73 @@
+import { conversationTitle } from './chats';
+
+export const runEndingTitles = {
+  aborted: 'Stopped',
+  faulted: 'Couldn’t finish this answer',
+  interrupted: 'Couldn’t finish this answer because Lab restarted',
+  length_limit: 'Couldn’t finish within the length limit for one answer',
+  model_error: 'Couldn’t get an answer from the model',
+  no_model: 'Couldn’t answer because no model is available for this chat',
+  nothing_to_answer: 'There was nothing to answer',
+  orphaned: 'Couldn’t resume this answer',
+  reset: 'The chat was reset before it was answered',
+  restart_limit: 'Couldn’t finish this answer after several tries',
+  spend_limit: 'Couldn’t finish because this month’s limit was reached',
+  turn_limit: 'Couldn’t finish within the tool use limit for one answer',
+};
+
+type Finished = {
+  failure?: keyof typeof runEndingTitles | null;
+  finishedAt: string;
+  id: number;
+  preview: string;
+  title: string | null;
+};
+
+type Ask = { callId: string } & (
+  | { action: string; kind: 'approval' }
+  | { kind: 'question'; question: string }
+);
+
+type Waiting = { ask: Ask | null; id: number; title: string | null };
+
+export function finishedKey({
+  finishedAt,
+  id,
+}: Pick<Finished, 'finishedAt' | 'id'>) {
+  return `${id} ${finishedAt}`;
+}
+
+export function waitingKey({ ask, id }: Pick<Waiting, 'ask' | 'id'>) {
+  return `${id} ${ask?.callId}`;
+}
+
+function wanted(ask: Ask | null) {
+  if (!ask) {
+    return '';
+  }
+
+  return ask.kind === 'approval' ? ask.action : ask.question;
+}
+
+export function alertsFor({
+  finished,
+  needsYou,
+}: {
+  finished: readonly Finished[];
+  needsYou: readonly Waiting[];
+}) {
+  return [
+    ...needsYou.map((chat) => ({
+      body: wanted(chat.ask),
+      id: chat.id,
+      key: waitingKey(chat),
+      title: `Needs you · ${conversationTitle(chat.title)}`,
+    })),
+    ...finished.map((chat) => ({
+      body: chat.failure ? runEndingTitles[chat.failure] : chat.preview,
+      id: chat.id,
+      key: finishedKey(chat),
+      title: `${chat.failure ? 'Didn’t finish' : 'Done'} · ${conversationTitle(chat.title)}`,
+    })),
+  ];
+}

@@ -36,7 +36,7 @@ export function inPhoneApp() {
   return window.ReactNativeWebView !== undefined;
 }
 
-function inHomeScreenApp() {
+export function inHomeScreenApp() {
   return navigator.standalone === true && navigator.maxTouchPoints > 0;
 }
 

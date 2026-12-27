@@ -14,7 +14,6 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
-import { runEndingTitles } from '@/lib/chat/run-failure';
 import {
   conversationsQueryKey,
   useUnreadChats,
@@ -31,6 +30,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
+import { runEndingTitles } from '@lab/client/alerts';
 import { untilRun } from '@lab/client/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';

@@ -14,7 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { session, user } from './auth';
 
 export const workspaceMember = pgTable('workspace_member', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
@@ -471,4 +471,18 @@ export const artifactPin = pgTable(
     primaryKey({ columns: [table.conversationId, table.artifactId] }),
     index('artifact_pin_ownerId_idx').on(table.ownerId),
   ]
+);
+
+export const pushSubscription = pgTable(
+  'push_subscription',
+  {
+    endpoint: text('endpoint').primaryKey(),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => session.id, { onDelete: 'cascade' }),
+    auth: text('auth').notNull(),
+    p256dh: text('p256dh').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('push_subscription_sessionId_idx').on(table.sessionId)]
 );

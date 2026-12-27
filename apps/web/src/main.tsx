@@ -25,6 +25,10 @@ if (!root) {
   throw new Error('Root element not found');
 }
 
+function openChat(id: number) {
+  void router.navigate({ params: { id }, to: '/c/$id' });
+}
+
 initSentry();
 
 watchKeyboard();
@@ -32,16 +36,14 @@ watchKeyboard();
 watchModality();
 
 if (inDesktopApp()) {
-  void installDesktopNotifications((id) => {
-    void router.navigate({ params: { id }, to: '/c/$id' });
-  });
+  void installDesktopNotifications(openChat);
 }
 
 if (sharesDownloads()) {
   installPhoneDownloads();
 }
 
-void installServiceWorker();
+void installServiceWorker(openChat);
 
 createRoot(root, {
   onCaughtError: reportReactError,

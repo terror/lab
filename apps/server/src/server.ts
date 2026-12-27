@@ -9,6 +9,7 @@ import { env } from './env';
 import { resealSecrets } from './models/credentials';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines/pipelines';
+import { startNotifier } from './push/notifier';
 import { startScheduler } from './schedules/scheduler';
 
 const CONNECTORS_MS = 5_000;
@@ -25,11 +26,13 @@ await startConnectors(CONNECTORS_MS).catch(report);
 
 harness().resume();
 
+const stopNotifier = startNotifier();
+
 const stopScheduler = startScheduler();
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void stopScheduler()
+    void Promise.all([stopNotifier(), stopScheduler()])
       .then(closeLabHarness)
       .catch(report)
       .finally(() => process.exit());

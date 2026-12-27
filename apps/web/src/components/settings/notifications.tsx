@@ -2,17 +2,36 @@ import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
-import { inDesktopApp, onNative } from '@/lib/native';
+import { inDesktopApp, inHomeScreenApp, onNative } from '@/lib/native';
+import { startPush, stopPush, usesPush } from '@/lib/push';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-const descriptions: Record<ReturnType<typeof alertPermission>, string> = {
-  default: 'On this device, while Lab is open in the background.',
-  denied: inDesktopApp()
-    ? 'Your Mac is blocking notifications. Allow them for Lab in System Settings.'
-    : 'Your browser is blocking notifications. Allow them for Lab in its site settings.',
-  granted: 'On this device, while Lab is open in the background.',
-  unsupported: 'This browser can’t show notifications.',
-};
+function blocked() {
+  if (inDesktopApp()) {
+    return 'Your Mac is blocking notifications. Allow them for Lab in System Settings.';
+  }
+
+  return inHomeScreenApp()
+    ? 'Your phone is blocking notifications. Allow them for Lab in Settings.'
+    : 'Your browser is blocking notifications. Allow them for Lab in its site settings.';
+}
+
+function describe(permission: ReturnType<typeof alertPermission>) {
+  if (permission === 'denied') {
+    return blocked();
+  }
+
+  if (permission === 'unsupported') {
+    return navigator.standalone === false && navigator.maxTouchPoints > 0
+      ? 'Add Lab to your home screen to get notifications.'
+      : 'This browser can’t show notifications.';
+  }
+
+  return usesPush()
+    ? 'On this device, even while Lab is closed.'
+    : 'On this device, while Lab is open in the background.';
+}
 
 export function Notifications() {
   const [on, setOn] = useAlertSetting();
@@ -27,6 +46,10 @@ export function Notifications() {
     if (!next) {
       setOn(false);
 
+      if (usesPush()) {
+        await stopPush();
+      }
+
       return;
     }
 
@@ -34,6 +57,16 @@ export function Notifications() {
 
     if (answer !== 'granted') {
       setPermission(answer);
+
+      return;
+    }
+
+    if (usesPush()) {
+      setPermission(answer);
+
+      await startPush();
+
+      setOn(true);
 
       return;
     }
@@ -60,10 +93,14 @@ export function Notifications() {
               checked={on && permission === 'granted'}
               disabled={permission === 'denied' || permission === 'unsupported'}
               id='alerts'
-              onCheckedChange={(next) => void onCheckedChange(next)}
+              onCheckedChange={(next) => {
+                onCheckedChange(next).catch(() =>
+                  toast.error('Couldn’t change notifications. Try again.')
+                );
+              }}
             />
           }
-          description={descriptions[permission]}
+          description={describe(permission)}
           htmlFor='alerts'
           label='When a chat needs you or finishes'
         />

@@ -1,22 +1,8 @@
 import { plural } from '@/lib/format';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
+import { runEndingTitles } from '@lab/client/alerts';
 import { type RunEnding, messageEnding } from '@lab/server/schemas';
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-
-export const runEndingTitles: Record<RunEnding, string> = {
-  aborted: 'Stopped',
-  faulted: 'Couldn’t finish this answer',
-  interrupted: 'Couldn’t finish this answer because Lab restarted',
-  length_limit: 'Couldn’t finish within the length limit for one answer',
-  model_error: 'Couldn’t get an answer from the model',
-  no_model: 'Couldn’t answer because no model is available for this chat',
-  nothing_to_answer: 'There was nothing to answer',
-  orphaned: 'Couldn’t resume this answer',
-  reset: 'The chat was reset before it was answered',
-  restart_limit: 'Couldn’t finish this answer after several tries',
-  spend_limit: 'Couldn’t finish because this month’s limit was reached',
-  turn_limit: 'Couldn’t finish within the tool use limit for one answer',
-};
 
 export function quietEnding(items: readonly TranscriptItem[]) {
   const last = items.at(-1);

@@ -34,6 +34,7 @@ import providers from './models/routes';
 import people from './people/routes';
 import preferences from './preferences/routes';
 import projects from './projects/routes';
+import push from './push/routes';
 import computer from './sandbox/routes';
 import schedules from './schedules/routes';
 import { site } from './site';
@@ -161,6 +162,7 @@ const api = new Hono()
   .route('/profile', profile)
   .route('/projects', projects)
   .route('/providers', providers)
+  .route('/push', push)
   .route('/library', library)
   .route('/memory', memory)
   .route('/schedules', schedules)
