@@ -184,7 +184,12 @@ export function Viewer({
         </DialogHeader>
         <ItemPreview grow={grow} item={item} />
         <DialogFooter className='sm:justify-between'>
-          <div className={cn('flex gap-1', !previous && !next && 'invisible')}>
+          <div
+            className={cn(
+              'flex gap-1 pointer-coarse:gap-3',
+              !previous && !next && 'invisible'
+            )}
+          >
             <IconButton
               disabled={!previous}
               label='Previous'

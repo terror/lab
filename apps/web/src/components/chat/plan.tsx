@@ -124,7 +124,7 @@ function Step({
   };
 
   return (
-    <li className='group/step flex min-h-8 items-center gap-2.5 text-sm'>
+    <li className='group/step flex min-h-8 items-center gap-2.5 text-sm pointer-coarse:min-h-11'>
       <span className='relative flex'>
         <Checkbox
           checked={done}
@@ -165,7 +165,7 @@ function Step({
         </label>
       )}
       {editable && !editing && (
-        <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100'>
+        <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100 pointer-coarse:gap-5'>
           <IconButton
             label={`Edit “${step.text}”`}
             onClick={() => setEditing(true)}

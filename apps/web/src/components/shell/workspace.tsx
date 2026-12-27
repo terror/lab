@@ -161,7 +161,7 @@ function MobileWorkspace({
 
   return (
     <div className='flex h-full flex-col pt-safe px-safe'>
-      <header className='flex items-center gap-1 px-2 py-2'>
+      <header className='flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
         <Button
           aria-label='Open menu'
           onClick={() => setOpen(true)}

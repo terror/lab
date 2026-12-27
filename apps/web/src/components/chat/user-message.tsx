@@ -230,7 +230,7 @@ export function UserMessage({
           </Bubble>
         )}
         {!editing && (entryId !== undefined || versions) && (
-          <MessageFooter className='min-h-8 gap-0.5 px-0'>
+          <MessageFooter className='min-h-8 gap-0.5 px-0 pointer-coarse:gap-4'>
             {onEdit && (
               <div className='hover-reveal group-hover/message:opacity-100'>
                 <IconButton
