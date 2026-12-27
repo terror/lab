@@ -106,6 +106,7 @@ export function AppMenu({
             className={className}
             label={`Options for ${title}`}
             size={size}
+            tip='Options'
           >
             <Ellipsis aria-hidden='true' />
           </IconButton>

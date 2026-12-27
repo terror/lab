@@ -110,7 +110,7 @@ test('someone reading along can’t write, choose or manage the chat', async () 
   expect(screen.getByRole('textbox').query()).toBeNull();
   expect(screen.getByRole('button', { name: 'Pin' }).query()).toBeNull();
 
-  await screen.getByRole('button', { name: 'Chat options' }).click();
+  await screen.getByRole('button', { name: 'Options for qux' }).click();
 
   expect(
     screen
