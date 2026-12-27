@@ -30,6 +30,14 @@ function open(destination: string) {
   return respondWith.mock.calls[0]?.[0];
 }
 
+async function dispatch(type: string, fields: object) {
+  const waitUntil = vi.fn<(work: Promise<void>) => void>();
+
+  window.dispatchEvent(Object.assign(new Event(type), fields, { waitUntil }));
+
+  await waitUntil.mock.calls[0]?.[0];
+}
+
 test('a page that can’t be reached shows the offline page', async () => {
   await installWorker();
 
@@ -46,4 +54,38 @@ test('a page that can’t be reached shows the offline page', async () => {
   fetch.mockResolvedValue(online);
 
   expect(await open('document')).toBe(online);
+});
+
+test('a pushed alert opens its chat', async () => {
+  await installWorker();
+
+  const showNotification = vi.fn();
+
+  const openWindow = vi.fn();
+
+  const page = { focus: vi.fn(), postMessage: vi.fn() };
+
+  const matchAll = vi.fn().mockResolvedValueOnce([page]).mockResolvedValue([]);
+
+  vi.stubGlobal('registration', { showNotification });
+  vi.stubGlobal('clients', { matchAll, openWindow });
+
+  await dispatch('push', {
+    data: { json: () => ({ body: 'foo', id: 1, title: 'bar' }) },
+  });
+
+  const notification = { close: vi.fn(), data: 1 };
+
+  await dispatch('notificationclick', { notification });
+  await dispatch('notificationclick', { notification });
+
+  expect([
+    showNotification.mock.calls,
+    page.postMessage.mock.calls,
+    openWindow.mock.calls,
+  ]).toEqual([
+    [['bar', { body: 'foo', data: 1, icon: '/icon-192.png', tag: 'lab-1' }]],
+    [[{ chat: 1 }, []]],
+    [['/c/1']],
+  ]);
 });

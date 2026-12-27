@@ -213,30 +213,31 @@ export const requireAdmin = createMiddleware<{ Variables: { user: User } }>(
   }
 );
 
-export const requireUser = createMiddleware<{ Variables: { user: User } }>(
-  async (c, next) => {
-    if (fromElsewhere(c.req.raw)) {
-      throw new HTTPException(403, {
-        message: 'This request came from another site',
-      });
-    }
-
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
-
-    if (!session) {
-      throw new HTTPException(401, { message: 'Sign in to use Lab' });
-    }
-
-    const current = await access(session.user);
-
-    if (current !== 'active') {
-      throw new HTTPException(403, {
-        message: refusals[current].errorDescription,
-      });
-    }
-
-    c.set('user', session.user);
-
-    await next();
+export const requireUser = createMiddleware<{
+  Variables: { sessionId: string; user: User };
+}>(async (c, next) => {
+  if (fromElsewhere(c.req.raw)) {
+    throw new HTTPException(403, {
+      message: 'This request came from another site',
+    });
   }
-);
+
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+
+  if (!session) {
+    throw new HTTPException(401, { message: 'Sign in to use Lab' });
+  }
+
+  const current = await access(session.user);
+
+  if (current !== 'active') {
+    throw new HTTPException(403, {
+      message: refusals[current].errorDescription,
+    });
+  }
+
+  c.set('sessionId', session.session.id);
+  c.set('user', session.user);
+
+  await next();
+});
