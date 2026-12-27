@@ -5,6 +5,7 @@ import {
 import {
   AttachMenu,
   AttachmentPreviews,
+  attachmentLimitMessage,
   useAttachmentIntake,
 } from '@/components/composer/composer-attachments';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
@@ -394,17 +395,26 @@ export function Composer({
 
   const blocked = empty || submitting === true || intake.reading;
 
-  const sending = () => {
+  const ready = () => {
+    if (blocked) {
+      return false;
+    }
+
+    if (intake.room < 0) {
+      setAttachError(attachmentLimitMessage);
+      return false;
+    }
+
     dictation.cancel();
     setAttachError(undefined);
+
+    return true;
   };
 
   const submit = (steer: boolean) => {
-    if (blocked) {
+    if (!ready()) {
       return;
     }
-
-    sending();
 
     if (steer && onSteer) {
       onSteer(content);
@@ -415,11 +425,10 @@ export function Composer({
   };
 
   const background = () => {
-    if (blocked || !onBackground) {
+    if (!onBackground || !ready()) {
       return;
     }
 
-    sending();
     onBackground(content);
   };
 
