@@ -138,11 +138,11 @@ export function MessageActions({
   versions: ReactNode;
 }) {
   return (
-    <MessageFooter className='gap-0.5 px-0'>
+    <MessageFooter className='gap-0.5 px-0 pointer-coarse:gap-4'>
       {versions}
       <div
         className={cn(
-          'flex items-center gap-0.5 transition-opacity',
+          'flex items-center gap-0.5 transition-opacity pointer-coarse:gap-3',
           !latest && 'hover-reveal group-hover/message:opacity-100'
         )}
       >

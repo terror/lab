@@ -111,7 +111,7 @@ export function SubagentPane({
           )}
           <span className='truncate'>{state && '· '}Subagent of this chat</span>
           {lanes.length > 1 && index >= 0 && (
-            <span className='ml-auto flex items-center'>
+            <span className='ml-auto flex items-center pointer-coarse:gap-5'>
               <span className='mr-1 tabular-nums'>
                 {index + 1} of {lanes.length}
               </span>

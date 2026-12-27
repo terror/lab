@@ -1,6 +1,7 @@
+import '@/index.css';
 import { ToolConversation } from '@/components/tools';
 import { confetti } from '@/lib/feel/confetti';
-import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -125,6 +126,35 @@ test('the enter that ends a composition keeps editing the step', async () => {
     editing: document.activeElement === input.element(),
     sent: sent(fetch, 'PUT'),
   }).toEqual({ editing: true, sent: [] });
+});
+
+test('a touch on the edge of a move button moves instead of removing', async () => {
+  await emulateTouch();
+
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>
+      <Plan
+        editable
+        steps={[
+          { status: 'pending', text: 'foo' },
+          { status: 'pending', text: 'bar' },
+          { status: 'pending', text: 'baz' },
+        ]}
+      />
+    </ToolConversation>
+  );
+
+  const button = screen
+    .getByRole('button', { name: 'Move “bar” down' })
+    .element();
+  const { height, right, top } = button.getBoundingClientRect();
+
+  expect(
+    document
+      .elementFromPoint(right - 2, top + height / 2)
+      ?.closest('button')
+      ?.getAttribute('aria-label')
+  ).toBe('Move “bar” down');
 });
 
 function plan(status: 'active' | 'done') {

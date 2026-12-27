@@ -254,7 +254,7 @@ export function AppView({
           />
         )}
         <StatusNote>{beside?.updating ? 'Updating' : status}</StatusNote>
-        <div className='ml-auto flex items-center gap-1'>
+        <div className='ml-auto flex items-center gap-1 pointer-coarse:gap-3'>
           {tweaks.length > 0 && (
             <IconButton
               aria-pressed={tweaked !== undefined}
