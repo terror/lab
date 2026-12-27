@@ -28,6 +28,8 @@ export const APPROVED = 'approved';
 
 export const DENIED = 'denied';
 
+export const libraryKinds = ['file', 'image'] as const;
+
 export const trashKinds = ['conversation', 'project'] as const;
 
 export type TrashKind = (typeof trashKinds)[number];
@@ -69,7 +71,7 @@ const libraryEntry = record({
   chat: nullable(str()),
   createdAt: str(),
   id: int(),
-  kind: oneOf(['file', 'image']),
+  kind: oneOf(libraryKinds),
   name: str(),
   size: int(),
 });

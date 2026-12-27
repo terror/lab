@@ -1,4 +1,4 @@
-import { imageTypes } from '@lab/server/schemas';
+import { imageTypes, libraryKinds } from '@lab/server/schemas';
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -35,7 +35,10 @@ export function isBinary({ size }: LibraryItem, text: string) {
 }
 
 export const librarySearchSchema = z.object({
-  filter: z.enum(['app', 'file', 'image']).optional().catch(undefined),
+  filter: z
+    .enum(['app', ...libraryKinds])
+    .optional()
+    .catch(undefined),
   item: z.number().int().positive().optional().catch(undefined),
   q: z.coerce.string().optional().catch(undefined),
 });

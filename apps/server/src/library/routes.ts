@@ -1,5 +1,6 @@
 import type { EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { libraryKinds } from '@lab/harness';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -40,7 +41,7 @@ const listing = validator(
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .optional(),
-    kind: z.enum(['file', 'image']).optional(),
+    kind: z.enum(libraryKinds).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
     search: searchText.optional(),
   })
