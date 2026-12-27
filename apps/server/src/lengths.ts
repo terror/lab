@@ -2,7 +2,12 @@ export {
   ANSWER_LENGTH,
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
+  ARTIFACT_TITLE_LENGTH,
 } from '@lab/harness/details';
+
+export const APP_ERROR_LENGTH = 500;
+
+export const APP_MESSAGE_LENGTH = 2_000;
 
 export const ATTACHMENT_LIMIT = 8;
 

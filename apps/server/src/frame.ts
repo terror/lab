@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { appBridge } from './app-kit';
 import { env } from './env';
 import { chartTheme, iconScript } from './frame-vendor';
+import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from './lengths';
 
 const bridge = `<script>
 (() => {
@@ -112,10 +113,10 @@ const runner = `(() => {
       }
     }
     if (data.type === 'error' && typeof data.message === 'string') {
-      port.postMessage({ type: 'error', message: data.message.slice(0, 500) });
+      port.postMessage({ type: 'error', message: data.message.slice(0, ${APP_ERROR_LENGTH}) });
     }
     if (data.type === 'send' && typeof data.text === 'string' && navigator.userActivation.isActive) {
-      port.postMessage({ type: 'send', text: data.text.slice(0, 2000) });
+      port.postMessage({ type: 'send', text: data.text.slice(0, ${APP_MESSAGE_LENGTH}) });
     }
     if (data.type === 'call' && typeof data.method === 'string' && Number.isInteger(data.id)) {
       called += 1;
