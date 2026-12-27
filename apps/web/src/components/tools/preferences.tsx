@@ -1,3 +1,5 @@
+import { fonts, themes } from '@/lib/feel/appearance';
+import { chatSorts } from '@lab/client/chats';
 import type { Setting } from '@lab/server/schemas';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -5,13 +7,22 @@ import { text } from './format';
 import { PreviewList } from './previews';
 import type { ToolRenderers } from './types';
 
+function labelOf(
+  options: readonly { label: string; value: string }[],
+  value: unknown
+) {
+  return (
+    options.find((option) => option.value === value)?.label ?? text(value) ?? ''
+  );
+}
+
 const labels = {
-  chatSort: (value) => ['Sort chats by', text(value) ?? ''],
-  codeFont: (value) => ['Code font', text(value) ?? ''],
-  font: (value) => ['Font', text(value) ?? ''],
+  chatSort: (value) => ['Sort chats by', labelOf(chatSorts, value)],
+  codeFont: (value) => ['Code font', labelOf(fonts.codeFont, value)],
+  font: (value) => ['Font', labelOf(fonts.font, value)],
   fontSize: (value) => ['Font size', `${Number(value)} px`],
   lineNumbers: (value) => ['Code line numbers', value ? 'On' : 'Off'],
-  theme: (value) => ['Theme', text(value) ?? ''],
+  theme: (value) => ['Theme', labelOf(themes, value)],
 } satisfies Record<Setting, (value: unknown) => [string, string]>;
 
 function isPreference(key: string): key is Setting {
