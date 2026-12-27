@@ -26,7 +26,11 @@ import {
   tooManyPages,
 } from '@/lib/data/attachments';
 import type { LibraryItem } from '@/lib/data/library';
-import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
+import {
+  type ModelChoice,
+  modelsQueryOptions,
+  sameModel,
+} from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
 import { assertNever } from '@lab/server/assert';
 import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
@@ -95,9 +99,7 @@ export function useAttachmentIntake({
   const catalog = useQuery(modelsQueryOptions).data?.models;
 
   const limit = textLimit(
-    catalog?.find(
-      ({ id, provider }) => id === model?.id && provider === model.provider
-    )
+    catalog?.find((candidate) => sameModel(candidate, model))
   );
 
   const [reading, setReading] = useState(0);
