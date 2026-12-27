@@ -23,6 +23,7 @@ import {
   between,
   desc,
   eq,
+  exists,
   gt,
   inArray,
   isNotNull,
@@ -373,6 +374,25 @@ export async function listUnread(user: User) {
 
   const owned = and(eq(table.ownerId, user.id), isNull(table.deletedAt));
 
+  const text = schema.messageText;
+
+  const task = schema.scheduledTask;
+
+  const run = schema.scheduledRun;
+
+  const recent = sql`now() - interval '24 hours'`;
+
+  const quiet = db
+    .select({ id: run.id })
+    .from(run)
+    .where(
+      and(
+        eq(run.conversationId, text.conversationId),
+        eq(run.status, 'quiet'),
+        between(text.entryId, run.entryId, run.answerId)
+      )
+    );
+
   const [rows, active] = await Promise.all([
     db
       .select({
@@ -386,7 +406,22 @@ export async function listUnread(user: User) {
         and(
           owned,
           unreadColumn,
-          gt(table.lastMessageAt, sql`now() - interval '24 hours'`)
+          or(
+            gt(table.lastMessageAt, recent),
+            exists(
+              db
+                .select({ id: text.entryId })
+                .from(text)
+                .where(
+                  and(
+                    eq(text.conversationId, table.id),
+                    eq(text.role, 'assistant'),
+                    gt(text.createdAt, recent),
+                    notExists(quiet)
+                  )
+                )
+            )
+          )
         )
       )
       .orderBy(desc(table.lastMessageAt), desc(table.id))
@@ -418,23 +453,6 @@ export async function listUnread(user: User) {
   const ids = finished.map(({ id }) => id);
 
   const goingIds = going.map(({ id }) => id);
-
-  const text = schema.messageText;
-
-  const task = schema.scheduledTask;
-
-  const run = schema.scheduledRun;
-
-  const quiet = db
-    .select({ id: run.id })
-    .from(run)
-    .where(
-      and(
-        eq(run.conversationId, text.conversationId),
-        eq(run.status, 'quiet'),
-        between(text.entryId, run.entryId, run.answerId)
-      )
-    );
 
   const [previews, scheduled, starts, plans, failures] = await Promise.all([
     db
