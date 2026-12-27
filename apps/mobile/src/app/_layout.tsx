@@ -1,13 +1,19 @@
-import { refetchOnForeground } from '@/lib/app-state';
+import {
+  createQueryClient,
+  refetchOnForeground,
+  refetchOnReconnect,
+} from '@/lib/app-state';
 import { restoreTheme } from '@/lib/appearance';
 import { authClient, enterAccount } from '@/lib/auth';
 import { useNavigationTheme } from '@/lib/theme';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, ThemeProvider } from 'expo-router';
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 
 refetchOnForeground();
+
+refetchOnReconnect();
 
 restoreTheme();
 
