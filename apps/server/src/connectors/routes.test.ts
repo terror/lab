@@ -1,5 +1,6 @@
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -443,6 +444,37 @@ test('the end of a long connector result can be read', async () => {
   expect((await toolOutputs(headers, id)).at(-1)).toBe(
     'aaaaa\n\n[End of output at character 130005.]'
   );
+});
+
+test('connector tools get five minutes to answer', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  await call(headers, 'PUT', `/connectors/${body.connectors[0].id}/trust`, {
+    readOnly: true,
+  });
+
+  const callTool = spyOn(Client.prototype, 'callTool');
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__read', { value: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  expect(callTool.mock.calls).toEqual([
+    [
+      { arguments: { value: 'bar' }, name: 'read' },
+      undefined,
+      { signal: expect.any(AbortSignal), timeout: 300_000 },
+    ],
+  ]);
 });
 
 test('stopping a chat stops its connector call', async () => {
