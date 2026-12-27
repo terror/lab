@@ -75,7 +75,7 @@ function NoComputer() {
   if (!admin) {
     return (
       <EmptyState
-        description='Ask your Lab admin to set one up.'
+        description='Ask the admin to set one up.'
         title='No computer yet'
       />
     );
@@ -150,7 +150,7 @@ function Details({ status }: { status: ComputerStatus }) {
       </div>
       <ConfirmDialog
         action='Reset'
-        description='Every file and installed package on it will be deleted. Lab creates a fresh computer the next time it needs one.'
+        description='Every file and installed package on it will be deleted. Lab creates a fresh computer the next time it needs one. This can’t be undone.'
         onConfirm={() => reset.mutate()}
         onOpenChange={setConfirming}
         open={confirming}

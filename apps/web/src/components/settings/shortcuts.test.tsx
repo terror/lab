@@ -31,7 +31,7 @@ test('a shortcut can be changed and reset', async () => {
 
   await expect
     .element(screen.getByRole('alert'))
-    .toHaveTextContent('Use ⌘ with a letter, number or symbol.');
+    .toHaveTextContent('Use ⌘ with a letter, number, or symbol.');
 
   await userEvent.keyboard('{Control>},{/Control}');
 

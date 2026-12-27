@@ -58,8 +58,8 @@ const catalog: { [Id in CapabilityId]: Capability & { id: Id } } = {
     icon: UsersRound,
     id: 'helpers',
     label: 'Compare options side by side',
-    prompt: 'Compare three options for … and have a helper research each',
-    tip: 'Ask Lab to send helpers after a big question',
+    prompt: 'Compare three options for … and have a subagent research each',
+    tip: 'Ask Lab to send subagents after a big question',
   },
   plan: {
     icon: ListChecks,
@@ -99,7 +99,7 @@ export function useCapabilities(enabled = true) {
     ...capability,
     tip:
       capability.id === 'palette'
-        ? `Press ${searchKeys} to search chats, files and settings`
+        ? `Press ${searchKeys} to search chats, files, and settings`
         : capability.tip,
     tried: tried[capability.id],
   }));

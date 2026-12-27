@@ -182,8 +182,8 @@ test('versions link the chats that branch at a message', async () => {
   const message = versions.nth(0);
   const reply = versions.nth(1);
 
-  await expect.element(message).toHaveTextContent('2 / 2');
-  await expect.element(reply).toHaveTextContent('1 / 2');
+  await expect.element(message).toHaveTextContent('2 of 2');
+  await expect.element(reply).toHaveTextContent('1 of 2');
 
   await expect
     .element(message.getByRole('link', { name: 'Previous version' }))

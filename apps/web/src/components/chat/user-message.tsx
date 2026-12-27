@@ -132,7 +132,7 @@ export function VersionSwitcher({ chats, index }: Versions) {
         <ChevronLeft aria-hidden='true' />
       </VersionLink>
       <span>
-        {index + 1} / {chats.length}
+        {index + 1} of {chats.length}
       </span>
       <VersionLink id={chats[index + 1]} label='Next version'>
         <ChevronRight aria-hidden='true' />
