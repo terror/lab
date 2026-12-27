@@ -11,7 +11,7 @@ import { harness } from '../core/harness';
 import { policy } from '../core/policy';
 import { serial } from '../core/records';
 import { report } from '../core/report';
-import { defaultModel, modelChange } from '../models/models';
+import { modelChange, requireDefaultModel } from '../models/models';
 import { project } from '../pipelines/projections';
 import { moveRun, runRequest, skipRun, startRun } from './runs';
 import { transitionTask } from './service';
@@ -73,13 +73,7 @@ async function sendRun(
     return;
   }
 
-  const chosen = await defaultModel();
-
-  if (!chosen) {
-    throw new HTTPException(400, {
-      message: 'Add a provider in settings to start chatting',
-    });
-  }
+  const chosen = await requireDefaultModel();
 
   const id = await createChat(row.ownerId, {
     change: modelChange(chosen.model, chosen.thinkingLevel),
