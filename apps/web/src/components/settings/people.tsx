@@ -21,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { copyText } from '@/lib/clipboard';
 import {
   type Invite,
   type Person,
@@ -56,9 +57,9 @@ function InviteForm({ onClose }: { onClose: () => void }) {
           action: {
             label: 'Copy link',
             onClick: () =>
-              void navigator.clipboard
-                .writeText(window.location.origin)
-                .then(() => toast('Link copied.')),
+              void copyText(window.location.origin)
+                .then(() => toast('Link copied.'))
+                .catch((error: Error) => toast.error(error.message)),
           },
         });
         onClose();

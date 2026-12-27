@@ -1,4 +1,5 @@
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { toast } from 'sonner';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -49,6 +50,33 @@ test('copy folds into a check and retry spins once', async () => {
     spin: 'retry',
     text: [['foo']],
   });
+});
+
+test('says when copying fails', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+    new Error('foo')
+  );
+
+  const error = vi.spyOn(toast, 'error');
+
+  const { screen } = await renderWithQuery(
+    <MessageActions
+      latest
+      model={undefined}
+      onRetry={undefined}
+      spin={false}
+      text='bar'
+      versions={null}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Copy' }).click();
+
+  await expect
+    .poll(() => error.mock.calls)
+    .toEqual([['Couldn’t copy that. Try again.']]);
 });
 
 test('reading aloud can be stopped and started again when the browser never says it stopped', async () => {
