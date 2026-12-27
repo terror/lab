@@ -16,6 +16,7 @@ import { watchModality } from './lib/modality';
 import { inDesktopApp, sharesDownloads } from './lib/native';
 import { installPhoneDownloads } from './lib/phone-downloads';
 import { initSentry, reportReactError } from './lib/sentry';
+import { installServiceWorker } from './lib/service-worker';
 import { router } from './router';
 
 const root = document.getElementById('root');
@@ -39,6 +40,8 @@ if (inDesktopApp()) {
 if (sharesDownloads()) {
   installPhoneDownloads();
 }
+
+void installServiceWorker();
 
 createRoot(root, {
   onCaughtError: reportReactError,
