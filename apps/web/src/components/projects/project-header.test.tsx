@@ -225,7 +225,7 @@ test('files dropped during an upload wait their turn, and a failed one stops no 
 
   await expect.poll(writes).toEqual(added('foo'));
 
-  dropFiles('bar', 'baz');
+  dropFiles('bar', 'baz', 'qux');
 
   await new Promise((resolve) => setTimeout(resolve, 100));
 
@@ -233,9 +233,10 @@ test('files dropped during an upload wait their turn, and a failed one stops no 
 
   held.resolve();
 
-  await expect.poll(writes).toEqual(added('foo', 'bar', 'baz'));
+  await expect.poll(writes).toEqual(added('foo', 'bar', 'baz', 'qux'));
   await expect.element(screen.getByText('no foo')).toBeVisible();
   await expect.element(screen.getByText('no bar')).toBeVisible();
+  await expect.element(screen.getByText('no qux')).toBeVisible();
 });
 
 test('a forgotten memory can be undone while its sheet stays open', async () => {
