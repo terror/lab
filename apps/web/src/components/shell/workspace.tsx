@@ -104,7 +104,7 @@ function DesktopWorkspace({
   );
 
   return (
-    <div className='h-svh bg-sidebar pt-safe px-safe'>
+    <div className='h-visible bg-sidebar pt-safe px-safe'>
       <ResizablePanelGroup
         className={cn(
           animating &&
@@ -159,7 +159,7 @@ function MobileWorkspace({
   const title = usePageTitle();
 
   return (
-    <div className='flex h-svh flex-col pt-safe px-safe'>
+    <div className='flex h-visible flex-col pt-safe px-safe'>
       <header className='flex items-center gap-1 px-2 py-2'>
         <Button
           aria-label='Open menu'

@@ -11,6 +11,7 @@ import { AppUpdates } from './components/shell/app-updates';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { installDesktopNotifications } from './lib/desktop-notifications';
+import { watchKeyboard } from './lib/keyboard';
 import { watchModality } from './lib/modality';
 import { inDesktopApp, inPhoneApp } from './lib/native';
 import { installPhoneDownloads } from './lib/phone-downloads';
@@ -24,6 +25,8 @@ if (!root) {
 }
 
 initSentry();
+
+watchKeyboard();
 
 watchModality();
 

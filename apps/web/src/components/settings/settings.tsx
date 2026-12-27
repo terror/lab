@@ -206,7 +206,7 @@ export function Settings() {
   }, []);
 
   return (
-    <div className='@container flex h-svh view-screen flex-col bg-background pt-safe px-safe'>
+    <div className='@container flex h-visible view-screen flex-col bg-background pt-safe px-safe'>
       {!phone && (
         <header className='view-header flex shrink-0 items-center bg-background px-2 py-2'>
           <BackToChat />
