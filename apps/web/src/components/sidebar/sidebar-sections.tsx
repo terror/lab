@@ -132,7 +132,7 @@ function SidebarSection({
           {actions}
         </div>
       )}
-      <nav aria-label={label} hidden={collapsed} id={list}>
+      <nav aria-label={label} hidden={collapsible && collapsed} id={list}>
         {children}
       </nav>
     </div>
