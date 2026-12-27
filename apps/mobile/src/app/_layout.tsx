@@ -22,7 +22,7 @@ export default function Layout() {
 
   const { data, isPending } = authClient.useSession();
 
-  if (isPending) {
+  if (isPending && !data) {
     return null;
   }
 
