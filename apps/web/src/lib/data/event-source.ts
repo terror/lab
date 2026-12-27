@@ -1,5 +1,4 @@
 import { assertNever } from '@lab/server/assert';
-import type { ChatEvent } from '@lab/server/schemas';
 const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;
@@ -8,9 +7,9 @@ type Link =
   | { kind: 'connected'; source: EventSource }
   | { kind: 'waiting'; timer: number };
 
-export function followEvents(
+export function followEvents<Event extends string>(
   url: string | URL,
-  listeners: Record<ChatEvent, (data: string) => void>,
+  listeners: Record<Event, (data: string) => void>,
   onDown: () => void
 ) {
   let failures = 0;
@@ -18,7 +17,9 @@ export function followEvents(
   const connect = (): Link => {
     const source = new EventSource(url);
 
-    for (const [type, listener] of Object.entries(listeners)) {
+    for (const [type, listener] of Object.entries<(data: string) => void>(
+      listeners
+    )) {
       source.addEventListener(type, (event) => {
         failures = 0;
         listener(event.data);

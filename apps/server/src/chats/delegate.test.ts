@@ -155,6 +155,7 @@ test('delegated tasks run in parallel with narrow tools and report back', async 
       'tool_output_read',
       'sandbox_list',
       'sandbox_read',
+      'sandbox_search',
       'web_fetch',
       'web_search',
     ],

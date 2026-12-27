@@ -396,6 +396,56 @@ test.skipIf(!gnuFind)(
   }
 );
 
+const gnuGrep =
+  (await Bun.$`echo foo | grep -P foo`.nothrow().quiet()).exitCode === 0;
+
+test.skipIf(!gnuGrep)('files are searched by text and by name', async () => {
+  const headers = await signIn();
+
+  const dir = await mkdtemp(join(tmpdir(), 'lab-'));
+
+  await Bun.write(join(dir, 'foo.ts'), 'bar\nfoo');
+  await Bun.write(join(dir, 'bar', 'foo.js'), 'foo');
+  await Bun.write(join(dir, 'node_modules', 'foo.ts'), 'foo');
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { command, onOutput }) => {
+      const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
+        .cwd(dir)
+        .nothrow()
+        .quiet();
+
+      onOutput(stdout.toString());
+
+      return { exitCode };
+    },
+  });
+
+  script(
+    toolCall('sandbox_search', { path: 'foo.ts', pattern: '^fo+$' }),
+    toolCall('sandbox_search', { glob: '*.js', pattern: 'foo' }),
+    toolCall('sandbox_search', { glob: 'foo.*' }),
+    toolCall('sandbox_search', { pattern: '$(touch qux)' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect({
+    outputs: await toolOutputs(headers, id),
+    touched: existsSync(join(dir, 'qux')),
+  }).toEqual({
+    outputs: [
+      'foo.ts:2:foo',
+      'bar/foo.js:1:foo',
+      'bar/foo.js\nfoo.ts',
+      'No matches.',
+    ],
+    touched: false,
+  });
+});
+
 test('files move between the computer and the library', async () => {
   const headers = await signIn();
 
@@ -818,9 +868,10 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
     applied: ['full', 'none'],
     files: [],
     network: 'none',
-    reset: { computer: null, network: 'none', provider: 'Foo' },
+    reset: { computer: null, mac: null, network: 'none', provider: 'Foo' },
     running: {
       computer: { createdAt: '2026-01-01T00:00:00.000Z', state: 'running' },
+      mac: null,
       network: 'full',
       provider: 'Foo',
     },

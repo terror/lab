@@ -11,6 +11,7 @@ import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
 import { found } from '../http/found';
+import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
 import { skipMissedRuns } from '../schedules/service';
 
@@ -45,6 +46,8 @@ async function refreshConnectors(ownerId: string) {
 }
 
 async function haltComputer(ownerId: string) {
+  disconnectMac(ownerId);
+
   const { computer } = await inspectComputer(ownerId);
 
   if (computer?.state === 'running') {

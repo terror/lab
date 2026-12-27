@@ -29,6 +29,7 @@ export { type NetworkMode, defaultNetwork, networkModes } from '../network';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export { TitleDoc, plainTitle, titleChat } from './title';
 export {
+  type Mac,
   type MemoryState,
   type Skill,
   type SkillsState,
@@ -47,6 +48,7 @@ export {
   str,
 } from '@earendil-works/pi-schema';
 export {
+  begin,
   caught,
   errorMessage,
   failure,

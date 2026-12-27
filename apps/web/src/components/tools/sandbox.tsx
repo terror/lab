@@ -6,6 +6,7 @@ import { formatBytes } from '@/lib/format';
 import {
   Download,
   FilePen,
+  FileSearch,
   FileText,
   FolderTree,
   SquareTerminal,
@@ -13,9 +14,11 @@ import {
 } from 'lucide-react';
 
 import {
+  counted,
   field,
   namedTitle,
   pathTitle,
+  quoted,
   readRange,
   seconds,
   text,
@@ -57,10 +60,14 @@ function SavedFile({ details }: TypedView<'sandbox_save'>) {
   return <FileChip href={uploadUrl(uploadId)} name={name} size={size} />;
 }
 
+function writtenSize({ details }: { details: { size?: number } | undefined }) {
+  return details?.size === undefined ? undefined : formatBytes(details.size);
+}
+
 function filePreview({
   details,
 }: TypedView<'sandbox_edit' | 'sandbox_upload' | 'sandbox_write'>) {
-  if (!details) {
+  if (details?.path === undefined) {
     return undefined;
   }
 
@@ -70,7 +77,7 @@ function filePreview({
         {
           key: details.path,
           label: details.path,
-          meta: formatBytes(details.size),
+          meta: writtenSize({ details }),
         },
       ]}
     />
@@ -111,14 +118,14 @@ export const sandboxRenderers = {
 
       return changed ? <PreviewCode>{changed}</PreviewCode> : filePreview(view);
     },
-    summary: ({ details }) => details && formatBytes(details.size),
+    summary: writtenSize,
     title: pathTitle('Editing a file', 'Edited'),
   },
   sandbox_exec: {
     icon: SquareTerminal,
     preview: (view) => <Terminal {...view} />,
     summary: ({ details }) => {
-      if (!details) {
+      if (details?.exitCode === undefined) {
         return undefined;
       }
 
@@ -151,6 +158,14 @@ export const sandboxRenderers = {
     title: savedTitle('Saving a file', 'Saved'),
     yields: 'file',
   },
+  sandbox_search: {
+    icon: FileSearch,
+    preview: ({ output }) =>
+      output ? <PreviewCode>{output}</PreviewCode> : undefined,
+    summary: ({ details }) => counted(details?.count, 'result'),
+    title: ({ active, args }) =>
+      `${active ? 'Searching' : 'Searched'} files${quoted(args.pattern ?? args.glob)}`,
+  },
   sandbox_upload: {
     icon: Upload,
     preview: filePreview,
@@ -163,7 +178,7 @@ export const sandboxRenderers = {
 
       return content ? <PreviewCode>{content}</PreviewCode> : filePreview(view);
     },
-    summary: ({ details }) => details && formatBytes(details.size),
+    summary: writtenSize,
     title: pathTitle('Writing a file', 'Wrote'),
   },
 } satisfies Partial<ToolRenderers>;

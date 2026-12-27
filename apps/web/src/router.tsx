@@ -4,6 +4,7 @@ import { SearchProvider } from '@/components/search/search';
 import { BudgetAlert } from '@/components/settings/budget';
 import { loadMarkdown } from '@/components/shared/markdown';
 import { ErrorPage } from '@/components/shell/error-page';
+import { MacLink } from '@/components/shell/mac-link';
 import { OpenDesktop } from '@/components/shell/open-desktop';
 import { PageLoadError } from '@/components/shell/page-load-error';
 import { SignIn } from '@/components/shell/sign-in';
@@ -36,7 +37,7 @@ import { Alerts } from '@/lib/feel/alerts';
 import { useFonts } from '@/lib/feel/fonts';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { useThemeClass } from '@/lib/feel/theme';
-import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
+import { inDesktopApp, inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   Navigate,
@@ -87,6 +88,7 @@ function SignedIn({ userId }: { userId: string }) {
       <Updates />
       <BudgetAlert />
       <Alerts />
+      {inDesktopApp() && <MacLink />}
     </SearchProvider>
   );
 }

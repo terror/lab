@@ -10,6 +10,17 @@ import type { FailureDetails } from '../details';
 
 export type FailureResult = ToolExecutionResult<FailureDetails>;
 
+const INTERRUPTED =
+  'Lab restarted while this was running, so it may or may not have finished. Check before running it again.';
+
+export async function begin(api: ToolExecutionApi, context: Context) {
+  if (await api.memo<true>('started', context)) {
+    throw new Error(INTERRUPTED);
+  }
+
+  await api.memo('started', true, context);
+}
+
 export function text(value: string) {
   return [{ text: value, type: 'text' as const }];
 }

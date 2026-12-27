@@ -1,5 +1,13 @@
 use {
-  self::{command::Command, menu::menu, updates::Updates},
+  self::{
+    base64::Base64, command::Command, computer_error::ComputerError, device::Device,
+    display_path::DisplayPath, filesystem_error::FilesystemError, folder::Folder, job::Job,
+    jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu, progress::Progress,
+    progress_event::ProgressEvent, settings::Settings, updates::Updates,
+  },
+  ::base64::{DecodeError, display::Base64Display, prelude::*},
+  camino::{Utf8Component, Utf8Path, Utf8PathBuf},
+  ignore::{DirEntry, WalkBuilder, overrides::OverrideBuilder},
   objc2::{
     MainThreadMarker, ffi, msg_send,
     rc::Retained,
@@ -11,10 +19,33 @@ use {
     NSDictionary, NSNumber, NSObjectProtocol, NSString, NSUserDefaults, ns_string,
   },
   objc2_web_kit::WKWebViewConfiguration,
-  std::{collections::BTreeMap, mem, ptr},
+  regex::Regex,
+  rustix::process::{Pid, Signal, kill_process_group},
+  serde::{Deserialize, Serialize, Serializer},
+  serde_with::{DeserializeFromStr, SerializeDisplay},
+  snafu::{OptionExt, ResultExt, Snafu, ensure},
+  std::{
+    collections::BTreeMap,
+    fmt::{self, Display, Formatter},
+    fs::{self, File, Metadata},
+    io::{self, PipeReader, Read},
+    iter, mem,
+    os::unix::process::{CommandExt, ExitStatusExt},
+    path::{Path, PathBuf},
+    process::{self, Child, ExitStatus, Stdio},
+    ptr,
+    str::FromStr,
+    sync::{
+      Arc, Mutex, MutexGuard, PoisonError,
+      atomic::{self, AtomicBool},
+      mpsc,
+    },
+    thread,
+    time::{Duration, Instant},
+  },
   tauri::{
-    AppHandle, Config, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent, Wry,
+    AppHandle, Config, Manager, RunEvent, State, Url, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent, Wry,
     menu::{
       AboutMetadata, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder,
       WINDOW_SUBMENU_ID,
@@ -24,14 +55,39 @@ use {
   },
   tauri_plugin_deep_link::DeepLinkExt,
   tauri_plugin_window_state::StateFlags,
+  uuid::Uuid,
 };
 
+#[cfg(test)]
+use {self::test::tempdir, tempfile::TempDir};
+
+mod base64;
 mod command;
+mod computer;
+mod computer_error;
+mod device;
+mod display_path;
+mod filesystem;
+mod filesystem_error;
+mod folder;
+mod job;
+mod jobs;
+mod line_match;
+mod listing;
 mod menu;
 mod notifications;
+mod progress;
+mod progress_event;
+mod settings;
+#[cfg(test)]
+mod test;
 mod updates;
 
 const WINDOW: &str = "main";
+
+type ComputerResult<T = ()> = Result<T, ComputerError>;
+
+type FilesystemResult<T = ()> = Result<T, FilesystemError>;
 
 fn disable_autocorrect(defaults: &NSUserDefaults) {
   unsafe {
@@ -87,8 +143,18 @@ fn main() {
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build(),
     )
+    .manage(Jobs::default())
     .manage(Updates::default())
     .invoke_handler(tauri::generate_handler![
+      computer::computer_cancel,
+      computer::computer_choose,
+      computer::computer_device,
+      computer::computer_leave,
+      computer::computer_list,
+      computer::computer_read,
+      computer::computer_run,
+      computer::computer_search,
+      computer::computer_write,
       menu::set_shortcuts,
       notifications::notification_permission,
       notifications::notify,
@@ -189,6 +255,10 @@ fn main() {
     .build(tauri::generate_context!())
     .expect("error: failed to run lab")
     .run(|app, event| {
+      if let RunEvent::Exit = event {
+        app.state::<Jobs>().cancel_all();
+      }
+
       if let RunEvent::Reopen { .. } = event
         && let Some(window) = app.get_webview_window(WINDOW)
         && let Err(error) = show(&window)
@@ -217,6 +287,12 @@ fn origin(config: &Config) -> Option<Url> {
   }
 }
 
+fn show(window: &WebviewWindow) -> tauri::Result<()> {
+  window.show()?;
+  window.unminimize()?;
+  window.set_focus()
+}
+
 fn sign_in(app: &AppHandle, token: &str) -> tauri::Result<()> {
   let Some(window) = app.get_webview_window(WINDOW) else {
     return Ok(());
@@ -225,12 +301,6 @@ fn sign_in(app: &AppHandle, token: &str) -> tauri::Result<()> {
   show(&window)?;
 
   emit(&window, "lab:signed-in", token)
-}
-
-fn show(window: &WebviewWindow) -> tauri::Result<()> {
-  window.show()?;
-  window.unminimize()?;
-  window.set_focus()
 }
 
 fn stays(url: &Url, origin: &Url) -> bool {
