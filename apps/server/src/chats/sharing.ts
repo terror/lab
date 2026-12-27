@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { type Transaction, db } from '../core/db';
 import { roster } from '../people/roster';
 import { closeStreams } from './event-streams';
 
@@ -32,8 +32,6 @@ export const sharedAgent = {
   instructions:
     'This is a shared chat: other people can read everything in it. Here you cannot see anyone’s private chats, memories, instructions, library, projects, schedules, connectors or computer. If someone asks for one of those, say that it stays private and that they can add what they need to this chat.',
 } satisfies AgentChange;
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function workspacePeople() {
   const users = await roster(schema.user.name, schema.user.id);

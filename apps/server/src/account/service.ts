@@ -7,7 +7,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { removeConnector } from '../connectors/connections';
 import { listConnectors } from '../connectors/service';
-import { db } from '../core/db';
+import { type Reader, type Transaction, db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
 import { flushAll } from '../pipelines/pipelines';
 import { listProjects } from '../projects/service';
@@ -251,9 +251,7 @@ export async function exportAccount(user: {
   };
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-async function ownedChats(client: Pick<typeof db, 'select'>, ownerId: string) {
+async function ownedChats(client: Reader, ownerId: string) {
   return client
     .select({ id: schema.conversation.id })
     .from(schema.conversation)
@@ -290,11 +288,7 @@ export async function deleteAccount(
   );
 
   await db.transaction(async (tx) => {
-    await tx
-      .select({ id: schema.user.id })
-      .from(schema.user)
-      .where(eq(schema.user.id, ownerId))
-      .for('update');
+    await lockOwner(tx, ownerId);
 
     const deleted = await ownedChats(tx, ownerId);
 

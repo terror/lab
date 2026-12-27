@@ -12,7 +12,7 @@ import {
 } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { type Reader, type Transaction, db, lockOwner } from '../core/db';
 import { policy } from '../core/policy';
 
 const MEGABYTE = 1_000_000;
@@ -37,10 +37,6 @@ const uploadHolders = {
   libraryItem: library,
   projectFile,
 } satisfies { [Name in UploadHolder]: (typeof schema)[Name] };
-
-type Reader = Pick<typeof db, 'select'>;
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function usedBytes(reader: Reader, ownerId: string) {
   const [uploads, items, files, values] = await Promise.all([
@@ -118,9 +114,7 @@ export async function reserveStorage(
     return;
   }
 
-  await tx.execute(
-    sql`select 1 from ${schema.user} where ${schema.user.id} = ${ownerId} for update`
-  );
+  await lockOwner(tx, ownerId);
 
   if ((await usedBytes(tx, ownerId)) + adding > storageLimit * MEGABYTE) {
     throw full(storageLimit);

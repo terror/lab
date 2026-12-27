@@ -4,9 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { isAdmin, standing } from '../account/auth';
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
-import { db } from './db';
-
-type Reader = Pick<typeof db, 'select'>;
+import { type Reader, db } from './db';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
