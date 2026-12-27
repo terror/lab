@@ -1,13 +1,17 @@
 import { useOpenSettings } from '@/lib/location';
 import { type PagePath, pages } from '@/lib/pages';
-import { conversationTitle } from '@lab/client/chats';
-import { type SearchScope, matches } from '@lab/client/search';
+import {
+  type ResultTarget,
+  type SearchScope,
+  matches,
+  resultRows,
+} from '@lab/client/search';
 import {
   type SettingsSection,
   settingMatches,
   settingsLabels,
 } from '@lab/client/settings';
-import { ago, untilRun } from '@lab/client/time';
+import { assertNever } from '@lab/server/assert';
 import type { ShortcutCommand } from '@lab/server/schemas';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -114,6 +118,23 @@ export function useGo(onDone: () => void) {
   );
 }
 
+function openTarget(target: ResultTarget, go: ReturnType<typeof useGo>) {
+  switch (target.kind) {
+    case 'app':
+      return go.app(target.conversationId, target.artifactId);
+    case 'chat':
+      return go.chat(target.id, target.found);
+    case 'file':
+      return go.file(target.id, target.name);
+    case 'project':
+      return go.project(target.id);
+    case 'scheduled':
+      return go.route('/scheduled');
+    default:
+      return assertNever(target);
+  }
+}
+
 export function destinationRow(
   { icon, key, section, shortcut, title, to }: Destination,
   go: ReturnType<typeof useGo>,
@@ -151,40 +172,25 @@ export function useResultGroups(query: string, onDone: () => void) {
 
   const data = query ? results.data : undefined;
 
-  const groups = useMemo<Record<Exclude<SearchScope, 'actions'>, Row[]>>(
-    () => ({
-      apps: (data?.apps ?? []).map(
-        ({ artifactId, conversationId, title, updatedAt }) => ({
-          icon: appSeed(conversationId, artifactId),
-          key: `app-${conversationId}-${artifactId}`,
-          meta: ago(updatedAt),
-          onSelect: () => go.app(conversationId, artifactId),
-          title,
-        })
-      ),
-      chats: (data?.chats ?? []).map((chat) => ({
-        chip:
-          chat.projectId === null
-            ? undefined
-            : projectNames.get(chat.projectId),
-        icon: MessageSquare,
-        key: `chat-${chat.id}`,
-        meta: ago(chat.updatedAt),
-        onSelect: () =>
-          go.chat(
-            chat.id,
-            chat.entryId === null ? undefined : { at: chat.entryId, q: query }
-          ),
-        snippet: chat.snippet,
-        title: conversationTitle(chat.title),
+  const groups = useMemo<Record<Exclude<SearchScope, 'actions'>, Row[]>>(() => {
+    const rows = resultRows(query, { projectNames, results: data });
+
+    const opening =
+      (icon: LucideIcon) =>
+      ({ target, ...row }: (typeof rows.chats)[number]): Row => ({
+        ...row,
+        icon,
+        onSelect: () => openTarget(target, go),
+      });
+
+    return {
+      apps: rows.apps.map(({ target, ...row }) => ({
+        ...row,
+        icon: appSeed(target.conversationId, target.artifactId),
+        onSelect: () => openTarget(target, go),
       })),
-      files: (data?.files ?? []).map((file) => ({
-        icon: File,
-        key: `file-${file.id}`,
-        meta: ago(file.createdAt),
-        onSelect: () => go.file(file.id, file.name),
-        title: file.name,
-      })),
+      chats: rows.chats.map(opening(MessageSquare)),
+      files: rows.files.map(opening(File)),
       pages: destinations
         .filter(
           ({ section, title }) =>
@@ -192,26 +198,8 @@ export function useResultGroups(query: string, onDone: () => void) {
             (section !== undefined && settingMatches(section, query))
         )
         .map((destination) => destinationRow(destination, go, shortcutKeys)),
-      projects: (data?.projects ?? []).map((project) => ({
-        icon: Folder,
-        key: `project-${project.id}`,
-        meta: `${project.chats} ${project.chats === 1 ? 'chat' : 'chats'}`,
-        onSelect: () => go.project(project.id),
-        title: project.name,
-      })),
-      scheduled: (data?.schedules ?? []).map((task) => ({
-        icon: Clock,
-        key: `scheduled-${task.id}`,
-        meta:
-          task.enabled && task.nextRunAt
-            ? untilRun(task.nextRunAt)
-            : task.description,
-        onSelect: () =>
-          task.conversationId === null
-            ? go.route('/scheduled')
-            : go.chat(task.conversationId),
-        title: task.title,
-      })),
+      projects: rows.projects.map(opening(Folder)),
+      scheduled: rows.scheduled.map(opening(Clock)),
       settings: sections
         .filter(
           (id) =>
@@ -225,9 +213,8 @@ export function useResultGroups(query: string, onDone: () => void) {
           onSelect: () => go.settings(id),
           title: settingsLabels[id],
         })),
-    }),
-    [data, go, projectNames, query, sections, shortcutKeys]
-  );
+    };
+  }, [data, go, projectNames, query, sections, shortcutKeys]);
 
   const pending = results.isPending || results.isPlaceholderData;
 

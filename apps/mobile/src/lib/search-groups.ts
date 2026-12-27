@@ -1,12 +1,16 @@
-import { conversationTitle } from '@lab/client/chats';
-import { type SearchScope, matches } from '@lab/client/search';
+import {
+  type ResultTarget,
+  type SearchScope,
+  matches,
+  resultRows,
+} from '@lab/client/search';
 import {
   type SettingsSection,
   settingMatches,
   settingsLabels,
   visibleSections,
 } from '@lab/client/settings';
-import { ago, untilRun } from '@lab/client/time';
+import { assertNever } from '@lab/server/assert';
 import type { InferResponseType } from 'hono/client';
 
 import type { client } from './client';
@@ -35,6 +39,32 @@ const destinations: Destination[] = [
   },
 ];
 
+function targetHref(target: ResultTarget) {
+  switch (target.kind) {
+    case 'app':
+      return `/apps/${target.conversationId}/${target.artifactId}`;
+    case 'chat':
+      return target.found
+        ? `/c/${target.id}?at=${target.found.at}&q=${encodeURIComponent(target.found.q)}`
+        : `/c/${target.id}`;
+    case 'file':
+      return `/library?item=${target.id}&q=${encodeURIComponent(target.name)}`;
+    case 'project':
+      return `/projects/${target.id}`;
+    case 'scheduled':
+      return '/scheduled';
+    default:
+      return assertNever(target);
+  }
+}
+
+function linked({
+  target,
+  ...row
+}: Omit<Result, 'href'> & { target: ResultTarget }): Result {
+  return { ...row, href: targetHref(target) };
+}
+
 export function searchGroups(
   query: string,
   {
@@ -47,35 +77,13 @@ export function searchGroups(
     results: SearchResults | undefined;
   }
 ): Record<SearchScope, Result[]> {
+  const rows = resultRows(query, { projectNames, results });
+
   return {
     actions: [],
-    apps: (results?.apps ?? []).map(
-      ({ artifactId, conversationId, title, updatedAt }) => ({
-        href: `/apps/${conversationId}/${artifactId}`,
-        key: `app-${conversationId}-${artifactId}`,
-        meta: ago(updatedAt),
-        title,
-      })
-    ),
-    chats: (results?.chats ?? []).map(
-      ({ entryId, id, projectId, snippet, title, updatedAt }) => ({
-        chip: projectId === null ? undefined : projectNames.get(projectId),
-        href:
-          entryId === null
-            ? `/c/${id}`
-            : `/c/${id}?at=${entryId}&q=${encodeURIComponent(query)}`,
-        key: `chat-${id}`,
-        meta: ago(updatedAt),
-        snippet,
-        title: conversationTitle(title),
-      })
-    ),
-    files: (results?.files ?? []).map(({ createdAt, id, name }) => ({
-      href: `/library?item=${id}&q=${encodeURIComponent(name)}`,
-      key: `file-${id}`,
-      meta: ago(createdAt),
-      title: name,
-    })),
+    apps: rows.apps.map(linked),
+    chats: rows.chats.map(linked),
+    files: rows.files.map(linked),
     pages: destinations
       .filter(
         ({ label, section }) =>
@@ -83,20 +91,8 @@ export function searchGroups(
           (section !== undefined && settingMatches(section, query))
       )
       .map(({ href, label }) => ({ href, key: href, title: label })),
-    projects: (results?.projects ?? []).map(({ chats, id, name }) => ({
-      href: `/projects/${id}`,
-      key: `project-${id}`,
-      meta: `${chats} ${chats === 1 ? 'chat' : 'chats'}`,
-      title: name,
-    })),
-    scheduled: (results?.schedules ?? []).map(
-      ({ conversationId, description, enabled, id, nextRunAt, title }) => ({
-        href: conversationId === null ? '/scheduled' : `/c/${conversationId}`,
-        key: `scheduled-${id}`,
-        meta: enabled && nextRunAt ? untilRun(nextRunAt) : description,
-        title,
-      })
-    ),
+    projects: rows.projects.map(linked),
+    scheduled: rows.scheduled.map(linked),
     settings: visibleSections({ admin, phone: true })
       .filter((id) => id !== 'trash' && settingMatches(id, query))
       .map((id) => ({
