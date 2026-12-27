@@ -7,28 +7,12 @@ import { Pills } from '@/components/ui/pills';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { usePreference } from '@/lib/data/preferences';
+import { fonts, themes } from '@/lib/feel/appearance';
 import { hasFont } from '@/lib/feel/fonts';
-import type { Theme } from '@/lib/feel/theme';
 import { FONT_SIZE, fontSchema } from '@lab/server/schemas';
 import { type SubmitEvent, useState } from 'react';
 
-const themes: { label: string; value: Theme }[] = [
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
-  { label: 'System', value: 'system' },
-];
-
 const CUSTOM = 'custom';
-
-const fonts = {
-  codeFont: [{ label: 'System', value: 'system' }],
-  font: [
-    { label: 'System', value: 'system' },
-    { label: 'Serif', value: 'serif' },
-    { label: 'Rounded', value: 'rounded' },
-    { label: 'Mono', value: 'mono' },
-  ],
-};
 
 function FontName({
   label,
