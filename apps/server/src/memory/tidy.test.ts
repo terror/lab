@@ -74,6 +74,32 @@ test('a run tidies memories once enough have changed', async () => {
   });
 });
 
+test('tidying is tried again after the next run when the model fails', async () => {
+  const headers = await signIn();
+
+  for (const text of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+    await call(headers, 'POST', '/memory', { text });
+  }
+
+  const helper = spyOn(models, 'completeSimple').mockImplementation(
+    async (_model, { messages }) =>
+      contentText(messages[0]?.content ?? '', '').startsWith('Today is')
+        ? fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+        : fauxAssistantMessage('foo')
+  );
+
+  await chat(headers, { content: 'foo' });
+  await chat(headers, { content: 'foo' });
+
+  const requests = helper.mock.calls.filter(([, { messages }]) =>
+    contentText(messages[0]?.content ?? '', '').startsWith('Today is')
+  );
+
+  helper.mockRestore();
+
+  expect(requests.length).toBe(4);
+});
+
 function tidy(memories: Memory[], ids: string[], stale: string[] = []) {
   const state: MemoryState = {
     instructions: '',

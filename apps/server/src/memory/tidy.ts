@@ -107,7 +107,7 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
       runtime.signal.throwIfAborted();
 
       return runtime.commit(async (tx) => {
-        if (answer) {
+        if (answer && answer.message.stopReason !== 'error') {
           tidyMemories(await tx.doc(userDocs.memory, ownerId, null), {
             now: Date.now(),
             plan: parsePlan(answer.text),
