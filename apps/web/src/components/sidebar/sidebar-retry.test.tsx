@@ -1,3 +1,4 @@
+import { setStorageUser, writeStored } from '@/lib/storage';
 import {
   fetchedPaths,
   listedChat,
@@ -60,6 +61,25 @@ test('a sidebar list that fails to load can be retried, and stays when a refresh
   await new Promise((resolve) => setTimeout(resolve, 100));
 
   await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+});
+
+test('a collapsed projects section shows a load error', async () => {
+  setStorageUser('foo');
+  writeStored('projects-collapsed', true);
+
+  stubFetch(() => new Response(null, { status: 500 }));
+
+  const { screen } = await renderSection(
+    <ProjectsSection
+      onAll={() => undefined}
+      onProject={() => undefined}
+      selected={undefined}
+    />
+  );
+
+  await expect
+    .element(screen.getByRole('alert'))
+    .toHaveTextContent('Couldn’t load projects.');
 });
 
 test('a project’s chats that fail to load can be retried', async () => {
