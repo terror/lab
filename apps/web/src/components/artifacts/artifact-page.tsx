@@ -30,6 +30,7 @@ import {
   useDraft,
 } from '@/lib/data/conversations';
 import { useLibraryImages } from '@/lib/data/library';
+import { cn } from '@/lib/utils';
 import { type TweakValues, readTweaks } from '@lab/server/app-kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
@@ -166,6 +167,8 @@ function AppPage({
     view.kind === 'past' && !past.isPending ? view.version : version;
 
   const old = showing !== version;
+
+  const composing = owned && changing && !old;
   const tweaks = owned && !old ? (readTweaks(artifact.data.content) ?? []) : [];
 
   return (
@@ -265,7 +268,12 @@ function AppPage({
         </div>
       ) : (
         <>
-          <div className='min-h-0 flex-1 px-4 pb-4'>
+          <div
+            className={cn(
+              'min-h-0 flex-1 px-4',
+              composing ? 'pb-4' : 'pb-safe-4'
+            )}
+          >
             <SandboxFrame
               fill
               html={html}
@@ -284,7 +292,7 @@ function AppPage({
           />
         </>
       )}
-      {owned && changing && !old && (
+      {composing && (
         <AppComposer
           conversationId={conversationId}
           running={running}

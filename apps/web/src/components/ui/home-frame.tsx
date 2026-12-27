@@ -27,7 +27,7 @@ function HomeFrame({
         </div>
         <div
           data-slot='home-anchor'
-          className='phone:sticky phone:bottom-0 phone:z-10 phone:mt-auto phone:bg-background phone:pt-2 phone:pb-6'
+          className='phone:sticky phone:bottom-0 phone:z-10 phone:mt-auto phone:bg-background phone:pt-2 phone:pb-safe-6'
         >
           {children}
         </div>

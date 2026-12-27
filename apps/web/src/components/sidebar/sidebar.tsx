@@ -197,7 +197,7 @@ function SidebarRail({
   const path = usePath();
 
   return (
-    <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar pb-3 text-sidebar-foreground'>
+    <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar pb-safe-3 text-sidebar-foreground'>
       <div className='-mb-1.5 flex h-12 shrink-0 items-center'>
         <RailMark onToggle={onToggle} selected={selected} />
       </div>
@@ -294,7 +294,7 @@ function SidebarPanel({
   const path = usePath();
 
   return (
-    <aside className='flex h-full min-w-52 flex-col gap-4 bg-sidebar px-3 pb-3 text-sidebar-foreground'>
+    <aside className='flex h-full min-w-52 flex-col gap-4 bg-sidebar px-3 pb-safe-3 text-sidebar-foreground'>
       <div className='-mb-1.5 flex h-12 shrink-0 items-center justify-between px-1'>
         <button
           aria-label='New chat'
