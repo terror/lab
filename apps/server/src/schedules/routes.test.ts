@@ -772,8 +772,14 @@ test('a quiet task reports its first run, changes, and the first of several fail
     return result;
   }
 
+  const busy = [
+    ...Array.from({ length: 26 }, () => toolCall('trash_list', {})),
+    unchanged,
+  ];
+
   const told = [
-    await read(news(-5, unchanged, fauxAssistantMessage('qux'))),
+    await read(news(-6, unchanged, fauxAssistantMessage('qux'))),
+    await read(news(-5, ...busy)),
     await read(news(-4, unchanged)),
     await read(news(-3, broken)),
     await read(news(-2, broken)),
@@ -809,9 +815,10 @@ test('a quiet task reports its first run, changes, and the first of several fail
       { ...run, status: 'failed', text: 'model_error' },
       { ...run, status: 'failed', text: 'model_error' },
       { ...run, status: 'quiet', text: 'corge' },
+      { ...run, status: 'quiet', text: 'corge' },
       { ...run, quiet: false, status: 'done', text: 'qux' },
     ],
-    told: [['qux'], [], ['model_error'], [], ['quux'], ['quux']],
+    told: [['qux'], [], [], ['model_error'], [], ['quux'], ['quux']],
     unread: true,
   });
 });
