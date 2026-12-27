@@ -3,6 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, connectProvider } from '../../test/client';
 import app from '../app';
+import { env } from '../env';
 
 async function dictate(headers: Headers, type: string) {
   const form = new FormData();
@@ -67,6 +68,55 @@ test('recordings are written down through the gateway', async () => {
             'Dictation needs a Vercel AI Gateway key. The admin can add one in Settings → Providers.',
         },
       ],
+    ],
+  });
+});
+
+test('dictation counts towards usage and the monthly limit', async () => {
+  const headers = await signIn();
+
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
+
+  const { preconnect } = fetch;
+
+  const replies = [{ durationInSeconds: 99.5, text: 'foo' }, { text: 'foo' }];
+
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(() => Promise.resolve(Response.json(replies.shift())), {
+      preconnect,
+    })
+  );
+
+  await dictate(headers, 'audio/mp4');
+  await dictate(headers, 'audio/mp4');
+
+  const { body } = await call(headers, 'GET', '/usage');
+
+  env.LAB_MONTHLY_LIMIT = 0.005;
+
+  expect({
+    conversations: body.conversations,
+    limited: await dictate(headers, 'audio/mp4'),
+    models: body.models,
+  }).toEqual({
+    conversations: [],
+    limited: [
+      402,
+      {
+        error:
+          'You’ve used this month’s $0.01 limit. Ask the admin to raise it.',
+      },
+    ],
+    models: [
+      {
+        cost: expect.closeTo(101 * 0.000075),
+        input: 0,
+        model: 'openai/gpt-transcribe',
+        name: 'GPT Transcribe',
+        output: 0,
+        provider: 'vercel-ai-gateway',
+        responses: 0,
+      },
     ],
   });
 });

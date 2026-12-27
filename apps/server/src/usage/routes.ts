@@ -57,7 +57,9 @@ function modelName(provider: string, id: string) {
     id
       .slice(id.lastIndexOf('/') + 1)
       .split('-')
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .map((word) =>
+        word === 'gpt' ? 'GPT' : word.charAt(0).toUpperCase() + word.slice(1)
+      )
       .join(' ')
   );
 }
@@ -178,7 +180,7 @@ const usage = new Hono()
     const conversations = await db
       .select({
         cost: totals.cost,
-        id: table.conversationId,
+        id: schema.conversation.id,
         title: schema.conversation.title,
       })
       .from(table)
@@ -190,7 +192,7 @@ const usage = new Hono()
         )
       )
       .where(scope)
-      .groupBy(table.conversationId, schema.conversation.title)
+      .groupBy(schema.conversation.id, schema.conversation.title)
       .orderBy(desc(totals.cost))
       .limit(5);
 

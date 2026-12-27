@@ -1,0 +1,1 @@
+ALTER TABLE "usage_event" ALTER COLUMN "conversation_id" DROP NOT NULL;
