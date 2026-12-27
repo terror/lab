@@ -994,8 +994,8 @@ test('a chat or project can’t be restored while it is deleted forever', async 
       { body: { chats: [inside] }, status: 200 },
     ],
     restored: [
-      { body: { error: 'Not in the trash' }, status: 404 },
-      { body: { error: 'Not in the trash' }, status: 404 },
+      { body: { error: 'Not in the Trash' }, status: 404 },
+      { body: { error: 'Not in the Trash' }, status: 404 },
     ],
   });
 });

@@ -15,7 +15,7 @@ async function renderHeader(
 ) {
   const fetch = stubFetch(({ pathname }) => {
     if (pathname === '/api/trash/conversation/1/restore') {
-      return Response.json({ error: 'Not in the trash' }, { status: 404 });
+      return Response.json({ error: 'Not in the Trash' }, { status: 404 });
     }
 
     if (pathname === '/api/conversations/1') {
@@ -136,5 +136,5 @@ test('an undo that fails says why', async () => {
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
   await screen.getByRole('button', { name: 'Undo' }).click();
 
-  await expect.element(screen.getByText('Not in the trash')).toBeVisible();
+  await expect.element(screen.getByText('Not in the Trash')).toBeVisible();
 });

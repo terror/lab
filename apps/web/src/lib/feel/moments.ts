@@ -163,7 +163,7 @@ export const moments = {
   'places.dissolve': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'Delete forever and Empty trash wipe a row into falling grey pixels before it closes.',
+    use: 'Delete forever and Empty Trash wipe a row into falling grey pixels before it closes.',
   },
   'places.fill': {
     reduced: 'skip',

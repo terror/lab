@@ -23,8 +23,11 @@ test('trashed chats can be restored or deleted forever', async () => {
   const { screen } = await renderWithQuery(<Trash />);
 
   await screen.getByRole('button', { name: 'Restore foo' }).click();
-  await screen.getByRole('button', { name: 'Empty trash' }).click();
-  await screen.getByRole('button', { name: 'Delete forever' }).click();
+  await screen.getByRole('button', { name: 'Empty Trash' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Empty Trash' })
+    .click();
 
   await expect
     .poll(() => sent(fetch, 'DELETE', 'PATCH', 'POST', 'PUT'))
@@ -62,8 +65,11 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
 
   const { screen } = await renderWithQuery(<Trash />);
 
-  await screen.getByRole('button', { name: 'Empty trash' }).click();
-  await screen.getByRole('button', { name: 'Delete forever' }).click();
+  await screen.getByRole('button', { name: 'Empty Trash' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Empty Trash' })
+    .click();
 
   await expect
     .element(screen.getByRole('button', { name: 'Restore foo' }))
