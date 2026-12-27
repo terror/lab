@@ -57,6 +57,16 @@ export function enterAccount(id: string, queryClient: QueryClient) {
   account = id;
 }
 
+export async function signIn() {
+  const result = await authClient.signIn
+    .social({ callbackURL: '/', provider: 'google' })
+    .catch(() => undefined);
+
+  if (!result || result.error) {
+    throw new Error('Couldn’t sign in. Check your connection and try again.');
+  }
+}
+
 export async function signOut(queryClient: QueryClient) {
   if (!(await revokeSession().catch(() => false))) {
     throw new Error('Couldn’t sign out. Check your connection and try again.');
