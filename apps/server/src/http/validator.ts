@@ -16,9 +16,7 @@ export function validator<
   const validate = describedValidator(target, schema, (result) => {
     if (!result.success) {
       throw new HTTPException(400, {
-        message: z.prettifyError(
-          new z.ZodError(result.error as z.core.$ZodIssue[])
-        ),
+        message: result.error.map(({ message }) => message).join('\n'),
       });
     }
   });

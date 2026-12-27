@@ -136,6 +136,17 @@ test('connectors can be turned off, renamed only to unique names, and deleted', 
   ).toEqual(['Bar']);
 });
 
+test('a connector needs a full URL', async () => {
+  const headers = await signInAdmin();
+
+  expect(
+    await call(headers, 'POST', '/connectors', { name: 'Foo', url: 'foo' })
+  ).toEqual({
+    body: { error: 'Enter a full URL, like https://example.com/mcp' },
+    status: 400,
+  });
+});
+
 test('adding the same connector twice at once adds it once', async () => {
   const headers = await signInAdmin();
 
@@ -182,7 +193,7 @@ test('a connector change needs a field to change', async () => {
 
   expect(
     await call(headers, 'PATCH', `/connectors/${body.connectors[0].id}`, {})
-  ).toEqual({ body: { error: '✖ Nothing to change' }, status: 400 });
+  ).toEqual({ body: { error: 'Nothing to change' }, status: 400 });
 });
 
 test('unreachable connectors report why', async () => {

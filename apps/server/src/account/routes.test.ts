@@ -50,8 +50,7 @@ test('a profile picture can be uploaded and removed', async () => {
   expect({ rejected, removed: await image(headers), set, shown }).toEqual({
     rejected: {
       body: {
-        error:
-          '✖ Choose a PNG, JPEG, GIF, or WebP image up to 5 MB\n  → at picture',
+        error: 'Choose a PNG, JPEG, GIF, or WebP image up to 5 MB',
       },
       status: 400,
     },

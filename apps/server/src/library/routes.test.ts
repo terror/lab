@@ -235,8 +235,7 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
     size: 6,
     rejected: {
       body: {
-        error:
-          '✖ Upload a PDF, Word or Excel file up to 20 MB\n  → at document',
+        error: 'Upload a PDF, Word or Excel file up to 20 MB',
       },
       status: 400,
     },
