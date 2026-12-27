@@ -9,7 +9,7 @@ import {
 import { afterEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
-import { openPagesOnPhone } from './native';
+import { openPagesOnPhone, sharesDownloads } from './native';
 
 afterEach(() => {
   delete window.ReactNativeWebView;
@@ -66,4 +66,14 @@ test('the phone app opens other pages itself', async () => {
       '/c/1?agent=2',
     ],
   });
+});
+
+test.for([
+  [{ maxTouchPoints: 5, standalone: true }, true] as const,
+  [{ maxTouchPoints: 0, standalone: true }, false] as const,
+  [{ maxTouchPoints: 5 }, false] as const,
+])('downloads from %o are shared: %s', ([navigator, expected]) => {
+  vi.stubGlobal('navigator', navigator);
+
+  expect(sharesDownloads()).toBe(expected);
 });

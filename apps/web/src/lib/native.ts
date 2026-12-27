@@ -11,6 +11,10 @@ type NativeEvents = {
 };
 
 declare global {
+  interface Navigator {
+    standalone?: boolean;
+  }
+
   interface Window {
     ReactNativeWebView?: { postMessage: (message: string) => void };
     labDesktop?: {
@@ -30,6 +34,14 @@ export function inDesktopApp() {
 
 export function inPhoneApp() {
   return window.ReactNativeWebView !== undefined;
+}
+
+function inHomeScreenApp() {
+  return navigator.standalone === true && navigator.maxTouchPoints > 0;
+}
+
+export function sharesDownloads() {
+  return inPhoneApp() || inHomeScreenApp();
 }
 
 export function tellPhone(message: PhoneMessage) {

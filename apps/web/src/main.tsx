@@ -13,7 +13,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { installDesktopNotifications } from './lib/desktop-notifications';
 import { watchKeyboard } from './lib/keyboard';
 import { watchModality } from './lib/modality';
-import { inDesktopApp, inPhoneApp } from './lib/native';
+import { inDesktopApp, sharesDownloads } from './lib/native';
 import { installPhoneDownloads } from './lib/phone-downloads';
 import { initSentry, reportReactError } from './lib/sentry';
 import { router } from './router';
@@ -36,7 +36,7 @@ if (inDesktopApp()) {
   });
 }
 
-if (inPhoneApp()) {
+if (sharesDownloads()) {
   installPhoneDownloads();
 }
 
