@@ -26,6 +26,7 @@ import { found } from '../http/found';
 import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
   addConnector,
+  checkConnector,
   deleteConnector,
   listConnectors,
   updateConnector,
@@ -165,6 +166,15 @@ const connectorAdd = waitingTool({
     url: str({ description: 'The MCP server URL.', minLength: 1 }),
   }),
   execute: async (args, api, context) => {
+    try {
+      await checkConnector(
+        { id: await requireOwner(api.conversationId) },
+        args
+      );
+    } catch (error) {
+      return failure(errorMessage(error));
+    }
+
     const { approval, approved } = await requestApproval(api, context, {
       action: `Add the “${args.name}” connector`,
       summary: [args.url, 'Lab will be able to use its tools in your chats.'],

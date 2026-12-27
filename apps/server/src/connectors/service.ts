@@ -160,13 +160,22 @@ export const connectorChange = connectorFields
     'Nothing to change'
   );
 
+export async function checkConnector(
+  owner: Owner,
+  input: { name: string; url: string }
+) {
+  const fields = valid(connectorFields, input);
+
+  await checkUrl(owner, fields.url);
+
+  return fields;
+}
+
 export async function addConnector(
   owner: Owner,
   input: { name: string; url: string }
 ) {
-  const { name, url } = valid(connectorFields, input);
-
-  await checkUrl(owner, url);
+  const { name, url } = await checkConnector(owner, input);
 
   const [connector] = await db.transaction(async (tx) => {
     const { others } = await claimName(tx, owner.id, name);

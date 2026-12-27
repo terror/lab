@@ -550,6 +550,21 @@ test('only the admin can connect to private addresses', async () => {
   ]);
 });
 
+test('a connector with a bad address is refused before asking', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('connector_add', { name: 'Foo', url: 'http://127.0.0.1' }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    'Connectors can only reach public internet addresses',
+  ]);
+});
+
 test('an approved connector that can’t be added keeps its approval', async () => {
   const headers = await signInAdmin();
 
