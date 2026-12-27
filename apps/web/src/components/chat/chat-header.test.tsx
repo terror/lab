@@ -5,12 +5,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { ChatHeader } from './chat-header';
+import { ChatHeader, MobileChatHeader } from './chat-header';
 
 async function renderHeader(
   title: string | null,
   pinned: boolean,
-  client?: QueryClient
+  client?: QueryClient,
+  Header = ChatHeader
 ) {
   const fetch = stubFetch(({ pathname }) => {
     if (pathname === '/api/trash/conversation/1/restore') {
@@ -40,7 +41,7 @@ async function renderHeader(
   const { screen } = await renderWithRouter(
     () => (
       <>
-        <ChatHeader id={1} />
+        <Header id={1} />
         <Toaster />
       </>
     ),
@@ -76,10 +77,13 @@ test('the chat header shows the title, project and pin state', async () => {
   ]);
 });
 
-test('the chat header renames the chat from its menu', async () => {
-  const { fetch, screen } = await renderHeader('foo', false);
+test.for([
+  ['chat header', ChatHeader] as const,
+  ['chat header on a phone', MobileChatHeader] as const,
+])('the %s renames the chat from its menu', async ([, Header]) => {
+  const { fetch, screen } = await renderHeader('foo', false, undefined, Header);
 
-  await expect.element(screen.getByRole('heading')).toHaveTextContent('foo');
+  await expect.element(screen.getByText('foo')).toBeVisible();
 
   await screen.getByRole('button', { name: 'Chat options' }).click();
   await screen.getByRole('menuitem', { name: 'Rename' }).click();

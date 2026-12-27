@@ -1,3 +1,4 @@
+import { MobileChatHeader } from '@/components/chat/chat-header';
 import { useSearch } from '@/components/search/search';
 import { type NavPath, Sidebar } from '@/components/sidebar/sidebar';
 import { Button } from '@/components/ui/button';
@@ -168,9 +169,13 @@ function MobileWorkspace({
         >
           <PanelLeft aria-hidden='true' />
         </Button>
-        <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
-          {title}
-        </span>
+        {selected === undefined ? (
+          <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
+            {title}
+          </span>
+        ) : (
+          <MobileChatHeader key={selected} id={selected} />
+        )}
         <Button
           aria-label='Search'
           onClick={openSearch}

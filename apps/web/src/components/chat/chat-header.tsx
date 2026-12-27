@@ -81,7 +81,7 @@ function PeopleButton({
   );
 }
 
-export function ChatHeader({ id }: { id: number }) {
+function useChatHeader(id: number) {
   const summary = useConversationSummary(id);
   const options = useRef<HTMLButtonElement>(null);
   const renaming = useRenaming(options);
@@ -94,13 +94,113 @@ export function ChatHeader({ id }: { id: number }) {
     projectId,
   });
 
-  const { pinned } = actions.menu;
-
   const people = summary.data?.shared;
 
   const reader = summary.data?.owned === false;
 
   const shared = useSharedMenu({ id, owned: !reader, shared: Boolean(people) });
+
+  return {
+    actions,
+    options,
+    people,
+    projectId,
+    reader,
+    renaming,
+    shared,
+    unavailable: summary.data === null,
+  };
+}
+
+type Header = ReturnType<typeof useChatHeader>;
+
+function ChatRename({
+  className,
+  header: { actions, renaming },
+  title,
+}: {
+  className: string;
+  header: Header;
+  title: string;
+}) {
+  return (
+    <RenameInput
+      className={cn('h-8 bg-muted py-1 font-medium text-foreground', className)}
+      initial={title}
+      onCancel={renaming.stop}
+      onSubmit={(value) => {
+        renaming.stop();
+        actions.rename(value);
+      }}
+    />
+  );
+}
+
+function ChatOptions({
+  align,
+  header: { actions, options, renaming, shared },
+  size,
+}: {
+  align: 'end' | 'start';
+  header: Header;
+  size: 'icon' | 'icon-sm';
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label='Chat options' ref={options} size={size}>
+          <Ellipsis aria-hidden='true' />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={align}
+        onCloseAutoFocus={renaming.onCloseAutoFocus}
+      >
+        <ChatMenuItems
+          {...actions.menu}
+          {...shared.items}
+          onRename={renaming.start}
+          parts={dropdownParts}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function MobileChatHeader({ id }: { id: number }) {
+  const header = useChatHeader(id);
+
+  const known = useChatTitle(id);
+
+  const title = conversationTitle(known);
+
+  return (
+    <>
+      {header.renaming.editing ? (
+        <ChatRename
+          className='min-w-0 flex-1 text-center'
+          header={header}
+          title={title}
+        />
+      ) : (
+        <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
+          {known === undefined ? 'Lab' : title}
+        </span>
+      )}
+      {!header.unavailable && (
+        <ChatOptions align='end' header={header} size='icon' />
+      )}
+      {header.shared.dialogs}
+    </>
+  );
+}
+
+export function ChatHeader({ id }: { id: number }) {
+  const header = useChatHeader(id);
+
+  const { actions, people, projectId, reader, renaming, shared } = header;
+
+  const { pinned } = actions.menu;
 
   const known = useChatTitle(id);
 
@@ -112,15 +212,7 @@ export function ChatHeader({ id }: { id: number }) {
     <header className='hidden h-12 shrink-0 items-center gap-1 px-3 md:flex'>
       {projectId !== null && <ProjectCrumb id={projectId} />}
       {renaming.editing ? (
-        <RenameInput
-          className='h-8 max-w-md bg-muted py-1 font-medium text-foreground'
-          initial={title}
-          onCancel={renaming.stop}
-          onSubmit={(value) => {
-            renaming.stop();
-            actions.rename(value);
-          }}
-        />
+        <ChatRename className='max-w-md' header={header} title={title} />
       ) : (
         <h1
           className={cn(
@@ -141,24 +233,7 @@ export function ChatHeader({ id }: { id: number }) {
           <Pin aria-hidden='true' className={cn(pinned && 'fill-current')} />
         </IconButton>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <IconButton label='Chat options' ref={options} size='icon-sm'>
-            <Ellipsis aria-hidden='true' />
-          </IconButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align='start'
-          onCloseAutoFocus={renaming.onCloseAutoFocus}
-        >
-          <ChatMenuItems
-            {...actions.menu}
-            {...shared.items}
-            onRename={renaming.start}
-            parts={dropdownParts}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ChatOptions align='start' header={header} size='icon-sm' />
       {people && (
         <PeopleButton
           onClick={shared.onPeople}
