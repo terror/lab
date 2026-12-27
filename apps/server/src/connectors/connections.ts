@@ -299,14 +299,20 @@ async function connect({
   }
 }
 
+async function stored(id: number) {
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.id, id));
+
+  return row;
+}
+
 async function replace(id: number, ownerId: string) {
   await disconnect(id);
 
   try {
-    const [row] = await db
-      .select()
-      .from(schema.connector)
-      .where(eq(schema.connector.id, id));
+    const row = await stored(id);
 
     if (row) {
       const active = row.enabled && (await policy(ownerId)).active;
@@ -324,6 +330,25 @@ async function replace(id: number, ownerId: string) {
 
 export function refreshConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
   return locked(id, () => replace(id, ownerId));
+}
+
+export function relabelConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
+  return locked(id, async () => {
+    const row = await stored(id);
+
+    const entry = entries.get(id);
+
+    if (row && entry?.kind === 'connected') {
+      entry.connector = {
+        ...entry.connector,
+        name: row.name,
+        slug: connectorSlug(row),
+        trustReadOnly: row.trustReadOnly,
+      };
+
+      syncOwner(ownerId);
+    }
+  });
 }
 
 function reconnect(id: number, entry: Entry) {

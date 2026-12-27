@@ -1,5 +1,6 @@
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -1008,6 +1009,43 @@ test('connectors whose names look alike as tool names stay apart', async () => {
       'A connector with that name already exists',
       'A connector with that name already exists',
     ],
+  });
+});
+
+test('renaming or trusting a connector keeps its connection', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const path = `/connectors/${body.connectors[0].id}`;
+
+  const close = spyOn(Client.prototype, 'close');
+
+  await call(headers, 'PATCH', path, { name: 'Bar' });
+
+  const trusted = await call(headers, 'PUT', `${path}/trust`, {
+    readOnly: true,
+  });
+
+  script(
+    toolCall('tool_search', { query: 'bar' }),
+    toolCall('mcp__bar__read', { value: 'qux' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect({
+    closed: close.mock.calls.length,
+    connectors: trusted.body.connectors,
+    output: (await toolOutputs(headers, id)).at(-1),
+  }).toEqual({
+    closed: 0,
+    connectors: [{ ...body.connectors[0], name: 'Bar', trustReadOnly: true }],
+    output: 'read qux',
   });
 });
 
