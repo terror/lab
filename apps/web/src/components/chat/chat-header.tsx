@@ -36,7 +36,7 @@ function ProjectCrumb({ id }: { id: number }) {
     <>
       <Link
         className='flex min-w-0 shrink items-center gap-1.5 rounded-control px-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground'
-        params={{ projectId: String(id) }}
+        params={{ projectId: id }}
         to='/projects/$projectId'
       >
         <ProjectFlask project={project.data} />

@@ -225,9 +225,13 @@ const projectRoute = createRoute({
     'Project'
   ),
   getParentRoute: () => chatRoute,
+  params: {
+    parse: ({ projectId }) => ({ projectId: positiveId(projectId) }),
+    stringify: ({ projectId }) => ({ projectId: String(projectId) }),
+  },
   loader: ({ params }) =>
     readySoon([
-      loadProjectChats(Number(params.projectId)),
+      loadProjectChats(params.projectId),
       queryClient.query({ ...pinsQueryOptions, staleTime: 'static' }),
     ]),
   path: '/projects/$projectId',

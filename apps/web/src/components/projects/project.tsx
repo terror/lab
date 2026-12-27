@@ -188,7 +188,7 @@ function ProjectPage({ id }: { id: number }) {
 }
 
 export function Project() {
-  const id = Number(useParams({ from: '/chat/projects/$projectId' }).projectId);
+  const { projectId } = useParams({ from: '/chat/projects/$projectId' });
 
-  return <ProjectPage key={id} id={id} />;
+  return <ProjectPage key={projectId} id={projectId} />;
 }
