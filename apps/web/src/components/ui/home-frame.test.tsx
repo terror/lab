@@ -43,7 +43,7 @@ test('the anchor stays at 38% of the frame while what sits above fits, holds at 
   expect(tops).toEqual([304, 304, 224, 172, 372]);
 });
 
-test('on a phone the box docks at the bottom of the frame', async () => {
+test('on a phone the box docks at the bottom of the frame and what sits above it is centered in the space left', async () => {
   await emulateTouch();
 
   const screen = await render(
@@ -60,5 +60,13 @@ test('on a phone the box docks at the bottom of the frame', async () => {
     .querySelector('[data-slot=home-anchor]')
     ?.getBoundingClientRect();
 
+  const above = screen.getByText('foo').element().getBoundingClientRect();
+
   expect(Math.round((frame?.bottom ?? 0) - (anchor?.bottom ?? 0))).toBe(0);
+
+  expect(
+    Math.round(
+      above.top - (frame?.top ?? 0) - ((anchor?.top ?? 0) - above.bottom)
+    )
+  ).toBe(0);
 });
