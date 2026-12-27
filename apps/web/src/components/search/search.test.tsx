@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search';
 
-const pinned = [{ id: 6, projectId: null, title: 'foo' }];
+const pinned = [6, 7, 8].map((id) => ({ id, projectId: null, title: 'foo' }));
 
 const recent = Array.from({ length: 6 }, (_, index) => ({
   id: index + 1,
@@ -105,10 +105,10 @@ test('an empty query lists chats, places to go, and actions', async () => {
     .poll(values)
     .toEqual([
       'recent-6',
+      'recent-7',
       'recent-1',
       'recent-2',
       'recent-3',
-      'recent-4',
       'go-library',
       'go-projects',
       'go-scheduled',
@@ -361,10 +361,10 @@ test('an empty query offers two untried things, and trying one drafts a new chat
     .poll(values)
     .toEqual([
       'recent-6',
+      'recent-7',
       'recent-1',
       'recent-2',
       'recent-3',
-      'recent-4',
       'try-schedules',
       'try-images',
       'go-library',
