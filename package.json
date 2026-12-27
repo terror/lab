@@ -25,5 +25,6 @@
     "oxlint-tailwindcss": "1.17.2",
     "oxlint-tsgolint": "7.0.2007",
     "typescript": "^7.0.2"
-  }
+  },
+  "packageManager": "bun@1.4.4"
 }
