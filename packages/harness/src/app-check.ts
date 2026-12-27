@@ -66,7 +66,7 @@ function offStyle(html: string) {
           'It writes its own colors. Unless it is a game or the user asked for that look, use the theme variables, so it also works in dark mode.',
         ]
       : []),
-    ...(/\bfont-family:\s*(?!inherit|var\(|system-ui|-apple-system|ui-|sans-serif|monospace)/i.test(
+    ...(/\bfont-family:(?!\s*(?:inherit|var\(|system-ui|-apple-system|ui-|sans-serif|monospace))/i.test(
       html
     )
       ? ['It sets a font. Leave the font out, unless the user asked for one.']
