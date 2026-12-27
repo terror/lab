@@ -19,12 +19,14 @@ import { monthSpend, spendSchema } from './spend';
 
 const table = schema.usageEvent;
 
-function assistant(entry: EntryRecord) {
-  return entry.model?.[0]?.role === 'assistant';
+function answered(entry: EntryRecord) {
+  const message = entry.model?.[0];
+
+  return message?.role === 'assistant' && message.usage.totalTokens > 0;
 }
 
 export const usagePipeline = entryPipeline({
-  keep: assistant,
+  keep: answered,
   name: 'usage',
   rows: async (entries) => {
     const rows = await Promise.all(

@@ -3,7 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, create, settle, spent } from '../../test/client';
+import { artifactChat, call, create, settle, spent } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
@@ -75,6 +75,24 @@ test('usage is summarized from assistant responses', async () => {
       responses: 1,
     },
   });
+});
+
+test('copying an app is not counted as responses', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const responses = async () => {
+    await settle();
+
+    return (await call(headers, 'GET', '/usage?days=1')).body.summary.responses;
+  };
+
+  const before = await responses();
+
+  await call(headers, 'POST', `/conversations/${id}/artifacts/bar/copy`);
+
+  expect({ after: await responses(), before }).toEqual({ after: 2, before: 2 });
 });
 
 test('models outside the catalog get a readable name', async () => {
