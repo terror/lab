@@ -67,7 +67,7 @@ fn emit(window: &WebviewWindow, event: &str, detail: &str) -> tauri::Result<()> 
 }
 
 fn external(url: &Url) -> bool {
-  matches!(url.scheme(), "http" | "https" | "mailto")
+  matches!(url.scheme(), "http" | "https" | "mailto" | "tel")
 }
 
 fn handed_over(url: &Url) -> Option<String> {
@@ -315,6 +315,7 @@ mod tests {
     case("http://foo", true);
     case("https://foo", true);
     case("mailto:foo@bar", true);
+    case("tel:+1", true);
     case("file:///foo", false);
     case("smb://foo/bar", false);
     case("vscode://foo", false);
