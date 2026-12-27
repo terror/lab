@@ -145,6 +145,15 @@ export async function guardedFetch(
       (response) => {
         const status = response.statusCode ?? 502;
 
+        if (status < 200 || status > 599) {
+          response.destroy();
+          reject(
+            new Error(`The server answered with an invalid status, ${status}`)
+          );
+
+          return;
+        }
+
         const headers = new Headers();
 
         for (const [name, value] of Object.entries(response.headers)) {
