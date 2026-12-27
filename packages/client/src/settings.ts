@@ -1,21 +1,15 @@
 import { matches, matchesWords } from './search';
 
-export const settingsSections = [
-  'appearance',
-  'notifications',
-  'shortcuts',
-  'profile',
-  'computer',
-  'connectors',
-  'memory',
-  'skills',
-  'providers',
-  'usage',
-  'trash',
-  'workspace',
+const settingsGroups = [
+  ['profile', 'appearance', 'notifications', 'shortcuts'],
+  ['memory', 'skills', 'connectors', 'computer'],
+  ['usage', 'trash'],
+  ['workspace', 'providers'],
 ] as const;
 
-export type SettingsSection = (typeof settingsSections)[number];
+export type SettingsSection = (typeof settingsGroups)[number][number];
+
+export const settingsSections: SettingsSection[] = settingsGroups.flat();
 
 export const settingsLabels: Record<SettingsSection, string> = {
   appearance: 'Appearance',
@@ -71,16 +65,20 @@ export function settingMatches(section: SettingsSection, query: string) {
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 
-export function visibleSections({
-  admin,
-  phone,
-}: {
-  admin: boolean;
-  phone: boolean;
-}) {
-  return settingsSections.filter(
-    (section) =>
-      (admin || !adminSections.includes(section)) &&
-      !(phone && section === 'shortcuts')
-  );
+type Viewer = { admin: boolean; phone: boolean };
+
+export function visibleGroups({ admin, phone }: Viewer): SettingsSection[][] {
+  return settingsGroups
+    .map((group) =>
+      group.filter(
+        (section) =>
+          (admin || !adminSections.includes(section)) &&
+          !(phone && section === 'shortcuts')
+      )
+    )
+    .filter((group) => group.length > 0);
+}
+
+export function visibleSections(viewer: Viewer) {
+  return visibleGroups(viewer).flat();
 }

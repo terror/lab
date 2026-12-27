@@ -1,9 +1,14 @@
 import '@/index.css';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { Settings } from './settings';
+
+vi.mock('@/lib/data/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/auth')>()),
+  useUser: () => ({ email: 'foo@bar.com', id: 'foo', name: 'foo' }),
+}));
 
 async function sections(admin: boolean) {
   stubFetch(({ pathname }) =>
@@ -56,31 +61,29 @@ test('a settings section can be linked to directly', async () => {
     .toHaveAttribute('href', '/');
 });
 
-test('Workspace comes last', async () => {
+test('settings go from you, to Lab, to upkeep, to the workspace', async () => {
   await page.viewport(1280, 800);
 
-  stubFetch(() =>
-    Response.json({
-      admin: true,
-      default: null,
-      invites: [],
-      removed: [],
-      models: [],
-      people: [],
-    })
-  );
+  stubFetch(() => Response.json({ admin: true }));
 
   const { screen } = await renderWithRouter(Settings, {
-    path: '/?section=workspace',
+    path: '/?section=appearance',
   });
 
-  const last = screen
-    .getByRole('navigation', { name: 'Settings' })
-    .getByRole('link')
-    .last();
+  const nav = screen.getByRole('navigation', { name: 'Settings' });
 
-  await expect.element(last).toHaveTextContent('Workspace');
-  await expect.element(last).toHaveAttribute('aria-current', 'page');
+  await expect
+    .poll(() =>
+      [...nav.element().children].map((group) =>
+        [...group.children].map((link) => link.textContent)
+      )
+    )
+    .toEqual([
+      ['Profile', 'Appearance', 'Notifications', 'Shortcuts'],
+      ['Memory', 'Skills', 'Connectors', 'Computer'],
+      ['Usage', 'Trash'],
+      ['Workspace', 'Providers'],
+    ]);
 });
 
 test('back to chat returns to where settings was opened from', async () => {
@@ -155,7 +158,7 @@ test('back from a section opened in the list returns to the list, and back to ch
   await expect.poll(() => router.state.location.href).toBe('/library');
 });
 
-test('on a wide screen Settings opens on Appearance beside the nav', async () => {
+test('on a wide screen Settings opens on Profile beside the nav', async () => {
   await page.viewport(1280, 800);
 
   stubFetch(() => Response.json({ admin: false }));
@@ -166,11 +169,11 @@ test('on a wide screen Settings opens on Appearance beside the nav', async () =>
     .element(
       screen
         .getByRole('navigation', { name: 'Settings' })
-        .getByRole('link', { name: 'Appearance' })
+        .getByRole('link', { name: 'Profile' })
     )
     .toHaveAttribute('aria-current', 'page');
   await expect
-    .element(screen.getByRole('heading', { level: 1, name: 'Appearance' }))
+    .element(screen.getByRole('heading', { level: 1, name: 'Profile' }))
     .toBeVisible();
 });
 
@@ -179,7 +182,9 @@ test('a section opens at its top after another was scrolled', async () => {
 
   stubFetch(() => Response.json({ admin: false }));
 
-  const { router, screen } = await renderWithRouter(Settings);
+  const { router, screen } = await renderWithRouter(Settings, {
+    path: '/?section=appearance',
+  });
 
   await expect
     .element(screen.getByRole('heading', { level: 1, name: 'Appearance' }))
@@ -205,7 +210,9 @@ test('the line numbers setting saves to the account', async () => {
 
   const fetch = stubFetch(() => Response.json({ admin: false }));
 
-  const { screen } = await renderWithRouter(Settings);
+  const { screen } = await renderWithRouter(Settings, {
+    path: '/?section=appearance',
+  });
 
   await screen
     .getByRole('switch', { name: 'Line numbers in code blocks' })

@@ -63,9 +63,9 @@ test('results open the page they came from', () => {
     settings: [
       '/settings?section=appearance',
       '/settings?section=notifications',
-      '/settings?section=computer',
-      '/settings?section=connectors',
       '/settings?section=skills',
+      '/settings?section=connectors',
+      '/settings?section=computer',
       '/settings?section=usage',
     ],
   });
