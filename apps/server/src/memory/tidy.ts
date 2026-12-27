@@ -13,7 +13,7 @@ import {
 import { z } from 'zod';
 
 import { requireOwner } from '../core/records';
-import { userTimezone } from '../core/timezone';
+import { dayFormat, userTimezone } from '../core/timezone';
 import { MEMORY_LENGTH } from '../lengths';
 import { recordHelperUsage } from '../usage/helpers';
 import { type TidyPlan, changedAt, tidyMemories } from './service';
@@ -75,9 +75,9 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
 
       const memories = doc && needsTidy(doc) ? doc.memories : [];
 
-      const day = new Intl.DateTimeFormat('en-CA', {
-        timeZone: await userTimezone(runtime.conversationId, runtime, context),
-      });
+      const day = dayFormat(
+        await userTimezone(runtime.conversationId, runtime, context)
+      );
 
       const input = memories.map((memory) =>
         JSON.stringify({

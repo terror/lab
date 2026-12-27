@@ -1,11 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { answered, call, chat, create, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { db } from '../core/db';
 import { extensions } from '../extensions';
 
 test('the agent manages chats and the trash', async () => {
@@ -52,6 +55,34 @@ test('the agent manages chats and the trash', async () => {
     purged: [`Permanently deleted conversation ${target}.`],
     trash: [],
   });
+});
+
+test('trash dates are shown in the user’s timezone', async () => {
+  const headers = await signIn();
+
+  await call(headers, 'PUT', '/schedules/timezone', {
+    timezone: 'America/New_York',
+  });
+
+  const target = await create(headers);
+
+  script(
+    toolCall('chat_delete', { chat_id: target }),
+    fauxAssistantMessage('bar')
+  );
+
+  await chat(headers, { content: 'baz' });
+
+  await db
+    .update(schema.conversation)
+    .set({ deletedAt: new Date('2026-01-02T01:00:00Z') })
+    .where(eq(schema.conversation.id, target));
+
+  script(toolCall('trash_list', {}), fauxAssistantMessage('bar'));
+
+  expect(
+    await toolOutputs(headers, await chat(headers, { content: 'qux' }))
+  ).toEqual([`[conversation ${target}] foo (deleted 2026-01-01)`]);
 });
 
 test('a purge that finished before a restart reports it again', async () => {

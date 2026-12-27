@@ -11,3 +11,7 @@ export const userTimezone: Timezone = async (conversationId, read, context) => {
 
   return profile?.timezone ?? 'UTC';
 };
+
+export function dayFormat(timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone });
+}
