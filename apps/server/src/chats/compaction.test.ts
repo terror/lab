@@ -99,7 +99,8 @@ test('a summary that was cut off is written again by the chat’s own model', as
   const usage = await db
     .select({ kind: schema.usageEvent.kind, model: schema.usageEvent.model })
     .from(schema.usageEvent)
-    .where(eq(schema.usageEvent.conversationId, id));
+    .where(eq(schema.usageEvent.conversationId, id))
+    .orderBy(schema.usageEvent.model);
 
   expect({
     kept: JSON.stringify(
@@ -121,8 +122,8 @@ test('a summary that was cut off is written again by the chat’s own model', as
       'user: baz',
     ].join('\n\n'),
     usage: [
-      { kind: 'compaction', model: 'faux-1' },
       { kind: 'compaction', model: 'anthropic/claude-sonnet-5.5' },
+      { kind: 'compaction', model: 'faux-1' },
     ],
   });
 });
