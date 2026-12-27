@@ -1,4 +1,8 @@
-import { Transcript, useTranscript } from '@/components/chat/transcript';
+import {
+  LoadingMessages,
+  Transcript,
+  useTranscript,
+} from '@/components/chat/transcript';
 import { FooterButton } from '@/components/tools/previews';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import {
@@ -68,7 +72,9 @@ export function SubagentThread({ agent, id }: { agent: number; id: number }) {
               item={({ row }) => ({ eager: row.kind === 'user' })}
               transcript={transcript}
               renderUser={({ bubble }) => <Brief text={bubble.text} />}
-            />
+            >
+              {stream.view === undefined && <LoadingMessages />}
+            </Transcript>
           </MessageScrollerContent>
         </MessageScrollerViewport>
       </MessageScroller>

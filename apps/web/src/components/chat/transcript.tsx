@@ -375,6 +375,20 @@ export function useTranscript(
   };
 }
 
+export function LoadingMessages() {
+  return (
+    <div
+      aria-busy='true'
+      className='flex animate-in flex-col gap-2 duration-base fade-in'
+    >
+      <span className='sr-only'>Loading messages</span>
+      <Skeleton className='mb-6 h-10 w-1/3 self-end rounded-2xl' />
+      <Skeleton className='w-2/3' />
+      <Skeleton className='w-1/2' />
+    </div>
+  );
+}
+
 type RowProps = ComponentProps<typeof TranscriptRow>;
 
 type RowExtras = Pick<
