@@ -10,6 +10,7 @@ import {
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { ErrorMessage } from '@/components/shared/error-message';
+import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
@@ -64,7 +65,19 @@ const noCommandContext: CommandContext = {
 
 function NoModels() {
   const admin = useAdmin();
-  const catalog = useQuery(modelsQueryOptions).data?.models;
+  const models = useQuery(modelsQueryOptions);
+
+  if (models.isLoadingError) {
+    return (
+      <CompactLoadError
+        className='mt-2 px-4'
+        onRetry={() => models.refetch()}
+        subject='models'
+      />
+    );
+  }
+
+  const catalog = models.data?.models;
 
   if (catalog?.length !== 0) {
     return null;

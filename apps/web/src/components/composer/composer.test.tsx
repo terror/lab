@@ -7,6 +7,7 @@ import {
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -474,4 +475,19 @@ test('enter leaves a draft alone while its blank is selected', async () => {
   await userEvent.keyboard('{Enter}');
 
   expect(onSubmit.mock.calls).toEqual([]);
+});
+
+test('models that fail to load say so', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/models'
+      ? new Response(null, { status: 500 })
+      : Response.json({ default: null, models: [] })
+  );
+
+  const { screen } = await renderWithQuery(
+    composer(),
+    new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  );
+
+  await expect.element(screen.getByText('Couldn’t load models.')).toBeVisible();
 });
