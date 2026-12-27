@@ -140,6 +140,23 @@ test('a monthly budget tracks spend this month', async () => {
   ]);
 });
 
+test('usage days follow the person’s timezone', async () => {
+  const headers = await signIn();
+
+  const check = async (timeZone: string) => {
+    await call(headers, 'PUT', '/schedules/timezone', { timezone: timeZone });
+
+    const { body } = await call(headers, 'GET', '/usage?days=1');
+
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone }).format();
+
+    expect(body.daily.map((day: { date: string }) => day.date)).toEqual([date]);
+  };
+
+  await check('Pacific/Kiritimati');
+  await check('Etc/GMT+12');
+});
+
 test('trashed chats are left out of the most expensive chats', async () => {
   const headers = await signIn();
 
