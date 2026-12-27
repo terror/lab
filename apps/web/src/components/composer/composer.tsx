@@ -392,7 +392,8 @@ export function Composer({
     }
   });
 
-  const blocked = empty || submitting === true || intake.reading;
+  const blocked =
+    empty || submitting === true || intake.reading || dictation.holding;
 
   const sending = () => {
     dictation.cancel();
