@@ -4,9 +4,10 @@ import { router } from '@/router';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import { RouterProvider } from '@tanstack/react-router';
-import { expect, test } from 'vitest';
+import type { CSSProperties } from 'react';
+import { expect, onTestFinished, test } from 'vitest';
 
-async function renderWorkspace() {
+async function renderWorkspace(style?: CSSProperties) {
   stubFetch(({ pathname }) => {
     if (pathname === '/api/auth/get-session') {
       return Response.json({
@@ -31,7 +32,7 @@ async function renderWorkspace() {
   });
 
   const { screen } = await renderWithQuery(
-    <div style={{ height: 300, position: 'relative' }}>
+    <div style={style}>
       <RouterProvider router={router} />
     </div>,
     queryClient
@@ -52,8 +53,27 @@ test('new chat puts the cursor in the message box, even from home', async () => 
   }
 });
 
-test('the workspace fits the page even when the screen is taller', async () => {
+test('the workspace stays in view behind an open menu', async () => {
+  document.body.style.minHeight = '0';
+
+  onTestFinished(() => {
+    document.body.style.minHeight = '';
+  });
+
   const screen = await renderWorkspace();
+
+  const main = screen.getByRole('main').element();
+
+  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+
+  await expect.element(screen.getByRole('menu')).toBeVisible();
+
+  expect(getComputedStyle(document.body).position).toBe('relative');
+  expect(main.getBoundingClientRect().bottom).toBe(window.innerHeight);
+});
+
+test('the workspace fits the page even when the screen is taller', async () => {
+  const screen = await renderWorkspace({ height: 300, position: 'relative' });
 
   await expect
     .poll(

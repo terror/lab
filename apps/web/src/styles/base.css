@@ -132,6 +132,10 @@
   [data-modality='pointer'] :focus-visible {
     outline-style: none;
   }
+  html,
+  body {
+    height: 100%;
+  }
   body {
     @apply bg-background text-foreground;
   }
