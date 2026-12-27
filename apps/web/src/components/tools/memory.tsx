@@ -105,7 +105,7 @@ export const memoryRenderers = {
       if (!note) {
         return (
           <p className='text-sm text-muted-foreground'>
-            The forgotten memory's text isn't available.
+            The forgotten memory’s text isn’t available.
           </p>
         );
       }

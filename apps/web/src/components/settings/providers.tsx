@@ -139,7 +139,7 @@ function ProviderPicker({
         placeholder='Search providers'
       />
       <CommandList className='max-h-64'>
-        <CommandEmpty>No matches.</CommandEmpty>
+        <CommandEmpty>No matches</CommandEmpty>
         {kindGroups(providers).map(({ kind, label }) => (
           <CommandGroup key={kind} heading={label}>
             {providers

@@ -128,7 +128,7 @@ export function changeShortcut(
   const shortcut = pressedShortcut(event);
 
   if (!shortcut) {
-    return { error: 'Use ⌘ with a letter, number or symbol.' };
+    return { error: 'Use ⌘ with a letter, number, or symbol.' };
   }
 
   const keys = shortcutKeys(shortcut).join('');

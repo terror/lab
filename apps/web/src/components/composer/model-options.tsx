@@ -394,7 +394,7 @@ export function Notes({ menu }: { menu: Picker['menu'] }) {
   if (menu.searching && menu.sections.length === 0) {
     return (
       <p className='px-2 py-6 text-center text-sm text-muted-foreground'>
-        No models found
+        No matches
       </p>
     );
   }
