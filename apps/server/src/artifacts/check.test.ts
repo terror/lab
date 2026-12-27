@@ -57,6 +57,22 @@ test('apps can inherit fonts', async () => {
   ]);
 });
 
+test('styles can’t load pictures from the network, but scripts can read addresses', async () => {
+  expect([
+    await problems(
+      '<style>p{background:url(https://example.com/foo.png)}</style>'
+    ),
+    await problems("<script>new URL('https://example.com/foo');</script>"),
+  ]).toEqual([
+    [
+      [
+        '- It loads something from the network, which is blocked. Put it inline.',
+      ],
+    ],
+    [[]],
+  ]);
+});
+
 test('an edit that breaks an app is sent back once', async () => {
   const broken = '<script>let foo = ;</script>';
 
