@@ -7,6 +7,7 @@ import {
   str,
   type LibraryEntry,
   failure,
+  libraryKinds,
   readTool,
   listing,
   page,
@@ -31,7 +32,7 @@ const search = readTool({
   description:
     'Search the images and files the user has attached in any chat. Returns ids to pass to library_read.',
   parameters: obj({
-    kind: opt(oneOf(['file', 'image'])),
+    kind: opt(oneOf(libraryKinds)),
     query: opt(
       str({
         description: 'Words to match in file names.',

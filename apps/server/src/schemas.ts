@@ -54,6 +54,7 @@ export {
   type ToolName,
   awaitsUser,
   isToolName,
+  libraryKinds,
   readApproval,
   readDetails,
   readError,
