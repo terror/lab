@@ -15,7 +15,7 @@ import {
 import { randomUUID } from 'node:crypto';
 
 import { requireChat, requireOwner } from '../core/records';
-import { userTimezone } from '../core/timezone';
+import { dayFormat, userTimezone } from '../core/timezone';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { projectOf } from '../projects/service';
 import { approve } from './outside';
@@ -30,7 +30,7 @@ function render(
   { instructions, memories, referenceChats }: State,
   { projectId, timeZone }: { projectId: number | undefined; timeZone: string }
 ) {
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone });
+  const day = dayFormat(timeZone);
 
   const line = ({
     createdAt,

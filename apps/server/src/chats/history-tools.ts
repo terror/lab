@@ -23,7 +23,7 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { liveChat, requireChat, requireOwner } from '../core/records';
-import { userTimezone } from '../core/timezone';
+import { dayFormat, userTimezone } from '../core/timezone';
 import { SEARCH_LENGTH } from '../lengths';
 import { lineage, within } from './lineage';
 import {
@@ -164,7 +164,7 @@ const search = readTool({
 
     const matches = found.slice(0, limit);
 
-    const day = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
+    const day = dayFormat(timezone);
 
     return {
       details: { count: matches.length, matches },

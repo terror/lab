@@ -24,6 +24,7 @@ import {
 
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { dayFormat, userTimezone } from '../core/timezone';
 import { CHAT_TITLE_LENGTH } from '../lengths';
 import {
   listTrash,
@@ -144,15 +145,17 @@ const trashList = readTool({
   name: 'trash_list',
   description: 'List the chats and projects in the Trash.',
   parameters: obj({}),
-  execute: async (_args, api) => {
+  execute: async (_args, api, context) => {
     const items = await listTrash(await requireOwner(api.conversationId));
+
+    const day = dayFormat(await userTimezone(api.conversationId, api, context));
 
     return {
       details: { count: items.length, items },
       output: listing(items, {
         empty: 'The Trash is empty.',
         line: (item) =>
-          `[${item.kind} ${item.id}] ${name(item.title)} (deleted ${item.deletedAt.slice(0, 10)})`,
+          `[${item.kind} ${item.id}] ${name(item.title)} (deleted ${day.format(new Date(item.deletedAt))})`,
       }),
     };
   },
