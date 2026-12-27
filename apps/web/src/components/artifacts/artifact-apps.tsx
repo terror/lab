@@ -11,6 +11,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
@@ -187,59 +190,84 @@ export function useSeenVersion(
   return from;
 }
 
-export function AppProjectMenu({
-  artifactId,
-  conversationId,
-  size,
-}: {
-  artifactId: string;
-  conversationId: number;
-  size?: 'icon-sm';
-}) {
+type AppPlace = { artifactId: string; conversationId: number };
+
+function useCanAddToProject(conversationId: number) {
+  const projects = useProjects();
+
+  const summary = useConversationSummary(conversationId);
+
+  return (
+    summary.data?.owned !== false && (projects.data?.projects.length ?? 0) > 0
+  );
+}
+
+function ProjectItems({ artifactId, conversationId }: AppPlace) {
   const pin = usePin(conversationId, artifactId);
   const projects = useProjects();
   const update = usePinUpdate(conversationId, artifactId);
 
-  const summary = useConversationSummary(conversationId);
-
   const projectId = pin.data?.projectId ?? null;
 
-  if (
-    summary.data?.owned === false ||
-    (projects.data?.projects.length ?? 0) === 0
-  ) {
+  return (
+    <>
+      <DropdownMenuRadioGroup
+        onValueChange={(value) => update.pin.mutate(Number(value))}
+        value={projectId === null ? '' : String(projectId)}
+      >
+        {projects.data?.projects.map((project) => (
+          <DropdownMenuRadioItem key={project.id} value={String(project.id)}>
+            <span className='truncate'>{project.name}</span>
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      {projectId !== null && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => update.unpin.mutate()}>
+            <FolderMinus aria-hidden='true' />
+            Remove from project
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+}
+
+export function AppProjectMenu(app: AppPlace) {
+  if (!useCanAddToProject(app.conversationId)) {
     return null;
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton label='Add to project' size={size ?? 'icon'}>
+        <IconButton label='Add to project'>
           <FolderInput aria-hidden='true' />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='max-h-80 overflow-y-auto'>
         <DropdownMenuLabel>Add to project</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          onValueChange={(value) => update.pin.mutate(Number(value))}
-          value={projectId === null ? '' : String(projectId)}
-        >
-          {projects.data?.projects.map((project) => (
-            <DropdownMenuRadioItem key={project.id} value={String(project.id)}>
-              <span className='truncate'>{project.name}</span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        {projectId !== null && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => update.unpin.mutate()}>
-              <FolderMinus aria-hidden='true' />
-              Remove from project
-            </DropdownMenuItem>
-          </>
-        )}
+        <ProjectItems {...app} />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function AppProjectSubmenu(app: AppPlace) {
+  if (!useCanAddToProject(app.conversationId)) {
+    return null;
+  }
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <FolderInput aria-hidden='true' />
+        Add to project
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className='max-h-80 overflow-y-auto'>
+        <ProjectItems {...app} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }

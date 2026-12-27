@@ -1,23 +1,16 @@
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import {
-  AppProjectMenu,
+  AppProjectSubmenu,
   useAppStatus,
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
 import { keptHeight } from '@/components/artifacts/frame-height';
-import {
-  type FrameCall,
-  SandboxFrame,
-} from '@/components/artifacts/sandbox-frame';
+import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import { Options } from '@/components/shared/options';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { Peek } from '@/components/ui/peek';
 import { Sigil } from '@/components/ui/sigil';
@@ -30,8 +23,15 @@ import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
 import { APP_KIT } from '@lab/server/app-kit';
 import { Link } from '@tanstack/react-router';
-import { AppWindow, Code, Download, Eye, Maximize2 } from 'lucide-react';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppWindow, Code, Download, Eye } from 'lucide-react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { PreviewCode } from './previews';
 import { ToolConversation } from './types';
@@ -43,6 +43,10 @@ export type Shown = {
   title: string;
   version: number;
 };
+
+export const OpenApp = createContext<
+  { open: (id: string) => void; shown: string | undefined } | undefined
+>(undefined);
 
 const PREVIEW_HEIGHT = 360;
 
@@ -158,6 +162,10 @@ export function Building({
   title: string;
   working?: Shown;
 }) {
+  const shown = useContext(OpenApp)?.shown;
+
+  const beside = working !== undefined && working.id === shown;
+
   useEffect(() => {
     built.add(callId);
   }, [callId]);
@@ -175,13 +183,15 @@ export function Building({
           </span>
         )}
       </div>
-      <div className='px-4 pb-4'>
-        {working ? (
-          <Working artifact={working} />
-        ) : (
-          <Draft html={html} title={title} />
-        )}
-      </div>
+      {!beside && (
+        <div className='px-4 pb-4'>
+          {working ? (
+            <Working artifact={working} />
+          ) : (
+            <Draft html={html} title={title} />
+          )}
+        </div>
+      )}
     </Card>
   );
 }
@@ -208,63 +218,6 @@ export function Superseded({ artifact }: { artifact: Shown }) {
   );
 }
 
-function FullScreen({
-  artifact,
-  onCall,
-  onClose,
-  onError,
-  onSend,
-  status,
-}: {
-  artifact: Shown;
-  onCall?: FrameCall;
-  onClose: () => void;
-  onError: (message: string) => void;
-  onSend?: (text: string) => void;
-  status?: string;
-}) {
-  const html = useLibraryImages(artifact.html, useContext(ToolConversation));
-
-  return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open>
-      <DialogContent
-        className='flex flex-col gap-3'
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-
-          if (event.currentTarget instanceof HTMLElement) {
-            event.currentTarget.focus();
-          }
-        }}
-        style={{ height: '90dvh', maxWidth: 'min(72rem, calc(100vw - 2rem))' }}
-      >
-        <DialogHeader>
-          <div className='flex min-w-0 items-center gap-2'>
-            <DialogTitle className='truncate'>{artifact.title}</DialogTitle>
-            <StatusNote>{status}</StatusNote>
-          </div>
-          <DialogDescription className='sr-only'>
-            Full screen view of the app
-          </DialogDescription>
-        </DialogHeader>
-        <div className='min-h-0 flex-1'>
-          {html !== undefined && (
-            <SandboxFrame
-              fill
-              html={html}
-              kit={artifact.kit}
-              onCall={onCall}
-              onError={onError}
-              onSend={onSend}
-              title={artifact.title}
-            />
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function useCurrent(made: Shown): Shown {
   const current = useArtifact(useContext(ToolConversation), made.id).data;
 
@@ -273,24 +226,68 @@ function useCurrent(made: Shown): Shown {
     : made;
 }
 
-export function Live({
-  artifact: made,
-  callId,
+function Beside({
+  artifact,
+  place,
 }: {
   artifact: Shown;
-  callId: string;
+  place: ReturnType<typeof appSeed>;
 }) {
-  const artifact = useCurrent(made);
+  const { title, version } = artifact;
+
+  return (
+    <Card
+      className='flex-row items-center gap-2 px-4 py-3 text-sm'
+      variant='inset'
+    >
+      <Sigil kind='app' seed={place} />
+      <span className='truncate font-medium'>{title}</span>
+      {version > 1 && (
+        <span className='text-xs text-muted-foreground'>v{version}</span>
+      )}
+      <span className='ml-auto shrink-0 text-muted-foreground'>
+        Open beside this chat
+      </span>
+    </Card>
+  );
+}
+
+function OpenButton({
+  artifactId,
+  conversationId,
+}: {
+  artifactId: string;
+  conversationId: number;
+}) {
+  const opener = useContext(OpenApp);
+
+  return opener ? (
+    <Button onClick={() => opener.open(artifactId)} size='sm' variant='outline'>
+      Open beside
+    </Button>
+  ) : (
+    <Button asChild size='sm' variant='outline'>
+      <Link
+        params={{ artifactId, conversationId }}
+        to='/apps/$conversationId/$artifactId'
+      >
+        Open
+      </Link>
+    </Button>
+  );
+}
+
+function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
   const [arrival] = useState(() => built.has(callId));
   const develop = useMoment('apps.develop').on;
   const glide = useMoment('apps.glide').on;
   const peek = useMoment('apps.peek').on;
   const [showCode, setShowCode] = useState(false);
-  const [fullScreen, setFullScreen] = useState(false);
   const { errors, onError } = useAppErrors(artifact.version);
   const download = useDownloadApp();
 
   const conversationId = useContext(ToolConversation);
+  const opener = useContext(OpenApp);
   const [, setDraft] = useDraft(conversationId ?? 'new');
   const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
@@ -309,34 +306,6 @@ export function Live({
     ? undefined
     : (message: string) => setDraft((current) => addToDraft(current, message));
 
-  const room = useRef<HTMLDivElement>(null);
-  const changed = useRef(false);
-  const [reload, setReload] = useState<{ count: number; height?: number }>({
-    count: 0,
-  });
-
-  const onFullScreenCall =
-    onCall &&
-    ((method: string, args: unknown, active: boolean) => {
-      if (method === 'store.set' || method === 'store.delete') {
-        changed.current = true;
-      }
-
-      return onCall(method, args, active);
-    });
-
-  const closeFullScreen = () => {
-    setFullScreen(false);
-
-    if (changed.current) {
-      changed.current = false;
-
-      const height = room.current?.offsetHeight || undefined;
-
-      setReload(({ count }) => ({ count: count + 1, height }));
-    }
-  };
-
   const { title, version } = artifact;
 
   const html = useLibraryImages(artifact.html, conversationId);
@@ -346,12 +315,8 @@ export function Live({
       ? undefined
       : appSeed(conversationId, artifact.id);
 
-  useEffect(() => {
-    built.delete(callId);
-  }, [callId]);
-
   return (
-    <section aria-label={title} className='group/artifact relative'>
+    <section aria-label={title} className='relative'>
       <Peek className='right-4' rise={peek} shown={asking} />
       <Card className='gap-0 overflow-hidden p-0' variant='inset'>
         <header className='flex items-center gap-2 px-4 py-2'>
@@ -360,71 +325,68 @@ export function Live({
             <span className='text-xs text-muted-foreground'>v{version}</span>
           )}
           <StatusNote>{status}</StatusNote>
-          <div className='ml-auto flex items-center gap-1 hover-reveal group-focus-within/artifact:opacity-100 group-hover/artifact:opacity-100'>
-            <IconButton
-              label={showCode ? 'Show preview' : 'Show code'}
-              onClick={() => setShowCode(!showCode)}
-              size='icon-sm'
-            >
-              {showCode ? (
-                <Eye aria-hidden='true' />
-              ) : (
-                <Code aria-hidden='true' />
-              )}
-            </IconButton>
-            <IconButton
-              label='Download'
-              onClick={() =>
-                download.mutate({
-                  html: html ?? artifact.html,
-                  kit: artifact.kit,
-                  title,
-                })
-              }
-              size='icon-sm'
-            >
-              <Download aria-hidden='true' />
-            </IconButton>
-            <IconButton
-              label='Full screen'
-              onClick={() => setFullScreen(true)}
-              size='icon-sm'
-            >
-              <Maximize2 aria-hidden='true' />
-            </IconButton>
+          <div className='ml-auto flex items-center gap-1'>
             {conversationId !== undefined && (
-              <>
-                <IconButton asChild label='Open as page' size='icon-sm'>
-                  <Link
-                    params={{ artifactId: artifact.id, conversationId }}
-                    to='/apps/$conversationId/$artifactId'
-                  >
-                    <AppWindow aria-hidden='true' />
-                  </Link>
-                </IconButton>
-                <AppProjectMenu
-                  artifactId={artifact.id}
-                  conversationId={conversationId}
-                  size='icon-sm'
-                />
-              </>
+              <OpenButton
+                artifactId={artifact.id}
+                conversationId={conversationId}
+              />
             )}
+            <Options name={title}>
+              <DropdownMenuItem onSelect={() => setShowCode(!showCode)}>
+                {showCode ? (
+                  <Eye aria-hidden='true' />
+                ) : (
+                  <Code aria-hidden='true' />
+                )}
+                {showCode ? 'Show preview' : 'Show code'}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  download.mutate({
+                    html: html ?? artifact.html,
+                    kit: artifact.kit,
+                    title,
+                  })
+                }
+              >
+                <Download aria-hidden='true' />
+                Download
+              </DropdownMenuItem>
+              {conversationId !== undefined && (
+                <>
+                  {opener && (
+                    <DropdownMenuItem asChild>
+                      <Link
+                        params={{ artifactId: artifact.id, conversationId }}
+                        to='/apps/$conversationId/$artifactId'
+                      >
+                        <AppWindow aria-hidden='true' />
+                        Open as page
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  <AppProjectSubmenu
+                    artifactId={artifact.id}
+                    conversationId={conversationId}
+                  />
+                </>
+              )}
+            </Options>
           </div>
         </header>
         <div className='px-4 pb-4'>
           {showCode && <PreviewCode>{artifact.html}</PreviewCode>}
           <div
             hidden={showCode}
-            ref={room}
             style={{
               minHeight: html === undefined ? keptHeight(place) : undefined,
             }}
           >
             {html !== undefined && (
               <SandboxFrame
-                key={reload.count}
-                arriving={arrival && develop && reload.count === 0}
-                from={reload.height ?? (arrival ? PREVIEW_HEIGHT : undefined)}
+                arriving={arrival && develop}
+                from={arrival ? PREVIEW_HEIGHT : undefined}
                 glide={glide}
                 html={html}
                 kit={artifact.kit}
@@ -438,23 +400,29 @@ export function Live({
           </div>
         </div>
         <AppErrors errors={errors} onFix={onSend} title={title} />
-        {fullScreen && (
-          <FullScreen
-            artifact={artifact}
-            onCall={onFullScreenCall}
-            onClose={closeFullScreen}
-            onError={onError}
-            onSend={
-              onSend &&
-              ((message) => {
-                onSend(message);
-                closeFullScreen();
-              })
-            }
-            status={status}
-          />
-        )}
       </Card>
     </section>
+  );
+}
+
+export function Live({
+  artifact: made,
+  callId,
+}: {
+  artifact: Shown;
+  callId: string;
+}) {
+  const artifact = useCurrent(made);
+  const conversationId = useContext(ToolConversation);
+  const opener = useContext(OpenApp);
+
+  useEffect(() => {
+    built.delete(callId);
+  }, [callId]);
+
+  return conversationId !== undefined && opener?.shown === artifact.id ? (
+    <Beside artifact={artifact} place={appSeed(conversationId, artifact.id)} />
+  ) : (
+    <Preview artifact={artifact} callId={callId} />
   );
 }

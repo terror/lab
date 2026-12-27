@@ -1,7 +1,7 @@
 import type { ToolResult } from '@/lib/chat/transcript';
 import { expect, test } from 'vitest';
 
-import { currentCall, facts } from './run-facts';
+import { currentCall, facts, updatesApp } from './run-facts';
 
 test('a receipt counts apps apart from files', () => {
   const calls = ['artifact_create', 'image_generate'].map((name) => ({
@@ -30,4 +30,25 @@ test('a call that waits on you comes before one still running', () => {
   }));
 
   expect(currentCall(calls, new Map(), new Map())?.id).toBe('ask_user');
+});
+
+test('an app is being updated until its call has a result', () => {
+  const call = {
+    arguments: { id: 'foo' },
+    id: 'bar',
+    name: 'artifact_update',
+    type: 'toolCall' as const,
+  };
+
+  const steps = [{ call, kind: 'tool' as const }];
+
+  const results = new Map<string, ToolResult>([
+    ['bar', { output: '', status: 'done' }],
+  ]);
+
+  expect([
+    updatesApp('foo', steps, new Map()),
+    updatesApp('baz', steps, new Map()),
+    updatesApp('foo', steps, results),
+  ]).toEqual([true, false, false]);
 });
