@@ -1060,6 +1060,38 @@ test('a server that stops answering while connecting fails and can be deleted', 
   ]);
 });
 
+test('signing in to a server that doesn’t answer fails', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const { id } = body.connectors[0];
+
+  const silent = Bun.serve({
+    fetch: () => new Promise<Response>(() => {}),
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  servers.push({ stop: () => silent.stop(true) });
+
+  await db
+    .update(schema.connector)
+    .set({ url: silent.url.href })
+    .where(eq(schema.connector.id, id));
+
+  spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+
+  const response = await raw(headers, `/connectors/${id}/authorize`);
+
+  expect(response.headers.get('location')).toBe(
+    '/settings?section=connectors&error=failed'
+  );
+});
+
 test('a connector that doesn’t answer holds up starting only for a while', async () => {
   const headers = await signInAdmin();
 

@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import type { Fetch } from '../core/addresses';
 import { report } from '../core/report';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -44,6 +45,17 @@ const change = validator('json', connectorChange);
 const trust = validator('json', z.object({ readOnly: z.boolean() }));
 
 const SETTINGS = '/settings?section=connectors';
+
+const SIGN_IN_TIMEOUT = 15_000;
+
+async function signInFetch(
+  connector: Parameters<typeof connectorFetch>[0]
+): Promise<Fetch> {
+  const fetch = await connectorFetch(connector);
+
+  return (url, init) =>
+    fetch(url, { ...init, signal: AbortSignal.timeout(SIGN_IN_TIMEOUT) });
+}
 
 async function signIn(run: () => Promise<string>) {
   try {
@@ -100,7 +112,7 @@ const connectors = new Hono()
           connectorAuth(row.id, (url) => {
             redirects.push(url);
           }),
-          { fetchFn: await connectorFetch(row), serverUrl: row.url }
+          { fetchFn: await signInFetch(row), serverUrl: row.url }
         );
 
         const [target] = redirects;
@@ -144,7 +156,7 @@ const connectors = new Hono()
 
         await auth(connectorAuth(id), {
           authorizationCode: code,
-          fetchFn: await connectorFetch(row),
+          fetchFn: await signInFetch(row),
           serverUrl: row.url,
         });
 
