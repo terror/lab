@@ -9,6 +9,7 @@ const buckets = {
   asks: 10,
   computer: 30,
   connectors: 10,
+  dictation: 10,
   messages: 30,
   uploads: 30,
 };

@@ -96,9 +96,11 @@ function NoModels() {
 function DictateButton({
   listening,
   onClick,
+  writing,
 }: {
   listening: boolean;
   onClick: () => void;
+  writing: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
 
@@ -119,8 +121,10 @@ function DictateButton({
       className={cn(
         'rounded-full',
         listening &&
-          'bg-foreground text-background hover:bg-foreground/90 hover:text-background motion-safe:animate-pulse'
+          'bg-foreground text-background hover:bg-foreground/90 hover:text-background motion-safe:animate-pulse',
+        writing && 'motion-safe:animate-pulse'
       )}
+      disabled={writing}
       label={listening ? 'Stop dictation' : 'Dictate'}
       onClick={onClick}
     >
@@ -330,6 +334,8 @@ export function Composer({
 
   const listening = dictation.state.kind === 'listening';
 
+  const writing = dictation.state.kind === 'writing';
+
   const watching = tips === true && focused && !touch;
 
   const idle = useIdle(
@@ -496,7 +502,7 @@ export function Composer({
             onBlur={() => setFocused(false)}
             onChange={(event) => {
               if (listening) {
-                dictation.cancel();
+                dictation.onType();
               }
 
               note?.retire();
@@ -520,10 +526,11 @@ export function Composer({
             {!drafting && onModelChange && (
               <ModelPicker onChange={onModelChange} value={model} />
             )}
-            {dictation.supported && (!drafting || listening) && (
+            {dictation.supported && (!drafting || listening || writing) && (
               <DictateButton
                 listening={listening}
                 onClick={listening ? dictation.stop : dictation.start}
+                writing={writing}
               />
             )}
             {steering && (

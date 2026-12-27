@@ -12,6 +12,8 @@ export const CHAT_TITLE_LENGTH = 200;
 
 export const CONNECTOR_NAME_LENGTH = 64;
 
+export const DICTATION_BYTES = 10_000_000;
+
 export const DOCUMENT_BYTES = 20_000_000;
 
 export const EMAIL_LENGTH = 254;

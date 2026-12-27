@@ -64,11 +64,21 @@ function Harness({ initial, running }: { initial: string; running: boolean }) {
   );
 }
 
+const noModels = () => Response.json({ default: null, models: [] });
+
 async function render(
   recognition: typeof FakeRecognition | undefined,
-  { initial = 'foo', running = false } = {}
+  {
+    handler = noModels,
+    initial = 'foo',
+    running = false,
+  }: {
+    handler?: Parameters<typeof stubFetch>[0];
+    initial?: string;
+    running?: boolean;
+  } = {}
 ) {
-  stubFetch(() => Response.json({ default: null, models: [] }));
+  stubFetch(handler);
 
   vi.stubGlobal('SpeechRecognition', recognition);
   vi.stubGlobal('webkitSpeechRecognition', undefined);
@@ -201,16 +211,49 @@ test('sending clears why dictation stopped and ignores what it hears late', asyn
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
 });
 
-test('dictation is hidden in the home screen app', async () => {
+test('the home screen app records what you say and writes it down', async () => {
   vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 
   Object.assign(navigator, { standalone: true });
 
-  const screen = await render(FakeRecognition);
+  const context = new AudioContext();
 
-  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+  const { stream } = context.createMediaStreamDestination();
 
-  expect(screen.getByRole('button', { name: 'Dictate' }).query()).toBeNull();
+  vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
+
+  const bodies: unknown[] = [];
+
+  const handler = (url: URL, init?: RequestInit) => {
+    if (url.pathname !== '/api/dictation') {
+      return noModels();
+    }
+
+    if (init?.method !== 'POST') {
+      return Response.json({ available: true });
+    }
+
+    bodies.push(init.body);
+
+    return Response.json({ text: 'bar' });
+  };
+
+  const screen = await render(FakeRecognition, { handler });
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.getByRole('button', { name: 'Stop dictation' }).click();
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo bar');
+
+  expect([
+    bodies.map(
+      (body) =>
+        body instanceof FormData && [body.has('audio'), body.get('type')]
+    ),
+    stream.getTracks().map(({ readyState }) => readyState),
+  ]).toEqual([[[true, 'audio/webm']], ['ended']]);
+
+  await context.close();
 
   Reflect.deleteProperty(navigator, 'standalone');
 });
