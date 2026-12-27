@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { leavesLab, screenPath, sharePath } from './pages';
+import { leavesLab, linkOpener, screenPath, sharePath } from './pages';
 
 test('links to other sites open in the browser', () => {
   const lab = 'https://foo.test';
@@ -37,4 +37,12 @@ test('something shared opens a new chat', () => {
     sharePath('foo://bar', false, 1),
     sharePath('/bar', false, 1),
   ]).toEqual(['/new?shared=1', '/', 'foo://bar', '/bar']);
+});
+
+test('links open in the browser or the system', () => {
+  expect(
+    ['https://foo.test', 'mailto:foo@bar.test', 'tel:+1', 'foo://bar'].map(
+      linkOpener
+    )
+  ).toEqual(['browser', 'system', 'system', undefined]);
 });

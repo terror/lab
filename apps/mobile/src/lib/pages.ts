@@ -6,6 +6,24 @@ export const pages = Object.entries(pageTitles).map(([href, label]) => ({
   label,
 }));
 
+export function linkOpener(url: string) {
+  if (!URL.canParse(url)) {
+    return undefined;
+  }
+
+  const { protocol } = new URL(url);
+
+  if (protocol === 'http:' || protocol === 'https:') {
+    return 'browser';
+  }
+
+  if (protocol === 'mailto:' || protocol === 'tel:') {
+    return 'system';
+  }
+
+  return undefined;
+}
+
 export function onLab(url: string, origin: string) {
   return URL.canParse(url) && new URL(url).origin === origin;
 }
