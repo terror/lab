@@ -50,6 +50,8 @@ const ERROR_LENGTH = 300;
 
 const TIMEOUT = 15_000;
 
+const CALL_TIMEOUT = 5 * 60_000;
+
 const TOOL_PAGES = 20;
 
 const entries = new Map<number, Entry>();
@@ -191,7 +193,10 @@ async function callTool(
   signal: AbortSignal | undefined
 ) {
   const run = (client: Client) =>
-    client.callTool({ arguments: args, name: tool }, undefined, { signal });
+    client.callTool({ arguments: args, name: tool }, undefined, {
+      signal,
+      timeout: CALL_TIMEOUT,
+    });
 
   const entry = await connection(id);
 
