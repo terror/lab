@@ -132,6 +132,7 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
 
   return {
     cancel,
+    holding: state.kind === 'listening' || state.kind === 'writing',
     onType: () => undefined,
     start,
     state,

@@ -224,6 +224,8 @@ test('the home screen app records what you say and writes it down', async () => 
 
   const bodies: unknown[] = [];
 
+  const written = Promise.withResolvers<Response>();
+
   const handler = (url: URL, init?: RequestInit) => {
     if (url.pathname !== '/api/dictation') {
       return noModels();
@@ -235,7 +237,7 @@ test('the home screen app records what you say and writes it down', async () => 
 
     bodies.push(init.body);
 
-    return Response.json({ text: 'bar' });
+    return written.promise;
   };
 
   const screen = await render(FakeRecognition, { handler });
@@ -243,7 +245,14 @@ test('the home screen app records what you say and writes it down', async () => 
   await screen.getByRole('button', { name: 'Dictate' }).click();
   await screen.getByRole('button', { name: 'Stop dictation' }).click();
 
+  const send = screen.getByRole('button', { name: 'Send' });
+
+  await expect.element(send).toBeDisabled();
+
+  written.resolve(Response.json({ text: 'bar' }));
+
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo bar');
+  await expect.element(send).toBeEnabled();
 
   expect([
     bodies.map(
