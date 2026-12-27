@@ -155,7 +155,7 @@ function queuedDrafts({ items }: InboxState) {
   return items.flatMap((item) => {
     const data = item.mode !== 'write' && item.entry && messageData(item.entry);
 
-    return data
+    return data && !data.scheduled
       ? [
           {
             attachments: draftAttachments(data.files, item.content),
