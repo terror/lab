@@ -755,6 +755,11 @@ test('unread conversations from the last day are listed with a preview', async (
     .set({ lastMessageAt: new Date(0) })
     .where(eq(schema.conversation.id, old));
 
+  await db
+    .update(schema.messageText)
+    .set({ createdAt: new Date(0) })
+    .where(eq(schema.messageText.conversationId, old));
+
   const ownerId = (await conversationOwner(id)) ?? '';
 
   await db.insert(schema.scheduledTask).values({

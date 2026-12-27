@@ -1,11 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
 import { script } from '../../test/models';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 
 test('a chat that got no answer is answered in place', async () => {
@@ -88,6 +91,51 @@ test('a retried answer is unread, and finished when it arrived', async () => {
   const id = await chat(headers, { content: 'bar' });
 
   await call(headers, 'POST', `/conversations/${id}/read`);
+
+  const read = (await call(headers, 'GET', '/conversations/unread')).body.chats;
+
+  const timestamp = Date.now() + 60_000;
+
+  script(fauxAssistantMessage('baz', { timestamp }));
+
+  await call(headers, 'POST', `/conversations/${id}/retry`, {});
+
+  await settle(id);
+
+  expect([
+    read,
+    (await call(headers, 'GET', '/conversations/unread')).body.chats,
+  ]).toEqual([
+    [],
+    [
+      {
+        failure: null,
+        finishedAt: new Date(timestamp).toISOString(),
+        id,
+        preview: 'baz',
+        projectId: null,
+        scheduled: false,
+        title: 'foo',
+      },
+    ],
+  ]);
+});
+
+test('a retried answer on an old chat is unread, and finished when it arrived', async () => {
+  const headers = await signIn();
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  const id = await chat(headers, { content: 'bar' });
+
+  await call(headers, 'POST', `/conversations/${id}/read`);
+
+  await db
+    .update(schema.conversation)
+    .set({ lastMessageAt: new Date(0) })
+    .where(eq(schema.conversation.id, id));
 
   const read = (await call(headers, 'GET', '/conversations/unread')).body.chats;
 
