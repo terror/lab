@@ -1,3 +1,5 @@
+import '@/index.css';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -69,6 +71,23 @@ function MenuOpener() {
     </>
   );
 }
+
+test('a confirm dialog wraps a long title', async () => {
+  const screen = await render(
+    <ConfirmDialog
+      action='bar'
+      description='baz'
+      onConfirm={() => undefined}
+      onOpenChange={() => undefined}
+      open
+      title={'foo'.repeat(40)}
+    />
+  );
+
+  const dialog = screen.getByRole('alertdialog').element();
+
+  expect([dialog.scrollWidth, dialog.clientWidth]).toEqual([320, 320]);
+});
 
 test('a dialog opened from a menu gives focus back to the menu’s button', async () => {
   const screen = await render(<MenuOpener />);
