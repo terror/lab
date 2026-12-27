@@ -58,6 +58,12 @@
   }
 }
 
+@media (pointer: coarse) {
+  :where(input, select, textarea) {
+    font-size: max(1rem, 16px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [class*='animate-in'],
   [class*='animate-out'] {
