@@ -51,25 +51,25 @@ export function useAddProjectFiles(projectId: number) {
 
   const { isPending, mutate } = useRefreshMutation(
     async (files: File[]) => {
-      const failures: unknown[] = [];
+      const messages: string[] = [];
 
       for (const file of files) {
         try {
           await addProjectFile(projectId, file);
         } catch (error) {
-          failures.push(error);
+          messages.push(error instanceof Error ? error.message : String(error));
         }
       }
 
-      if (failures.length > 0) {
-        throw failures[0];
+      if (messages.length > 0) {
+        setErrors((current) => [...new Set([...current, ...messages])]);
+
+        throw new Error(messages.join(' '));
       }
     },
     {
       inlineError: true,
       invalidate: [filesKey(projectId), projectsQueryOptions.queryKey],
-      onError: ({ message }) =>
-        setErrors((current) => [...new Set([...current, message])]),
       scope: `project-files:${projectId}`,
     }
   );
