@@ -24,7 +24,7 @@ export function AppComposer({
   }, [blank, inputRef]);
 
   return (
-    <div className='mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-4'>
+    <div className='mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-safe-4'>
       <ChatNow id={conversationId} />
       <Composer
         {...composer}
