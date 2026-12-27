@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call } from '../../test/client';
@@ -35,6 +35,34 @@ test('users who repeat an action too often are asked to wait', async () => {
     retry: '60',
     status: 429,
     statuses: new Set([400]),
+  });
+});
+
+test('a one second wait is singular', async () => {
+  setSystemTime(new Date('2030-01-01T12:00:00Z'));
+
+  const headers = await signIn();
+
+  const post = () =>
+    app.request('/api/connectors', {
+      body: '{}',
+      headers: {
+        ...Object.fromEntries(headers),
+        'content-type': 'application/json',
+      },
+      method: 'POST',
+    });
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await post();
+  }
+
+  setSystemTime(new Date('2030-01-01T12:00:59.500Z'));
+
+  const limited = await post();
+
+  expect(await limited.json()).toEqual({
+    error: 'You’re doing that too often. Try again in 1 second.',
   });
 });
 
