@@ -12,6 +12,8 @@ import { policy } from '../core/policy';
 import { serial } from '../core/records';
 import { report } from '../core/report';
 import { defaultModel, modelChange } from '../models/models';
+import { project } from '../pipelines/projections';
+import { moveRun, runRequest, skipRun, startRun } from './runs';
 import { transitionTask } from './service';
 
 const table = schema.scheduledTask;
@@ -20,8 +22,32 @@ type Row = typeof table.$inferSelect;
 
 const POLL_MS = 30_000;
 
-export async function runTask(row: Row, requestId?: string) {
-  const draft = { attachments: [], content: row.prompt, requestId };
+async function waiting({ conversationId }: Row) {
+  if (conversationId === null) {
+    return false;
+  }
+
+  const { activity, queued } = await chatState(conversationId);
+
+  return queued && activity !== 'stalled';
+}
+
+async function sendRun(
+  row: Row,
+  { due, id: run, requestId }: { due: boolean; id: number; requestId: string }
+) {
+  if (due && (await waiting(row))) {
+    throw new HTTPException(409, {
+      message: 'Skipped because the last run is still waiting',
+    });
+  }
+
+  const draft = {
+    attachments: [],
+    content: row.prompt,
+    requestId,
+    scheduled: { run, task: row.id },
+  };
 
   const [chat] = row.conversationId
     ? await db
@@ -65,35 +91,44 @@ export async function runTask(row: Row, requestId?: string) {
     .update(table)
     .set({ conversationId: id })
     .where(eq(table.id, row.id));
+
+  await moveRun(run, id);
+  await project(id);
 }
 
-async function waiting({ conversationId }: Row) {
-  if (conversationId === null) {
-    return false;
-  }
-
-  const { activity, queued } = await chatState(conversationId);
-
-  return queued && activity !== 'stalled';
+function reasonFor(error: unknown) {
+  return error instanceof HTTPException
+    ? error.message
+    : 'Something went wrong';
 }
 
-async function attempt(row: Row, requestId: string) {
+export async function runTask(row: Row, dueAt?: Date) {
+  const due = dueAt !== undefined;
+
+  const requestId = runRequest(row.id, dueAt?.getTime() ?? crypto.randomUUID());
+
+  const { id } = await startRun(row, { due, requestId });
+
   try {
-    if (await waiting(row)) {
-      return 'Skipped because the last run is still waiting';
-    }
+    await sendRun(row, { due, id, requestId });
+  } catch (error) {
+    await skipRun(id, reasonFor(error));
 
-    await runTask(row, requestId);
+    throw error;
+  }
+}
+
+async function attempt(row: Row, dueAt: Date) {
+  try {
+    await runTask(row, dueAt);
 
     return null;
   } catch (error) {
-    if (error instanceof HTTPException) {
-      return error.message;
+    if (!(error instanceof HTTPException)) {
+      report(error);
     }
 
-    report(error);
-
-    return 'Something went wrong';
+    return reasonFor(error);
   }
 }
 
@@ -108,10 +143,7 @@ async function runDue(now: Date) {
       continue;
     }
 
-    const lastError = await attempt(
-      row,
-      `schedule:${row.id}:${row.nextRunAt.getTime()}`
-    );
+    const lastError = await attempt(row, row.nextRunAt);
 
     await transitionTask(
       row,

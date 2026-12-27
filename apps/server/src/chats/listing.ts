@@ -20,12 +20,14 @@ import {
   type SQL,
   and,
   asc,
+  between,
   desc,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
+  notExists,
   or,
   sql,
 } from 'drizzle-orm';
@@ -117,7 +119,7 @@ function decode(cursor: string) {
   }
 }
 
-const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
+export const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
 
 const filters = {
   all: () => isNull(schema.conversation.deletedAt),
@@ -421,6 +423,19 @@ export async function listUnread(user: User) {
 
   const task = schema.scheduledTask;
 
+  const run = schema.scheduledRun;
+
+  const quiet = db
+    .select({ id: run.id })
+    .from(run)
+    .where(
+      and(
+        eq(run.conversationId, text.conversationId),
+        eq(run.status, 'quiet'),
+        between(text.entryId, run.entryId, run.answerId)
+      )
+    );
+
   const [previews, scheduled, starts, plans, failures] = await Promise.all([
     db
       .selectDistinctOn([text.conversationId], {
@@ -429,7 +444,13 @@ export async function listUnread(user: User) {
         preview: sql<string>`left(${text.text}, ${PREVIEW_LENGTH})`,
       })
       .from(text)
-      .where(and(inArray(text.conversationId, ids), eq(text.role, 'assistant')))
+      .where(
+        and(
+          inArray(text.conversationId, ids),
+          eq(text.role, 'assistant'),
+          notExists(quiet)
+        )
+      )
       .orderBy(text.conversationId, desc(text.entryId)),
     db
       .select({ id: task.conversationId })

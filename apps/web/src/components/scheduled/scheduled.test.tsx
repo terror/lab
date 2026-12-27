@@ -39,19 +39,28 @@ test('deleting a scheduled task asks first', async () => {
     .toEqual(['/api/schedules/7']);
 });
 
-test('a task links to its chat and an empty filter says so', async () => {
+test('tasks that need a look come first and paused ones last', async () => {
+  const task = {
+    conversationId: 7,
+    description: '',
+    enabled: true,
+    lastRunAt: '2026-01-01T00:00:00Z',
+    nextRunAt: '2100-01-02T00:00:00Z',
+  };
+
   stubFetch(({ pathname }) =>
     pathname === '/api/schedules'
       ? Response.json({
           tasks: [
+            { ...task, enabled: false, id: 1, title: 'paused' },
+            { ...task, id: 2, title: 'later' },
             {
-              conversationId: 7,
-              description: 'bar',
-              enabled: true,
-              id: 1,
-              nextRunAt: null,
-              title: 'foo',
+              ...task,
+              id: 3,
+              nextRunAt: '2100-01-01T00:00:00Z',
+              title: 'sooner',
             },
+            { ...task, id: 4, latestEntryId: 9, title: 'unread', unread: true },
           ],
         })
       : Response.json({ default: null, models: [] })
@@ -60,12 +69,21 @@ test('a task links to its chat and an empty filter says so', async () => {
   const { screen } = await renderWithRouter(Scheduled);
 
   await expect
-    .element(screen.getByRole('link', { name: /^foo/ }))
-    .toHaveAttribute('href', '/c/7');
-
-  await screen.getByRole('button', { name: 'Paused' }).click();
-
-  await expect.element(screen.getByText('No paused tasks')).toBeVisible();
+    .poll(() =>
+      screen
+        .getByRole('link')
+        .elements()
+        .map((link) => [
+          link.querySelector('.font-medium')?.textContent,
+          link.getAttribute('href'),
+        ])
+    )
+    .toEqual([
+      ['unread', '/c/7?at=9'],
+      ['sooner', '/c/7'],
+      ['later', '/c/7'],
+      ['paused', '/c/7'],
+    ]);
 });
 
 test('a running task shows the working mark and an unread one its dot', async () => {
@@ -78,16 +96,21 @@ test('a running task shows the working mark and an unread one its dot', async ()
 
   const responses: Record<string, unknown> = {
     '/api/conversations/unread': {
-      chats: [
-        { finishedAt: '', id: 8, preview: '', scheduled: true, title: '' },
-      ],
+      chats: [],
       runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
       waiting: [],
     },
     '/api/schedules': {
       tasks: [
         { ...task, conversationId: 7, id: 1, running: true, title: 'foo' },
-        { ...task, conversationId: 8, id: 2, running: false, title: 'baz' },
+        {
+          ...task,
+          conversationId: 8,
+          id: 2,
+          latestEntryId: null,
+          title: 'baz',
+          unread: true,
+        },
       ],
     },
   };

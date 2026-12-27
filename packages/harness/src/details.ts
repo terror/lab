@@ -125,6 +125,7 @@ const task = record({
   lastRunAt: nullable(str()),
   nextRunAt: nullable(str()),
   prompt: str(),
+  quiet: opt(bool()),
   timezone: str(),
   title: str(),
 });
@@ -246,6 +247,7 @@ const validators = {
   schedule_create: details({ task: opt(task) }),
   schedule_delete: details({ task: opt(task) }),
   schedule_list: details({ count: int(), tasks: arr(task) }),
+  schedule_unchanged: details({ note: str() }),
   schedule_update: details({ task: opt(task) }),
   skill_create: compile(skillChange),
   skill_delete: compile(skillChange),

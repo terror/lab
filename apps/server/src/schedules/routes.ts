@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { assertNever } from '../assert';
+import { flushHistory } from '../chats/history';
 import { running } from '../chats/listing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -16,11 +17,14 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
 import { TIMEZONE_LENGTH } from '../lengths';
+import { flushProjections } from '../pipelines/projections';
+import { latestReports, listRuns } from './runs';
 import { runTask } from './scheduler';
 import {
   deleteTask,
   knownTimezone,
   listTasks,
+  taskChats,
   taskFailure,
   toTask,
   updateTask,
@@ -28,7 +32,15 @@ import {
 
 const table = schema.scheduledTask;
 
-const change = validator('json', z.object({ enabled: z.boolean() }));
+const change = validator(
+  'json',
+  z.object({ enabled: z.boolean().optional(), quiet: z.boolean().optional() })
+);
+
+const page = validator(
+  'query',
+  z.object({ before: z.coerce.number().int().positive().optional() })
+);
 
 const timezone = validator(
   'json',
@@ -46,9 +58,15 @@ const MISSING = 'Scheduled task not found';
 const schedules = new Hono()
   .use(requireUser)
   .get('/', async (c) => {
-    const [tasks, busy] = await Promise.all([
-      listTasks(c.get('user').id),
+    const ownerId = c.get('user').id;
+
+    await flushProjections();
+
+    const [tasks, busy, chats, latest] = await Promise.all([
+      listTasks(ownerId),
       running(),
+      taskChats(ownerId),
+      latestReports(ownerId),
     ]);
 
     return c.json({
@@ -58,10 +76,15 @@ const schedules = new Hono()
             task.conversationId !== null &&
             busy.has(toConversationId(task.conversationId));
 
+          const chat = chats.get(task.id);
+
           return {
             ...task,
             failure: active ? null : await taskFailure(task),
+            latestEntryId: latest.get(task.id) ?? null,
             running: active,
+            trashedChatId: chat?.deletedAt ? chat.id : null,
+            unread: chat?.unread === true && !chat.deletedAt && !active,
           };
         })
       ),
@@ -92,6 +115,20 @@ const schedules = new Hono()
       default:
         return assertNever(result);
     }
+  })
+  .get('/:id/runs', idParam, page, async (c) => {
+    const { id } = c.req.valid('param');
+
+    await Promise.all([flushProjections(), flushHistory()]);
+
+    const [task] = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.id, id), eq(table.ownerId, c.get('user').id)));
+
+    return c.json(
+      await listRuns(found(task, MISSING).id, c.req.valid('query').before)
+    );
   })
   .post('/:id/run', rateLimit('messages'), idParam, async (c) => {
     const [row] = await db

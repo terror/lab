@@ -3,10 +3,12 @@ import { expect, test } from 'vitest';
 
 import {
   cachedRows,
+  foldChecks,
   keyRows,
   type Part,
   type Row,
   type Span,
+  type ToolResult,
   mergeReplies,
   queuedMessages,
   streamRows,
@@ -82,6 +84,61 @@ test('consecutive replies merge into one row per turn', () => {
     },
     user('d'),
     reply('e', 'baz'),
+  ]);
+});
+
+function asked(key: string, entryId: number, task?: number): Row {
+  return {
+    bubble: { id: key, text: 'foo' },
+    entryId,
+    key,
+    kind: 'user',
+    sent: entryId,
+    task,
+  };
+}
+
+function checked(id: string): Row {
+  return {
+    key: id,
+    kind: 'assistant',
+    parts: [
+      { arguments: {}, id, name: 'schedule_unchanged', type: 'toolCall' },
+    ],
+  };
+}
+
+test('scheduled checks that found nothing fold into one line', () => {
+  const rows = [
+    asked('a', 1, 9),
+    checked('b'),
+    asked('c', 2, 9),
+    checked('d'),
+    asked('e', 3, 9),
+    checked('refused'),
+    asked('f', 4),
+    checked('g'),
+  ];
+
+  const done = { output: '', status: 'done' as const };
+
+  const results = new Map<string, ToolResult>([
+    ['b', done],
+    ['d', done],
+    ['g', done],
+    ['refused', { output: '', status: 'failed' }],
+  ]);
+
+  expect(foldChecks(rows, results)).toEqual([
+    {
+      count: 2,
+      entryId: 1,
+      key: 'checks-1',
+      kind: 'checks',
+      last: 2,
+      task: 9,
+    },
+    ...rows.slice(4),
   ]);
 });
 

@@ -7,6 +7,7 @@ import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
 import { assertNever } from '../assert';
 import { chatFailure } from '../chats/ending';
+import { unreadColumn } from '../chats/listing';
 import { latestMessage, messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -19,7 +20,7 @@ type Row = typeof table.$inferSelect;
 
 type ScheduleInput = Pick<
   ScheduledTask,
-  'cron' | 'description' | 'prompt' | 'timezone' | 'title'
+  'cron' | 'description' | 'prompt' | 'quiet' | 'timezone' | 'title'
 >;
 
 type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
@@ -85,6 +86,7 @@ export function toTask(row: Row): ScheduledTask {
     lastRunAt: row.lastRunAt?.toISOString() ?? null,
     nextRunAt: row.nextRunAt?.toISOString() ?? null,
     prompt: row.prompt,
+    quiet: row.quiet,
     timezone: row.timezone,
     title: row.title,
   };
@@ -108,6 +110,23 @@ export async function listTasks(ownerId: string) {
     .orderBy(asc(table.createdAt));
 
   return rows.map(toTask);
+}
+
+export async function taskChats(ownerId: string) {
+  const chat = schema.conversation;
+
+  const rows = await db
+    .select({
+      deletedAt: chat.deletedAt,
+      id: chat.id,
+      taskId: table.id,
+      unread: unreadColumn,
+    })
+    .from(table)
+    .innerJoin(chat, eq(chat.id, table.conversationId))
+    .where(eq(table.ownerId, ownerId));
+
+  return new Map(rows.map(({ taskId, ...found }) => [taskId, found]));
 }
 
 export async function taskFailure({ conversationId, prompt }: ScheduledTask) {

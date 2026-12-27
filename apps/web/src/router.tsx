@@ -328,6 +328,7 @@ if (inPhoneApp()) {
 declare module '@tanstack/react-router' {
   interface HistoryState {
     visit?: number;
+    write?: number;
   }
 
   interface Register {

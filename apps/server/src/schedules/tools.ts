@@ -7,6 +7,7 @@ import {
   str,
   type ScheduledTask,
   failure,
+  labTool,
   readTool,
   listing,
   once,
@@ -22,6 +23,8 @@ import { requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
 import { TIMEZONE_LENGTH } from '../lengths';
 import { approve } from '../memory/outside';
+import { UNCHANGED_TOOL } from '../schemas';
+import { noteRun, quietRun } from './runs';
 import {
   type ScheduleUpdate,
   createTask,
@@ -37,7 +40,14 @@ function line(task: ScheduledTask) {
     ? `next run ${task.nextRunAt ?? 'not scheduled'}`
     : 'paused';
 
-  return `[${task.id}] ${task.title}: ${task.description} (${task.cron}, ${task.timezone}, ${state})`;
+  const facts = [
+    task.cron,
+    task.timezone,
+    state,
+    ...(task.quiet ? ['tells the user only about changes'] : []),
+  ];
+
+  return `[${task.id}] ${task.title}: ${task.description} (${facts.join(', ')})`;
 }
 
 const cron = str({
@@ -61,6 +71,13 @@ const prompt = str({
   minLength: 1,
 });
 
+const quiet = bool({
+  description:
+    'True tells the user only when a run finds something new or different. Use it when they ask to be told if something changes or happens, such as a price drop. Leave it out for briefs, summaries and reminders, which they want every time.',
+});
+
+const quietWords = 'Tells you only when something changes';
+
 const title = str({
   description: 'A short name for the task.',
   maxLength: 80,
@@ -74,6 +91,10 @@ const timezone = str({
 });
 
 const id = int({ description: 'The scheduled task id.', minimum: 1 });
+
+function tells(changed: boolean) {
+  return changed ? quietWords : 'Tells you about every run';
+}
 
 const missing = 'No scheduled task has that id.';
 
@@ -101,6 +122,7 @@ const scheduleCreate = waitingTool({
     cron,
     description,
     prompt,
+    quiet: opt(quiet),
     timezone: opt(timezone),
     title,
   }),
@@ -119,6 +141,7 @@ const scheduleCreate = waitingTool({
       summary: [
         scheduleWords(args.cron, zone) ??
           `${args.description} (${args.cron}, ${zone})`,
+        ...(args.quiet ? [quietWords] : []),
         args.prompt,
       ],
     });
@@ -161,7 +184,7 @@ const scheduleList = readTool({
 const scheduleUpdate = waitingTool({
   name: 'schedule_update',
   description:
-    "Change a scheduled task's title, prompt, schedule, or pause and resume it. Only the fields you pass change.",
+    "Change a scheduled task's title, prompt, schedule, or when it tells the user, or pause and resume it. Only the fields you pass change.",
   parameters: obj({
     cron: opt(cron),
     description: opt(description),
@@ -170,6 +193,7 @@ const scheduleUpdate = waitingTool({
     ),
     id,
     prompt: opt(prompt),
+    quiet: opt(quiet),
     timezone: opt(timezone),
     title: opt(title),
   }),
@@ -180,6 +204,7 @@ const scheduleUpdate = waitingTool({
       change.prompt !== undefined ||
       change.cron !== undefined ||
       change.description !== undefined ||
+      change.quiet !== undefined ||
       change.timezone !== undefined ||
       change.enabled === true;
 
@@ -227,6 +252,7 @@ const scheduleUpdate = waitingTool({
         change.cron === undefined && change.timezone === undefined
           ? ''
           : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
+        change.quiet === undefined ? '' : tells(change.quiet),
         change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
       ].filter(Boolean),
     });
@@ -299,6 +325,40 @@ const scheduleDelete = waitingTool({
   },
 });
 
+const scheduleUnchanged = labTool({
+  name: UNCHANGED_TOOL,
+  callers: ['model'],
+  replay: 'safe',
+  trims: ['note'],
+  description:
+    'End a scheduled run that found nothing new, without telling the user. Call it only when your instructions say this run can end quietly.',
+  parameters: obj({
+    note: str({
+      description: 'What you found, in a few words, like "Still £112".',
+      maxLength: 200,
+      minLength: 1,
+    }),
+  }),
+  execute: async ({ note }, api) => {
+    const run = await quietRun(api.conversationId);
+
+    if (!run) {
+      return failure('This message needs an answer. Reply to the user.');
+    }
+
+    await noteRun(run.id, note);
+
+    return {
+      control: { terminate: true },
+      details: { note },
+      output: text('Ended quietly.'),
+    };
+  },
+});
+
+const quietly =
+  ' The latest message comes from a scheduled task, and the user wants to hear about it only when something is new or different. Compare what you find with the earlier runs in this chat. If nothing worth telling them changed, call schedule_unchanged with a short note and write nothing. If something did, or you could not check, answer as usual and start with what changed.';
+
 export const schedule = defineExtension({
   name: 'lab.schedule',
   sections: [
@@ -318,8 +378,16 @@ export const schedule = defineExtension({
         timeZone: zone,
       }).format(message?.model?.[0]?.timestamp);
 
-      return `The user's timezone is ${zone}, where it was ${wrote} when they last wrote. You can schedule recurring tasks with schedule_create (the user approves each one), and list, change, pause, or delete them with schedule_list, schedule_update, and schedule_delete.`;
+      const run = await quietRun(conversationId);
+
+      return `The user's timezone is ${zone}, where it was ${wrote} when they last wrote. You can schedule recurring tasks with schedule_create (the user approves each one), and list, change, pause, or delete them with schedule_list, schedule_update, and schedule_delete.${run ? quietly : ''}`;
     }),
   ],
-  tools: [scheduleCreate, scheduleDelete, scheduleList, scheduleUpdate],
+  tools: [
+    scheduleCreate,
+    scheduleDelete,
+    scheduleList,
+    scheduleUnchanged,
+    scheduleUpdate,
+  ],
 });

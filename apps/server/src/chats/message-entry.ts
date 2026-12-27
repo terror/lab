@@ -19,6 +19,7 @@ const messageDataSchema = z.object({
       })
     )
     .default([]),
+  scheduled: z.object({ run: z.number(), task: z.number() }).optional(),
   text: z.string().default(''),
 });
 

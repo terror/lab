@@ -1,11 +1,32 @@
 import { calendarDays } from '@lab/client/time';
 
+import { shortDate } from './format';
+
+const clock = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
 const month = new Intl.DateTimeFormat('en-US', { month: 'long' });
 
 const monthYear = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   year: 'numeric',
 });
+
+export function dayTime(value: number | string, now = new Date()) {
+  const date = new Date(value);
+
+  const time = clock.format(date).replace('\u202f', ' ');
+
+  const days = calendarDays(date, now);
+
+  if (days <= 0) {
+    return { day: 'today', time };
+  }
+
+  return { day: days === 1 ? 'yesterday' : shortDate(date, now), time };
+}
 
 export function period(value: string, now: Date) {
   const date = new Date(value);

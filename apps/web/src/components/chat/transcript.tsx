@@ -4,6 +4,7 @@ import {
   type ShownPlan,
 } from '@/components/chat/assistant-message';
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
+import { QuietChecks } from '@/components/chat/quiet-checks';
 import { Summarizing } from '@/components/chat/run';
 import type { Backoff } from '@/components/chat/run-facts';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
@@ -19,6 +20,7 @@ import { runPhase } from '@/lib/chat/run-phase';
 import { runTiming } from '@/lib/chat/spans';
 import {
   cachedRows,
+  foldChecks,
   type Gap,
   keyRows,
   mergeReplies,
@@ -193,6 +195,8 @@ const RowContent = memo(function RowContent({
         />
       );
     }
+    case 'checks':
+      return <QuietChecks row={row} />;
     case 'compaction':
       return (
         <div className='flex items-center gap-3 text-xs text-muted-foreground'>
@@ -275,15 +279,20 @@ export function useTranscript(
 
   const results = useMemo(() => toolResults(view?.items ?? []), [view?.items]);
 
-  const committed = useMemo(
+  const merged = useMemo(
     () =>
       mergeReplies((view?.items ?? []).flatMap((item) => cachedRows(id, item))),
     [id, view?.items]
   );
 
+  const committed = useMemo(
+    () => foldChecks(merged, results),
+    [merged, results]
+  );
+
   const history = useMemo(
-    () => toolHistory(committed, results),
-    [committed, results]
+    () => toolHistory(merged, results),
+    [merged, results]
   );
 
   const keyed = useMemo(() => keyRows(committed), [committed]);

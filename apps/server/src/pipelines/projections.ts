@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   CommitChange,
+  Conversation,
   ConversationDocToken,
   ConversationId,
   JsonObject,
@@ -9,11 +10,12 @@ import { schema } from '@lab/db';
 import { TitleDoc } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
-import { isMessage, latestMessage } from '../chats/message-entry';
+import { isMessage, latestMessage, messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { report } from '../core/report';
 import { storable } from '../core/text';
+import { settleRuns, settlesRun, unreported } from '../schedules/runs';
 import { observe } from './pipeline';
 
 type Columns = Partial<
@@ -42,11 +44,35 @@ function projection<T extends JsonObject>(
   };
 }
 
+async function latestReported(conversation: Conversation) {
+  const { items } = await conversation.entries(
+    {},
+    50,
+    undefined,
+    BACKGROUND_CONTEXT
+  );
+
+  const messages = items
+    .filter(isMessage)
+    .map((entry) => ({ entry, run: messageData(entry)?.scheduled?.run }));
+
+  if (messages.length === 0) {
+    return latestMessage(conversation);
+  }
+
+  const silent = await unreported(messages.flatMap(({ run }) => run ?? []));
+
+  return messages.find(({ run }) => run === undefined || !silent.has(run))
+    ?.entry;
+}
+
 const lastMessage: Projection = {
   read: async (id) => {
+    await settleRuns(id);
+
     const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
-    const entry = conversation && (await latestMessage(conversation));
+    const entry = conversation && (await latestReported(conversation));
 
     const timestamp =
       entry?.conversationId === id ? entry.model?.[0]?.timestamp : undefined;
@@ -55,10 +81,13 @@ const lastMessage: Projection = {
       ? {}
       : { lastMessageAt: new Date(timestamp) };
   },
-  source: (change) =>
-    change.type === 'entry' && isMessage(change.value)
-      ? change.value.conversationId
-      : undefined,
+  source: (change) => {
+    const news =
+      (change.type === 'entry' && isMessage(change.value)) ||
+      (change.type === 'submission' && settlesRun(change.value));
+
+    return news ? change.value.conversationId : undefined;
+  },
 };
 
 const projections = [
@@ -68,7 +97,7 @@ const projections = [
   lastMessage,
 ];
 
-async function project(id: ConversationId) {
+export async function project(id: ConversationId) {
   const columns = await Promise.all(projections.map(({ read }) => read(id)));
 
   const values = Object.assign({}, ...columns);
