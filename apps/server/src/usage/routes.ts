@@ -1,11 +1,14 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { userDocs } from '@lab/harness';
 import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
 import { policy } from '../core/policy';
 import { chatOf } from '../core/records';
 import { validator } from '../http/validator';
@@ -128,7 +131,14 @@ const usage = new Hono()
 
     await Promise.all([flushUsage(), flushHelperUsage()]);
 
-    const since = sql`date_trunc('day', now()) - make_interval(days => ${days - 1})`;
+    const zone =
+      (await harness().snapshot(userDocs.profile, user.id, BACKGROUND_CONTEXT))
+        ?.timezone ?? 'UTC';
+
+    const today = sql`date_trunc('day', now() at time zone ${zone})`;
+    const first = sql`${today} - make_interval(days => ${days - 1})`;
+    const since = sql`(${first}) at time zone ${zone} at time zone 'UTC'`;
+    const local = sql`date_trunc('day', ${table.createdAt} at time zone 'UTC' at time zone ${zone})`;
 
     const scope = and(eq(table.ownerId, user.id), gte(table.createdAt, since));
 
@@ -154,9 +164,9 @@ const usage = new Hono()
         to_char(day, 'YYYY-MM-DD') as date,
         coalesce(sum(${table.cost}), 0)::float8 as cost,
         coalesce(sum(${table.input} + ${table.output}), 0)::float8 as tokens
-      from generate_series(${since}, date_trunc('day', now()), interval '1 day') as day
+      from generate_series(${first}, ${today}, interval '1 day') as day
       left join ${table}
-        on date_trunc('day', ${table.createdAt}) = day
+        on ${local} = day
         and ${table.ownerId} = ${user.id}
       group by day
       order by day
