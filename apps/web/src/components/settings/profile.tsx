@@ -224,7 +224,7 @@ export function YourData() {
         <SettingRow
           control={
             <Button asChild size='sm' variant='outline'>
-              <a download href={exportUrl}>
+              <a download='lab-export.json' href={exportUrl}>
                 Export data
               </a>
             </Button>
@@ -278,7 +278,7 @@ export function YourData() {
         title='Leave Lab?'
       >
         <Button asChild variant='outline'>
-          <a download href={exportUrl}>
+          <a download='lab-export.json' href={exportUrl}>
             Export data first
           </a>
         </Button>
