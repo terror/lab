@@ -2,6 +2,7 @@ import {
   type ConversationId,
   defineExtension,
 } from '@earendil-works/pi-durable';
+import { conversationTitle } from '@lab/client/chats';
 import {
   type Approval,
   type ChatSummary,
@@ -33,10 +34,6 @@ import {
   restoreFromTrash,
 } from '../trash/service';
 import { chatSummary, pinChat, renameChat } from './actions';
-
-function name(title: string | null) {
-  return title ?? 'Untitled chat';
-}
 
 const missingChat = 'No chat has that id.';
 
@@ -103,7 +100,7 @@ const chatRename = labTool({
         toConversationId(args.chat_id ?? api.conversationId),
         args.title
       ),
-      (chat) => `Renamed chat ${chat.id} to "${name(chat.title)}".`
+      (chat) => `Renamed chat ${chat.id} to "${conversationTitle(chat.title)}".`
     ),
 });
 
@@ -122,7 +119,8 @@ const chatPin = labTool({
         toConversationId(args.chat_id ?? api.conversationId),
         args.pinned
       ),
-      (chat) => `${chat.pinned ? 'Pinned' : 'Unpinned'} "${name(chat.title)}".`
+      (chat) =>
+        `${chat.pinned ? 'Pinned' : 'Unpinned'} "${conversationTitle(chat.title)}".`
     ),
 });
 
@@ -137,7 +135,7 @@ const chatDelete = labTool({
   execute: async (args, api) =>
     chatResult(
       await trashChat(api.conversationId, toConversationId(args.chat_id)),
-      (chat) => `Moved "${name(chat.title)}" to the Trash.`
+      (chat) => `Moved "${conversationTitle(chat.title)}" to the Trash.`
     ),
 });
 
@@ -155,7 +153,7 @@ const trashList = readTool({
       output: listing(items, {
         empty: 'The Trash is empty.',
         line: (item) =>
-          `[${item.kind} ${item.id}] ${name(item.title)} (deleted ${day.format(new Date(item.deletedAt))})`,
+          `[${item.kind} ${item.id}] ${conversationTitle(item.title)} (deleted ${day.format(new Date(item.deletedAt))})`,
       }),
     };
   },
@@ -205,7 +203,7 @@ const trashPurge = waitingTool({
     }
 
     const { approval, approved } = await requestApproval(api, context, {
-      action: `Delete “${name(item.title)}” forever`,
+      action: `Delete “${conversationTitle(item.title)}” forever`,
       summary: [
         args.kind === 'project'
           ? 'The project and every chat in it will be permanently deleted.'

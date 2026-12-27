@@ -4,6 +4,7 @@ import {
   type ToolExecutionApi,
   defineExtension,
 } from '@earendil-works/pi-durable';
+import { conversationTitle } from '@lab/client/chats';
 import { schema } from '@lab/db';
 import {
   failure,
@@ -113,10 +114,6 @@ async function enabled(api: ToolExecutionApi, context: Context) {
   );
 }
 
-function name(title: string | null) {
-  return title ?? 'Untitled chat';
-}
-
 const isDate = (value: string) => z.iso.date().safeParse(value).success;
 
 const search = readTool({
@@ -171,7 +168,7 @@ const search = readTool({
       output: listing(matches, {
         empty: 'No matching chats.',
         line: ({ id, snippet, title, updatedAt }) =>
-          `[${id}] ${name(title)} (${day.format(new Date(updatedAt))}): ${snippet}`,
+          `[${id}] ${conversationTitle(title)} (${day.format(new Date(updatedAt))}): ${snippet}`,
         note:
           found.length > limit
             ? `Only the ${query ? 'best' : 'newest'} ${limit} are listed. Pass after or before to find others.`
@@ -215,7 +212,7 @@ const read = readTool({
         title: transcript.title,
         total: shown.total,
       },
-      output: text(`${name(transcript.title)}\n\n${shown.text}`),
+      output: text(`${conversationTitle(transcript.title)}\n\n${shown.text}`),
     };
   },
 });
