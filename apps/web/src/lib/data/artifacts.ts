@@ -22,7 +22,7 @@ function method<T>(
 
 const keyed = z.object({ key: z.string() });
 
-const artifactIds = new RegExp(`^${ARTIFACT_ID_CHARACTERS}+$`);
+export const artifactIds = new RegExp(`^${ARTIFACT_ID_CHARACTERS}+$`);
 
 export function artifactIdParam(value: string) {
   if (!artifactIds.test(value)) {

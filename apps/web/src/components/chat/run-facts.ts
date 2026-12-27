@@ -110,6 +110,17 @@ export function questionOf(
   return current?.name === 'ask_user' ? current.id : undefined;
 }
 
+export function updatesApp(
+  app: string,
+  steps: readonly Step[],
+  results: Results
+) {
+  return callsOf(steps).some(
+    ({ arguments: args, id, name }) =>
+      name === 'artifact_update' && args.id === app && !results.has(id)
+  );
+}
+
 export function asks(
   steps: readonly Step[],
   progress: Progress,

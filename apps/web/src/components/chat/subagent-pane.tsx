@@ -142,18 +142,20 @@ export function SubagentPane({
   );
 }
 
-export function SubagentSplit({
+export function ChatSplit({
+  app,
   children,
   onClose,
-  pane,
+  subagent,
 }: {
+  app: ReactNode;
   children: ReactNode;
   onClose: () => void;
-  pane: ReactNode;
+  subagent: ReactNode;
 }) {
   const desktop = useMediaQuery('(min-width: 768px)');
 
-  const open = Boolean(pane);
+  const open = Boolean(subagent);
 
   if (!desktop) {
     return (
@@ -183,7 +185,7 @@ export function SubagentSplit({
             <SheetDescription className='sr-only'>
               A read-only view of this subagent’s work
             </SheetDescription>
-            {pane}
+            {subagent}
           </SheetContent>
         </Sheet>
       </>
@@ -195,11 +197,20 @@ export function SubagentSplit({
       <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
         {children}
       </ResizablePanel>
-      {open && (
+      {(app || open) && (
         <>
           <ResizableHandle />
-          <ResizablePanel defaultSize={440} id='subagent' minSize={360}>
-            {pane}
+          <ResizablePanel
+            defaultSize={app ? '50%' : 440}
+            id={app ? 'app' : 'subagent'}
+            minSize={360}
+          >
+            {app && (
+              <div className='h-full' hidden={open}>
+                {app}
+              </div>
+            )}
+            {subagent}
           </ResizablePanel>
         </>
       )}

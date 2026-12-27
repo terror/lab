@@ -29,7 +29,10 @@ function shown({
 
 const writes = new Set(['artifact_create', 'artifact_update']);
 
-function working(history: readonly ToolRecord[], id: string | undefined) {
+export function madeApp(
+  history: readonly ToolRecord[],
+  id: string | undefined
+) {
   const record = history.findLast(
     ({ args, details, name }) =>
       writes.has(name) &&
@@ -60,7 +63,7 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
 function artifactCard(view: TypedView<'artifact_update'>) {
   if (view.active) {
     const id = text(view.args.id);
-    const current = working(view.history, id);
+    const current = madeApp(view.history, id);
 
     return (
       <Building

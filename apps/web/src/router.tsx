@@ -10,7 +10,11 @@ import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
 import { Workspace } from '@/components/shell/workspace';
 import { enterAccount } from '@/lib/data/account';
-import { artifactIdParam, pinsQueryOptions } from '@/lib/data/artifacts';
+import {
+  artifactIdParam,
+  artifactIds,
+  pinsQueryOptions,
+} from '@/lib/data/artifacts';
 import { authClient, useUser } from '@/lib/data/auth';
 import { openConversation } from '@/lib/data/conversation-stream';
 import {
@@ -95,7 +99,7 @@ function NewChatPage() {
 
 function ConversationPage() {
   const { id } = conversationRoute.useParams();
-  const { agent, at, q } = conversationRoute.useSearch();
+  const { agent, app, at, q } = conversationRoute.useSearch();
   const navigate = conversationRoute.useNavigate();
   const visit = useLocation({ select: ({ state }) => state.visit });
 
@@ -108,15 +112,18 @@ function ConversationPage() {
     <Conversation
       key={id}
       agent={agent}
+      app={app}
       arrival={arrival}
       id={id}
-      onAgent={(next) => void navigate({ search: { agent: next } })}
+      onAgent={(next) => void navigate({ search: { agent: next, app } })}
+      onApp={(next) => void navigate({ search: { app: next } })}
     />
   );
 }
 
 const conversationSearchSchema = z.object({
   agent: z.number().int().positive().optional().catch(undefined),
+  app: z.string().regex(artifactIds).optional().catch(undefined),
   at: z.number().int().positive().optional().catch(undefined),
   q: z.coerce.string().optional().catch(undefined),
 });
