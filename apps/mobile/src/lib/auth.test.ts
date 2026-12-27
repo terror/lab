@@ -35,7 +35,7 @@ globalThis.fetch = Object.assign(
   { preconnect: () => {} }
 );
 
-const { enterAccount, signOut } = await import('./auth');
+const { enterAccount, signIn, signOut } = await import('./auth');
 
 test('the next person signed in sees nothing loaded for the last one', () => {
   const queryClient = new QueryClient();
@@ -54,6 +54,16 @@ test('the next person signed in sees nothing loaded for the last one', () => {
     cached: [],
     kept: 'bar',
   });
+});
+
+test('a failed sign-in says so in plain words', async () => {
+  respond.mockImplementationOnce(() => {
+    throw new Error('foo');
+  });
+
+  expect(await signIn().catch((error: unknown) => error)).toEqual(
+    new Error('Couldn’t sign in. Check your connection and try again.')
+  );
 });
 
 test('signing out clears the query cache', async () => {
