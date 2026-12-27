@@ -1,4 +1,5 @@
 import { Kbd } from '@/components/ui/kbd';
+import { Listbox, ListboxOption } from '@/components/ui/listbox';
 import {
   type CommandContext,
   type SlashCommand,
@@ -85,32 +86,30 @@ export function CommandMenu({
 }) {
   return (
     <div className='absolute inset-x-2 bottom-full mb-2 flex animate-in flex-col rounded-menu bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-base ease-out fade-in-0 zoom-in-95 slide-in-from-bottom-2'>
-      <ul aria-label='Commands' className='flex flex-col' id={id}>
+      <Listbox aria-label='Commands' className='flex flex-col' id={id}>
         {matches.map((command) => (
-          <li key={command.name}>
-            <button
-              aria-current={command === selected ? 'true' : undefined}
-              className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground',
-                command === selected && 'bg-accent text-accent-foreground'
-              )}
-              id={commandId(id, command)}
-              onClick={() => onRun(command)}
-              onMouseDown={(event) => event.preventDefault()}
-              type='button'
-            >
-              <command.icon
-                aria-hidden='true'
-                className='size-4 shrink-0 text-muted-foreground'
-              />
-              <span className='font-medium'>/{command.name}</span>
-              <span className='truncate text-muted-foreground'>
-                {command.description}
-              </span>
-            </button>
-          </li>
+          <ListboxOption
+            key={command.name}
+            className={cn(
+              'flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground',
+              command === selected && 'bg-accent text-accent-foreground'
+            )}
+            id={commandId(id, command)}
+            onClick={() => onRun(command)}
+            onMouseDown={(event) => event.preventDefault()}
+            selected={command === selected}
+          >
+            <command.icon
+              aria-hidden='true'
+              className='size-4 shrink-0 text-muted-foreground'
+            />
+            <span className='font-medium'>/{command.name}</span>
+            <span className='truncate text-muted-foreground'>
+              {command.description}
+            </span>
+          </ListboxOption>
         ))}
-      </ul>
+      </Listbox>
       <p className='flex gap-3 px-1.5 pt-1.5 pb-0.5 text-xs text-muted-foreground pointer-coarse:hidden'>
         <span className='flex items-center gap-1'>
           <Kbd>↑</Kbd>
