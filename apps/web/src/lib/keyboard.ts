@@ -31,4 +31,16 @@ export function watchKeyboard() {
       window.scrollTo(0, 0);
     }
   });
+
+  document.addEventListener('visibilitychange', () => {
+    const { activeElement } = document;
+
+    if (
+      document.visibilityState === 'hidden' &&
+      window.matchMedia('(pointer: coarse)').matches &&
+      activeElement instanceof HTMLElement
+    ) {
+      activeElement.blur();
+    }
+  });
 }
