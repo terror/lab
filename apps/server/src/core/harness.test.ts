@@ -1,13 +1,15 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { openHarness, purgeConversations } from '@lab/harness';
+import { delegate, openHarness, purgeConversations } from '@lab/harness';
 import { expect, test } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { script, toolCall } from '../../test/models';
 import { models } from '../models/models';
 import { db } from './db';
 import { purgeDeleted } from './runtime';
@@ -84,6 +86,54 @@ test('deleted conversations are purged from storage', async () => {
   ]).toEqual([keep, undefined]);
 
   await second.close(BACKGROUND_CONTEXT);
+});
+
+test('subagents are purged with the chat that started them', async () => {
+  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+
+  const harness = await openHarness({
+    models,
+    extensions: [
+      delegate(
+        async () => {},
+        async () => []
+      ),
+    ],
+    path,
+  });
+
+  script(
+    toolCall('delegate', { tasks: [{ prompt: 'foo', title: 'bar' }] }),
+    fauxAssistantMessage('baz'),
+    fauxAssistantMessage('qux')
+  );
+
+  const conversation = await harness.createConversation(
+    {
+      agent: {
+        model: {
+          modelId: 'anthropic/claude-sonnet-5.5',
+          provider: 'vercel-ai-gateway',
+        },
+      },
+      ownership: { kind: 'ownerless' },
+    },
+    BACKGROUND_CONTEXT
+  );
+
+  await conversation.submit(
+    { content: 'foo', type: 'input' },
+    BACKGROUND_CONTEXT
+  );
+
+  await conversation.waitForIdle(BACKGROUND_CONTEXT);
+
+  await harness.close(BACKGROUND_CONTEXT);
+
+  expect([purgeConversations(path, [conversation.id]), stored(path)]).toEqual([
+    [conversation.id, expect.any(Number)],
+    [[], [], [], []],
+  ]);
 });
 
 test('fork parents and missing stores are handled by the purge', async () => {
