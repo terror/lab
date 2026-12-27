@@ -11,6 +11,9 @@
     },
     "apps/server": {
       "ignoreDependencies": ["@earendil-works/pi-codemode", "chart.js", "d3"]
+    },
+    "apps/web": {
+      "ignore": ["public/sw.js"]
     }
   }
 }

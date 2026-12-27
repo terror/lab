@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Lab</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #ffffff;
+        --border: #e5e5e5;
+        --foreground: #0a0a0a;
+        --muted: #737373;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0a0a0a;
+          --border: #ffffff1a;
+          --foreground: #fafafa;
+          --muted: #a1a1a1;
+        }
+      }
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.5rem;
+        box-sizing: border-box;
+        min-height: 100svh;
+        margin: 0;
+        padding: 1.5rem;
+        background: var(--background);
+        color: var(--foreground);
+        font:
+          0.875rem/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      svg {
+        width: 3rem;
+        margin-bottom: 0.5rem;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 1rem;
+        font-weight: 500;
+      }
+      p {
+        color: var(--muted);
+      }
+      a {
+        margin-top: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        padding: 0.625rem 1rem;
+        color: inherit;
+        font-weight: 500;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" fill="none" viewBox="0 0 32 32">
+      <path d="M10 2H22V6H20V14H24V18H8V14H12V6H10Z" fill="#f09082" />
+      <path d="M8 18H16V26H26V30H6V26H2V22H6V18Z" fill="#4d9abf" />
+      <path d="M16 18H26V22H30V26H16Z" fill="#f1be58" />
+    </svg>
+    <h1>Couldn’t load Lab</h1>
+    <p>Check your connection and try again.</p>
+    <a href="">Retry</a>
+  </body>
+</html>
