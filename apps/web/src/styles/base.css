@@ -44,8 +44,11 @@
   }
 }
 
-@utility h-visible {
-  height: var(--visible-height, 100svh);
+@utility fill-visible {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--visible-height, 100%);
 }
 
 @utility pb-safe-* {
