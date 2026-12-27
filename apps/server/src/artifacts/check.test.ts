@@ -51,6 +51,12 @@ test('character codes and ids are not colors', async () => {
   ).toEqual([[]]);
 });
 
+test('apps can inherit fonts', async () => {
+  expect(await problems('<style>p{font-family: inherit}</style>')).toEqual([
+    [],
+  ]);
+});
+
 test('an edit that breaks an app is sent back once', async () => {
   const broken = '<script>let foo = ;</script>';
 
