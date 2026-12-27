@@ -15,6 +15,7 @@ import {
   connectorState,
   nameSlug,
   refreshConnector,
+  relabelConnector,
   removeConnector,
 } from './connections';
 
@@ -213,7 +214,13 @@ export async function updateConnector(
       .returning();
   });
 
-  await refreshConnector(found(connector, 'Connector not found'));
+  const row = found(connector, 'Connector not found');
+
+  if (update.enabled === undefined) {
+    await relabelConnector(row);
+  } else {
+    await refreshConnector(row);
+  }
 }
 
 export async function trustConnector(
@@ -227,7 +234,7 @@ export async function trustConnector(
     .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
     .returning();
 
-  await refreshConnector(found(connector, 'Connector not found'));
+  await relabelConnector(found(connector, 'Connector not found'));
 }
 
 export async function deleteConnector(owner: Owner, id: number) {
