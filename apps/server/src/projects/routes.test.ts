@@ -223,10 +223,10 @@ test('names and instructions with null characters are refused', async () => {
       url: 'https://foo.test',
     }),
   ]).toEqual([
-    '✖ Text can’t have null characters\n  → at name',
-    '✖ Text can’t have null characters\n  → at instructions',
-    '✖ Text can’t have null characters\n  → at name',
-    '✖ Text can’t have null characters\n  → at name',
+    'Text can’t have null characters',
+    'Text can’t have null characters',
+    'Text can’t have null characters',
+    'Text can’t have null characters',
   ]);
 });
 

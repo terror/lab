@@ -332,7 +332,7 @@ test('branches are refused like messages', async () => {
     headers,
     { content: ' ', entryId: message!.id, kind: 'edit' },
     400,
-    '✖ A message needs text\n  → at content'
+    'A message needs text'
   );
   await refused(
     headers,

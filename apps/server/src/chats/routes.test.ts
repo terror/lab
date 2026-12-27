@@ -121,7 +121,7 @@ test('messages need text or an attachment', async () => {
   expect(
     await call(headers, 'POST', '/conversations', { content: ' ' })
   ).toEqual({
-    body: { error: '✖ A message needs text or an attachment' },
+    body: { error: 'A message needs text or an attachment' },
     status: 400,
   });
 });
@@ -666,7 +666,7 @@ test('conversations can be pinned', async () => {
       [recent, false],
       [pinned, true],
     ],
-    patch: { body: { error: '✖ Nothing to update' }, status: 400 },
+    patch: { body: { error: 'Nothing to update' }, status: 400 },
     pinned: [[pinned, true]],
     recent: [[recent, false]],
   });

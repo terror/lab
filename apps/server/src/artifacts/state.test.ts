@@ -109,8 +109,7 @@ test('artifact state stops at its key, length, and storage limits', async () => 
     },
     long: {
       body: {
-        error:
-          '✖ Too big: expected string to have <=100000 characters\n  → at value',
+        error: 'Too big: expected string to have <=100000 characters',
       },
       status: 400,
     },

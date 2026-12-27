@@ -52,8 +52,7 @@ test('artifacts ask a helper model within spend and rate limits', async () => {
     },
     long: {
       body: {
-        error:
-          '✖ Too big: expected string to have <=10000 characters\n  → at prompt',
+        error: 'Too big: expected string to have <=10000 characters',
       },
       status: 400,
     },

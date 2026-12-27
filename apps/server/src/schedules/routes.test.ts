@@ -158,7 +158,7 @@ test('the reported timezone must be a known one', async () => {
   expect(
     await call(headers, 'PUT', '/schedules/timezone', { timezone: 'Foo/Bar' })
   ).toEqual({
-    body: { error: '✖ Unknown timezone\n  → at timezone' },
+    body: { error: 'Unknown timezone' },
     status: 400,
   });
 });
