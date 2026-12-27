@@ -1,5 +1,6 @@
 import '@/index.css';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { emulateTouch } from '@/test/helpers';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -52,4 +53,24 @@ test('a dialog stays above the keyboard', async () => {
   resize(full);
 
   await expect.poll(edges).toEqual([112, 784]);
+});
+
+test('leaving on a phone puts the keyboard away', async () => {
+  await emulateTouch();
+
+  watchKeyboard();
+
+  const screen = await render(<textarea aria-label='foo' />);
+
+  const field = screen.getByLabelText('foo');
+
+  await field.click();
+
+  await expect.element(field).toHaveFocus();
+
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await expect.element(field).not.toHaveFocus();
 });
