@@ -1,6 +1,7 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import {
@@ -8,6 +9,7 @@ import {
   useRemoveProjectFile,
 } from '@/lib/data/project-files';
 import { uploadUrl } from '@/lib/data/uploads';
+import { emptyCopy } from '@/lib/feel/voice';
 import { formatBytes } from '@/lib/format';
 import { sharesDownloads } from '@/lib/native';
 import { Trash2 } from 'lucide-react';
@@ -95,6 +97,16 @@ export function ProjectFiles({
     return <LoadError onRetry={() => files.refetch()} subject='files' />;
   }
 
+  const add = (
+    <Button disabled={adding} onClick={onAdd} size='sm' variant='outline'>
+      {adding ? 'Adding…' : 'Add files'}
+    </Button>
+  );
+
+  if (files.data?.length === 0) {
+    return <EmptyState action={add} {...emptyCopy('projectFiles')} />;
+  }
+
   return (
     <div className='flex flex-col items-start gap-4'>
       <ul className='flex flex-col gap-0.5 self-stretch px-3'>
@@ -102,9 +114,7 @@ export function ProjectFiles({
           <FileRow key={file.id} file={file} projectId={projectId} />
         ))}
       </ul>
-      <Button disabled={adding} onClick={onAdd} size='sm' variant='outline'>
-        {adding ? 'Adding…' : 'Add files'}
-      </Button>
+      {add}
     </div>
   );
 }
