@@ -189,7 +189,7 @@ test('slash commands run from the composer', async () => {
   );
 
   const options = screen
-    .getByRole('list', { name: 'Commands' })
+    .getByRole('listbox', { name: 'Commands' })
     .element().textContent;
 
   await screen.getByLabelText('Message').click();
@@ -221,7 +221,9 @@ test('arrow keys move through slash commands and escape closes them until the ne
   const message = screen.getByLabelText('Message');
 
   const current = () => {
-    const option = screen.container.querySelector('[aria-current="true"]');
+    const option = screen.container.querySelector(
+      '[role="option"][aria-selected="true"]'
+    );
 
     return message.element().getAttribute('aria-activedescendant') ===
       option?.id
