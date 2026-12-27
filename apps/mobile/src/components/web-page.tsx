@@ -1,6 +1,12 @@
 import { followTheme } from '@/lib/appearance';
 import { origin, shareSession } from '@/lib/auth';
-import { eventScript, leavesLab, onLab, screenPath } from '@/lib/pages';
+import {
+  eventScript,
+  leavesLab,
+  linkOpener,
+  onLab,
+  screenPath,
+} from '@/lib/pages';
 import { takeShared } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { phoneMessageSchema } from '@lab/client/phone';
@@ -14,6 +20,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   StyleSheet,
   View,
 } from 'react-native';
@@ -21,6 +28,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { LoadError } from './load-error';
+
+async function openLink(url: string) {
+  try {
+    const opener = linkOpener(url);
+
+    if (opener === 'browser') {
+      await openBrowserAsync(url);
+    } else if (opener === 'system') {
+      await Linking.openURL(url);
+    }
+  } catch {
+    Alert.alert('Couldn’t open that link.');
+  }
+}
 
 export function WebPage({
   path,
@@ -149,13 +170,13 @@ export function WebPage({
               address.current = url;
             }}
             onOpenWindow={({ nativeEvent }) =>
-              void openBrowserAsync(nativeEvent.targetUrl)
+              void openLink(nativeEvent.targetUrl)
             }
             onShouldStartLoadWithRequest={(request) => {
               const leaving = leavesLab(request, address.current, origin);
 
               if (leaving) {
-                void openBrowserAsync(request.url);
+                void openLink(request.url);
               }
 
               return !leaving;
