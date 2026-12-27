@@ -223,13 +223,15 @@ export async function exportAccount(user: {
     ...rest
   } = await ownedRows(user.id);
 
+  const byChat = Map.groupBy(messages, ({ conversationId }) => conversationId);
+
   return {
     account: { createdAt: user.createdAt, email: user.email, name: user.name },
     artifacts: { apps, pins, state },
     chats: conversations.map((chat) => ({
       ...chat,
-      messages: messages.flatMap(({ conversationId, ...message }) =>
-        conversationId === chat.id ? [message] : []
+      messages: (byChat.get(chat.id) ?? []).map(
+        ({ createdAt, role, text }) => ({ createdAt, role, text })
       ),
     })),
     connectors: connectors.map(({ enabled, name, url }) => ({
