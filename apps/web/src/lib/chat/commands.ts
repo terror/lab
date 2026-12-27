@@ -1,3 +1,4 @@
+import { copyText } from '@/lib/clipboard';
 import { compactConversation } from '@/lib/data/conversations';
 import { Copy, type LucideIcon, Shrink, SquarePen } from 'lucide-react';
 
@@ -41,7 +42,7 @@ const commands: readonly SlashCommand[] = [
         return undefined;
       }
 
-      await navigator.clipboard.writeText(lastReply);
+      await copyText(lastReply);
 
       return 'Copied the last reply.';
     },

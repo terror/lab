@@ -1,7 +1,9 @@
 import { IconButton } from '@/components/ui/icon-button';
+import { copyText } from '@/lib/clipboard';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { type ComponentProps, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 function CopyIcon({ copied, still }: { copied: boolean; still: boolean }) {
   return (
@@ -54,7 +56,9 @@ export function CopyAction({
         className={cn(copied && 'text-foreground')}
         label={copied ? 'Copied' : 'Copy'}
         onClick={() => {
-          void navigator.clipboard.writeText(text).then(() => setCopied(true));
+          void copyText(text)
+            .then(() => setCopied(true))
+            .catch((error: Error) => toast.error(error.message));
         }}
         size={size ?? 'icon'}
       >
