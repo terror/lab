@@ -32,13 +32,23 @@ import { useState } from 'react';
 
 const kinds: Record<
   TrashItem['kind'],
-  { icon: LucideIcon; name: (item: TrashItem) => string }
+  {
+    description: string;
+    icon: LucideIcon;
+    name: (item: TrashItem) => string;
+  }
 > = {
   conversation: {
+    description: 'It will be permanently deleted. This can’t be undone.',
     icon: MessageSquare,
     name: ({ title }) => conversationTitle(title),
   },
-  project: { icon: Folder, name: ({ title }) => title ?? 'Untitled project' },
+  project: {
+    description:
+      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.',
+    icon: Folder,
+    name: ({ title }) => title ?? 'Untitled project',
+  },
 };
 
 const MotionListRow = m.create(ListRow);
@@ -63,7 +73,7 @@ function TrashRow({
   const emptying = usePresenceData() === true;
   const still = !useMoment('places.dissolve').on;
 
-  const { icon: Icon, name: title } = kinds[item.kind];
+  const { description, icon: Icon, name: title } = kinds[item.kind];
 
   const name = title(item);
 
@@ -107,11 +117,11 @@ function TrashRow({
           </Options>
           <ConfirmDialog
             action='Delete forever'
-            description={`“${name}” will be deleted permanently. This can’t be undone.`}
+            description={description}
             onConfirm={() => remove.mutate(item)}
             onOpenChange={setConfirming}
             open={confirming}
-            title='Delete forever?'
+            title={`Delete ${name} forever?`}
           />
         </>
       }
@@ -152,6 +162,9 @@ export function Trash() {
   }
 
   const emptyState = emptyCopy('trash');
+
+  const projects = trash.data?.some(({ kind }) => kind === 'project') ?? false;
+  const inside = projects ? ', with everything in the deleted projects' : '';
 
   return (
     <>
@@ -203,7 +216,7 @@ export function Trash() {
       )}
       <ConfirmDialog
         action='Delete forever'
-        description={`${plural(count, 'item')} will be deleted permanently. This can’t be undone.`}
+        description={`${plural(count, 'item')} will be permanently deleted${inside}. This can’t be undone.`}
         onConfirm={() => {
           setEmptying(true);
           empty.mutate(undefined, { onError: () => setEmptying(false) });
