@@ -97,6 +97,7 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
 
   const [pointed, setPointed] = useState<string>();
   const [focused, setFocused] = useState<string>();
+  const [stop, setStop] = useState<string>();
 
   const shown = pointed ?? focused;
   const day = daily.find(({ date }) => date === shown);
@@ -105,6 +106,8 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
 
   const first = daily[0];
   const last = daily.at(-1);
+
+  const reachable = daily.some(({ date }) => date === stop) ? stop : last?.date;
 
   useEffect(() => {
     if (pointed === undefined) {
@@ -133,6 +136,33 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
     );
 
     return daily[Math.min(Math.max(index, 0), daily.length - 1)]?.date;
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    const targets: Record<string, number> = {
+      ArrowLeft: Math.max(index - 1, 0),
+      ArrowRight: Math.min(index + 1, daily.length - 1),
+      End: daily.length - 1,
+      Home: 0,
+    };
+
+    const target = targets[event.key];
+
+    if (target === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const bar = bars.current?.children[target];
+
+    if (bar instanceof HTMLElement) {
+      bar.focus();
+    }
   };
 
   return (
@@ -169,7 +199,7 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
           }
         }}
       >
-        {daily.map((entry) => (
+        {daily.map((entry, index) => (
           <button
             key={entry.date}
             aria-label={`${calendarDate(entry.date)}: ${formatSpend(entry.cost)}, ${compact.format(entry.tokens)} tokens`}
@@ -181,10 +211,14 @@ function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
               )
             }
             onFocus={(event) => {
+              setStop(entry.date);
+
               if (event.currentTarget.matches(':focus-visible')) {
                 setFocused(entry.date);
               }
             }}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            tabIndex={entry.date === reachable ? 0 : -1}
             type='button'
           >
             <m.span

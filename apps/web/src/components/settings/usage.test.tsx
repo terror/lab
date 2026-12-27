@@ -1,6 +1,7 @@
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { UsagePanel } from './usage';
 
@@ -68,6 +69,31 @@ test('focusing a day writes it into the caption', async () => {
   await expect
     .element(screen.getByText(/^Jan 3 ·/))
     .toHaveTextContent('Jan 3 · $1.00 · 5 tokens');
+});
+
+test('one day takes Tab, and the arrow keys reach the rest', async () => {
+  const { screen } = await renderUsage();
+
+  const day = screen.getByRole('button', { name: 'Jan 3: $1.00, 5 tokens' });
+
+  await expect.element(day).toBeVisible();
+
+  day.element().focus();
+
+  await userEvent.keyboard('{ArrowLeft}');
+
+  const previous = screen.getByRole('button', {
+    name: 'Jan 2: $2.00, 10 tokens',
+  });
+
+  await expect.element(previous).toHaveFocus();
+
+  expect(
+    screen
+      .getByRole('button', { name: /^Jan/ })
+      .elements()
+      .map((bar) => bar.getAttribute('tabindex'))
+  ).toEqual(['-1', '0', '-1']);
 });
 
 test('a range that fails to load shows the error instead of the last range', async () => {
