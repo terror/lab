@@ -1,3 +1,4 @@
+import { inHomeScreenApp } from '@/lib/native';
 import {
   type Dispatch,
   type SetStateAction,
@@ -145,6 +146,6 @@ export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
     start,
     state,
     stop,
-    supported: recognizer() !== undefined,
+    supported: recognizer() !== undefined && !inHomeScreenApp(),
   };
 }
