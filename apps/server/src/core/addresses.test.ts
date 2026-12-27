@@ -19,6 +19,8 @@ test('private network addresses are recognized', () => {
     '2002:7f00:1::',
     'fd00::1',
     'fe80::1',
+    '64:ff9b:1::a00:1',
+    'fec0::1',
   ];
 
   expect(
@@ -34,6 +36,7 @@ test('private network addresses are recognized', () => {
     '172.16.0.1': true,
     '192.168.1.1': true,
     '2606:4700::1111': false,
+    '64:ff9b:1::a00:1': true,
     '8.8.8.8': false,
     '::1': true,
     '::ffff:127.0.0.1': true,
@@ -41,6 +44,7 @@ test('private network addresses are recognized', () => {
     '2002:7f00:1::': true,
     'fd00::1': true,
     'fe80::1': true,
+    'fec0::1': true,
   });
 });
 
