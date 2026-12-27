@@ -52,6 +52,10 @@ const modelKeysSchema = z.array(
 
 export type ModelKey = z.infer<typeof modelKeysSchema>[number];
 
+export function sameModel(a: ModelKey, b: ModelKey | undefined) {
+  return a.id === b?.id && a.provider === b.provider;
+}
+
 const noModels: ModelKey[] = [];
 
 export function useRecentModels() {
@@ -66,9 +70,8 @@ function preferredOrDefault(
   catalog: Catalog | undefined,
   preferred: ModelChoice | undefined
 ) {
-  const available = catalog?.models.some(
-    ({ id, provider }) =>
-      id === preferred?.id && provider === preferred.provider
+  const available = catalog?.models.some((model) =>
+    sameModel(model, preferred)
   );
 
   if (available) {

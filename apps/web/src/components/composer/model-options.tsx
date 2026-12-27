@@ -15,6 +15,7 @@ import {
   type ThinkingLevel,
   modelsQueryOptions,
   type ModelKey,
+  sameModel,
   useFavoriteModels,
   useRecentModels,
 } from '@/lib/data/models';
@@ -133,10 +134,6 @@ export function keepTyping(
 
   event.stopPropagation();
   currentTarget.querySelector('input')?.focus();
-}
-
-function same(a: ModelKey, b: ModelKey) {
-  return a.id === b.id && a.provider === b.provider;
 }
 
 function focusOnMount(element: HTMLInputElement | null) {
@@ -289,19 +286,17 @@ export function useModelMenu(
 
   const options = models.data?.models ?? [];
 
-  const current = options.find(
-    ({ id, provider }) => id === value?.id && provider === value.provider
-  );
+  const current = options.find((model) => sameModel(model, value));
 
   const searching = search.trim().length > 0;
 
   const resolve = (keys: ModelKey[]) =>
-    keys.flatMap((key) => options.filter((model) => same(model, key)));
+    keys.flatMap((key) => options.filter((model) => sameModel(model, key)));
 
   const favoriteModels = resolve(favorites);
 
   const recentModels = resolve(
-    recent.filter((key) => !favorites.some((other) => same(key, other)))
+    recent.filter((key) => !favorites.some((other) => sameModel(key, other)))
   );
 
   const empty =
@@ -321,7 +316,7 @@ export function useModelMenu(
     onChange(choice);
 
     setRecent(
-      [choice, ...recent.filter((key) => !same(key, choice))]
+      [choice, ...recent.filter((key) => !sameModel(key, choice))]
         .map(({ id, provider }) => ({ id, provider }))
         .slice(0, RECENT_LIMIT)
     );
@@ -330,7 +325,7 @@ export function useModelMenu(
   const toggleFavorite = (model: Model) => {
     const key = { id: model.id, provider: model.provider };
 
-    const others = favorites.filter((other) => !same(other, key));
+    const others = favorites.filter((other) => !sameModel(other, key));
 
     setFavorites(
       others.length < favorites.length ? others : [...favorites, key]
@@ -340,7 +335,7 @@ export function useModelMenu(
   return {
     current,
     empty,
-    favorite: (model: Model) => favorites.some((key) => same(key, model)),
+    favorite: (model: Model) => favorites.some((key) => sameModel(key, model)),
     options,
     search,
     searching,

@@ -1,7 +1,7 @@
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Plan } from '@/components/chat/plan';
 import { Run, RunHead } from '@/components/chat/run';
-import type { Backoff } from '@/components/chat/run-facts';
+import { type Backoff, callsOf } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
 import { Markdown } from '@/components/shared/markdown';
 import { LiveMark } from '@/components/ui/live-mark';
@@ -251,9 +251,7 @@ export function AssistantMessage({
 
   const ledger = steps(parts, rounds, results);
 
-  const calls = ledger.flatMap((step) =>
-    step.kind === 'tool' ? [step.call] : []
-  );
+  const calls = callsOf(ledger);
 
   const wrote = all.some(({ kind }) => kind === 'text');
 
