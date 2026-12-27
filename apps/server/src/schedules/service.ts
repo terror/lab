@@ -56,7 +56,7 @@ export function cronError(cron: string, timezone: string) {
   }
 
   try {
-    return new Cron(cron, { paused: true, timezone }).nextRun()
+    return new Cron(cron, { mode: '5-part', paused: true, timezone }).nextRun()
       ? undefined
       : 'Invalid schedule: it never runs.';
   } catch (error) {
