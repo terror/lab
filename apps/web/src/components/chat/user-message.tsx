@@ -14,6 +14,7 @@ import { splitQuotes } from '@/lib/chat/quotes';
 import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
 import { useUnsentEdit } from '@/lib/data/conversations';
 import { uploadUrl } from '@/lib/data/uploads';
+import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
@@ -26,11 +27,6 @@ import {
   useState,
 } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
-
-function focusAtEnd(element: HTMLTextAreaElement | null) {
-  element?.focus();
-  element?.setSelectionRange(element.value.length, element.value.length);
-}
 
 function EditMessage({
   focus,

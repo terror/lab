@@ -34,11 +34,6 @@ const empties = {
     pose: 'default',
     title: 'An empty jar',
   },
-  paused: {
-    description: 'A task you pause waits here until you resume it.',
-    pose: 'asleep',
-    title: 'No paused tasks',
-  },
   project: {
     description: 'Start a chat above and it lands here.',
     pose: 'stretching',

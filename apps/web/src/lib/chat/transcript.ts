@@ -10,7 +10,7 @@ import {
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/server/assert';
-import { MESSAGE_KIND } from '@lab/server/schemas';
+import { MESSAGE_KIND, UNCHANGED_TOOL } from '@lab/server/schemas';
 import { z } from 'zod';
 
 export type Part =
@@ -91,6 +91,7 @@ const messageDataSchema = z.object({
       })
     )
     .optional(),
+  scheduled: z.object({ task: z.number() }).optional().catch(undefined),
   text: z.string().optional(),
 });
 
@@ -251,6 +252,15 @@ export type Row =
       key: string;
       kind: 'user';
       sent?: number;
+      task?: number;
+    }
+  | {
+      count: number;
+      entryId: number;
+      key: string;
+      kind: 'checks';
+      last: number | undefined;
+      task: number;
     }
   | { key: string; kind: 'compaction' };
 
@@ -372,6 +382,7 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
       key,
       kind: 'user',
       sent: message?.timestamp,
+      task: messageDataSchema.safeParse(entry.data).data?.scheduled?.task,
     },
   ];
 }
@@ -475,6 +486,54 @@ export function mergeReplies(rows: readonly Row[]) {
   return merged;
 }
 
+function unchanged(reply: Reply, results: Results) {
+  return reply.parts.some(
+    (part) =>
+      part.type === 'toolCall' &&
+      part.name === UNCHANGED_TOOL &&
+      results.get(part.id)?.status === 'done'
+  );
+}
+
+export function foldChecks(rows: readonly Row[], results: Results) {
+  const folded: Row[] = [];
+
+  for (const row of rows) {
+    const asked = folded.at(-1);
+
+    if (
+      row.kind !== 'assistant' ||
+      asked?.kind !== 'user' ||
+      asked.task === undefined ||
+      !unchanged(row, results)
+    ) {
+      folded.push(row);
+      continue;
+    }
+
+    folded.pop();
+
+    const { entryId, sent: last, task } = asked;
+
+    const checks = folded.at(-1);
+
+    if (checks?.kind === 'checks' && checks.task === task) {
+      folded[folded.length - 1] = { ...checks, count: checks.count + 1, last };
+    } else {
+      folded.push({
+        count: 1,
+        entryId,
+        key: `checks-${entryId}`,
+        kind: 'checks',
+        last,
+        task,
+      });
+    }
+  }
+
+  return folded;
+}
+
 export type KeyedRow = { key: string; row: Row };
 
 export function keyRows(rows: readonly Row[]) {
@@ -490,6 +549,7 @@ export function keyRows(rows: readonly Row[]) {
         count += 1;
         keyed.push({ key: `reply-${user}-${count}`, row });
         break;
+      case 'checks':
       case 'compaction':
       case 'earlier':
       case 'gap':
@@ -511,7 +571,9 @@ export function keyRows(rows: readonly Row[]) {
 export function rowAt(rows: readonly KeyedRow[], entryId: number) {
   return rows.findLast(
     ({ row }) =>
-      (row.kind === 'assistant' || row.kind === 'user') &&
+      (row.kind === 'assistant' ||
+        row.kind === 'checks' ||
+        row.kind === 'user') &&
       row.entryId !== undefined &&
       row.entryId <= entryId
   );

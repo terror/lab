@@ -61,6 +61,7 @@ const outside: Record<ToolName, boolean> = {
   schedule_create: false,
   schedule_delete: false,
   schedule_list: false,
+  schedule_unchanged: false,
   schedule_update: false,
   skill_create: false,
   skill_delete: false,

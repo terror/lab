@@ -218,7 +218,7 @@ export async function selectConnectors(
 
 export async function submitMessage(
   conversation: Conversation,
-  draft: Draft & { requestId?: string },
+  draft: Draft & Pick<MessageData, 'scheduled'> & { requestId?: string },
   whenBusy: 'followUp' | 'steer' = 'followUp'
 ) {
   if (draft.content.length > MESSAGE_LENGTH) {
@@ -241,6 +241,7 @@ export async function submitMessage(
         kind: MESSAGE_KIND,
         data: {
           files: draft.attachments.map(entryFile),
+          ...(draft.scheduled && { scheduled: draft.scheduled }),
           text: draft.content,
         } satisfies MessageData,
       },

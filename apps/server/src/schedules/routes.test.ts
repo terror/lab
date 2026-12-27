@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type FauxResponseStep,
   fauxAssistantMessage,
+  fauxToolCall,
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
@@ -39,8 +40,11 @@ const task = {
   title: 'foo',
 };
 
-async function ask(headers: Headers, answer: string) {
-  script(toolCall('schedule_create', task, 'foo'), fauxAssistantMessage('baz'));
+async function ask(headers: Headers, answer: string, quiet = false) {
+  script(
+    toolCall('schedule_create', { ...task, quiet }, 'foo'),
+    fauxAssistantMessage('baz')
+  );
 
   const id = await answered(headers, [['foo', answer]]);
 
@@ -629,7 +633,11 @@ test('a run that was sent before a crash is not sent again', async () => {
     )
   ).toEqual([
     { files: [], text: 'foo' },
-    { files: [], text: 'bar' },
+    {
+      files: [],
+      scheduled: { run: expect.any(Number), task: expect.any(Number) },
+      text: 'bar',
+    },
   ]);
 });
 
@@ -721,6 +729,178 @@ test('a run left behind by a failed answer does not hold up the next', async () 
       kind === 'lab.message' ? [(data as { text: string }).text] : []
     ),
   }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
+});
+
+test('a quiet task reports its first run, changes, and the first of several failures', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  const unchanged = fauxAssistantMessage(
+    [
+      { text: 'quuz', type: 'text' },
+      fauxToolCall('schedule_unchanged', { note: 'corge' }),
+    ],
+    { stopReason: 'toolUse' }
+  );
+
+  const broken = fauxAssistantMessage('', {
+    errorMessage: 'foo',
+    stopReason: 'error',
+  });
+
+  async function news(day: number, ...steps: FauxResponseStep[]) {
+    script(...steps);
+
+    await fire(headers, id, day);
+    await settle(id);
+
+    const { chats } = (await call(headers, 'GET', '/conversations/unread'))
+      .body;
+
+    return chats.map(
+      ({ failure, preview }: { failure: string | null; preview: string }) =>
+        failure ?? preview
+    );
+  }
+
+  async function read<T>(value: Promise<T>) {
+    const result = await value;
+
+    await call(headers, 'POST', `/conversations/${id}/read`);
+
+    return result;
+  }
+
+  const told = [
+    await read(news(-5, unchanged, fauxAssistantMessage('qux'))),
+    await read(news(-4, unchanged)),
+    await read(news(-3, broken)),
+    await read(news(-2, broken)),
+    await news(-1, fauxAssistantMessage('quux')),
+    await news(0, unchanged),
+  ];
+
+  const [{ id: taskId, latestEntryId, quiet, unread }] = (
+    await call(headers, 'GET', '/schedules')
+  ).body.tasks;
+
+  const { next, runs } = (
+    await call(headers, 'GET', `/schedules/${taskId}/runs`)
+  ).body;
+
+  const [latest] = runs.filter(({ text }: { text: string }) => text === 'quux');
+
+  const run = {
+    entryId: expect.any(Number),
+    id: expect.any(Number),
+    quiet: true,
+    startedAt: expect.any(String),
+    unread: false,
+  };
+
+  expect({ latestEntryId, next, quiet, runs, told, unread }).toEqual({
+    latestEntryId: latest?.entryId,
+    next: null,
+    quiet: true,
+    runs: [
+      { ...run, status: 'quiet', text: 'corge' },
+      { ...run, status: 'done', text: 'quux', unread: true },
+      { ...run, status: 'failed', text: 'model_error' },
+      { ...run, status: 'failed', text: 'model_error' },
+      { ...run, status: 'quiet', text: 'corge' },
+      { ...run, quiet: false, status: 'done', text: 'qux' },
+    ],
+    told: [['qux'], [], ['model_error'], [], ['quux'], ['quux']],
+    unread: true,
+  });
+});
+
+test('a run you start answers you, and a run that could not start says why', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  const start = () => call(headers, 'POST', `/schedules/${taskId}/run`);
+
+  await start();
+  await settle(id);
+
+  script(
+    toolCall('schedule_unchanged', { note: 'foo' }),
+    fauxAssistantMessage('qux')
+  );
+
+  await start();
+  await settle(id);
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await start();
+
+  const [{ trashedChatId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  expect({
+    runs: runs.map(({ status, text }: { status: string; text: string }) => [
+      status,
+      text,
+    ]),
+    trashedChatId,
+  }).toEqual({
+    runs: [
+      ['skipped', 'This task’s chat is in the Trash'],
+      ['done', 'qux'],
+      ['done', 'foo'],
+    ],
+    trashedChatId: id,
+  });
+});
+
+test('telling you only about changes is part of what you approve', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  script(
+    toolCall('schedule_update', { id: taskId, quiet: false }, 'foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const changing = await answered(headers, [['foo', 'denied']]);
+
+  const { body } = await call(headers, 'PATCH', `/schedules/${taskId}`, {
+    quiet: false,
+  });
+
+  const summaries = [
+    ...(await toolDetails(headers, id)),
+    ...(await toolDetails(headers, changing)),
+  ].map(
+    (detail) =>
+      z.object({ approval: z.object({ summary: z.unknown() }) }).parse(detail)
+        .approval.summary
+  );
+
+  expect({ quiet: body.task.quiet, summaries }).toEqual({
+    quiet: false,
+    summaries: [
+      [
+        'Every day at 9:00 AM, UTC',
+        'Tells you only when something changes',
+        'bar',
+      ],
+      ['Tells you about every run'],
+    ],
+  });
 });
 
 test('Lab is told the time once per message, in the person’s timezone', async () => {

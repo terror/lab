@@ -26,7 +26,9 @@ function upcoming({ enabled, nextRunAt }: Task, now = Date.now()) {
 }
 
 function schedule(task: Task) {
-  return [task.description, upcoming(task)].filter(Boolean).join(' · ');
+  return [task.description, upcoming(task), task.quiet && 'Only changes']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function Scheduled({ live, task }: { live: boolean; task: Task }) {
@@ -116,6 +118,13 @@ export const scheduleRenderers = {
     summary: ({ details }) => counted(details?.count, 'task'),
     title: ({ active }) =>
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
+  },
+  schedule_unchanged: {
+    icon: CalendarClock,
+    preview: ({ details }) =>
+      details && <PreviewPassage>{details.note}</PreviewPassage>,
+    title: ({ active }) =>
+      active ? 'Checking for changes' : 'Found nothing new',
   },
   schedule_update: {
     approved: approvedTask,

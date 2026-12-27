@@ -1,4 +1,8 @@
-import { queryOptions, useMutation } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -15,6 +19,29 @@ export const schedulesQueryOptions = queryOptions({
   queryFn: ({ signal }) =>
     call(client.schedules.$get(undefined, { init: { signal } })),
 });
+
+export type TaskRun = InferResponseType<
+  (typeof client.schedules)[':id']['runs']['$get'],
+  200
+>['runs'][number];
+
+export function taskRunsQueryOptions(id: number) {
+  return infiniteQueryOptions({
+    queryKey: [...schedulesQueryOptions.queryKey, id, 'runs'],
+    queryFn: ({ pageParam, signal }) =>
+      call(
+        client.schedules[':id'].runs.$get(
+          { param: { id: String(id) }, query: { before: pageParam } },
+          { init: { signal } }
+        )
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ next }) => (next === null ? undefined : String(next)),
+    refetchInterval: ({ state }) =>
+      state.data?.pages[0]?.runs[0]?.status === 'running' ? 2_000 : 30_000,
+    select: ({ pages }) => pages.flatMap(({ runs }) => runs),
+  });
+}
 
 function subscribeReturn(listener: () => void) {
   document.addEventListener('visibilitychange', listener);
@@ -54,16 +81,17 @@ export function useScheduleAction<T, R>(
   });
 }
 
-export function setTaskEnabled({
-  enabled,
+export function changeTask({
   id,
+  ...change
 }: {
-  enabled: boolean;
+  enabled?: boolean;
   id: number;
+  quiet?: boolean;
 }) {
   return call(
     client.schedules[':id'].$patch({
-      json: { enabled },
+      json: change,
       param: { id: String(id) },
     })
   );

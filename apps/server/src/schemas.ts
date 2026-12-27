@@ -1,6 +1,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { MODEL_THINKING_LEVELS } from '@earendil-works/pi-ai/providers/model-schema';
 import type { RunFailureReason } from '@earendil-works/pi-durable';
+import type { ToolName } from '@lab/harness/details';
 import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from '@lab/harness/plan';
 import {
   CHAT_SORTS,
@@ -70,6 +71,8 @@ export const documentTypes = {
 
 export const MESSAGE_KIND = 'lab.message';
 
+export const UNCHANGED_TOOL = 'schedule_unchanged' satisfies ToolName;
+
 export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
 
 export function messageEnding(
@@ -86,7 +89,7 @@ export function messageEnding(
     case 'user':
       return undefined;
     case 'toolResult':
-      return 'spend_limit';
+      return message.toolName === UNCHANGED_TOOL ? undefined : 'spend_limit';
     default:
       return assertNever(message);
   }

@@ -1,0 +1,124 @@
+import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
+import { dayTime } from '@/lib/time';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { expect, test } from 'vitest';
+
+import { RunsSheet } from './runs-sheet';
+
+const startedAt = new Date().toISOString();
+
+const at = `Today ${dayTime(startedAt).time}`;
+
+const task: ScheduledTask = {
+  conversationId: 7,
+  cron: '0 * * * *',
+  description: 'bar',
+  enabled: true,
+  failure: null,
+  id: 1,
+  lastError: null,
+  lastRunAt: startedAt,
+  latestEntryId: null,
+  nextRunAt: null,
+  prompt: 'baz',
+  quiet: true,
+  running: false,
+  timezone: 'UTC',
+  title: 'foo',
+  trashedChatId: null,
+  unread: false,
+};
+
+function run(id: number, status: TaskRun['status'], text: string): TaskRun {
+  return {
+    entryId: id as TaskRun['entryId'],
+    id,
+    quiet: true,
+    startedAt,
+    status,
+    text,
+    unread: false,
+  };
+}
+
+async function open(shown: Partial<ScheduledTask>, runs: TaskRun[] = []) {
+  const fetch = stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/schedules/1/runs' ? { next: null, runs } : {}
+    )
+  );
+
+  const rendered = await renderWithRouter(() => (
+    <RunsSheet
+      now={0}
+      onOpenChange={() => undefined}
+      open
+      task={{ ...task, ...shown }}
+    />
+  ));
+
+  return { ...rendered, fetch };
+}
+
+test('quiet checks and repeated failures fold, and results open the chat', async () => {
+  const { screen } = await open({}, [
+    run(6, 'failed', 'model_error'),
+    run(5, 'failed', 'model_error'),
+    run(4, 'done', 'qux'),
+    run(3, 'quiet', 'quux'),
+    run(2, 'quiet', 'corge'),
+  ]);
+
+  const runs = screen.getByRole('listitem');
+
+  const lines = () => runs.elements().map(({ textContent }) => textContent);
+
+  await expect
+    .poll(lines)
+    .toEqual([
+      `${at} · 2 timesCouldn’t get an answer from the modelRetry`,
+      `${at}qux`,
+      'Nothing new · 2 checks',
+    ]);
+
+  await expect
+    .element(screen.getByRole('link', { name: /qux$/ }))
+    .toHaveAttribute('href', '/c/7?at=4');
+
+  await screen.getByRole('button', { name: 'Nothing new · 2 checks' }).click();
+
+  await expect
+    .poll(() => lines().slice(-2))
+    .toEqual([`${at} · quux`, `${at} · corge`]);
+});
+
+test('choosing when a task tells you saves at once', async () => {
+  const { fetch, screen } = await open({});
+
+  await screen.getByRole('button', { name: 'Every run' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'PATCH'))
+    .toEqual([['PATCH', '/api/schedules/1', '{"quiet":false}']]);
+});
+
+test('changing a task starts a message in its chat', async () => {
+  const { router, screen } = await open({});
+
+  await screen.getByRole('button', { name: 'Change', exact: true }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/7');
+});
+
+test('a task whose chat is in the Trash offers to restore it', async () => {
+  const { fetch, screen } = await open({
+    conversationId: null,
+    trashedChatId: 7 as ScheduledTask['trashedChatId'],
+  });
+
+  await screen.getByRole('button', { name: 'Restore chat' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'POST').map(([, path]) => path))
+    .toEqual(['/api/trash/conversation/7/restore']);
+});

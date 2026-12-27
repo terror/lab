@@ -357,6 +357,13 @@ export function useDraft(id: DraftId) {
   return [draft, setDraft] as const;
 }
 
+export function appendDraft(id: DraftId, message: string) {
+  writeDraft(
+    id,
+    addToDraft(readStored(draftKey(id), draftSchema, ''), message)
+  );
+}
+
 export function addToDraft(draft: string, message: string) {
   return draft.trim() ? `${draft.trimEnd()}\n\n${message}` : message;
 }

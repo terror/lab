@@ -57,6 +57,7 @@ import {
 } from '@/lib/data/models';
 import { useArrivals } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
+import { focusAtEnd } from '@/lib/focus';
 import { useInView } from '@/lib/in-view';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
@@ -64,7 +65,7 @@ import { type AgentState, type InboxState } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/server/assert';
 import { ANSWER_LENGTH } from '@lab/server/lengths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
   type SetStateAction,
@@ -140,6 +141,14 @@ function useConversationComposer(
   const answer = useAnswer(id, question ?? '');
 
   const { reset: resetAnswer } = answer;
+
+  const write = useLocation({ select: ({ state }) => state.write });
+
+  useEffect(() => {
+    if (write !== undefined) {
+      focusAtEnd(inputRef.current);
+    }
+  }, [inputRef, write]);
 
   const [, setPreferredModel] = usePreferredModel();
 

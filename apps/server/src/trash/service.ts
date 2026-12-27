@@ -92,6 +92,10 @@ async function purgeChat(ownerId: string, id: ConversationId) {
         .set({ conversationId: null })
         .where(eq(schema.scheduledTask.conversationId, id));
 
+      await tx
+        .delete(schema.scheduledRun)
+        .where(eq(schema.scheduledRun.conversationId, id));
+
       return { parent: undefined, released: [] };
     }
 
