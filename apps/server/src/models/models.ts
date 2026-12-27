@@ -102,6 +102,18 @@ export async function defaultModel() {
   return model && { model, thinkingLevel: undefined };
 }
 
+export async function requireDefaultModel() {
+  const chosen = await defaultModel();
+
+  if (!chosen) {
+    throw new HTTPException(400, {
+      message: 'Add a provider in settings to start chatting',
+    });
+  }
+
+  return chosen;
+}
+
 export async function setDefaultModel({
   id,
   provider,

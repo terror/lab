@@ -1,13 +1,12 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AssistantEntry, ToolResultEntry } from '@earendil-works/pi-durable';
 import { type Artifact, ArtifactsDoc } from '@lab/harness';
-import { HTTPException } from 'hono/http-exception';
 
 import { readChat, startChat } from '../chats/actions';
 import type { MessageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { OUTSIDE_CALL_ID } from '../memory/outside';
-import { defaultModel, modelChange } from '../models/models';
+import { modelChange, requireDefaultModel } from '../models/models';
 import { MESSAGE_KIND } from '../schemas';
 
 const free = {
@@ -25,15 +24,7 @@ export async function copyArtifact(
   { content, kit, title }: Artifact,
   outside: boolean
 ) {
-  const chosen = await defaultModel();
-
-  if (!chosen) {
-    throw new HTTPException(400, {
-      message: 'Lab doesn’t have any models yet',
-    });
-  }
-
-  const { model, thinkingLevel } = chosen;
+  const { model, thinkingLevel } = await requireDefaultModel();
 
   const conversation = await harness().createConversation(
     {

@@ -28,7 +28,12 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
 import { ANSWER_LENGTH, CHAT_TITLE_LENGTH } from '../lengths';
-import { defaultModel, findModel, modelChange, models } from '../models/models';
+import {
+  findModel,
+  modelChange,
+  models,
+  requireDefaultModel,
+} from '../models/models';
 import { moveChat } from '../projects/service';
 import { modelSchema, planStepsSchema, thinkingLevelSchema } from '../schemas';
 import { moveToTrash } from '../trash/service';
@@ -226,13 +231,7 @@ const conversations = new Hono()
 
     const chosen = model
       ? { model: await findModel(model.provider, model.id), thinkingLevel }
-      : await defaultModel();
-
-    if (!chosen) {
-      throw new HTTPException(400, {
-        message: 'Add a provider in settings to start chatting',
-      });
-    }
+      : await requireDefaultModel();
 
     checkAttachments(chosen.model, attachments);
 
