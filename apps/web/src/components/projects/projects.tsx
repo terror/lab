@@ -16,6 +16,7 @@ import { emptyCopy } from '@/lib/feel/voice';
 import { plural } from '@/lib/format';
 import { activityLabels } from '@lab/client/chats';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 const grid = 'grid grid-cols-1 gap-2 @md:grid-cols-2 @2xl:grid-cols-3';
@@ -71,11 +72,8 @@ export function Projects() {
   const [editing, setEditing] = useState<ProjectEditing>();
 
   const create = (
-    <Button
-      onClick={() => setEditing({ kind: 'new' })}
-      size='sm'
-      variant='outline'
-    >
+    <Button onClick={() => setEditing({ kind: 'new' })} size='sm'>
+      <Plus aria-hidden='true' />
       New project
     </Button>
   );
