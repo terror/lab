@@ -58,7 +58,7 @@ test('usage is summarized from assistant responses', async () => {
       },
       {
         cost: 0,
-        input: 0,
+        input: written,
         model: 'anthropic/claude-sonnet-5.5',
         name: 'anthropic/claude-sonnet-5.5',
         output: 1,
@@ -66,14 +66,44 @@ test('usage is summarized from assistant responses', async () => {
         responses: 1,
       },
     ],
-    summary: {
-      cacheRead: 0,
-      cacheWrite: written,
-      cost: 0,
-      input: 39,
-      output: 2,
-      responses: 1,
-    },
+    summary: { cost: 0, input: 39 + written, output: 2, responses: 1 },
+  });
+});
+
+test('cached tokens count as input', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  await settle();
+
+  await db
+    .delete(schema.usageEvent)
+    .where(eq(schema.usageEvent.conversationId, id));
+
+  await db.insert(schema.usageEvent).values({
+    cacheRead: 1,
+    cacheWrite: 2,
+    conversationId: id,
+    cost: 0,
+    createdAt: new Date(),
+    input: 4,
+    model: 'foo',
+    output: 8,
+    ownerId: (await conversationOwner(id)) ?? '',
+    provider: 'bar',
+  });
+
+  const { body } = await call(headers, 'GET', '/usage?days=1');
+
+  expect({
+    input: body.models.map((model: { input: number }) => model.input),
+    summary: body.summary,
+    tokens: body.daily.map((day: { tokens: number }) => day.tokens),
+  }).toEqual({
+    input: [7],
+    summary: { cost: 0, input: 7, output: 8, responses: 1 },
+    tokens: [15],
   });
 });
 
