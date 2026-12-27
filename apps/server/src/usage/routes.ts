@@ -69,6 +69,8 @@ function modelName(provider: string, id: string) {
   );
 }
 
+const input = sql`${table.input} + ${table.cacheRead} + ${table.cacheWrite}`;
+
 const range = validator(
   'query',
   z.object({ days: z.coerce.number().int().min(1).max(365).default(30) })
@@ -145,10 +147,8 @@ const usage = new Hono()
     const scope = and(eq(table.ownerId, user.id), gte(table.createdAt, since));
 
     const totals = {
-      cacheRead: total(sql`${table.cacheRead}`),
-      cacheWrite: total(sql`${table.cacheWrite}`),
       cost: total(sql`${table.cost}`),
-      input: total(sql`${table.input}`),
+      input: total(input),
       output: total(sql`${table.output}`),
       responses:
         sql`count(*) filter (where ${table.kind} = 'response')`.mapWith(Number),
@@ -165,7 +165,7 @@ const usage = new Hono()
       select
         to_char(day, 'YYYY-MM-DD') as date,
         coalesce(sum(${table.cost}), 0)::float8 as cost,
-        coalesce(sum(${table.input} + ${table.output}), 0)::float8 as tokens
+        coalesce(sum(${input} + ${table.output}), 0)::float8 as tokens
       from generate_series(${first}, ${today}, interval '1 day') as day
       left join ${table}
         on ${local} = day
