@@ -28,11 +28,13 @@ const dictation = new Hono()
   .use(requireUser)
   .get('/', async (c) => c.json({ available: await canTranscribe() }))
   .post('/', rateLimit('dictation'), recording, async (c) => {
-    await checkSpend(c.get('user').id);
+    const { id } = c.get('user');
+
+    await checkSpend(id);
 
     const { audio, type } = c.req.valid('form');
 
-    return c.json({ text: await transcribe(audio, type) });
+    return c.json({ text: await transcribe(id, audio, type) });
   });
 
 export default dictation;

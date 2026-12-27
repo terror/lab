@@ -167,6 +167,7 @@ export const usageEvent = pgTable(
       enum: [
         'artifact',
         'compaction',
+        'dictation',
         'image',
         'memory',
         'response',
@@ -177,9 +178,7 @@ export const usageEvent = pgTable(
     })
       .default('response')
       .notNull(),
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull(),
+    conversationId: integer('conversation_id').$type<ConversationId>(),
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
