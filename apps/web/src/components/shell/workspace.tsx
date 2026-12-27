@@ -157,6 +157,7 @@ function MobileWorkspace({
   const [open, setOpen] = useState(false);
 
   const title = usePageTitle();
+  const home = useShownPath() === '/';
 
   return (
     <div className='flex h-visible flex-col pt-safe px-safe'>
@@ -171,7 +172,7 @@ function MobileWorkspace({
         </Button>
         {selected === undefined ? (
           <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
-            {title}
+            {!home && title}
           </span>
         ) : (
           <MobileChatHeader key={selected} id={selected} />

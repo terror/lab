@@ -5,7 +5,7 @@ import { defaultPreferences } from '@lab/server/schemas';
 import { RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 
-test('new chat puts the cursor in the message box, even from home', async () => {
+async function renderWorkspace() {
   stubFetch(({ pathname }) => {
     if (pathname === '/api/auth/get-session') {
       return Response.json({
@@ -34,6 +34,12 @@ test('new chat puts the cursor in the message box, even from home', async () => 
     queryClient
   );
 
+  return screen;
+}
+
+test('new chat puts the cursor in the message box, even from home', async () => {
+  const screen = await renderWorkspace();
+
   const start = screen.getByRole('button', { name: 'New chat' }).last();
 
   for (const _ of [1, 2]) {
@@ -41,4 +47,16 @@ test('new chat puts the cursor in the message box, even from home', async () => 
 
     await expect.element(screen.getByLabelText('Message')).toHaveFocus();
   }
+});
+
+test('the phone header names every page but home', async () => {
+  const screen = await renderWorkspace();
+
+  const title = () => screen.getByRole('banner').element().textContent;
+
+  await expect.poll(title).toBe('');
+
+  await router.navigate({ to: '/scheduled' });
+
+  await expect.poll(title).toBe('Scheduled');
 });
