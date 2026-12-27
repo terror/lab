@@ -4,7 +4,7 @@ import { schema } from '@lab/db';
 import { type TrashKind, trashKinds, userDocs } from '@lab/harness';
 import { and, eq, isNotNull, not, sql } from 'drizzle-orm';
 
-import { db } from '../core/db';
+import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
@@ -34,8 +34,6 @@ const claims = new Set<string>();
 const outsideTrashedProject = sql`not exists (select 1 from ${projectTable} where ${projectTable.id} = ${table.projectId} and ${projectTable.deletedAt} is not null)`;
 
 const purged = sql`exists (select 1 from ${deletion} where ${deletion.id} = ${table.id})`;
-
-type Reader = Pick<typeof db, 'select'>;
 
 async function branched(reader: Reader, id: ConversationId) {
   const [branch] = await reader

@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { checkPublicUrl } from '../core/addresses';
-import { db } from '../core/db';
+import { type Transaction, db, lockOwner } from '../core/db';
 import { policy } from '../core/policy';
 import { found } from '../http/found';
 import { plainText } from '../http/validator';
@@ -20,8 +20,6 @@ import {
 } from './connections';
 
 const table = schema.connector;
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export const connectorFields = z.object({
   name: plainText.trim().min(1).max(CONNECTOR_NAME_LENGTH),
@@ -80,11 +78,7 @@ async function claimName(
   name: string,
   id?: number
 ) {
-  await tx
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.id, ownerId))
-    .for('update');
+  await lockOwner(tx, ownerId);
 
   const rows = await tx
     .select({ id: table.id, name: table.name, slug: table.slug })

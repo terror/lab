@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { type Transaction, db, lockOwner } from '../core/db';
 import { liveChat } from '../core/records';
 
 const PROJECT_LIMIT = 100;
@@ -22,8 +22,6 @@ export type Project = { id: number; instructions: string; name: string };
 
 type ProjectChange = { instructions?: string; name?: string };
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 function live(ownerId: string) {
   return and(eq(table.ownerId, ownerId), isNull(table.deletedAt));
 }
@@ -41,11 +39,7 @@ export async function listProjects(ownerId: string): Promise<Project[]> {
 }
 
 async function hasRoom(tx: Transaction, ownerId: string) {
-  await tx
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.id, ownerId))
-    .for('update');
+  await lockOwner(tx, ownerId);
 
   const [{ count } = { count: 0 }] = await tx
     .select({ count: sql<number>`count(*)::int` })

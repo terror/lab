@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { db, lockOwner } from '../core/db';
 import { reserveStorage } from '../files/storage';
 import { STORE_KEY_LIMIT } from '../lengths';
 
@@ -52,11 +52,7 @@ export function saveValue(
   { key, value }: { key: string; value: string }
 ) {
   return db.transaction(async (tx) => {
-    await tx
-      .select({ id: schema.user.id })
-      .from(schema.user)
-      .where(eq(schema.user.id, ownerId))
-      .for('update');
+    await lockOwner(tx, ownerId);
 
     const [existing] = await tx
       .select({
