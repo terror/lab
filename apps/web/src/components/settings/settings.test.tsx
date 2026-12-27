@@ -1,5 +1,7 @@
 import '@/index.css';
+import { openSettings } from '@/lib/data/settings';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -203,6 +205,18 @@ test('a section opens at its top after another was scrolled', async () => {
     .toBeVisible();
 
   expect([before, scroller?.scrollTop]).toEqual([100, 0]);
+});
+
+test('opening settings loads who is an admin first', async () => {
+  stubFetch(({ pathname }) =>
+    Response.json(pathname === '/api/profile' ? { admin: true } : {})
+  );
+
+  const client = new QueryClient();
+
+  await openSettings(client, 'workspace');
+
+  expect(client.getQueryData(['profile'])).toEqual({ admin: true });
 });
 
 test('the line numbers setting saves to the account', async () => {

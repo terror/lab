@@ -28,7 +28,7 @@ import { connectorsQueryOptions } from './connectors';
 import { memoryQueryOptions } from './memory';
 import { modelsQueryOptions } from './models';
 import { peopleQueryOptions } from './people';
-import { useAdmin } from './profile';
+import { profileQueryOptions, useAdmin } from './profile';
 import { providersQueryOptions } from './providers';
 import { readySoon } from './ready';
 import { skillsQueryOptions } from './skills';
@@ -106,5 +106,8 @@ export function openSettings(
   queryClient: QueryClient,
   section: SettingsSection = openingSection
 ) {
-  return readySoon(sectionQueries[section]?.(queryClient) ?? []);
+  return readySoon([
+    queryClient.query({ ...profileQueryOptions, staleTime: 'static' }),
+    ...(sectionQueries[section]?.(queryClient) ?? []),
+  ]);
 }
