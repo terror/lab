@@ -26,8 +26,11 @@ export function plainTitle(value: string) {
   return line
     .replace(/^\s*(?:#+|>)\s*/, '')
     .replace(/\*+|`+|__/g, '')
-    .replace(/^["'“‘]+|["'”’.!?:]+$/g, '')
     .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?:]+$/, '')
+    .replace(/^["'“‘]([^"“”]*)["'”’]$/, '$1')
+    .replace(/[.!?:]+$/, '')
     .trim();
 }
 

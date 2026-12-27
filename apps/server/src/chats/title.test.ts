@@ -151,4 +151,5 @@ test('generated titles are plain text', () => {
   plain('# Foo `bar`', 'Foo bar');
   plain('Foo\nBar', 'Foo');
   plain('foo_bar __baz__', 'foo_bar baz');
+  plain('Foo "bar"', 'Foo "bar"');
 });
