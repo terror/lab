@@ -91,6 +91,8 @@ export function useSearch() {
 
 const RECENT = 5;
 
+const PINNED = 2;
+
 const PROJECTS = 5;
 
 const TRIES = 2;
@@ -229,7 +231,7 @@ function useIdleGroups({
   const go = useGo(onDone);
   const shortcutKeys = useShortcutKeys();
 
-  const pinnedChats = loadedItems(pinned);
+  const pinnedChats = loadedItems(pinned).slice(0, PINNED);
 
   const pinnedIds = new Set(pinnedChats.map(({ id }) => id));
 
