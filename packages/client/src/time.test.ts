@@ -20,7 +20,7 @@ test('result times read as short relative labels', () => {
     before(30 * 3_600_000),
     before(4 * 86_400_000),
     before(30 * 86_400_000),
-  ]).toEqual(['1m', '5m', '3h', 'Yesterday', 'Tue', 'Dec 11']);
+  ]).toEqual(['1m', '5m', '3h', 'Yesterday', 'Tue', 'Dec 11, 2025']);
 });
 
 test('next runs read as relative times', () => {

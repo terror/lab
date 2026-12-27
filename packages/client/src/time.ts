@@ -11,6 +11,12 @@ const monthDay = new Intl.DateTimeFormat('en-US', {
   month: 'short',
 });
 
+const monthDayYear = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 const named: Record<string, string> = {
   '-1 day': 'yesterday',
   '0 minute': 'this minute',
@@ -46,7 +52,12 @@ export function ago(value: string, now = Date.now()) {
     return weekday.format(date);
   }
 
-  return monthDay.format(date);
+  const format =
+    date.getFullYear() === new Date(now).getFullYear()
+      ? monthDay
+      : monthDayYear;
+
+  return format.format(date);
 }
 
 function distance(from: Date, to: Date) {
