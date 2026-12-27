@@ -21,6 +21,7 @@ import connectors from './connectors/routes';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { report } from './core/report';
+import dictation from './dictation/routes';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
@@ -157,6 +158,7 @@ const api = new Hono()
   )
   .route('/connectors', connectors)
   .route('/conversations', conversations)
+  .route('/dictation', dictation)
   .route('/people', people)
   .route('/preferences', preferences)
   .route('/profile', profile)

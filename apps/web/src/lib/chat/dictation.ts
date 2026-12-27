@@ -7,6 +7,9 @@ import {
   useState,
 } from 'react';
 
+import { failures, idle } from './dictation-state';
+import { useRecording } from './recording';
+
 type Recognition = {
   abort: () => void;
   addEventListener: {
@@ -33,22 +36,7 @@ declare global {
   }
 }
 
-type DictationState =
-  | { kind: 'failed'; message: string }
-  | { kind: 'idle' }
-  | { kind: 'listening' };
-
-const idle: DictationState = { kind: 'idle' };
-
 const quiet = new Set<string>(['aborted', 'no-speech']);
-
-const failures: Record<string, string> = {
-  'audio-capture': 'Couldn’t find a microphone. Connect one to dictate.',
-  network: 'Couldn’t reach dictation. Check your connection and try again.',
-  'not-allowed': 'Couldn’t use the microphone. Allow access to dictate.',
-  'service-not-allowed':
-    'Couldn’t use the microphone. Allow access to dictate.',
-};
 
 function recognizer() {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -75,7 +63,7 @@ function dictated(draft: string, spoken: string, text: string) {
   return [draft.trimEnd(), text].filter(Boolean).join(' ');
 }
 
-export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
+function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
   const [state, setState] = useState(idle);
   const recognition = useRef<Recognition>(undefined);
 
@@ -143,9 +131,17 @@ export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
 
   return {
     cancel,
+    onType: cancel,
     start,
     state,
     stop,
-    supported: recognizer() !== undefined && !inHomeScreenApp(),
+    supported: recognizer() !== undefined,
   };
+}
+
+export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
+  const recognition = useRecognition(onDraftChange);
+  const recording = useRecording(onDraftChange);
+
+  return inHomeScreenApp() ? recording : recognition;
 }
