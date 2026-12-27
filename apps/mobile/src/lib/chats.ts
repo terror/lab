@@ -1,3 +1,4 @@
+import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
 import {
   useInfiniteQuery,
   useMutation,
@@ -9,6 +10,7 @@ import type { InferRequestType, InferResponseType } from 'hono/client';
 import { Alert } from 'react-native';
 
 import { call, client } from './client';
+import { typedName } from './names';
 
 type ChatPage = InferResponseType<typeof client.conversations.$get, 200>;
 
@@ -197,8 +199,10 @@ export function useNewProject() {
   });
 
   const submit = (name: string | undefined) => {
-    if (name?.trim()) {
-      mutate(name);
+    const typed = typedName(name, PROJECT_NAME_LENGTH);
+
+    if (typed) {
+      mutate(typed);
     }
   };
 
