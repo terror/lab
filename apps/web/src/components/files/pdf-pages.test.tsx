@@ -20,3 +20,17 @@ test('a long pdf says where its preview ends', async () => {
 
   expect(screen.container.querySelectorAll('canvas').length).toBe(50);
 });
+
+test('a pdf that fails to load can be tried again', async () => {
+  stubFetch(() => new Response(scannedPdf(1))).mockResolvedValueOnce(
+    new Response(null, { status: 500 })
+  );
+
+  const screen = await render(<PdfPages url='foo' />);
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  await expect
+    .poll(() => screen.container.querySelectorAll('canvas').length)
+    .toBe(1);
+});

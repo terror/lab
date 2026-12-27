@@ -1,4 +1,4 @@
-import { ErrorMessage } from '@/components/shared/error-message';
+import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/pdf';
 import { assertNever } from '@lab/server/assert';
@@ -8,10 +8,16 @@ const MAX_PAGES = 50;
 
 type Status = 'error' | 'loading' | 'ready';
 
-function Notice({ status }: { status: Status }) {
+function Notice({
+  onRetry,
+  status,
+}: {
+  onRetry: () => Promise<unknown>;
+  status: Status;
+}) {
   switch (status) {
     case 'error':
-      return <ErrorMessage>Couldn’t load this PDF.</ErrorMessage>;
+      return <LoadError onRetry={onRetry} subject='this PDF' />;
     case 'loading':
       return (
         <>
@@ -29,6 +35,7 @@ function Notice({ status }: { status: Status }) {
 export function PdfPages({ url }: { url: string }) {
   const pages = useRef<HTMLDivElement>(null);
 
+  const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>('loading');
   const [cut, setCut] = useState(false);
 
@@ -47,7 +54,10 @@ export function PdfPages({ url }: { url: string }) {
     setCut(false);
 
     const loading = (async () => {
-      const response = await fetch(url, { signal });
+      const response = await fetch(url, {
+        cache: attempt === 0 ? 'default' : 'reload',
+        signal,
+      });
 
       if (!response.ok) {
         throw new Error('Unable to load PDF');
@@ -101,11 +111,14 @@ export function PdfPages({ url }: { url: string }) {
       controller.abort();
       element.replaceChildren();
     };
-  }, [url]);
+  }, [attempt, url]);
 
   return (
     <div className='flex max-h-128 flex-col gap-3 overflow-y-auto rounded-xl bg-muted p-3'>
-      <Notice status={status} />
+      <Notice
+        onRetry={async () => setAttempt((count) => count + 1)}
+        status={status}
+      />
       <div ref={pages} className='flex flex-col gap-3' />
       {cut && (
         <p className='py-1 text-center text-sm text-muted-foreground'>
