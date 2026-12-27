@@ -1,7 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { readUserDocs, retireUserDocs } from '@lab/harness';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, notExists, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { removeConnector } from '../connectors/connections';
 import { listConnectors } from '../connectors/service';
@@ -21,6 +23,38 @@ type Owned = {
 }[keyof typeof schema];
 
 type Unexported = 'account' | 'conversationDeletion' | 'session' | 'toolUse';
+
+const deletion = schema.conversationDeletion;
+
+const branch = alias(schema.conversation, 'branch');
+
+function kept({
+  conversationId,
+  entryId,
+}: {
+  conversationId: AnyPgColumn;
+  entryId: AnyPgColumn;
+}) {
+  return or(
+    notExists(
+      db
+        .select({ id: deletion.id })
+        .from(deletion)
+        .where(eq(deletion.id, conversationId))
+    ),
+    exists(
+      db
+        .select({ id: branch.id })
+        .from(branch)
+        .where(
+          and(
+            eq(branch.parentId, conversationId),
+            gte(branch.parentEntryId, entryId)
+          )
+        )
+    )
+  );
+}
 
 async function ownedRows(ownerId: string) {
   await flushAll();
@@ -91,7 +125,9 @@ async function ownedRows(ownerId: string) {
         size: schema.libraryItem.size,
       })
       .from(schema.libraryItem)
-      .where(eq(schema.libraryItem.ownerId, ownerId))
+      .where(
+        and(eq(schema.libraryItem.ownerId, ownerId), kept(schema.libraryItem))
+      )
       .orderBy(asc(schema.libraryItem.createdAt)),
     messageText: await db
       .select({
@@ -101,7 +137,9 @@ async function ownedRows(ownerId: string) {
         text: schema.messageText.text,
       })
       .from(schema.messageText)
-      .where(eq(schema.messageText.ownerId, ownerId))
+      .where(
+        and(eq(schema.messageText.ownerId, ownerId), kept(schema.messageText))
+      )
       .orderBy(asc(schema.messageText.entryId)),
     project: await listProjects(ownerId),
     projectFile: await db
