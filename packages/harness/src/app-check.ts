@@ -7,7 +7,7 @@ const scripts =
   /<script(?![^>]*\bsrc=)(?![^>]*\btype=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 const remote =
-  /<(?:script|link|img|iframe|video|audio)\b[^>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^"'\s>]+|@import\b|\bfetch\(|\bXMLHttpRequest\b/i;
+  /<(?:script|link|img|iframe|video|audio)\b[^>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^"'\s>]+|@import\b|\bfetch\(|\bXMLHttpRequest\b|(?<!\bnew\s+)\burl\(\s*["']?(?:https?:)?\/\//i;
 
 const color =
   /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?=[\s;,)"'}])(?![^;(){}"']*\{)|\b(?:rgb|hsl)a?\(/gi;
