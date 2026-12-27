@@ -85,7 +85,7 @@ test.for([
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
-  await screen.getByRole('button', { name: 'Chat options' }).click();
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Rename' }).click();
 
   await expect
@@ -101,7 +101,7 @@ test.for([
     ]);
 
   await expect
-    .element(screen.getByRole('button', { name: 'Chat options' }))
+    .element(screen.getByRole('button', { name: 'Options for foo' }))
     .toHaveFocus();
 });
 
@@ -132,7 +132,7 @@ test('a second Pin click before the pins reload unpins the chat', async () => {
 test('an undo that fails says why', async () => {
   const { screen } = await renderHeader('foo', false, queryClient);
 
-  await screen.getByRole('button', { name: 'Chat options' }).click();
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
   await screen.getByRole('button', { name: 'Undo' }).click();
 

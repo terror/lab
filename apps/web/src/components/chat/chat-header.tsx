@@ -140,15 +140,22 @@ function ChatOptions({
   align,
   header: { actions, options, renaming, shared },
   size,
+  title,
 }: {
   align: 'end' | 'start';
   header: Header;
   size: 'icon' | 'icon-sm';
+  title: string;
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton label='Chat options' ref={options} size={size}>
+        <IconButton
+          label={`Options for ${title}`}
+          ref={options}
+          size={size}
+          tip='Options'
+        >
           <Ellipsis aria-hidden='true' />
         </IconButton>
       </DropdownMenuTrigger>
@@ -188,7 +195,7 @@ export function MobileChatHeader({ id }: { id: number }) {
         </span>
       )}
       {!header.unavailable && (
-        <ChatOptions align='end' header={header} size='icon' />
+        <ChatOptions align='end' header={header} size='icon' title={title} />
       )}
       {header.shared.dialogs}
     </>
@@ -233,7 +240,7 @@ export function ChatHeader({ id }: { id: number }) {
           <Pin aria-hidden='true' className={cn(pinned && 'fill-current')} />
         </IconButton>
       )}
-      <ChatOptions align='start' header={header} size='icon-sm' />
+      <ChatOptions align='start' header={header} size='icon-sm' title={title} />
       {people && (
         <PeopleButton
           onClick={shared.onPeople}
