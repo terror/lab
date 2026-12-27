@@ -21,6 +21,7 @@ import { usePeeking } from '@/components/ui/peek';
 import {
   type PinnedApp,
   useArtifactActivity,
+  useMoveApp,
   usePin,
   usePinUpdate,
 } from '@/lib/data/artifacts';
@@ -205,14 +206,20 @@ function useCanAddToProject(conversationId: number) {
 function ProjectItems({ artifactId, conversationId }: AppPlace) {
   const pin = usePin(conversationId, artifactId);
   const projects = useProjects();
-  const update = usePinUpdate(conversationId, artifactId);
+  const move = useMoveApp(conversationId, artifactId);
 
   const projectId = pin.data?.projectId ?? null;
+
+  const moveTo = (to: number | null) => {
+    if (to !== projectId) {
+      move.mutate({ from: projectId, to });
+    }
+  };
 
   return (
     <>
       <DropdownMenuRadioGroup
-        onValueChange={(value) => update.pin.mutate(Number(value))}
+        onValueChange={(value) => moveTo(Number(value))}
         value={projectId === null ? '' : String(projectId)}
       >
         {projects.data?.projects.map((project) => (
@@ -224,7 +231,7 @@ function ProjectItems({ artifactId, conversationId }: AppPlace) {
       {projectId !== null && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => update.unpin.mutate()}>
+          <DropdownMenuItem onSelect={() => moveTo(null)}>
             <FolderMinus aria-hidden='true' />
             Remove from project
           </DropdownMenuItem>

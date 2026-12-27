@@ -10,6 +10,8 @@ import { call, callIfFound, client } from './client';
 import { conversationsQueryKey } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
+import { projectsQueryOptions } from './projects';
+import { undoToast } from './undo';
 
 type Method = (args: unknown, active: boolean) => Promise<unknown>;
 
@@ -207,14 +209,39 @@ export function usePinUpdate(conversationId: number, artifactId: string) {
   const options = { invalidate: [pinsQueryOptions.queryKey] };
 
   return {
-    pin: useRefreshMutation(
-      (projectId: number | null) =>
-        call(pin.$put({ json: { projectId }, param })),
-      options
-    ),
     see: useRefreshMutation(() => call(pin.seen.$post({ param })), options),
-    unpin: useRefreshMutation(() => call(pin.$delete({ param })), options),
   };
+}
+
+export function useMoveApp(conversationId: number, artifactId: string) {
+  const param = { artifactId, id: String(conversationId) };
+
+  const { pin } = client.conversations[':id'].artifacts[':artifactId'];
+
+  const move = useRefreshMutation(
+    async ({ to }: { from: number | null; to: number | null }) => {
+      if (to === null) {
+        await call(pin.$delete({ param }));
+        return;
+      }
+
+      await call(pin.$put({ json: { projectId: to }, param }));
+    },
+    {
+      invalidate: [pinsQueryOptions.queryKey],
+      onSuccess: (_, queryClient, { from, to }) => {
+        const name = queryClient
+          .getQueryData(projectsQueryOptions.queryKey)
+          ?.projects.find((project) => project.id === to)?.name;
+
+        undoToast(name ? `Moved to ${name}.` : 'Removed from project.', () =>
+          move.mutate({ from: to, to: from })
+        );
+      },
+    }
+  );
+
+  return move;
 }
 
 export function useArtifact(
