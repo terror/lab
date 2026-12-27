@@ -6,7 +6,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { artifactChat, call, chat, settle } from '../../test/client';
+import { artifactChat, call, chat, entries, settle } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -51,6 +51,44 @@ test('users can export their chats and settings', async () => {
     disposition: 'attachment; filename="lab-export.json"',
     instructions: 'bar',
   });
+});
+
+test('exports leave out permanently deleted messages after a branch', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'bar',
+  });
+
+  await settle(id);
+
+  const entryId = (await entries(headers, id)).findLast(
+    ({ model }) => model?.[0]?.role === 'user'
+  )!.id;
+
+  const { body: branch } = await call(
+    headers,
+    'POST',
+    `/conversations/${id}/branches`,
+    { content: 'baz', entryId, kind: 'edit' }
+  );
+
+  await settle(branch.id);
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  const { body } = await call(headers, 'GET', '/profile/export');
+
+  expect(
+    body.chats.map(({ messages }: { messages: { text: string }[] }) =>
+      messages.map(({ text }) => text)
+    )
+  ).toEqual([
+    ['foo', 'foo'],
+    ['baz', 'foo'],
+  ]);
 });
 
 test('users can export their artifacts, files and usage', async () => {
