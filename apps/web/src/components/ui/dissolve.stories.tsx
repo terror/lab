@@ -79,7 +79,7 @@ function Shelf() {
           size='sm'
           variant='outline'
         >
-          Empty trash
+          Empty Trash
         </Button>
         <Button
           onClick={() => {

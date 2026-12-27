@@ -177,7 +177,7 @@ export function Trash() {
               size='sm'
               variant='outline'
             >
-              Empty trash
+              Empty Trash
             </Button>
           )
         }
@@ -186,7 +186,7 @@ export function Trash() {
       />
       {trash.isPending && <ListSkeleton />}
       {trash.isLoadingError && (
-        <LoadError onRetry={() => trash.refetch()} subject='the trash' />
+        <LoadError onRetry={() => trash.refetch()} subject='the Trash' />
       )}
       {trash.isSuccess && count === 0 && !listed && (
         <EmptyState {...emptyState} />
@@ -215,7 +215,7 @@ export function Trash() {
         </ul>
       )}
       <ConfirmDialog
-        action='Delete forever'
+        action='Empty Trash'
         description={`${plural(count, 'item')} will be permanently deleted${inside}. This can’t be undone.`}
         onConfirm={() => {
           setEmptying(true);
@@ -223,7 +223,7 @@ export function Trash() {
         }}
         onOpenChange={setConfirming}
         open={confirming}
-        title='Empty the trash?'
+        title='Empty the Trash?'
       />
     </>
   );

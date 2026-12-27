@@ -32,7 +32,7 @@ const trash = new Hono()
 
     found(
       await restoreFromTrash(kind, c.get('user').id, id),
-      'Not in the trash'
+      'Not in the Trash'
     );
 
     return c.body(null, 204);
@@ -42,7 +42,7 @@ const trash = new Hono()
 
     const chats = found(
       await purgeFromTrash(kind, c.get('user').id, id),
-      'Not in the trash'
+      'Not in the Trash'
     );
 
     return c.json({ chats });
