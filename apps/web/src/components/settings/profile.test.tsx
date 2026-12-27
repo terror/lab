@@ -69,6 +69,10 @@ test('people can export their data and delete their account', async () => {
     .element(screen.getByRole('link', { name: 'Export data' }))
     .toHaveAttribute('href', '/api/profile/export');
 
+  await expect
+    .element(screen.getByRole('link', { name: 'Export data' }))
+    .toHaveAttribute('download', 'lab-export.json');
+
   await screen.getByRole('button', { name: 'Delete account' }).click();
   await screen
     .getByRole('alertdialog')
@@ -90,6 +94,10 @@ test('leaving Lab offers a copy of their data first', async () => {
   await expect
     .element(dialog.getByRole('link', { name: 'Export data first' }))
     .toHaveAttribute('href', '/api/profile/export');
+
+  await expect
+    .element(dialog.getByRole('link', { name: 'Export data first' }))
+    .toHaveAttribute('download', 'lab-export.json');
 
   await dialog.getByRole('button', { name: 'Leave Lab' }).click();
 
