@@ -2,6 +2,7 @@ import { spring } from '@/lib/feel/motion';
 import { useDark } from '@/lib/feel/theme';
 import type { TweakValues } from '@lab/server/app-kit';
 import { assertNever } from '@lab/server/assert';
+import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/server/lengths';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -19,8 +20,14 @@ const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('shown') }),
   z.object({ height: z.number(), type: z.literal('size') }),
-  z.object({ message: z.string().max(500), type: z.literal('error') }),
-  z.object({ text: z.string().max(2_000), type: z.literal('send') }),
+  z.object({
+    message: z.string().max(APP_ERROR_LENGTH),
+    type: z.literal('error'),
+  }),
+  z.object({
+    text: z.string().max(APP_MESSAGE_LENGTH),
+    type: z.literal('send'),
+  }),
   z.object({
     active: z.boolean(),
     args: z.unknown(),

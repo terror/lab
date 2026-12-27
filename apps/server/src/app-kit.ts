@@ -1,6 +1,8 @@
+import { APP_MESSAGE_LENGTH } from './lengths';
+
 export const appBridge = `(call, send) => ({
   ask: (prompt) => call('ask', { prompt: String(prompt) }),
-  send: (text) => send({ type: 'send', text: String(text).slice(0, 2000) }),
+  send: (text) => send({ type: 'send', text: String(text).slice(0, ${APP_MESSAGE_LENGTH}) }),
   store: {
     delete: async (key) => {
       await call('store.delete', { key: String(key) });

@@ -22,6 +22,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
+import { ARTIFACT_TITLE_LENGTH } from '@lab/server/lengths';
 import { useNavigate } from '@tanstack/react-router';
 import { Copy, Download, Ellipsis, Pencil } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
@@ -58,7 +59,7 @@ function RenameForm({
             autoComplete='off'
             data-1p-ignore
             id='app-name'
-            maxLength={100}
+            maxLength={ARTIFACT_TITLE_LENGTH}
             onChange={(event) => setName(event.target.value)}
             value={name}
           />

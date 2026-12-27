@@ -20,6 +20,7 @@ import { positiveId, validator } from '../http/validator';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
+  ARTIFACT_TITLE_LENGTH,
   STORE_KEY_LENGTH,
   STORE_VALUE_LENGTH,
 } from '../lengths';
@@ -54,7 +55,7 @@ const versionParams = validator(
 const changing = validator(
   'json',
   z.object({
-    title: z.string().trim().min(1).max(100).optional(),
+    title: z.string().trim().min(1).max(ARTIFACT_TITLE_LENGTH).optional(),
     tweaks: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
   })
 );

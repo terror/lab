@@ -15,6 +15,7 @@ import { assertNever } from '../assert';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
+  ARTIFACT_TITLE_LENGTH,
   readDetails,
 } from '../details';
 import { conversationDoc } from './docs';
@@ -249,7 +250,7 @@ const artifactCreate = labTool({
     }),
     title: str({
       description: 'A short title shown above the artifact.',
-      maxLength: 100,
+      maxLength: ARTIFACT_TITLE_LENGTH,
       minLength: 1,
     }),
     content: str({
@@ -380,7 +381,11 @@ const artifactUpdate = labTool({
     ),
     id: artifactId,
     title: opt(
-      str({ description: 'A new title.', maxLength: 100, minLength: 1 })
+      str({
+        description: 'A new title.',
+        maxLength: ARTIFACT_TITLE_LENGTH,
+        minLength: 1,
+      })
     ),
   }),
   execute: async (args, api, context) => {

@@ -24,6 +24,8 @@ export const ARTIFACT_ID_CHARACTERS = '[a-z0-9-]';
 
 export const ARTIFACT_ID_LENGTH = 40;
 
+export const ARTIFACT_TITLE_LENGTH = 100;
+
 export const APPROVED = 'approved';
 
 export const DENIED = 'denied';
