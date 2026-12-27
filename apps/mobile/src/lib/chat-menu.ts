@@ -1,8 +1,10 @@
 import { conversationTitle } from '@lab/client/chats';
+import { CHAT_TITLE_LENGTH } from '@lab/server/lengths';
 import type { LinkMenuActionProps } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { type Chat, useChatActions, useProjects } from './chats';
+import { typedName } from './names';
 
 type Action = Pick<LinkMenuActionProps, 'destructive' | 'icon' | 'onPress'> & {
   label: string;
@@ -62,7 +64,7 @@ export function useChatMenu(chat: Chat): MenuItem[] {
   const title = conversationTitle(chat.title);
 
   const submit = (value: string | undefined) => {
-    const next = value?.trim();
+    const next = typedName(value, CHAT_TITLE_LENGTH);
 
     if (next && next !== title) {
       rename(next);
