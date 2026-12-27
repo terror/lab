@@ -86,6 +86,33 @@ test('guarded requests reach only addresses the check allows', async () => {
   }
 });
 
+test('answers with an invalid status are refused', async () => {
+  const server = Bun.listen({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      data: (socket) => {
+        socket.end('HTTP/1.1 999 Foo\r\nContent-Length: 0\r\n\r\n');
+      },
+    },
+  });
+
+  try {
+    const result = await guardedFetch(
+      `http://127.0.0.1:${server.port}`,
+      undefined,
+      () => false
+    ).then(
+      () => 'fetched',
+      (error: Error) => error.message
+    );
+
+    expect(result).toEqual('The server answered with an invalid status, 999');
+  } finally {
+    server.stop(true);
+  }
+});
+
 test('responses past the size limit fail', async () => {
   const server = Bun.serve({
     fetch: (request) =>
