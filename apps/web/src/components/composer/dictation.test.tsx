@@ -200,3 +200,17 @@ test('sending clears why dictation stopped and ignores what it hears late', asyn
 
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
 });
+
+test('dictation is hidden in the home screen app', async () => {
+  vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
+
+  Object.assign(navigator, { standalone: true });
+
+  const screen = await render(FakeRecognition);
+
+  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+
+  expect(screen.getByRole('button', { name: 'Dictate' }).query()).toBeNull();
+
+  Reflect.deleteProperty(navigator, 'standalone');
+});
