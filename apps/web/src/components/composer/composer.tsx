@@ -533,8 +533,8 @@ export function Composer({
         </div>
         <div className='flex items-center gap-2 px-3 pb-3'>
           <AttachMenu
+            background={onBackground && { disabled: blocked, run: background }}
             intake={intake}
-            onBackground={onBackground && background}
           />
           <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
             {!drafting && onModelChange && (
