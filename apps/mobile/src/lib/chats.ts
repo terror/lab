@@ -53,6 +53,7 @@ export function useChatSort() {
   const save = useMutation({
     mutationFn: (chatSort: Preferences['chatSort']) =>
       call(client.preferences.$patch({ json: { chatSort } })),
+    onError: ({ message }) => Alert.alert(message),
     onMutate: (chatSort) =>
       queryClient.setQueryData<Preferences>(
         preferencesKey,
