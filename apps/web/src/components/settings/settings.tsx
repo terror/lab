@@ -14,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
 import {
+  openingSection,
   settingsIcons,
   settingsSearchSchema,
-  useSettingsSections,
+  useSettingsGroups,
 } from '@/lib/data/settings';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { inPhoneApp, usePhoneTitle } from '@/lib/native';
@@ -54,71 +55,79 @@ const panels: Record<SettingsSection, ComponentType> = {
 
 function SettingsNav({
   current,
-  sections,
+  groups,
 }: {
   current: SettingsSection;
-  sections: SettingsSection[];
+  groups: SettingsSection[][];
 }) {
   return (
     <nav
       aria-label='Settings'
-      className='sticky top-0 hidden w-48 shrink-0 flex-col gap-0.5 self-start py-8 pl-4 @2xl:flex'
+      className='sticky top-0 hidden w-48 shrink-0 flex-col gap-4 self-start py-8 pl-4 @2xl:flex'
     >
-      {sections.map((id) => {
-        const Icon = settingsIcons[id];
+      {groups.map((group) => (
+        <div key={group[0]} className='flex flex-col gap-0.5'>
+          {group.map((id) => {
+            const Icon = settingsIcons[id];
 
-        return (
-          <Link
-            key={id}
-            aria-current={current === id ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2 rounded-menu px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-              current === id && 'bg-muted font-medium text-foreground'
-            )}
-            replace
-            search={{ section: id }}
-            state
-            to='/settings'
-          >
-            <Icon aria-hidden='true' className='size-4' />
-            {settingsLabels[id]}
-          </Link>
-        );
-      })}
+            return (
+              <Link
+                key={id}
+                aria-current={current === id ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-2 rounded-menu px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                  current === id && 'bg-muted font-medium text-foreground'
+                )}
+                replace
+                search={{ section: id }}
+                state
+                to='/settings'
+              >
+                <Icon aria-hidden='true' className='size-4' />
+                {settingsLabels[id]}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
 
-function SettingsList({ sections }: { sections: SettingsSection[] }) {
+function SettingsList({ groups }: { groups: SettingsSection[][] }) {
   return (
     <Page className='@2xl:hidden'>
       <PageHeader title='Settings' />
-      <nav aria-label='Settings'>
-        <ul className='flex flex-col gap-0.5'>
-          {sections.map((id) => {
-            const Icon = settingsIcons[id];
+      <nav aria-label='Settings' className='flex flex-col gap-4'>
+        {groups.map((group) => (
+          <ul key={group[0]} className='flex flex-col gap-0.5'>
+            {group.map((id) => {
+              const Icon = settingsIcons[id];
 
-            return (
-              <ListRow key={id} asChild>
-                <Link
-                  search={{ section: id }}
-                  state={{ listed: true }}
-                  to='/settings'
-                >
-                  <Icon
-                    aria-hidden='true'
-                    className='size-4 shrink-0 text-muted-foreground'
-                  />
-                  <span className='flex-1 truncate'>{settingsLabels[id]}</span>
-                  <ChevronRight
-                    aria-hidden='true'
-                    className='size-4 shrink-0 text-muted-foreground'
-                  />
-                </Link>
-              </ListRow>
-            );
-          })}
-        </ul>
+              return (
+                <ListRow key={id} asChild>
+                  <Link
+                    search={{ section: id }}
+                    state={{ listed: true }}
+                    to='/settings'
+                  >
+                    <Icon
+                      aria-hidden='true'
+                      className='size-4 shrink-0 text-muted-foreground'
+                    />
+                    <span className='flex-1 truncate'>
+                      {settingsLabels[id]}
+                    </span>
+                    <ChevronRight
+                      aria-hidden='true'
+                      className='size-4 shrink-0 text-muted-foreground'
+                    />
+                  </Link>
+                </ListRow>
+              );
+            })}
+          </ul>
+        ))}
       </nav>
     </Page>
   );
@@ -186,12 +195,14 @@ export function Settings() {
     useSearch({ strict: false })
   ).section;
 
-  const sections = useSettingsSections();
+  const groups = useSettingsGroups();
 
   const section =
-    requested && sections.includes(requested) ? requested : undefined;
+    requested && groups.flat().includes(requested) ? requested : undefined;
 
-  const Panel = panels[section ?? 'appearance'];
+  const current = section ?? openingSection;
+
+  const Panel = panels[current];
 
   const phone = inPhoneApp();
 
@@ -214,13 +225,13 @@ export function Settings() {
       )}
       <div className='min-h-0 flex-1 overflow-y-auto' ref={scroller}>
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
-          <SettingsNav current={section ?? 'appearance'} sections={sections} />
+          <SettingsNav current={current} groups={groups} />
           <div
             key={section}
             className='min-w-0 flex-1 view-page bg-background'
             ref={openAtTop}
           >
-            {!section && <SettingsList sections={sections} />}
+            {!section && <SettingsList groups={groups} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
               {!phone && <BackToSettings />}
               <Panel />

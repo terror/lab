@@ -3,7 +3,7 @@ import { readStored } from '@/lib/storage';
 import {
   type SettingsSection,
   settingsSections,
-  visibleSections,
+  visibleGroups,
 } from '@lab/client/settings';
 import type { QueryClient } from '@tanstack/react-query';
 import {
@@ -50,8 +50,14 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   workspace: UsersRound,
 };
 
+export const openingSection: SettingsSection = 'profile';
+
+export function useSettingsGroups() {
+  return visibleGroups({ admin: useAdmin(), phone: inPhoneApp() });
+}
+
 export function useSettingsSections() {
-  return visibleSections({ admin: useAdmin(), phone: inPhoneApp() });
+  return useSettingsGroups().flat();
 }
 
 export const settingsSearchSchema = z.object({
@@ -98,7 +104,7 @@ const sectionQueries: Partial<
 
 export function openSettings(
   queryClient: QueryClient,
-  section: SettingsSection | undefined
+  section: SettingsSection = openingSection
 ) {
-  return readySoon((section && sectionQueries[section]?.(queryClient)) ?? []);
+  return readySoon(sectionQueries[section]?.(queryClient) ?? []);
 }
