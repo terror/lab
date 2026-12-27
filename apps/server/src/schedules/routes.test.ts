@@ -694,6 +694,29 @@ test('runs do not pile up behind a question', async () => {
   ]);
 });
 
+test('stopping an answer does not hand back a scheduled prompt', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await question(id);
+
+  await fire(headers, id, 1);
+
+  expect(await call(headers, 'POST', `/conversations/${id}/abort`)).toEqual({
+    body: { withdrawn: [] },
+    status: 200,
+  });
+});
+
 test('a run left behind by a failed answer does not hold up the next', async () => {
   const headers = await signIn();
 
