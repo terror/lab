@@ -437,6 +437,21 @@ test('on a phone the attach menu opens as a sheet', async () => {
   ).toEqual(['Add photos and files', 'Add from library']);
 });
 
+test('a message with no room for more files can still start in the background', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onBackground = vi.fn();
+
+  const { screen } = await renderWithQuery(
+    composer({ attachments: [...files, ...files.slice(0, 1)], onBackground })
+  );
+
+  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('menuitem', { name: /^Start in background/ }).click();
+
+  expect(onBackground.mock.calls).toEqual([['']]);
+});
+
 test('focus moves to the message box when a stopped run ends', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 

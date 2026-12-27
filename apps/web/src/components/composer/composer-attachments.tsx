@@ -286,10 +286,22 @@ export function AttachmentPreviews({
 
 type Source = { icon: LucideIcon; label: string; run: () => void };
 
-function SheetAction({ icon: Icon, label, run }: Source) {
+type Background = { disabled: boolean; run: () => void };
+
+function SheetAction({
+  disabled,
+  icon: Icon,
+  label,
+  run,
+}: Source & { disabled: boolean }) {
   return (
     <ListRow asChild>
-      <button onClick={run} type='button'>
+      <button
+        className='disabled:pointer-events-none disabled:opacity-50'
+        disabled={disabled}
+        onClick={run}
+        type='button'
+      >
         <Icon aria-hidden='true' className='size-4 text-muted-foreground' />
         {label}
       </button>
@@ -298,13 +310,13 @@ function SheetAction({ icon: Icon, label, run }: Source) {
 }
 
 function SourceMenu({
-  disabled,
-  onBackground,
+  background,
+  full,
   onCloseAutoFocus,
   sources,
 }: {
-  disabled: boolean;
-  onBackground: (() => void) | undefined;
+  background: Background | undefined;
+  full: boolean;
   onCloseAutoFocus: (event: Event) => void;
   sources: Source[];
 }) {
@@ -314,7 +326,7 @@ function SourceMenu({
   const trigger = (
     <IconButton
       className='rounded-full'
-      disabled={disabled}
+      disabled={full && !background}
       label='Add photos and files'
     >
       <Plus aria-hidden='true' />
@@ -336,15 +348,18 @@ function SourceMenu({
           side='top'
         >
           {sources.map(({ icon: Icon, label, run }) => (
-            <DropdownMenuItem key={label} onSelect={run}>
+            <DropdownMenuItem key={label} disabled={full} onSelect={run}>
               <Icon aria-hidden='true' />
               {label}
             </DropdownMenuItem>
           ))}
-          {onBackground && (
+          {background && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onBackground}>
+              <DropdownMenuItem
+                disabled={background.disabled}
+                onSelect={background.run}
+              >
                 <SendHorizontal aria-hidden='true' />
                 Start in background
                 <DropdownMenuShortcut>⌥↵</DropdownMenuShortcut>
@@ -375,18 +390,20 @@ function SourceMenu({
           {sources.map(({ icon, label, run }) => (
             <SheetAction
               key={label}
+              disabled={full}
               icon={icon}
               label={label}
               run={choose(run)}
             />
           ))}
-          {onBackground && (
+          {background && (
             <>
               <li aria-hidden='true' className='my-1 h-px bg-border' />
               <SheetAction
+                disabled={background.disabled}
                 icon={SendHorizontal}
                 label='Start in background'
-                run={choose(onBackground)}
+                run={choose(background.run)}
               />
             </>
           )}
@@ -397,11 +414,11 @@ function SourceMenu({
 }
 
 export function AttachMenu({
+  background,
   intake,
-  onBackground,
 }: {
+  background?: Background;
   intake: ReturnType<typeof useAttachmentIntake>;
-  onBackground?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
@@ -432,8 +449,8 @@ export function AttachMenu({
         type='file'
       />
       <SourceMenu
-        disabled={intake.room <= 0}
-        onBackground={onBackground}
+        background={background}
+        full={intake.room <= 0}
         onCloseAutoFocus={(event) => {
           if (openingPicker.current) {
             openingPicker.current = false;
