@@ -43,6 +43,16 @@ function live(state: object) {
   FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
 }
 
+function queue() {
+  FakeEventSource.current?.emit('ops', [
+    [
+      's',
+      ['docs', 'pi.inbox'],
+      { items: [{ content: 'foo', id: 4, mode: 'followUp' }] },
+    ],
+  ]);
+}
+
 async function openChat(entries: unknown[]) {
   const fetch = stubChat();
 
@@ -173,13 +183,7 @@ test('a message that got no answer can be retried', async () => {
 test('a message left behind by a failed run can be sent', async () => {
   const { fetch, screen } = await openChat([user, reply]);
 
-  FakeEventSource.current?.emit('ops', [
-    [
-      's',
-      ['docs', 'pi.inbox'],
-      { items: [{ content: 'foo', id: 4, mode: 'followUp' }] },
-    ],
-  ]);
+  queue();
 
   await expect.element(screen.getByText('Queued')).toBeVisible();
 
@@ -198,6 +202,19 @@ test('a message left behind by a failed run can be sent', async () => {
   await expect
     .poll(() => fetchedPaths(fetch))
     .toContain('/api/conversations/1/retry');
+});
+
+test('a queued message can only be canceled once', async () => {
+  const { screen } = await openChat([user, reply]);
+
+  queue();
+
+  const cancel = screen.getByRole('button', { name: 'Cancel queued message' });
+
+  await cancel.click();
+
+  await expect.element(cancel).not.toBeInTheDocument();
+  await expect.element(screen.getByText('Queued')).toBeVisible();
 });
 
 test('retrying refreshes the chat lists', async () => {
