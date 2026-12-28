@@ -7,14 +7,14 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { LazyMotion, domAnimation } from 'motion/react';
+import { expect, test } from 'vitest';
 
 import { Sidebar } from './sidebar';
 
 async function renderSidebar({
   chats = [],
   collapsed = false,
-  onProject = () => undefined,
   path = '/projects/7',
   pending,
   people = [],
@@ -25,7 +25,6 @@ async function renderSidebar({
 }: {
   chats?: unknown[];
   collapsed?: boolean;
-  onProject?: (id: number) => void;
   path?: string;
   pending?: 'chat' | 'sort' | 'summary';
   people?: unknown[];
@@ -94,7 +93,7 @@ async function renderSidebar({
         collapsed={collapsed}
         onLeave={() => undefined}
         onNavigate={() => undefined}
-        onProject={onProject}
+        onProject={() => undefined}
         onSelect={() => undefined}
         onToggle={() => undefined}
         selected={usePathId('c')}
@@ -132,14 +131,18 @@ async function renderSidebar({
 
   return {
     router,
-    ...(await renderWithQuery(<RouterProvider router={router} />)),
+    ...(await renderWithQuery(
+      <LazyMotion features={domAnimation}>
+        <RouterProvider router={router} />
+      </LazyMotion>
+    )),
   };
 }
 
 test('clicking the open project collapses and expands its chats', async () => {
   const { screen } = await renderSidebar();
 
-  const project = screen.getByRole('button', { name: 'foo', exact: true });
+  const project = screen.getByRole('link', { name: 'foo', exact: true });
 
   await expect.element(screen.getByText('bar')).toBeVisible();
 
@@ -153,6 +156,31 @@ test('clicking the open project collapses and expands its chats', async () => {
   await expect.element(screen.getByText('bar')).toBeVisible();
 });
 
+test('opening the open project in a new tab keeps its chats shown', async () => {
+  const { screen } = await renderSidebar();
+
+  const project = screen.getByRole('link', { name: 'foo', exact: true });
+
+  await expect.element(screen.getByText('bar')).toBeVisible();
+
+  const prevented: boolean[] = [];
+
+  window.addEventListener(
+    'click',
+    (event) => {
+      prevented.push(event.defaultPrevented);
+      event.preventDefault();
+    },
+    { once: true }
+  );
+
+  await project.click({ modifiers: ['Meta'] });
+
+  await expect.element(project).toHaveAttribute('aria-expanded', 'true');
+
+  expect(prevented).toEqual([false]);
+});
+
 test('a project says a chat in it needs you until its chats are shown', async () => {
   const { screen } = await renderSidebar({
     waiting: [{ id: 1, projectId: 7, title: 'bar' }],
@@ -164,25 +192,23 @@ test('a project says a chat in it needs you until its chats are shown', async ()
 
   const shown = project?.textContent;
 
-  await screen.getByRole('button', { name: 'foo', exact: true }).click();
+  await screen.getByRole('link', { name: 'foo', exact: true }).click();
 
   await expect
-    .element(screen.getByRole('button', { name: 'fooNeeds you' }))
+    .element(screen.getByRole('link', { name: 'fooNeeds you' }))
     .toBeVisible();
 
   expect(shown).toBe('foo');
 });
 
 test('clicking a project from one of its chats opens the project', async () => {
-  const onProject = vi.fn();
-
-  const { screen } = await renderSidebar({ onProject, path: '/c/1' });
+  const { router, screen } = await renderSidebar({ path: '/c/1' });
 
   await expect.element(screen.getByText('bar')).toBeVisible();
 
-  await screen.getByRole('button', { name: 'foo', exact: true }).click();
+  await screen.getByRole('link', { name: 'foo', exact: true }).click();
 
-  expect(onProject.mock.calls).toEqual([[7]]);
+  await expect.poll(() => router.state.location.pathname).toBe('/projects/7');
 
   await expect.element(screen.getByText('bar')).toBeVisible();
 });
@@ -190,7 +216,7 @@ test('clicking a project from one of its chats opens the project', async () => {
 test('a project keeps its chats open while one of them loads', async () => {
   const { screen } = await renderSidebar({ pending: 'chat' });
 
-  const project = screen.getByRole('button', { name: 'foo', exact: true });
+  const project = screen.getByRole('link', { name: 'foo', exact: true });
 
   await expect.element(screen.getByText('bar')).toBeVisible();
 
@@ -454,10 +480,13 @@ test('the collapsed rail says which page is open', async () => {
     .toHaveAttribute('aria-current', 'page');
 });
 
-test('a page in the sidebar is a link', async () => {
+test('pages and projects in the sidebar are links', async () => {
   const { screen } = await renderSidebar();
 
   await expect
     .element(screen.getByRole('link', { name: 'Library' }))
     .toHaveAttribute('href', '/library');
+  await expect
+    .element(screen.getByRole('link', { name: 'foo', exact: true }))
+    .toHaveAttribute('href', '/projects/7');
 });

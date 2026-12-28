@@ -45,11 +45,13 @@ import { usePath, usePathId } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { activityLabels, chatSorts } from '@lab/client/chats';
+import { Link } from '@tanstack/react-router';
 import { ArrowDownUp, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import {
   type ComponentProps,
   Fragment,
+  type MouseEvent,
   type ReactNode,
   useId,
   useState,
@@ -243,7 +245,7 @@ function ProjectRow({
 }: {
   expanded: boolean;
   onRename: () => void;
-  onSelect: () => void;
+  onSelect: (event: MouseEvent) => void;
   page: boolean;
   project: ListedProject;
 }) {
@@ -269,19 +271,20 @@ function ProjectRow({
       selected={page}
       status={indicator?.mark}
     >
-      <button
+      <Link
         aria-current={page ? 'page' : undefined}
         aria-expanded={page ? expanded : undefined}
         data-project-row={project.id}
         onClick={onSelect}
-        type='button'
+        params={{ projectId: project.id }}
+        to='/projects/$projectId'
       >
         <ProjectFlask project={project} />
         <span className='truncate'>{project.name}</span>
         {indicator && (
           <span className='sr-only'>{activityLabels[activity]}</span>
         )}
-      </button>
+      </Link>
     </MotionSidebarRow>
   );
 }
@@ -321,13 +324,18 @@ export function ProjectsSection({
 
   const showing = closed === open ? undefined : open;
 
-  const select = (id: number) => {
-    if (path !== `/projects/${id}`) {
-      setClosed(undefined);
-      onProject(id);
+  const select = (event: MouseEvent, id: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
 
+    if (path !== `/projects/${id}`) {
+      setClosed(undefined);
+      onSelect?.();
+      return;
+    }
+
+    event.preventDefault();
     setClosed(closed === open ? undefined : open);
   };
 
@@ -377,7 +385,7 @@ export function ProjectsSection({
                 <ProjectRow
                   expanded={project.id === showing}
                   onRename={() => setEditing({ kind: 'rename', project })}
-                  onSelect={() => select(project.id)}
+                  onSelect={(event) => select(event, project.id)}
                   page={path === `/projects/${project.id}`}
                   project={project}
                 />
