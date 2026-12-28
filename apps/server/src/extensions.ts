@@ -28,6 +28,7 @@ import { userTimezone } from './core/timezone';
 import { images } from './images/tools';
 import { library } from './library/tools';
 import { memory } from './memory/tools';
+import { places } from './places/tools';
 import { preferences } from './preferences/tools';
 import { project } from './projects/tools';
 import { sandbox } from './sandbox/tools';
@@ -97,6 +98,7 @@ export const extensions: readonly Extension[] = [
   codemode,
   connectorSettings,
   output,
+  places,
   plan,
   preferences,
   compact,

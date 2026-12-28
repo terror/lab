@@ -21,7 +21,7 @@ test('Google profile pictures can load', () => {
   ]);
 });
 
-test('errors are reported only to the web app Sentry host', async () => {
+test('the page connects only to Lab, Sentry and the map’s host', async () => {
   const source = await Bun.file(
     new URL('../../../web/src/lib/sentry.ts', import.meta.url)
   ).text();
@@ -32,6 +32,7 @@ test('errors are reported only to the web app Sentry host', async () => {
     "'self'",
     'blob:',
     new URL(dsn).origin,
+    'https://tiles.openfreemap.org',
   ]);
 });
 

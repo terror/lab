@@ -112,6 +112,7 @@ const work = {
   image_generate: 'painting',
   library_read: 'searching',
   library_search: 'searching',
+  place_search: 'searching',
   project_file_read: 'searching',
   sandbox_edit: 'writing',
   sandbox_exec: 'running',

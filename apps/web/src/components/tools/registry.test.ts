@@ -24,6 +24,14 @@ function line(
   return [renderer.title(view), renderer.summary?.(view)];
 }
 
+const place = {
+  address: 'bar',
+  id: 'baz',
+  latitude: 1,
+  longitude: 2,
+  name: 'foo',
+};
+
 test('tools describe themselves while running and when done', () => {
   expect([
     line('chat_search', true, {}),
@@ -82,6 +90,13 @@ test('tools describe themselves while running and when done', () => {
       }
     ),
     line('skill_delete', false, { id: 'bar' }),
+    line(
+      'place_search',
+      false,
+      { near: 'bar', query: 'foo' },
+      { count: 1, places: [place] }
+    ),
+    line('map_show', false, {}, { places: [place] }),
     line('web_search', false, { query: 'foo' }, { count: 2, results: [] }),
     line(
       'web_fetch',
@@ -180,6 +195,8 @@ test('tools describe themselves while running and when done', () => {
     ['Creating a skill', undefined],
     ['Read the “foo” skill', undefined],
     ['Deleted a skill', undefined],
+    ['Found places for “foo” near bar', '1 place'],
+    ['Showed 1 place on a map', undefined],
     ['Searched the web for “foo”', '2 results'],
     ['Read “foo”', 'bar.com'],
     ['Asking you a question', undefined],

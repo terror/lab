@@ -21,8 +21,10 @@ import forget from './tools/forget.jinja' with { type: 'text' };
 import imageGenerate from './tools/image_generate.jinja' with { type: 'text' };
 import libraryRead from './tools/library_read.jinja' with { type: 'text' };
 import librarySearch from './tools/library_search.jinja' with { type: 'text' };
+import mapShow from './tools/map_show.jinja' with { type: 'text' };
 import memoryRead from './tools/memory_read.jinja' with { type: 'text' };
 import memoryUpdate from './tools/memory_update.jinja' with { type: 'text' };
+import placeSearch from './tools/place_search.jinja' with { type: 'text' };
 import planUpdate from './tools/plan_update.jinja' with { type: 'text' };
 import preferencesUpdate from './tools/preferences_update.jinja' with { type: 'text' };
 import projectCreate from './tools/project_create.jinja' with { type: 'text' };
@@ -84,8 +86,10 @@ export const descriptions = {
   imageGenerate: fixed(imageGenerate),
   libraryRead: template<{ length: number }>(libraryRead),
   librarySearch: fixed(librarySearch),
+  mapShow: fixed(mapShow),
   memoryRead: fixed(memoryRead),
   memoryUpdate: guarded(memoryUpdate),
+  placeSearch: fixed(placeSearch),
   planUpdate: fixed(planUpdate),
   preferencesUpdate: fixed(preferencesUpdate),
   projectCreate: fixed(projectCreate),

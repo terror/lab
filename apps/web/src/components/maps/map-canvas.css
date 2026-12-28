@@ -1,0 +1,12 @@
+.maplibregl-ctrl-group:not(:empty) {
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
+}

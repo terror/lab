@@ -17,6 +17,7 @@ export function contentSecurityPolicy(html: string) {
       "'self'",
       'blob:',
       'https://o4512444599631872.ingest.us.sentry.io',
+      'https://tiles.openfreemap.org',
     ],
     defaultSrc: ["'self'"],
     fontSrc: ["'self'", 'data:'],

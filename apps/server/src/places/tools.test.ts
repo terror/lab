@@ -1,0 +1,157 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { expect, spyOn, test } from 'bun:test';
+
+import { signInAdmin } from '../../test/auth';
+import {
+  chat,
+  connectProvider,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
+import { script, toolCall } from '../../test/models';
+
+const cafe = {
+  address_line1: 'foo',
+  address_line2: 'bar',
+  distance: 12.3,
+  formatted: 'foo, bar',
+  lat: 1,
+  lon: 2,
+  name: 'foo',
+  opening_hours: 'Mo-Su 8:00-22:00',
+  place_id: 'aa',
+  website: 'https://foo.example',
+};
+
+const area = {
+  formatted: 'baz',
+  lat: 3,
+  lon: 4,
+  place_id: 'bb',
+  result_type: 'city',
+};
+
+const shown = {
+  address: 'bar',
+  distance: 12.3,
+  hours: 'Mo-Su 8:00-22:00',
+  id: '961b6dd3',
+  latitude: 1,
+  longitude: 2,
+  name: 'foo',
+  website: 'https://foo.example',
+};
+
+function url(input: string | Request | URL) {
+  return new URL(input instanceof Request ? input.url : input);
+}
+
+function search(args: { category?: string; near?: string; query?: string }) {
+  return toolCall('place_search', args);
+}
+
+function geoapify(respond: (request: URL) => Response) {
+  return spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      async (input: string | Request | URL) => respond(url(input)),
+      { preconnect: fetch.preconnect }
+    )
+  );
+}
+
+function found({ pathname }: URL) {
+  return pathname === '/v2/places'
+    ? Response.json({ features: [{ properties: cafe }] })
+    : Response.json({ results: [area] });
+}
+
+test('the agent finds places and shows them on a map', async () => {
+  const headers = await signInAdmin();
+
+  const requests = geoapify(found);
+
+  await connectProvider(headers, 'geoapify');
+
+  script(
+    toolCall('place_search', { category: 'catering.cafe', near: 'qux' }),
+    toolCall('place_search', {
+      category: 'catering.cafe',
+      near: 'qux',
+      radius: 500,
+    }),
+    toolCall('place_search', { near: 'qux', query: 'quux' }),
+    toolCall('map_show', { places: ['961b6dd3', '961b6dd3'] }),
+    toolCall('map_show', { places: ['corge'] }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect({
+    details: (await toolDetails(headers, id))[3],
+    outputs: await toolOutputs(headers, id),
+    requests: requests.mock.calls.map(([input]) =>
+      decodeURIComponent(url(input).href)
+    ),
+  }).toEqual({
+    details: { places: [shown] },
+    outputs: [
+      '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
+      '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
+      '[3b64db95] baz · baz · hours unknown\n\n[Near baz]',
+      'The user sees a map with these places:\n1. foo',
+      'No place_search result has the id corge.',
+    ],
+    requests: [
+      'https://api.geoapify.com/v1/geocode/search?bias=countrycode:none&format=json&limit=1&text=qux&apiKey=qux',
+      'https://api.geoapify.com/v2/places?bias=proximity:4,3&categories=catering.cafe&filter=place:bb&limit=8&apiKey=qux',
+      'https://api.geoapify.com/v1/geocode/search?bias=countrycode:none&format=json&limit=1&text=qux&apiKey=qux',
+      'https://api.geoapify.com/v2/places?bias=proximity:4,3&categories=catering.cafe&filter=circle:4,3,500&limit=8&apiKey=qux',
+      'https://api.geoapify.com/v1/geocode/search?bias=countrycode:none&format=json&limit=1&text=qux&apiKey=qux',
+      'https://api.geoapify.com/v1/geocode/search?bias=proximity:4,3&format=json&limit=8&text=quux&apiKey=qux',
+    ],
+  });
+});
+
+test('a place search that cannot run says why', async () => {
+  const headers = await signInAdmin();
+
+  const statuses = [401, 429, 500];
+
+  geoapify(({ searchParams }) =>
+    searchParams.get('text') === 'foo'
+      ? Response.json({ results: [] })
+      : new Response(null, { status: statuses.shift() })
+  );
+
+  script(search({ query: 'bar' }), fauxAssistantMessage('foo'));
+
+  const missing = await chat(headers, { content: 'foo' });
+
+  await connectProvider(headers, 'geoapify');
+
+  script(
+    search({ query: 'bar' }),
+    search({ query: 'bar' }),
+    search({ query: 'bar' }),
+    search({ near: 'foo', query: 'bar' }),
+    search({ category: 'catering.cafe' }),
+    search({ query: 'foo' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const failed = await chat(headers, { content: 'foo' });
+
+  expect([
+    ...(await toolOutputs(headers, missing)),
+    ...(await toolOutputs(headers, failed)),
+  ]).toEqual([
+    "Maps aren't set up. The user can add a Geoapify key in Settings → Providers.",
+    'Geoapify rejected the API key. The user can update it in Settings → Providers.',
+    'Geoapify’s limit is used up for now. Try again later.',
+    'Place search failed (500).',
+    'Couldn’t find “foo”. Try a fuller address.',
+    'Give a query, or a category with near.',
+    'No places found.',
+  ]);
+});

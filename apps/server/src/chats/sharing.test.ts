@@ -278,6 +278,8 @@ test('Lab gets only the shared tools and nothing private in a shared chat', asyn
       'codemode',
       'delegate',
       'image_generate',
+      'map_show',
+      'place_search',
       'plan_update',
       'tool_output_read',
       'web_fetch',

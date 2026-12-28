@@ -23,6 +23,7 @@ export const sharedExtensions = [
   'lab.errors',
   'lab.images',
   'lab.output',
+  'lab.places',
   'lab.plan',
   'lab.spend',
   'lab.title',
