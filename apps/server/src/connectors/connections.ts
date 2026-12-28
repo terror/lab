@@ -69,11 +69,13 @@ async function locked(id: number, task: () => Promise<void>) {
 }
 
 function syncOwner(ownerId: string) {
-  const connected = [...entries.values()].flatMap((entry) =>
-    entry.ownerId === ownerId && entry.kind === 'connected'
-      ? [entry.connector]
-      : []
-  );
+  const connected = [...entries]
+    .toSorted(([left], [right]) => left - right)
+    .flatMap(([, entry]) =>
+      entry.ownerId === ownerId && entry.kind === 'connected'
+        ? [entry.connector]
+        : []
+    );
 
   const name = connectorsExtensionName(ownerId);
 

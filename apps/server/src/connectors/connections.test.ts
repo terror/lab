@@ -255,6 +255,27 @@ test('renaming or trusting a connector keeps its connection', async () => {
   });
 });
 
+test('connectors keep their order when one connects again', async () => {
+  const headers = await signInAdmin();
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+  await call(headers, 'POST', '/connectors', { name: 'Bar', url: mcp() });
+
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.name, 'Foo'));
+
+  await refreshConnector(row!);
+
+  expect(
+    registry
+      .snapshot()
+      .extension(`connectors-${row?.ownerId}`)
+      ?.sections?.map(({ key }) => key)
+  ).toEqual(['connector-foo', 'connector-bar']);
+});
+
 test('refreshing a deleted connector does not bring it back', async () => {
   const headers = await signInAdmin();
 
