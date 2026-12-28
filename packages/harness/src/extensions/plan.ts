@@ -135,7 +135,11 @@ export async function editPlan(
     return false;
   }
 
-  doc.author = 'user';
+  const undone =
+    (await shownPlan(tx, conversationId)) ===
+    prompt({ ...doc, author: 'agent', steps });
+
+  doc.author = undone ? 'agent' : 'user';
   doc.steps = steps;
 
   return true;
