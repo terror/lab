@@ -117,7 +117,7 @@ test('tools describe themselves while running and when done', () => {
     line(
       'sandbox_search',
       false,
-      { pattern: 'foo' },
+      { computer: 'mac', pattern: 'foo' },
       { count: 2, path: 'bar' }
     ),
     line(
@@ -189,7 +189,7 @@ test('tools describe themselves while running and when done', () => {
     ['Created a project', undefined],
     ['Ran ls', 'exit 0 · 1.5s'],
     ['Edited bar.txt', '3 B'],
-    ['Searched files for “foo”', '2 results'],
+    ['Searched files for “foo” on your Mac', '2 results'],
     ['Wrote bar.txt', '3 B'],
     ['Saved bar.csv to your library', undefined],
     ['Editing an image', undefined],

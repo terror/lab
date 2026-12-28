@@ -26,12 +26,10 @@ test('without a computer the admin is sent to Providers', async () => {
     .element(screen.getByRole('link', { name: 'Open Providers' }))
     .toHaveAttribute('href', '/settings?section=providers');
 
-  await expect
-    .element(screen.getByRole('button', { name: 'Cloud' }))
-    .not.toBeInTheDocument();
+  await expect.element(screen.getByText('Your Mac')).not.toBeInTheDocument();
 });
 
-test('the desktop app switches between the cloud and this Mac', async () => {
+test('the desktop app adds this Mac beside the cloud computer', async () => {
   const { folder, id, name } = mac;
 
   window.labDesktop = {
@@ -44,16 +42,14 @@ test('the desktop app switches between the cloud and this Mac', async () => {
     ),
   };
 
-  const state = { status: cloud as object };
+  const state = { status: { ...cloud, provider: 'Foo' } as object };
 
   const fetch = stubFetch((_url, init) => {
     if (init?.method === 'PATCH') {
-      const change = parsed(init.body) as {
-        mac: object | null;
-      };
+      const change = parsed(init.body) as { mac: object | null };
 
       state.status = {
-        ...cloud,
+        ...state.status,
         mac: change.mac && { ...change.mac, connected: true },
       };
     }
@@ -63,12 +59,15 @@ test('the desktop app switches between the cloud and this Mac', async () => {
 
   const { screen } = await renderWithRouter(Computer);
 
-  await screen.getByRole('button', { name: 'This Mac' }).click();
+  await screen.getByRole('switch', { exact: false, name: 'This Mac' }).click();
 
   await expect.element(screen.getByText('~/bar')).toBeVisible();
   await expect.element(screen.getByText('Connected')).toBeVisible();
+  await expect.element(screen.getByText('Not created yet')).toBeVisible();
 
-  await screen.getByRole('switch').click();
+  await screen
+    .getByRole('switch', { exact: false, name: 'Ask before changes' })
+    .click();
 
   await expect
     .element(
@@ -76,7 +75,7 @@ test('the desktop app switches between the cloud and this Mac', async () => {
     )
     .toBeVisible();
 
-  await screen.getByRole('button', { name: 'Cloud' }).click();
+  await screen.getByRole('switch', { exact: false, name: 'This Mac' }).click();
 
   await expect.element(screen.getByText('~/bar')).not.toBeInTheDocument();
 
@@ -87,7 +86,7 @@ test('the desktop app switches between the cloud and this Mac', async () => {
   ]);
 });
 
-test('elsewhere the page names the Mac Lab works on', async () => {
+test('elsewhere the page shows the Mac Lab can use', async () => {
   stubFetch(() =>
     Response.json({ ...cloud, mac: { ...mac, connected: false } })
   );
@@ -95,8 +94,8 @@ test('elsewhere the page names the Mac Lab works on', async () => {
   const { screen } = await renderWithRouter(Computer);
 
   await expect
-    .element(screen.getByRole('button', { name: 'Qux' }))
-    .toHaveAttribute('aria-pressed', 'true');
+    .element(screen.getByRole('switch', { exact: false, name: 'Qux' }))
+    .toBeChecked();
 
   await expect
     .element(screen.getByText('Open the Lab app on Qux.'))

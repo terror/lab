@@ -19,7 +19,7 @@ import { useAdmin } from '@/lib/data/profile';
 import { shortDate } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 type State = NonNullable<ComputerStatus['computer']>['state'];
 
@@ -72,66 +72,27 @@ function NetworkPicker({ value }: { value: ComputerStatus['network'] }) {
 
 type Mac = NonNullable<ComputerStatus['mac']>;
 
-type Place = 'cloud' | 'here' | 'other';
-
-const places: Record<Place, string> = {
-  cloud: 'A private computer in the cloud, separate from your own files.',
-  here: 'Your own files and tools on this Mac, while the Lab app is open.',
-  other: 'The files and tools on that Mac, while the Lab app is open on it.',
-};
-
-function placeOf(mac: Mac | null, here: string | undefined): Place {
-  if (!mac) {
-    return 'cloud';
-  }
-
-  return mac.id === here ? 'here' : 'other';
-}
-
-function PlacePicker({ mac }: { mac: Mac | null }) {
+function MacSwitch({ checked, label }: { checked: boolean; label: string }) {
   const choose = useChooseFolder();
   const update = useComputerChange();
-  const device = useDevice();
 
-  const place = placeOf(mac, device?.id);
-
-  if (!device && !mac) {
-    return null;
-  }
-
-  const onValueChange = (next: Place) => {
-    if (next === place) {
-      return;
-    }
-
-    if (next === 'here') {
-      choose.mutate(true);
-    } else if (next === 'cloud') {
-      update.mutate({ mac: null });
-    }
-  };
-
-  const options: { label: string; value: Place }[] = [
-    { label: 'Cloud', value: 'cloud' },
-    ...(mac && place === 'other'
-      ? [{ label: mac.name, value: 'other' as const }]
-      : []),
-    ...(device ? [{ label: 'This Mac', value: 'here' as const }] : []),
-  ];
+  const id = useId();
 
   return (
     <SettingRow
       control={
-        <Pills
+        <Switch
+          checked={checked}
           disabled={choose.isPending || update.isPending}
-          label='Where Lab works'
-          onValueChange={onValueChange}
-          options={options}
-          value={place}
+          id={id}
+          onCheckedChange={(on) =>
+            on ? choose.mutate(true) : update.mutate({ mac: null })
+          }
         />
       }
-      description={places[place]}
-      label='Where Lab works'
+      description='Your own files and tools, while the Lab app is open on it.'
+      htmlFor={id}
+      label={label}
     />
   );
 }
@@ -286,16 +247,38 @@ function Cloud({ status }: { status: ComputerStatus }) {
   );
 }
 
+function Section({ children, title }: { children: ReactNode; title: string }) {
+  return (
+    <section className='flex flex-col gap-3'>
+      <h2 className='text-sm text-muted-foreground'>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 function Details({ status }: { status: ComputerStatus }) {
+  const device = useDevice();
+
   const { mac } = status;
 
+  if (!device && !mac) {
+    return <Cloud status={status} />;
+  }
+
+  const here = mac !== null && mac.id === device?.id;
+
   return (
-    <div className='flex flex-col gap-0.5'>
-      <ul className='flex flex-col gap-0.5'>
-        <PlacePicker mac={mac} />
-        {mac && <MacDetails mac={mac} />}
-      </ul>
-      {!mac && <Cloud status={status} />}
+    <div className='flex flex-col gap-8'>
+      <Section title='Your Mac'>
+        <ul className='flex flex-col gap-0.5'>
+          {mac && <MacSwitch checked label={here ? 'This Mac' : mac.name} />}
+          {mac && <MacDetails mac={mac} />}
+          {device && !here && <MacSwitch checked={false} label='This Mac' />}
+        </ul>
+      </Section>
+      <Section title='Cloud computer'>
+        <Cloud status={status} />
+      </Section>
     </div>
   );
 }

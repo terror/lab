@@ -13,7 +13,7 @@ import { posix } from 'node:path';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
-import { requireChat, requireOwner } from '../core/records';
+import { requireChat } from '../core/records';
 import { decodeText } from '../core/text';
 import { env } from '../env';
 import { storeUpload } from '../files/storage';
@@ -132,12 +132,48 @@ function computerOf(ownerId: string): SandboxComputer {
   };
 }
 
-async function computerFor(conversationId: ConversationId): Promise<Computer> {
+export const places = ['cloud', 'mac'] as const;
+
+export type Place = (typeof places)[number];
+
+type Where = { conversationId: ConversationId; place: Place | undefined };
+
+export async function computersOf(ownerId: string) {
+  const [mac, provider] = await Promise.all([
+    macOf(ownerId),
+    providerFor(ownerId),
+  ]);
+
+  return { cloud: provider !== undefined, mac };
+}
+
+export async function chosenMac(ownerId: string, place: Place | undefined) {
+  const { cloud, mac } = await computersOf(ownerId);
+
+  if (place === undefined && cloud && mac) {
+    throw new Error(
+      'The user has two computers. Set computer to cloud or mac to say which one to use.'
+    );
+  }
+
+  if (place === 'mac' && !mac) {
+    throw new Error(
+      "The user hasn't let Lab use their Mac. They can turn it on in the Lab app on it, in Settings, under Computer."
+    );
+  }
+
+  return place === 'cloud' ? undefined : mac;
+}
+
+async function computerFor({
+  conversationId,
+  place,
+}: Where): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
   const computer = computerOf(ownerId);
 
-  const mac = await macOf(ownerId);
+  const mac = await chosenMac(ownerId, place);
 
   if (mac) {
     const tools = macTools(ownerId, mac);
@@ -244,17 +280,8 @@ async function run(
   };
 }
 
-export async function computerAvailable(conversationId: ConversationId) {
-  const ownerId = await requireOwner(conversationId);
-
-  return (
-    (await macOf(ownerId)) !== undefined ||
-    (await providerFor(ownerId)) !== undefined
-  );
-}
-
 export async function runCommand(
-  conversationId: ConversationId,
+  where: Where,
   {
     command,
     onOutput,
@@ -267,7 +294,7 @@ export async function runCommand(
     timeoutMs: number;
   }
 ) {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   const started = Date.now();
 
@@ -310,10 +337,10 @@ function searchCommand({ glob, path, pattern }: Omit<SearchOptions, 'limit'>) {
 }
 
 export async function searchFiles(
-  conversationId: ConversationId,
+  where: Where,
   options: Omit<SearchOptions, 'limit'>
 ) {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   if (computer.mac) {
     return computer.mac.search({ ...options, limit: SEARCH_LIMIT });
@@ -343,8 +370,8 @@ function shownList(lines: readonly string[], more: boolean) {
     : listed;
 }
 
-export async function listFiles(conversationId: ConversationId, path: string) {
-  const computer = await computerFor(conversationId);
+export async function listFiles(where: Where, path: string) {
+  const computer = await computerFor(where);
 
   if (computer.mac) {
     const { lines, more } = await computer.mac.list(path, LIST_LIMIT);
@@ -397,10 +424,10 @@ type ComputerFile =
   | { kind: 'text'; mark: string; text: string };
 
 export async function readComputerFile(
-  conversationId: ConversationId,
+  where: Where,
   path: string
 ): Promise<ComputerFile | undefined> {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   const content = await readFile(computer, path, MAX_READ_BYTES);
 
@@ -451,14 +478,14 @@ const pageFailures = new Map([
 ]);
 
 export async function renderPage(
-  conversationId: ConversationId,
+  where: Where,
   {
     page,
     path,
     signal,
   }: { page: number; path: string; signal: AbortSignal | undefined }
 ): Promise<{ content: Uint8Array; pages: number } | { reason: string }> {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   if (computer.mac) {
     return { reason: "PDF pages can't be drawn on the user's Mac" };
@@ -499,11 +526,11 @@ python3 -c ${quoted(PAGE_SCRIPT)} ${quoted(posix.normalize(path))} ${page} ${quo
 }
 
 export async function saveFile(
-  conversationId: ConversationId,
+  where: Where,
   path: string,
   name: string | undefined
 ): Promise<SavedFile> {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   const content = await readFile(computer, path, MAX_SAVE_BYTES);
 
@@ -536,11 +563,11 @@ export async function saveFile(
 }
 
 export async function uploadFile(
-  conversationId: ConversationId,
+  where: Where,
   libraryId: number,
   path: string | undefined
 ) {
-  const computer = await computerFor(conversationId);
+  const computer = await computerFor(where);
 
   const file = await libraryFile(computer.ownerId, libraryId);
 
@@ -558,12 +585,8 @@ export async function uploadFile(
   };
 }
 
-export async function writeFile(
-  conversationId: ConversationId,
-  path: string,
-  content: string
-) {
-  const computer = await computerFor(conversationId);
+export async function writeFile(where: Where, path: string, content: string) {
+  const computer = await computerFor(where);
 
   const target = resolvePath(computer, path);
 

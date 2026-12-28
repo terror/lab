@@ -159,7 +159,7 @@ async function connected(
 
     if (Date.now() >= deadline) {
       throw new Error(
-        `The user's Mac, ${mac.name}, isn't connected. Ask them to open Lab on it, or to choose Cloud in Settings, under Computer.`
+        `The user's Mac, ${mac.name}, isn't connected. Ask them to open Lab on it.`
       );
     }
 

@@ -15,6 +15,7 @@ import { script, toolCall } from '../../test/models';
 import app from '../app';
 import { assertNever } from '../assert';
 import { type MacRequest, patience } from './mac';
+import { useSandboxProvider } from './service';
 
 const mac = {
   ask: false,
@@ -189,6 +190,82 @@ test('chats work on the Mac the user picked', async () => {
   });
 });
 
+test('a chat uses the cloud computer and the Mac side by side', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  const files = new Map<string, Uint8Array>();
+
+  onTestFinished(() => useSandboxProvider(undefined));
+
+  useSandboxProvider({
+    destroy: async () => {},
+    inspect: async () => undefined,
+    label: 'Foo',
+    network: async () => {},
+    read: async () => undefined,
+    remove: async () => {},
+    run: async (_computer, { onOutput }) => {
+      onOutput('cloud');
+
+      return { exitCode: 0 };
+    },
+    stop: async () => {},
+    write: async (_computer, path, content) => {
+      files.set(path, content);
+    },
+  });
+
+  const { seen } = await connect(headers, ({ kind }) =>
+    kind === 'read'
+      ? ['bar']
+      : [{ output: [Buffer.from('mac').toString('base64')] }, { exitCode: 0 }]
+  );
+
+  const [cloud, onMac] = [{ computer: 'cloud' }, { computer: 'mac' }];
+
+  script(
+    toolCall('sandbox_exec', { ...cloud, command: 'foo' }),
+    toolCall('sandbox_exec', { ...onMac, command: 'foo' }),
+    toolCall('sandbox_exec', { command: 'foo' }),
+    toolCall('sandbox_list', {}),
+    toolCall('sandbox_read', { ...onMac, path: 'foo' }),
+    toolCall('sandbox_write', { ...cloud, content: 'baz', path: '/foo' }),
+    fauxAssistantMessage('bob')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const unclear =
+    'The user has two computers. Set computer to cloud or mac to say which one to use.';
+
+  expect({
+    files: [...files].map(([path, content]) => [
+      path,
+      new TextDecoder().decode(content),
+    ]),
+    outputs: await toolOutputs(headers, id),
+    provider: (await call(headers, 'GET', '/computer')).body.provider,
+    seen,
+  }).toEqual({
+    files: [['/foo', 'baz']],
+    outputs: [
+      'Exit code 0\n\ncloud',
+      'Exit code 0\n\nmac',
+      unclear,
+      unclear,
+      'bar\n\n[End of file at character 3.]',
+      'Wrote 3 bytes to /foo.',
+    ],
+    provider: 'Foo',
+    seen: [
+      { command: 'foo', kind: 'run', timeoutMs: 120_000 },
+      { kind: 'read', limit: 5_000_001, path: '/foo/foo' },
+    ],
+  });
+});
+
 test('changes to a Mac wait for the user when they ask to approve them', async () => {
   const headers = await signIn();
 
@@ -324,9 +401,7 @@ test('a Mac that is away or goes away is reported', async () => {
     await toolOutputs(headers, away),
     await toolOutputs(headers, gone),
   ]).toEqual([
-    [
-      "The user's Mac, Bar, isn't connected. Ask them to open Lab on it, or to choose Cloud in Settings, under Computer.",
-    ],
+    ["The user's Mac, Bar, isn't connected. Ask them to open Lab on it."],
     [
       "The user's Mac disconnected before this finished, so it may have partly run. Check before running it again.",
     ],
