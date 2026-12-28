@@ -1,26 +1,77 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { clearConnectors, track } from '../../test/connectors';
-import { serveEndlessMcp, serveStalledMcp } from '../../test/mcp';
+import {
+  serveEndlessMcp,
+  serveMcp,
+  servePingingMcp,
+  serveStalledMcp,
+} from '../../test/mcp';
+import { withoutListening } from './client';
 
 afterEach(clearConnectors);
 
-test('servers that keep paging their tools fail to connect', async () => {
+test('servers that list too many tools fail to connect', async () => {
   const headers = await signInAdmin();
 
-  const server = track(serveEndlessMcp());
+  const names = Array.from({ length: 500 }, (_, index) => `foo${index}`);
 
-  const { body } = await call(headers, 'POST', '/connectors', {
+  const servers = { bar: serveMcp(names), foo: serveEndlessMcp() };
+
+  for (const [name, server] of Object.entries(servers)) {
+    await call(headers, 'POST', '/connectors', {
+      name,
+      url: track(server).url,
+    });
+  }
+
+  const { body } = await call(headers, 'GET', '/connectors');
+
+  expect(
+    body.connectors.map(
+      ({ error, status }: { error: string; status: string }) => [status, error]
+    )
+  ).toEqual([
+    ['error', 'The server lists too many tools'],
+    ['error', 'The server lists too many tools'],
+  ]);
+});
+
+test('a server that floods Lab with pings connects and few are answered', async () => {
+  const replied = mock();
+
+  const server = track(servePingingMcp(20, replied));
+
+  const { body } = await call(await signInAdmin(), 'POST', '/connectors', {
     name: 'Foo',
     url: server.url,
   });
 
-  expect([body.connectors[0].status, body.connectors[0].error]).toEqual([
-    'error',
-    'The server lists too many tools',
+  await Bun.sleep(100);
+
+  expect([body.connectors[0].status, replied.mock.calls.length]).toEqual([
+    'connected',
+    10,
   ]);
+});
+
+test('servers aren’t listened to, and a dropped answer resumes after a pause', async () => {
+  const sleep = spyOn(Bun, 'sleep').mockResolvedValue();
+
+  const send = withoutListening(async () => new Response('foo'));
+
+  const accept = 'text/event-stream';
+
+  const statuses = await Promise.all(
+    [
+      new Headers({ accept }),
+      new Headers({ accept, 'last-event-id': 'bar' }),
+    ].map(async (headers) => (await send('http://baz', { headers })).status)
+  );
+
+  expect([statuses, sleep.mock.calls]).toEqual([[405, 200], [[1_000]]]);
 });
 
 test('a server that stops answering while connecting fails and can be deleted', async () => {
