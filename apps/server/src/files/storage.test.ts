@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, upload } from '../../test/client';
+import { call, chat, upload } from '../../test/client';
 import { db } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from './storage';
@@ -87,6 +87,32 @@ test('message attachments count toward the storage limit', async () => {
       status: 413,
     }))
   );
+});
+
+test('the text read from a document counts next to the document', async () => {
+  const headers = await signIn();
+
+  await chat(headers, {
+    attachments: [
+      {
+        name: 'foo.pdf',
+        text: 'barbaz',
+        type: 'file',
+        uploadId: await uploadId(headers),
+      },
+    ],
+    content: 'foo',
+  });
+
+  const statuses = [];
+
+  for (const limit of [0.000_011, 0.000_012]) {
+    env.LAB_STORAGE_LIMIT = limit;
+
+    statuses.push((await upload(headers)).status);
+  }
+
+  expect(statuses).toEqual([413, 201]);
 });
 
 test('old uploads nothing uses are pruned, but recent ones and the picture stay', async () => {

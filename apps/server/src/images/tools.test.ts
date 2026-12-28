@@ -12,6 +12,7 @@ import {
   settle,
   stopsQuickly,
   toolOutputs,
+  upload,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
@@ -305,6 +306,32 @@ test('an image that could not be stored is not paid for', async () => {
     ],
     paid: 1,
   });
+});
+
+test('a picture Lab saves counts once and frees its space with its chat', async () => {
+  const headers = await signIn();
+
+  stubGateway(image());
+
+  await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
+
+  script(generate(), fauxAssistantMessage('baz'));
+
+  const id = await chat(headers, { content: 'foo' });
+
+  env.LAB_STORAGE_LIMIT = 0.000_006;
+
+  const statuses = [
+    (await upload(headers)).status,
+    (await upload(headers)).status,
+  ];
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  statuses.push((await upload(headers)).status, (await upload(headers)).status);
+
+  expect(statuses).toEqual([201, 413, 201, 413]);
 });
 
 test('stopping a chat cancels its image generation', async () => {
