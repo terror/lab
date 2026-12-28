@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 
 import { requireChat } from '../core/records';
 import { requireProvider, providerFor } from './active-provider';
-import { macOf, macTools } from './mac';
+import { type MacChange, macOf, macTools } from './mac';
 import type { SandboxComputer, SandboxProvider } from './provider';
 import { computerOf } from './service';
 
@@ -28,6 +28,7 @@ export const places = ['cloud', 'mac'] as const;
 export type Place = (typeof places)[number];
 
 export type Where = {
+  change?: MacChange;
   conversationId: ConversationId;
   place: Place | undefined;
 };
@@ -60,6 +61,7 @@ export async function chosenMac(ownerId: string, place: Place | undefined) {
 }
 
 export async function computerFor({
+  change,
   conversationId,
   place,
 }: Where): Promise<Computer> {
@@ -70,7 +72,7 @@ export async function computerFor({
   const mac = await chosenMac(ownerId, place);
 
   if (mac) {
-    const tools = macTools(ownerId, mac);
+    const tools = macTools(ownerId, mac, change);
 
     return {
       ...computer,

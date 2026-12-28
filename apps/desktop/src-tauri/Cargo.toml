@@ -12,7 +12,19 @@ ignore = "0.4.35"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
+  "NSAlert",
+  "NSApplication",
+  "NSButton",
+  "NSControl",
+  "NSFont",
+  "NSFontDescriptor",
+  "NSResponder",
+  "NSScrollView",
+  "NSText",
   "NSTextCheckingClient",
+  "NSTextView",
+  "NSView",
+  "NSWindow",
 ] }
 objc2-core-location = { version = "0.3", default-features = false, features = [
   "std",
@@ -35,6 +47,7 @@ serde_with = { version = "3.25.0", default-features = false, features = [
   "macros",
   "std",
 ] }
+similar = "3.3.0"
 snafu = "0.9.2"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-deep-link = "2"

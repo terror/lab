@@ -12,6 +12,7 @@ const EXIT_MS = 10_000;
 export const patience = { ms: 10_000 };
 
 export const macReply = z.union([
+  z.object({ asking: z.boolean() }),
   z.object({ output: z.array(z.base64()) }),
   z.object({
     error: z.object({ message: z.string(), missing: z.boolean() }),
@@ -32,11 +33,20 @@ type Work = Unaddressed<Exclude<MacRequest, { kind: 'cancel' }>>;
 export type SearchOptions = Omit<Extract<Work, { kind: 'search' }>, 'kind'>;
 
 type Result =
-  | Exclude<MacReply, { error: unknown } | { output: unknown }>
+  | Exclude<
+      MacReply,
+      { asking: unknown } | { error: unknown } | { output: unknown }
+    >
   | { content: Uint8Array }
   | { missing: true };
 
+export type MacChange = {
+  onAsking?: (asking: boolean) => void;
+  signal?: AbortSignal;
+};
+
 type Pending = {
+  onAsking: (asking: boolean) => void;
   onOutput: (chunk: Uint8Array) => void;
   reject: (error: Error) => void;
   resolve: (result: Result) => void;
@@ -89,7 +99,16 @@ export function disconnectMac(ownerId: string) {
   links.delete(ownerId);
 }
 
-function settle({ onOutput, reject, resolve }: Pending, reply: MacReply) {
+function settle(
+  { onAsking, onOutput, reject, resolve }: Pending,
+  reply: MacReply
+) {
+  if ('asking' in reply) {
+    onAsking(reply.asking);
+
+    return;
+  }
+
   if ('output' in reply) {
     for (const chunk of reply.output) {
       onOutput(Buffer.from(chunk, 'base64'));
@@ -160,12 +179,12 @@ async function ask(
   mac: Mac,
   work: Work,
   {
+    onAsking,
     onOutput = () => {},
     signal,
     timeoutMs = ANSWER_MS,
-  }: {
+  }: MacChange & {
     onOutput?: (chunk: Uint8Array) => void;
-    signal?: AbortSignal;
     timeoutMs?: number;
   } = {}
 ) {
@@ -187,12 +206,28 @@ async function ask(
     signal: finished.signal,
   });
 
-  const timer = setTimeout(
-    () => giveUp(new Error("The user's Mac took too long to answer.")),
-    timeoutMs
-  );
+  const wait = () =>
+    setTimeout(
+      () => giveUp(new Error("The user's Mac took too long to answer.")),
+      timeoutMs
+    );
 
-  link.pending.set(id, { onOutput, reject, resolve });
+  let timer = wait();
+
+  link.pending.set(id, {
+    onAsking: (asking) => {
+      clearTimeout(timer);
+
+      if (!asking) {
+        timer = wait();
+      }
+
+      onAsking?.(asking);
+    },
+    onOutput,
+    reject,
+    resolve,
+  });
 
   try {
     link.send({ id, ...work });
@@ -213,7 +248,7 @@ function listing(result: Result): Listing {
   return 'lines' in result ? result : unexpected();
 }
 
-export function macTools(ownerId: string, mac: Mac) {
+export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
   return {
     list: async (path: string, limit: number) =>
       listing(await ask(ownerId, mac, { kind: 'list', limit, path })),
@@ -235,6 +270,7 @@ export function macTools(ownerId: string, mac: Mac) {
           mac,
           { command, kind: 'run', timeoutMs },
           {
+            onAsking: change?.onAsking,
             onOutput: (chunk) =>
               onOutput(decoder.decode(chunk, { stream: true })),
             signal,
@@ -245,11 +281,16 @@ export function macTools(ownerId: string, mac: Mac) {
         return 'exitCode' in result ? result : unexpected();
       },
       write: async (_computer, path, content) => {
-        const result = await ask(ownerId, mac, {
-          content: Buffer.from(content).toString('base64'),
-          kind: 'write',
-          path,
-        });
+        const result = await ask(
+          ownerId,
+          mac,
+          {
+            content: Buffer.from(content).toString('base64'),
+            kind: 'write',
+            path,
+          },
+          change
+        );
 
         if (!('done' in result)) {
           unexpected();

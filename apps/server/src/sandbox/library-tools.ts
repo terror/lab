@@ -11,9 +11,9 @@ import {
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
-import { changing } from './approval';
+import { changing } from './changing';
 import { saveFile, uploadFile } from './library';
-import { at, computer, path } from './parameters';
+import { at, changingAt, computer, path } from './parameters';
 
 export const sandboxUpload = labTool({
   name: 'sandbox_upload',
@@ -26,29 +26,20 @@ export const sandboxUpload = labTool({
     path: opt(path),
   }),
   execute: (args, api, context) =>
-    changing<ToolDetails<'sandbox_upload'>>(
-      api,
-      context,
-      args,
-      ({ name }) => ({
-        action: `Copy a library file to ${name}`,
-        summary: args.path === undefined ? [] : [args.path],
-      }),
-      async () => {
-        const written = await uploadFile(
-          at(api, args),
-          args.libraryId,
-          args.path
-        );
+    changing<ToolDetails<'sandbox_upload'>>(api, context, async () => {
+      const written = await uploadFile(
+        changingAt(api, context, args),
+        args.libraryId,
+        args.path
+      );
 
-        return {
-          details: written,
-          output: text(
-            `Copied library file ${args.libraryId} to ${written.path}.`
-          ),
-        };
-      }
-    ),
+      return {
+        details: written,
+        output: text(
+          `Copied library file ${args.libraryId} to ${written.path}.`
+        ),
+      };
+    }),
 });
 
 export const sandboxSave = labTool({

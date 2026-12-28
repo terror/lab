@@ -20,22 +20,22 @@ export const computerQueryOptions = queryOptions({
 });
 
 const deviceSchema = z.object({
+  ask: z.boolean().default(true),
   folder: z.string().nullable(),
   id: z.string(),
   name: z.string(),
 });
 
-export const deviceQueryKey = ['computer-device'];
+export const deviceQueryOptions = queryOptions({
+  queryFn: async () =>
+    deviceSchema.parse(await window.labDesktop?.invoke('computer_device')),
+  queryKey: ['computer-device'],
+  retry: false,
+  staleTime: Infinity,
+});
 
 export function useDevice() {
-  return useQuery({
-    enabled: inDesktopApp(),
-    queryFn: async () =>
-      deviceSchema.parse(await window.labDesktop?.invoke('computer_device')),
-    queryKey: deviceQueryKey,
-    retry: false,
-    staleTime: Infinity,
-  }).data;
+  return useQuery({ ...deviceQueryOptions, enabled: inDesktopApp() }).data;
 }
 
 function changeComputer(json: Change) {
@@ -50,7 +50,7 @@ export function useComputerChange() {
 
 export function useChooseFolder() {
   return useRefreshMutation(
-    async (ask: boolean) => {
+    async () => {
       const device = deviceSchema
         .nullable()
         .parse(await window.labDesktop?.invoke('computer_choose'));
@@ -59,7 +59,7 @@ export function useChooseFolder() {
         return undefined;
       }
 
-      const { folder, id, name } = device;
+      const { ask, folder, id, name } = device;
 
       return {
         device,
@@ -75,10 +75,20 @@ export function useChooseFolder() {
             computerQueryOptions.queryKey,
             chosen.status
           );
-          queryClient.setQueryData(deviceQueryKey, chosen.device);
+          queryClient.setQueryData(deviceQueryOptions.queryKey, chosen.device);
         }
       },
     }
+  );
+}
+
+export function useAskFirst() {
+  return useRefreshMutation(
+    async (ask: boolean) =>
+      deviceSchema.parse(
+        await window.labDesktop?.invoke('computer_ask', { ask })
+      ),
+    { set: deviceQueryOptions.queryKey }
   );
 }
 

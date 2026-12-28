@@ -3,6 +3,10 @@ use super::*;
 #[derive(Debug, Snafu)]
 #[snafu(context(suffix(false)), visibility(pub(crate)))]
 pub(crate) enum ComputerError {
+  #[snafu(display("`{path}` changed while the user was deciding, so read it again"))]
+  Changed { path: DisplayPath },
+  #[snafu(display("the user declined this on their Mac, so ask what they want instead"))]
+  Declined,
   #[snafu(display("failed to deserialize settings at `{path}`"))]
   DeserializeSettings {
     path: DisplayPath,

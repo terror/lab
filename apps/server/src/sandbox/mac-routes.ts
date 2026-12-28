@@ -14,7 +14,10 @@ import { answerMac, answerMacFile, macOf, macReply, openMacLink } from './mac';
 
 const REPLY_BYTES = 2_000_000;
 
-const device = validator('query', z.object({ device: z.string().min(1) }));
+const device = validator(
+  'query',
+  z.object({ device: z.string().min(1), prompts: z.literal('true') })
+);
 
 function requirePending(pending: boolean) {
   if (!pending) {

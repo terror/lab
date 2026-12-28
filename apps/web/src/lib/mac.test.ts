@@ -24,6 +24,7 @@ test('requests are done by the Mac and answered', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
   const answers: Record<string, unknown> = {
+    computer_device: { ask: true },
     computer_list: { lines: ['foo'], more: false },
     computer_read: 'Zm9v',
   };
@@ -49,6 +50,8 @@ test('requests are done by the Mac and answered', async () => {
   ask({ command: 'foo', id: 'stopped', kind: 'run', timeoutMs: 1 });
   ask({ id: 'stopped', kind: 'cancel' });
   ask({ id: 'foo', kind: 'bar' });
+
+  await expect.poll(() => sent(fetch, 'POST').length).toBe(8);
 
   progress({ id: 'run', output: 'Zm9v' });
   progress({ id: 'stopped', output: 'Zm9v' });
@@ -78,8 +81,13 @@ test('requests are done by the Mac and answered', async () => {
       ],
       [`${path}/list`, { lines: ['foo'], more: false }],
       [`${path}/read/file`, new TextEncoder().encode('foo')],
+      [`${path}/run`, { asking: true }],
+      [`${path}/run`, { asking: false }],
       [`${path}/run`, { output: ['Zm9v'] }],
       [`${path}/run`, { exitCode: 0 }],
+      [`${path}/stopped`, { asking: true }],
+      [`${path}/write`, { asking: true }],
+      [`${path}/write`, { asking: false }],
       [`${path}/write`, { error: failure }],
     ]);
 
@@ -93,6 +101,7 @@ test('requests are done by the Mac and answered', async () => {
   }).toEqual({
     cancelled: [
       ['computer_cancel', {}],
+      ['computer_cancel', { id: 'stopped' }],
       ['computer_cancel', { id: 'stopped' }],
       ['computer_cancel', {}],
     ],

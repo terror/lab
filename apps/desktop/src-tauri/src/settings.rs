@@ -5,6 +5,8 @@ pub(crate) struct Settings {
   pub(crate) folder: Option<Utf8PathBuf>,
   pub(crate) id: Uuid,
   pub(crate) on: bool,
+  #[serde(default)]
+  pub(crate) trusted: bool,
 }
 
 impl Settings {
@@ -21,6 +23,7 @@ impl Settings {
       folder: None,
       id: Uuid::new_v4(),
       on: false,
+      trusted: false,
     };
 
     settings.save(dir)?;
@@ -37,6 +40,15 @@ impl Settings {
     )?;
 
     Ok(())
+  }
+
+  pub(crate) fn share(self, folder: Utf8PathBuf) -> Self {
+    Self {
+      trusted: self.trusted && self.folder.as_ref() == Some(&folder),
+      folder: Some(folder),
+      id: self.id,
+      on: true,
+    }
   }
 
   pub(crate) fn shared_folder(self) -> Option<Utf8PathBuf> {
@@ -59,6 +71,29 @@ mod tests {
     assert_eq!(
       Settings::load(&root).unwrap_err().to_string(),
       format!("failed to deserialize settings at `{path}`"),
+    );
+  }
+
+  #[test]
+  fn existing_settings_ask_first() {
+    let (_tempdir, root) = tempdir();
+
+    let id = Uuid::new_v4();
+
+    filesystem::write(
+      &root.join(Settings::FILENAME),
+      serde_json::json!({ "folder": "foo", "id": id, "on": true }).to_string(),
+    )
+    .unwrap();
+
+    assert_eq!(
+      Settings::load(&root).unwrap(),
+      Settings {
+        folder: Some("foo".into()),
+        id,
+        on: true,
+        trusted: false,
+      },
     );
   }
 
@@ -86,5 +121,18 @@ mod tests {
       Settings { on: true, ..off }.shared_folder(),
       Some("bar".into()),
     );
+  }
+
+  #[test]
+  fn trust_is_only_for_the_folder_it_was_given_to() {
+    let settings = Settings {
+      folder: Some("foo".into()),
+      id: Uuid::new_v4(),
+      on: false,
+      trusted: true,
+    };
+
+    assert!(settings.clone().share("foo".into()).trusted);
+    assert!(!settings.share("bar".into()).trusted);
   }
 }

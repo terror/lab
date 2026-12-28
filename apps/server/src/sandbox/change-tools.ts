@@ -12,7 +12,8 @@ import {
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
-import { changing, previewed } from './approval';
+import { changing } from './changing';
+import type { Where } from './chat-computer';
 import {
   MAX_READ_BYTES,
   missing,
@@ -20,17 +21,13 @@ import {
   unreadable,
   writeFile,
 } from './files';
-import { at, computer, path } from './parameters';
+import { changingAt, computer, path } from './parameters';
 
 const WRITE_LENGTH = 1_000_000;
 
 type Edit = { all?: boolean; new: string; old: string };
 
-async function editedFile(
-  where: ReturnType<typeof at>,
-  target: string,
-  edits: Edit[]
-) {
+async function editedFile(where: Where, target: string, edits: Edit[]) {
   const file = await readComputerFile(where, target);
 
   if (!file) {
@@ -46,23 +43,6 @@ async function editedFile(
   return 'error' in edited
     ? { error: edited.error }
     : { content: `${file.mark}${edited.content}` };
-}
-
-function signed(value: string, sign: string) {
-  return value
-    ? value
-        .split('\n')
-        .map((line) => `${sign} ${line}`)
-        .join('\n')
-    : '';
-}
-
-function editSummary(edits: readonly Edit[]) {
-  return edits
-    .map((edit) =>
-      [signed(edit.old, '-'), signed(edit.new, '+')].filter(Boolean).join('\n')
-    )
-    .join('\n\n');
 }
 
 export const sandboxEdit = labTool({
@@ -93,38 +73,23 @@ export const sandboxEdit = labTool({
     ),
     path,
   }),
-  execute: (args, api, context) => {
-    const draft = () => editedFile(at(api, args), args.path, args.edits);
+  execute: (args, api, context) =>
+    changing<ToolDetails<'sandbox_edit'>>(api, context, async () => {
+      const where = changingAt(api, context, args);
 
-    return changing<ToolDetails<'sandbox_edit'>>(
-      api,
-      context,
-      args,
-      ({ name }) => ({
-        action: `Edit ${args.path} on ${name}`,
-        summary: [previewed(editSummary(args.edits))],
-      }),
-      async () => {
-        const edited = await draft();
+      const edited = await editedFile(where, args.path, args.edits);
 
-        if (edited.error !== undefined) {
-          return failure(edited.error);
-        }
+      if (edited.error !== undefined) {
+        return failure(edited.error);
+      }
 
-        const written = await writeFile(
-          at(api, args),
-          args.path,
-          edited.content
-        );
+      const written = await writeFile(where, args.path, edited.content);
 
-        return {
-          details: written,
-          output: text(`Edited ${written.path}, now ${written.size} bytes.`),
-        };
-      },
-      async () => (await draft()).error
-    );
-  },
+      return {
+        details: written,
+        output: text(`Edited ${written.path}, now ${written.size} bytes.`),
+      };
+    }),
 });
 
 export const sandboxWrite = labTool({
@@ -141,21 +106,16 @@ export const sandboxWrite = labTool({
     path,
   }),
   execute: (args, api, context) =>
-    changing<ToolDetails<'sandbox_write'>>(
-      api,
-      context,
-      args,
-      ({ name }) => ({
-        action: `Write ${args.path} on ${name}`,
-        summary: [previewed(args.content) || 'An empty file.'],
-      }),
-      async () => {
-        const written = await writeFile(at(api, args), args.path, args.content);
+    changing<ToolDetails<'sandbox_write'>>(api, context, async () => {
+      const written = await writeFile(
+        changingAt(api, context, args),
+        args.path,
+        args.content
+      );
 
-        return {
-          details: written,
-          output: text(`Wrote ${written.size} bytes to ${written.path}.`),
-        };
-      }
-    ),
+      return {
+        details: written,
+        output: text(`Wrote ${written.size} bytes to ${written.path}.`),
+      };
+    }),
 });

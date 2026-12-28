@@ -1,10 +1,59 @@
 use super::*;
 
+async fn allow(
+  app: &AppHandle,
+  id: &str,
+  window: &WebviewWindow,
+  prompt: impl FnOnce(&Folder) -> ComputerResult<Prompt>,
+) -> ComputerResult<Folder> {
+  let folder = folder(app)?;
+
+  if Settings::load(&config_dir(app)?)?.trusted {
+    return Ok(folder);
+  }
+
+  let prompt = prompt(&folder)?;
+
+  ensure! {
+    app.state::<Prompts>().ask(id, window, prompt).await?,
+    computer_error::Declined,
+  }
+
+  Ok(folder)
+}
+
 #[tauri::command]
-pub(crate) fn computer_cancel(jobs: State<Jobs>, id: Option<&str>) {
-  match id {
-    Some(id) => jobs.cancel(id),
-    None => jobs.cancel_all(),
+pub(crate) async fn computer_ask(
+  app: AppHandle,
+  prompts: State<'_, Prompts>,
+  window: WebviewWindow,
+  ask: bool,
+) -> ComputerResult<Device> {
+  let config = config_dir(&app)?;
+
+  let trusted = !ask
+    && prompts
+      .ask("ask", &window, Prompt::trust(&folder(&app)?.root))
+      .await?;
+
+  let settings = Settings {
+    trusted,
+    ..Settings::load(&config)?
+  };
+
+  settings.save(&config)?;
+
+  Ok(settings.into())
+}
+
+#[tauri::command]
+pub(crate) fn computer_cancel(jobs: State<Jobs>, prompts: State<Prompts>, id: Option<&str>) {
+  if let Some(id) = id {
+    prompts.cancel(id);
+    jobs.cancel(id);
+  } else {
+    prompts.cancel_all();
+    jobs.cancel_all();
   }
 }
 
@@ -34,11 +83,7 @@ pub(crate) async fn computer_choose(
 
   let folder = filesystem::canonicalize(&decode_path(chosen.path().into())?)?;
 
-  let settings = Settings {
-    folder: Some(folder),
-    on: true,
-    ..settings
-  };
+  let settings = settings.share(folder);
 
   settings.save(&config)?;
 
@@ -51,15 +96,21 @@ pub(crate) async fn computer_device(app: AppHandle) -> ComputerResult<Device> {
 }
 
 #[tauri::command]
-pub(crate) async fn computer_leave(app: AppHandle, jobs: State<'_, Jobs>) -> ComputerResult {
+pub(crate) async fn computer_leave(
+  app: AppHandle,
+  jobs: State<'_, Jobs>,
+  prompts: State<'_, Prompts>,
+) -> ComputerResult {
   let config = config_dir(&app)?;
 
   Settings {
     on: false,
+    trusted: false,
     ..Settings::load(&config)?
   }
   .save(&config)?;
 
+  prompts.cancel_all();
   jobs.cancel_all();
 
   Ok(())
@@ -75,16 +126,21 @@ pub(crate) fn computer_read(app: AppHandle, path: &str, limit: u64) -> ComputerR
   folder(&app)?.read(path, limit).map(Base64)
 }
 
-#[tauri::command(async)]
-pub(crate) fn computer_run(
+#[tauri::command]
+pub(crate) async fn computer_run(
   app: AppHandle,
-  jobs: State<Jobs>,
+  jobs: State<'_, Jobs>,
   window: WebviewWindow,
   id: String,
-  command: &str,
+  command: String,
   timeout_ms: u64,
 ) -> ComputerResult {
-  let job = jobs.start(&folder(&app)?.root, &id, command)?;
+  let folder = allow(&app, &id, &window, |folder| {
+    Ok(Prompt::command(folder, &command))
+  })
+  .await?;
+
+  let job = jobs.start(&folder.root, &id, &command)?;
 
   let jobs = jobs.inner().clone();
 
@@ -116,9 +172,22 @@ pub(crate) fn computer_search(
   folder(&app)?.search(path, pattern, glob, limit)
 }
 
-#[tauri::command(async)]
-pub(crate) fn computer_write(app: AppHandle, path: &str, content: Base64) -> ComputerResult {
-  folder(&app)?.write(path, &content.0)
+#[tauri::command]
+pub(crate) async fn computer_write(
+  app: AppHandle,
+  window: WebviewWindow,
+  id: String,
+  path: String,
+  content: Base64,
+) -> ComputerResult {
+  let before = folder(&app)?.current(&path)?;
+
+  let folder = allow(&app, &id, &window, |folder| {
+    Prompt::write(folder, &path, before.as_deref(), &content.0)
+  })
+  .await?;
+
+  folder.replace(&path, before.as_deref(), &content.0)
 }
 
 fn config_dir(app: &AppHandle) -> ComputerResult<Utf8PathBuf> {

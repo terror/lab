@@ -4,8 +4,8 @@ use {
     computer_error::ComputerError, device::Device, display_path::DisplayPath, entry::Entry,
     filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
     line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
-    position::Position, progress::Progress, progress_event::ProgressEvent, settings::Settings,
-    status::Status, updates::Updates,
+    position::Position, progress::Progress, progress_event::ProgressEvent, prompt::Prompt,
+    prompts::Prompts, settings::Settings, status::Status, updates::Updates, visible::Visible,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -28,7 +28,7 @@ use {
   serde_with::{DeserializeFromStr, SerializeDisplay},
   snafu::{OptionExt, ResultExt, Snafu, ensure},
   std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fmt::{self, Display, Formatter},
     fs::{self, File, Metadata},
     io::{self, PipeReader, Read},
@@ -90,11 +90,14 @@ mod notifications;
 mod position;
 mod progress;
 mod progress_event;
+mod prompt;
+mod prompts;
 mod settings;
 mod status;
 #[cfg(test)]
 mod test;
 mod updates;
+mod visible;
 
 const WINDOW: &str = "main";
 
@@ -172,8 +175,10 @@ fn main() {
     )
     .manage(Jobs::default())
     .manage(Opened::default())
+    .manage(Prompts::default())
     .manage(Updates::default())
     .invoke_handler(tauri::generate_handler![
+      computer::computer_ask,
       computer::computer_cancel,
       computer::computer_choose,
       computer::computer_device,

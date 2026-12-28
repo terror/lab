@@ -176,7 +176,11 @@ const trashEntry = record({
   title: nullable(str()),
 });
 
-const written = record({ path: opt(str()), size: opt(int()) });
+const written = record({
+  asking: opt(bool()),
+  path: opt(str()),
+  size: opt(int()),
+});
 
 const saved = compile(savedFile);
 
@@ -274,7 +278,11 @@ const validators = {
   project_update: details({ project: opt(project) }),
   remember: details({ id: opt(str()), text: opt(str()) }),
   sandbox_edit: compile(written),
-  sandbox_exec: details({ durationMs: opt(num()), exitCode: opt(int()) }),
+  sandbox_exec: details({
+    asking: opt(bool()),
+    durationMs: opt(num()),
+    exitCode: opt(int()),
+  }),
   sandbox_list: details({ path: str() }),
   sandbox_read: details({ ...passage, path: str(), size: opt(int()) }),
   sandbox_save: saved,
