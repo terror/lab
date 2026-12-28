@@ -1,5 +1,6 @@
 import { useMoment } from '@/lib/feel/moment';
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import { createAtom, useSelector } from '@tanstack/react-store';
 import type { InferResponseType } from 'hono/client';
 import {
   AppWindow,
@@ -11,7 +12,7 @@ import {
   Search,
   UsersRound,
 } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 import { call, client } from './client';
 import { writeDraft } from './drafts';
@@ -151,28 +152,10 @@ export function useTip(enabled: boolean, idle: boolean) {
   return tip;
 }
 
-let blank = false;
-
-const blankListeners = new Set<() => void>();
-
-function setBlank(next: boolean) {
-  blank = next;
-
-  for (const listener of blankListeners) {
-    listener();
-  }
-}
-
-function subscribeBlank(listener: () => void) {
-  blankListeners.add(listener);
-
-  return () => {
-    blankListeners.delete(listener);
-  };
-}
+const blank = createAtom(false);
 
 export function focusNewChat() {
-  setBlank(true);
+  blank.set(true);
 }
 
 export function tryPrompt(prompt: string) {
@@ -181,11 +164,11 @@ export function tryPrompt(prompt: string) {
 }
 
 export function useBlank(select: () => void) {
-  const pending = useSyncExternalStore(subscribeBlank, () => blank);
+  const pending = useSelector(blank);
 
   useEffect(() => {
     if (pending) {
-      setBlank(false);
+      blank.set(false);
       select();
     }
   }, [pending, select]);

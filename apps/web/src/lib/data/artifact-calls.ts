@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createAtom, useSelector } from '@tanstack/react-store';
 import { z } from 'zod';
 
 import { appSeed } from './artifact-ids';
@@ -19,24 +19,12 @@ type Activity = { asking: number; saved: number };
 
 const idle: Activity = { asking: 0, saved: 0 };
 
-const activities = new Map<string, Activity>();
-
-const watchers = new Set<() => void>();
+const activities = createAtom<ReadonlyMap<string, Activity>>(new Map());
 
 function report(key: string, change: (activity: Activity) => Activity) {
-  activities.set(key, change(activities.get(key) ?? idle));
-
-  for (const watcher of watchers) {
-    watcher();
-  }
-}
-
-function watch(watcher: () => void) {
-  watchers.add(watcher);
-
-  return () => {
-    watchers.delete(watcher);
-  };
+  activities.set((current) =>
+    new Map(current).set(key, change(current.get(key) ?? idle))
+  );
 }
 
 export function useArtifactActivity(
@@ -46,7 +34,7 @@ export function useArtifactActivity(
   const key =
     conversationId === undefined ? '' : appSeed(conversationId, artifactId);
 
-  return useSyncExternalStore(watch, () => activities.get(key) ?? idle);
+  return useSelector(activities, (current) => current.get(key) ?? idle);
 }
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {

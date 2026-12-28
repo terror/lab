@@ -2,7 +2,8 @@ import { plural } from '@/lib/format';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { runEndingTitles } from '@lab/client/alerts';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
-import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { createAtom, useSelector } from '@tanstack/react-store';
+import { useId, useLayoutEffect, useRef } from 'react';
 
 export function quietEnding(items: readonly TranscriptItem[]) {
   const last = items.at(-1);
@@ -32,34 +33,23 @@ export function runEnding(
   };
 }
 
-const listeners = new Set<() => void>();
+type Failures = { slipping: string | undefined; streak: number };
 
-let streak = 0;
-
-let slipping: string | undefined;
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-
-  return () => {
-    listeners.delete(listener);
-  };
-}
+const failures = createAtom<Failures>({ slipping: undefined, streak: 0 });
 
 function settle(failed: string | undefined) {
-  slipping = failed !== undefined && streak === 0 ? failed : undefined;
-  streak = failed === undefined ? 0 : streak + 1;
-
-  for (const listener of listeners) {
-    listener();
-  }
+  failures.set(({ streak }) =>
+    failed === undefined
+      ? { slipping: undefined, streak: 0 }
+      : { slipping: streak === 0 ? failed : undefined, streak: streak + 1 }
+  );
 }
 
 export function useSlip(running: boolean, failure: RunEnding | undefined) {
   const id = useId();
   const previous = useRef(running);
 
-  const owner = useSyncExternalStore(subscribe, () => slipping);
+  const slipped = useSelector(failures, ({ slipping }) => slipping === id);
 
   useLayoutEffect(() => {
     const ended = previous.current && !running;
@@ -71,5 +61,5 @@ export function useSlip(running: boolean, failure: RunEnding | undefined) {
     }
   }, [failure, id, running]);
 
-  return owner === id;
+  return slipped;
 }

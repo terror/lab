@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { createAtom, useSelector } from '@tanstack/react-store';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
@@ -27,32 +28,10 @@ type Session =
 
 const untaught: Session = { kind: 'open' };
 
-let session: Session = untaught;
-
-const listeners = new Set<() => void>();
-
-function enter(next: Session) {
-  session = next;
-
-  for (const listener of listeners) {
-    listener();
-  }
-}
+let session = createAtom<Session>(untaught);
 
 export function resetHints() {
-  session = untaught;
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function useSession() {
-  return useSyncExternalStore(subscribe, () => session);
+  session = createAtom<Session>(untaught);
 }
 
 function subscribeVisibility(listener: () => void) {
@@ -91,12 +70,12 @@ async function claim(id: string, queryClient: QueryClient) {
   const claiming: Session = { id, kind: 'claiming' };
 
   const settle = (next: Session) => {
-    if (session === claiming) {
-      enter(next);
+    if (session.get() === claiming) {
+      session.set(next);
     }
   };
 
-  enter(claiming);
+  session.set(claiming);
 
   try {
     const { fresh, preferences } = await call(
@@ -142,8 +121,8 @@ function about(current: Session, id: string) {
 }
 
 function retireTaught(id: string) {
-  if (about(session, id)) {
-    enter({ kind: 'spent' });
+  if (about(session.get(), id)) {
+    session.set({ kind: 'spent' });
   }
 }
 
@@ -151,7 +130,7 @@ export function useHint(id: string, eligible: boolean) {
   const queryClient = useQueryClient();
   const allowed = useMoment('discovery.hint').on;
   const { loaded, seen } = useLedger();
-  const current = useSession();
+  const current = useSelector(session);
   const visible = useVisible();
 
   const ready =
@@ -163,7 +142,7 @@ export function useHint(id: string, eligible: boolean) {
     !seen.includes(id);
 
   useEffect(() => {
-    if (ready && session.kind === 'open') {
+    if (ready && session.get().kind === 'open') {
       void claim(id, queryClient);
     }
   }, [id, queryClient, ready]);
@@ -186,11 +165,13 @@ export function useNote(id: string, eligible: boolean) {
   const shown = show && visible;
 
   useEffect(() => {
-    if (!shown || session.kind !== 'teaching') {
+    const taught = session.get();
+
+    if (!shown || taught.kind !== 'teaching') {
       return undefined;
     }
 
-    const { left } = session;
+    const { left } = taught;
 
     if (left <= 0) {
       retire();
@@ -202,15 +183,17 @@ export function useNote(id: string, eligible: boolean) {
 
     const note = { id, retire };
 
-    enter({ ...session, note });
+    session.set({ ...taught, note });
 
     const timer = setTimeout(retire, left);
 
     return () => {
       clearTimeout(timer);
 
-      if (session.kind === 'teaching' && session.note === note) {
-        enter({ id, kind: 'teaching', left: until - Date.now() });
+      const current = session.get();
+
+      if (current.kind === 'teaching' && current.note === note) {
+        session.set({ id, kind: 'teaching', left: until - Date.now() });
       }
     };
   }, [id, retire, shown]);
@@ -219,7 +202,7 @@ export function useNote(id: string, eligible: boolean) {
 }
 
 export function useCurrentNote() {
-  const current = useSession();
+  const current = useSelector(session);
 
   return current.kind === 'teaching' ? current.note : undefined;
 }

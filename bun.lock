@@ -97,6 +97,7 @@
         "@streamdown/code": "^2.0.0",
         "@tanstack/react-query": "^5.104.5",
         "@tanstack/react-router": "1.170.46",
+        "@tanstack/react-store": "^0.11.2",
         "better-auth": "1.7.25",
         "canvas-confetti": "^1.9.4",
         "class-variance-authority": "^0.7.1",
