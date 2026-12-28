@@ -51,7 +51,6 @@ type Computer = {
   confirmed: NetworkMode | undefined;
   enqueue: <T>(task: () => Promise<T>) => Promise<T>;
   opening: Promise<Sandbox> | undefined;
-  startedToRemove: boolean;
   stopping: Timer | undefined;
 };
 
@@ -76,7 +75,6 @@ function computerState(key: string) {
       return next;
     },
     opening: undefined,
-    startedToRemove: false,
     stopping: undefined,
   };
 
@@ -148,20 +146,27 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
   }
 }
 
-function stopSoon(state: Computer, sandbox: Sandbox) {
+function cancelStop(state: Computer) {
   clearTimeout(state.stopping);
+  state.stopping = undefined;
+}
 
-  state.stopping = setTimeout(() => {
+function stopSoon(state: Computer, sandbox: Sandbox) {
+  cancelStop(state);
+
+  const timer = setTimeout(() => {
     state
       .enqueue(async () => {
-        if (state.startedToRemove) {
-          state.startedToRemove = false;
+        if (state.stopping === timer) {
+          state.stopping = undefined;
 
           await sandbox.stop();
         }
       })
       .catch(report);
   }, settling.ms);
+
+  state.stopping = timer;
 }
 
 export function vercel(auth: VercelCredentials): SandboxProvider {
@@ -169,7 +174,7 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
     computerState(`${auth.teamId}/${auth.projectId}/${name}`);
 
   const start = async (computer: SandboxComputer, state: Computer) => {
-    state.startedToRemove = false;
+    cancelStop(state);
 
     const mode = await computer.networkMode();
 
@@ -323,22 +328,19 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       const state = stateOf({ name: computer });
 
       await state.enqueue(async () => {
-        clearTimeout(state.stopping);
-
         const sandbox = await find(computer);
 
         if (!sandbox) {
           return;
         }
 
-        if (sandbox.status !== 'running') {
-          state.startedToRemove = true;
-        }
+        const idle =
+          state.stopping !== undefined || sandbox.status !== 'running';
 
         try {
           await sandbox.runCommand('rm', ['-rf', path]);
         } finally {
-          if (state.startedToRemove) {
+          if (idle) {
             stopSoon(state, sandbox);
           }
         }
