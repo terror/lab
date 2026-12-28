@@ -16,9 +16,9 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { PanZoom } from '@/components/ui/pan-zoom';
 import { download } from '@/lib/download';
+import { useDark } from '@/lib/feel/dark';
 import { usePageText } from '@/lib/feel/fonts';
 import { notifyError } from '@/lib/feel/notify';
-import { useDark } from '@/lib/feel/theme';
 import { Download, Maximize2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CustomRendererProps } from 'streamdown';

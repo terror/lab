@@ -1,3 +1,5 @@
+import type { Preferences } from '@lab/protocol/preferences';
+
 type Activity = 'idle' | 'running' | 'unread' | 'waiting';
 
 export const activityLabels: Record<Activity, string | undefined> = {
@@ -11,7 +13,10 @@ export const chatSorts = [
   { label: 'Recent activity', value: 'activity' },
   { label: 'Date created', value: 'created' },
   { label: 'Title', value: 'title' },
-] as const;
+] as const satisfies readonly {
+  label: string;
+  value: Preferences['chatSort'];
+}[];
 
 export function chatActivity(
   {

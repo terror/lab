@@ -1,4 +1,4 @@
-import { useDark } from '@/lib/feel/theme';
+import { useDark } from '@/lib/feel/dark';
 import { APP_KIT } from '@lab/server/app-kit';
 
 import preview from '../../../.storybook/preview';

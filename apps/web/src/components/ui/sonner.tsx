@@ -1,4 +1,4 @@
-import { useDark } from '@/lib/feel/theme';
+import { useDark } from '@/lib/feel/dark';
 import type { CSSProperties } from 'react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 

@@ -1,5 +1,5 @@
+import { useDark } from '@/lib/feel/dark';
 import { spring } from '@/lib/feel/motion';
-import { useDark } from '@/lib/feel/theme';
 import { assertNever } from '@lab/protocol/assert';
 import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
 import type { TweakValues } from '@lab/server/app-kit';
