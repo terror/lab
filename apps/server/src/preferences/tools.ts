@@ -20,7 +20,7 @@ import {
   type Preferences,
   type Setting,
   defaultPreferences,
-} from '@lab/harness/preferences';
+} from '@lab/protocol/preferences';
 
 import { requireOwner } from '../core/records';
 

@@ -19,12 +19,10 @@ import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
-import { assertNever } from '@lab/server/assert';
-import {
-  type PlanStep,
-  type RunEnding,
-  withoutCards,
-} from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import { withoutCards } from '@lab/protocol/cards';
+import type { PlanStep } from '@lab/protocol/plan';
+import type { RunEnding } from '@lab/protocol/schemas';
 import { m } from 'motion/react';
 import { type ReactNode, use, useContext, useState } from 'react';
 

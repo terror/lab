@@ -1,6 +1,6 @@
 import '@/index.css';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test } from 'vitest';
 
 import { useFonts } from './fonts';

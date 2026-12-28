@@ -32,7 +32,7 @@ import {
 } from '@/lib/data/profile';
 import { useFormDraft } from '@/lib/form-draft';
 import { cn } from '@/lib/utils';
-import { INSTRUCTIONS_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
+import { INSTRUCTIONS_LENGTH, REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useRef, useState } from 'react';

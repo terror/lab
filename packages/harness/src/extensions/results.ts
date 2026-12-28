@@ -5,8 +5,7 @@ import type {
   ToolExecutionApi,
   ToolExecutionResult,
 } from '@earendil-works/pi-durable';
-
-import type { FailureDetails } from '../details';
+import type { FailureDetails } from '@lab/protocol/details';
 
 export type FailureResult = ToolExecutionResult<FailureDetails>;
 

@@ -1,4 +1,4 @@
-import { readError } from '@lab/server/schemas';
+import { readError } from '@lab/protocol/details';
 import { useState } from 'react';
 
 import { ToolFailure } from './errors';

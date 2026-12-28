@@ -4,10 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/app.ts",
-    "./app-kit": "./src/app-kit.ts",
-    "./assert": "./src/assert.ts",
-    "./lengths": "./src/lengths.ts",
-    "./schemas": "./src/schemas.ts"
+    "./app-kit": "./src/app-kit.ts"
   },
   "scripts": {
     "build": "bun build src/server.ts --target=bun --outdir=dist --external @earendil-works/pi-codemode --external @earendil-works/pi-durable/images/node",
@@ -27,6 +24,7 @@
     "@lab/client": "workspace:*",
     "@lab/db": "workspace:*",
     "@lab/harness": "workspace:*",
+    "@lab/protocol": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@sentry/bun": "11.13.0",
     "@vercel/sandbox": "3.9.1",

@@ -11,8 +11,8 @@ import {
   settingMatches,
   settingsLabels,
 } from '@lab/client/settings';
-import { assertNever } from '@lab/server/assert';
-import type { ShortcutCommand } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import type { ShortcutCommand } from '@lab/protocol/preferences';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Clock,

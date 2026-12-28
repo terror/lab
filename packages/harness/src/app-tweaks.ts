@@ -11,8 +11,7 @@ import {
   str,
   union,
 } from '@earendil-works/pi-schema';
-
-import { assertNever } from './assert';
+import { assertNever } from '@lab/protocol/assert';
 
 const NAME = '^[a-z][a-z0-9-]{0,29}$';
 

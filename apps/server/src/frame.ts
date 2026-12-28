@@ -1,10 +1,10 @@
+import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { fileURLToPath } from 'node:url';
 
 import { appBridge } from './app-kit';
 import { env } from './env';
 import { chartTheme, iconScript } from './frame-vendor';
-import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from './lengths';
 
 const bridge = `<script>
 (() => {

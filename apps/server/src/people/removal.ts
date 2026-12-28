@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { and, eq, lte, sql } from 'drizzle-orm';
 
 import { emailAllowed, isAdmin } from '../account/auth';
@@ -8,7 +9,6 @@ import { every } from '../core/records';
 import { report } from '../core/report';
 import { env } from '../env';
 import { found } from '../http/found';
-import { REMOVAL_DAYS } from '../lengths';
 
 const table = schema.workspaceMember;
 

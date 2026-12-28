@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { CHAT_TITLE_LENGTH } from '@lab/server/lengths';
+import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import {
   type KeyboardEvent,
   type RefObject,

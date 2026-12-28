@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
-import type { SavedFile } from '@lab/harness';
+import type { SavedFile } from '@lab/protocol/details';
+import { documentTypes } from '@lab/protocol/schemas';
 import { and, eq } from 'drizzle-orm';
 import { posix } from 'node:path';
 
 import { db } from '../core/db';
 import { storeUpload } from '../files/storage';
-import { documentTypes } from '../schemas';
 import {
   type Where,
   computerFor,

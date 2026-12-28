@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { usePreference } from '@/lib/data/preferences';
 import { fonts, themes } from '@/lib/feel/appearance';
 import { hasFont } from '@/lib/feel/fonts';
-import { FONT_SIZE, fontSchema } from '@lab/server/schemas';
+import { FONT_SIZE } from '@lab/protocol/preferences';
+import { fontSchema } from '@lab/protocol/schemas';
 import { type SubmitEvent, useState } from 'react';
 
 const CUSTOM = 'custom';

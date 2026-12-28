@@ -1,4 +1,4 @@
-import { MAX_ATTACHMENT_TEXT } from '@lab/server/schemas';
+import { MAX_ATTACHMENT_TEXT } from '@lab/protocol/schemas';
 import { useQuery } from '@tanstack/react-query';
 
 import { readAttachment } from './attachments';

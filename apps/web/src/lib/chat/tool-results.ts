@@ -3,7 +3,7 @@ import type {
   LiveState,
   TranscriptItem,
 } from '@earendil-works/pi-durable';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { z } from 'zod';
 
 import { contentText } from './parts';

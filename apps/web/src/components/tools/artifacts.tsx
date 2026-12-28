@@ -1,5 +1,5 @@
 import { plural } from '@/lib/format';
-import { appWriters, readDetails } from '@lab/server/schemas';
+import { appWriters, readDetails } from '@lab/protocol/details';
 import { LayoutTemplate } from 'lucide-react';
 
 import { Building, Live, type Shown, Superseded } from './artifact-card';

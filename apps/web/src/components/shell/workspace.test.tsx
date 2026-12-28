@@ -2,7 +2,7 @@ import '@/index.css';
 import { queryClient } from '@/lib/data/query-client';
 import { router } from '@/router';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { RouterProvider } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
 import { expect, onTestFinished, test } from 'vitest';

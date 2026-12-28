@@ -5,14 +5,14 @@ import type {
   ToolExecutionApi,
   ToolExecutionResult,
 } from '@earendil-works/pi-durable';
-
 import {
   APPROVED,
   type Approval,
   type ApprovalRequest,
   DENIED,
   type FailureDetails,
-} from '../details';
+} from '@lab/protocol/details';
+
 import { conversationDoc } from './docs';
 import { type FailureResult, text } from './results';
 

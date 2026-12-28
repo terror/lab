@@ -6,7 +6,7 @@ import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { plural } from '@/lib/format';
-import { awaitsUser } from '@lab/server/schemas';
+import { awaitsUser } from '@lab/protocol/details';
 
 export type Backoff = { at: number; error: string };
 

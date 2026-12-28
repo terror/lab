@@ -5,14 +5,14 @@ import type {
   SubmissionRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { assertNever } from '@lab/protocol/assert';
+import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
-import { assertNever } from '../assert';
 import { latestMessage, messageData } from '../chats/message-entry';
 import { plain } from '../chats/message-search';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { type RunEnding, messageEnding } from '../schemas';
 
 const table = schema.scheduledRun;
 

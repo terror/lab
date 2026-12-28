@@ -6,7 +6,7 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { type UnreadChats, useUnreadChats } from '@/lib/data/conversations';
 import { runEndingTitles } from '@lab/client/alerts';
 import { activityLabels, conversationTitle } from '@lab/client/chats';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 

@@ -1,6 +1,6 @@
 import { fonts, themes } from '@/lib/feel/appearance';
 import { chatSorts } from '@lab/client/chats';
-import type { Setting } from '@lab/server/schemas';
+import type { Setting } from '@lab/protocol/preferences';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { text } from './format';

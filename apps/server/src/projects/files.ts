@@ -1,12 +1,12 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { PROJECT_FILE_LIMIT } from '@lab/protocol/lengths';
 import { and, asc, eq, exists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { pruneUploads, reserveStorage } from '../files/storage';
-import { PROJECT_FILE_LIMIT } from '../lengths';
 import { ownedProject, projectOf } from './service';
 
 const table = schema.projectFile;

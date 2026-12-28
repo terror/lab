@@ -3,7 +3,7 @@ import { retryChat } from '@/lib/data/chat-requests';
 import { refreshChatLists } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
-import type { RunEnding } from '@lab/server/schemas';
+import type { RunEnding } from '@lab/protocol/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 const ignore = () => undefined;

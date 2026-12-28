@@ -7,7 +7,7 @@ import { ProgressCount } from '@/components/ui/progress-count';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
-import { PLAN_LIMIT, type PlanStep, STEP_LENGTH } from '@lab/server/schemas';
+import { PLAN_LIMIT, type PlanStep, STEP_LENGTH } from '@lab/protocol/plan';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Plus, X } from 'lucide-react';
 import {

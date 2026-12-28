@@ -1,4 +1,4 @@
-import { cardExample } from '@lab/server/schemas';
+import { cardExample } from '@lab/protocol/cards';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';

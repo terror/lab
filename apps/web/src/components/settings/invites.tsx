@@ -26,7 +26,7 @@ import {
 } from '@/lib/data/people';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { shortDate } from '@/lib/format';
-import { EMAIL_LENGTH } from '@lab/server/lengths';
+import { EMAIL_LENGTH } from '@lab/protocol/lengths';
 import { type SubmitEvent, useState } from 'react';
 
 const emailStatuses = [400, 409];

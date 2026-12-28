@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/trace';
 import { fade, spring, stagger } from '@/lib/feel/motion';
 import { plural } from '@/lib/format';
-import type { ToolDetails } from '@lab/server/schemas';
+import type { ToolDetails } from '@lab/protocol/details';
 import { ChevronRight, PanelRight, Split } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { createContext, useContext, useEffect, useState } from 'react';

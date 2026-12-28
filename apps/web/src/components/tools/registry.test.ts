@@ -1,4 +1,4 @@
-import { readDetails, toolNames } from '@lab/server/schemas';
+import { readDetails, toolNames } from '@lab/protocol/details';
 import { expect, test } from 'vitest';
 
 import { failedTitle } from './format';

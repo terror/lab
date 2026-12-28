@@ -1,8 +1,12 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { MODEL_THINKING_LEVELS } from '@earendil-works/pi-ai/providers/model-schema';
 import type { RunFailureReason } from '@earendil-works/pi-durable';
-import type { ToolName } from '@lab/harness/details';
-import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from '@lab/harness/plan';
+import { z } from 'zod';
+
+import { assertNever } from './assert';
+import type { ToolName } from './details';
+import { ATTACHMENT_NAME_LENGTH } from './lengths';
+import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from './plan';
 import {
   CHAT_SORTS,
   FONT_NAME,
@@ -10,64 +14,11 @@ import {
   type Preferences,
   type ShortcutCommand,
   THEMES,
-} from '@lab/harness/preferences';
-
-import { assertNever } from './assert';
+} from './preferences';
 
 export type ChatEvent = 'ops' | 'plan' | 'status' | 'value';
 
 export type MacEvent = 'ready' | 'request';
-
-export {
-  PLAN_LIMIT,
-  PLAN_STATUSES,
-  STEP_LENGTH,
-  type Plan,
-  type PlanStatus,
-  type PlanStep,
-} from '@lab/harness/plan';
-export {
-  agentState,
-  chatActivity,
-  docKinds,
-  inboxState,
-  liveState,
-} from '@lab/harness/activity';
-export {
-  cardExample,
-  cardSignatures,
-  cardText,
-  withoutCards,
-} from '@lab/harness/cards';
-export {
-  FONT_SIZE,
-  SHORTCUT_COMMANDS,
-  type Setting,
-  type ShortcutCommand,
-  type Shortcuts,
-  defaultPreferences,
-} from '@lab/harness/preferences';
-export {
-  APPROVED,
-  type Approval,
-  DENIED,
-  type ToolDetails,
-  type ToolError,
-  type ToolErrorKind,
-  type ToolIssue,
-  type ToolName,
-  appWriters,
-  awaitsUser,
-  isToolName,
-  libraryKinds,
-  readApproval,
-  readDetails,
-  readError,
-  toolNames,
-} from '@lab/harness/details';
-import { z } from 'zod';
-
-import { ATTACHMENT_NAME_LENGTH } from './lengths';
 
 export const imageTypes = [
   'image/gif',

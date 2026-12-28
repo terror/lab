@@ -1,6 +1,6 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { withoutCards } from '@lab/harness/cards';
+import { withoutCards } from '@lab/protocol/cards';
 
 import { db } from '../core/db';
 import { storable } from '../core/text';

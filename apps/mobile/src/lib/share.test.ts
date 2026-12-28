@@ -1,4 +1,4 @@
-import { DOCUMENT_BYTES } from '@lab/server/lengths';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import { expect, mock, test } from 'bun:test';
 
 await mock.module('expo-file-system', () => ({

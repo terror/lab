@@ -1,5 +1,5 @@
 import type { ToolResult } from '@/lib/chat/tool-results';
-import type { ToolDetails, ToolName } from '@lab/server/schemas';
+import type { ToolDetails, ToolName } from '@lab/protocol/details';
 import { type LucideIcon } from 'lucide-react';
 import { createContext, type ReactNode } from 'react';
 

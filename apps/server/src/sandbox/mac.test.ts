@@ -1,4 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { assertNever } from '@lab/protocol/assert';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -13,7 +14,6 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import app from '../app';
-import { assertNever } from '../assert';
 import { useSandboxProvider } from './active-provider';
 import { type MacRequest, patience } from './mac';
 

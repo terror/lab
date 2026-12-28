@@ -1,7 +1,7 @@
 import { useUnsent } from '@/lib/storage';
-import { assertNever } from '@lab/server/assert';
-import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/server/lengths';
-import type { Attachment } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import type { Attachment } from '@lab/protocol/schemas';
 
 import { isHeic, isImageType, readImage } from './attachment-images';
 import { checkText, type TextLimit, tooLarge } from './attachment-limits';

@@ -6,16 +6,16 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, str } from '@earendil-works/pi-schema';
-
-import { assertNever } from '../assert';
-import { readDetails } from '../details';
+import { assertNever } from '@lab/protocol/assert';
+import { readDetails } from '@lab/protocol/details';
 import {
   PLAN_LIMIT,
   PLAN_STATUSES,
   type Plan,
   type PlanStep,
   STEP_LENGTH,
-} from '../plan';
+} from '@lab/protocol/plan';
+
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, trimmed } from './tool';

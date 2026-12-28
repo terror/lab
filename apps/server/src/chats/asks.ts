@@ -1,12 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
-import {
-  DENIED,
-  QuestionsDoc,
-  type LiveCall,
-  readApproval,
-  readDetails,
-} from '@lab/harness';
+import { QuestionsDoc } from '@lab/harness';
+import type { LiveCall } from '@lab/protocol/activity';
+import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
 import { HTTPException } from 'hono/http-exception';
 
 import { checkSpend } from '../usage/spend';

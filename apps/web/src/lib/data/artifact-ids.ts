@@ -1,4 +1,4 @@
-import { ARTIFACT_ID_CHARACTERS } from '@lab/server/lengths';
+import { ARTIFACT_ID_CHARACTERS } from '@lab/protocol/details';
 import { notFound } from '@tanstack/react-router';
 
 export const artifactIds = new RegExp(`^${ARTIFACT_ID_CHARACTERS}+$`);

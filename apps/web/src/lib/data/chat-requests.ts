@@ -1,4 +1,4 @@
-import type { PlanStep } from '@lab/server/schemas';
+import type { PlanStep } from '@lab/protocol/plan';
 
 import type { Attachment } from './attachments';
 import { call, client } from './client';

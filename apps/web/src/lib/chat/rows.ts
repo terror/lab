@@ -5,8 +5,8 @@ import {
   type EntryRecord,
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
-import { assertNever } from '@lab/server/assert';
-import { MESSAGE_KIND } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 
 import { entryBubble, scheduledTask, type UserBubble } from './bubbles';
 import { type Part, visible } from './parts';

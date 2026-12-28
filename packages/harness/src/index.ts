@@ -12,10 +12,8 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { toolErrors } from './extensions/errors';
 import { installExtension } from './extensions/output';
 
-export * from './activity';
 export * from './app-icons';
 export { setTweaks } from './app-tweaks';
-export * from './details';
 export * from './extensions';
 export {
   type HelperKind,

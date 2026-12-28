@@ -5,7 +5,8 @@ import type {
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { AppEntry, appWriters, readDetails } from '@lab/harness';
+import { AppEntry } from '@lab/harness';
+import { appWriters, readDetails } from '@lab/protocol/details';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 

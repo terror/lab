@@ -1,4 +1,4 @@
-import { PLAN_STATUSES, type PlanStatus } from '@lab/server/schemas';
+import { PLAN_STATUSES, type PlanStatus } from '@lab/protocol/plan';
 import { ListChecks } from 'lucide-react';
 
 import { field, text } from './format';

@@ -1,7 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { type ChatSummary, TitleDoc, titleChat } from '@lab/harness';
+import { TitleDoc, titleChat } from '@lab/harness';
+import type { ChatSummary } from '@lab/protocol/details';
 import { type SQL, and, eq, sql } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';

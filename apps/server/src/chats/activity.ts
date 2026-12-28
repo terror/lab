@@ -4,7 +4,7 @@ import {
   InboxDoc,
   LiveDoc,
 } from '@earendil-works/pi-durable';
-import { chatActivity, hasQueued, liveCalls } from '@lab/harness';
+import { chatActivity, hasQueued, liveCalls } from '@lab/protocol/activity';
 
 import { harness } from '../core/harness';
 

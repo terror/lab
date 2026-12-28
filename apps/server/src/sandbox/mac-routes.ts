@@ -1,4 +1,5 @@
 import { getBunServer } from '@hono/bun';
+import type { MacEvent } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -8,7 +9,6 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { type BunServer, streamUser } from '../chats/event-streams';
 import { uuidParam, validator } from '../http/validator';
-import type { MacEvent } from '../schemas';
 import { MAX_SAVE_BYTES } from './files';
 import {
   type MacRequest,

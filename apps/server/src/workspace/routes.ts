@@ -1,9 +1,9 @@
+import { modelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { validator } from '../http/validator';
 import { setDefaultModel } from '../models/models';
-import { modelSchema } from '../schemas';
 
 const workspace = new Hono()
   .use(requireUser)

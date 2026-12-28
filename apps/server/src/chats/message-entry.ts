@@ -4,9 +4,8 @@ import type {
   Cursor,
   EntryRecord,
 } from '@earendil-works/pi-durable';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
-
-import { MESSAGE_KIND } from '../schemas';
 
 const messageDataSchema = z.object({
   files: z

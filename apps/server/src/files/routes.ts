@@ -1,4 +1,6 @@
 import { schema } from '@lab/db';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import { documentTypes } from '@lab/protocol/schemas';
 import { and, eq, exists, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -9,8 +11,6 @@ import { openItem } from '../core/records';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
-import { DOCUMENT_BYTES } from '../lengths';
-import { documentTypes } from '../schemas';
 import { fileHeaders } from './headers';
 import { storeUpload } from './storage';
 

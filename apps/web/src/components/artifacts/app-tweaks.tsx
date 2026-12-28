@@ -2,8 +2,8 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Pills } from '@/components/ui/pills';
 import { Slider } from '@/components/ui/slider';
+import { assertNever } from '@lab/protocol/assert';
 import type { Tweak, TweakValues } from '@lab/server/app-kit';
-import { assertNever } from '@lab/server/assert';
 
 const colors = ['Default', 'Blue', 'Orange', 'Green', 'Purple', 'Gold', 'Pink'];
 

@@ -1,7 +1,7 @@
 import { plural } from '@/lib/format';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { runEndingTitles } from '@lab/client/alerts';
-import { type RunEnding, messageEnding } from '@lab/server/schemas';
+import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 export function quietEnding(items: readonly TranscriptItem[]) {

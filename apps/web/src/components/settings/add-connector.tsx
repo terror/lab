@@ -21,7 +21,7 @@ import {
   openSignIn,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
-import { CONNECTOR_NAME_LENGTH } from '@lab/server/lengths';
+import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 import { type SubmitEvent, useState } from 'react';
 
 const services = [

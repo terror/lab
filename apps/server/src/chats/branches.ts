@@ -12,6 +12,7 @@ import {
   rewindArtifacts,
   rewindPlan,
 } from '@lab/harness';
+import { modelSchema } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 import { copyValues } from '../artifacts/state';
@@ -19,7 +20,6 @@ import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { findModel, modelChange, models } from '../models/models';
-import { modelSchema } from '../schemas';
 import { checkSpend } from '../usage/spend';
 import { startChat } from './actions';
 import { type Parent, parentOf } from './lineage';

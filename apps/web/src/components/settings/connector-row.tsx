@@ -21,7 +21,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { cn } from '@/lib/utils';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { ChevronRight, Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 

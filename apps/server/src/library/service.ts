@@ -1,9 +1,9 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import type { LibraryEntry } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import type { LibraryEntry } from '@lab/protocol/details';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
-import { assertNever } from '../assert';
 import { shownIn } from '../chats/lineage';
 import { db } from '../core/db';
 import { chatOf, contains, isShared } from '../core/records';

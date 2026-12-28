@@ -45,7 +45,7 @@ import { fade, spring } from '@/lib/feel/motion';
 import { plural } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { awaitsUser, readApproval } from '@lab/server/schemas';
+import { awaitsUser, readApproval } from '@lab/protocol/details';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,

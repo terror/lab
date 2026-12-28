@@ -23,7 +23,7 @@ import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import { useProject } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 

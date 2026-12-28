@@ -1,7 +1,7 @@
 import { NewChat } from '@/components/home/new-chat';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
-import { type Shortcuts, defaultPreferences } from '@lab/server/schemas';
+import { type Shortcuts, defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';

@@ -1,5 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { imageTypes } from '@lab/protocol/schemas';
 import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -9,7 +10,6 @@ import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
 import { apiKey } from '../models/credentials';
-import { imageTypes } from '../schemas';
 import { recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 

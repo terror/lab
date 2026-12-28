@@ -20,10 +20,10 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
+import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 
 import { requireOwner } from '../core/records';
 import { found } from '../http/found';
-import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
   addConnector,
   checkConnector,

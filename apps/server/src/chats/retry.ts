@@ -4,11 +4,11 @@ import {
   ConversationBusy,
   configure,
 } from '@earendil-works/pi-durable';
+import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 import { findModel, modelChange } from '../models/models';
-import type { modelSchema } from '../schemas';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
 

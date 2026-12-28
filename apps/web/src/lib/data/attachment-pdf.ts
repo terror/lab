@@ -1,5 +1,5 @@
-import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/server/lengths';
-import type { Attachment } from '@lab/server/schemas';
+import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import type { Attachment } from '@lab/protocol/schemas';
 
 import { readImage } from './attachment-images';
 import {

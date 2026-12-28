@@ -1,7 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import {
-  type ApprovalRequest,
   type Mac,
   begin,
   caught,
@@ -10,6 +9,7 @@ import {
   requestApproval,
   whenApproved,
 } from '@lab/harness';
+import type { ApprovalRequest } from '@lab/protocol/details';
 
 import { requireOwner } from '../core/records';
 import { chosenMac } from './chat-computer';

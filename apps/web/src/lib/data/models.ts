@@ -1,5 +1,5 @@
 import { usePersistentState } from '@/lib/storage';
-import { modelSchema, type thinkingLevelSchema } from '@lab/server/schemas';
+import { modelSchema, type thinkingLevelSchema } from '@lab/protocol/schemas';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';

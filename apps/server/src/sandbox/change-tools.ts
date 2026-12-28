@@ -4,12 +4,12 @@ import {
   obj,
   opt,
   str,
-  type ToolDetails,
   applyEdits,
   failure,
   labTool,
   text,
 } from '@lab/harness';
+import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing, previewed } from './approval';
 import {

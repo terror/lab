@@ -12,8 +12,8 @@ import {
   defineExtension,
 } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
+import type { ToolName } from '@lab/protocol/details';
 
-import type { ToolName } from '../details';
 import { errorMessage, failure, once, text } from './results';
 import { labTool } from './tool';
 

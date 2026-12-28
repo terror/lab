@@ -1,5 +1,5 @@
-import { DOCUMENT_BYTES } from '@lab/server/lengths';
-import { type Attachment, documentTypes } from '@lab/server/schemas';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import { type Attachment, documentTypes } from '@lab/protocol/schemas';
 
 import {
   checkText,

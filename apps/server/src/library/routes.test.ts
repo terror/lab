@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
+import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { branch, call, chat, entries, raw, upload } from '../../test/client';
 import { db } from '../core/db';
-import { documentTypes } from '../schemas';
 import { libraryPipeline } from './items';
 
 type Item = Record<string, unknown> & { id: number; name: string };

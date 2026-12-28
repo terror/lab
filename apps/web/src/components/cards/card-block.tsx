@@ -1,4 +1,4 @@
-import { cardText } from '@lab/server/schemas';
+import { cardText } from '@lab/protocol/cards';
 import { type ParseResult, createParser } from '@openuidev/lang-core';
 import { Component, type ReactNode, useMemo } from 'react';
 import type { CustomRendererProps } from 'streamdown';

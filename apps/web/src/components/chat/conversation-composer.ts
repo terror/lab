@@ -9,7 +9,7 @@ import {
   usePreferredModel,
 } from '@/lib/data/models';
 import { focusAtEnd } from '@/lib/focus';
-import { ANSWER_LENGTH } from '@lab/server/lengths';
+import { ANSWER_LENGTH } from '@lab/protocol/details';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import { useCallback, useEffect } from 'react';

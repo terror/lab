@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { cardExample, cardPrompt } from '@lab/harness/cards';
+import { cardExample, cardPrompt } from '@lab/protocol/cards';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 

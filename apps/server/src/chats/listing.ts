@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
+import { sortSchema } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { flushProjections } from '../pipelines/projections';
-import { sortSchema } from '../schemas';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
 import { unreadColumn } from './unread';

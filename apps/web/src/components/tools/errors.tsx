@@ -1,4 +1,8 @@
-import type { ToolError, ToolErrorKind, ToolIssue } from '@lab/server/schemas';
+import type {
+  ToolError,
+  ToolErrorKind,
+  ToolIssue,
+} from '@lab/protocol/details';
 
 import { PreviewPassage } from './previews';
 

@@ -4,17 +4,12 @@ import {
 } from '@earendil-works/pi-durable';
 import { conversationTitle } from '@lab/client/chats';
 import {
-  type Approval,
-  type ChatSummary,
-  type TrashEntry,
-  type TrashKind,
   failure,
   labTool,
   readTool,
   listing,
   requestApproval,
   text,
-  trashKinds,
   bool,
   int,
   obj,
@@ -23,11 +18,18 @@ import {
   str,
   waitingTool,
 } from '@lab/harness';
+import {
+  type Approval,
+  type ChatSummary,
+  type TrashEntry,
+  type TrashKind,
+  trashKinds,
+} from '@lab/protocol/details';
+import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { CHAT_TITLE_LENGTH } from '../lengths';
 import {
   listTrash,
   moveToTrash,

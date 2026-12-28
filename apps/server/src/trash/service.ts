@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { type TrashKind, trashKinds } from '@lab/harness';
+import { type TrashKind, trashKinds } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { conversations } from './chats';

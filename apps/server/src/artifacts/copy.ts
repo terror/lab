@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AssistantEntry, ToolResultEntry } from '@earendil-works/pi-durable';
 import { type Artifact, ArtifactsDoc } from '@lab/harness';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 
 import { readChat, startChat } from '../chats/actions';
 import type { MessageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { OUTSIDE_CALL_ID } from '../memory/outside';
 import { modelChange, requireDefaultModel } from '../models/models';
-import { MESSAGE_KIND } from '../schemas';
 
 const free = {
   cacheRead: 0,

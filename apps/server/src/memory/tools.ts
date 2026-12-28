@@ -13,11 +13,15 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
+import {
+  MEMORY_DETAILS_LENGTH,
+  MEMORY_LENGTH,
+  MEMORY_LIMIT,
+} from '@lab/protocol/lengths';
 import { randomUUID } from 'node:crypto';
 
 import { requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { projectOf } from '../projects/service';
 import { approve } from './outside';
 import { addMemory, editMemory, removeMemory } from './service';

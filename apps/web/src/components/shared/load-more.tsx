@@ -1,6 +1,6 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import type { PagedList } from '@/lib/data/paged-list';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useEffect, useRef } from 'react';
 
 export function LoadMore({ onLoadMore }: { onLoadMore: () => void }) {

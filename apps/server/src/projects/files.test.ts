@@ -1,5 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { PROJECT_FILE_LIMIT } from '@lab/protocol/lengths';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -9,7 +10,6 @@ import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from '../files/storage';
-import { PROJECT_FILE_LIMIT } from '../lengths';
 
 async function project(headers: Headers) {
   const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });

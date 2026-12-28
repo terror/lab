@@ -1,11 +1,11 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { STORE_KEY_LIMIT } from '@lab/protocol/lengths';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db, lockOwner } from '../core/db';
 import { reserveStorage } from '../files/storage';
-import { STORE_KEY_LIMIT } from '../lengths';
 
 const table = schema.artifactState;
 

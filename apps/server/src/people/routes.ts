@@ -1,9 +1,9 @@
+import { EMAIL_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { idParam, keyParam, validator } from '../http/validator';
-import { EMAIL_LENGTH } from '../lengths';
 import { spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
 import { eraseNow } from './removal';

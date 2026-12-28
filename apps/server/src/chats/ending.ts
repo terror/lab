@@ -1,8 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
+import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 
 import { harness } from '../core/harness';
-import { type RunEnding, messageEnding } from '../schemas';
 
 const deliberate: readonly (RunEnding | undefined)[] = ['aborted', 'reset'];
 

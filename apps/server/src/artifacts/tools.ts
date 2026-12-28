@@ -7,8 +7,8 @@ import {
   readTool,
   text,
 } from '@lab/harness';
+import { STORE_KEY_LIMIT, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
 
-import { STORE_KEY_LIMIT, STORE_VALUE_LENGTH } from '../lengths';
 import { readValues } from './state';
 
 type ArtifactValue = { key: string; value: string };

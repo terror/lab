@@ -1,6 +1,5 @@
 import type { Skill, SkillsState } from '@lab/harness';
-
-import { SKILL_LIMIT } from '../lengths';
+import { SKILL_LIMIT } from '@lab/protocol/lengths';
 
 type SkillFields = Pick<Skill, 'description' | 'instructions' | 'name'>;
 

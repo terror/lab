@@ -1,4 +1,4 @@
-import { type Attachment, imageTypes } from '@lab/server/schemas';
+import { type Attachment, imageTypes } from '@lab/protocol/schemas';
 
 type ImageType = (typeof imageTypes)[number];
 

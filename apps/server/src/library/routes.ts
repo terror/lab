@@ -1,6 +1,6 @@
 import type { EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { libraryKinds } from '@lab/harness';
+import { libraryKinds } from '@lab/protocol/details';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';

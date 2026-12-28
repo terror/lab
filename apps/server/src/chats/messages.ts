@@ -7,17 +7,8 @@ import {
   type InboxState,
   type UserInput,
 } from '@earendil-works/pi-durable';
-import { HTTPException } from 'hono/http-exception';
-import { z } from 'zod';
-
-import { assertNever } from '../assert';
-import { connectorsExtensionName } from '../connectors/names';
-import { harness } from '../core/harness';
-import { requireOwner } from '../core/records';
-import { checkStorage } from '../files/storage';
-import { BODY_BYTES } from '../http/validator';
-import { ATTACHMENT_LIMIT } from '../lengths';
-import { acceptsImages } from '../models/models';
+import { assertNever } from '@lab/protocol/assert';
+import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import {
   type Attachment,
   MAX_ATTACHMENT_TEXT,
@@ -25,7 +16,16 @@ import {
   MESSAGE_KIND,
   attachmentSchema,
   attachmentTextLimit,
-} from '../schemas';
+} from '@lab/protocol/schemas';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+
+import { connectorsExtensionName } from '../connectors/names';
+import { harness } from '../core/harness';
+import { requireOwner } from '../core/records';
+import { checkStorage } from '../files/storage';
+import { BODY_BYTES } from '../http/validator';
+import { acceptsImages } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { type MessageData, messageData } from './message-entry';
 

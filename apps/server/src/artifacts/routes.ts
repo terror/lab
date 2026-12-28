@@ -7,6 +7,12 @@ import {
   changeArtifact,
   setTweaks,
 } from '@lab/harness';
+import {
+  ARTIFACT_ID_CHARACTERS,
+  ARTIFACT_ID_LENGTH,
+  ARTIFACT_TITLE_LENGTH,
+} from '@lab/protocol/details';
+import { STORE_KEY_LENGTH, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
@@ -18,13 +24,6 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { positiveId, validator } from '../http/validator';
-import {
-  ARTIFACT_ID_CHARACTERS,
-  ARTIFACT_ID_LENGTH,
-  ARTIFACT_TITLE_LENGTH,
-  STORE_KEY_LENGTH,
-  STORE_VALUE_LENGTH,
-} from '../lengths';
 import { readOutside } from '../memory/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';

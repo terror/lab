@@ -1,5 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { DeadlineSandbox, toolNames, workerSlots } from '@lab/harness';
+import { DeadlineSandbox, workerSlots } from '@lab/harness';
+import { toolNames } from '@lab/protocol/details';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';

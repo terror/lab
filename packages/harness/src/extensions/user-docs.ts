@@ -6,9 +6,12 @@ import {
   type Tx,
   defineDocFamily,
 } from '@earendil-works/pi-durable';
+import {
+  type Preferences,
+  defaultPreferences,
+} from '@lab/protocol/preferences';
 
 import { type NetworkMode, defaultNetwork } from '../network';
-import { type Preferences, defaultPreferences } from '../preferences';
 
 type Memory = {
   apart?: boolean;

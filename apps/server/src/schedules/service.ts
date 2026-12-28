@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import type { ScheduledTask } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import type { ScheduledTask } from '@lab/protocol/details';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
-import { assertNever } from '../assert';
 import { chatFailure } from '../chats/ending';
 import { latestMessage, messageData } from '../chats/message-entry';
 import { unreadColumn } from '../chats/unread';
