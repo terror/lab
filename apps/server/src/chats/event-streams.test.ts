@@ -1,8 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, jest, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { call, create, raw, settle } from '../../test/client';
+import { script } from '../../test/models';
 import { auth } from '../account/auth';
 import { harness } from '../core/harness';
 
@@ -169,4 +171,77 @@ test('files you send are not streamed back to you', async () => {
       entry?.includes(part)
     )
   ).toEqual([true, true, false, false]);
+});
+
+test('files waiting behind an answer are not sent back to you', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const answering = Promise.withResolvers<void>();
+
+  script(async () => {
+    await answering.promise;
+
+    return fauxAssistantMessage('foo');
+  });
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
+
+  const reader = await follow(headers, id);
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    attachments: [{ name: 'baz', text: 'quux', type: 'file' }],
+    content: 'bar',
+  });
+
+  const decoder = new TextDecoder();
+
+  const read = async (seen: string): Promise<string> =>
+    seen.includes('"name":"baz"')
+      ? seen
+      : read(seen + decoder.decode((await reader.read()).value));
+
+  const streamed = await read('');
+
+  await reader.cancel();
+
+  const { body } = await call(headers, 'GET', `/conversations/${id}/view`);
+
+  answering.resolve();
+
+  await settle(id);
+
+  expect([streamed.includes('quux'), body.view.docs['pi.inbox'].items]).toEqual(
+    [
+      false,
+      [
+        {
+          content: 'bar',
+          entry: {
+            data: { files: [{ name: 'baz', type: 'file' }], text: 'bar' },
+            kind: 'lab.message',
+          },
+          id: expect.any(Number),
+          mode: 'followUp',
+        },
+      ],
+    ]
+  );
+});
+
+test('the system prompt stays on the server', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const { body } = await call(headers, 'GET', `/conversations/${id}/view`);
+
+  expect(
+    body.view.entries
+      .filter(({ kind }: { kind: string }) => kind === 'pi.system')
+      .map(({ model }: { model: unknown }) => model)
+  ).toEqual([[{ content: '', role: 'system', timestamp: expect.any(Number) }]]);
 });
