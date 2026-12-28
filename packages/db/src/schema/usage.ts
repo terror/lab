@@ -8,7 +8,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId, user } from './auth';
 
 export const usageEvent = pgTable(
   'usage_event',
@@ -31,9 +31,7 @@ export const usageEvent = pgTable(
       .default('response')
       .notNull(),
     conversationId: integer('conversation_id').$type<ConversationId>(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     provider: text('provider').notNull(),
     model: text('model').notNull(),
     createdAt: timestamp('created_at').notNull(),

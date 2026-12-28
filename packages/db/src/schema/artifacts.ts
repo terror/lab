@@ -1,4 +1,4 @@
-import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type { EntryId } from '@earendil-works/pi-durable';
 import {
   index,
   integer,
@@ -8,21 +8,16 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
-import { conversation } from './conversations';
+import { ownerId } from './auth';
+import { inConversation } from './conversations';
 import { project } from './projects';
 
 export const app = pgTable(
   'app',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
     artifactId: text('artifact_id').notNull(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     entryId: integer('entry_id').$type<EntryId>().notNull(),
     title: text('title').notNull(),
     updatedAt: timestamp('updated_at').notNull(),
@@ -36,15 +31,10 @@ export const app = pgTable(
 export const artifactState = pgTable(
   'artifact_state',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
     artifactId: text('artifact_id').notNull(),
     key: text('key').notNull(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     value: text('value').notNull(),
   },
   (table) => [
@@ -58,14 +48,9 @@ export const artifactState = pgTable(
 export const artifactPin = pgTable(
   'artifact_pin',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
     artifactId: text('artifact_id').notNull(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     projectId: integer('project_id').references(() => project.id, {
       onDelete: 'cascade',
     }),

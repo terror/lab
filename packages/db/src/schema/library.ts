@@ -1,4 +1,4 @@
-import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type { EntryId } from '@earendil-works/pi-durable';
 import {
   index,
   integer,
@@ -9,9 +9,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId } from './auth';
 import { bytea } from './bytea';
-import { conversation } from './conversations';
+import { inConversation } from './conversations';
 import { upload } from './uploads';
 
 export const libraryItem = pgTable(
@@ -20,13 +20,8 @@ export const libraryItem = pgTable(
     id: integer('id').generatedAlwaysAsIdentity().notNull().unique(),
     entryId: integer('entry_id').$type<EntryId>().notNull(),
     position: integer('position').notNull(),
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
+    ownerId: ownerId(),
     kind: text('kind', { enum: ['file', 'image'] }).notNull(),
     name: text('name').notNull(),
     mimeType: text('mime_type').notNull(),
