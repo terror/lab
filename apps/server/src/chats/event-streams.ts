@@ -8,6 +8,7 @@ import { streamSSE } from 'hono/streaming';
 import { allowed, auth } from '../account/auth';
 import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
+import type { ChatEvent } from '../schemas';
 import { stripOps, stripView } from './images';
 import { subscribeStatus } from './status';
 
@@ -104,12 +105,15 @@ export function streamEvents(
 
     stream.onAbort(() => closed.abort());
 
+    const send = (event: ChatEvent, data: string) =>
+      stream.writeSSE({ data, event });
+
     const watch = await conversation.watch(BACKGROUND_CONTEXT);
 
     const plan = plans ? await watchPlan(conversation) : undefined;
 
     const status = subscribeStatus(conversation.id, (value) =>
-      stream.writeSSE({ event: 'status', data: value })
+      send('status', value)
     );
 
     const stop = () => {
@@ -125,37 +129,28 @@ export function streamEvents(
 
     closed.signal.addEventListener('abort', stop, { once: true });
 
-    await stream.writeSSE({
-      event: 'value',
-      data: JSON.stringify(stripView(watch.value)),
-    });
+    await send('value', JSON.stringify(stripView(watch.value)));
 
     watch.start(async (call) => {
       if (call.kind === 'value') {
         const replaced = call.ops.some(([kind]) => kind === 'r');
 
-        await stream.writeSSE(
-          replaced
-            ? { event: 'value', data: JSON.stringify(stripView(call.value)) }
-            : { event: 'ops', data: stripOps(call.ops) }
-        );
+        if (replaced) {
+          await send('value', JSON.stringify(stripView(call.value)));
+        } else {
+          await send('ops', stripOps(call.ops));
+        }
 
         void status.report(call.value);
       }
     });
 
     if (plan) {
-      await stream.writeSSE({
-        event: 'plan',
-        data: JSON.stringify(plan.value),
-      });
+      await send('plan', JSON.stringify(plan.value));
 
       plan.start(async (call) => {
         if (call.kind === 'value') {
-          await stream.writeSSE({
-            event: 'plan',
-            data: JSON.stringify(call.value),
-          });
+          await send('plan', JSON.stringify(call.value));
         }
       });
     }

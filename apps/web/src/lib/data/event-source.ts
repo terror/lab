@@ -1,4 +1,5 @@
 import { assertNever } from '@lab/server/assert';
+import type { ChatEvent } from '@lab/server/schemas';
 const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;
@@ -9,7 +10,7 @@ type Link =
 
 export function followEvents(
   url: string | URL,
-  listeners: Record<string, (data: string) => void>,
+  listeners: Record<ChatEvent, (data: string) => void>,
   onDown: () => void
 ) {
   let failures = 0;
