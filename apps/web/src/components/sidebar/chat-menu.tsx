@@ -1,0 +1,151 @@
+import {
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '@/components/ui/context-menu';
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useProjects } from '@/lib/data/projects';
+import {
+  Folder,
+  FolderInput,
+  FolderMinus,
+  LogOut,
+  Pencil,
+  Pin,
+  PinOff,
+  Trash2,
+  Users,
+} from 'lucide-react';
+
+export const dropdownParts = {
+  Item: DropdownMenuItem,
+  Separator: DropdownMenuSeparator,
+  Sub: DropdownMenuSub,
+  SubContent: DropdownMenuSubContent,
+  SubTrigger: DropdownMenuSubTrigger,
+};
+
+export const contextParts = {
+  Item: ContextMenuItem,
+  Separator: ContextMenuSeparator,
+  Sub: ContextMenuSub,
+  SubContent: ContextMenuSubContent,
+  SubTrigger: ContextMenuSubTrigger,
+};
+
+type MenuParts = typeof dropdownParts | typeof contextParts;
+
+function MoveItems({
+  onMove,
+  parts: { Item, Separator, Sub, SubContent, SubTrigger },
+  projectId,
+}: {
+  onMove: (projectId: number | null) => void;
+  parts: MenuParts;
+  projectId: number | null;
+}) {
+  const projects = useProjects();
+
+  const targets =
+    projects.data?.projects.filter((project) => project.id !== projectId) ?? [];
+
+  if (targets.length === 0 && projectId === null) {
+    return null;
+  }
+
+  return (
+    <Sub>
+      <SubTrigger>
+        <FolderInput aria-hidden='true' />
+        Move to project
+      </SubTrigger>
+      <SubContent className='max-h-80 overflow-y-auto'>
+        {targets.map((project) => (
+          <Item key={project.id} onSelect={() => onMove(project.id)}>
+            <Folder aria-hidden='true' />
+            <span className='truncate'>{project.name}</span>
+          </Item>
+        ))}
+        {projectId !== null && (
+          <>
+            {targets.length > 0 && <Separator />}
+            <Item onSelect={() => onMove(null)}>
+              <FolderMinus aria-hidden='true' />
+              Remove from project
+            </Item>
+          </>
+        )}
+      </SubContent>
+    </Sub>
+  );
+}
+
+export function ChatMenuItems({
+  onDelete,
+  onLeave,
+  onMove,
+  onPeople,
+  onPin,
+  onRename,
+  parts,
+  pinned,
+  projectId,
+}: {
+  onDelete: () => void;
+  onLeave?: () => void;
+  onMove: (projectId: number | null) => void;
+  onPeople?: () => void;
+  onPin: () => void;
+  onRename: () => void;
+  parts: MenuParts;
+  pinned: boolean;
+  projectId: number | null;
+}) {
+  const { Item } = parts;
+
+  const people = onPeople && (
+    <Item onSelect={onPeople}>
+      <Users aria-hidden='true' />
+      People
+    </Item>
+  );
+
+  if (onLeave) {
+    return (
+      <>
+        {people}
+        <Item onSelect={onLeave} variant='destructive'>
+          <LogOut aria-hidden='true' />
+          Leave chat
+        </Item>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Item onSelect={onPin}>
+        {pinned ? <PinOff aria-hidden='true' /> : <Pin aria-hidden='true' />}
+        {pinned ? 'Unpin' : 'Pin'}
+      </Item>
+      <Item onSelect={onRename}>
+        <Pencil aria-hidden='true' />
+        Rename
+      </Item>
+      {people}
+      <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
+      <Item onSelect={onDelete} variant='destructive'>
+        <Trash2 aria-hidden='true' />
+        Delete
+      </Item>
+    </>
+  );
+}

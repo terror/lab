@@ -7,33 +7,11 @@ import {
 } from '@/components/ui/command';
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
-import { Sigil } from '@/components/ui/sigil';
-import { useCapabilities } from '@/lib/data/capabilities';
-import {
-  addToDraft,
-  useDraft,
-  useLatestChats,
-  usePinnedConversations,
-  useStartChat,
-} from '@/lib/data/conversations';
+import { addToDraft, useDraft, useStartChat } from '@/lib/data/conversations';
 import { useChatModel } from '@/lib/data/models';
-import { loadedItems } from '@/lib/data/paged-list';
-import { usePreference } from '@/lib/data/preferences';
-import { useProjects } from '@/lib/data/projects';
-import { type Segment } from '@/lib/data/search';
-import {
-  destinationRow,
-  destinations,
-  type Row,
-  useGo,
-  useProjectNames,
-  useResultGroups,
-} from '@/lib/data/search-results';
-import { useShortcutKeys } from '@/lib/data/shortcuts';
+import { type Row, useResultGroups } from '@/lib/data/search-results';
 import { notify } from '@/lib/feel/notify';
-import { useDark } from '@/lib/feel/theme';
 import { useOnline } from '@/lib/online';
-import { conversationTitle } from '@lab/client/chats';
 import {
   type SearchScope,
   matches,
@@ -42,17 +20,7 @@ import {
   searchScopes,
 } from '@lab/client/search';
 import { Command as CommandPrimitive } from 'cmdk';
-import {
-  Folder,
-  FolderPlus,
-  MessageSquare,
-  MessageSquarePlus,
-  Moon,
-  Pin,
-  Plus,
-  Search,
-  Sun,
-} from 'lucide-react';
+import { MessageSquarePlus, Search } from 'lucide-react';
 import {
   type KeyboardEvent,
   useDeferredValue,
@@ -61,201 +29,9 @@ import {
   useState,
 } from 'react';
 
-const RECENT = 5;
-
-const PINNED = 2;
-
-const PROJECTS = 5;
-
-const TRIES = 2;
-
-function Highlighted({ segments }: { segments: readonly Segment[] }) {
-  return segments.map(({ match, text }, index) =>
-    match ? (
-      <span key={index} className='font-semibold text-foreground'>
-        {text}
-      </span>
-    ) : (
-      text
-    )
-  );
-}
-
-function RowIcon({ icon: Icon }: { icon: Row['icon'] }) {
-  if (typeof Icon === 'string') {
-    return (
-      <Sigil className='mt-0.5 text-muted-foreground' kind='app' seed={Icon} />
-    );
-  }
-
-  return <Icon aria-hidden='true' className='mt-0.5 text-muted-foreground' />;
-}
-
-function ResultRow({ row }: { row: Row }) {
-  return (
-    <CommandItem
-      className='group items-start gap-2.5 rounded-lg px-2.5 py-2'
-      onSelect={row.onSelect}
-      value={row.key}
-    >
-      <RowIcon icon={row.icon} />
-      <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
-        <span className='flex min-w-0 items-center gap-2'>
-          <span className='truncate'>{row.title}</span>
-          {row.chip && (
-            <span className='shrink-0 rounded-full border px-2 text-xs text-muted-foreground'>
-              {row.chip}
-            </span>
-          )}
-          <span
-            className='ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums'
-            data-slot='command-shortcut'
-          >
-            <span className='group-data-selected:hidden'>
-              {row.keys ? <Keys keys={row.keys} /> : row.meta}
-            </span>
-            <span className='hidden items-center gap-1.5 group-data-selected:flex'>
-              {row.verb ?? 'Open'} <Kbd>↵</Kbd>
-            </span>
-          </span>
-        </span>
-        {row.snippet && (
-          <span className='truncate text-xs text-muted-foreground'>
-            <Highlighted segments={row.snippet} />
-          </span>
-        )}
-      </span>
-    </CommandItem>
-  );
-}
-
-function Group({ heading, rows }: { heading: string; rows: readonly Row[] }) {
-  if (rows.length === 0) {
-    return null;
-  }
-
-  return (
-    <CommandGroup heading={heading}>
-      {rows.map((row) => (
-        <ResultRow key={row.key} row={row} />
-      ))}
-    </CommandGroup>
-  );
-}
-
-function useActions({
-  onDone,
-  onNewChat,
-  onNewProject,
-}: {
-  onDone: () => void;
-  onNewChat: () => void;
-  onNewProject: () => void;
-}): (Row & { words: string[] })[] {
-  const shortcutKeys = useShortcutKeys();
-  const [, setTheme] = usePreference('theme');
-
-  const dark = useDark();
-
-  return [
-    {
-      icon: Plus,
-      key: 'new-chat',
-      keys: shortcutKeys['new-chat'],
-      onSelect: onNewChat,
-      title: 'New chat',
-      words: ['start chat', 'create chat'],
-    },
-    {
-      icon: FolderPlus,
-      key: 'new-project',
-      onSelect: onNewProject,
-      title: 'New project',
-      words: ['start project', 'create project', 'add project'],
-    },
-    {
-      icon: dark ? Sun : Moon,
-      key: 'theme',
-      onSelect: () => {
-        setTheme(dark ? 'light' : 'dark');
-        onDone();
-      },
-      title: dark ? 'Switch to light theme' : 'Switch to dark theme',
-      words: ['dark mode', 'light mode'],
-    },
-  ];
-}
-
-function useIdleGroups({
-  actions,
-  onDone,
-  onTry,
-}: {
-  actions: Row[];
-  onDone: () => void;
-  onTry: ((prompt: string) => void) | undefined;
-}) {
-  const capabilities = useCapabilities(onTry !== undefined);
-  const pinned = usePinnedConversations();
-  const recents = useLatestChats();
-  const projects = useProjects();
-  const projectNames = useProjectNames();
-  const go = useGo(onDone);
-  const shortcutKeys = useShortcutKeys();
-
-  const pinnedChats = loadedItems(pinned).slice(0, PINNED);
-
-  const pinnedIds = new Set(pinnedChats.map(({ id }) => id));
-
-  const recent: Row[] = [
-    ...pinnedChats.map((chat) => ({ chat, icon: Pin })),
-    ...loadedItems(recents)
-      .filter(({ id }) => !pinnedIds.has(id))
-      .map((chat) => ({ chat, icon: MessageSquare })),
-  ]
-    .slice(0, RECENT)
-    .map(({ chat, icon }) => ({
-      chip:
-        chat.projectId === null ? undefined : projectNames.get(chat.projectId),
-      icon,
-      key: `recent-${chat.id}`,
-      onSelect: () => go.chat(chat.id),
-      title: conversationTitle(chat.title),
-    }));
-
-  const destinationRows: Row[] = [
-    ...destinations.map((destination) =>
-      destinationRow(destination, go, shortcutKeys)
-    ),
-    ...(projects.data?.projects ?? []).slice(0, PROJECTS).map((project) => ({
-      icon: Folder,
-      key: `go-project-${project.id}`,
-      onSelect: () => go.project(project.id),
-      title: project.name,
-    })),
-  ];
-
-  const tries: Row[] = (onTry ? (capabilities ?? []) : [])
-    .filter(({ prompt, tried }) => prompt !== undefined && !tried)
-    .slice(0, TRIES)
-    .map(({ icon, id, label, prompt = '' }) => ({
-      icon,
-      key: `try-${id}`,
-      onSelect: () => onTry?.(prompt),
-      title: label,
-      verb: 'Try',
-    }));
-
-  return {
-    groups: [
-      { heading: 'Recent', rows: recent },
-      { heading: 'Try', rows: tries },
-      { heading: 'Go to', rows: destinationRows },
-      { heading: 'Actions', rows: actions },
-    ],
-    loading: pinned.status === 'loading' || recents.status === 'loading',
-  };
-}
+import { useIdleGroups } from './idle-groups';
+import { useActions } from './palette-actions';
+import { Group, ResultRow } from './result-group';
 
 function Footer({ ask, scope }: { ask: boolean; scope: boolean }) {
   const hints: [string[], string, boolean][] = [

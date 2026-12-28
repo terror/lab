@@ -22,7 +22,7 @@ import {
   useState,
 } from 'react';
 
-import { Palette } from './search';
+import { Palette } from './palette';
 
 const SearchContext = createContext<{ openSearch: () => void }>({
   openSearch: () => undefined,

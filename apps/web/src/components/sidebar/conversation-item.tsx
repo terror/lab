@@ -1,12 +1,11 @@
 import { useSharedMenu } from '@/components/chat/shared-menu';
+import { useChatActions } from '@/components/sidebar/chat-actions';
 import {
   ChatMenuItems,
-  RenameInput,
   contextParts,
   dropdownParts,
-  useChatActions,
-  useRenaming,
-} from '@/components/sidebar/chat-actions';
+} from '@/components/sidebar/chat-menu';
+import { RenameInput, useRenaming } from '@/components/sidebar/chat-rename';
 import {
   MotionSidebarRow,
   rowAction,
