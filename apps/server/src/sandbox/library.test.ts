@@ -57,6 +57,34 @@ test('files move between the computer and the library', async () => {
   });
 });
 
+test('a document kept only as text is copied as a text file', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider(memoryProvider());
+
+  script(fauxAssistantMessage('bar'));
+
+  await chat(headers, {
+    attachments: [{ name: 'foo.pdf', text: 'bar', type: 'file' }],
+    content: 'baz',
+  });
+
+  const { body } = await call(headers, 'GET', '/library');
+
+  const { id: libraryId } = body.items[0];
+
+  script(
+    toolCall('sandbox_upload', { libraryId }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'baz' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    `Copied library file ${libraryId} to foo.pdf.txt.`,
+  ]);
+});
+
 test('a picture saved with another name stays a picture', async () => {
   const headers = await signIn();
 

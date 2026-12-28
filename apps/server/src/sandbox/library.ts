@@ -6,6 +6,7 @@ import { posix } from 'node:path';
 
 import { db } from '../core/db';
 import { storeUpload } from '../files/storage';
+import { extractedName } from '../library/service';
 import {
   type Where,
   computerFor,
@@ -52,7 +53,12 @@ async function libraryFile(ownerId: string, id: number) {
       )
     );
 
-  return row && { content: row.original ?? row.content, name: row.name };
+  return (
+    row && {
+      content: row.original ?? row.content,
+      name: row.original ? row.name : extractedName(row.name),
+    }
+  );
 }
 
 export async function saveFile(
