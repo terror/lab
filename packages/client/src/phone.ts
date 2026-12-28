@@ -11,6 +11,7 @@ const themeSchema = z.enum({
 
 export const phoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('composing') }),
+  z.object({ type: z.literal('locate') }),
   z.object({ path: z.string().startsWith('/'), type: z.literal('open') }),
   z.object({ challenge: z.string(), type: z.literal('sign-in') }),
   z.object({ theme: themeSchema, type: z.literal('theme') }),

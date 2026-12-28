@@ -8,6 +8,16 @@
       "expo-router",
       "./plugins/share-name.cjs",
       [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "locationWhenInUsePermission": "Lab looks up places around you when you share where you are.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
         "expo-sharing",
         {
           "ios": {

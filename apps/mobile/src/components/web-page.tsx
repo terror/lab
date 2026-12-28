@@ -7,6 +7,7 @@ import {
   onLab,
   screenPath,
 } from '@/lib/pages';
+import { currentPosition } from '@/lib/position';
 import { takeShared } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { phoneMessageSchema } from '@lab/client/phone';
@@ -91,6 +92,12 @@ export function WebPage({
     },
   });
 
+  const locate = useMutation({
+    mutationFn: currentPosition,
+    onError: () => send('lab:position', 'null'),
+    onSuccess: (position) => send('lab:position', JSON.stringify(position)),
+  });
+
   const open = (next: string) => {
     if (next.startsWith('/?') || next === '/') {
       router.replace(screenPath(next));
@@ -118,6 +125,9 @@ export function WebPage({
           attach.mutate();
         }
 
+        break;
+      case 'locate':
+        locate.mutate();
         break;
       case 'open':
         open(message.path);

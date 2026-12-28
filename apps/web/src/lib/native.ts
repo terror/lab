@@ -8,6 +8,7 @@ type NativeEvents = {
   'lab:download': CustomEvent<string>;
   'lab:notification': CustomEvent<string>;
   'lab:permission': CustomEvent<string>;
+  'lab:position': CustomEvent<string>;
   'lab:shared': CustomEvent<string>;
   'lab:signed-in': CustomEvent<string>;
 };
