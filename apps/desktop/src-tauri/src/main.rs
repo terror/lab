@@ -4,8 +4,8 @@ use {
     computer_error::ComputerError, device::Device, display_path::DisplayPath, entry::Entry,
     filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
     line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
-    progress::Progress, progress_event::ProgressEvent, settings::Settings, status::Status,
-    updates::Updates,
+    position::Position, progress::Progress, progress_event::ProgressEvent, settings::Settings,
+    status::Status, updates::Updates,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -17,6 +17,7 @@ use {
     sel,
   },
   objc2_app_kit::NSWritingToolsBehavior,
+  objc2_core_location::CLLocation,
   objc2_foundation::{
     NSDictionary, NSNumber, NSObjectProtocol, NSString, NSUserDefaults, ns_string,
   },
@@ -82,9 +83,11 @@ mod job;
 mod jobs;
 mod line_match;
 mod listing;
+mod location;
 mod menu;
 mod menu_bar;
 mod notifications;
+mod position;
 mod progress;
 mod progress_event;
 mod settings;
@@ -180,6 +183,7 @@ fn main() {
       computer::computer_run,
       computer::computer_search,
       computer::computer_write,
+      location::locate,
       menu::set_shortcuts,
       menu_bar::show_activity,
       menu_bar::show_chats,
