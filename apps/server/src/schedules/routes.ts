@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
@@ -12,8 +11,8 @@ import { requireUser } from '../account/auth';
 import { running } from '../chats/activity';
 import { flushHistory } from '../chats/history';
 import { db } from '../core/db';
-import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
+import { changeUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
@@ -91,10 +90,9 @@ const schedules = new Hono()
     });
   })
   .put('/timezone', timezone, async (c) => {
-    await harness().commit(async (tx) => {
-      (await tx.doc(userDocs.profile, c.get('user').id, null)).timezone =
-        c.req.valid('json').timezone;
-    }, BACKGROUND_CONTEXT);
+    await changeUserDoc(userDocs.profile, c.get('user').id, (doc) => {
+      doc.timezone = c.req.valid('json').timezone;
+    });
 
     return c.body(null, 204);
   })

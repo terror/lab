@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
 import {
   SKILL_DESCRIPTION_LENGTH,
@@ -11,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { harness } from '../core/harness';
+import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
 import {
@@ -46,11 +45,7 @@ function saved(result: SkillChange) {
 }
 
 async function read(ownerId: string) {
-  const doc = await harness().snapshot(
-    userDocs.skills,
-    ownerId,
-    BACKGROUND_CONTEXT
-  );
+  const doc = await readUserDoc(userDocs.skills, ownerId);
 
   return { skills: [...(doc?.skills ?? [])] };
 }
@@ -59,14 +54,15 @@ const skills = new Hono()
   .use(requireUser)
   .get('/', async (c) => c.json(await read(c.get('user').id)))
   .post('/', creation, async (c) => {
-    const result = await harness().commit(
-      async (tx) =>
-        createSkill(await tx.doc(userDocs.skills, c.get('user').id, null), {
+    const result = await changeUserDoc(
+      userDocs.skills,
+      c.get('user').id,
+      (doc) =>
+        createSkill(doc, {
           ...c.req.valid('json'),
           id: randomUUID().slice(0, 8),
           now: Date.now(),
-        }),
-      BACKGROUND_CONTEXT
+        })
     );
 
     saved(result);
@@ -74,14 +70,15 @@ const skills = new Hono()
     return c.json(await read(c.get('user').id), 201);
   })
   .patch('/:id', keyParam, change, async (c) => {
-    const result = await harness().commit(
-      async (tx) =>
-        updateSkill(await tx.doc(userDocs.skills, c.get('user').id, null), {
+    const result = await changeUserDoc(
+      userDocs.skills,
+      c.get('user').id,
+      (doc) =>
+        updateSkill(doc, {
           ...c.req.valid('json'),
           id: c.req.valid('param').id,
           now: Date.now(),
-        }),
-      BACKGROUND_CONTEXT
+        })
     );
 
     saved(result);
@@ -89,13 +86,10 @@ const skills = new Hono()
     return c.json(await read(c.get('user').id));
   })
   .delete('/:id', keyParam, async (c) => {
-    const removed = await harness().commit(
-      async (tx) =>
-        deleteSkill(
-          await tx.doc(userDocs.skills, c.get('user').id, null),
-          c.req.valid('param').id
-        ),
-      BACKGROUND_CONTEXT
+    const removed = await changeUserDoc(
+      userDocs.skills,
+      c.get('user').id,
+      (doc) => deleteSkill(doc, c.req.valid('param').id)
     );
 
     found(removed, 'Skill not found');

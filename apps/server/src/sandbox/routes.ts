@@ -1,10 +1,9 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { networkModes, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { harness } from '../core/harness';
+import { changeUserDoc } from '../core/user-docs';
 import { rateLimit } from '../http/limits';
 import { validator } from '../http/validator';
 import { disconnectMac, macConnected, macOf } from './mac';
@@ -55,9 +54,7 @@ const computer = new Hono()
 
     const before = await macOf(id);
 
-    await harness().commit(async (tx) => {
-      const doc = await tx.doc(userDocs.computer, id, null);
-
+    await changeUserDoc(userDocs.computer, id, (doc) => {
       if (mac) {
         doc.mac = mac;
       } else if (mac === null) {
@@ -67,7 +64,7 @@ const computer = new Hono()
       if (network) {
         doc.network = network;
       }
-    }, BACKGROUND_CONTEXT);
+    });
 
     if (mac !== undefined && mac?.id !== before?.id) {
       disconnectMac(id);

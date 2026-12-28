@@ -1,10 +1,9 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { harness } from '../core/harness';
+import { readUserDoc } from '../core/user-docs';
 import { listProjects } from './service';
 
 const table = schema.projectFile;
@@ -32,7 +31,7 @@ export async function listOverviews(ownerId: string) {
       .from(table)
       .where(eq(table.ownerId, ownerId))
       .groupBy(table.projectId),
-    harness().snapshot(userDocs.memory, ownerId, BACKGROUND_CONTEXT),
+    readUserDoc(userDocs.memory, ownerId),
   ]);
 
   const memories = memory?.memories ?? [];

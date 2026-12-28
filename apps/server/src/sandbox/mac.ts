@@ -1,8 +1,7 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Mac, userDocs } from '@lab/harness';
 import { z } from 'zod';
 
-import { harness } from '../core/harness';
+import { readUserDoc } from '../core/user-docs';
 import type { SandboxProvider } from './provider';
 
 const ANSWER_MS = 60_000;
@@ -62,9 +61,7 @@ type Link = {
 const links = new Map<string, Link>();
 
 export async function macOf(ownerId: string) {
-  return (
-    await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT)
-  )?.mac;
+  return (await readUserDoc(userDocs.computer, ownerId))?.mac;
 }
 
 export function macConnected(ownerId: string, { id }: Mac) {

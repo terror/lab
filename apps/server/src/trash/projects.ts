@@ -1,11 +1,10 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { and, eq, isNotNull } from 'drizzle-orm';
 
 import { type Reader, db } from '../core/db';
-import { harness } from '../core/harness';
 import { report } from '../core/report';
+import { changeUserDoc } from '../core/user-docs';
 import { pruneUploads } from '../files/storage';
 import { removeProjectMemories } from '../memory/service';
 import { restoreProject, trashProject } from '../projects/service';
@@ -72,13 +71,8 @@ export const projects: Trashable = {
         return undefined;
       }
 
-      await harness().commit(
-        async (commit) =>
-          removeProjectMemories(
-            await commit.doc(userDocs.memory, ownerId, null),
-            id
-          ),
-        BACKGROUND_CONTEXT
+      await changeUserDoc(userDocs.memory, ownerId, (doc) =>
+        removeProjectMemories(doc, id)
       );
 
       const files = await tx

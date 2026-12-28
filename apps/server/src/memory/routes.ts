@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
 import {
   INSTRUCTIONS_LENGTH,
@@ -11,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { harness } from '../core/harness';
+import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
 import { listProjects } from '../projects/service';
@@ -26,11 +25,7 @@ import {
 } from './service';
 
 async function read(ownerId: string) {
-  const doc = await harness().snapshot(
-    userDocs.memory,
-    ownerId,
-    BACKGROUND_CONTEXT
-  );
+  const doc = await readUserDoc(userDocs.memory, ownerId);
 
   return {
     instructions: doc?.instructions ?? '',
@@ -70,9 +65,7 @@ const memory = new Hono()
   .patch('/', settings, async (c) => {
     const { instructions, referenceChats } = c.req.valid('json');
 
-    await harness().commit(async (tx) => {
-      const doc = await tx.doc(userDocs.memory, c.get('user').id, null);
-
+    await changeUserDoc(userDocs.memory, c.get('user').id, (doc) => {
       if (instructions !== undefined) {
         doc.instructions = instructions;
       }
@@ -80,7 +73,7 @@ const memory = new Hono()
       if (referenceChats !== undefined) {
         doc.referenceChats = referenceChats;
       }
-    }, BACKGROUND_CONTEXT);
+    });
 
     return c.json(await read(c.get('user').id));
   })
@@ -102,10 +95,10 @@ const memory = new Hono()
       id: randomUUID().slice(0, 8),
     };
 
-    const added = await harness().commit(
-      async (tx) =>
-        addMemory(await tx.doc(userDocs.memory, c.get('user').id, null), entry),
-      BACKGROUND_CONTEXT
+    const added = await changeUserDoc(
+      userDocs.memory,
+      c.get('user').id,
+      (doc) => addMemory(doc, entry)
     );
 
     if (!added) {
@@ -115,37 +108,29 @@ const memory = new Hono()
     return c.json(await read(c.get('user').id), 201);
   })
   .post('/merges/undo', async (c) => {
-    await harness().commit(
-      async (tx) =>
-        undoMerges(
-          await tx.doc(userDocs.memory, c.get('user').id, null),
-          Date.now()
-        ),
-      BACKGROUND_CONTEXT
+    await changeUserDoc(userDocs.memory, c.get('user').id, (doc) =>
+      undoMerges(doc, Date.now())
     );
 
     return c.json(await read(c.get('user').id));
   })
   .delete('/merges', async (c) => {
-    await harness().commit(
-      async (tx) =>
-        keepMerges(await tx.doc(userDocs.memory, c.get('user').id, null)),
-      BACKGROUND_CONTEXT
-    );
+    await changeUserDoc(userDocs.memory, c.get('user').id, keepMerges);
 
     return c.json(await read(c.get('user').id));
   })
   .patch('/:id', keyParam, content, async (c) => {
     const { id } = c.req.valid('param');
 
-    const edited = await harness().commit(
-      async (tx) =>
-        editMemory(await tx.doc(userDocs.memory, c.get('user').id, null), {
+    const edited = await changeUserDoc(
+      userDocs.memory,
+      c.get('user').id,
+      (doc) =>
+        editMemory(doc, {
           ...c.req.valid('json'),
           id,
           now: Date.now(),
-        }),
-      BACKGROUND_CONTEXT
+        })
     );
 
     found(edited, 'Memory not found');
@@ -155,10 +140,10 @@ const memory = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = c.req.valid('param');
 
-    const removed = await harness().commit(
-      async (tx) =>
-        removeMemory(await tx.doc(userDocs.memory, c.get('user').id, null), id),
-      BACKGROUND_CONTEXT
+    const removed = await changeUserDoc(
+      userDocs.memory,
+      c.get('user').id,
+      (doc) => removeMemory(doc, id)
     );
 
     found(removed, 'Memory not found');
