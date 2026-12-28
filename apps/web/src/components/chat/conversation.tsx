@@ -362,6 +362,8 @@ function ConversationView({
     mutationFn: (submission: number) => cancelSubmission(id, submission),
   });
 
+  const canceling = cancel.isError ? undefined : cancel.variables;
+
   const inbox = inboxState(view);
   const agent = agentState(view);
 
@@ -615,7 +617,7 @@ function ConversationView({
                                 key={bubble.id}
                                 bubble={bubble}
                                 onCancel={
-                                  reader
+                                  reader || submission === canceling
                                     ? undefined
                                     : () => cancel.mutate(submission)
                                 }
