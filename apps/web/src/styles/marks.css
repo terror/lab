@@ -882,6 +882,21 @@
   }
 }
 
+@keyframes spinner-chase {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='spinner'] rect {
+    animation: spinner-chase 800ms linear infinite;
+  }
+}
+
 @keyframes dot-pulse {
   50% {
     opacity: 0.35;

@@ -177,7 +177,9 @@ export function Composer({
 
   const unready = empty || submitting === true || intake.waiting;
 
-  const blocked = unready || (pending !== undefined && dictation.holding);
+  const transcribing = pending !== undefined && dictation.holding;
+
+  const blocked = unready || transcribing;
 
   const senders = {
     background: onBackground,
@@ -399,6 +401,7 @@ export function Composer({
             <SendOrStop
               disabled={blocked}
               onStop={onStop}
+              sending={submitting === true || transcribing}
               stopping={stoppable}
             />
           </div>
