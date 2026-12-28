@@ -30,12 +30,23 @@ export function ownedProject(ownerId: string, id: number) {
   return and(eq(table.id, id), live(ownerId));
 }
 
+function selectProjects() {
+  return db.select(fields).from(table);
+}
+
 export async function listProjects(ownerId: string): Promise<Project[]> {
-  return db
-    .select(fields)
-    .from(table)
+  return selectProjects()
     .where(live(ownerId))
     .orderBy(asc(sql`lower(${table.name})`), asc(table.id));
+}
+
+export async function findProject(
+  ownerId: string,
+  id: number
+): Promise<Project | undefined> {
+  const [project] = await selectProjects().where(ownedProject(ownerId, id));
+
+  return project;
 }
 
 async function hasRoom(tx: Transaction, ownerId: string) {

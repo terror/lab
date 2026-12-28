@@ -6,7 +6,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { ownedProject } from '../projects/service';
+import { findProject } from '../projects/service';
 
 const table = schema.artifactPin;
 
@@ -61,15 +61,8 @@ export async function pinArtifact(
   projectId: number | null,
   version: number
 ) {
-  if (projectId !== null) {
-    const [project] = await db
-      .select({ id: projects.id })
-      .from(projects)
-      .where(ownedProject(ownerId, projectId));
-
-    if (!project) {
-      return false;
-    }
+  if (projectId !== null && !(await findProject(ownerId, projectId))) {
+    return false;
   }
 
   await db

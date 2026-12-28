@@ -7,7 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { pruneUploads, reserveStorage } from '../files/storage';
-import { ownedProject, projectOf } from './service';
+import { findProject, ownedProject, projectOf } from './service';
 
 const table = schema.projectFile;
 
@@ -27,10 +27,7 @@ export async function listFiles(projectId: number) {
 }
 
 export async function ownedFiles(ownerId: string, projectId: number) {
-  const [project] = await db
-    .select({ id: schema.project.id })
-    .from(schema.project)
-    .where(ownedProject(ownerId, projectId));
+  const project = await findProject(ownerId, projectId);
 
   return project && listFiles(project.id);
 }

@@ -92,8 +92,8 @@ export function toTask(row: Row): ScheduledTask {
   };
 }
 
-export async function listTasks(ownerId: string) {
-  const rows = await db
+function selectTasks() {
+  return db
     .select({
       ...getTableColumns(table),
       conversationId: schema.conversation.id,
@@ -105,11 +105,23 @@ export async function listTasks(ownerId: string) {
         eq(schema.conversation.id, table.conversationId),
         isNull(schema.conversation.deletedAt)
       )
-    )
+    );
+}
+
+export async function listTasks(ownerId: string) {
+  const rows = await selectTasks()
     .where(eq(table.ownerId, ownerId))
     .orderBy(asc(table.createdAt));
 
   return rows.map(toTask);
+}
+
+export async function findTask(ownerId: string, id: number) {
+  const [row] = await selectTasks().where(
+    and(eq(table.ownerId, ownerId), eq(table.id, id))
+  );
+
+  return row && toTask(row);
 }
 
 export async function taskChats(ownerId: string) {

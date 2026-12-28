@@ -13,7 +13,7 @@ import { requireUser } from '../account/auth';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
-import { listProjects } from '../projects/service';
+import { findProject } from '../projects/service';
 import {
   addMemory,
   editMemory,
@@ -81,10 +81,8 @@ const memory = new Hono()
     const fields = c.req.valid('json');
 
     if (fields.projectId !== undefined) {
-      const projects = await listProjects(c.get('user').id);
-
       found(
-        projects.some(({ id }) => id === fields.projectId),
+        await findProject(c.get('user').id, fields.projectId),
         'Project not found'
       );
     }
