@@ -7,6 +7,7 @@ import {
   type Approval,
   type ChatSummary,
   type TrashEntry,
+  type TrashKind,
   failure,
   labTool,
   readTool,
@@ -49,6 +50,12 @@ const kind = oneOf(trashKinds, {
 const trashId = int({ description: 'The id from trash_list.', minimum: 1 });
 
 type Purged = { approval: Approval; item: TrashEntry };
+
+const purges: Record<TrashKind, string> = {
+  conversation: 'The chat will be permanently deleted.',
+  project:
+    'The project and its chats, files, and memories will be permanently deleted.',
+};
 
 function purgedResult(purged: Purged) {
   return {
@@ -204,11 +211,7 @@ const trashPurge = waitingTool({
 
     const { approval, approved } = await requestApproval(api, context, {
       action: `Delete “${conversationTitle(item.title)}” forever`,
-      summary: [
-        args.kind === 'project'
-          ? 'The project and every chat in it will be permanently deleted.'
-          : 'The chat will be permanently deleted.',
-      ],
+      summary: [purges[args.kind]],
     });
 
     if (!approved) {

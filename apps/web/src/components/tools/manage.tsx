@@ -1,3 +1,4 @@
+import { trashKinds } from '@/lib/data/trash';
 import { shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
 import type { ToolDetails } from '@lab/server/schemas';
@@ -35,19 +36,13 @@ function chatPreview(meta: string, linked: boolean) {
 }
 
 function trashItem({ deletedAt, id, kind, title }: TrashEntry) {
-  const deleted = shortDate(deletedAt);
+  const { label, name } = trashKinds[kind];
 
-  return kind === 'project'
-    ? {
-        key: `${kind}-${id}`,
-        label: text(title) ?? 'Untitled project',
-        meta: `Project · ${deleted}`,
-      }
-    : {
-        key: `${kind}-${id}`,
-        label: conversationTitle(text(title)),
-        meta: `Chat · ${deleted}`,
-      };
+  return {
+    key: `${kind}-${id}`,
+    label: name(text(title)),
+    meta: `${label} · ${shortDate(deletedAt)}`,
+  };
 }
 
 function itemPreview({ details }: TypedView<'trash_purge' | 'trash_restore'>) {
