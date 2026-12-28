@@ -338,17 +338,23 @@ export function UserMessage({
 
 export function QueuedMessage({
   bubble,
+  next = false,
   onCancel,
   onSend,
   speaker,
   stalled = false,
 }: {
   bubble: UserBubble;
+  next?: boolean;
   onCancel?: () => void;
   onSend?: () => void;
   speaker?: Speaker;
   stalled?: boolean;
 }) {
+  const upcoming = next && !stalled && bubble.author !== undefined;
+
+  const waiting = stalled ? 'Not sent' : 'Queued';
+
   return (
     <div
       className={cn(
@@ -359,8 +365,16 @@ export function QueuedMessage({
       <div className='w-full opacity-60'>
         <UserMessage bubble={bubble} speaker={speaker} />
       </div>
-      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
-        {stalled ? 'Not sent' : 'Queued'}
+      <div
+        className={cn(
+          'flex items-center gap-1 text-xs text-muted-foreground',
+          speaker && 'pl-10'
+        )}
+      >
+        {upcoming && <LabMark className='size-3.5' />}
+        {upcoming
+          ? `Lab will answer ${speaker?.label ?? speaker?.name ?? 'you'} next`
+          : waiting}
         {stalled && onSend && (
           <Button onClick={onSend} size='sm' variant='ghost'>
             Send

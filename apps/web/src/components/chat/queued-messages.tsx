@@ -41,6 +41,7 @@ export function QueuedMessages({
       <QueuedMessage
         key={bubble.id}
         bubble={bubble}
+        next={message === first}
         onCancel={
           speaker || submission === canceling
             ? undefined
