@@ -87,9 +87,24 @@ export function useConversationComposer(
     [onSend, scrollToEnd, send, shared]
   );
 
+  const ask = useCallback(
+    (text: string) => {
+      onSend();
+      scrollToEnd({ behavior: 'smooth' });
+      send({
+        attachments: [],
+        content: LAB_MENTION,
+        quotes: [text],
+        steer: false,
+      });
+    },
+    [onSend, scrollToEnd, send]
+  );
+
   return {
     ...composer,
     answering,
+    ask: submitting ? undefined : ask,
     choose: submitting ? undefined : choose,
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
     onSteer: (content: string) => submit(content, true),

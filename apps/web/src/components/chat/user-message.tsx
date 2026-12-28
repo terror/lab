@@ -4,6 +4,7 @@ import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { LabMark } from '@/components/shared/lab-mark';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
@@ -187,6 +188,8 @@ function SharedText({ text }: { text: string }) {
 export function UserMessage({
   bubble,
   entryId,
+  latest = false,
+  onAsk,
   onEdit,
   place,
   sent,
@@ -195,6 +198,8 @@ export function UserMessage({
 }: {
   bubble: UserBubble;
   entryId?: number;
+  latest?: boolean;
+  onAsk?: (text: string) => void;
   onEdit?: (content: string) => void;
   place?: Voice['place'];
   sent?: number;
@@ -267,26 +272,45 @@ export function UserMessage({
           />
         )}
         {!editing && bubble.text && (
-          <Bubble align={align}>
-            <BubbleContent
-              className={cn(
-                'flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap',
-                speaker && !next && 'rounded-tl-md'
-              )}
-            >
-              {quotes.map((quote, index) => (
-                <blockquote
-                  key={index}
-                  className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
-                >
-                  {quote}
-                </blockquote>
-              ))}
-              {text && (
-                <div>{bubble.author ? <SharedText text={text} /> : text}</div>
-              )}
-            </BubbleContent>
-          </Bubble>
+          <div
+            className={cn(
+              'flex w-full items-center gap-1',
+              !speaker && 'flex-row-reverse'
+            )}
+          >
+            <Bubble align={align}>
+              <BubbleContent
+                className={cn(
+                  'flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap',
+                  speaker && !next && 'rounded-tl-md'
+                )}
+              >
+                {quotes.map((quote, index) => (
+                  <blockquote
+                    key={index}
+                    className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
+                  >
+                    {quote}
+                  </blockquote>
+                ))}
+                {text && (
+                  <div>{bubble.author ? <SharedText text={text} /> : text}</div>
+                )}
+              </BubbleContent>
+            </Bubble>
+            {onAsk && text && (
+              <div
+                className={cn(
+                  'shrink-0 hover-reveal group-hover/message:opacity-100',
+                  !latest && 'pointer-coarse:hidden'
+                )}
+              >
+                <IconButton label='Ask Lab' onClick={() => onAsk(text)}>
+                  <LabMark className='size-4' />
+                </IconButton>
+              </div>
+            )}
+          </div>
         )}
         {!editing && (actionable || versions) && (
           <MessageFooter className='min-h-8 gap-0.5 px-0 pointer-coarse:gap-4'>

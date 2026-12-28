@@ -215,7 +215,12 @@ function ConversationView({
     [reply, results]
   );
 
-  const { choose, quote, ...composer } = useConversationComposer(
+  const {
+    ask: askAbout,
+    choose,
+    quote,
+    ...composer
+  } = useConversationComposer(
     id,
     busy ? questionOf(ledger, progress, results) : undefined,
     find.close,
@@ -326,7 +331,15 @@ function ConversationView({
                               extras={(row) => ({
                                 ...voices.get(row),
                                 hop: row === latest ? hop : undefined,
-                                latest: row === latest && !busy,
+                                latest:
+                                  row.kind === 'user'
+                                    ? row === rows.at(-1)?.row
+                                    : row === latest && !busy,
+                                onAsk:
+                                  row.kind === 'user' &&
+                                  row.bubble.asked === false
+                                    ? askAbout
+                                    : undefined,
                                 onBranch,
                                 plan: ownsPlan(row, plan?.callId)
                                   ? shownPlan

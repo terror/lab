@@ -35,6 +35,7 @@ type RowExtras = Pick<
   | 'asker'
   | 'hop'
   | 'latest'
+  | 'onAsk'
   | 'onBranch'
   | 'place'
   | 'plan'
