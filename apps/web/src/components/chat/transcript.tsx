@@ -363,6 +363,7 @@ export function useTranscript(
     onEarlier: earlier.mutate,
     onGap: gap.mutate,
     progress,
+    reply: last?.kind === 'assistant' ? last : undefined,
     results,
     rows,
     running,

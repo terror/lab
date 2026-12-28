@@ -1,15 +1,11 @@
-import { AppView } from '@/components/artifacts/app-view';
 import { AskCard } from '@/components/asks/needs-you';
+import { useAppPane } from '@/components/chat/app-pane';
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
-import { Dock, RunHead } from '@/components/chat/run';
-import {
-  asks,
-  cheerOf,
-  questionOf,
-  updatesApp,
-} from '@/components/chat/run-facts';
+import { RunHead } from '@/components/chat/run';
+import { useRunDock } from '@/components/chat/run-dock';
+import { questionOf } from '@/components/chat/run-facts';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
   ChatSplit,
@@ -27,9 +23,7 @@ import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
-import { ToolHistory } from '@/components/tools';
 import { OpenApp } from '@/components/tools/artifact-card';
-import { madeApp } from '@/components/tools/artifacts';
 import { OpenSubagent } from '@/components/tools/delegate';
 import {
   MessageScroller,
@@ -69,7 +63,6 @@ import {
 import { useArrivals } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
 import { focusAtEnd } from '@/lib/focus';
-import { useInView } from '@/lib/in-view';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/server/assert';
@@ -317,18 +310,14 @@ function ConversationView({
   const touch = useMediaQuery('(pointer: coarse)');
 
   const {
-    activity,
-    backoff,
     busy,
-    clock,
     committed,
     failedReply,
     failure,
-    history,
-    last,
     latest,
     loading,
     progress,
+    reply,
     results,
     rows,
     running,
@@ -411,8 +400,6 @@ function ConversationView({
 
   const queued = queuedMessages(inbox);
 
-  const reply = last?.kind === 'assistant' ? last : undefined;
-
   const ledger = useMemo(
     () => (reply ? steps(reply.parts, reply.rounds ?? [], results) : []),
     [reply, results]
@@ -468,67 +455,29 @@ function ConversationView({
 
   const broken = slip ? 'error' : 'broken';
 
-  const [head, setHead] = useState<HTMLElement | null>(null);
-
-  const seen = useInView(head);
-
-  const [card, setCard] = useState<HTMLElement | null>(null);
-
-  const answerable = useInView(card) && card !== null;
-
-  const hop = useMoment(
-    failure === undefined ? cheerOf(ledger, reply?.span, results) : undefined,
-    { when: !busy }
-  );
-
-  const asking = busy && asks(ledger, progress, results);
-
-  const docked = asking ? !answerable : (busy || hop.on) && !seen;
+  const { card, dock, head, hop } = useRunDock(transcript, ledger);
 
   const opener = useMemo(
     () => onSubagent && { open: onSubagent, shown: subagent },
     [onSubagent, subagent]
   );
 
-  const wide = useMediaQuery('(min-width: 1024px)');
-
   const { inputRef } = composer;
 
-  const showApp = useCallback(
-    (next: string | undefined) => {
-      onApp?.(next);
+  const focusComposer = useCallback(() => {
+    if (!touch) {
+      inputRef.current?.focus();
+    }
+  }, [inputRef, touch]);
 
-      if (!touch) {
-        inputRef.current?.focus();
-      }
-    },
-    [inputRef, onApp, touch]
-  );
-
-  const roomy = wide && onApp !== undefined;
-
-  const appOpener = useMemo(
-    () => (roomy ? { open: showApp, shown: app } : undefined),
-    [app, roomy, showApp]
-  );
-
-  const appPane = app !== undefined && roomy && (
-    <section
-      aria-label='App'
-      className='flex h-full min-h-0 flex-col bg-background'
-    >
-      <AppView
-        key={app}
-        artifactId={app}
-        beside={{
-          made: madeApp(history, app),
-          onClose: () => showApp(undefined),
-          updating: busy && updatesApp(app, ledger, results),
-        }}
-        conversationId={id}
-      />
-    </section>
-  );
+  const { opener: appOpener, pane: appPane } = useAppPane({
+    app,
+    focusComposer,
+    id,
+    onApp,
+    steps: ledger,
+    transcript,
+  });
 
   const subagentPane = subagent !== undefined && onSubagent && (
     <SubagentPane
@@ -562,10 +511,7 @@ function ConversationView({
                   find={find}
                   onClose={() => {
                     find.close();
-
-                    if (!touch) {
-                      composer.inputRef.current?.focus();
-                    }
+                    focusComposer();
                   }}
                 />
               )}
@@ -576,12 +522,11 @@ function ConversationView({
                     spacerClassName={cn(!running && 'hidden!')}
                   >
                     <Choose value={reader ? undefined : choose}>
-                      <AskCard value={setCard}>
-                        <RunHead value={setHead}>
+                      <AskCard value={card}>
+                        <RunHead value={head}>
                           <Transcript
                             extras={(row) => ({
-                              hop:
-                                row === latest && seen ? hop.mark : undefined,
+                              hop: row === latest ? hop : undefined,
                               latest: row === latest && !busy,
                               onBranch,
                               plan: ownsPlan(row, plan?.callId)
@@ -644,25 +589,7 @@ function ConversationView({
                 className='relative mx-auto w-full max-w-3xl px-6 pb-safe-6'
                 place='chat'
               >
-                <ToolHistory value={history}>
-                  <Dock
-                    activity={activity}
-                    clock={clock}
-                    hop={hop.mark}
-                    onJump={() => head?.scrollIntoView({ block: 'center' })}
-                    progress={progress}
-                    results={results}
-                    retry={backoff}
-                    shown={docked}
-                    span={reply?.span}
-                    steps={ledger}
-                    working={busy}
-                    writing={
-                      reply?.streaming === true &&
-                      reply.parts.at(-1)?.type === 'text'
-                    }
-                  />
-                </ToolHistory>
+                {dock}
                 {reader ? (
                   <p className='py-3 text-center text-sm text-muted-foreground'>
                     {summary.data?.shared?.owner?.name ?? 'Someone else'}{' '}
