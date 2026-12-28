@@ -88,6 +88,17 @@ test('an agent stays signed in after its token expires and you sign out', async 
   });
 });
 
+test('an agent that names no resource connects', async () => {
+  const { saved } = await connect(await signIn(), 'foo', {
+    validateResourceURL: async () => undefined,
+  });
+
+  expect(await ping(saved.tokens?.access_token ?? '')).toEqual({
+    challenge: null,
+    status: 200,
+  });
+});
+
 test('an agent is refused when its owner loses access', async () => {
   const { saved } = await connect(await signIn());
 

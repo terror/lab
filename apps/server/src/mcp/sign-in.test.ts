@@ -44,14 +44,18 @@ async function asked(redirect: string) {
   return new URL(response.headers.get('location') ?? '', 'http://foo').pathname;
 }
 
-test('access goes only to apps on your own device', async () => {
+test('access goes only to your own device or an agent known to hand it back', async () => {
   expect({
     app: await asked('foo://bar/callback'),
+    cursor: await asked('https://www.cursor.com/agents/mcp/oauth/callback'),
+    lookalike: await asked('https://www.cursor.com/foo'),
     local: await asked('http://127.0.0.1:1234/callback'),
     script: await asked('javascript:foo'),
     website: await asked('https://foo.com/callback'),
   }).toEqual({
     app: '/api/mcp/connect',
+    cursor: '/api/mcp/connect',
+    lookalike: '/api/auth/error',
     local: '/api/mcp/connect',
     script: 'not registered',
     website: '/api/auth/error',
