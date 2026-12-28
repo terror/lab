@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { type User, signOut } from '@/lib/data/auth';
+import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, LogOut, Settings } from 'lucide-react';
@@ -23,17 +24,23 @@ function initials(name: string) {
 
 export function UserAvatar({
   className,
+  tone,
   user,
 }: {
   className?: string;
+  tone?: string;
   user: Pick<User, 'image' | 'name'>;
 }) {
+  const letters = initials(user.name);
+
   return (
-    <Avatar className={className}>
+    <Avatar className={cn('bg-background', className)}>
       {user.image && (
         <AvatarImage alt='' referrerPolicy='no-referrer' src={user.image} />
       )}
-      <AvatarFallback>{initials(user.name)}</AvatarFallback>
+      <AvatarFallback className={cn(tone && 'font-medium', tone)}>
+        {tone ? letters.charAt(0) : letters}
+      </AvatarFallback>
     </Avatar>
   );
 }

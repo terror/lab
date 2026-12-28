@@ -60,13 +60,16 @@ export function stubPreferences() {
   );
 }
 
-export function stubChat({ running = false } = {}) {
+export function stubChat({
+  running = false,
+  shared,
+}: { running?: boolean; shared?: object } = {}) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   return stubFetch(({ pathname }) =>
     Response.json(
       pathname === '/api/conversations/1'
-        ? { forks: [], id: 1, projectId: null, running }
+        ? { forks: [], id: 1, projectId: null, running, shared }
         : { default: null, models: [] }
     )
   );

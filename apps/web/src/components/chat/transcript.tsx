@@ -32,9 +32,11 @@ type RowProps = ComponentProps<typeof TranscriptRow>;
 
 type RowExtras = Pick<
   RowProps,
+  | 'asker'
   | 'hop'
   | 'latest'
   | 'onBranch'
+  | 'place'
   | 'plan'
   | 'retrying'
   | 'slip'
