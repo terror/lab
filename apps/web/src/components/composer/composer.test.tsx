@@ -1,5 +1,7 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
+import { useNote } from '@/lib/data/hints';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { scannedPdf } from '@/test/files';
 import {
   emulateTouch,
@@ -7,8 +9,9 @@ import {
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
+import { defaultPreferences } from '@lab/server/schemas';
 import { QueryClient } from '@tanstack/react-query';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -531,17 +534,39 @@ test('enter leaves a draft alone while its blank is selected', async () => {
   expect(onSubmit.mock.calls).toEqual([]);
 });
 
-test('models that fail to load say so', async () => {
-  stubFetch(({ pathname }) =>
-    pathname === '/api/models'
-      ? new Response(null, { status: 500 })
+function Planned() {
+  const [draft, setDraft] = useState('');
+
+  useNote('plan', true);
+
+  return composer({ draft, onDraftChange: setDraft });
+}
+
+test('a margin note sits under the composer until a keystroke', async () => {
+  const preferences = { ...defaultPreferences, hints: ['foo'] };
+
+  stubFetch((url) =>
+    url.pathname === '/api/preferences/hints'
+      ? Response.json({
+          fresh: true,
+          preferences: { ...preferences, hints: ['foo', 'plan'] },
+        })
       : Response.json({ default: null, models: [] })
   );
 
-  const { screen } = await renderWithQuery(
-    composer(),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
+  const client = new QueryClient();
 
-  await expect.element(screen.getByText('Couldn’t load models.')).toBeVisible();
+  client.setQueryData(preferencesQueryOptions.queryKey, preferences);
+
+  const { screen } = await renderWithQuery(<Planned />, client);
+
+  const note = () =>
+    screen.container.querySelector('[data-slot=margin-note]')?.textContent;
+
+  await expect.poll(note).toBe('I’ll tick these off as I go.');
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('f');
+
+  await expect.poll(note).toBe('');
 });

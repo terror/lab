@@ -263,3 +263,99 @@ test('a message waits for the model picked before it', async () => {
 
   expect(waiting).toBe(0);
 });
+
+test('sending a message posts it and empties the composer', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const messages: unknown[] = [];
+
+  stubFetch(({ pathname }, init) => {
+    if (pathname === '/api/conversations/3/messages') {
+      messages.push(typeof init?.body === 'string' && JSON.parse(init.body));
+
+      return new Response(null, { status: 202 });
+    }
+
+    return Response.json(
+      pathname === '/api/conversations/3'
+        ? { forks: [], id: 3, projectId: null, running: false }
+        : { default: null, models: [] }
+    );
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={3} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 3 },
+    docs: {},
+    entries: [],
+  });
+
+  const message = screen.getByRole('textbox', { name: 'Message' });
+
+  await message.fill('foo');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect.element(message).toHaveValue('');
+
+  expect(messages).toEqual([{ attachments: [], content: 'foo', steer: false }]);
+});
+
+test('stopping puts queued messages back in the composer', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const aborted = Promise.withResolvers<Response>();
+
+  const fetch = stubFetch(({ pathname }) => {
+    if (pathname === '/api/conversations/2/abort') {
+      return aborted.promise;
+    }
+
+    return Response.json(
+      pathname === '/api/conversations/2'
+        ? { forks: [], id: 2, projectId: null, running: true }
+        : { default: null, models: [] }
+    );
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={2} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 2 },
+    docs: {
+      'pi.live': { run: {} },
+    },
+    entries: [],
+  });
+
+  await screen.getByRole('button', { name: 'Stop' }).click();
+  await screen.getByRole('button', { name: 'Stop' }).click();
+
+  aborted.resolve(
+    Response.json({
+      withdrawn: [
+        {
+          attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
+          content: 'foo',
+        },
+      ],
+    })
+  );
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Message' }))
+    .toHaveValue('foo');
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bar.txt' }))
+    .toBeVisible();
+
+  expect(
+    fetch.mock.calls.filter(
+      ([input]) => requestUrl(input).pathname === '/api/conversations/2/abort'
+    )
+  ).toHaveLength(1);
+});
