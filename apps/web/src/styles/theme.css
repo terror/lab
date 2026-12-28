@@ -218,6 +218,8 @@
   --usage-2: #368eb3;
   --usage-3: #125c78;
   --usage-4: #072d3d;
+  --rain: #a9c6d8;
+  --rain-shade: #dbe8f0;
   --snow: #c6d3e1;
   --snow-shade: #e9eff5;
 }
@@ -287,6 +289,8 @@
   --usage-2: #277b9e;
   --usage-3: #5eaed3;
   --usage-4: #bde5f9;
+  --rain: #3f627a;
+  --rain-shade: #1d2f3b;
   --snow: #4b5a6b;
   --snow-shade: #1c242d;
 }

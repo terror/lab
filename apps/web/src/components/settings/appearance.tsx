@@ -196,6 +196,7 @@ export function Appearance() {
         <SettingRow
           control={
             <Pills
+              className='flex-wrap sm:justify-end'
               label='Home scene'
               onValueChange={setScene}
               options={sceneOptions}

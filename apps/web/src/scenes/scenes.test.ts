@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 
+import { scene as rain } from './rain/scene';
 import { inSeason, sceneFor } from './scenes';
-import { scene } from './snow/scene';
+import { scene as snow } from './snow/scene';
 
 function check(
   season: { from: number; to: number },
@@ -28,15 +29,17 @@ test('a season includes both of its edges', () => {
 });
 
 test('a scene follows the season unless one is chosen', () => {
+  const spring = new Date(2026, 3, 15);
   const winter = new Date(2026, 11, 25);
   const summer = new Date(2026, 6, 1);
 
   expect([
+    sceneFor('auto', spring),
     sceneFor('auto', winter),
     sceneFor('auto', summer),
     sceneFor('none', winter),
     sceneFor('snow', summer),
     sceneFor('foo', winter),
     sceneFor('foo', summer),
-  ]).toEqual([scene, undefined, undefined, scene, scene, undefined]);
+  ]).toEqual([rain, snow, undefined, undefined, snow, snow, undefined]);
 });

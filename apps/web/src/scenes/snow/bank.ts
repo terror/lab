@@ -1,6 +1,5 @@
+import { CELL } from '../pixels';
 import type { Stage } from '../scene';
-
-export const CELL = 4;
 
 const SHALLOW = 16;
 const MEDIUM = 44;
