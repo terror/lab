@@ -12,7 +12,7 @@ import { chatRenderers } from './chats';
 import { codemodeRenderers } from './codemode';
 import { connectorRenderers } from './connectors';
 import { delegateRenderers } from './delegate';
-import { failedTitle } from './format';
+import { declinedTitle, failedTitle } from './format';
 import { imageRenderers } from './images';
 import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
@@ -61,7 +61,6 @@ function typed<Name extends ToolName>(
 
   const read = (view: ToolView) => ({
     ...view,
-    approval: readApproval(view.details),
     details: readDetails(name, view.details),
   });
 
@@ -109,6 +108,10 @@ export function stepTitle(name: string, view: ToolView, status: CallStatus) {
   const renderer = toolRenderer(name);
 
   const active = renderer.title({ ...view, active: true });
+
+  if (readApproval(view.details)?.decision === 'denied') {
+    return renderer.declined ?? declinedTitle(active);
+  }
 
   const titles: Record<CallStatus, string> = {
     done: renderer.title({ ...view, active: false }),

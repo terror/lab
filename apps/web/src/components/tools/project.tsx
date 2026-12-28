@@ -3,7 +3,7 @@ import { conversationTitle } from '@lab/client/chats';
 import type { ToolDetails } from '@lab/server/schemas';
 import { FileText, Folder } from 'lucide-react';
 
-import { counted, declined, namedTitle, readRange, text } from './format';
+import { counted, namedTitle, readRange, text } from './format';
 import { PreviewList, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -112,11 +112,9 @@ export const projectRenderers = {
     title: ({ active }) => (active ? 'Listing projects' : 'Listed projects'),
   },
   project_update: {
+    declined: 'Didn’t change a project',
     icon: Folder,
     preview: projectPreview,
-    title: declined(
-      projectTitle('Updating a project', 'Updated'),
-      'Didn’t change a project'
-    ),
+    title: projectTitle('Updating a project', 'Updated'),
   },
 } satisfies Partial<ToolRenderers>;

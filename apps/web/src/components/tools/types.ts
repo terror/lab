@@ -1,5 +1,5 @@
 import type { ToolResult } from '@/lib/chat/transcript';
-import type { Approval, ToolDetails, ToolName } from '@lab/server/schemas';
+import type { ToolDetails, ToolName } from '@lab/server/schemas';
 import { type LucideIcon } from 'lucide-react';
 import { createContext, type ReactNode } from 'react';
 
@@ -25,7 +25,6 @@ export type ToolView = {
 };
 
 export type TypedView<Name extends ToolName> = Omit<ToolView, 'details'> & {
-  approval: Approval | undefined;
   details: ToolDetails<Name> | undefined;
 };
 
@@ -34,6 +33,7 @@ type Render<View> = (view: View) => ReactNode;
 type ToolLabel<View> = {
   actions?: ReactNode;
   approved?: (view: View, live: boolean) => ReactNode;
+  declined?: string;
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
   title: (view: View) => string;

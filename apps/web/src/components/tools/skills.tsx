@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { WandSparkles } from 'lucide-react';
 
-import { declined, namedTitle, text } from './format';
+import { namedTitle, text } from './format';
 import { PreviewPassage, SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -53,21 +53,16 @@ const skillTitle = namedTitle(({ details }: View) => details?.name, {
 export const skillRenderers = {
   skill_create: {
     actions: manageSkills,
+    declined: 'Didn’t save a skill',
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard details={details} />,
-    title: declined(
-      skillTitle('Creating a skill', 'Created'),
-      'Didn’t save a skill'
-    ),
+    title: skillTitle('Creating a skill', 'Created'),
   },
   skill_delete: {
     actions: manageSkills,
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard deleted details={details} />,
-    title: declined(
-      skillTitle('Deleting a skill', 'Deleted'),
-      'Didn’t delete a skill'
-    ),
+    title: skillTitle('Deleting a skill', 'Deleted'),
   },
   skill_read: {
     actions: manageSkills,
@@ -83,11 +78,9 @@ export const skillRenderers = {
   },
   skill_update: {
     actions: manageSkills,
+    declined: 'Didn’t change a skill',
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard details={details} />,
-    title: declined(
-      skillTitle('Updating a skill', 'Updated'),
-      'Didn’t change a skill'
-    ),
+    title: skillTitle('Updating a skill', 'Updated'),
   },
 } satisfies Partial<ToolRenderers>;

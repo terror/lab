@@ -4,7 +4,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
-import { declined, text } from './format';
+import { text } from './format';
 import { PreviewPassage, SettingsLink } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -112,10 +112,7 @@ export const memoryRenderers = {
 
       return <MemoryNote forgotten text={note} />;
     },
-    title: declined(
-      ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
-      'Didn’t forget a memory'
-    ),
+    title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
   },
   memory_read: {
     actions: manageMemories,
@@ -129,6 +126,7 @@ export const memoryRenderers = {
   },
   memory_update: {
     actions: manageMemories,
+    declined: 'Didn’t change a memory',
     icon: BookmarkCheck,
     inline: (view) => {
       const note = savedText(view);
@@ -138,10 +136,7 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: savedPreview,
-    title: declined(
-      ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
-      'Didn’t change a memory'
-    ),
+    title: ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
   },
   remember: {
     actions: manageMemories,
@@ -154,9 +149,6 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: savedPreview,
-    title: declined(
-      ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
-      'Didn’t save a memory'
-    ),
+    title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
   },
 } satisfies Partial<ToolRenderers>;

@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { counted, declined, namedTitle, text } from './format';
+import { counted, namedTitle, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -85,18 +85,12 @@ export const scheduleRenderers = {
     approved: approvedTask,
     icon: CalendarClock,
     preview: taskPreview(schedule),
-    title: declined(
-      taskTitle('Scheduling a task', 'Scheduled'),
-      'Didn’t schedule a task'
-    ),
+    title: taskTitle('Scheduling a task', 'Scheduled'),
   },
   schedule_delete: {
     icon: CalendarClock,
     preview: taskPreview(({ description }) => description),
-    title: declined(
-      taskTitle('Deleting a scheduled task', 'Deleted'),
-      'Didn’t delete a scheduled task'
-    ),
+    title: taskTitle('Deleting a scheduled task', 'Deleted'),
   },
   schedule_list: {
     icon: CalendarClock,
@@ -128,11 +122,9 @@ export const scheduleRenderers = {
   },
   schedule_update: {
     approved: approvedTask,
+    declined: 'Didn’t change a scheduled task',
     icon: CalendarClock,
     preview: taskPreview(schedule),
-    title: declined(
-      taskTitle('Updating a scheduled task', 'Updated'),
-      'Didn’t change a scheduled task'
-    ),
+    title: taskTitle('Updating a scheduled task', 'Updated'),
   },
 } satisfies Partial<ToolRenderers>;
