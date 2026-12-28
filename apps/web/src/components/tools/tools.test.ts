@@ -1,8 +1,9 @@
 import { readDetails } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 
-import { failedTitle, toolRenderer } from './';
+import { stepTitle, toolRenderer } from './';
 import { issueLines } from './errors';
+import { failedTitle } from './format';
 
 function line(
   name: string,
@@ -193,37 +194,52 @@ test('tools describe themselves while running and when done', () => {
   ]);
 });
 
-test('a tool the user declined says what it didn’t do', () => {
-  const details = {
-    approval: { action: 'foo', decision: 'denied', summary: [] },
-  };
+function declined(name: string) {
+  return stepTitle(
+    name,
+    {
+      active: false,
+      args: {},
+      callId: 'bar',
+      details: {
+        approval: { action: 'foo', decision: 'denied', summary: [] },
+      },
+      history: [],
+      output: '',
+    },
+    'done'
+  );
+}
 
+test('a tool the user declined says what it didn’t do', () => {
   expect([
-    line('connector_add', false, {}, details),
-    line('connector_remove', false, {}, details),
-    line('connector_update', false, {}, details),
-    line('forget', false, {}, details),
-    line('project_update', false, {}, details),
-    line('schedule_create', false, {}, details),
-    line('schedule_delete', false, {}, details),
-    line('schedule_update', false, {}, details),
-    line('skill_create', false, {}, details),
-    line('skill_delete', false, {}, details),
-    line('skill_update', false, {}, details),
-    line('trash_purge', false, {}, details),
+    declined('connector_add'),
+    declined('connector_remove'),
+    declined('connector_update'),
+    declined('forget'),
+    declined('mcp__foo__bar'),
+    declined('project_update'),
+    declined('schedule_create'),
+    declined('schedule_delete'),
+    declined('schedule_update'),
+    declined('skill_create'),
+    declined('skill_delete'),
+    declined('skill_update'),
+    declined('trash_purge'),
   ]).toEqual([
-    ['Didn’t add a connector', undefined],
-    ['Didn’t remove a connector', undefined],
-    ['Didn’t turn on a connector', undefined],
-    ['Didn’t forget a memory', undefined],
-    ['Didn’t change a project', undefined],
-    ['Didn’t schedule a task', undefined],
-    ['Didn’t delete a scheduled task', undefined],
-    ['Didn’t change a scheduled task', undefined],
-    ['Didn’t save a skill', undefined],
-    ['Didn’t delete a skill', undefined],
-    ['Didn’t change a skill', undefined],
-    ['Didn’t delete forever', undefined],
+    'Didn’t add a connector',
+    'Didn’t remove a connector',
+    'Didn’t turn on a connector',
+    'Didn’t forget a memory',
+    'Didn’t use bar from foo',
+    'Didn’t change a project',
+    'Didn’t schedule a task',
+    'Didn’t delete a scheduled task',
+    'Didn’t change a scheduled task',
+    'Didn’t save a skill',
+    'Didn’t delete a skill',
+    'Didn’t change a skill',
+    'Didn’t delete forever',
   ]);
 });
 

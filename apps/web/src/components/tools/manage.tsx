@@ -3,7 +3,7 @@ import { conversationTitle } from '@lab/client/chats';
 import type { ToolDetails } from '@lab/server/schemas';
 import { ArchiveRestore, Pencil, Pin, Trash2 } from 'lucide-react';
 
-import { declined, text } from './format';
+import { text } from './format';
 import { PreviewList } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -95,10 +95,7 @@ export const manageRenderers = {
   trash_purge: {
     icon: Trash2,
     preview: itemPreview,
-    title: declined(
-      ({ active }) => (active ? 'Deleting forever' : 'Deleted forever'),
-      'Didn’t delete forever'
-    ),
+    title: ({ active }) => (active ? 'Deleting forever' : 'Deleted forever'),
   },
   trash_restore: {
     icon: ArchiveRestore,

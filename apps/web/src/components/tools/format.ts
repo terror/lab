@@ -1,7 +1,6 @@
 import { plural } from '@/lib/format';
-import type { ToolName } from '@lab/server/schemas';
 
-import type { ToolView, TypedView } from './types';
+import type { ToolView } from './types';
 
 export function text(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -45,14 +44,6 @@ export function pathTitle(running: string, done: string) {
 
     return target ? `${done} ${target}` : done;
   };
-}
-
-export function declined<Name extends ToolName>(
-  title: (view: TypedView<Name>) => string,
-  refused: string
-) {
-  return (view: TypedView<Name>) =>
-    view.approval?.decision === 'denied' ? refused : title(view);
 }
 
 export function namedTitle<View extends { active: boolean }>(
@@ -108,12 +99,24 @@ const bases: Record<string, string> = {
   Writing: 'write',
 };
 
-export function failedTitle(active: string) {
+function plain(active: string) {
   const [verb = '', ...rest] = active.split(' ');
 
   const base = bases[verb];
 
-  return base ? `Couldn’t ${[base, ...rest].join(' ')}` : `${active} failed`;
+  return base && [base, ...rest].join(' ');
+}
+
+export function declinedTitle(active: string) {
+  const action = plain(active);
+
+  return action ? `Didn’t ${action}` : `${active} declined`;
+}
+
+export function failedTitle(active: string) {
+  const action = plain(active);
+
+  return action ? `Couldn’t ${action}` : `${active} failed`;
 }
 
 export function seconds(ms: number | undefined) {

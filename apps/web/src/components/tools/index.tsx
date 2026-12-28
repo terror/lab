@@ -13,7 +13,6 @@ export {
   ToolConversation,
   ToolHistory,
 } from './types';
-export { failedTitle } from './format';
 export { stepTitle, toolRenderer } from './registry';
 
 export function ToolBody(props: ToolView & { name: string }) {
