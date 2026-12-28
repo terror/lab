@@ -52,6 +52,7 @@ export {
   type ToolErrorKind,
   type ToolIssue,
   type ToolName,
+  appWriters,
   awaitsUser,
   isToolName,
   libraryKinds,

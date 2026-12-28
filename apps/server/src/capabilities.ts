@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import type { ToolName } from '@lab/harness';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 
@@ -33,16 +34,16 @@ const capabilities = new Hono().use(requireUser).get('/', async (c) => {
       .limit(1),
   ]);
 
-  const tools = new Set(used.map(({ tool }) => tool));
+  const tried = (name: ToolName) => used.some(({ tool }) => tool === name);
 
   return c.json({
     tried: {
       apps: saved.length > 0,
       branches: branched.length > 0,
-      helpers: tools.has('delegate'),
-      images: tools.has('image_generate'),
-      plan: tools.has('plan_update'),
-      schedules: tools.has('schedule_create'),
+      helpers: tried('delegate'),
+      images: tried('image_generate'),
+      plan: tried('plan_update'),
+      schedules: tried('schedule_create'),
     },
   });
 });

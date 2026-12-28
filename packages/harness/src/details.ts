@@ -324,6 +324,11 @@ export function isToolName(name: string): name is ToolName {
 
 export const toolNames = Object.keys(validators).filter(isToolName);
 
+export const appWriters: ReadonlySet<string> = new Set<ToolName>([
+  'artifact_create',
+  'artifact_update',
+]);
+
 function read<T>({ check }: Validator<T>, value: unknown) {
   return check(value) ? value : undefined;
 }

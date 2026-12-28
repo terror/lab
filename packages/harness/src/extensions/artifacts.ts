@@ -16,6 +16,7 @@ import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
   ARTIFACT_TITLE_LENGTH,
+  appWriters,
   readDetails,
 } from '../details';
 import { conversationDoc } from './docs';
@@ -60,8 +61,6 @@ type Rewind = {
   created: Record<string, string>;
 };
 
-const artifactTools = new Set(['artifact_create', 'artifact_update']);
-
 type ToolResultMessage = Extract<
   NonNullable<EntryRecord['model']>[number],
   { role: 'toolResult' }
@@ -71,7 +70,7 @@ function rewoundResult(
   { artifacts, created }: Rewind,
   message: ToolResultMessage
 ): Rewind {
-  if (message.isError || !artifactTools.has(message.toolName)) {
+  if (message.isError || !appWriters.has(message.toolName)) {
     return { artifacts, created };
   }
 
