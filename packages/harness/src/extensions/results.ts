@@ -1,24 +1,22 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import type {
+  JsonObject,
   ToolExecutionApi,
   ToolExecutionResult,
 } from '@earendil-works/pi-durable';
 
 import type { FailureDetails } from '../details';
 
-type FailureResult = ToolExecutionResult<FailureDetails>;
+export type FailureResult = ToolExecutionResult<FailureDetails>;
 
 export function text(value: string) {
   return [{ text: value, type: 'text' as const }];
 }
 
-export function failure(
-  message: string,
-  details: Omit<FailureDetails, 'error'> = {}
-): FailureResult {
+export function failure(message: string): FailureResult {
   return {
-    details: { ...details, error: { issues: [], kind: 'failed', message } },
+    details: { error: { issues: [], kind: 'failed', message } },
     isError: true,
     output: text(message),
   };
@@ -63,7 +61,7 @@ export function page(
   };
 }
 
-export async function caught<T extends JsonValue>(
+export async function caught<T extends JsonObject>(
   run: () => Promise<FailureResult | ToolExecutionResult<T>>
 ): Promise<FailureResult | ToolExecutionResult<T>> {
   try {

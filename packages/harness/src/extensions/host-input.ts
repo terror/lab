@@ -3,6 +3,7 @@ import type {
   DocumentWatch,
   JsonObject,
   ToolExecutionApi,
+  ToolExecutionResult,
 } from '@earendil-works/pi-durable';
 
 import {
@@ -10,8 +11,10 @@ import {
   type Approval,
   type ApprovalRequest,
   DENIED,
+  type FailureDetails,
 } from '../details';
 import { conversationDoc } from './docs';
+import { type FailureResult, text } from './results';
 
 type Answers = {
   answers: Record<string, string>;
@@ -90,4 +93,24 @@ export async function requestApproval(
   await api.details({ approval }, context);
 
   return { approval, approved: answer === APPROVED };
+}
+
+export async function whenApproved<T extends JsonObject>(
+  asked: Promise<{ approval: Approval | undefined; approved: boolean }>,
+  declined: string,
+  run: () => Promise<FailureResult | ToolExecutionResult<T>>
+): Promise<
+  ToolExecutionResult<
+    { approval?: Approval } | FailureDetails | (T & { approval?: Approval })
+  >
+> {
+  const { approval, approved } = await asked;
+
+  if (!approved) {
+    return { details: { approval }, output: text(declined) };
+  }
+
+  const result = await run();
+
+  return { ...result, details: { ...result.details, approval } };
 }

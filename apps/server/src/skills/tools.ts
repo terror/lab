@@ -3,7 +3,6 @@ import {
   obj,
   opt,
   str,
-  type Approval,
   type Skill,
   failure,
   once,
@@ -12,6 +11,7 @@ import {
   text,
   userDocs,
   waitingTool,
+  whenApproved,
 } from '@lab/harness';
 import { randomUUID } from 'node:crypto';
 
@@ -42,19 +42,15 @@ const notes = {
   Updated: 'Your list of saved skills now shows this version.',
 };
 
-function result(
-  change: SkillChange,
-  verb: keyof typeof notes,
-  approval: Approval
-) {
+function result(change: SkillChange, verb: keyof typeof notes) {
   if (change.kind !== 'saved') {
-    return failure(failures[change.kind], { approval });
+    return failure(failures[change.kind]);
   }
 
   const { skill } = change;
 
   return {
-    details: { ...skill, approval },
+    details: skill,
     output: text(
       `${verb} the skill [${skill.id}] ${skill.name}.\n\n${notes[verb]}`
     ),
@@ -130,33 +126,30 @@ const skillCreate = waitingTool({
     'Save a new skill: reusable instructions to follow whenever a matching request comes up. Use it when the user asks you to create or save a skill. The user approves it first.',
   parameters: obj({ description, instructions, name }),
   execute: async (fields, api, context) => {
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Save the “${fields.name}” skill`,
-      summary: [fields.description, fields.instructions],
-    });
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Save the “${fields.name}” skill`,
+        summary: [fields.description, fields.instructions],
+      }),
+      'The user declined to save this skill.',
+      async () => {
+        const skillId = await api.memo('id', randomUUID().slice(0, 8), context);
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to save this skill.'),
-      };
-    }
+        const key = await requireOwner(api.conversationId);
 
-    const skillId = await api.memo('id', randomUUID().slice(0, 8), context);
+        const change = await api.commit(
+          async (tx) =>
+            createSkill(await tx.doc(userDocs.skills, key, null), {
+              ...fields,
+              id: skillId,
+              now: api.now(),
+            }),
+          context
+        );
 
-    const key = await requireOwner(api.conversationId);
-
-    const change = await api.commit(
-      async (tx) =>
-        createSkill(await tx.doc(userDocs.skills, key, null), {
-          ...fields,
-          id: skillId,
-          now: api.now(),
-        }),
-      context
+        return result(change, 'Created');
+      }
     );
-
-    return result(change, 'Created', approval);
   },
 });
 
@@ -182,36 +175,33 @@ const skillUpdate = waitingTool({
       return failure(failures.missing);
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Change the “${current.name}” skill`,
-      summary: [
-        fields.name === undefined ? '' : `Name: ${fields.name}`,
-        fields.description === undefined
-          ? ''
-          : `Description: ${fields.description}`,
-        fields.instructions === undefined
-          ? ''
-          : `Instructions: ${fields.instructions}`,
-      ].filter(Boolean),
-    });
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Change the “${current.name}” skill`,
+        summary: [
+          fields.name === undefined ? '' : `Name: ${fields.name}`,
+          fields.description === undefined
+            ? ''
+            : `Description: ${fields.description}`,
+          fields.instructions === undefined
+            ? ''
+            : `Instructions: ${fields.instructions}`,
+        ].filter(Boolean),
+      }),
+      'The user declined to change this skill.',
+      async () => {
+        const change = await api.commit(
+          async (tx) =>
+            updateSkill(await tx.doc(userDocs.skills, key, null), {
+              ...fields,
+              now: api.now(),
+            }),
+          context
+        );
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to change this skill.'),
-      };
-    }
-
-    const change = await api.commit(
-      async (tx) =>
-        updateSkill(await tx.doc(userDocs.skills, key, null), {
-          ...fields,
-          now: api.now(),
-        }),
-      context
+        return result(change, 'Updated');
+      }
     );
-
-    return result(change, 'Updated', approval);
   },
 });
 
@@ -237,26 +227,23 @@ const skillDelete = waitingTool({
       return failure(failures.missing);
     }
 
-    const { approval, approved } = await approve(api, context, {
-      action: `Delete the “${skill.name}” skill`,
-      summary: [skill.description],
-    });
+    return whenApproved(
+      approve(api, context, {
+        action: `Delete the “${skill.name}” skill`,
+        summary: [skill.description],
+      }),
+      'The user declined to delete this skill.',
+      async () => {
+        await api.commit(async (tx) => {
+          deleteSkill(await tx.doc(userDocs.skills, key, null), skill.id);
+        }, context);
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to delete this skill.'),
-      };
-    }
-
-    await api.commit(async (tx) => {
-      deleteSkill(await tx.doc(userDocs.skills, key, null), skill.id);
-    }, context);
-
-    return {
-      details: { ...skill, approval },
-      output: text(`Deleted the skill [${skill.id}] ${skill.name}.`),
-    };
+        return {
+          details: skill,
+          output: text(`Deleted the skill [${skill.id}] ${skill.name}.`),
+        };
+      }
+    );
   },
 });
 

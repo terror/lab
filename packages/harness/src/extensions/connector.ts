@@ -6,7 +6,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 
-import { requestApproval } from './host-input';
+import { requestApproval, whenApproved } from './host-input';
 import { caught, once, text } from './results';
 
 export type ConnectorTool = {
@@ -110,19 +110,14 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
             return run();
           }
 
-          const { approval, approved } = await requestApproval(api, context, {
-            action: `Use ${tool.title} from ${name}`,
-            summary: summary(input),
-          });
-
-          if (!approved) {
-            return {
-              details: { approval },
-              output: text('The user declined to run it.'),
-            };
-          }
-
-          return { ...(await run()), details: { approval } };
+          return whenApproved(
+            requestApproval(api, context, {
+              action: `Use ${tool.title} from ${name}`,
+              summary: summary(input),
+            }),
+            'The user declined to run it.',
+            run
+          );
         },
       });
     }),
