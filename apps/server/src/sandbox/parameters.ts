@@ -1,7 +1,9 @@
+import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { oneOf, opt, str } from '@lab/harness';
 
-import { type Place, places } from './chat-computer';
+import { report } from '../core/report';
+import { type Place, type Where, places } from './chat-computer';
 
 export type Chosen = { computer?: Place };
 
@@ -10,6 +12,22 @@ export function at(
   { computer }: Chosen
 ) {
   return { conversationId, place: computer };
+}
+
+export function changingAt(
+  api: ToolExecutionApi,
+  context: Context,
+  chosen: Chosen
+): Where {
+  return {
+    ...at(api, chosen),
+    change: {
+      onAsking: (asking) => {
+        void api.details({ asking }, context).catch(report);
+      },
+      signal: context.abortSignal,
+    },
+  };
 }
 
 export const path = str({

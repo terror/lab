@@ -14,13 +14,13 @@ import {
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { requireOwner } from '../core/records';
-import { changing } from './approval';
 import { sandboxEdit, sandboxWrite } from './change-tools';
+import { changing } from './changing';
 import { computersOf } from './chat-computer';
 import { runCommand } from './commands';
 import { sandboxList, sandboxSearch } from './find-tools';
 import { sandboxSave, sandboxUpload } from './library-tools';
-import { at, computer } from './parameters';
+import { changingAt, computer } from './parameters';
 import { sandboxRead } from './read-tool';
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
@@ -52,39 +52,33 @@ const sandboxExec = labTool({
     api,
     context
   ) =>
-    changing<ToolDetails<'sandbox_exec'>>(
-      api,
-      context,
-      { computer: place },
-      ({ name }) => ({
-        action: `Run a command on ${name}`,
-        summary: [command],
-      }),
-      async () => {
-        const run = await runCommand(at(api, { computer: place }), {
+    changing<ToolDetails<'sandbox_exec'>>(api, context, async () => {
+      const run = await runCommand(
+        changingAt(api, context, { computer: place }),
+        {
           command,
           onOutput: (chunk) => api.output(chunk),
           signal: context.abortSignal,
           timeoutMs: timeout * 1_000,
-        });
+        }
+      );
 
-        const killed =
-          KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
+      const killed =
+        KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
 
-        const header = killed
-          ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
-          : `Exit code ${run.exitCode}`;
+      const header = killed
+        ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
+        : `Exit code ${run.exitCode}`;
 
-        return {
-          details: {
-            durationMs: run.durationMs,
-            exitCode: run.exitCode,
-          },
-          isError: run.exitCode !== 0,
-          output: text(run.output ? `${header}\n\n${run.output}` : header),
-        };
-      }
-    ),
+      return {
+        details: {
+          durationMs: run.durationMs,
+          exitCode: run.exitCode,
+        },
+        isError: run.exitCode !== 0,
+        output: text(run.output ? `${header}\n\n${run.output}` : header),
+      };
+    }),
 });
 
 export const sandbox = defineExtension({

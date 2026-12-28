@@ -2,19 +2,13 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { assertNever } from '@lab/protocol/assert';
 import type { MacRequest } from '@lab/protocol/mac';
 import { expect, onTestFinished, test } from 'bun:test';
+import { isDeepStrictEqual } from 'node:util';
 
 import { signIn } from '../../test/auth';
-import {
-  answered,
-  call,
-  chat,
-  raw,
-  stopsQuickly,
-  toolDetails,
-  toolOutputs,
-} from '../../test/client';
+import { call, chat, raw, stopsQuickly, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import app from '../app';
+import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
 
@@ -45,7 +39,7 @@ async function connect(
 ) {
   const response = await raw(
     headers,
-    `/computer/mac/requests?device=${mac.id}`
+    `/computer/mac/requests?device=${mac.id}&prompts=true`
   );
 
   const reader = response.body?.getReader();
@@ -267,71 +261,70 @@ test('a chat uses the cloud computer and the Mac side by side', async () => {
   });
 });
 
-test('changes to a Mac wait for the user when they ask to approve them', async () => {
+test('a Mac that asks its user first is waited for', async () => {
   const headers = await signIn();
 
   await share(headers, { ask: true });
 
-  const { seen } = await connect(headers, ({ kind }) => {
-    if (kind === 'read') {
-      return ['bar'];
-    }
+  const stopped = Promise.withResolvers<void>();
 
-    return [kind === 'run' ? { exitCode: 0 } : { done: true }];
+  const { seen } = await connect(headers, (request) => {
+    switch (request.kind) {
+      case 'cancel':
+        stopped.resolve();
+
+        return [];
+      case 'run':
+        return [{ asking: true }, { asking: false }, { exitCode: 0 }];
+      case 'write':
+        return request.path === '/foo/bar'
+          ? [
+              { asking: true },
+              { asking: false },
+              { error: { message: 'baz', missing: false } },
+            ]
+          : [{ asking: true }];
+      case 'list':
+      case 'read':
+      case 'search':
+        return [];
+      default:
+        return assertNever(request);
+    }
   });
 
-  const edits = [{ new: 'foo', old: 'bar' }];
-
   script(
-    toolCall('sandbox_exec', { command: 'foo' }, 'run'),
-    toolCall('sandbox_write', { content: 'foo', path: 'bar' }, 'write'),
-    toolCall('sandbox_edit', { edits, path: 'bar' }, 'edit'),
-    toolCall('sandbox_edit', {
-      edits: [{ new: 'foo', old: 'qux' }],
-      path: 'bar',
-    }),
-    toolCall('codemode', {
-      code: 'return await tools.sandbox_write({ content: "foo", path: "bar" });',
-    }),
-    fauxAssistantMessage('baz')
+    toolCall('sandbox_exec', { command: 'foo' }),
+    toolCall('sandbox_write', { content: 'foo', path: 'bar' }),
+    toolCall('sandbox_write', { content: 'foo', path: 'qux' }, 'foo')
   );
 
-  const id = await answered(headers, [
-    ['run', 'approved'],
-    ['write', 'denied'],
-    ['edit', 'approved'],
-  ]);
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
 
-  const outputs = await toolOutputs(headers, id);
+  const asking = async () => {
+    const { calls } = await chatState(body.id);
+
+    return calls.some(({ details }) =>
+      isDeepStrictEqual(details, { asking: true })
+    );
+  };
+
+  while (!(seen.length === 3 && (await asking()))) {
+    await Bun.sleep(1);
+  }
+
+  await stopsQuickly(headers, body.id);
+
+  await stopped.promise;
 
   expect({
-    details: (await toolDetails(headers, id))
-      .slice(0, 3)
-      .map((details) => (details as { approval: object }).approval),
-    outputs: outputs.slice(0, 3),
-    refused: outputs[4]?.includes('Call this tool directly instead.'),
+    outputs: (await toolOutputs(headers, body.id)).slice(0, 2),
     seen: seen.map((work) => (work as MacRequest).kind),
   }).toEqual({
-    details: [
-      {
-        action: 'Run a command on Bar',
-        decision: 'approved',
-        summary: ['foo'],
-      },
-      { action: 'Write bar on Bar', decision: 'denied', summary: ['foo'] },
-      {
-        action: 'Edit bar on Bar',
-        decision: 'approved',
-        summary: ['- bar\n+ foo'],
-      },
-    ],
-    outputs: [
-      'Exit code 0',
-      'The user declined this. Ask what they want instead.',
-      'Edited bar, now 3 bytes.',
-    ],
-    refused: true,
-    seen: ['run', 'read', 'read', 'write', 'read'],
+    outputs: ['Exit code 0', 'baz'],
+    seen: ['run', 'write', 'write', 'cancel'],
   });
 });
 
@@ -412,7 +405,7 @@ test('a Mac that is away or goes away is reported', async () => {
 test('only the picked Mac connects, until the user goes back to the cloud', async () => {
   const headers = await signIn();
 
-  const path = `/computer/mac/requests?device=${mac.id}`;
+  const path = `/computer/mac/requests?device=${mac.id}&prompts=true`;
 
   const before = await raw(headers, path);
 

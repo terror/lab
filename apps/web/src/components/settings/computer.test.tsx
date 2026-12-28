@@ -35,7 +35,8 @@ test('the desktop app adds this Mac beside the cloud computer', async () => {
   window.labDesktop = {
     invoke: vi.fn((command: string) =>
       Promise.resolve({
-        folder: command === 'computer_choose' ? folder : null,
+        ask: command !== 'computer_ask',
+        folder: command === 'computer_device' ? null : folder,
         id,
         name,
       })
@@ -81,7 +82,6 @@ test('the desktop app adds this Mac beside the cloud computer', async () => {
 
   expect(sent(fetch, 'PATCH').map(([, , body]) => parsed(body))).toEqual([
     { mac },
-    { mac: { ...mac, ask: false } },
     { mac: null },
   ]);
 });
@@ -96,6 +96,12 @@ test('elsewhere the page shows the Mac Lab can use', async () => {
   await expect
     .element(screen.getByRole('switch', { exact: false, name: 'Qux' }))
     .toBeChecked();
+
+  await expect
+    .element(
+      screen.getByRole('switch', { exact: false, name: 'Ask before changes' })
+    )
+    .toBeDisabled();
 
   await expect
     .element(screen.getByText('Open the Lab app on Qux.'))

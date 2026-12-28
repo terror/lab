@@ -20,6 +20,8 @@ const listingSchema = z.object({
   more: z.boolean(),
 });
 
+const askingSchema = z.object({ ask: z.boolean() });
+
 const failureSchema = z.object({ message: z.string(), missing: z.boolean() });
 
 type Run = {
@@ -63,6 +65,8 @@ function failure(error: unknown) {
 export function connectMac(device: string, onChange: () => void) {
   const runs = new Map<string, Run>();
 
+  const stopped = new Set<string>();
+
   const link: { closed: boolean; unfollow: () => void } = {
     closed: false,
     unfollow: () => {},
@@ -72,9 +76,14 @@ export function connectMac(device: string, onChange: () => void) {
     const run = runs.get(id);
 
     runs.delete(id);
+    stopped.add(id);
 
-    await run?.started.catch(() => {});
     await invoke('computer_cancel', { id });
+
+    if (run) {
+      await run.started.catch(() => {});
+      await invoke('computer_cancel', { id });
+    }
   };
 
   const cancelAll = async () => {
@@ -85,6 +94,38 @@ export function connectMac(device: string, onChange: () => void) {
 
   const send = (id: string, run: Run, task: () => Promise<unknown>) => {
     run.sending = run.sending.then(() => task()).catch(() => cancel(id));
+  };
+
+  const change = async (
+    id: string,
+    command: string,
+    args: Record<string, unknown>
+  ) => {
+    const settings = askingSchema.safeParse(
+      await invoke('computer_device')
+    ).data;
+
+    if (!settings) {
+      throw new Error(
+        "Lab on the user's Mac is out of date, so it can't make changes. Ask them to update it."
+      );
+    }
+
+    if (settings.ask) {
+      await reply(id, { asking: true });
+    }
+
+    if (link.closed || stopped.has(id)) {
+      throw new Error('Stopped');
+    }
+
+    try {
+      await invoke(command, { ...args, id });
+    } finally {
+      if (settings.ask) {
+        await reply(id, { asking: false }).catch(() => {});
+      }
+    }
   };
 
   const answer = async (request: MacRequest) => {
@@ -115,7 +156,7 @@ export function connectMac(device: string, onChange: () => void) {
       case 'run': {
         const { command, timeoutMs } = request;
 
-        const started = invoke('computer_run', { command, id, timeoutMs });
+        const started = change(id, 'computer_run', { command, timeoutMs });
 
         runs.set(id, { chunks: [], sending: Promise.resolve(), started });
 
@@ -136,7 +177,7 @@ export function connectMac(device: string, onChange: () => void) {
       case 'write': {
         const { content, path } = request;
 
-        await invoke('computer_write', { content, path });
+        await change(id, 'computer_write', { content, path });
         await reply(id, { done: true });
         break;
       }
@@ -163,7 +204,9 @@ export function connectMac(device: string, onChange: () => void) {
     } catch (error) {
       runs.delete(id);
 
-      await reply(id, { error: failure(error) }).catch(() => {});
+      if (!stopped.has(id)) {
+        await reply(id, { error: failure(error) }).catch(() => {});
+      }
     }
   };
 
@@ -211,7 +254,10 @@ export function connectMac(device: string, onChange: () => void) {
     }
 
     link.unfollow = followEvents<MacEvent>(
-      () => client.computer.mac.requests.$url({ query: { device } }),
+      () =>
+        client.computer.mac.requests.$url({
+          query: { device, prompts: 'true' },
+        }),
       { ready: onChange, request: (data) => void onRequest(data) },
       () => {
         void cancelAll().catch(() => {});

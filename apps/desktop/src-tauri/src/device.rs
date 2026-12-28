@@ -2,6 +2,7 @@ use super::*;
 
 #[derive(Debug, PartialEq, Serialize)]
 pub(crate) struct Device {
+  pub(crate) ask: bool,
   pub(crate) folder: Option<Utf8PathBuf>,
   pub(crate) id: Uuid,
   pub(crate) name: String,
@@ -24,9 +25,11 @@ impl Device {
 
 impl From<Settings> for Device {
   fn from(settings: Settings) -> Self {
+    let ask = !settings.trusted;
     let id = settings.id;
 
     Self {
+      ask,
       folder: settings.shared_folder(),
       id,
       name: Self::name(),

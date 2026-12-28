@@ -105,14 +105,19 @@ function changedText(value: unknown) {
     .join('\n\n');
 }
 
-function placed<View extends Pick<ToolView, 'args'>>(
+function placed<View extends Pick<ToolView, 'active' | 'args' | 'details'>>(
   title: (view: View) => string,
   where = 'on'
 ) {
-  return (view: View) =>
-    view.args.computer === 'mac'
+  return (view: View) => {
+    if (view.active && field(view.details, 'asking') === true) {
+      return 'Waiting for you to answer on your Mac';
+    }
+
+    return view.args.computer === 'mac'
       ? `${title(view)} ${where} your Mac`
       : title(view);
+  };
 }
 
 const savedTitle = namedTitle(

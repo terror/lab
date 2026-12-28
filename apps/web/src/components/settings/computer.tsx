@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import {
   type ComputerStatus,
   computerQueryOptions,
+  useAskFirst,
   useChooseFolder,
   useComputerAction,
   useComputerChange,
@@ -86,7 +87,7 @@ function MacSwitch({ checked, label }: { checked: boolean; label: string }) {
           disabled={choose.isPending || update.isPending}
           id={id}
           onCheckedChange={(on) =>
-            on ? choose.mutate(true) : update.mutate({ mac: null })
+            on ? choose.mutate() : update.mutate({ mac: null })
           }
         />
       }
@@ -97,21 +98,33 @@ function MacSwitch({ checked, label }: { checked: boolean; label: string }) {
   );
 }
 
+function askDescription({ ask, here }: { ask: boolean; here: boolean }) {
+  const effect = ask
+    ? 'You approve each command and file change on the Mac.'
+    : 'Lab runs commands and changes files on its own.';
+
+  return here ? effect : `${effect} Change this on the Mac.`;
+}
+
 function MacDetails({ mac }: { mac: Mac }) {
+  const askFirst = useAskFirst();
   const choose = useChooseFolder();
-  const update = useComputerChange();
   const device = useDevice();
 
-  const { ask, connected, folder, id, name } = mac;
+  const { connected, folder, id, name } = mac;
+
+  const here = device?.id === id;
+
+  const ask = here ? device.ask : mac.ask;
 
   return (
     <>
       <SettingRow
         control={
-          device?.id === id && (
+          here && (
             <Button
               disabled={choose.isPending}
-              onClick={() => choose.mutate(ask)}
+              onClick={() => choose.mutate()}
               size='sm'
               variant='outline'
             >
@@ -126,18 +139,12 @@ function MacDetails({ mac }: { mac: Mac }) {
         control={
           <Switch
             checked={ask}
-            disabled={update.isPending}
+            disabled={!here || askFirst.isPending}
             id='ask'
-            onCheckedChange={(next) =>
-              update.mutate({ mac: { ask: next, folder, id, name } })
-            }
+            onCheckedChange={(next) => askFirst.mutate(next)}
           />
         }
-        description={
-          ask
-            ? 'You approve each command and file change.'
-            : 'Lab runs commands and changes files on its own.'
-        }
+        description={askDescription({ ask, here })}
         htmlFor='ask'
         label='Ask before changes'
       />

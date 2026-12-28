@@ -1,4 +1,9 @@
-import { FakeEventSource, renderWithQuery, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  renderWithQuery,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { MacLink } from './mac-link';
@@ -13,7 +18,9 @@ async function open(id: string) {
 
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  stubFetch(() => Response.json({ mac: { id } }));
+  const fetch = stubFetch(() =>
+    Response.json({ mac: { ask: false, folder: '/foo', id, name: 'baz' } })
+  );
 
   const invoke = vi.fn((_command: string) =>
     Promise.resolve({ folder: '/foo', id: 'bar', name: 'baz' })
@@ -23,19 +30,29 @@ async function open(id: string) {
 
   await renderWithQuery(<MacLink />);
 
-  return invoke;
+  return { fetch, invoke };
 }
 
-test('the picked Mac connects', async () => {
-  await open('bar');
+test('the picked Mac connects and says that it asks first', async () => {
+  const { fetch } = await open('bar');
 
   await expect
     .poll(() => FakeEventSource.current?.url.toString())
-    .toBe(`${window.location.origin}/api/computer/mac/requests?device=bar`);
+    .toBe(
+      `${window.location.origin}/api/computer/mac/requests?device=bar&prompts=true`
+    );
+
+  await expect
+    .poll(() => sent(fetch, 'PATCH')[0]?.[2])
+    .toBe(
+      JSON.stringify({
+        mac: { ask: true, folder: '/foo', id: 'bar', name: 'baz' },
+      })
+    );
 });
 
 test('a Mac that is no longer picked stops sharing its folder', async () => {
-  const invoke = await open('foo');
+  const { invoke } = await open('foo');
 
   await expect
     .poll(() => invoke.mock.calls.map(([command]) => command))

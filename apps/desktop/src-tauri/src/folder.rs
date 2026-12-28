@@ -10,6 +10,13 @@ impl Folder {
 
   const SEARCH_FILE_BYTES: u64 = 5_000_000;
 
+  pub(crate) fn current(&self, path: &str) -> ComputerResult<Option<Vec<u8>>> {
+    match self.read(path, u64::MAX) {
+      Err(ComputerError::Missing { .. }) => Ok(None),
+      result => result.map(Some),
+    }
+  }
+
   pub(crate) fn list(&self, path: &str, limit: usize) -> ComputerResult<Listing> {
     let target = self.resolve(path)?;
 
@@ -76,7 +83,16 @@ impl Folder {
     Ok(filesystem::read_prefix(&target, limit)?)
   }
 
-  fn resolve(&self, path: &str) -> ComputerResult<Utf8PathBuf> {
+  pub(crate) fn replace(&self, path: &str, before: Option<&[u8]>, after: &[u8]) -> ComputerResult {
+    ensure! {
+      self.current(path)?.as_deref() == before,
+      computer_error::Changed { path },
+    }
+
+    self.write(path, after)
+  }
+
+  pub(crate) fn resolve(&self, path: &str) -> ComputerResult<Utf8PathBuf> {
     let full = match path.strip_prefix("~/") {
       Some(rest) => self.home.join(rest),
       None => self.root.join(path),
@@ -249,6 +265,24 @@ mod tests {
     );
 
     assert!(!folder.home.join("foo").exists());
+  }
+
+  #[test]
+  fn replace_leaves_changed_files_alone() {
+    let (_tempdir, folder) = folder();
+
+    folder.replace("foo", None, b"bar").unwrap();
+    folder.replace("foo", Some(b"bar"), b"baz").unwrap();
+
+    assert_eq!(
+      folder
+        .replace("foo", Some(b"bar"), b"qux")
+        .unwrap_err()
+        .to_string(),
+      "`foo` changed while the user was deciding, so read it again",
+    );
+
+    assert_eq!(folder.current("foo").unwrap(), Some(b"baz".into()));
   }
 
   #[test]
