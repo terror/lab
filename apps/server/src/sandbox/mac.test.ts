@@ -1,5 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { assertNever } from '@lab/protocol/assert';
+import type { MacRequest } from '@lab/protocol/mac';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -15,7 +16,7 @@ import {
 import { script, toolCall } from '../../test/models';
 import app from '../app';
 import { useSandboxProvider } from './active-provider';
-import { type MacRequest, patience } from './mac';
+import { patience } from './mac';
 
 const mac = {
   ask: false,

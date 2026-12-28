@@ -2,48 +2,13 @@ import { client, call } from '@/lib/data/client';
 import { followEvents } from '@/lib/data/event-source';
 import { onNative } from '@/lib/native';
 import { assertNever } from '@lab/protocol/assert';
+import { type MacRequest, macRequestSchema } from '@lab/protocol/mac';
 import type { MacEvent } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 const CHUNKS = 8;
 
-const requestSchema = z.discriminatedUnion('kind', [
-  z.object({ id: z.string(), kind: z.literal('cancel') }),
-  z.object({
-    glob: z.string().optional(),
-    id: z.string(),
-    kind: z.literal('search'),
-    limit: z.number(),
-    path: z.string(),
-    pattern: z.string().optional(),
-  }),
-  z.object({
-    id: z.string(),
-    kind: z.literal('list'),
-    limit: z.number(),
-    path: z.string(),
-  }),
-  z.object({
-    id: z.string(),
-    kind: z.literal('read'),
-    limit: z.number(),
-    path: z.string(),
-  }),
-  z.object({
-    command: z.string(),
-    id: z.string(),
-    kind: z.literal('run'),
-    timeoutMs: z.number(),
-  }),
-  z.object({
-    content: z.string(),
-    id: z.string(),
-    kind: z.literal('write'),
-    path: z.string(),
-  }),
-]);
-
-type Request = z.infer<typeof requestSchema>;
+const addressSchema = z.object({ id: z.string() });
 
 const progressSchema = z.union([
   z.object({ exitCode: z.number(), id: z.string() }),
@@ -122,7 +87,7 @@ export function connectMac(device: string, onChange: () => void) {
     run.sending = run.sending.then(() => task()).catch(() => cancel(id));
   };
 
-  const answer = async (request: Request) => {
+  const answer = async (request: MacRequest) => {
     const { id, kind } = request;
 
     switch (kind) {
@@ -181,14 +146,24 @@ export function connectMac(device: string, onChange: () => void) {
   };
 
   const onRequest = async (data: string) => {
-    const request = requestSchema.parse(JSON.parse(data));
+    const message: unknown = JSON.parse(data);
+
+    const { id } = addressSchema.parse(message);
 
     try {
+      const request = macRequestSchema.safeParse(message).data;
+
+      if (!request) {
+        throw new Error(
+          "Lab on the user's Mac is out of date. Ask them to reopen it."
+        );
+      }
+
       await answer(request);
     } catch (error) {
-      runs.delete(request.id);
+      runs.delete(id);
 
-      await reply(request.id, { error: failure(error) }).catch(() => {});
+      await reply(id, { error: failure(error) }).catch(() => {});
     }
   };
 

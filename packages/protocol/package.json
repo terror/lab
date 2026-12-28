@@ -9,6 +9,7 @@
     "./details": "./src/details.ts",
     "./failure": "./src/failure.ts",
     "./lengths": "./src/lengths.ts",
+    "./mac": "./src/mac.ts",
     "./mentions": "./src/mentions.ts",
     "./plan": "./src/plan.ts",
     "./preferences": "./src/preferences.ts",
