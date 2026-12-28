@@ -4,13 +4,12 @@ import type {
   ConversationId,
   EntryId,
 } from '@earendil-works/pi-durable';
-import { getBunServer } from '@hono/bun';
 import type { ChatEvent } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
-import { streamSSE } from 'hono/streaming';
 
 import { allowed, auth } from '../account/auth';
 import { canOpen } from '../core/records';
+import { liveStream, onAbort } from '../http/live-stream';
 import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';
 import { stripOps, stripView } from './strip';
@@ -50,10 +49,6 @@ export function closeStreams(userId: string) {
     stream.abort();
   }
 }
-
-export type BunServer = {
-  timeout(request: Request, seconds: number): void;
-};
 
 export async function streamUser(headers: Headers) {
   const session = await auth.api.getSession({
@@ -97,78 +92,59 @@ export function streamEvents(
     userId: string;
   }
 ) {
-  getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
+  return liveStream(
+    c,
+    openStream(userId),
+    (headers) => watching(headers, chatId),
+    async (stream, signal) => {
+      const send = (event: ChatEvent, data: string) =>
+        stream.writeSSE({ data, event });
 
-  return streamSSE(c, async (stream) => {
-    const closed = openStream(userId);
+      const watch = await conversation.watch(BACKGROUND_CONTEXT, { from });
 
-    stream.onAbort(() => closed.abort());
+      onAbort(signal, () => void watch.stop());
 
-    const send = (event: ChatEvent, data: string) =>
-      stream.writeSSE({ data, event });
+      const plan = plans ? await watchPlan(conversation) : undefined;
 
-    const watch = await conversation.watch(BACKGROUND_CONTEXT, { from });
+      onAbort(signal, () => void plan?.stop());
 
-    const plan = plans ? await watchPlan(conversation) : undefined;
+      const status = subscribeStatus(conversation.id, (value) =>
+        send('status', value)
+      );
 
-    const status = subscribeStatus(conversation.id, (value) =>
-      send('status', value)
-    );
+      onAbort(signal, status.unsubscribe);
 
-    const stop = () => {
-      status.unsubscribe();
-      void watch.stop();
-      void plan?.stop();
-    };
-
-    if (closed.signal.aborted) {
-      stop();
-      return;
-    }
-
-    closed.signal.addEventListener('abort', stop, { once: true });
-
-    await send('value', JSON.stringify(stripView(watch.value)));
-
-    watch.start(async (call) => {
-      if (call.kind === 'value') {
-        const replaced = call.ops.some(([kind]) => kind === 'r');
-
-        if (replaced) {
-          await send('value', JSON.stringify(stripView(call.value)));
-        } else {
-          await send('ops', stripOps(call.ops));
-        }
-
-        void status.report(call.value);
+      if (signal.aborted) {
+        return;
       }
-    });
 
-    if (plan) {
-      await send('plan', JSON.stringify(plan.value));
+      await send('value', JSON.stringify(stripView(watch.value)));
 
-      plan.start(async (call) => {
+      watch.start(async (call) => {
         if (call.kind === 'value') {
-          await send('plan', JSON.stringify(call.value));
+          const replaced = call.ops.some(([kind]) => kind === 'r');
+
+          if (replaced) {
+            await send('value', JSON.stringify(stripView(call.value)));
+          } else {
+            await send('ops', stripOps(call.ops));
+          }
+
+          void status.report(call.value);
         }
       });
-    }
 
-    const beat = async () => {
-      if (await watching(c.req.raw.headers, chatId).catch(() => false)) {
-        await stream.write(': ping\n\n');
-      } else {
-        closed.abort();
+      if (plan) {
+        await send('plan', JSON.stringify(plan.value));
+
+        plan.start(async (call) => {
+          if (call.kind === 'value') {
+            await send('plan', JSON.stringify(call.value));
+          }
+        });
       }
-    };
 
-    const heartbeat = setInterval(() => {
-      void beat();
-    }, 25_000);
-
-    await watch.closed;
-
-    clearInterval(heartbeat);
-    closed.abort();
-  });
+      await watch.closed;
+    }
+  );
 }
