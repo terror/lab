@@ -17,6 +17,9 @@ import { useState } from 'react';
 
 import { SpendChart } from './spend-chart';
 import { Chats, Models } from './usage-breakdown';
+import { YearChart } from './year-chart';
+
+const YEAR = 365;
 
 const ranges = [
   { label: '7 days', value: '7' },
@@ -58,6 +61,20 @@ function UsageSkeleton() {
   );
 }
 
+function PastYear() {
+  const year = useQuery(usageQueryOptions(YEAR));
+
+  if (year.isPending) {
+    return <Skeleton aria-busy='true' className='h-44 rounded-card' />;
+  }
+
+  if (year.isLoadingError) {
+    return <LoadError onRetry={() => year.refetch()} subject='the past year' />;
+  }
+
+  return <YearChart daily={year.data?.daily ?? []} />;
+}
+
 export function UsagePanel() {
   const [days, setDays] = usePersistentState(...usageRange);
 
@@ -82,6 +99,7 @@ export function UsagePanel() {
         description='Estimated costs and token usage.'
         title='Usage'
       />
+      <PastYear />
       <BudgetPanel />
       <section className='flex flex-col gap-4'>
         <SectionHeading

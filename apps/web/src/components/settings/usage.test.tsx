@@ -51,18 +51,20 @@ async function renderUsage(fail = '') {
 test('a range that fails to load shows the error instead of the last range', async () => {
   const { screen } = await renderUsage('days=7');
 
-  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
+  await expect.element(screen.getByText(/^Most on .* \$/)).toBeVisible();
 
   await screen.getByRole('button', { name: '7 days' }).click();
 
   await expect.element(screen.getByText('Couldn’t load usage')).toBeVisible();
-  await expect.element(screen.getByText(/^Most on/)).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByText(/^Most on .* \$/))
+    .not.toBeInTheDocument();
 });
 
 test('usage stays when a refresh fails', async () => {
   const { client, screen } = await renderUsage();
 
-  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
+  await expect.element(screen.getByText(/^Most on .* \$/)).toBeVisible();
 
   stubFetch(() => new Response(null, { status: 500 }));
 
@@ -70,5 +72,5 @@ test('usage stays when a refresh fails', async () => {
 
   await new Promise((resolve) => setTimeout(resolve, 100));
 
-  await expect.element(screen.getByText(/^Most on/)).toBeVisible();
+  await expect.element(screen.getByText(/^Most on .* \$/)).toBeVisible();
 });

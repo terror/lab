@@ -15,6 +15,14 @@
   }
 }
 
+@utility year-grid {
+  grid-template-columns: 2rem repeat(27, minmax(0, 1fr));
+}
+
+@utility year-grid-wide {
+  grid-template-columns: var(--weekdays) repeat(var(--weeks), minmax(0, 1fr));
+}
+
 @utility hit-area {
   @media (pointer: coarse) {
     &::after {
