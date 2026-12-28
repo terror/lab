@@ -226,7 +226,7 @@ export function AppView({
 
   const Heading = beside ? 'h2' : 'h1';
 
-  const composing = owned && changing && !old && !beside;
+  const composing = chat && owned && changing && !old && !beside;
   const tweaks = owned && !old ? (readTweaks(latest.content) ?? []) : [];
 
   return (
@@ -370,6 +370,7 @@ export function AppView({
         <AppComposer
           conversationId={conversationId}
           running={running}
+          shared={Boolean(chat.shared)}
           title={title}
         />
       )}

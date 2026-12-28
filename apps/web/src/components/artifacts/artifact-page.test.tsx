@@ -24,7 +24,7 @@ function renderPage(
   artifactId: string,
   version = 1,
   pinned = true,
-  running = false
+  summary: { running?: boolean; shared?: boolean } = {}
 ) {
   const state = { failing: false };
 
@@ -84,14 +84,18 @@ function renderPage(
       return Response.json({ content: '<p>qux</p>', title: 'bob', version: 1 });
     }
 
-    if (running && pathname === '/api/conversations/1') {
-      return Response.json({ forks: [], id: 1, projectId: null, running });
+    if (pathname === '/api/conversations/1') {
+      return Response.json({ forks: [], id: 1, projectId: null, ...summary });
     }
 
     if (pathname === '/api/conversations/1/abort') {
       return Response.json({
         withdrawn: [{ attachments: [], content: '> baz\n\nfoo' }],
       });
+    }
+
+    if (pathname === '/api/conversations/1/messages') {
+      return Response.json({ id: 1 }, { status: 202 });
     }
 
     if (pathname.endsWith('/restore')) {
@@ -259,33 +263,45 @@ test('an unpinned app shows its version without rolling up to it', async () => {
   }).toEqual({ posts: [], rolled: false });
 });
 
-test('an app is changed from its page', async () => {
-  const { fetch, rendered } = renderPage('bar');
+test.for([
+  [false, 'foo'],
+  [true, '@Lab foo'],
+] as const)(
+  'an app is changed from its page, shared: %s',
+  async ([shared, asked]) => {
+    const { fetch, rendered } = renderPage('bar', 1, true, { shared });
 
-  const { screen } = await rendered;
+    const { screen } = await rendered;
 
-  await screen.getByRole('button', { name: 'Change app' }).click();
+    await screen.getByRole('button', { name: 'Change app' }).click();
 
-  await expect
-    .element(screen.getByRole('textbox', { name: 'Message' }))
-    .toHaveFocus();
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Message' }))
+      .toHaveFocus();
 
-  await userEvent.keyboard('foo{Enter}');
+    await userEvent.keyboard('foo{Enter}');
 
-  await expect
-    .poll(() =>
-      fetch.mock.calls.flatMap(([input, init]) =>
-        requestUrl(input).pathname === '/api/conversations/1/messages' &&
-        typeof init?.body === 'string'
-          ? [JSON.parse(init.body)]
-          : []
+    await expect
+      .poll(() =>
+        fetch.mock.calls.flatMap(([input, init]) =>
+          requestUrl(input).pathname === '/api/conversations/1/messages' &&
+          typeof init?.body === 'string'
+            ? [JSON.parse(init.body)]
+            : []
+        )
       )
-    )
-    .toEqual([{ attachments: [], content: '> baz\n\nfoo', steer: false }]);
-});
+      .toEqual([
+        { attachments: [], content: `> baz\n\n${asked}`, steer: false },
+      ]);
+
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Message' }))
+      .toHaveValue('');
+  }
+);
 
 test('stopping a change puts queued messages back in the composer', async () => {
-  const { rendered } = renderPage('bar', 1, true, true);
+  const { rendered } = renderPage('bar', 1, true, { running: true });
 
   const { screen } = await rendered;
 

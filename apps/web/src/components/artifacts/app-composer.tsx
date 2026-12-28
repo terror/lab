@@ -1,18 +1,25 @@
 import { ChatNow } from '@/components/asks/chat-now';
 import { Composer } from '@/components/composer/composer';
 import { useChatComposer } from '@/lib/chat/chat-composer';
+import { askLab } from '@lab/protocol/mentions';
 import { useEffect, useState } from 'react';
 
 export function AppComposer({
   conversationId,
   running,
+  shared,
   title,
 }: {
   conversationId: number;
   running: boolean;
+  shared: boolean;
   title: string;
 }) {
-  const { composer, send } = useChatComposer(conversationId, title);
+  const { composer, send } = useChatComposer(
+    conversationId,
+    title,
+    shared ? askLab : undefined
+  );
   const { attachments, draft, inputRef, quotes } = composer;
 
   const [blank] = useState(draft === '');

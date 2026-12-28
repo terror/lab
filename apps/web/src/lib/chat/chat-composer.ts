@@ -16,7 +16,11 @@ export type OutgoingMessage = {
 
 const noQuotes: string[] = [];
 
-export function useChatComposer(id: number, about?: string) {
+export function useChatComposer(
+  id: number,
+  about?: string,
+  prompt = (content: string) => content
+) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useDraft(id);
   const [attachments, setAttachments] = useUnsentAttachments(id);
@@ -29,7 +33,7 @@ export function useChatComposer(id: number, about?: string) {
         id,
         withQuotes(
           about === undefined ? message.quotes : [about, ...message.quotes],
-          message.content
+          prompt(message.content)
         ),
         message.attachments,
         message.steer

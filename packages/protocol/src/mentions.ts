@@ -24,10 +24,14 @@ export function asksLab(text: string) {
   return ownLines(text).some((line) => labMention.test(line));
 }
 
+export function askLab(text: string) {
+  return asksLab(text) ? text : `${LAB_MENTION} ${text}`;
+}
+
 export function toggleLab(text: string) {
   return asksLab(text)
     ? text.replace(new RegExp(`${labMention.source} ?`, 'giu'), '')
-    : `${LAB_MENTION} ${text}`;
+    : askLab(text);
 }
 
 export function splitMentions(text: string, names: readonly string[] = []) {
