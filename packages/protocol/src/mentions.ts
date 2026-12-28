@@ -8,6 +8,12 @@ export function asksLab(text: string) {
     .some((line) => !line.startsWith('>') && mention.test(line));
 }
 
+export function toggleLab(text: string) {
+  return asksLab(text)
+    ? text.replace(new RegExp(`${mention.source} ?`, 'gi'), '')
+    : `${LAB_MENTION} ${text}`;
+}
+
 export function splitMentions(text: string) {
   return text
     .split(mention)

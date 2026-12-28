@@ -9,6 +9,7 @@ import {
   useCommandMenu,
 } from '@/components/composer/command-menu';
 import {
+  AskLabButton,
   DictateButton,
   DraftAction,
   SendOrStop,
@@ -19,6 +20,7 @@ import {
   Placeholder,
   useComposerTip,
 } from '@/components/composer/composer-tip';
+import { DraftMarks } from '@/components/composer/draft-marks';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { NoModels } from '@/components/composer/no-models';
 import { MarginNote } from '@/components/ui/margin-note';
@@ -32,8 +34,9 @@ import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
-import { asksLab } from '@lab/protocol/mentions';
+import { asksLab, toggleLab } from '@lab/protocol/mentions';
 import {
+  useRef,
   useState,
   type Dispatch,
   type KeyboardEvent,
@@ -59,7 +62,7 @@ const deferred = {
   say: { hint: 'Send to everyone here', label: 'Send' },
 };
 
-const sharedPlaceholder = 'Write a message, or @Lab to ask Lab…';
+const sharedPlaceholder = 'Write a message…';
 
 function deferral(answering: boolean, asking: boolean) {
   if (answering) {
@@ -114,6 +117,7 @@ export function Composer({
 }) {
   const note = useCurrentNote();
   const [focused, setFocused] = useState(false);
+  const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const online = useOnline();
 
@@ -286,11 +290,12 @@ export function Composer({
           reading={intake.reading}
         />
         <div className='relative flex flex-col'>
+          {shared && <DraftMarks ref={marks} text={draft} />}
           <TextareaAutosize
             {...commands.textbox}
             aria-label='Message'
             className={cn(
-              'max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
+              'relative max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
               tips && 'placeholder:text-transparent'
             )}
             maxRows={12}
@@ -308,6 +313,11 @@ export function Composer({
             onFocus={() => setFocused(true)}
             onKeyDown={onKeyDown}
             onPaste={intake.onPaste}
+            onScroll={({ currentTarget }) => {
+              if (marks.current) {
+                marks.current.scrollTop = currentTarget.scrollTop;
+              }
+            }}
             placeholder={placeholder}
             ref={inputRef}
             value={draft}
@@ -319,6 +329,12 @@ export function Composer({
             background={onBackground && { disabled: blocked, run: background }}
             intake={intake}
           />
+          {shared && !answering && (
+            <AskLabButton
+              asking={asking}
+              onToggle={() => onDraftChange(toggleLab)}
+            />
+          )}
           <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
             {!drafting && onModelChange && (
               <ModelPicker onChange={onModelChange} value={model} />

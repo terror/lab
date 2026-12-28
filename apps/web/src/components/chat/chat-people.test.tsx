@@ -101,7 +101,7 @@ test('someone added to a shared chat can write in it but not manage it', async (
 
   await expect
     .element(screen.getByRole('textbox'))
-    .toHaveAttribute('placeholder', 'Write a message, or @Lab to ask Lab…');
+    .toHaveAttribute('placeholder', 'Write a message…');
 
   await screen.getByRole('button', { name: 'grault' }).click();
 

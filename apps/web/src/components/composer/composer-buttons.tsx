@@ -1,3 +1,4 @@
+import { LabMark } from '@/components/shared/lab-mark';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
@@ -50,6 +51,31 @@ export function DictateButton({
     >
       <Mic aria-hidden='true' />
     </IconButton>
+  );
+}
+
+export function AskLabButton({
+  asking,
+  onToggle,
+}: {
+  asking: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={asking}
+      className='rounded-full aria-pressed:border-transparent aria-pressed:bg-status-live-wash aria-pressed:text-status-live-ink'
+      onClick={({ currentTarget }) => {
+        onToggle();
+        currentTarget.form?.querySelector('textarea')?.focus();
+      }}
+      size='sm'
+      type='button'
+      variant='outline'
+    >
+      <LabMark className='size-4' />
+      Ask Lab
+    </Button>
   );
 }
 

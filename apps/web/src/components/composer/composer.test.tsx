@@ -117,10 +117,60 @@ test('a draft that doesn’t ask Lab sends right away in a shared chat', async (
 
   expect([await sharedButtons('foo'), await sharedButtons('@Lab foo')]).toEqual(
     [
-      ['Add photos and files', 'Send', 'Stop'],
-      ['Add photos and files', 'Steer', 'Queue', 'Stop'],
+      ['Add photos and files', 'Ask Lab', 'Send', 'Stop'],
+      ['Add photos and files', 'Ask Lab', 'Steer', 'Queue', 'Stop'],
     ]
   );
+});
+
+function SharedDraft({ initial }: { initial: string }) {
+  const [draft, setDraft] = useState(initial);
+
+  return composer({ draft, onDraftChange: setDraft, shared: true });
+}
+
+test('Ask Lab mentions it in the draft and hands back the keyboard', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(<SharedDraft initial='foo' />);
+
+  const ask = screen.getByRole('button', { name: 'Ask Lab', pressed: false });
+
+  await ask.click();
+
+  const message = screen.getByLabelText('Message');
+
+  await expect.element(message).toHaveValue('@Lab foo');
+  await expect.element(message).toHaveFocus();
+
+  await screen.getByRole('button', { name: 'Ask Lab', pressed: true }).click();
+
+  await expect.element(message).toHaveValue('foo');
+});
+
+test('the mark behind a mention stays with the text as a long draft scrolls', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(
+    <SharedDraft initial={`${'foo '.repeat(400)}@Lab\n`} />
+  );
+
+  const message = screen.getByLabelText('Message').element();
+  const marks = screen.container.querySelector('[data-slot=draft-marks]');
+
+  message.scrollTop = message.scrollHeight;
+
+  await expect.poll(() => marks?.scrollTop).toBeGreaterThan(0);
+
+  expect({
+    height: marks?.scrollHeight,
+    top: marks?.scrollTop,
+    width: marks?.clientWidth,
+  }).toEqual({
+    height: message.scrollHeight,
+    top: message.scrollTop,
+    width: message.clientWidth,
+  });
 });
 
 test('slash commands run from the composer', async () => {
