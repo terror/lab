@@ -25,9 +25,13 @@ export function ComposerQuotes({
           </span>
           <IconButton
             label='Remove quote'
-            onClick={() =>
-              onQuotesChange(quotes.filter((_, other) => other !== index))
-            }
+            onClick={({ currentTarget }) => {
+              if (document.activeElement === currentTarget) {
+                currentTarget.form?.querySelector('textarea')?.focus();
+              }
+
+              onQuotesChange(quotes.filter((_, other) => other !== index));
+            }}
             size='icon-xs'
           >
             <X aria-hidden='true' />
