@@ -270,12 +270,18 @@
   --font-system-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
-  --font-interface: var(--font-system);
+  --font-inter:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-interface: var(--font-inter);
   --font-code: var(--font-system-mono);
 }
 
 :root[data-font] {
   --font-interface: var(--font-chosen), var(--font-system);
+}
+
+:root[data-font='inter'] {
+  --font-interface: var(--font-inter);
 }
 
 :root[data-font='system'] {

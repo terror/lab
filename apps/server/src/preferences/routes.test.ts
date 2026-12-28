@@ -71,7 +71,7 @@ test('preferences are shared by the settings and the agent', async () => {
       preferences: {
         chatSort: 'activity',
         codeFont: 'system',
-        font: 'system',
+        font: 'inter',
         fontSize: 16,
         hints: [],
         lineNumbers: false,
@@ -88,7 +88,7 @@ test('preferences are shared by the settings and the agent', async () => {
       preferences: {
         chatSort: 'activity',
         codeFont: 'system',
-        font: 'system',
+        font: 'inter',
         fontSize: 16,
         hints: ['foo'],
         lineNumbers: false,
@@ -116,7 +116,7 @@ test('saved preferences gain new settings and lose removed ones', async () => {
     preferences: {
       chatSort: 'activity',
       codeFont: 'system',
-      font: 'system',
+      font: 'inter',
       fontSize: 16,
       hints: [],
       lineNumbers: false,
