@@ -62,8 +62,11 @@ function segments(headline: string): Segment[] {
 
 export function plain(text: string) {
   return text
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/\*\*|__|`+|^#+\s+|^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, '');
+    .replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1')
+    .replace(
+      /\*\*|__|`+|^#+\s+|^[ \t]*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm,
+      ''
+    );
 }
 
 function markedSnippet(snippet: readonly Segment[]) {
