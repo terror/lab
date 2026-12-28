@@ -13,7 +13,10 @@ export const challenge = `Bearer resource_metadata="${origin}/.well-known/oauth-
 
 const loopback = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
-const handsBack = new Set(['https://www.cursor.com/agents/mcp/oauth/callback']);
+const handsBack = new Set([
+  'cursor://anysphere.cursor-mcp/oauth/callback',
+  'https://www.cursor.com/agents/mcp/oauth/callback',
+]);
 
 function reachesAgent(uri: string) {
   if (handsBack.has(uri)) {
@@ -22,7 +25,7 @@ function reachesAgent(uri: string) {
 
   const { hostname, protocol } = new URL(uri);
 
-  return protocol === 'http:' ? loopback.has(hostname) : protocol !== 'https:';
+  return protocol === 'http:' && loopback.has(hostname);
 }
 
 export function digest(token: string) {
