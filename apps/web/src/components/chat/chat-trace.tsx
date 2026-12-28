@@ -1,3 +1,4 @@
+import { DetailSheet } from '@/components/shared/detail-sheet';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -6,18 +7,10 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ListSkeleton } from '@/components/ui/list-row';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { copyText } from '@/lib/clipboard';
 import { usePreference } from '@/lib/data/preferences';
 import { type TraceStep, traceQueryOptions } from '@/lib/data/trace';
 import { notify, notifyError } from '@/lib/feel/notify';
-import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Copy } from 'lucide-react';
@@ -122,29 +115,16 @@ function ChatTrace({
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }) {
-  const phone = usePhone();
-
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className={
-          phone
-            ? 'max-h-4/5 gap-0 overflow-y-auto rounded-t-dialog'
-            : 'gap-0 overflow-y-auto data-[side=right]:sm:max-w-2xl'
-        }
-        side={phone ? 'bottom' : 'right'}
-      >
-        <SheetHeader className='pr-12'>
-          <SheetTitle>Trace</SheetTitle>
-          <SheetDescription>
-            Everything the model read, wrote, and ran in this chat.
-          </SheetDescription>
-        </SheetHeader>
-        <div className='flex flex-col gap-4 px-4 pb-4'>
-          <Steps id={id} />
-        </div>
-      </SheetContent>
-    </Sheet>
+    <DetailSheet
+      className='data-[side=right]:sm:max-w-2xl'
+      description='Everything the model read, wrote, and ran in this chat.'
+      onOpenChange={onOpenChange}
+      open={open}
+      title='Trace'
+    >
+      <Steps id={id} />
+    </DetailSheet>
   );
 }
 
