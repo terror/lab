@@ -14,7 +14,7 @@ const table = schema.pushSubscription;
 
 const SCAN_MS = 5_000;
 
-type Told = { pending: Set<string>; settled: Set<string> };
+type Told = Map<string, 'pending' | 'told'>;
 
 const told = new Map<string, Told>();
 
@@ -37,25 +37,40 @@ async function newAlerts(user: User) {
   const known = told.get(user.id);
 
   if (!known) {
-    told.set(user.id, {
-      pending: new Set(),
-      settled: new Set(alerts.map(({ key }) => key)),
-    });
+    told.set(user.id, new Map(alerts.map(({ key }) => [key, 'told'])));
 
     return [];
   }
 
-  const unsettled = alerts.filter(({ key }) => !known.settled.has(key));
+  told.set(
+    user.id,
+    new Map([
+      ...[...known].filter(([, state]) => state === 'told'),
+      ...alerts.map(
+        ({ key }) => [key, known.has(key) ? 'told' : 'pending'] as const
+      ),
+    ])
+  );
 
-  const due = unsettled.filter(({ key }) => known.pending.has(key));
+  return alerts.filter(({ key }) => known.get(key) === 'pending');
+}
 
-  known.pending = new Set(unsettled.map(({ key }) => key));
+type Subscriber = { subscription: typeof table.$inferSelect; user: User };
 
-  for (const { key } of due) {
-    known.settled.add(key);
+async function tell(id: string, rows: readonly Subscriber[]) {
+  const [first] = rows;
+
+  if (!first || !(await policy(id)).active) {
+    return;
   }
 
-  return due;
+  for (const alert of await newAlerts(first.user)) {
+    await Promise.all(
+      rows.map(({ subscription }) =>
+        sendPush(subscription, alert).catch(report)
+      )
+    );
+  }
 }
 
 export async function notify() {
@@ -68,19 +83,7 @@ export async function notify() {
   }
 
   for (const [id, rows] of people) {
-    const [first] = rows;
-
-    if (!first || !(await policy(id)).active) {
-      continue;
-    }
-
-    for (const alert of await newAlerts(first.user)) {
-      await Promise.all(
-        rows.map(({ subscription }) =>
-          sendPush(subscription, alert).catch(report)
-        )
-      );
-    }
+    await tell(id, rows).catch(report);
   }
 }
 

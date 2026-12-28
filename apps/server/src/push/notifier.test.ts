@@ -4,6 +4,7 @@ import { createECDH, randomBytes } from 'node:crypto';
 
 import { signIn } from '../../test/auth';
 import { call, create } from '../../test/client';
+import * as unread from '../chats/unread';
 import { db } from '../core/db';
 import { env } from '../env';
 import { notify } from './notifier';
@@ -28,6 +29,25 @@ function subscriptions() {
   return db.$count(schema.pushSubscription);
 }
 
+function pushes(answer: () => number) {
+  const sent: unknown[] = [];
+
+  const { preconnect } = fetch;
+
+  spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(
+      (input: string | Request | URL) => {
+        sent.push(input);
+
+        return Promise.resolve(new Response(null, { status: answer() }));
+      },
+      { preconnect }
+    )
+  );
+
+  return sent;
+}
+
 test('subscribed devices hear once about chats that stay unread', async () => {
   Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
 
@@ -39,22 +59,9 @@ test('subscribed devices hear once about chats that stay unread', async () => {
 
   await notify();
 
-  const sent: unknown[] = [];
-
-  const { preconnect } = fetch;
-
   let status = 201;
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      (input: string | Request | URL) => {
-        sent.push(input);
-
-        return Promise.resolve(new Response(null, { status }));
-      },
-      { preconnect }
-    )
-  );
+  const sent = pushes(() => status);
 
   await notify();
 
@@ -113,4 +120,51 @@ test('only push services can be subscribed', async () => {
   );
 
   expect(statuses).toEqual([400, 400, 400]);
+});
+
+test('one person’s error leaves everyone else’s alerts alone', async () => {
+  Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
+
+  const people = await Promise.all(
+    ['bar', 'baz'].map(async (name) => {
+      const headers = await signIn();
+
+      const { body } = await call(headers, 'GET', '/auth/get-session');
+
+      const at = `https://web.push.apple.com/${name}`;
+
+      await call(headers, 'PUT', '/push', subscription(at));
+
+      return { at, headers, id: body.user.id };
+    })
+  );
+
+  await notify();
+
+  const { listUnread } = unread;
+
+  const asked: string[] = [];
+
+  spyOn(unread, 'listUnread').mockImplementation(async (user) => {
+    asked.push(user.id);
+
+    if (user.id === asked[0]) {
+      throw new Error('foo');
+    }
+
+    return listUnread(user);
+  });
+
+  spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const sent = pushes(() => 201);
+
+  await Promise.all(people.map(({ headers }) => create(headers)));
+
+  await notify();
+  await notify();
+
+  expect(sent).toEqual(
+    people.filter(({ id }) => id !== asked[0]).map(({ at }) => at)
+  );
 });
