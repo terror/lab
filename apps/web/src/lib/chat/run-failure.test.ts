@@ -1,6 +1,8 @@
+import type { RunEnding } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
+import { renderHook } from 'vitest-browser-react';
 
-import { runEnding } from './run-failure';
+import { runEnding, useSlip } from './run-failure';
 
 test('a run that ends early says what it keeps', () => {
   expect([
@@ -22,4 +24,26 @@ test('a run that ends early says what it keeps', () => {
     },
     { kept: undefined, title: 'Couldn’t get an answer from the model' },
   ]);
+});
+
+async function finish(failure?: RunEnding) {
+  const { rerender, result } = await renderHook(
+    (running = true) => useSlip(running, failure),
+    { initialProps: true }
+  );
+
+  await rerender(false);
+
+  return result.current;
+}
+
+test('only the first failure in a row slips', async () => {
+  expect([
+    await finish('model_error'),
+    await finish('model_error'),
+    await finish('aborted'),
+    await finish('model_error'),
+    await finish(),
+    await finish('model_error'),
+  ]).toEqual([true, false, false, false, false, true]);
 });
