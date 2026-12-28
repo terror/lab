@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/button';
 import { LiveMark } from '@/components/ui/live-mark';
-import { usePhoneTitle } from '@/lib/native';
 import {
   type ErrorComponentProps,
   Link,
@@ -22,8 +21,6 @@ function details(error: unknown) {
 
 export function ErrorPage({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-
-  usePhoneTitle('Lab');
 
   const retry = () => {
     reset();

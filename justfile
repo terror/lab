@@ -46,16 +46,6 @@ lint:
 migrate:
   bun run db:migrate
 
-[group: 'mobile']
-[working-directory: 'apps/mobile']
-mobile:
-  bun run start
-
-[group: 'mobile']
-[working-directory: 'apps/mobile']
-mobile-ios origin='http://127.0.0.1:3000':
-  EXPO_PUBLIC_LAB_ORIGIN='{{origin}}' bunx expo run:ios --configuration Release --no-bundler
-
 [group: 'setup']
 pstack:
   bin/sync-pstack

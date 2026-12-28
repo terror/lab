@@ -1,10 +1,10 @@
 import { renderWithQuery, stubFetch } from '@/test/helpers';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { ProjectFiles } from './project-files';
 
 afterEach(() => {
-  delete window.ReactNativeWebView;
+  delete navigator.standalone;
 });
 
 async function link() {
@@ -23,7 +23,7 @@ async function link() {
   return download;
 }
 
-test('the phone app shares a project file instead of opening it in a signed-out browser', async () => {
+test('the home screen app shares a project file instead of opening it', async () => {
   stubFetch(() =>
     Response.json({
       files: [{ id: 1, name: 'foo.pdf', size: 1, uploadId: 'bar' }],
@@ -32,7 +32,9 @@ test('the phone app shares a project file instead of opening it in a signed-out 
 
   const web = await link();
 
-  window.ReactNativeWebView = { postMessage: () => undefined };
+  navigator.standalone = true;
+
+  vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 
   expect([web, await link()]).toEqual([null, 'foo.pdf']);
 });

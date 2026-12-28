@@ -67,16 +67,12 @@ export function settingMatches(section: SettingsSection, query: string) {
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 
-type Viewer = { admin: boolean; phone: boolean };
+type Viewer = { admin: boolean };
 
-export function visibleGroups({ admin, phone }: Viewer): SettingsSection[][] {
+export function visibleGroups({ admin }: Viewer): SettingsSection[][] {
   return settingsGroups
     .map((group) =>
-      group.filter(
-        (section) =>
-          (admin || !adminSections.includes(section)) &&
-          !(phone && section === 'shortcuts')
-      )
+      group.filter((section) => admin || !adminSections.includes(section))
     )
     .filter((group) => group.length > 0);
 }

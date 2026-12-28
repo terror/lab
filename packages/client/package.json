@@ -6,7 +6,6 @@
     "./alerts": "./src/alerts.ts",
     "./chats": "./src/chats.ts",
     "./pages": "./src/pages.ts",
-    "./phone": "./src/phone.ts",
     "./search": "./src/search.ts",
     "./settings": "./src/settings.ts",
     "./time": "./src/time.ts"
@@ -16,8 +15,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@lab/protocol": "workspace:*",
-    "zod": "^4.6.7"
+    "@lab/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.4.3"

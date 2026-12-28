@@ -1,8 +1,4 @@
-import {
-  renderHookWithQuery,
-  stubFetch,
-  stubPreferences,
-} from '@/test/helpers';
+import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { focusManager } from '@tanstack/react-query';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -24,22 +20,6 @@ test('settings cached before a new one existed still apply while loading', async
   ]);
 
   expect(result.current).toEqual(['dark', 'activity']);
-});
-
-test('the phone app hears about the saved theme and not the default', async () => {
-  const postMessage = vi.fn();
-
-  window.ReactNativeWebView = { postMessage };
-
-  stubPreferences();
-
-  await renderHookWithQuery(() => useStoredPreferences());
-
-  await expect
-    .poll(() => postMessage.mock.calls)
-    .toEqual([[JSON.stringify({ theme: 'dark', type: 'theme' })]]);
-
-  delete window.ReactNativeWebView;
 });
 
 test('the desktop menu hears about changed shortcuts', async () => {

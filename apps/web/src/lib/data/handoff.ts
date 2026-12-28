@@ -1,5 +1,3 @@
-import { onNative, tellPhone } from '@/lib/native';
-
 import { authClient } from './auth';
 
 const SCHEME = 'com.scalzulli.lab.desktop';
@@ -58,21 +56,4 @@ export async function acceptHandoff(token: string, verifier: string) {
   }
 
   authClient.$store.notify('$sessionSignal');
-}
-
-export async function signInFromPhone() {
-  const { challenge, verifier } = await pair();
-
-  const token = await new Promise<string>((resolve) => {
-    const stop = onNative('lab:signed-in', (offered) => {
-      stop();
-      resolve(offered);
-    });
-
-    tellPhone({ challenge, type: 'sign-in' });
-  });
-
-  await acceptHandoff(token, verifier);
-
-  return true;
 }

@@ -242,7 +242,6 @@ export function useAttachmentIntake({
     onPaste,
     reading,
     waiting: reading.some(({ attached }) => !attached),
-    ready: catalog !== undefined,
     room,
   };
 }

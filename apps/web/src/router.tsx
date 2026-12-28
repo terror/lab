@@ -20,7 +20,6 @@ import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { lazyPage } from '@/lib/lazy-page';
-import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import {
   Navigate,
   createRootRoute,
@@ -92,7 +91,7 @@ const chatRoute = createRoute({
     await Promise.allSettled([
       queryClient.query({ ...modelsQueryOptions, staleTime: 'static' }),
       queryClient.query(projectsQueryOptions),
-      ...(inPhoneApp() ? [] : [loadSidebar()]),
+      loadSidebar(),
     ]);
 
     void loadMarkdown().catch(() => undefined);
@@ -266,15 +265,11 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   defaultErrorComponent: ErrorPage,
-  defaultPreload: inPhoneApp() ? false : 'intent',
+  defaultPreload: 'intent',
   defaultPreloadDelay: 80,
   defaultViewTransition: pageTransition(),
   routeTree,
 });
-
-if (inPhoneApp()) {
-  openPagesOnPhone(router);
-}
 
 declare module '@tanstack/react-router' {
   interface HistoryState {

@@ -1,6 +1,5 @@
 import { type Preferences, usePreference } from '@/lib/data/preferences';
 import { useMediaQuery } from '@/lib/media';
-import { inPhoneApp } from '@/lib/native';
 import { useEffect } from 'react';
 
 import { isDark } from './dark';
@@ -45,7 +44,7 @@ export function useThemeClass() {
 
     chosen = undefined;
 
-    if (picked && dark !== isDark() && !inPhoneApp() && play()) {
+    if (picked && dark !== isDark() && play()) {
       return pour(dark, () => paint(dark));
     }
 

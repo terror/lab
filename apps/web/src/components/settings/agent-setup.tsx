@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { inDesktopApp, inPhoneApp } from '@/lib/native';
+import { inDesktopApp } from '@/lib/native';
 import { usePersistentState } from '@/lib/storage';
 import amp from '@lobehub/icons-static-svg/icons/amp.svg';
 import claudeCode from '@lobehub/icons-static-svg/icons/claudecode.svg';
@@ -134,7 +134,7 @@ export function AgentSetup() {
 
   const address = `${window.location.origin}/api/mcp`;
   const text = command?.(address) ?? address;
-  const opens = link && !inDesktopApp() && !inPhoneApp();
+  const opens = link && !inDesktopApp();
 
   return (
     <div className='flex flex-col gap-2 rounded-card bg-muted p-3'>

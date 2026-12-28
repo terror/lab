@@ -15,7 +15,7 @@ import { installDesktopDownloads } from './lib/desktop-downloads';
 import { installDesktopNotifications } from './lib/desktop-notifications';
 import { watchKeyboard } from './lib/keyboard';
 import { watchModality } from './lib/modality';
-import { inDesktopApp, sharesDownloads } from './lib/native';
+import { inDesktopApp, inHomeScreenApp } from './lib/native';
 import { installPhoneDownloads } from './lib/phone-downloads';
 import { initSentry, reportReactError } from './lib/sentry';
 import { installServiceWorker } from './lib/service-worker';
@@ -45,7 +45,7 @@ if (inDesktopApp()) {
   void installDesktopNotifications(openChat);
 }
 
-if (sharesDownloads()) {
+if (inHomeScreenApp()) {
   installPhoneDownloads();
 }
 

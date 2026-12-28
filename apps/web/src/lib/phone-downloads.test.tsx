@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-react';
 
 import { installPhoneDownloads } from './phone-downloads';
 
-test('downloads open the share sheet in the phone app', async () => {
+test('downloads open the share sheet', async () => {
   const shared = new Array<unknown>();
 
   const share = vi.fn(async ({ files }: ShareData) => {

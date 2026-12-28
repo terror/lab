@@ -16,7 +16,6 @@ const digestSchema = z.string().regex(/^[\w-]{43}$/);
 
 const handoffSchema = z.object({
   challenge: digestSchema,
-  session: z.string().optional(),
   userId: z.string(),
 });
 
@@ -67,13 +66,7 @@ export function handoff() {
             throw expired();
           }
 
-          const session = offer?.session
-            ? (await internalAdapter.findSession(offer.session))?.session
-            : await internalAdapter.createSession(user.id);
-
-          if (!session) {
-            throw expired();
-          }
+          const session = await internalAdapter.createSession(user.id);
 
           await setSessionCookie(ctx, { session, user });
 
@@ -83,24 +76,20 @@ export function handoff() {
       offerHandoff: createAuthEndpoint(
         '/handoff/offer',
         {
-          body: z.object({
-            challenge: digestSchema,
-            share: z.boolean().default(false),
-          }),
+          body: z.object({ challenge: digestSchema }),
           method: 'POST',
           use: [sessionMiddleware],
         },
         async (ctx) => {
           const token = generateRandomString(32);
 
-          const { session, user } = ctx.context.session;
+          const { user } = ctx.context.session;
 
           await ctx.context.internalAdapter.createVerificationValue({
             expiresAt: new Date(Date.now() + LIFETIME_MS),
             identifier: identifier(token),
             value: JSON.stringify({
               challenge: ctx.body.challenge,
-              session: ctx.body.share ? session.token : undefined,
               userId: user.id,
             }),
           });

@@ -37,7 +37,6 @@ import { notes, useCurrentNote } from '@/lib/data/hints';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
-import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
@@ -169,18 +168,6 @@ export function Composer({
   });
 
   useDroppedFiles((files) => void intake.addFiles(files));
-
-  usePhoneShare(intake.ready, (files, text) => {
-    void intake.addFiles(files);
-
-    if (text) {
-      onDraftChange((current) =>
-        current.split('\n\n').includes(text)
-          ? current
-          : [current, text].filter(Boolean).join('\n\n')
-      );
-    }
-  });
 
   const blocked =
     empty || submitting === true || intake.waiting || dictation.holding;

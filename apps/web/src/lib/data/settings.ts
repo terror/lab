@@ -1,4 +1,3 @@
-import { inPhoneApp } from '@/lib/native';
 import { readStored } from '@/lib/storage';
 import {
   type SettingsSection,
@@ -53,7 +52,7 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
 export const openingSection: SettingsSection = 'profile';
 
 export function useSettingsGroups() {
-  return visibleGroups({ admin: useAdmin(), phone: inPhoneApp() });
+  return visibleGroups({ admin: useAdmin() });
 }
 
 export function useSettingsSections() {
