@@ -46,3 +46,15 @@ test('links open in the browser or the system', () => {
     )
   ).toEqual(['browser', 'system', 'system', undefined]);
 });
+
+test('map links open in the maps app', () => {
+  expect(
+    [
+      'https://maps.apple.com/place?name=foo',
+      'https://www.google.com/maps/search/?api=1&query=foo',
+      'https://waze.com/ul?ll=1,2',
+      'https://www.google.com/search?q=foo',
+      'https://waze.com/foo',
+    ].map(linkOpener)
+  ).toEqual(['system', 'system', 'system', 'browser', 'browser']);
+});
