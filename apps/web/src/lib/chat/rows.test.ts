@@ -1,4 +1,5 @@
 import type { TranscriptItem } from '@earendil-works/pi-durable';
+import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import { cachedRows } from './rows';
@@ -37,4 +38,18 @@ test('an image from an earlier version loads through the open chat', () => {
       sent: 4,
     },
   ]);
+});
+
+test('asking the model to carry on does not show as a message', () => {
+  const item = {
+    entry: {
+      conversationId: 1,
+      id: 3,
+      kind: 'pi.user',
+      model: [{ content: CONTINUE_PROMPT, role: 'user', timestamp: 4 }],
+    },
+    kind: 'entry',
+  } as unknown as TranscriptItem;
+
+  expect(cachedRows(2, item)).toEqual([]);
 });

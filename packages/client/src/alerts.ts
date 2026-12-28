@@ -13,6 +13,7 @@ export const runEndingTitles = {
     'Couldn’t answer because the balance with the provider is too low',
   missing_model: 'Couldn’t answer because this model isn’t available',
   model_error: 'Couldn’t get an answer from the model',
+  no_answer: 'Couldn’t finish because the model stopped without answering',
   no_model: 'Couldn’t answer because no model is available for this chat',
   nothing_to_answer: 'There was nothing to answer',
   orphaned: 'Couldn’t resume this answer',
