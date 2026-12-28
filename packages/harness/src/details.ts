@@ -162,6 +162,8 @@ const trashEntry = record({
 
 const written = record({ path: str(), size: int() });
 
+const saved = compile(savedFile);
+
 const validators = {
   artifact_create: details({
     id: str(),
@@ -226,7 +228,7 @@ const validators = {
     ),
   }),
   forget: details({ id: opt(str()), text: opt(str()) }),
-  image_generate: compile(savedFile),
+  image_generate: saved,
   library_read: details({ ...passage, id: int(), name: opt(str()) }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
   memory_read: details({ details: opt(str()), id: str(), text: str() }),
@@ -245,7 +247,7 @@ const validators = {
   sandbox_exec: details({ durationMs: opt(num()), exitCode: int() }),
   sandbox_list: details({ path: str() }),
   sandbox_read: details({ ...passage, path: str(), size: opt(int()) }),
-  sandbox_save: compile(savedFile),
+  sandbox_save: saved,
   sandbox_upload: compile(written),
   sandbox_write: compile(written),
   schedule_create: details({ task: opt(task) }),
@@ -337,6 +339,10 @@ const known: { [Name in ToolName]: Validator<Details[Name]> } = validators;
 
 export function readDetails<Name extends ToolName>(name: Name, value: unknown) {
   return read(known[name], value);
+}
+
+export function readSavedFile(name: string, value: unknown) {
+  return isToolName(name) ? read(saved, value) : undefined;
 }
 
 const approved = details({ approval });

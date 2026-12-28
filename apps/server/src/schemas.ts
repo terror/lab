@@ -61,6 +61,7 @@ export {
   readApproval,
   readDetails,
   readError,
+  toolNames,
 } from '@lab/harness/details';
 import { z } from 'zod';
 
