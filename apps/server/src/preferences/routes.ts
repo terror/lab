@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { HINT_LIMIT, preferencesSchema } from '@lab/protocol/schemas';
@@ -6,7 +5,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { harness } from '../core/harness';
+import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { validator } from '../http/validator';
 
 const change = validator(
@@ -25,11 +24,7 @@ const hint = validator('json', z.object({ id: z.string().min(1).max(64) }));
 async function current(ownerId: string) {
   return preferencesSchema.parse({
     ...defaultPreferences,
-    ...(await harness().snapshot(
-      userDocs.preferences,
-      ownerId,
-      BACKGROUND_CONTEXT
-    )),
+    ...(await readUserDoc(userDocs.preferences, ownerId)),
   });
 }
 
@@ -39,31 +34,30 @@ const preferences = new Hono()
     c.json({ preferences: await current(c.get('user').id) })
   )
   .patch('/', change, async (c) => {
-    await harness().commit(async (tx) => {
-      Object.assign(
-        await tx.doc(userDocs.preferences, c.get('user').id, null),
-        c.req.valid('json')
-      );
-    }, BACKGROUND_CONTEXT);
+    await changeUserDoc(userDocs.preferences, c.get('user').id, (doc) => {
+      Object.assign(doc, c.req.valid('json'));
+    });
 
     return c.json({ preferences: await current(c.get('user').id) });
   })
   .post('/hints', hint, async (c) => {
     const { id } = c.req.valid('json');
 
-    const fresh = await harness().commit(async (tx) => {
-      const doc = await tx.doc(userDocs.preferences, c.get('user').id, null);
+    const fresh = await changeUserDoc(
+      userDocs.preferences,
+      c.get('user').id,
+      (doc) => {
+        const seen = doc.hints ?? [];
 
-      const seen = doc.hints ?? [];
+        if (seen.includes(id) || seen.length >= HINT_LIMIT) {
+          return false;
+        }
 
-      if (seen.includes(id) || seen.length >= HINT_LIMIT) {
-        return false;
+        doc.hints = [...seen, id];
+
+        return true;
       }
-
-      doc.hints = [...seen, id];
-
-      return true;
-    }, BACKGROUND_CONTEXT);
+    );
 
     return c.json({ fresh, preferences: await current(c.get('user').id) });
   });

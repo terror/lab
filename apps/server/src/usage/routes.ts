@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm';
@@ -7,8 +6,8 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
-import { harness } from '../core/harness';
 import { policy } from '../core/policy';
+import { readUserDoc } from '../core/user-docs';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
 import { flushUsage } from './events';
@@ -97,8 +96,7 @@ const usage = new Hono()
     await Promise.all([flushUsage(), flushHelperUsage()]);
 
     const zone =
-      (await harness().snapshot(userDocs.profile, user.id, BACKGROUND_CONTEXT))
-        ?.timezone ?? 'UTC';
+      (await readUserDoc(userDocs.profile, user.id))?.timezone ?? 'UTC';
 
     const today = sql`date_trunc('day', now() at time zone ${zone})`;
     const first = sql`${today} - make_interval(days => ${days - 1})`;

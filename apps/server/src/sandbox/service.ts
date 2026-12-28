@@ -1,8 +1,7 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { type NetworkMode, defaultNetwork, userDocs } from '@lab/harness';
 
-import { harness } from '../core/harness';
+import { readUserDoc } from '../core/user-docs';
 import {
   activeProvider,
   providerFor,
@@ -16,8 +15,7 @@ function computerName(ownerId: string) {
 
 export async function networkMode(ownerId: string): Promise<NetworkMode> {
   return (
-    (await harness().snapshot(userDocs.computer, ownerId, BACKGROUND_CONTEXT))
-      ?.network ?? defaultNetwork
+    (await readUserDoc(userDocs.computer, ownerId))?.network ?? defaultNetwork
   );
 }
 
