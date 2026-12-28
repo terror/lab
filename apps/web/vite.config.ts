@@ -11,6 +11,17 @@ export default defineConfig(({ mode }) => {
   const port = env.BUN_PORT ?? env.PORT ?? env.NODE_PORT ?? '3000';
 
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor', tags: ['$initial'], test: /node_modules/ },
+            ],
+          },
+        },
+      },
+    },
     envDir,
     plugins: [react(), tailwindcss()],
     resolve: {
