@@ -7,7 +7,6 @@ import {
 import { schema } from '@lab/db';
 import {
   type LiveCall,
-  PlanDoc,
   asksUser,
   chatActivity,
   hasQueued,
@@ -43,6 +42,7 @@ import { sortSchema } from '../schemas';
 import { chatFailure } from './ending';
 import { flushHistory } from './history';
 import { plain } from './message-search';
+import { readPlan } from './plan';
 
 export const listSchema = z.object({
   cursor: z.string().min(1).max(2_000).optional(),
@@ -223,12 +223,6 @@ async function waiting(ids: ConversationId[]) {
   const states = await chatStates(ids);
 
   return new Set(ids.filter((id) => states.get(id)?.activity === 'asking'));
-}
-
-export async function awaited(id: ConversationId, callId: string) {
-  const { calls } = await chatState(id);
-
-  return calls.some((call) => call.callId === callId && call.status !== 'done');
 }
 
 function planStep(steps: readonly { status: string; text: string }[]) {
@@ -482,9 +476,7 @@ export async function listUnread(user: User) {
       .from(text)
       .where(and(inArray(text.conversationId, goingIds), eq(text.role, 'user')))
       .orderBy(text.conversationId, desc(text.entryId)),
-    Promise.all(
-      goingIds.map((id) => harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT))
-    ),
+    Promise.all(goingIds.map(readPlan)),
     Promise.all(ids.map(chatFailure)),
   ]);
 

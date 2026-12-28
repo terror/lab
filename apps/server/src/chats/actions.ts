@@ -15,7 +15,7 @@ import { registry } from '../core/registry';
 import type { modelChange } from '../models/models';
 import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
-import { lineage, type Parent } from './lineage';
+import type { Parent } from './lineage';
 import { submitMessage } from './messages';
 import { addPeople, sharedAgent } from './sharing';
 
@@ -67,36 +67,6 @@ function chatGate(
 export const ownedChat = chatGate(liveChat);
 
 export const readableChat = chatGate(openChat);
-
-export const ownedSubagent = createMiddleware<{
-  Variables: { conversation: Conversation; subagent: Conversation };
-}>(async (c, next) => {
-  const id = toConversationId(Number(c.req.param('agentId')));
-
-  const record = await harness().commit(
-    (tx) => tx.conversation(id),
-    BACKGROUND_CONTEXT
-  );
-
-  const segments = await lineage(c.get('conversation').id);
-
-  const started = segments.some(
-    (segment) =>
-      segment.id === record?.owner?.conversationId &&
-      (segment.cutoff === undefined || id < segment.cutoff)
-  );
-
-  const subagent =
-    started && (await harness().conversation(id, BACKGROUND_CONTEXT));
-
-  if (!subagent) {
-    throw new HTTPException(404, { message: 'Subagent not found' });
-  }
-
-  c.set('subagent', subagent);
-
-  await next();
-});
 
 export async function chatSummary(
   ownerId: string,

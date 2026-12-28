@@ -1,17 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  AgentDoc,
-  type Conversation,
-  ConversationBusy,
-  configure,
-} from '@earendil-works/pi-durable';
-import {
-  DENIED,
-  QuestionsDoc,
-  TitleDoc,
-  editPlan,
-  titleChat,
-} from '@lab/harness';
+import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
+import { TitleDoc, titleChat } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -39,20 +28,18 @@ import { moveToTrash } from '../trash/service';
 import { checkSpend } from '../usage/spend';
 import {
   createChat,
-  markUnread,
   ownedChat,
-  ownedSubagent,
   pinChat,
   readChat,
   readableChat,
   renameChat,
 } from './actions';
+import { answerAsk } from './asks';
 import { branchChat, branchSchema, chatForks, newestEntry } from './branches';
 import { openingView, streamEvents } from './event-streams';
 import { flushHistory } from './history';
 import { imageAt, stripImages } from './images';
 import {
-  awaited,
   listConversations,
   listSchema,
   listShared,
@@ -70,6 +57,8 @@ import {
   stopAnswer,
   submitMessage,
 } from './messages';
+import { changePlan } from './plan';
+import { retryAnswer } from './retry';
 import {
   chatPeople,
   checkPeople,
@@ -77,6 +66,7 @@ import {
   setPeople,
   workspacePeople,
 } from './sharing';
+import { ownedSubagent } from './subagents';
 
 const imageParams = validator(
   'param',
@@ -147,8 +137,6 @@ const entriesQuery = validator('query', entriesSchema);
 const findQuery = validator('query', z.object({ q: searchText }));
 
 const listQuery = validator('query', listSchema);
-
-const STALE_ANSWER = 'This is no longer waiting for an answer.';
 
 const answering = validator(
   'json',
@@ -394,35 +382,11 @@ const conversations = new Hono()
     ownedChat,
     retrying,
     async (c) => {
-      const { conversation } = c.var;
-
-      const { model } = c.req.valid('json');
-
-      await checkSpend(c.get('user').id);
-
-      const change = model
-        ? modelChange(
-            await findModel(model.provider, model.id),
-            model.thinkingLevel
-          )
-        : {};
-
-      try {
-        await conversation.commit(async (tx) => {
-          await configure(tx, conversation.id, change);
-          await conversation.submit(tx, { type: 'continue' });
-        }, BACKGROUND_CONTEXT);
-      } catch (error) {
-        if (error instanceof ConversationBusy) {
-          throw new HTTPException(409, {
-            message: 'Lab is already answering',
-          });
-        }
-
-        throw error;
-      }
-
-      await markUnread(conversation.id);
+      await retryAnswer(
+        c.get('user').id,
+        c.var.conversation,
+        c.req.valid('json').model
+      );
 
       return c.body(null, 202);
     }
@@ -474,45 +438,17 @@ const conversations = new Hono()
     ownedChat,
     answering,
     async (c) => {
-      const { conversation } = c.var;
-
-      const { answer, callId } = c.req.valid('json');
-
-      if (!(await awaited(conversation.id, callId))) {
-        throw new HTTPException(409, { message: STALE_ANSWER });
-      }
-
-      if (answer !== DENIED) {
-        await checkSpend(c.get('user').id);
-      }
-
-      const settled = await conversation.commit(async (tx) => {
-        const doc = await tx.doc(QuestionsDoc, conversation.id);
-
-        doc.answers[callId] ??= answer;
-
-        return doc.answers[callId];
-      }, BACKGROUND_CONTEXT);
-
-      if (settled !== answer) {
-        throw new HTTPException(409, { message: STALE_ANSWER });
-      }
+      await answerAsk(
+        c.get('user').id,
+        c.var.conversation,
+        c.req.valid('json')
+      );
 
       return c.body(null, 204);
     }
   )
   .put('/:id/plan', idParam, ownedChat, planning, async (c) => {
-    const { conversation } = c.var;
-
-    const { steps } = c.req.valid('json');
-
-    found(
-      await conversation.commit(
-        (tx) => editPlan(tx, conversation.id, steps),
-        BACKGROUND_CONTEXT
-      ),
-      'Plan not found'
-    );
+    await changePlan(c.var.conversation, c.req.valid('json').steps);
 
     return c.body(null, 204);
   })
