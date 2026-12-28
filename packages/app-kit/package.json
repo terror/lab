@@ -3,16 +3,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./bridge": "./src/bridge.ts",
+    "./before-kit.css": "./src/before-kit.css",
     "./check": "./src/check.ts",
     "./frame": "./src/frame.ts",
+    "./guide": "./src/guide.ts",
     "./kit": "./src/kit.ts",
     "./kit.css": "./src/kit.css",
+    "./lab.js": "./src/lab.js",
     "./scripts": "./src/scripts.ts",
+    "./standalone/page.html": "./src/standalone/page.html",
+    "./standalone/storage.js": "./src/standalone/storage.js",
+    "./template": "./src/template.ts",
     "./tweaks": "./src/tweaks.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@earendil-works/pi-schema": "1.5.2",

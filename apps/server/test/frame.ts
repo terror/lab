@@ -56,10 +56,17 @@ export async function runner() {
 
   const posted: unknown[] = [];
 
+  const receivers: Listener[] = [];
+
   const port = {
-    onmessage: (_event: unknown) => undefined,
+    addEventListener: (_type: string, listener: Listener) =>
+      receivers.push(listener),
     postMessage: (message: unknown) => posted.push(message),
+    start: () => undefined,
   };
+
+  const receive = (data: object) =>
+    receivers.forEach((receiver) => receiver({ data }));
 
   let rendered = a;
 
@@ -105,14 +112,14 @@ export async function runner() {
     posted,
     received: () => rendered.received,
     render(html: string, scripts: boolean, title?: string) {
-      port.onmessage({ data: { html, scripts, title, type: 'render' } });
+      receive({ html, scripts, title, type: 'render' });
       return rendered.html;
     },
     reply(data: object) {
-      port.onmessage({ data: { ...data, type: 'reply' } });
+      receive({ ...data, type: 'reply' });
     },
     retheme(theme: string, dark: boolean) {
-      port.onmessage({ data: { dark, theme, type: 'theme' } });
+      receive({ dark, theme, type: 'theme' });
     },
     scheme: () => style.colorScheme,
     send(text: string) {

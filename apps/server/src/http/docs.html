@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab API</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script
+      crossorigin="anonymous"
+      integrity="{{integrity}}"
+      src="{{src}}"
+    ></script>
+    <script>
+      Scalar.createApiReference('#app', {
+        agent: { disabled: true },
+        hideClientButton: true,
+        showDeveloperTools: 'never',
+        url: '/api/openapi.json',
+      });
+    </script>
+  </body>
+</html>

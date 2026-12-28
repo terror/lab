@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{{title}}</title>
+<meta
+  http-equiv="content-security-policy"
+  content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:"
+/>
+<style>
+  body {
+    box-sizing: border-box;
+    max-width: 72rem;
+    margin: 0 auto !important;
+    padding: 1.5rem !important;
+  }
+
+  html {
+    background: var(--background);
+  }
+</style>
+{{storage}} {{app}}
