@@ -199,15 +199,12 @@ const scheduleUpdate = waitingTool({
   execute: async ({ id: taskId, ...change }, api, context) => {
     const ownerId = await requireOwner(api.conversationId);
 
-    const sensitive =
-      change.prompt !== undefined ||
-      change.cron !== undefined ||
-      change.description !== undefined ||
-      change.quiet !== undefined ||
-      change.timezone !== undefined ||
-      change.enabled === true;
+    const { enabled, title: name, ...sensitive } = change;
 
-    if (!sensitive) {
+    if (
+      enabled !== true &&
+      Object.values(sensitive).every((value) => value === undefined)
+    ) {
       return updateResult(await updateTask(ownerId, taskId, change));
     }
 
@@ -239,11 +236,11 @@ const scheduleUpdate = waitingTool({
     return whenApproved(
       requestApproval(api, context, {
         action:
-          change.enabled === true
+          enabled === true
             ? `Resume the “${task.title}” scheduled task`
             : `Change the “${task.title}” scheduled task`,
         summary: [
-          change.title === undefined ? '' : `Name: ${change.title}`,
+          name === undefined ? '' : `Name: ${name}`,
           change.description === undefined
             ? ''
             : `Description: ${change.description}`,
