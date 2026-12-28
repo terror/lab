@@ -21,6 +21,7 @@ type Owned = {
 
 type Unexported =
   | 'account'
+  | 'agentKey'
   | 'conversationDeletion'
   | 'milestone'
   | 'session'

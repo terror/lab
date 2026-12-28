@@ -1,3 +1,4 @@
+export * from './agent-keys';
 export * from './artifacts';
 export * from './auth';
 export * from './connectors';

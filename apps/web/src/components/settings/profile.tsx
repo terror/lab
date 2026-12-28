@@ -1,3 +1,4 @@
+import { AgentKey } from '@/components/settings/agent-key';
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
@@ -205,10 +206,11 @@ function Advanced() {
               onCheckedChange={setDeveloperMode}
             />
           }
-          description='View and copy a trace of a chat from its menu.'
+          description='View and copy a trace of a chat from its menu, and connect a coding agent.'
           htmlFor='developer-mode'
           label='Developer mode'
         />
+        {developerMode && <AgentKey />}
       </ul>
     </section>
   );

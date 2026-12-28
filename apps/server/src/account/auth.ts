@@ -213,6 +213,16 @@ export const requireAdmin = createMiddleware<{ Variables: { user: User } }>(
   }
 );
 
+export async function requireAccess(user: Identity) {
+  const current = await access(user);
+
+  if (current !== 'active') {
+    throw new HTTPException(403, {
+      message: refusals[current].errorDescription,
+    });
+  }
+}
+
 export const requireUser = createMiddleware<{
   Variables: { sessionId: string; user: User };
 }>(async (c, next) => {
@@ -228,13 +238,7 @@ export const requireUser = createMiddleware<{
     throw new HTTPException(401, { message: 'Sign in to use Lab' });
   }
 
-  const current = await access(session.user);
-
-  if (current !== 'active') {
-    throw new HTTPException(403, {
-      message: refusals[current].errorDescription,
-    });
-  }
+  await requireAccess(session.user);
 
   c.set('sessionId', session.session.id);
   c.set('user', session.user);

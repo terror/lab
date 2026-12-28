@@ -1,5 +1,6 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -22,6 +23,16 @@ export async function monthSpends() {
     .groupBy(table.ownerId);
 
   return new Map(rows.map((row) => [row.ownerId, row.spent]));
+}
+
+export async function chatSpends(ids: readonly ConversationId[]) {
+  const rows = await db
+    .select({ id: table.conversationId, spent })
+    .from(table)
+    .where(inArray(table.conversationId, [...ids]))
+    .groupBy(table.conversationId);
+
+  return new Map(rows.map((row) => [row.id, row.spent]));
 }
 
 export async function monthSpend(ownerId: string) {

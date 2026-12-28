@@ -8,6 +8,15 @@ import { z } from 'zod';
 
 export const BODY_BYTES = 1_000_000;
 
+export function limitBody(maxSize: number) {
+  return bodyLimit({
+    maxSize,
+    onError: () => {
+      throw new HTTPException(413, { message: 'Request body is too large' });
+    },
+  });
+}
+
 export function validator<
   Target extends keyof ValidationTargets,
   Schema extends z.ZodType,
@@ -24,14 +33,7 @@ export function validator<
     return validate;
   }
 
-  const limit = bodyLimit({
-    maxSize,
-    onError: () => {
-      throw new HTTPException(413, { message: 'Request body is too large' });
-    },
-  });
-
-  return Object.assign(every(limit, validate), validate);
+  return Object.assign(every(limitBody(maxSize), validate), validate);
 }
 
 export const plainText = z

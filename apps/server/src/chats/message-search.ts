@@ -66,7 +66,7 @@ export function plain(text: string) {
     .replace(/\*\*|__|`+|^#+\s+|^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, '');
 }
 
-export function markedSnippet(snippet: readonly Segment[]) {
+function markedSnippet(snippet: readonly Segment[]) {
   return snippet
     .map(({ match, text }) => (match ? `**${text}**` : text))
     .join('');
@@ -87,10 +87,10 @@ function during({ after, before, timezone }: Period) {
   );
 }
 
-export async function chatsDuring(
+async function chatsDuring(
   ownerId: string,
   period: Period,
-  { exclude, limit }: { exclude: ConversationId; limit: number }
+  { exclude, limit }: { exclude?: ConversationId; limit: number }
 ) {
   const updatedAt = max(table.createdAt);
 
@@ -111,7 +111,7 @@ export async function chatsDuring(
     .where(
       and(
         eq(table.ownerId, ownerId),
-        ne(schema.conversation.id, exclude),
+        exclude === undefined ? undefined : ne(schema.conversation.id, exclude),
         isNull(schema.conversation.deletedAt),
         isNull(schema.conversation.sharedAt),
         during(period)
@@ -272,5 +272,32 @@ export async function searchMessages(
     snippet: segments(row.snippet),
     title: row.title,
     updatedAt: new Date(`${row.updated_at}+0000`).toISOString(),
+  }));
+}
+
+export async function findChats(
+  ownerId: string,
+  query: string | undefined,
+  {
+    exclude,
+    limit,
+    period,
+  }: { exclude?: ConversationId; limit: number; period: Period }
+) {
+  if (!query) {
+    return chatsDuring(ownerId, period, { exclude, limit });
+  }
+
+  const matches = await searchMessages(ownerId, query, {
+    exclude,
+    limit,
+    period,
+  });
+
+  return matches.map(({ id, snippet, title, updatedAt }) => ({
+    id,
+    snippet: markedSnippet(snippet),
+    title,
+    updatedAt,
   }));
 }
