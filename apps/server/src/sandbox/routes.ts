@@ -36,12 +36,8 @@ const settings = validator(
 async function status(ownerId: string) {
   const mac = await macOf(ownerId);
 
-  const cloud = mac
-    ? { computer: null, provider: null }
-    : await inspectComputer(ownerId);
-
   return {
-    ...cloud,
+    ...(await inspectComputer(ownerId)),
     mac: mac ? { ...mac, connected: macConnected(ownerId, mac) } : null,
     network: await networkMode(ownerId),
   };

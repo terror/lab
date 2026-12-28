@@ -24,7 +24,7 @@ import {
   text,
 } from './format';
 import { PreviewCode, PreviewList, passagePreview } from './previews';
-import type { ToolRenderers, TypedView } from './types';
+import type { ToolRenderers, ToolView, TypedView } from './types';
 
 function Terminal({ active, args, output }: TypedView<'sandbox_exec'>) {
   const command = text(args.command) ?? '';
@@ -105,6 +105,16 @@ function changedText(value: unknown) {
     .join('\n\n');
 }
 
+function placed<View extends Pick<ToolView, 'args'>>(
+  title: (view: View) => string,
+  where = 'on'
+) {
+  return (view: View) =>
+    view.args.computer === 'mac'
+      ? `${title(view)} ${where} your Mac`
+      : title(view);
+}
+
 const savedTitle = namedTitle(
   ({ details }: TypedView<'sandbox_save'>) => details?.name,
   { named: (name) => `${name} to your library`, unnamed: 'a file' }
@@ -119,7 +129,7 @@ export const sandboxRenderers = {
       return changed ? <PreviewCode>{changed}</PreviewCode> : filePreview(view);
     },
     summary: writtenSize,
-    title: pathTitle('Editing a file', 'Edited'),
+    title: placed(pathTitle('Editing a file', 'Edited')),
   },
   sandbox_exec: {
     icon: SquareTerminal,
@@ -133,29 +143,31 @@ export const sandboxRenderers = {
 
       return `exit ${details.exitCode}${time ? ` · ${time}` : ''}`;
     },
-    title: ({ active, args }) => {
+    title: placed(({ active, args }) => {
       const command = text(args.command)?.split('\n')[0] ?? 'a command';
 
       return `${active ? 'Running' : 'Ran'} ${command}`;
-    },
+    }),
   },
   sandbox_list: {
     icon: FolderTree,
     preview: ({ output }) =>
       output ? <PreviewCode>{output}</PreviewCode> : undefined,
-    title: ({ active, args }) =>
-      `${active ? 'Listing' : 'Listed'} ${text(args.path) ?? 'files'}`,
+    title: placed(
+      ({ active, args }) =>
+        `${active ? 'Listing' : 'Listed'} ${text(args.path) ?? 'files'}`
+    ),
   },
   sandbox_read: {
     icon: FileText,
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
-    title: pathTitle('Reading a file', 'Read'),
+    title: placed(pathTitle('Reading a file', 'Read')),
   },
   sandbox_save: {
     icon: Download,
     inline: (view) => <SavedFile {...view} />,
-    title: savedTitle('Saving a file', 'Saved'),
+    title: placed(savedTitle('Saving a file', 'Saved'), 'from'),
     yields: 'file',
   },
   sandbox_search: {
@@ -163,13 +175,17 @@ export const sandboxRenderers = {
     preview: ({ output }) =>
       output ? <PreviewCode>{output}</PreviewCode> : undefined,
     summary: ({ details }) => counted(details?.count, 'result'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} files${quoted(args.pattern ?? args.glob)}`,
+    title: placed(
+      ({ active, args }) =>
+        `${active ? 'Searching' : 'Searched'} files${quoted(args.pattern ?? args.glob)}`
+    ),
   },
   sandbox_upload: {
     icon: Upload,
     preview: filePreview,
-    title: pathTitle('Copying a library file', 'Copied a library file to'),
+    title: placed(
+      pathTitle('Copying a library file', 'Copied a library file to')
+    ),
   },
   sandbox_write: {
     icon: FilePen,
@@ -179,6 +195,6 @@ export const sandboxRenderers = {
       return content ? <PreviewCode>{content}</PreviewCode> : filePreview(view);
     },
     summary: writtenSize,
-    title: pathTitle('Writing a file', 'Wrote'),
+    title: placed(pathTitle('Writing a file', 'Wrote')),
   },
 } satisfies Partial<ToolRenderers>;
