@@ -125,6 +125,12 @@
   },
   "overrides": [
     {
+      "files": ["{apps,packages}/**/*.test.{ts,tsx}"],
+      "rules": {
+        "lab/paired-tests": "error"
+      }
+    },
+    {
       "files": ["apps/web/src/components/ui/**"],
       "rules": {
         "eslint/no-restricted-imports": [
@@ -247,7 +253,7 @@
       }
     }
   ],
-  "jsPlugins": ["oxlint-tailwindcss"],
+  "jsPlugins": ["oxlint-tailwindcss", "./lint/lab.js"],
   "settings": {
     "tailwindcss": {
       "entryPoint": "apps/web/src/index.css"
