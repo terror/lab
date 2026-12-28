@@ -29,6 +29,28 @@ export function serial() {
   };
 }
 
+export function every(
+  ms: number,
+  task: () => Promise<void>,
+  { immediately = false } = {}
+) {
+  const queue = serial();
+
+  const run = () => queue.run(task);
+
+  const timer = setInterval(run, ms);
+
+  if (immediately) {
+    run();
+  }
+
+  return () => {
+    clearInterval(timer);
+
+    return queue.flush();
+  };
+}
+
 export async function owners(ids: readonly ConversationId[]) {
   if (ids.length === 0) {
     return new Map<ConversationId, string>();
