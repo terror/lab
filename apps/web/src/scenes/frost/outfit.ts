@@ -16,5 +16,22 @@ export const outfit: Look = {
       y: -4,
     },
     { part: 'coral', rows: ['i....i', 'i....i', 'i.....'], x: 10, y: 6 },
+    {
+      motion: 'fall',
+      part: 'coral',
+      react: 'show',
+      rows: ['i.i', '.i.', 'i.i'],
+      x: -2,
+      y: -8,
+    },
+    {
+      delay: -3,
+      motion: 'fall',
+      part: 'coral',
+      react: 'show',
+      rows: ['i.i', '.i.', 'i.i'],
+      x: 28,
+      y: -10,
+    },
   ],
 };

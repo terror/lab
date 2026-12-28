@@ -1,4 +1,5 @@
 import { tracePixels } from '@/lib/pixels';
+import { useEffect, useRef } from 'react';
 
 const CELL = 2;
 
@@ -22,6 +23,7 @@ type Piece = {
   motion?:
     | 'blink'
     | 'bob'
+    | 'drip'
     | 'fall'
     | 'flap'
     | 'float'
@@ -30,6 +32,7 @@ type Piece = {
     | 'sway';
   origin?: 'bottom' | 'left' | 'right' | 'top';
   part: 'blue' | 'coral' | 'yellow';
+  react?: 'grow' | 'lift' | 'show';
   rows: string[];
   x: number;
   y: number;
@@ -40,6 +43,8 @@ type Look = { name: string; pieces: Piece[] };
 const outfits = {
   'bunny-ears': {
     part: 'coral',
+    origin: 'bottom',
+    react: 'grow',
     rows: [
       '.w....w.',
       'www..www',
@@ -66,6 +71,8 @@ const outfits = {
   },
   heart: {
     part: 'coral',
+    origin: 'bottom',
+    react: 'grow',
     rows: ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
     x: 9,
     y: -13,
@@ -85,6 +92,7 @@ const outfits = {
   },
   'party-hat': {
     part: 'coral',
+    react: 'lift',
     rows: ['..ww..', '..ss..', '..yy..', '.ssss.', '.yyyy.', 'ssssss'],
     x: 10,
     y: -10,
@@ -97,6 +105,7 @@ const outfits = {
   },
   'santa-hat': {
     part: 'coral',
+    react: 'lift',
     rows: [
       '...rrrr...',
       '..rrrrrr..',
@@ -110,6 +119,7 @@ const outfits = {
   },
   'witch-hat': {
     part: 'coral',
+    react: 'lift',
     rows: [
       '......kkk...',
       '.....kkk....',
@@ -132,25 +142,43 @@ function lookOf(name: OutfitName): Look {
   return { name, pieces: [outfits[name]] };
 }
 
-function Outfit({ look }: { look: Look }) {
+function Outfit({ look, pace }: { look: Look; pace: number }) {
+  const root = useRef<SVGGElement>(null);
+
+  useEffect(() => {
+    for (const animation of root.current?.getAnimations({ subtree: true }) ??
+      []) {
+      if (animation instanceof CSSAnimation) {
+        animation.updatePlaybackRate(pace);
+      }
+    }
+  }, [pace]);
+
   return (
-    <g data-outfit={look.name}>
-      {look.pieces.map(({ delay = 0, motion, origin, part, rows, x, y }) => (
-        <g key={`${x} ${y}`} data-part={part}>
-          <g
-            data-motion={motion}
-            style={{ animationDelay: `${delay}s`, transformOrigin: origin }}
-          >
-            {Object.entries(inks).map(([ink, className]) => (
-              <path
-                key={ink}
-                className={className}
-                d={tracePixels(rows, ink, { cell: CELL, x, y })}
-              />
-            ))}
+    <g ref={root} data-lively={pace > 1 || undefined} data-outfit={look.name}>
+      {look.pieces.map(
+        ({ delay = 0, motion, origin, part, react, rows, x, y }) => (
+          <g key={`${x} ${y}`} data-part={part}>
+            <g data-react={react} style={{ transformOrigin: origin }}>
+              <g
+                data-motion={motion}
+                style={{
+                  animationDelay: `${delay}s`,
+                  transformOrigin: origin,
+                }}
+              >
+                {Object.entries(inks).map(([ink, className]) => (
+                  <path
+                    key={ink}
+                    className={className}
+                    d={tracePixels(rows, ink, { cell: CELL, x, y })}
+                  />
+                ))}
+              </g>
+            </g>
           </g>
-        </g>
-      ))}
+        )
+      )}
     </g>
   );
 }

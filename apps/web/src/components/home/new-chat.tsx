@@ -154,20 +154,34 @@ export function NewChat({
             className={cn(
               'flex flex-col items-center gap-4',
               first &&
-                'animate-in duration-story fade-in slide-in-from-bottom-2',
-              starting &&
-                'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-2'
+                'animate-in duration-story fade-in slide-in-from-bottom-2'
             )}
           >
-            <HomeMark
-              assemble={fade}
-              picked={choice !== 'auto'}
-              scene={chosen}
-            />
-            <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
-              {fade ? <Words text={greeting} /> : greeting}
-            </h1>
-            {people && <Followers people={people} />}
+            <div
+              className={cn(
+                starting &&
+                  'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-14 motion-safe:duration-story'
+              )}
+            >
+              <HomeMark
+                assemble={fade}
+                picked={choice !== 'auto'}
+                scene={chosen}
+                sending={starting}
+              />
+            </div>
+            <div
+              className={cn(
+                'flex flex-col items-center gap-4',
+                starting &&
+                  'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-2'
+              )}
+            >
+              <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
+                {fade ? <Words text={greeting} /> : greeting}
+              </h1>
+              {people && <Followers people={people} />}
+            </div>
           </div>
         }
         below={

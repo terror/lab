@@ -145,7 +145,7 @@ export const moments = {
   'home.dress': {
     reduced: 'still',
     tier: 'ambient',
-    use: 'The home mark dresses for the home scene, a holiday, Lab’s birthday, or a day after your first app, 100th chat, or a task’s 100th run.',
+    use: 'The home mark dresses for the home scene, a holiday, Lab’s birthday, or a day after your first app, 100th chat, or a task’s 100th run, and its outfit livens up as you type or send.',
   },
   'home.fizz': {
     budget: [{ max: 1, per: 'session' }],

@@ -18,5 +18,23 @@ export const outfit: Look = {
       y: -6,
     },
     { motion: 'float', part: 'coral', rows: ['w.w', '.w.'], x: 28, y: -20 },
+    {
+      delay: -2,
+      motion: 'float',
+      part: 'coral',
+      react: 'show',
+      rows: ['w.w', '.w.'],
+      x: 24,
+      y: -16,
+    },
+    {
+      delay: -4.5,
+      motion: 'float',
+      part: 'coral',
+      react: 'show',
+      rows: ['w.w', '.w.'],
+      x: 27,
+      y: -14,
+    },
   ],
 };
