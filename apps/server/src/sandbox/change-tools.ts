@@ -8,6 +8,7 @@ import {
   failure,
   labTool,
   text,
+  descriptions,
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -66,8 +67,7 @@ function editSummary(edits: readonly Edit[]) {
 
 export const sandboxEdit = labTool({
   name: 'sandbox_edit',
-  description:
-    "Change part of a text file on the user's computer with small edits, each replacing text that appears exactly once unless it sets all. If any edit doesn't match, nothing is written.",
+  description: descriptions.sandboxEdit,
   callers: ['model', 'tools'],
   executionMode: 'sequential',
   replay: 'safe',
@@ -129,8 +129,7 @@ export const sandboxEdit = labTool({
 
 export const sandboxWrite = labTool({
   name: 'sandbox_write',
-  description:
-    "Write a text file on the user's computer, creating folders as needed and replacing any existing file. Use sandbox_edit to change part of a file.",
+  description: descriptions.sandboxWrite,
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({

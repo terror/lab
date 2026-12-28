@@ -1,0 +1,25 @@
+Fix these with one artifact_update, then carry on:
+{% for error in errors %}
+- A script does not parse: {{ error }}.
+{% endfor %}
+{% if tweaks %}
+- The lab-tweaks list is not valid, so its controls do not show.
+{% endif %}
+{% if network %}
+- It loads something from the network, which is blocked. Put it inline.
+{% endif %}
+{% if storage %}
+- It uses browser storage, which fails here. Use lab.store.
+{% endif %}
+{% if dialogs %}
+- It opens a browser dialog, which is blocked. Use a dialog element.
+{% endif %}
+{% if icons %}
+- These icons do not exist: {{ icons | join(', ') }}.
+{% endif %}
+{% if colors %}
+- It writes its own colors. Unless it is a game or the user asked for that look, use the theme variables, so it also works in dark mode.
+{% endif %}
+{% if font %}
+- It sets a font. Leave the font out, unless the user asked for one.
+{% endif %}

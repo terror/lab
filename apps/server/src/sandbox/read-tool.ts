@@ -9,6 +9,7 @@ import {
   readTool,
   page,
   text,
+  descriptions,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolDetails } from '@lab/protocol/details';
@@ -95,8 +96,7 @@ async function showPicture(
 
 export const sandboxRead = readTool({
   name: 'sandbox_read',
-  description:
-    "Read a file from the user's computer: text in pages of characters, PNG, JPEG, GIF, and WebP files as pictures, and PDFs as a picture of one page at a time.",
+  description: descriptions.sandboxRead,
   parameters: obj({
     computer,
     offset: opt(

@@ -7,6 +7,7 @@ import {
   readTool,
   text,
   templates,
+  descriptions,
 } from '@lab/harness';
 
 import { readValues } from './state';
@@ -27,8 +28,7 @@ function listing(title: string, id: string, values: readonly ArtifactValue[]) {
 
 const stateRead = readTool({
   name: 'artifact_state_read',
-  description:
-    'Read the values an artifact in this chat saved with lab.store, for example to see what the user tracked in it.',
+  description: descriptions.artifactStateRead,
   parameters: obj({ id: artifactId }),
   execute: async ({ id }, api, context) => {
     const doc = await api.snapshot(ArtifactsDoc, api.conversationId, context);

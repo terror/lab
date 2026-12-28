@@ -15,6 +15,7 @@ import {
   waitingTool,
   whenApproved,
   templates,
+  descriptions,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
@@ -119,8 +120,7 @@ function updateResult(result: ScheduleUpdate) {
 
 const scheduleCreate = waitingTool({
   name: 'schedule_create',
-  description:
-    'Schedule a task that runs a prompt on a recurring schedule in this chat. The user must approve it first.',
+  description: descriptions.scheduleCreate,
   parameters: obj({
     cron,
     description,
@@ -166,7 +166,7 @@ const scheduleCreate = waitingTool({
 
 const scheduleList = readTool({
   name: 'schedule_list',
-  description: "List the user's scheduled tasks.",
+  description: descriptions.scheduleList,
   parameters: obj({}),
   execute: async (_args, api) => {
     const tasks = await listTasks(await requireOwner(api.conversationId));
@@ -183,8 +183,7 @@ const scheduleList = readTool({
 
 const scheduleUpdate = waitingTool({
   name: 'schedule_update',
-  description:
-    "Change a scheduled task's title, prompt, schedule, or when it tells the user, or pause and resume it. Only the fields you pass change.",
+  description: descriptions.scheduleUpdate,
   parameters: obj({
     cron: opt(cron),
     description: opt(description),
@@ -269,8 +268,7 @@ const scheduleUpdate = waitingTool({
 
 const scheduleDelete = waitingTool({
   name: 'schedule_delete',
-  description:
-    'Delete a scheduled task. The user approves it first when this chat has read outside content.',
+  description: descriptions.scheduleDelete,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const ownerId = await requireOwner(api.conversationId);
@@ -309,8 +307,7 @@ const scheduleUnchanged = labTool({
   callers: ['model'],
   replay: 'safe',
   trims: ['note'],
-  description:
-    'End a scheduled run that found nothing new, without telling the user. Call it only when your instructions say this run can end quietly.',
+  description: descriptions.scheduleUnchanged,
   parameters: obj({
     note: str({
       description: 'What you found, in a few words, like "Still £112".',

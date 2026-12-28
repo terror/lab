@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { conversationTitle } from '@lab/client/chats';
-import { page, userDocs } from '@lab/harness';
+import { page, userDocs, descriptions } from '@lab/harness';
 import { z } from 'zod';
 
 import { harness } from '../core/harness';
@@ -116,7 +116,7 @@ function joined(blocks: readonly (string | false)[]) {
 
 const chatList = readOnlyTool({
   name: 'chat_list',
-  description: `List your Lab chats with their ids, days and total cost, up to ${LISTED_CHATS}. They come newest first, or best match first with a query. Shared chats are left out.`,
+  description: descriptions.chatList({ limit: LISTED_CHATS }),
   input: z.object({
     ...days,
     query: searchText.optional().describe('Words or a phrase to look for.'),
@@ -148,7 +148,7 @@ const chatList = readOnlyTool({
 
 const traceFailures = readOnlyTool({
   name: 'trace_failures',
-  description: `Find what went wrong in your newest ${CHECKED_CHATS} Lab chats: tool calls that failed and answers that stopped with an error or were stopped. Shared chats are left out.`,
+  description: descriptions.traceFailures({ chats: CHECKED_CHATS }),
   input: z.object(days),
   run: async (user, input) => {
     const { chats, more } = await newestChats(user.id, {
@@ -186,7 +186,7 @@ const traceFailures = readOnlyTool({
 
 const traceRead = readOnlyTool({
   name: 'trace_read',
-  description: `Skim everything the model read, wrote and ran in a Lab chat, subagents included, ${STEPS} steps at a time. Long steps are cut in the middle. Read one in full with trace_step.`,
+  description: descriptions.traceRead({ steps: STEPS }),
   input: z.object({
     chat: chatId,
     failed: z.boolean().default(false).describe('Only steps that failed.'),
@@ -209,7 +209,7 @@ const traceRead = readOnlyTool({
 
 const traceStep = readOnlyTool({
   name: 'trace_step',
-  description: `Read one step of a Lab chat’s trace in full, ${STEP_LENGTH} characters at a time.`,
+  description: descriptions.traceStep({ length: STEP_LENGTH }),
   input: z.object({
     chat: chatId,
     offset: z.number().int().min(0).default(0).describe('Characters to skip.'),

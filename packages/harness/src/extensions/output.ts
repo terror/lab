@@ -10,6 +10,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
+import { descriptions } from '../prompts';
 import { conversationDoc } from './docs';
 import { failure, page } from './results';
 import { readTool } from './tool';
@@ -104,8 +105,7 @@ export async function limitOutput(
 
 const toolOutputRead = readTool({
   name: 'tool_output_read',
-  description:
-    'Read more of a tool result that was too long to show in full, using the call id from its note.',
+  description: descriptions.toolOutputRead,
   parameters: obj({
     call_id: str({
       description: 'The call id named in the note.',

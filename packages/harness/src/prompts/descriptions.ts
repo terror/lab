@@ -1,0 +1,123 @@
+import saving from './notes/saving.jinja' with { type: 'text' };
+import { fixed, template } from './template';
+import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' };
+import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
+import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
+import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
+import askUser from './tools/ask_user.jinja' with { type: 'text' };
+import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
+import chatList from './tools/chat_list.jinja' with { type: 'text' };
+import chatMove from './tools/chat_move.jinja' with { type: 'text' };
+import chatPin from './tools/chat_pin.jinja' with { type: 'text' };
+import chatRead from './tools/chat_read.jinja' with { type: 'text' };
+import chatRename from './tools/chat_rename.jinja' with { type: 'text' };
+import chatSearch from './tools/chat_search.jinja' with { type: 'text' };
+import connectorAdd from './tools/connector_add.jinja' with { type: 'text' };
+import connectorList from './tools/connector_list.jinja' with { type: 'text' };
+import connectorRemove from './tools/connector_remove.jinja' with { type: 'text' };
+import connectorUpdate from './tools/connector_update.jinja' with { type: 'text' };
+import delegate from './tools/delegate.jinja' with { type: 'text' };
+import forget from './tools/forget.jinja' with { type: 'text' };
+import imageGenerate from './tools/image_generate.jinja' with { type: 'text' };
+import libraryRead from './tools/library_read.jinja' with { type: 'text' };
+import librarySearch from './tools/library_search.jinja' with { type: 'text' };
+import memoryRead from './tools/memory_read.jinja' with { type: 'text' };
+import memoryUpdate from './tools/memory_update.jinja' with { type: 'text' };
+import planUpdate from './tools/plan_update.jinja' with { type: 'text' };
+import preferencesUpdate from './tools/preferences_update.jinja' with { type: 'text' };
+import projectCreate from './tools/project_create.jinja' with { type: 'text' };
+import projectDelete from './tools/project_delete.jinja' with { type: 'text' };
+import projectFileRead from './tools/project_file_read.jinja' with { type: 'text' };
+import projectList from './tools/project_list.jinja' with { type: 'text' };
+import projectUpdate from './tools/project_update.jinja' with { type: 'text' };
+import remember from './tools/remember.jinja' with { type: 'text' };
+import sandboxEdit from './tools/sandbox_edit.jinja' with { type: 'text' };
+import sandboxExec from './tools/sandbox_exec.jinja' with { type: 'text' };
+import sandboxList from './tools/sandbox_list.jinja' with { type: 'text' };
+import sandboxRead from './tools/sandbox_read.jinja' with { type: 'text' };
+import sandboxSave from './tools/sandbox_save.jinja' with { type: 'text' };
+import sandboxSearch from './tools/sandbox_search.jinja' with { type: 'text' };
+import sandboxUpload from './tools/sandbox_upload.jinja' with { type: 'text' };
+import sandboxWrite from './tools/sandbox_write.jinja' with { type: 'text' };
+import scheduleCreate from './tools/schedule_create.jinja' with { type: 'text' };
+import scheduleDelete from './tools/schedule_delete.jinja' with { type: 'text' };
+import scheduleList from './tools/schedule_list.jinja' with { type: 'text' };
+import scheduleUnchanged from './tools/schedule_unchanged.jinja' with { type: 'text' };
+import scheduleUpdate from './tools/schedule_update.jinja' with { type: 'text' };
+import skillCreate from './tools/skill_create.jinja' with { type: 'text' };
+import skillDelete from './tools/skill_delete.jinja' with { type: 'text' };
+import skillRead from './tools/skill_read.jinja' with { type: 'text' };
+import skillUpdate from './tools/skill_update.jinja' with { type: 'text' };
+import toolOutputRead from './tools/tool_output_read.jinja' with { type: 'text' };
+import traceFailures from './tools/trace_failures.jinja' with { type: 'text' };
+import traceRead from './tools/trace_read.jinja' with { type: 'text' };
+import traceStep from './tools/trace_step.jinja' with { type: 'text' };
+import trashList from './tools/trash_list.jinja' with { type: 'text' };
+import trashPurge from './tools/trash_purge.jinja' with { type: 'text' };
+import trashRestore from './tools/trash_restore.jinja' with { type: 'text' };
+import webFetch from './tools/web_fetch.jinja' with { type: 'text' };
+import webSearch from './tools/web_search.jinja' with { type: 'text' };
+
+function guarded(source: string) {
+  return template<{ saving: string }>(source)({ saving: fixed(saving) });
+}
+
+export const descriptions = {
+  artifactCreate: fixed(artifactCreate),
+  artifactRead: fixed(artifactRead),
+  artifactStateRead: fixed(artifactStateRead),
+  artifactUpdate: fixed(artifactUpdate),
+  askUser: fixed(askUser),
+  chatDelete: fixed(chatDelete),
+  chatList: template<{ limit: number }>(chatList),
+  chatMove: fixed(chatMove),
+  chatPin: fixed(chatPin),
+  chatRead: template<{ length: number }>(chatRead),
+  chatRename: fixed(chatRename),
+  chatSearch: template<{ limit: number }>(chatSearch),
+  connectorAdd: fixed(connectorAdd),
+  connectorList: fixed(connectorList),
+  connectorRemove: fixed(connectorRemove),
+  connectorUpdate: fixed(connectorUpdate),
+  delegate: fixed(delegate),
+  forget: fixed(forget),
+  imageGenerate: fixed(imageGenerate),
+  libraryRead: template<{ length: number }>(libraryRead),
+  librarySearch: fixed(librarySearch),
+  memoryRead: fixed(memoryRead),
+  memoryUpdate: guarded(memoryUpdate),
+  planUpdate: fixed(planUpdate),
+  preferencesUpdate: fixed(preferencesUpdate),
+  projectCreate: fixed(projectCreate),
+  projectDelete: fixed(projectDelete),
+  projectFileRead: template<{ length: number }>(projectFileRead),
+  projectList: fixed(projectList),
+  projectUpdate: fixed(projectUpdate),
+  remember: guarded(remember),
+  sandboxEdit: fixed(sandboxEdit),
+  sandboxExec: fixed(sandboxExec),
+  sandboxList: fixed(sandboxList),
+  sandboxRead: fixed(sandboxRead),
+  sandboxSave: fixed(sandboxSave),
+  sandboxSearch: fixed(sandboxSearch),
+  sandboxUpload: fixed(sandboxUpload),
+  sandboxWrite: fixed(sandboxWrite),
+  scheduleCreate: fixed(scheduleCreate),
+  scheduleDelete: fixed(scheduleDelete),
+  scheduleList: fixed(scheduleList),
+  scheduleUnchanged: fixed(scheduleUnchanged),
+  scheduleUpdate: fixed(scheduleUpdate),
+  skillCreate: fixed(skillCreate),
+  skillDelete: fixed(skillDelete),
+  skillRead: fixed(skillRead),
+  skillUpdate: fixed(skillUpdate),
+  toolOutputRead: fixed(toolOutputRead),
+  traceFailures: template<{ chats: number }>(traceFailures),
+  traceRead: template<{ steps: number }>(traceRead),
+  traceStep: template<{ length: number }>(traceStep),
+  trashList: fixed(trashList),
+  trashPurge: fixed(trashPurge),
+  trashRestore: fixed(trashRestore),
+  webFetch: fixed(webFetch),
+  webSearch: fixed(webSearch),
+};

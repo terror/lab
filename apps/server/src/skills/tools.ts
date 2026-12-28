@@ -12,6 +12,7 @@ import {
   waitingTool,
   whenApproved,
   templates,
+  descriptions,
 } from '@lab/harness';
 import {
   SKILL_DESCRIPTION_LENGTH,
@@ -79,8 +80,7 @@ const id = str({ description: 'The id of the skill.' });
 
 const skillRead = readTool({
   name: 'skill_read',
-  description:
-    "Read a saved skill's full instructions. Read a skill before following it.",
+  description: descriptions.skillRead,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const doc = await api.snapshot(
@@ -105,8 +105,7 @@ const skillRead = readTool({
 const skillCreate = waitingTool({
   name: 'skill_create',
   trims: ['description', 'instructions', 'name'],
-  description:
-    'Save a new skill: reusable instructions to follow whenever a matching request comes up. Use it when the user asks you to create or save a skill. The user approves it first.',
+  description: descriptions.skillCreate,
   parameters: obj({ description, instructions, name }),
   execute: async (fields, api, context) => {
     return whenApproved(
@@ -139,8 +138,7 @@ const skillCreate = waitingTool({
 const skillUpdate = waitingTool({
   name: 'skill_update',
   trims: ['description', 'instructions', 'name'],
-  description:
-    "Change a saved skill's name, description, or instructions. Only the fields you pass change. The user approves it first.",
+  description: descriptions.skillUpdate,
   parameters: obj({
     description: opt(description),
     id,
@@ -190,8 +188,7 @@ const skillUpdate = waitingTool({
 
 const skillDelete = waitingTool({
   name: 'skill_delete',
-  description:
-    'Delete a saved skill. Use it when the user asks to remove one. The user approves it first when this chat has read outside content.',
+  description: descriptions.skillDelete,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const key = await requireOwner(api.conversationId);

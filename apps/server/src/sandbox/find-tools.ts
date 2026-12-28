@@ -7,6 +7,7 @@ import {
   listing,
   readTool,
   text,
+  descriptions,
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -15,8 +16,7 @@ import { at, computer, path } from './parameters';
 
 export const sandboxList = readTool({
   name: 'sandbox_list',
-  description:
-    "List files on the user's computer, two levels deep, with their sizes. Hidden files are left out.",
+  description: descriptions.sandboxList,
   parameters: obj({
     computer,
     path: opt(path),
@@ -34,8 +34,7 @@ export const sandboxList = readTool({
 
 export const sandboxSearch = readTool({
   name: 'sandbox_search',
-  description:
-    "Search files on the user's computer. Pass a pattern to find matching lines, with their file and line number, a glob to find files by name, or both to search only those files.",
+  description: descriptions.sandboxSearch,
   parameters: obj({
     computer,
     glob: opt(
