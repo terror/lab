@@ -172,10 +172,7 @@ export function Composer({
   });
 
   const blocked =
-    empty ||
-    submitting === true ||
-    intake.reading.length > 0 ||
-    dictation.holding;
+    empty || submitting === true || intake.waiting || dictation.holding;
 
   const ready = () => {
     if (blocked) {

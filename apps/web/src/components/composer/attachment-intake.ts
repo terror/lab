@@ -10,6 +10,8 @@ import {
   modelsQueryOptions,
   sameModel,
 } from '@/lib/data/models';
+import { useMoment } from '@/lib/feel/moment';
+import { moments } from '@/lib/feel/moments';
 import { notify, notifyError } from '@/lib/feel/notify';
 import type { ReadProgress } from '@/lib/pdf';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
@@ -25,6 +27,10 @@ import {
 
 export const attachmentLimitMessage = `You can attach up to ${ATTACHMENT_LIMIT} files.`;
 
+const SHOWN = 1500;
+
+const POUR = 600;
+
 function pastedText(data: DataTransfer, files: File[]) {
   const lines = data
     .getData('text/plain')
@@ -38,7 +44,12 @@ function pastedText(data: DataTransfer, files: File[]) {
   );
 }
 
-export type Reading = { id: number; name: string; progress?: ReadProgress };
+export type Reading = {
+  attached?: { attachments: Attachment[]; pour: number };
+  id: number;
+  name: string;
+  progress?: ReadProgress;
+};
 
 type Group = { attachments: Attachment[]; name: string };
 
@@ -92,6 +103,8 @@ export function useAttachmentIntake({
 
   const [reading, setReading] = useState<Reading[]>([]);
 
+  const pours = useMoment('file.read').on;
+
   const nextId = useRef(0);
 
   const latest = useRef(attachments);
@@ -117,25 +130,30 @@ export function useAttachmentIntake({
 
     const ids = new Set(started.map(({ id }) => id));
 
+    const began = performance.now();
+
     setReading((current) => [
       ...current,
       ...started.map(({ id, source }) => ({ id, name: source.name })),
     ]);
 
     const results = await Promise.allSettled(
-      started.map(async ({ id, source }): Promise<Group> => ({
-        attachments: await read(source, (progress) =>
+      started.map(async ({ id, source }): Promise<Group & { id: number }> => ({
+        attachments: await read(source, (progress) => {
+          if (performance.now() - began < moments['drop.swallow'].ms) {
+            return;
+          }
+
           setReading((current) =>
             current.map((file) =>
               file.id === id ? { ...file, progress } : file
             )
-          )
-        ),
+          );
+        }),
+        id,
         name: source.name,
       }))
     );
-
-    setReading((current) => current.filter(({ id }) => !ids.has(id)));
 
     const added = results.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value] : []
@@ -147,6 +165,31 @@ export function useAttachmentIntake({
 
     const left = added.filter(({ attachments: [first] }) =>
       kept.every((attachment) => attachment !== first)
+    );
+
+    const pour = Math.max(POUR, SHOWN - (performance.now() - began));
+
+    const poured = new Map(
+      added
+        .filter((group) => pours && !left.includes(group))
+        .map((group) => [group.id, { attachments: group.attachments, pour }])
+    );
+
+    setReading((current) =>
+      current.flatMap((file) => {
+        if (!ids.has(file.id)) {
+          return [file];
+        }
+
+        const attached = poured.get(file.id);
+
+        return attached ? [{ ...file, attached }] : [];
+      })
+    );
+
+    setTimeout(
+      () => setReading((current) => current.filter(({ id }) => !ids.has(id))),
+      pour
     );
 
     const message = intakeError(left, sources.length > room, failed);
@@ -198,6 +241,7 @@ export function useAttachmentIntake({
     ),
     onPaste,
     reading,
+    waiting: reading.some(({ attached }) => !attached),
     ready: catalog !== undefined,
     room,
   };
