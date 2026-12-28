@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
-import { and, arrayContains, desc, eq, gt, isNull, max } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
 import { type User, requireAccess } from '../account/auth';
 import { db } from '../core/db';
-import { challenge, digest, resource } from './sign-in';
+import { challenge, digest } from './sign-in';
 
 const {
   oauthAccessToken: access,
@@ -67,7 +67,6 @@ async function tokenOwner(token: string) {
     .where(
       and(
         eq(access.token, digest(token)),
-        arrayContains(access.resources, [resource]),
         gt(access.expiresAt, new Date()),
         isNull(access.revoked)
       )

@@ -13,7 +13,13 @@ export const challenge = `Bearer resource_metadata="${origin}/.well-known/oauth-
 
 const loopback = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
-function onDevice(uri: string) {
+const handsBack = new Set(['https://www.cursor.com/agents/mcp/oauth/callback']);
+
+function reachesAgent(uri: string) {
+  if (handsBack.has(uri)) {
+    return true;
+  }
+
   const { hostname, protocol } = new URL(uri);
 
   return protocol === 'http:' ? loopback.has(hostname) : protocol !== 'https:';
@@ -35,6 +41,7 @@ export function agentSignIn() {
     resource,
     scopes: [SCOPE],
     storeTokens: { hash: async (token) => digest(token) },
-    validateRedirectUri: (uri, _, registered) => registered && onDevice(uri),
+    validateRedirectUri: (uri, _, registered) =>
+      registered && reachesAgent(uri),
   });
 }

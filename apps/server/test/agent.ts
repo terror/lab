@@ -14,7 +14,10 @@ import { call } from './client';
 
 const REDIRECT = 'http://localhost:1234/callback';
 
-export function newAgent(name = 'foo') {
+export function newAgent(
+  name = 'foo',
+  options: Partial<OAuthClientProvider> = {}
+) {
   const saved: {
     client?: OAuthClientInformationMixed;
     tokens?: OAuthTokens;
@@ -46,6 +49,7 @@ export function newAgent(name = 'foo') {
       saved.tokens = tokens;
     },
     tokens: () => saved.tokens,
+    ...options,
   };
 
   const open = () => {
@@ -80,8 +84,12 @@ export async function approve(headers: Headers, url: URL, accept = true) {
   return new URL(body.url);
 }
 
-export async function connect(headers: Headers, name?: string) {
-  const fresh = newAgent(name);
+export async function connect(
+  headers: Headers,
+  name?: string,
+  options?: Partial<OAuthClientProvider>
+) {
+  const fresh = newAgent(name, options);
 
   const { connected, transport } = fresh.open();
 

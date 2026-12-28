@@ -1,6 +1,6 @@
+import { AgentSetup } from '@/components/settings/agent-setup';
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { CopyAction } from '@/components/shared/copy-action';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -52,21 +52,13 @@ function AgentRow({ agent }: { agent: Agent }) {
 export function Agents() {
   const query = useQuery(agentsQueryOptions);
 
-  const command = `claude mcp add --scope user --transport http lab ${window.location.origin}/api/mcp && claude mcp login lab`;
-
   return (
     <section className='flex flex-col gap-2'>
       <SectionHeading>Coding agents</SectionHeading>
       <p className='text-sm text-muted-foreground'>
-        Let a coding agent read your chats and their traces. Run this to connect
-        Claude Code, or add the address to another agent.
+        Let a coding agent read your chats and their traces.
       </p>
-      <div className='flex items-start gap-2 rounded-card bg-muted p-3'>
-        <code className='min-w-0 flex-1 font-mono text-xs wrap-anywhere'>
-          {command}
-        </code>
-        <CopyAction size='icon-sm' text={command} />
-      </div>
+      <AgentSetup />
       {query.isLoadingError && (
         <CompactLoadError
           onRetry={() => query.refetch()}

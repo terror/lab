@@ -20,14 +20,6 @@ test('connected agents can be disconnected after asking', async () => {
     </>
   );
 
-  await expect
-    .element(
-      screen.getByText(
-        `claude mcp add --scope user --transport http lab ${window.location.origin}/api/mcp && claude mcp login lab`
-      )
-    )
-    .toBeVisible();
-
   const disconnect = screen.getByRole('button', { name: 'Disconnect bar' });
 
   await disconnect.click();
