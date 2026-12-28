@@ -135,6 +135,20 @@ fn handed_over(url: &Url) -> Option<String> {
   .then(|| token.into_owned())
 }
 
+fn keep_loading(window: WebviewWindow, origin: Url, loaded: Arc<AtomicBool>) {
+  thread::spawn(move || {
+    while !loaded.load(atomic::Ordering::Relaxed) {
+      thread::sleep(Duration::from_secs(3));
+
+      if window.url().is_err()
+        && let Err(error) = window.navigate(origin.clone())
+      {
+        eprintln!("error: failed to load `{origin}`: {error}");
+      }
+    }
+  });
+}
+
 fn main() {
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
@@ -193,6 +207,8 @@ fn main() {
 
       let origin = origin(app.config()).ok_or("the Lab server origin is not a URL")?;
 
+      let loaded = Arc::new(AtomicBool::new(false));
+
       let main_thread = MainThreadMarker::new().ok_or("setup must run on the main thread")?;
 
       let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::default())
@@ -217,20 +233,31 @@ fn main() {
 
           true
         })
-        .on_navigation(move |url| {
-          let inside = stays(url, &origin);
+        .on_navigation({
+          let origin = origin.clone();
 
-          if !inside {
-            open(url);
+          move |url| {
+            let inside = stays(url, &origin);
+
+            if !inside {
+              open(url);
+            }
+
+            inside
           }
-
-          inside
         })
         .on_new_window(|url, _features| {
           open(&url);
           NewWindowResponse::Deny
         })
+        .on_page_load({
+          let loaded = loaded.clone();
+
+          move |_window, _payload| loaded.store(true, atomic::Ordering::Relaxed)
+        })
         .build()?;
+
+      keep_loading(window.clone(), origin, loaded);
 
       window.with_webview(|webview| {
         let webview = unsafe { &*webview.inner().cast::<AnyObject>() };
