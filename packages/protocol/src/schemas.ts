@@ -159,3 +159,11 @@ export const planStepsSchema = z
     })
   )
   .max(PLAN_LIMIT);
+
+export const positionSchema = z.object({
+  accuracy: z.number().nonnegative(),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+export type Position = z.infer<typeof positionSchema>;

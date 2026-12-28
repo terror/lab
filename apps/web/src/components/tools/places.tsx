@@ -1,15 +1,30 @@
+import { LocationCard } from '@/components/asks/location-card';
 import { PlaceMap } from '@/components/maps/place-map';
 import { plural } from '@/lib/format';
-import { MapPin, MapPinned, Route } from 'lucide-react';
+import { LocateFixed, MapPin, MapPinned, Route } from 'lucide-react';
+import { useContext } from 'react';
 
 import { counted, quoted, text } from './format';
 import { PreviewList } from './previews';
-import type { ToolRenderers } from './types';
+import { ToolConversation, type ToolRenderers, type TypedView } from './types';
 
 function around(value: unknown) {
   const near = text(value);
 
   return near ? ` near ${near}` : '';
+}
+
+function AskLocation({ active, callId, details }: TypedView<'location_ask'>) {
+  const conversationId = useContext(ToolConversation);
+
+  return (
+    <LocationCard
+      active={active}
+      answer={details?.place?.address ?? details?.answer}
+      callId={callId}
+      conversationId={conversationId}
+    />
+  );
 }
 
 export const placeRenderers = {
@@ -18,6 +33,12 @@ export const placeRenderers = {
     inline: ({ details }) =>
       details && <PlaceMap places={details.places} route={details} />,
     title: ({ active }) => (active ? 'Finding the way' : 'Found the way'),
+  },
+  location_ask: {
+    icon: LocateFixed,
+    inline: (view) => <AskLocation {...view} />,
+    title: ({ active }) =>
+      active ? 'Asking where you are' : 'Asked where you are',
   },
   map_show: {
     icon: MapPinned,

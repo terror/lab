@@ -44,6 +44,7 @@ test('a route opens in the maps apps that can follow it', () => {
     routeLinks([start, end], 'drive').map(({ href }) => href),
     routeLinks([start, stop, end], 'drive').map(({ href }) => href),
     routeLinks([start, end], 'walk').map(({ name }) => name),
+    routeLinks([{ ...start, here: true }, end], 'walk').map(({ href }) => href),
   ]).toEqual([
     [
       'https://maps.apple.com/directions?source=1%2C0&destination=3%2C0&mode=driving',
@@ -55,5 +56,9 @@ test('a route opens in the maps apps that can follow it', () => {
       'https://www.google.com/maps/dir/?api=1&destination=3%2C0&origin=1%2C0&travelmode=driving&waypoints=2%2C0',
     ],
     ['Apple Maps', 'Google Maps'],
+    [
+      'https://maps.apple.com/directions?destination=3%2C0&mode=walking',
+      'https://www.google.com/maps/dir/?api=1&destination=3%2C0&travelmode=walking',
+    ],
   ]);
 });

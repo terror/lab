@@ -1,3 +1,4 @@
+import { assertNever } from '@lab/protocol/assert';
 import type { RunEnding } from '@lab/protocol/schemas';
 
 import { conversationTitle } from './chats';
@@ -43,8 +44,11 @@ type Said = {
   title: string | null;
 };
 
+export const LOCATION_QUESTION = 'Share where you are?';
+
 type Ask = { callId: string } & (
   | { action: string; kind: 'approval' }
+  | { kind: 'location' }
   | { kind: 'question'; question: string }
 );
 
@@ -70,7 +74,16 @@ function wanted(ask: Ask | null) {
     return '';
   }
 
-  return ask.kind === 'approval' ? ask.action : ask.question;
+  switch (ask.kind) {
+    case 'approval':
+      return ask.action;
+    case 'location':
+      return LOCATION_QUESTION;
+    case 'question':
+      return ask.question;
+    default:
+      return assertNever(ask);
+  }
 }
 
 export function alertsFor({

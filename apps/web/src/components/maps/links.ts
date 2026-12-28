@@ -47,6 +47,8 @@ export function routeLinks(places: readonly Place[], mode: TravelMode) {
 
   const [source = '', ...rest] = points;
 
+  const here = places[0]?.here === true;
+
   const destination = rest.at(-1) ?? source;
 
   const stops = rest.slice(0, -1);
@@ -54,7 +56,7 @@ export function routeLinks(places: readonly Place[], mode: TravelMode) {
   const links = [
     {
       href: link('https://maps.apple.com/directions', [
-        ['source', source],
+        ...(here ? [] : [['source', source]]),
         ...stops.map((stop) => ['waypoint', stop]),
         ['destination', destination],
         ['mode', modes[mode].apple],
@@ -65,7 +67,7 @@ export function routeLinks(places: readonly Place[], mode: TravelMode) {
       href: link('https://www.google.com/maps/dir/', {
         api: '1',
         destination,
-        origin: source,
+        ...(!here && { origin: source }),
         travelmode: modes[mode].google,
         ...(stops.length > 0 && { waypoints: stops.join('|') }),
       }),
