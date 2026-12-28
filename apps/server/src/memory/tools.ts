@@ -11,6 +11,7 @@ import {
   text,
   userDocs,
   waitingTool,
+  whenApproved,
 } from '@lab/harness';
 import { randomUUID } from 'node:crypto';
 
@@ -147,50 +148,46 @@ const remember = waitingTool({
       return failure('This chat is not in a project.');
     }
 
-    const { approval, approved } = await approve(api, context, {
-      action: 'Save a memory',
-      summary: [
-        fact,
-        ...(details ? [details] : []),
-        ...(project ? [`Only in the “${project.name}” project`] : []),
-      ],
-    });
+    return whenApproved(
+      approve(api, context, {
+        action: 'Save a memory',
+        summary: [
+          fact,
+          ...(details ? [details] : []),
+          ...(project ? [`Only in the “${project.name}” project`] : []),
+        ],
+      }),
+      'The user declined to save this memory.',
+      async () => {
+        const id = await api.memo('id', randomUUID().slice(0, 8), context);
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to save this memory.'),
-      };
-    }
+        const saved = await api.commit(
+          async (tx) =>
+            addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
+              chatId: chat.id,
+              createdAt: api.now(),
+              ...(details && { details }),
+              id,
+              ...(project && { projectId: project.id }),
+              text: fact,
+            }),
+          context
+        );
 
-    const id = await api.memo('id', randomUUID().slice(0, 8), context);
+        if (!saved) {
+          return failure(
+            `Memory is full (${MEMORY_LIMIT} entries). Ask the user what to forget.`
+          );
+        }
 
-    const saved = await api.commit(
-      async (tx) =>
-        addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
-          chatId: chat.id,
-          createdAt: api.now(),
-          ...(details && { details }),
-          id,
-          ...(project && { projectId: project.id }),
-          text: fact,
-        }),
-      context
+        return {
+          details: { id, text: fact },
+          output: text(
+            `Remembered [${id}]: ${fact}\n\nThis is a new fact; it now also appears in your fact list.`
+          ),
+        };
+      }
     );
-
-    if (!saved) {
-      return failure(
-        `Memory is full (${MEMORY_LIMIT} entries). Ask the user what to forget.`,
-        { approval }
-      );
-    }
-
-    return {
-      details: { approval, id, text: fact },
-      output: text(
-        `Remembered [${id}]: ${fact}\n\nThis is a new fact; it now also appears in your fact list.`
-      ),
-    };
   },
 });
 
@@ -218,46 +215,43 @@ const update = waitingTool({
       return failure(missing(id));
     }
 
-    const { approval, approved } = await approve(api, context, {
-      action: 'Change a memory',
-      summary: [
-        `From: ${current.text}`,
-        ...(fact === undefined ? [] : [`To: ${fact}`]),
-        ...(details === undefined
-          ? []
-          : [`Details: ${details || 'No details.'}`]),
-      ],
-    });
+    return whenApproved(
+      approve(api, context, {
+        action: 'Change a memory',
+        summary: [
+          `From: ${current.text}`,
+          ...(fact === undefined ? [] : [`To: ${fact}`]),
+          ...(details === undefined
+            ? []
+            : [`Details: ${details || 'No details.'}`]),
+        ],
+      }),
+      'The user declined to change this memory.',
+      async () => {
+        const updated = await api.commit(
+          async (tx) =>
+            editMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
+              chatId: chat.id,
+              details,
+              id,
+              now: api.now(),
+              text: fact,
+            }),
+          context
+        );
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to change this memory.'),
-      };
-    }
+        if (!updated) {
+          return failure(missing(id));
+        }
 
-    const updated = await api.commit(
-      async (tx) =>
-        editMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
-          chatId: chat.id,
-          details,
-          id,
-          now: api.now(),
-          text: fact,
-        }),
-      context
+        return {
+          details: { id, text: fact ?? current.text },
+          output: text(
+            `Updated [${id}]: ${fact ?? current.text}\n\nYour fact list now shows this version.`
+          ),
+        };
+      }
     );
-
-    if (!updated) {
-      return failure(missing(id), { approval });
-    }
-
-    return {
-      details: { approval, id, text: fact ?? current.text },
-      output: text(
-        `Updated [${id}]: ${fact ?? current.text}\n\nYour fact list now shows this version.`
-      ),
-    };
   },
 });
 
@@ -285,26 +279,23 @@ const forget = waitingTool({
       return failure(missing(id));
     }
 
-    const { approval, approved } = await approve(api, context, {
-      action: 'Forget a memory',
-      summary: [fact],
-    });
+    return whenApproved(
+      approve(api, context, {
+        action: 'Forget a memory',
+        summary: [fact],
+      }),
+      'The user declined to forget this memory.',
+      async () => {
+        await api.commit(async (tx) => {
+          removeMemory(await tx.doc(userDocs.memory, key, null), id);
+        }, context);
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to forget this memory.'),
-      };
-    }
-
-    await api.commit(async (tx) => {
-      removeMemory(await tx.doc(userDocs.memory, key, null), id);
-    }, context);
-
-    return {
-      details: { approval, id, text: fact },
-      output: text(`Forgot [${id}].`),
-    };
+        return {
+          details: { id, text: fact },
+          output: text(`Forgot [${id}].`),
+        };
+      }
+    );
   },
 });
 

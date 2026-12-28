@@ -24,7 +24,7 @@ export {
   type ConnectorTool,
   connectorsExtension,
 } from './connector';
-export { QuestionsDoc, requestApproval } from './host-input';
+export { QuestionsDoc, requestApproval, whenApproved } from './host-input';
 export { type NetworkMode, defaultNetwork, networkModes } from '../network';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export { TitleDoc, plainTitle, titleChat } from './title';

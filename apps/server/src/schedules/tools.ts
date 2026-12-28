@@ -14,6 +14,7 @@ import {
   requestApproval,
   text,
   waitingTool,
+  whenApproved,
 } from '@lab/harness';
 
 import { assertNever } from '../assert';
@@ -136,31 +137,28 @@ const scheduleCreate = waitingTool({
       return failure(invalid);
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Schedule “${args.title}”`,
-      summary: [
-        scheduleWords(args.cron, zone) ??
-          `${args.description} (${args.cron}, ${zone})`,
-        ...(args.quiet ? [quietWords] : []),
-        args.prompt,
-      ],
-    });
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Schedule “${args.title}”`,
+        summary: [
+          scheduleWords(args.cron, zone) ??
+            `${args.description} (${args.cron}, ${zone})`,
+          ...(args.quiet ? [quietWords] : []),
+          args.prompt,
+        ],
+      }),
+      'The user declined to schedule this task.',
+      async () => {
+        const task = await once(api, 'task', context, () =>
+          createTask(api.conversationId, { ...args, timezone: zone })
+        );
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to schedule this task.'),
-      };
-    }
-
-    const task = await once(api, 'task', context, () =>
-      createTask(api.conversationId, { ...args, timezone: zone })
+        return {
+          details: { task },
+          output: text(`Scheduled ${line(task)}.`),
+        };
+      }
     );
-
-    return {
-      details: { approval, task },
-      output: text(`Scheduled ${line(task)}.`),
-    };
   },
 });
 
@@ -239,46 +237,36 @@ const scheduleUpdate = waitingTool({
       return failure('Pass a description of the new schedule too.');
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action:
-        change.enabled === true
-          ? `Resume the “${task.title}” scheduled task`
-          : `Change the “${task.title}” scheduled task`,
-      summary: [
-        change.title === undefined ? '' : `Name: ${change.title}`,
-        change.description === undefined
-          ? ''
-          : `Description: ${change.description}`,
-        change.cron === undefined && change.timezone === undefined
-          ? ''
-          : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
-        change.quiet === undefined ? '' : tells(change.quiet),
-        change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
-      ].filter(Boolean),
-    });
-
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to change this task.'),
-      };
-    }
-
-    const result = await once(api, 'updated', context, () =>
-      updateTask(
-        ownerId,
-        taskId,
-        retimed ? { description: words, ...change } : change
-      )
+    return whenApproved(
+      requestApproval(api, context, {
+        action:
+          change.enabled === true
+            ? `Resume the “${task.title}” scheduled task`
+            : `Change the “${task.title}” scheduled task`,
+        summary: [
+          change.title === undefined ? '' : `Name: ${change.title}`,
+          change.description === undefined
+            ? ''
+            : `Description: ${change.description}`,
+          change.cron === undefined && change.timezone === undefined
+            ? ''
+            : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
+          change.quiet === undefined ? '' : tells(change.quiet),
+          change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
+        ].filter(Boolean),
+      }),
+      'The user declined to change this task.',
+      async () =>
+        updateResult(
+          await once(api, 'updated', context, () =>
+            updateTask(
+              ownerId,
+              taskId,
+              retimed ? { description: words, ...change } : change
+            )
+          )
+        )
     );
-
-    return {
-      ...updateResult(result),
-      details: {
-        approval,
-        ...(result.kind === 'updated' && { task: result.task }),
-      },
-    };
   },
 });
 
@@ -304,24 +292,21 @@ const scheduleDelete = waitingTool({
       return failure(missing);
     }
 
-    const { approval, approved } = await approve(api, context, {
-      action: `Delete the “${task.title}” scheduled task`,
-      summary: [task.description, task.prompt],
-    });
+    return whenApproved(
+      approve(api, context, {
+        action: `Delete the “${task.title}” scheduled task`,
+        summary: [task.description, task.prompt],
+      }),
+      'The user declined to delete this task.',
+      async () => {
+        await deleteTask(ownerId, task.id);
 
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to delete this task.'),
-      };
-    }
-
-    await deleteTask(ownerId, task.id);
-
-    return {
-      details: { approval, task },
-      output: text(`Deleted ${line(task)}.`),
-    };
+        return {
+          details: { task },
+          output: text(`Deleted ${line(task)}.`),
+        };
+      }
+    );
   },
 });
 

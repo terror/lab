@@ -10,7 +10,6 @@ import {
   obj,
   opt,
   str,
-  type Approval,
   errorMessage,
   failure,
   readTool,
@@ -19,6 +18,7 @@ import {
   requestApproval,
   text,
   waitingTool,
+  whenApproved,
 } from '@lab/harness';
 
 import { requireOwner } from '../core/records';
@@ -124,18 +124,17 @@ async function requested(
 
 async function attempt(
   run: () => Promise<ConnectorSummary>,
-  done: (connector: ConnectorSummary) => string,
-  details: { approval?: Approval } = {}
+  done: (connector: ConnectorSummary) => string
 ) {
   try {
     const connector = await run();
 
     return {
-      details: { ...details, connector },
+      details: { connector },
       output: text(`${done(connector)}\n${line(connector)}`),
     };
   } catch (error) {
-    return failure(errorMessage(error), details);
+    return failure(errorMessage(error));
   }
 }
 
@@ -175,22 +174,18 @@ const connectorAdd = waitingTool({
       return failure(errorMessage(error));
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Add the “${args.name}” connector`,
-      summary: [args.url, 'Lab will be able to use its tools in your chats.'],
-    });
-
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to add it.'),
-      };
-    }
-
-    return attempt(
-      () => once(api, 'added', context, () => add(api.conversationId, args)),
-      () => 'Added the connector.',
-      { approval }
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Add the “${args.name}” connector`,
+        summary: [args.url, 'Lab will be able to use its tools in your chats.'],
+      }),
+      'The user declined to add it.',
+      () =>
+        attempt(
+          () =>
+            once(api, 'added', context, () => add(api.conversationId, args)),
+          () => 'Added the connector.'
+        )
     );
   },
 });
@@ -221,23 +216,18 @@ const connectorUpdate = waitingTool({
       return failure(missing);
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Turn on the “${current.name}” connector`,
-      summary: [
-        current.host,
-        fields.name === undefined ? '' : `Name: ${fields.name}`,
-        'Lab will be able to use its tools in your chats.',
-      ].filter(Boolean),
-    });
-
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to turn it on.'),
-      };
-    }
-
-    return attempt(update, () => 'Updated the connector.', { approval });
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Turn on the “${current.name}” connector`,
+        summary: [
+          current.host,
+          fields.name === undefined ? '' : `Name: ${fields.name}`,
+          'Lab will be able to use its tools in your chats.',
+        ].filter(Boolean),
+      }),
+      'The user declined to turn it on.',
+      () => attempt(update, () => 'Updated the connector.')
+    );
   },
 });
 
@@ -252,25 +242,20 @@ const connectorRemove = waitingTool({
       return failure(missing);
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Remove the “${current.name}” connector`,
-      summary: [current.host, 'Lab will no longer be able to use its tools.'],
-    });
-
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to remove it.'),
-      };
-    }
-
-    return attempt(
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Remove the “${current.name}” connector`,
+        summary: [current.host, 'Lab will no longer be able to use its tools.'],
+      }),
+      'The user declined to remove it.',
       () =>
-        once(api, 'removed', context, () =>
-          remove(api.conversationId, args.id)
-        ),
-      () => 'Removed the connector.',
-      { approval }
+        attempt(
+          () =>
+            once(api, 'removed', context, () =>
+              remove(api.conversationId, args.id)
+            ),
+          () => 'Removed the connector.'
+        )
     );
   },
 });

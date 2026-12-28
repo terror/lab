@@ -595,6 +595,31 @@ test('an approved connector that can’t be added keeps its approval', async () 
   ]);
 });
 
+test('an approved connector call that fails keeps its error', async () => {
+  const headers = await signInAdmin();
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+
+  spyOn(Client.prototype, 'callTool').mockRejectedValueOnce(new Error('bar'));
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'qux' }, 'baz'),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await answered(headers, [['baz', 'approved']]);
+
+  expect((await toolDetails(headers, id))[1]).toEqual({
+    approval: {
+      action: 'Use write from Foo',
+      decision: 'approved',
+      summary: ['value: "qux"'],
+    },
+    error: { issues: [], kind: 'failed', message: 'bar' },
+  });
+});
+
 test('tools that ask the user are only offered to the model', async () => {
   const headers = await signInAdmin();
 

@@ -17,6 +17,7 @@ import {
   page,
   str,
   waitingTool,
+  whenApproved,
 } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
@@ -172,27 +173,17 @@ const projectUpdate = waitingTool({
       return failure(missing);
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
-      action: `Change the instructions of the “${current.name}” project`,
-      summary: [
-        change.instructions || 'No instructions.',
-        change.name === undefined ? '' : `Name: ${change.name}`,
-      ].filter(Boolean),
-    });
-
-    if (!approved) {
-      return {
-        details: { approval },
-        output: text('The user declined to change the project’s instructions.'),
-      };
-    }
-
-    const changed = await updateProject(ownerId, id, change);
-
-    return {
-      ...updated(changed),
-      details: { approval, ...(changed && { project: changed }) },
-    };
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Change the instructions of the “${current.name}” project`,
+        summary: [
+          change.instructions || 'No instructions.',
+          change.name === undefined ? '' : `Name: ${change.name}`,
+        ].filter(Boolean),
+      }),
+      'The user declined to change the project’s instructions.',
+      async () => updated(await updateProject(ownerId, id, change))
+    );
   },
 });
 
