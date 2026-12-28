@@ -205,14 +205,21 @@ fn main() {
         .initialization_script(
           "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
         )
-        .on_download(|_webview, event| {
-          if let DownloadEvent::Finished {
-            url,
-            success: false,
-            ..
-          } = event
-          {
-            eprintln!("error: failed to download `{url}`");
+        .on_download(|webview, event| {
+          if let DownloadEvent::Finished { url, success, .. } = event {
+            if !success {
+              eprintln!("error: failed to download `{url}`");
+            }
+
+            if let Some(window) = webview.app_handle().get_webview_window(WINDOW)
+              && let Err(error) = emit(
+                &window,
+                "lab:download",
+                if success { "saved" } else { "failed" },
+              )
+            {
+              eprintln!("error: failed to announce the download of `{url}`: {error}");
+            }
           }
 
           true
