@@ -2,7 +2,6 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { ping } from '@lab/db';
 import { Hono } from 'hono';
 import { generateSpecs } from 'hono-openapi';
-import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
@@ -29,7 +28,9 @@ import frame, { framePaths } from './frame';
 import { docsPage } from './http/docs';
 import { errorResponse, errorResponses, tagByResource } from './http/openapi';
 import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
+import { limitBody } from './http/validator';
 import library from './library/routes';
+import mcp from './mcp/routes';
 import memory from './memory/routes';
 import milestones from './milestones';
 import { defaultModel, listModels } from './models/models';
@@ -126,16 +127,8 @@ const api = new Hono()
 
     return c.json({ status: 'ok' });
   })
-  .on(
-    ['GET', 'POST'],
-    '/auth/*',
-    bodyLimit({
-      maxSize: AUTH_BODY_BYTES,
-      onError: () => {
-        throw new HTTPException(413, { message: 'Request body is too large' });
-      },
-    }),
-    (c) => auth.handler(c.req.raw)
+  .on(['GET', 'POST'], '/auth/*', limitBody(AUTH_BODY_BYTES), (c) =>
+    auth.handler(c.req.raw)
   )
   .route('/', changelog)
   .route('/capabilities', capabilities)
@@ -171,6 +164,7 @@ const api = new Hono()
   .route('/providers', providers)
   .route('/push', push)
   .route('/library', library)
+  .route('/mcp', mcp)
   .route('/memory', memory)
   .route('/milestones', milestones)
   .route('/schedules', schedules)

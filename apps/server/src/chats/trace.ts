@@ -188,7 +188,7 @@ export function traceStep(entry: EntryRecord, agent: string | null) {
   };
 }
 
-type TraceStep = ReturnType<typeof traceStep>;
+export type TraceStep = ReturnType<typeof traceStep>;
 
 async function allEntries(conversation: Conversation): Promise<EntryRecord[]> {
   return (

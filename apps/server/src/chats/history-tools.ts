@@ -27,12 +27,7 @@ import { toConversationId } from '../core/ids';
 import { liveChat, requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import { lineage, within } from './lineage';
-import {
-  type Period,
-  chatsDuring,
-  markedSnippet,
-  searchMessages,
-} from './message-search';
+import { type Period, findChats } from './message-search';
 
 const HISTORY_READ_LENGTH = 100_000;
 
@@ -78,25 +73,11 @@ export async function searchChats(
 ) {
   const chat = await requireChat(conversationId);
 
-  if (!query) {
-    return chatsDuring(chat.ownerId, period, {
-      exclude: chat.id,
-      limit: LIST_LIMIT + 1,
-    });
-  }
-
-  const matches = await searchMessages(chat.ownerId, query, {
+  return findChats(chat.ownerId, query, {
     exclude: chat.id,
-    limit: SEARCH_LIMIT + 1,
+    limit: (query ? SEARCH_LIMIT : LIST_LIMIT) + 1,
     period,
   });
-
-  return matches.map(({ id, snippet, title, updatedAt }) => ({
-    id,
-    snippet: markedSnippet(snippet),
-    title,
-    updatedAt,
-  }));
 }
 
 const DISABLED =
