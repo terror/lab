@@ -368,13 +368,20 @@ function stageScene() {
   vi.mocked(sceneFor).mockReturnValue({
     label: 'foo',
     load: async () => () => performer,
+    outfit: { name: 'bar', pieces: [] },
     season: { from: 101, to: 1231 },
   });
 
   return performer;
 }
 
-test('a scene knows where the message box is and hears typing and sending', async () => {
+test('a scene dresses the flask, knows where the message box is, and hears typing and sending', async () => {
+  vi.useFakeTimers({ now: new Date(2026, 6, 1), toFake: ['Date'] });
+
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+
   const { cue, step } = stageScene();
 
   const { screen } = await renderHome({
@@ -396,6 +403,8 @@ test('a scene knows where the message box is and hears typing and sending', asyn
     .toEqual(['type', 'send']);
 
   const box = rect('composer-box');
+  expect(screen.container.querySelector('[data-outfit=bar]')).not.toBeNull();
+
   const scene = rect('scene');
 
   expect(cue.mock.lastCall?.[1].box).toEqual({

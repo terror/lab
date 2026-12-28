@@ -9,6 +9,7 @@ import { spring, useMaxFeatures } from '@/lib/feel/motion';
 import { outfitFor } from '@/lib/feel/outfits';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import type { Scene } from '@/scenes/scene';
 import { useQuery } from '@tanstack/react-query';
 import {
   LazyMotion,
@@ -135,7 +136,15 @@ function useDoze(enabled: boolean) {
   return pose;
 }
 
-export function HomeMark({ assemble }: { assemble: boolean }) {
+export function HomeMark({
+  assemble,
+  picked = false,
+  scene,
+}: {
+  assemble: boolean;
+  picked?: boolean;
+  scene?: Scene;
+}) {
   const dressed = useMoment('home.dress').on;
   const idle = useMoment('home.idle').on;
   const playful = useMoment('home.toy').on;
@@ -224,7 +233,11 @@ export function HomeMark({ assemble }: { assemble: boolean }) {
         >
           <LiveMark
             className='size-10'
-            outfit={dressed ? outfitFor(today, milestone) : undefined}
+            outfit={
+              dressed
+                ? outfitFor({ day: today, milestone, picked, scene })
+                : undefined
+            }
             state={toy ?? states[pose]}
           />
         </m.span>

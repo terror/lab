@@ -9,7 +9,12 @@ import { SceneLayer } from './scene-layer';
 const day = new Date(2026, 0, 1);
 
 function sceneOf(load: Scene['load']): Scene {
-  return { label: 'foo', load, season: { from: 101, to: 1231 } };
+  return {
+    label: 'foo',
+    load,
+    outfit: { name: 'bar', pieces: [] },
+    season: { from: 101, to: 1231 },
+  };
 }
 
 function fakePerformer() {

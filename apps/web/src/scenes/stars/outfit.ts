@@ -1,0 +1,29 @@
+import type { Look } from '@/components/ui/outfit';
+
+export const outfit: Look = {
+  name: 'stars',
+  pieces: [
+    {
+      motion: 'bob',
+      part: 'coral',
+      rows: [
+        '....pppp..yy',
+        '...ppppppyy.',
+        '...ppppyyp..',
+        '..pyyyypppp.',
+        '.yyypppppp..',
+        'yy..pppp....',
+      ],
+      x: 4,
+      y: -16,
+    },
+    {
+      motion: 'blink',
+      part: 'coral',
+      rows: ['.y.', 'yyy', '.y.'],
+      x: -8,
+      y: 2,
+    },
+    { delay: 1.3, motion: 'blink', part: 'coral', rows: ['w'], x: 30, y: 2 },
+  ],
+};
