@@ -1,15 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
-import { PlanDoc } from '@lab/harness';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 
 import { allowed, auth } from '../account/auth';
-import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
 import type { ChatEvent } from '../schemas';
 import { stripOps, stripView } from './images';
+import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';
 
 const LIMIT = 20;
@@ -67,14 +66,6 @@ async function watching(headers: Headers, id: ConversationId) {
   return user !== undefined && (await canOpen(user.id, id));
 }
 
-async function watchPlan(conversation: Conversation) {
-  await conversation.commit(async (tx) => {
-    await tx.doc(PlanDoc, conversation.id);
-  }, BACKGROUND_CONTEXT);
-
-  return harness().watchDoc(PlanDoc, conversation.id, BACKGROUND_CONTEXT);
-}
-
 export async function openingView(conversation: Conversation) {
   const watch = await conversation.watch(BACKGROUND_CONTEXT);
 
@@ -82,11 +73,7 @@ export async function openingView(conversation: Conversation) {
 
   await watch.stop();
 
-  const plan = await harness().snapshot(
-    PlanDoc,
-    conversation.id,
-    BACKGROUND_CONTEXT
-  );
+  const plan = await readPlan(conversation.id);
 
   return { plan, view };
 }
