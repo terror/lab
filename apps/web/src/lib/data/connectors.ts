@@ -74,11 +74,16 @@ export function deleteConnector(id: number) {
 
 export function useConnectorsUpdate<T>(
   mutationFn: (value: T) => Promise<ConnectorsState>,
-  inlineError = false,
-  onSaved?: (value: T) => void
+  {
+    fieldStatuses,
+    onSaved,
+  }: {
+    fieldStatuses?: readonly number[];
+    onSaved?: (value: T) => void;
+  } = {}
 ) {
   return useRefreshMutation(mutationFn, {
-    inlineError,
+    fieldStatuses,
     onSuccess: (_, _queryClient, value) => onSaved?.(value),
     set: connectorsQueryOptions.queryKey,
   });

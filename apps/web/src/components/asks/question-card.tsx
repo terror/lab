@@ -1,6 +1,5 @@
 import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ReadOnly } from '@/lib/chat/read-only';
@@ -103,7 +102,6 @@ export function QuestionCard({
             Send
           </Button>
         </form>
-        {send.error && <ErrorMessage>{send.error.message}</ErrorMessage>}
       </NeedsYou>
     </Answered>
   );

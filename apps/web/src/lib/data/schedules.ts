@@ -61,7 +61,7 @@ export function useTimezoneReport() {
   const timezone = useSyncExternalStore(subscribeReturn, currentTimezone);
 
   const { mutate } = useMutation({
-    meta: { inlineError: true },
+    meta: { background: true },
     mutationFn: (zone: string) =>
       call(client.schedules.timezone.$put({ json: { timezone: zone } })),
     retry: 3,

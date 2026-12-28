@@ -1,10 +1,8 @@
+import { notify, notifyError, notifyWhile } from '@/lib/feel/notify';
 import { onNative } from '@/lib/native';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
-import { toast } from 'sonner';
 import { z } from 'zod';
-
-const CHECKING = 'checking-for-updates';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -32,7 +30,7 @@ export function AppUpdates() {
   const { mutate: install } = useMutation({ mutationFn: installUpdate });
 
   const offer = useEffectEvent(() => {
-    toast('A new version of the Lab app is available.', {
+    notify('A new version of the Lab app is available.', {
       action: {
         label: 'Restart',
         onClick: (event) => {
@@ -46,18 +44,17 @@ export function AppUpdates() {
   });
 
   const check = useEffectEvent(async () => {
-    toast.loading('Checking for updates…', { id: CHECKING });
-
-    const { data, isError } = await refetch();
-
-    toast.dismiss(CHECKING);
+    const { data, isError } = await notifyWhile(
+      'Checking for updates…',
+      refetch()
+    );
 
     if (isError) {
-      toast.error('Couldn’t check for updates. Try again.');
+      notifyError('Couldn’t check for updates. Try again.');
     } else if (data) {
       offer();
     } else {
-      toast('Lab is up to date.');
+      notify('Lab is up to date.');
     }
   });
 

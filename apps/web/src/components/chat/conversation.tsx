@@ -79,7 +79,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
-  type SetStateAction,
   useCallback,
   useEffect,
   useMemo,
@@ -151,13 +150,11 @@ function useConversationComposer(
   onSend: () => void
 ) {
   const { scrollToEnd } = useMessageScroller();
-  const { composer, resetSend, send } = useChatComposer(id);
+  const { composer, send } = useChatComposer(id);
   const { attachments, inputRef, onQuotesChange, quotes, submitting } =
     composer;
 
   const answer = useAnswer(id, question ?? '');
-
-  const { reset: resetAnswer } = answer;
 
   const write = useLocation({ select: ({ state }) => state.write });
 
@@ -178,14 +175,12 @@ function useConversationComposer(
   const submit = (content: string, steer: boolean) => {
     onSend();
     scrollToEnd({ behavior: 'smooth' });
-    resetAnswer();
     send({ attachments, content, quotes, steer });
   };
 
   const reply = async (content: string) => {
     onSend();
     scrollToEnd({ behavior: 'smooth' });
-    resetSend();
 
     try {
       await answer.mutateAsync(withQuotes(quotes, content));
@@ -209,24 +204,15 @@ function useConversationComposer(
     (content: string) => {
       onSend();
       scrollToEnd({ behavior: 'smooth' });
-      resetAnswer();
       send({ attachments: [], content, quotes: [], steer: false });
     },
-    [onSend, resetAnswer, scrollToEnd, send]
+    [onSend, scrollToEnd, send]
   );
 
   return {
     ...composer,
     answering,
     choose: submitting ? undefined : choose,
-    error: answer.error?.message ?? composer.error,
-    onDraftChange: (value: SetStateAction<string>) => {
-      if (answer.isError) {
-        answer.reset();
-      }
-
-      composer.onDraftChange(value);
-    },
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
     onSteer: (content: string) => submit(content, true),
     onSubmit: (content: string) =>
@@ -247,7 +233,7 @@ function useRunEnd(id: number, stage: RunStage) {
   const ran = useRef(false);
 
   const { mutate: markRead } = useMutation({
-    meta: { inlineError: true },
+    meta: { background: true },
     mutationFn: (_ended: boolean) => readConversation(id),
     onSettled: (_data, _error, ended) =>
       ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),

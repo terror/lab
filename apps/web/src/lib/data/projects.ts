@@ -54,7 +54,6 @@ export function useProjectSave<T>(
   onSaved?: (value: T) => void
 ) {
   return useRefreshMutation(mutationFn, {
-    inlineError: true,
     onSuccess: async (_, queryClient, value) => {
       await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
       onSaved?.(value);

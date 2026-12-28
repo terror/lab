@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -48,7 +49,7 @@ test('deleting a provider names what it stores and asks first', async () => {
     .toEqual(['/api/providers/foo']);
 });
 
-test('a provider is picked by searching for it, and picking another clears an error', async () => {
+test('a provider is picked by searching for it, and keeps its key when saving fails', async () => {
   stubFetch((_, init) =>
     init?.method === 'PUT'
       ? Response.json({ error: 'qux' }, { status: 400 })
@@ -77,7 +78,12 @@ test('a provider is picked by searching for it, and picking another clears an er
         })
   );
 
-  const { screen } = await renderWithQuery(<Providers />);
+  const { screen } = await renderWithQuery(
+    <>
+      <Providers />
+      <Toaster />
+    </>
+  );
 
   await screen.getByRole('button', { name: 'Add provider' }).click();
   await screen.getByRole('combobox', { name: 'Search providers' }).fill('fo');
@@ -99,11 +105,7 @@ test('a provider is picked by searching for it, and picking another clears an er
   await screen.getByRole('button', { name: 'Add', exact: true }).click();
 
   await expect.element(screen.getByText('qux')).toBeVisible();
-
-  await screen.getByRole('button', { name: 'Change' }).click();
-  await screen.getByRole('option', { name: 'Baz' }).click();
-
-  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
+  await expect.element(screen.getByLabelText('API key')).toHaveValue('bar');
 });
 
 test('a provider saved after its dialog closed leaves the next one open', async () => {

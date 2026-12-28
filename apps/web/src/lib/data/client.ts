@@ -38,6 +38,13 @@ export async function call<T extends ClientResponse<unknown>>(
   }
 }
 
+export function fieldMessage(error: Error | null, statuses: readonly number[]) {
+  return error?.cause instanceof DetailedError &&
+    statuses.includes(error.cause.statusCode ?? 0)
+    ? error.message
+    : undefined;
+}
+
 export async function callIfFound<T extends ClientResponse<unknown>>(
   response: Promise<T>
 ) {

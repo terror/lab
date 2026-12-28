@@ -8,7 +8,7 @@ import { useConversationSummary } from '@/lib/data/conversations';
 import { invalidateAll } from '@/lib/data/mutations';
 import { type Project, deleteProject } from '@/lib/data/projects';
 import { trashedQueryKeys, useUndoTrash } from '@/lib/data/trash';
-import { undoToast } from '@/lib/data/undo';
+import { undoToast } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

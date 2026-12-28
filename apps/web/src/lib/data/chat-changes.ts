@@ -1,3 +1,4 @@
+import { undoToast } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -11,7 +12,6 @@ import {
 import { invalidateAll } from './mutations';
 import { projectsQueryOptions } from './projects';
 import { trashedQueryKeys, useUndoTrash } from './trash';
-import { undoToast } from './undo';
 
 export function usePinChat(
   { id, pinned }: { id: number; pinned: boolean },

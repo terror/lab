@@ -10,7 +10,6 @@ import {
 } from '@/components/composer/composer-attachments';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ModelPicker } from '@/components/composer/model-picker';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -29,6 +28,7 @@ import { notes, useCurrentNote } from '@/lib/data/hints';
 import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
 import { useAdmin } from '@/lib/data/profile';
 import { fade, spring } from '@/lib/feel/motion';
+import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
@@ -50,7 +50,6 @@ import {
   type SubmitEvent,
 } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
-import { toast } from 'sonner';
 
 const IDLE_MS = 5000;
 
@@ -297,7 +296,6 @@ export function Composer({
   attachments,
   commandContext = noCommandContext,
   draft,
-  error,
   inputRef,
   model,
   onAttachmentsChange,
@@ -318,7 +316,6 @@ export function Composer({
   attachments: Attachment[];
   commandContext?: CommandContext;
   draft: string;
-  error?: string;
   inputRef?: Ref<HTMLTextAreaElement>;
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
@@ -335,7 +332,6 @@ export function Composer({
   submitting?: boolean;
   tips?: boolean;
 }) {
-  const [attachError, setAttachError] = useState<string>();
   const note = useCurrentNote();
   const [focused, setFocused] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -363,9 +359,6 @@ export function Composer({
 
   const tip = useTip(watching, idle);
 
-  const dictationError =
-    dictation.state.kind === 'failed' ? dictation.state.message : undefined;
-
   const drafting = running === true && !empty;
 
   const steering = drafting && onSteer !== undefined && !answering;
@@ -378,7 +371,6 @@ export function Composer({
     attachments,
     model,
     onAttachmentsChange,
-    onError: setAttachError,
   });
 
   usePhoneShare(intake.ready, (files, text) => {
@@ -402,12 +394,11 @@ export function Composer({
     }
 
     if (intake.room < 0) {
-      setAttachError(attachmentLimitMessage);
+      notifyError(attachmentLimitMessage);
       return false;
     }
 
     dictation.cancel();
-    setAttachError(undefined);
 
     return true;
   };
@@ -435,18 +426,15 @@ export function Composer({
 
   const runCommand = async (command: SlashCommand) => {
     onDraftChange('');
-    setAttachError(undefined);
 
     try {
       const message = await command.run(commandContext);
 
       if (message) {
-        toast(message);
+        notify(message);
       }
     } catch (failure) {
-      setAttachError(
-        failure instanceof Error ? failure.message : String(failure)
-      );
+      notifyError(failure instanceof Error ? failure.message : String(failure));
     }
   };
 
@@ -587,11 +575,6 @@ export function Composer({
           </div>
         </div>
       </div>
-      {(attachError ?? dictationError ?? error) && (
-        <ErrorMessage className='mt-2 px-4'>
-          {attachError ?? dictationError ?? error}
-        </ErrorMessage>
-      )}
       {submitting && !online && (
         <output className='mt-2 block px-4 text-sm text-muted-foreground'>
           You’re offline. Lab will send this when you’re back.

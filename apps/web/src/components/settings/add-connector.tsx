@@ -1,5 +1,4 @@
 import { ConnectorLogo } from '@/components/shared/connector-logo';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import {
   DialogDescription,
@@ -14,6 +13,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
   type ConnectorFields,
@@ -67,6 +67,10 @@ const services = [
   },
 ];
 
+const nameStatuses = [409];
+
+const urlStatuses = [400];
+
 export const blankConnector: ConnectorFields = { name: '', url: '' };
 
 function ByUrl({
@@ -82,7 +86,10 @@ function ByUrl({
   onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
 }) {
-  const create = useConnectorsUpdate(createConnector, true, onAdded);
+  const create = useConnectorsUpdate(createConnector, {
+    fieldStatuses: [...nameStatuses, ...urlStatuses],
+    onSaved: onAdded,
+  });
 
   const edit = (key: keyof ConnectorFields) => (value: string) =>
     onChange({ ...fields, [key]: value });
@@ -116,6 +123,7 @@ function ByUrl({
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />
+          <FieldError>{fieldMessage(create.error, nameStatuses)}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor='connector-url'>URL</FieldLabel>
@@ -128,8 +136,8 @@ function ByUrl({
             placeholder='https://example.com/mcp'
             value={fields.url}
           />
+          <FieldError>{fieldMessage(create.error, urlStatuses)}</FieldError>
         </Field>
-        {create.error && <FieldError>{create.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
         <Button onClick={onBack} type='button' variant='ghost'>
@@ -165,7 +173,7 @@ function Services({
   onByUrl: () => void;
   onClose: () => void;
 }) {
-  const create = useConnectorsUpdate(createConnector, true);
+  const create = useConnectorsUpdate(createConnector);
 
   const add = (service: ConnectorFields) =>
     create.mutate(service, {
@@ -215,7 +223,6 @@ function Services({
             );
           })}
         </ul>
-        {create.error && <ErrorMessage>{create.error.message}</ErrorMessage>}
       </div>
       <DialogFooter>
         <Button onClick={onClose} variant='ghost'>

@@ -8,7 +8,9 @@ function Toaster(props: ToasterProps) {
   return (
     <Sonner
       className='group'
-      mobileOffset={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+      closeButton
+      mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 3.75rem)' }}
+      offset={{ top: '3.5rem' }}
       style={
         {
           '--normal-bg': 'var(--popover)',
@@ -18,6 +20,7 @@ function Toaster(props: ToasterProps) {
         } as CSSProperties
       }
       theme={dark ? 'dark' : 'light'}
+      toastOptions={{ closeButtonAriaLabel: 'Dismiss' }}
       {...props}
     />
   );

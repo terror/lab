@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type Project,
@@ -63,7 +62,6 @@ export function ProjectInstructions({
         placeholder='Use a friendly tone and keep answers short.'
         value={instructions}
       />
-      {save.error && <FieldError>{save.error.message}</FieldError>}
       <div className='flex justify-end gap-2'>
         <Button onClick={onCancel} type='button' variant='ghost'>
           Cancel

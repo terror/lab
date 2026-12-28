@@ -1,6 +1,5 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { LoadError } from '@/components/shared/load-error';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Button } from '@/components/ui/button';
@@ -53,7 +52,6 @@ function Instructions({ saved }: { saved: string }) {
 
   const save = useMemoryUpdate(
     (instructions: string) => updateMemory({ instructions }),
-    false,
     settle
   );
 
@@ -108,7 +106,6 @@ function Picture() {
   const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  const error = upload.error ?? remove.error;
   const pending = upload.isPending || remove.isPending;
 
   const control = (
@@ -172,7 +169,6 @@ function Picture() {
           const [file] = event.target.files ?? [];
 
           if (file) {
-            remove.reset();
             upload.mutate(file);
           }
 
@@ -180,14 +176,10 @@ function Picture() {
         }}
         type='file'
       />
-      {error && <ErrorMessage>{error.message}</ErrorMessage>}
       <ConfirmDialog
         action='Remove'
         description='Lab will delete your picture and show your initials instead. This can’t be undone.'
-        onConfirm={() => {
-          upload.reset();
-          remove.mutate(undefined);
-        }}
+        onConfirm={() => remove.mutate(undefined)}
         onOpenChange={setConfirming}
         open={confirming}
         title='Remove your picture?'
@@ -203,18 +195,15 @@ export function YourData() {
   const [leaving, setLeaving] = useState(false);
 
   const depart = useMutation({
-    meta: { inlineError: true },
     mutationFn: leave,
     onSuccess: () => signOut(queryClient),
   });
 
   const remove = useMutation({
-    meta: { inlineError: true },
     mutationFn: deleteAccount,
     onSuccess: () => signOut(queryClient),
   });
 
-  const error = depart.error ?? remove.error;
   const pending = depart.isPending || remove.isPending;
 
   return (
@@ -265,14 +254,10 @@ export function YourData() {
           />
         )}
       </ul>
-      {error && <ErrorMessage>{error.message}</ErrorMessage>}
       <ConfirmDialog
         action='Leave Lab'
         description={`You’ll be signed out right away. The admin can restore your access within ${REMOVAL_DAYS} days. After that, everything you have in Lab is permanently deleted.`}
-        onConfirm={() => {
-          remove.reset();
-          depart.mutate();
-        }}
+        onConfirm={() => depart.mutate()}
         onOpenChange={setLeaving}
         open={leaving}
         title='Leave Lab?'
@@ -286,10 +271,7 @@ export function YourData() {
       <ConfirmDialog
         action='Delete account'
         description='Your chats, projects, files, memories, connectors, and computer will be permanently deleted. This can’t be undone.'
-        onConfirm={() => {
-          depart.reset();
-          remove.mutate();
-        }}
+        onConfirm={() => remove.mutate()}
         onOpenChange={setConfirming}
         open={confirming}
         title='Delete your account?'

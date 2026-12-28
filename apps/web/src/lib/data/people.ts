@@ -1,9 +1,9 @@
+import { undoToast } from '@/lib/feel/notify';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
-import { undoToast } from './undo';
 
 type PeopleState = InferResponseType<typeof client.people.$get, 200>;
 
@@ -51,10 +51,10 @@ export function setLimit({ id, limit }: { id: string; limit: number }) {
 
 export function usePeopleUpdate<T, R extends PeopleState>(
   mutationFn: (value: T) => Promise<R>,
-  inlineError = false
+  fieldStatuses?: readonly number[]
 ) {
   return useRefreshMutation(mutationFn, {
-    inlineError,
+    fieldStatuses,
     set: peopleQueryOptions.queryKey,
   });
 }

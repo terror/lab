@@ -1,4 +1,3 @@
-import { ErrorMessage } from '@/components/shared/error-message';
 import { LabMark } from '@/components/shared/lab-mark';
 import { Button } from '@/components/ui/button';
 import { signOut, useUser } from '@/lib/data/auth';
@@ -10,17 +9,11 @@ export function OpenDesktop({ challenge }: { challenge: string }) {
   const queryClient = useQueryClient();
 
   const open = useMutation({
-    meta: { inlineError: true },
     mutationFn: () => offerHandoff(challenge),
     onSuccess: (url) => window.location.assign(url),
   });
 
-  const leave = useMutation({
-    meta: { inlineError: true },
-    mutationFn: () => signOut(queryClient),
-  });
-
-  const error = open.error ?? leave.error;
+  const leave = useMutation({ mutationFn: () => signOut(queryClient) });
 
   return (
     <main className='flex min-h-svh items-center justify-center bg-background p-6'>
@@ -54,7 +47,6 @@ export function OpenDesktop({ challenge }: { challenge: string }) {
               Use another account
             </Button>
           )}
-          {error && <ErrorMessage>{error.message}</ErrorMessage>}
         </div>
       </div>
     </main>

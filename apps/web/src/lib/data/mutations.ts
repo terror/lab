@@ -4,8 +4,9 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useRef } from 'react';
+
+import { fieldMessage } from './client';
 
 export function invalidateAll(queryClient: QueryClient, queryKeys: QueryKey[]) {
   return Promise.all(
@@ -13,7 +14,7 @@ export function invalidateAll(queryClient: QueryClient, queryKeys: QueryKey[]) {
   );
 }
 
-export function useLateError() {
+function useMounted() {
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -24,44 +25,34 @@ export function useLateError() {
     };
   }, []);
 
-  return useCallback((error: Error) => {
-    if (!mounted.current) {
-      toast.error(error.message);
-    }
-  }, []);
+  return mounted;
 }
 
 export function useRefreshMutation<T = void, R = unknown>(
   mutationFn: (value: T) => Promise<R>,
   {
-    inlineError,
+    fieldStatuses = [],
     invalidate = [],
-    onError,
     onSuccess,
     scope,
     set,
   }: {
-    inlineError?: boolean;
+    fieldStatuses?: readonly number[];
     invalidate?: QueryKey[];
-    onError?: (error: Error) => void;
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
     set?: QueryKey;
   }
 ) {
   const queryClient = useQueryClient();
-  const lateError = useLateError();
+  const mounted = useMounted();
 
   return useMutation({
-    meta: { inlineError },
-    mutationFn,
-    onError: (error) => {
-      onError?.(error);
-
-      if (inlineError) {
-        lateError(error);
-      }
+    meta: {
+      shown: (error) =>
+        mounted.current && fieldMessage(error, fieldStatuses) !== undefined,
     },
+    mutationFn,
     onSuccess: async (result, value) => {
       if (set) {
         await queryClient.cancelQueries({ exact: true, queryKey: set });

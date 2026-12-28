@@ -1,4 +1,3 @@
-import { ErrorMessage } from '@/components/shared/error-message';
 import { ToolConversation } from '@/components/tools';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -6,7 +5,6 @@ import { Dot } from '@/components/ui/dot';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressCount } from '@/components/ui/progress-count';
 import { editPlan } from '@/lib/data/conversations';
-import { useLateError } from '@/lib/data/mutations';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { PLAN_LIMIT, type PlanStep, STEP_LENGTH } from '@lab/server/schemas';
@@ -206,14 +204,18 @@ function Step({
   );
 }
 
-function AddStep({ onAdd }: { onAdd: (text: string) => void }) {
+function AddStep({
+  onAdd,
+}: {
+  onAdd: (text: string, onFailed: () => void) => void;
+}) {
   const [text, setText] = useState('');
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (text.trim()) {
-      onAdd(text.trim());
+      onAdd(text.trim(), () => setText((current) => current || text));
       setText('');
     }
   };
@@ -251,18 +253,12 @@ export function Plan({
 
   const [pending, setPending] = useState<Pending>();
 
-  const lateError = useLateError();
-
   const save = useMutation({
-    meta: { inlineError: true },
     mutationFn: (next: PlanStep[]) => editPlan(conversationId ?? 0, next),
-    onError: (error, failed) => {
+    onError: (_, failed) =>
       setPending((current) =>
         current?.steps === failed ? undefined : current
-      );
-
-      lateError(error);
-    },
+      ),
     onSuccess: (_, saved) =>
       setPending((current) =>
         current?.steps === saved ? { base: steps, steps: saved } : current
@@ -275,9 +271,9 @@ export function Plan({
       ? pending.steps
       : steps;
 
-  const change = (next: PlanStep[]) => {
+  const change = (next: PlanStep[], onError?: () => void) => {
     setPending({ base: steps, steps: next });
-    save.mutate(next);
+    save.mutate(next, { onError });
   };
 
   const heading = useId();
@@ -321,10 +317,11 @@ export function Plan({
         </ol>
         {editable && shown.length < PLAN_LIMIT && (
           <AddStep
-            onAdd={(text) => change([...shown, { status: 'pending', text }])}
+            onAdd={(text, onFailed) =>
+              change([...shown, { status: 'pending', text }], onFailed)
+            }
           />
         )}
-        {save.error && <ErrorMessage>{save.error.message}</ErrorMessage>}
       </Card>
     </section>
   );

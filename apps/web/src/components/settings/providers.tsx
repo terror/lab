@@ -24,7 +24,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
   FieldTitle,
@@ -188,7 +187,7 @@ function ConnectDialog({
       method: 'api_key',
       ...(Object.keys(settings).length > 0 && { settings }),
     });
-  }, true);
+  });
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -212,7 +211,6 @@ function ConnectDialog({
             <ProviderPicker
               editing={initial !== undefined}
               onChange={(id) => {
-                connect.reset();
                 setSelected(id);
                 setValues({});
               }}
@@ -228,7 +226,6 @@ function ConnectDialog({
                 values={values}
               />
             )}
-            {connect.error && <FieldError>{connect.error.message}</FieldError>}
           </FieldGroup>
           <DialogFooter>
             <Button

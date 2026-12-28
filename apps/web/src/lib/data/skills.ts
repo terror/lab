@@ -1,9 +1,9 @@
+import { undoToast } from '@/lib/feel/notify';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
-import { undoToast } from './undo';
 
 type SkillsState = InferResponseType<typeof client.skills.$get, 200>;
 
@@ -27,11 +27,16 @@ export function updateSkill({ id, ...json }: SkillFields & { id: string }) {
 
 export function useSkillsUpdate<T>(
   mutationFn: (value: T) => Promise<SkillsState>,
-  inlineError = false,
-  onSaved?: (value: T) => void
+  {
+    fieldStatuses,
+    onSaved,
+  }: {
+    fieldStatuses?: readonly number[];
+    onSaved?: (value: T) => void;
+  } = {}
 ) {
   return useRefreshMutation(mutationFn, {
-    inlineError,
+    fieldStatuses,
     onSuccess: (_, _queryClient, value) => onSaved?.(value),
     set: skillsQueryOptions.queryKey,
   });

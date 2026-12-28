@@ -1,3 +1,4 @@
+import { undoToast } from '@/lib/feel/notify';
 import type { TweakValues } from '@lab/server/app-kit';
 import { ARTIFACT_ID_CHARACTERS } from '@lab/server/lengths';
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
@@ -11,7 +12,6 @@ import { conversationsQueryKey } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
-import { undoToast } from './undo';
 
 type Method = (args: unknown, active: boolean) => Promise<unknown>;
 
@@ -347,10 +347,7 @@ export function useRenameArtifact(conversationId: number, artifactId: string) {
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    {
-      inlineError: true,
-      invalidate: [conversationsQueryKey, libraryQueryKey],
-    }
+    { invalidate: [conversationsQueryKey, libraryQueryKey] }
   );
 }
 

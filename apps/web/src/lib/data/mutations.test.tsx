@@ -1,17 +1,18 @@
 import { Plan } from '@/components/chat/plan';
 import { ToolConversation } from '@/components/tools';
 import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
 import { useChatComposer } from '@/lib/chat/chat-composer';
 import {
   renderHookWithQuery,
+  renderWithQuery,
   renderWithRouter,
   sent,
   stubFetch,
 } from '@/test/helpers';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { toast } from 'sonner';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { call, client } from './client';
 import { useStartChat } from './conversations';
@@ -37,7 +38,7 @@ test('a slow load does not overwrite what was just saved', async () => {
 function Save() {
   const { mutate } = useRefreshMutation(
     () => call(client.preferences.$patch({ json: {} })),
-    { inlineError: true }
+    { fieldStatuses: [409] }
   );
 
   return <Button onClick={() => mutate()}>foo</Button>;
@@ -71,7 +72,20 @@ function Start() {
   );
 }
 
-async function fail(ui: ReactNode, role: 'button' | 'checkbox' = 'button') {
+function Background() {
+  const { mutate } = useMutation({
+    meta: { background: true },
+    mutationFn: () => call(client.preferences.$patch({ json: {} })),
+  });
+
+  return <Button onClick={() => mutate()}>foo</Button>;
+}
+
+async function fail(
+  message: string,
+  ui: ReactNode,
+  role: 'button' | 'checkbox' = 'button'
+) {
   const answer = Promise.withResolvers<Response>();
   const fetch = stubFetch(() => answer.promise);
 
@@ -81,7 +95,7 @@ async function fail(ui: ReactNode, role: 'button' | 'checkbox' = 'button') {
   await expect.poll(() => sent(fetch, 'PATCH', 'POST', 'PUT').length).toBe(1);
   await screen.unmount();
 
-  answer.resolve(Response.json({ error: 'baz' }, { status: 500 }));
+  answer.resolve(Response.json({ error: message }, { status: 409 }));
 
   await expect.poll(() => queryClient.isMutating()).toBe(0);
 
@@ -89,17 +103,26 @@ async function fail(ui: ReactNode, role: 'button' | 'checkbox' = 'button') {
 }
 
 test('a save or a send that fails says so once its page is gone', async () => {
-  const error = vi.spyOn(toast, 'error');
-
-  await fail(<Save />);
-  await fail(<Send />);
-  await fail(<Start />);
+  await fail('save', <Save />);
+  await fail('send', <Send />);
+  await fail('start', <Start />);
+  await fail('background', <Background />);
   await fail(
+    'plan',
     <ToolConversation value={1}>
       <Plan editable steps={[{ status: 'pending', text: 'foo' }]} />
     </ToolConversation>,
     'checkbox'
   );
 
-  expect(error.mock.calls).toEqual([['baz'], ['baz'], ['baz'], ['baz']]);
+  const { screen } = await renderWithQuery(<Toaster />);
+
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('listitem')
+        .elements()
+        .map(({ textContent }) => textContent)
+    )
+    .toEqual(['plan', 'start', 'send', 'save']);
 });

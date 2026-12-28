@@ -2,10 +2,10 @@ import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
+import { notifyError } from '@/lib/feel/notify';
 import { inDesktopApp, inHomeScreenApp, onNative } from '@/lib/native';
 import { startPush, stopPush, usesPush } from '@/lib/push';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 
 function blocked() {
   if (inDesktopApp()) {
@@ -95,7 +95,7 @@ export function Notifications() {
               id='alerts'
               onCheckedChange={(next) => {
                 onCheckedChange(next).catch(() =>
-                  toast.error('Couldn’t change notifications. Try again.')
+                  notifyError('Couldn’t change notifications. Try again.')
                 );
               }}
             />

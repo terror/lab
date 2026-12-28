@@ -1,10 +1,10 @@
+import { undoToast } from '@/lib/feel/notify';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
-import { undoToast } from './undo';
 
 export type MemoryState = InferResponseType<typeof client.memory.$get, 200>;
 
@@ -61,11 +61,9 @@ export function undoMerges() {
 
 export function useMemoryUpdate<T>(
   mutationFn: (value: T) => Promise<MemoryState>,
-  inlineError = false,
   onSaved?: (value: T) => void
 ) {
   return useRefreshMutation(mutationFn, {
-    inlineError,
     invalidate: [projectsQueryOptions.queryKey],
     onSuccess: (_, _queryClient, value) => onSaved?.(value),
     set: memoryQueryOptions.queryKey,

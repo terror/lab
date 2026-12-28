@@ -1,4 +1,4 @@
-import { toast } from 'sonner';
+import { notifyError } from './feel/notify';
 
 function canceled(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError';
@@ -39,7 +39,7 @@ function open(event: MouseEvent) {
 
   share(link).catch((error: unknown) => {
     if (!canceled(error)) {
-      toast.error(`Couldn’t download ${link.download}. Try again.`);
+      notifyError(`Couldn’t download ${link.download}. Try again.`);
     }
   });
 }

@@ -1,6 +1,5 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ConnectorLogo } from '@/components/shared/connector-logo';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -29,6 +28,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { plural } from '@/lib/format';
+import { useAddressError } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/server/assert';
 import { useQuery } from '@tanstack/react-query';
@@ -38,9 +38,21 @@ import { type ComponentProps, type ReactNode, useState } from 'react';
 import { AddConnector, blankConnector } from './add-connector';
 
 const signInErrors = new Map([
-  ['expired', 'This sign-in expired. Sign in to the connector again.'],
-  ['unexpected', 'The sign-in came back from an unexpected server.'],
+  [
+    'expired',
+    'Couldn’t sign in to the connector because the sign-in expired. Try again.',
+  ],
+  [
+    'unexpected',
+    'Couldn’t sign in to the connector because the answer came from an unexpected server. Try again.',
+  ],
 ]);
+
+function describeSignInError(error: string) {
+  return (
+    signInErrors.get(error) ?? 'Couldn’t sign in to the connector. Try again.'
+  );
+}
 
 const statuses: Record<
   Connector['status'],
@@ -313,7 +325,7 @@ export function Connectors() {
   const [adding, setAdding] = useState(false);
   const [fields, setFields] = useState(blankConnector);
 
-  const error = new URLSearchParams(window.location.search).get('error');
+  useAddressError(describeSignInError);
 
   return (
     <>
@@ -327,12 +339,6 @@ export function Connectors() {
         description='Tools from other services.'
         title='Connectors'
       />
-      {error && (
-        <ErrorMessage>
-          {signInErrors.get(error) ??
-            'Couldn’t sign in to the connector. Try again.'}
-        </ErrorMessage>
-      )}
       {connectors.isPending && <ListSkeleton />}
       {connectors.isLoadingError && (
         <LoadError onRetry={() => connectors.refetch()} subject='connectors' />

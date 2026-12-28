@@ -99,6 +99,24 @@ test('an edit stays while the one before it is still saving', async () => {
   held.resolve(new Response(null, { status: 204 }));
 });
 
+test('a step that can’t be added goes back to where you typed it', async () => {
+  stubFetch(() => Response.json({ error: 'foo' }, { status: 500 }));
+
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>
+      <Plan editable steps={[]} />
+    </ToolConversation>
+  );
+
+  const field = screen.getByRole('textbox', { name: 'Add a step' });
+
+  await field.fill('bar');
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(field).toHaveValue('bar');
+  await expect.element(screen.getByRole('listitem')).not.toBeInTheDocument();
+});
+
 test('the enter that ends a composition keeps editing the step', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 

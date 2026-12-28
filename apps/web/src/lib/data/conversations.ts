@@ -29,7 +29,7 @@ import { z } from 'zod';
 import type { Attachment } from './attachments';
 import { call, callIfFound, client } from './client';
 import type { ModelChoice } from './models';
-import { useLateError, useRefreshMutation } from './mutations';
+import { useRefreshMutation } from './mutations';
 import { pagedList } from './paged-list';
 import { usePreference } from './preferences';
 
@@ -187,22 +187,18 @@ const backgroundChatKey = [...conversationsQueryKey, 'background'];
 
 export function useStartChat({
   background = false,
-  inlineError = true,
   people,
   projectId,
 }: {
   background?: boolean;
-  inlineError?: boolean;
   people?: string[];
   projectId?: number;
 } = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const currentPath = useCurrentPath();
-  const lateError = useLateError();
 
   return useMutation({
-    meta: { inlineError },
     mutationKey: background ? backgroundChatKey : startChatKey,
     mutationFn: ({
       attachments,
@@ -214,7 +210,6 @@ export function useStartChat({
       model: ModelChoice | undefined;
     }) =>
       createConversation(content, attachments, model, { people, projectId }),
-    onError: inlineError ? lateError : undefined,
     onMutate: currentPath,
     onSuccess: async (id, _variables, from) => {
       if (!background && currentPath() === from) {
@@ -300,7 +295,7 @@ export function useAnswer<T extends string>(
         })
       );
     },
-    { inlineError: true, invalidate: [conversationsQueryKey] }
+    { invalidate: [conversationsQueryKey] }
   );
 }
 

@@ -31,6 +31,7 @@ import {
   modelsQueryOptions,
   sameModel,
 } from '@/lib/data/models';
+import { notify, notifyError } from '@/lib/feel/notify';
 import { usePhone } from '@/lib/media';
 import { assertNever } from '@lab/server/assert';
 import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
@@ -54,7 +55,6 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { toast } from 'sonner';
 
 export const attachmentLimitMessage = `You can attach up to ${ATTACHMENT_LIMIT} files.`;
 
@@ -87,16 +87,37 @@ function addGroups(current: Attachment[], groups: Group[]) {
   );
 }
 
+function intakeError(
+  left: Group[],
+  crowded: boolean,
+  failed: PromiseRejectedResult | undefined
+) {
+  const scan = left.find((group) => group.attachments.length > 1);
+
+  if (scan) {
+    return tooManyPages(scan.name, scan.attachments.length);
+  }
+
+  if (crowded || left.length > 0) {
+    return attachmentLimitMessage;
+  }
+
+  return (
+    failed &&
+    String(
+      failed.reason instanceof Error ? failed.reason.message : failed.reason
+    )
+  );
+}
+
 export function useAttachmentIntake({
   attachments,
   model,
   onAttachmentsChange,
-  onError,
 }: {
   attachments: Attachment[];
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
-  onError: (message: string | undefined) => void;
 }) {
   const catalog = useQuery(modelsQueryOptions).data?.models;
 
@@ -118,7 +139,6 @@ export function useAttachmentIntake({
     sources: T[],
     read: (source: T) => Promise<Attachment[]>
   ) => {
-    onError(undefined);
     setReading((count) => count + 1);
 
     const results = await Promise.allSettled(
@@ -136,28 +156,16 @@ export function useAttachmentIntake({
 
     const failed = results.find((result) => result.status === 'rejected');
 
-    if (failed) {
-      onError(
-        String(
-          failed.reason instanceof Error ? failed.reason.message : failed.reason
-        )
-      );
-    }
-
     const kept = addGroups(latest.current, added);
 
     const left = added.filter(({ attachments: [first] }) =>
       kept.every((attachment) => attachment !== first)
     );
 
-    if (sources.length > room || left.length > 0) {
-      onError(attachmentLimitMessage);
-    }
+    const message = intakeError(left, sources.length > room, failed);
 
-    const scan = left.find((group) => group.attachments.length > 1);
-
-    if (scan) {
-      onError(tooManyPages(scan.name, scan.attachments.length));
+    if (message) {
+      notifyError(message);
     }
 
     onAttachmentsChange((current) => addGroups(current, added));
@@ -174,7 +182,7 @@ export function useAttachmentIntake({
     }
 
     if (pastedText(event.clipboardData, files)) {
-      toast('Pasted the text.', {
+      notify('Pasted the text.', {
         action: {
           label: files.length === 1 ? 'Attach image' : 'Attach images',
           onClick: () => void addFiles(files),

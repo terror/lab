@@ -40,6 +40,7 @@ import {
   useResultGroups,
 } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
+import { notify } from '@/lib/feel/notify';
 import { useDark } from '@/lib/feel/theme';
 import { useOpenSettings } from '@/lib/location';
 import { onNative } from '@/lib/native';
@@ -79,7 +80,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
 
 const SearchContext = createContext<{ openSearch: () => void }>({
   openSearch: () => undefined,
@@ -332,7 +332,7 @@ function Palette({
 
   const [, setDraft] = useDraft('new');
   const online = useOnline();
-  const start = useStartChat({ inlineError: false });
+  const start = useStartChat();
 
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState<SearchScope | 'all'>('all');
@@ -414,7 +414,7 @@ function Palette({
     onDone();
 
     if (!online) {
-      toast('You’re offline. Lab will send this when you’re back.');
+      notify('You’re offline. Lab will send this when you’re back.');
     }
 
     start

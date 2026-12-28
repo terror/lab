@@ -17,10 +17,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { PanZoom } from '@/components/ui/pan-zoom';
 import { download } from '@/lib/download';
 import { usePageText } from '@/lib/feel/fonts';
+import { notifyError } from '@/lib/feel/notify';
 import { useDark } from '@/lib/feel/theme';
 import { Download, Maximize2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import type { CustomRendererProps } from 'streamdown';
 
 import { type Drawing, draw, paint } from './draw';
@@ -56,7 +56,7 @@ async function downloadImage(drawing: Drawing) {
 
     download('diagram.png', await paint(drawing, backgroundColor));
   } catch {
-    toast.error('Couldn’t download the image. Try the SVG instead.');
+    notifyError('Couldn’t download the image. Try the SVG instead.');
   }
 }
 

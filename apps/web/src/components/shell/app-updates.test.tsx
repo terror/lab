@@ -1,6 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery } from '@/test/helpers';
-import { toast } from 'sonner';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -8,7 +7,6 @@ import { AppUpdates } from './app-updates';
 
 afterEach(() => {
   delete window.labDesktop;
-  toast.dismiss();
 });
 
 async function openLab(check: () => Promise<unknown>) {

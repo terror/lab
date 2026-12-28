@@ -89,7 +89,6 @@ function DesktopSignIn() {
   const ask = useMutation({ mutationFn: askBrowser });
 
   const accept = useMutation({
-    meta: { inlineError: true },
     mutationFn: ({ token, verifier }: { token: string; verifier: string }) =>
       acceptHandoff(token, verifier),
   });
@@ -113,14 +112,10 @@ function DesktopSignIn() {
         ask.mutate();
       }}
     >
-      {accept.error ? (
-        <ErrorMessage>{accept.error.message}</ErrorMessage>
-      ) : (
-        verifier && (
-          <output className='text-sm text-muted-foreground'>
-            Finish signing in from your browser.
-          </output>
-        )
+      {verifier && !accept.isError && (
+        <output className='text-sm text-muted-foreground'>
+          Finish signing in from your browser.
+        </output>
       )}
     </SignInPage>
   );

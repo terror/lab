@@ -7,7 +7,6 @@ import { projectsQueryOptions } from '@/lib/data/projects';
 import { listedChat, renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, useState } from 'react';
-import { toast } from 'sonner';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
@@ -406,7 +405,10 @@ async function visited(then: string) {
 
   const { pathname } = router.state.location;
 
-  toast.dismiss();
+  await screen.getByRole('button', { name: 'Dismiss' }).click();
+  await expect
+    .element(screen.getByText('Chat moved to Trash.'))
+    .not.toBeInTheDocument();
   await screen.unmount();
 
   return pathname;
