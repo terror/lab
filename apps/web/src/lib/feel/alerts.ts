@@ -35,7 +35,7 @@ export function showAlert(
   }
 }
 
-function alertTag(id: number) {
+export function alertTag(id: number) {
   return `lab-${id}`;
 }
 

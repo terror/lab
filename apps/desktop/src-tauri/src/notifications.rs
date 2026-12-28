@@ -147,7 +147,7 @@ pub(crate) fn notify(body: &str, tag: &str, title: &str) {
     .addNotificationRequest_withCompletionHandler(&request, None);
 }
 
-fn open(app: &AppHandle, tag: &str) -> tauri::Result<()> {
+pub(crate) fn open(app: &AppHandle, tag: &str) -> tauri::Result<()> {
   let Some(window) = app.get_webview_window(WINDOW) else {
     return Ok(());
   };

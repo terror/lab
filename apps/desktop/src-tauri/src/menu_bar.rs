@@ -1,6 +1,9 @@
 use super::*;
 
-pub(crate) struct MenuBar(mpsc::Sender<Status>);
+pub(crate) struct MenuBar {
+  statuses: mpsc::Sender<Status>,
+  tray: TrayIcon,
+}
 
 impl MenuBar {
   pub(crate) fn new(app: &AppHandle) -> tauri::Result<Self> {
@@ -9,32 +12,41 @@ impl MenuBar {
     let tray = TrayIconBuilder::new()
       .icon_templated(frame.image())
       .tooltip(frame.tooltip())
-      .on_tray_icon_event(|tray, event| {
-        if let TrayIconEvent::Click {
-          button: MouseButton::Left,
-          button_state: MouseButtonState::Up,
-          ..
-        } = event
-          && let Some(window) = tray.app_handle().get_webview_window(WINDOW)
-          && let Err(error) = show(&window)
-        {
-          eprintln!("error: failed to show the window: {error}");
-        }
-      })
+      .menu(&chat_menu(app, &[], &[])?)
       .build(app)?;
 
-    let (sender, receiver) = mpsc::channel();
+    let (statuses, receiver) = mpsc::channel();
 
-    thread::spawn(move || {
-      play(&receiver, |frame| {
-        if let Err(error) = draw(&tray, frame) {
-          eprintln!("error: failed to draw the menu bar icon: {error}");
-        }
-      });
+    thread::spawn({
+      let tray = tray.clone();
+
+      move || {
+        play(&receiver, |frame| {
+          if let Err(error) = draw(&tray, frame) {
+            eprintln!("error: failed to draw the menu bar icon: {error}");
+          }
+        });
+      }
     });
 
-    Ok(Self(sender))
+    Ok(Self { statuses, tray })
   }
+}
+
+fn chat_menu(app: &AppHandle, running: &[Chat], waiting: &[Chat]) -> tauri::Result<Menu<Wry>> {
+  Entry::list(running, waiting)
+    .into_iter()
+    .try_fold(MenuBuilder::new(app), |menu, entry| {
+      Ok::<_, tauri::Error>(match entry {
+        Entry::Chat { id, label } => menu.text(id, label),
+        Entry::Command(command) => menu.item(&command.item(app)?),
+        Entry::Heading(heading) => {
+          menu.item(&MenuItemBuilder::new(heading).enabled(false).build(app)?)
+        }
+        Entry::Separator => menu.separator(),
+      })
+    })?
+    .build()
 }
 
 fn draw(tray: &TrayIcon, frame: Frame) -> tauri::Result<()> {
@@ -80,9 +92,21 @@ pub(crate) fn show_activity(
     moving,
   };
 
-  if let Err(error) = menu_bar.0.send(status) {
+  if let Err(error) = menu_bar.statuses.send(status) {
     eprintln!("error: failed to update the menu bar icon: {error}");
   }
+}
+
+#[tauri::command]
+pub(crate) fn show_chats(
+  app: AppHandle,
+  menu_bar: State<'_, MenuBar>,
+  running: Vec<Chat>,
+  waiting: Vec<Chat>,
+) -> tauri::Result<()> {
+  menu_bar
+    .tray
+    .set_menu(Some(chat_menu(&app, &running, &waiting)?))
 }
 
 #[cfg(test)]

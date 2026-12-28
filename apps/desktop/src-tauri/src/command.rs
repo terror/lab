@@ -7,18 +7,20 @@ pub(crate) enum Command {
   Find,
   Forward,
   NewChat,
+  Open,
   Reload,
   Search,
   Settings,
 }
 
 impl Command {
-  const ALL: [Self; 8] = [
+  const ALL: [Self; 9] = [
     Self::Back,
     Self::CheckForUpdates,
     Self::Find,
     Self::Forward,
     Self::NewChat,
+    Self::Open,
     Self::Reload,
     Self::Search,
     Self::Settings,
@@ -27,7 +29,7 @@ impl Command {
   fn accelerator(self) -> Option<&'static str> {
     match self {
       Self::Back => Some("CmdOrCtrl+["),
-      Self::CheckForUpdates => None,
+      Self::CheckForUpdates | Self::Open => None,
       Self::Find => Some("CmdOrCtrl+F"),
       Self::Forward => Some("CmdOrCtrl+]"),
       Self::NewChat => Some("CmdOrCtrl+N"),
@@ -48,6 +50,7 @@ impl Command {
       Self::Find => "find",
       Self::Forward => "forward",
       Self::NewChat => "new-chat",
+      Self::Open => "open",
       Self::Reload => "reload",
       Self::Search => "search",
       Self::Settings => "settings",
@@ -71,6 +74,7 @@ impl Command {
       Self::Find => "Find",
       Self::Forward => "Forward",
       Self::NewChat => "New chat",
+      Self::Open => "Open Lab",
       Self::Reload => "Reload",
       Self::Search => "Search",
       Self::Settings => "Settings…",
@@ -85,6 +89,7 @@ impl Command {
         show(window)?;
         emit(window, "lab:command", self.id())
       }
+      Self::Open => show(window),
       Self::Reload => window.reload(),
     }
   }
