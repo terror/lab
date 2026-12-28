@@ -47,6 +47,7 @@ test('the api is described with openapi', async () => {
       'Health',
       'Library',
       'Memory',
+      'Milestones',
       'Models',
       'People',
       'Preferences',

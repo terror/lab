@@ -19,7 +19,12 @@ type Owned = {
     : never;
 }[keyof typeof schema];
 
-type Unexported = 'account' | 'conversationDeletion' | 'session' | 'toolUse';
+type Unexported =
+  | 'account'
+  | 'conversationDeletion'
+  | 'milestone'
+  | 'session'
+  | 'toolUse';
 
 const deletion = schema.conversationDeletion;
 

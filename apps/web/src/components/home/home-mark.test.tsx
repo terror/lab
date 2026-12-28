@@ -39,6 +39,28 @@ test('the home mark leans in when the draft changes', async () => {
   await expect.poll(lean).toBe('translateY(1.875px) scaleX(1.06) scaleY(0.94)');
 });
 
+test('the home mark wears what a milestone earned', async () => {
+  stubFetch(() =>
+    Response.json({
+      chats: [],
+      milestone: 'app',
+      models: [],
+      runs: [],
+      waiting: [],
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Home />);
+
+  await expect
+    .poll(() =>
+      screen.container
+        .querySelector('[data-outfit]')
+        ?.getAttribute('data-outfit')
+    )
+    .toBe('goggles');
+});
+
 async function meet(models: object[], state: string) {
   const { screen } = await renderHome(models);
 
