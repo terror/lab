@@ -21,6 +21,7 @@ import { SubagentThread } from '@/components/chat/subagent-thread';
 import { LoadingMessages, Transcript } from '@/components/chat/transcript';
 import { useTranscript } from '@/components/chat/transcript-state';
 import { useVersions } from '@/components/chat/versions';
+import { type Voice, voicesOf } from '@/components/chat/voices';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
@@ -37,7 +38,7 @@ import {
 } from '@/components/ui/message-scroller';
 import { Choose } from '@/lib/chat/choose';
 import { ReadOnly } from '@/lib/chat/read-only';
-import { ownsPlan } from '@/lib/chat/rows';
+import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -109,6 +110,8 @@ export function Conversation({
 
 const EAGER_ROWS = 6;
 
+const noVoices: ReadonlyMap<Row, Voice> = new Map();
+
 function ConversationView({
   app,
   arrival,
@@ -172,6 +175,17 @@ function ConversationView({
   const shared = Boolean(summary.data?.shared);
 
   const speakerOf = useSpeakers(id);
+
+  const voices = useMemo(
+    () =>
+      shared
+        ? voicesOf(
+            rows.map(({ row }) => row),
+            speakerOf
+          )
+        : noVoices,
+    [rows, shared, speakerOf]
+  );
 
   const { onBranch, retried, versions } = useVersions(id, committed, running);
 
@@ -310,6 +324,7 @@ function ConversationView({
                           <RunHead value={head}>
                             <Transcript
                               extras={(row) => ({
+                                ...voices.get(row),
                                 hop: row === latest ? hop : undefined,
                                 latest: row === latest && !busy,
                                 onBranch,
@@ -330,6 +345,7 @@ function ConversationView({
                               id={id}
                               item={({ key, row }, index) => ({
                                 className: cn(
+                                  voices.get(row)?.place === 'next' && '-mt-5',
                                   row === anchor &&
                                     arrived(key) &&
                                     'animate-in duration-base fade-in slide-in-from-bottom-1'

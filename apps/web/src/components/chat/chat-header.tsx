@@ -1,4 +1,5 @@
 import { useSharedMenu } from '@/components/chat/shared-menu';
+import { type Speaker, speakersIn } from '@/components/chat/speakers';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { useChatActions } from '@/components/sidebar/chat-actions';
@@ -15,7 +16,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useProject } from '@/lib/data/projects';
-import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
@@ -54,7 +54,7 @@ function PeopleButton({
   people,
 }: {
   onClick: (() => void) | undefined;
-  people: ChatPerson[];
+  people: Speaker[];
 }) {
   return (
     <Button
@@ -66,7 +66,12 @@ function PeopleButton({
     >
       <AvatarGroup className='-space-x-1'>
         {people.slice(0, FACES).map((person) => (
-          <UserAvatar key={person.id} className='size-6' user={person} />
+          <UserAvatar
+            key={person.id}
+            className='size-6'
+            tone={person.tone?.wash}
+            user={person}
+          />
         ))}
         {people.length > FACES && (
           <AvatarGroupCount className='size-6 text-xs'>
@@ -239,10 +244,7 @@ export function ChatHeader({ id }: { id: number }) {
       )}
       <ChatOptions align='start' header={header} size='icon-sm' title={title} />
       {people && (
-        <PeopleButton
-          onClick={shared.onPeople}
-          people={[...(people.owner ? [people.owner] : []), ...people.people]}
-        />
+        <PeopleButton onClick={shared.onPeople} people={speakersIn(people)} />
       )}
       {shared.dialogs}
     </header>

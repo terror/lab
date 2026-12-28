@@ -4,8 +4,10 @@ import {
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
 import type { Backoff } from '@/components/chat/run-facts';
+import type { Speaker } from '@/components/chat/speakers';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import type { Versions } from '@/components/chat/versions';
+import type { Voice } from '@/components/chat/voices';
 import { LoadMore } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,7 +22,6 @@ import {
 import type { BranchRequest } from '@/lib/data/branches';
 import type { Gap } from '@/lib/data/conversation-stream';
 import { type ModelChoice } from '@/lib/data/models';
-import type { ChatPerson } from '@/lib/data/sharing';
 import { assertNever } from '@lab/protocol/assert';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { type ComponentProps, memo, useState } from 'react';
@@ -87,6 +88,7 @@ export const TranscriptRow = memo(function TranscriptRow({
 
 const RowContent = memo(function RowContent({
   activity,
+  asker,
   backoff,
   clock,
   failed,
@@ -97,6 +99,7 @@ const RowContent = memo(function RowContent({
   onBranch,
   onEarlier,
   onGap,
+  place,
   plan,
   progress,
   results,
@@ -106,7 +109,7 @@ const RowContent = memo(function RowContent({
   speaker,
   versions,
   working,
-}: {
+}: Voice & {
   activity: string | undefined;
   backoff: Backoff | undefined;
   clock: Clock | undefined;
@@ -124,7 +127,7 @@ const RowContent = memo(function RowContent({
   retrying?: boolean;
   row: Row;
   slip?: boolean;
-  speaker?: ChatPerson;
+  speaker?: Speaker;
   versions?: Versions;
   working: boolean;
 }) {
@@ -142,6 +145,7 @@ const RowContent = memo(function RowContent({
       return (
         <AssistantMessage
           activity={activity}
+          asker={asker}
           backoff={backoff}
           clock={clock}
           failure={failure}
@@ -201,6 +205,8 @@ const RowContent = memo(function RowContent({
             ((content) =>
               onBranch({ content, entryId: row.entryId, kind: 'edit' }))
           }
+          place={place}
+          sent={row.sent}
           speaker={speaker}
           versions={switcher}
         />

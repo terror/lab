@@ -1,4 +1,6 @@
+import type { Speaker } from '@/components/chat/speakers';
 import type { Versions } from '@/components/chat/versions';
+import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
@@ -7,6 +9,7 @@ import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
+import { Mention } from '@/components/ui/mention';
 import {
   Message,
   MessageContent,
@@ -15,11 +18,12 @@ import {
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
 import { useUnsentEdit } from '@/lib/data/branches';
-import type { ChatPerson } from '@/lib/data/sharing';
 import { uploadUrl } from '@/lib/data/uploads';
 import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
+import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { splitMentions } from '@lab/protocol/mentions';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import {
@@ -157,17 +161,44 @@ function AttachedFile({ name, uploadId }: BubbleFile) {
   return <FileChip href={uploadUrl(uploadId)} name={name} />;
 }
 
+function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
+  const { day, time } = dayTime(sent ?? 0);
+
+  return (
+    <p className='flex items-baseline gap-2 text-xs text-muted-foreground'>
+      <span className={cn('truncate text-sm font-medium', speaker.tone?.ink)}>
+        {speaker.label ?? speaker.name}
+      </span>
+      {sent !== undefined && (
+        <time className='shrink-0' dateTime={new Date(sent).toISOString()}>
+          {day === 'today' ? time : `${day} ${time}`}
+        </time>
+      )}
+    </p>
+  );
+}
+
+function SharedText({ text }: { text: string }) {
+  return splitMentions(text).map((part, index) =>
+    part.mention ? <Mention key={index}>{part.text}</Mention> : part.text
+  );
+}
+
 export function UserMessage({
   bubble,
   entryId,
   onEdit,
+  place,
+  sent,
   speaker,
   versions,
 }: {
   bubble: UserBubble;
   entryId?: number;
   onEdit?: (content: string) => void;
-  speaker?: ChatPerson;
+  place?: Voice['place'];
+  sent?: number;
+  speaker?: Speaker;
   versions?: ReactNode;
 }) {
   const [edit, setEdit] = useUnsentEdit(useContext(ToolConversation), entryId);
@@ -188,17 +219,22 @@ export function UserMessage({
 
   const align = speaker ? 'start' : 'end';
 
+  const next = place === 'next';
+
+  const actionable = entryId !== undefined && place === undefined;
+
   const attached = cn('flex flex-wrap gap-2', !speaker && 'justify-end');
 
   return (
     <Message align={align}>
-      {speaker && <UserAvatar user={speaker} />}
-      <MessageContent>
-        {speaker && (
-          <p className='text-xs font-medium text-muted-foreground'>
-            {speaker.name}
-          </p>
-        )}
+      {speaker && !next && (
+        <UserAvatar tone={speaker.tone?.wash} user={speaker} />
+      )}
+      <MessageContent
+        className={cn(speaker && 'gap-1', speaker && next && 'pl-10')}
+      >
+        {speaker && !next && <SpeakerName sent={sent} speaker={speaker} />}
+        {speaker && next && <p className='sr-only'>{speaker.name}</p>}
         {(bubble.images?.length ?? 0) > 0 && (
           <div className={attached}>
             {bubble.images?.map((source, index) => (
@@ -232,7 +268,12 @@ export function UserMessage({
         )}
         {!editing && bubble.text && (
           <Bubble align={align}>
-            <BubbleContent className='flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap'>
+            <BubbleContent
+              className={cn(
+                'flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap',
+                speaker && !next && 'rounded-tl-md'
+              )}
+            >
               {quotes.map((quote, index) => (
                 <blockquote
                   key={index}
@@ -241,11 +282,13 @@ export function UserMessage({
                   {quote}
                 </blockquote>
               ))}
-              {text && <div>{text}</div>}
+              {text && (
+                <div>{bubble.author ? <SharedText text={text} /> : text}</div>
+              )}
             </BubbleContent>
           </Bubble>
         )}
-        {!editing && (entryId !== undefined || versions) && (
+        {!editing && (actionable || versions) && (
           <MessageFooter className='min-h-8 gap-0.5 px-0 pointer-coarse:gap-4'>
             {onEdit && (
               <div className='hover-reveal group-hover/message:opacity-100'>
@@ -279,7 +322,7 @@ export function QueuedMessage({
   bubble: UserBubble;
   onCancel?: () => void;
   onSend?: () => void;
-  speaker?: ChatPerson;
+  speaker?: Speaker;
   stalled?: boolean;
 }) {
   return (

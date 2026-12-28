@@ -1,8 +1,10 @@
+import { Answering } from '@/components/chat/answering';
 import { MessageActions, type Retry } from '@/components/chat/message-actions';
 import { Plan } from '@/components/chat/plan';
 import { Run, RunHead } from '@/components/chat/run';
 import { type Backoff, callsOf } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
+import type { Asker } from '@/components/chat/voices';
 import { Markdown } from '@/components/shared/markdown';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Message, MessageContent } from '@/components/ui/message';
@@ -187,6 +189,7 @@ function Arrival({
 
 export function AssistantMessage({
   activity,
+  asker,
   backoff,
   clock,
   failure,
@@ -207,6 +210,7 @@ export function AssistantMessage({
   working = false,
 }: {
   activity?: string;
+  asker?: Asker;
   backoff?: Backoff;
   clock?: Clock;
   failure?: RunEnding;
@@ -263,6 +267,7 @@ export function AssistantMessage({
   return (
     <Message>
       <MessageContent className='gap-3 text-base'>
+        {asker && <Answering asker={asker} />}
         {shown && (
           <Arrival anchor={latest || working} late={hidden}>
             <Run

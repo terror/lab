@@ -35,8 +35,8 @@ function live(state: object) {
   FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
 }
 
-async function openChat(entries: unknown[]) {
-  stubChat();
+async function openChat(entries: unknown[], shared?: object) {
+  stubChat({ shared });
 
   const { screen } = await renderWithRouter(() => <Conversation id={1} />);
 
@@ -370,4 +370,39 @@ test('a chat that fails to load can be retried', async () => {
   await expect
     .element(screen.getByRole('heading', { name: 'bar' }))
     .toBeInTheDocument();
+});
+
+test('a shared chat names people once and says who Lab answers', async () => {
+  const author = { id: 'baz', name: 'baz bob' };
+
+  const said = (id: number, asked: boolean, text: string) => ({
+    ...user,
+    data: { asked, author, text },
+    id,
+  });
+
+  const screen = await openChat(
+    [said(1, false, 'foo'), said(2, true, '@Lab qux'), { ...reply, id: 3 }],
+    { owner: null, people: [{ ...author, image: null }] }
+  );
+
+  await expect.element(screen.getByText('bar', { exact: true })).toBeVisible();
+
+  expect(
+    [...screen.container.querySelectorAll('[data-slot=message]')].map(
+      (message) => ({
+        faces: message.querySelectorAll('[data-slot=avatar]').length,
+        mention: message.querySelector('[data-slot=mention]')?.textContent,
+        named: message.querySelectorAll('time').length,
+        text: message.textContent.replace(
+          message.querySelector('time')?.textContent ?? '',
+          ''
+        ),
+      })
+    )
+  ).toEqual([
+    { faces: 1, mention: undefined, named: 1, text: 'Bbazfoo' },
+    { faces: 0, mention: '@Lab', named: 0, text: 'baz bob@Lab qux' },
+    { faces: 0, mention: undefined, named: 0, text: 'Lab answering bazbar' },
+  ]);
 });
