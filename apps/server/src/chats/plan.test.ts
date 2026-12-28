@@ -103,6 +103,33 @@ test('the agent follows the plan the user edits while it works', async () => {
   });
 });
 
+test('an edit the user undoes is not an edit', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall(
+      'plan_update',
+      { steps: [{ status: 'pending', text: 'foo' }] },
+      'bar'
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  for (const status of ['done', 'pending']) {
+    await call(headers, 'PUT', `/conversations/${id}/plan`, {
+      steps: [{ status, text: 'foo' }],
+    });
+  }
+
+  expect(await harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT)).toEqual({
+    author: 'agent',
+    callId: 'bar',
+    steps: [{ status: 'pending', text: 'foo' }],
+  });
+});
+
 test('only a plan the agent wrote can be edited', async () => {
   const headers = await signIn();
 
