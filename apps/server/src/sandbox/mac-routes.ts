@@ -1,3 +1,4 @@
+import type { MacRequest } from '@lab/protocol/mac';
 import type { MacEvent } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -9,14 +10,7 @@ import { streamUser } from '../chats/event-streams';
 import { liveStream, onAbort } from '../http/live-stream';
 import { uuidParam, validator } from '../http/validator';
 import { MAX_SAVE_BYTES } from './files';
-import {
-  type MacRequest,
-  answerMac,
-  answerMacFile,
-  macOf,
-  macReply,
-  openMacLink,
-} from './mac';
+import { answerMac, answerMacFile, macOf, macReply, openMacLink } from './mac';
 
 const REPLY_BYTES = 2_000_000;
 

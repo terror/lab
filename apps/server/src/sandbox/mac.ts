@@ -1,4 +1,5 @@
 import { type Mac, userDocs } from '@lab/harness';
+import type { MacRequest } from '@lab/protocol/mac';
 import { z } from 'zod';
 
 import { readUserDoc } from '../core/user-docs';
@@ -24,21 +25,11 @@ type MacReply = z.infer<typeof macReply>;
 
 type Listing = { lines: string[]; more: boolean };
 
-export type SearchOptions = {
-  glob?: string;
-  limit: number;
-  path: string;
-  pattern?: string;
-};
+type Unaddressed<T> = T extends unknown ? Omit<T, 'id'> : never;
 
-type Work =
-  | { command: string; kind: 'run'; timeoutMs: number }
-  | { content: string; kind: 'write'; path: string }
-  | { kind: 'list'; limit: number; path: string }
-  | { kind: 'read'; limit: number; path: string }
-  | ({ kind: 'search' } & SearchOptions);
+type Work = Unaddressed<Exclude<MacRequest, { kind: 'cancel' }>>;
 
-export type MacRequest = { id: string } & (Work | { kind: 'cancel' });
+export type SearchOptions = Omit<Extract<Work, { kind: 'search' }>, 'kind'>;
 
 type Result =
   | Exclude<MacReply, { error: unknown } | { output: unknown }>

@@ -48,6 +48,7 @@ test('requests are done by the Mac and answered', async () => {
   ask({ command: 'foo', id: 'run', kind: 'run', timeoutMs: 1 });
   ask({ command: 'foo', id: 'stopped', kind: 'run', timeoutMs: 1 });
   ask({ id: 'stopped', kind: 'cancel' });
+  ask({ id: 'foo', kind: 'bar' });
 
   progress({ id: 'run', output: 'Zm9v' });
   progress({ id: 'stopped', output: 'Zm9v' });
@@ -65,6 +66,16 @@ test('requests are done by the Mac and answered', async () => {
         .toSorted(([a], [b]) => String(a).localeCompare(String(b)))
     )
     .toEqual([
+      [
+        `${path}/foo`,
+        {
+          error: {
+            message:
+              "Lab on the user's Mac is out of date. Ask them to reopen it.",
+            missing: false,
+          },
+        },
+      ],
       [`${path}/list`, { lines: ['foo'], more: false }],
       [`${path}/read/file`, new TextEncoder().encode('foo')],
       [`${path}/run`, { output: ['Zm9v'] }],
