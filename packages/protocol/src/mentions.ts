@@ -1,22 +1,79 @@
-export const LAB_MENTION = '@Lab';
+const LAB = 'Lab';
 
-const mention = /((?<![\w@.+-])@lab(?![\w-]|\.\w))/i;
+export const LAB_MENTION = `@${LAB}`;
+
+function mentionOf(names: readonly string[]) {
+  const any = names
+    .toSorted((a, b) => b.length - a.length)
+    .map((name) => name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'))
+    .join('|');
+
+  return new RegExp(
+    `((?<![\\p{L}\\p{N}_@.+-])@(?:${any})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}_]))`,
+    'iu'
+  );
+}
+
+const labMention = mentionOf([LAB]);
+
+function ownLines(text: string) {
+  return text.split('\n').filter((line) => !line.startsWith('>'));
+}
 
 export function asksLab(text: string) {
-  return text
-    .split('\n')
-    .some((line) => !line.startsWith('>') && mention.test(line));
+  return ownLines(text).some((line) => labMention.test(line));
 }
 
 export function toggleLab(text: string) {
   return asksLab(text)
-    ? text.replace(new RegExp(`${mention.source} ?`, 'gi'), '')
+    ? text.replace(new RegExp(`${labMention.source} ?`, 'giu'), '')
     : `${LAB_MENTION} ${text}`;
 }
 
-export function splitMentions(text: string) {
+export function splitMentions(text: string, names: readonly string[] = []) {
+  const known = [LAB, ...names.filter(Boolean)];
+
   return text
-    .split(mention)
-    .map((part, index) => ({ mention: index % 2 === 1, text: part }))
+    .split(mentionOf(known))
+    .map((part, index) => ({
+      name:
+        index % 2 === 1
+          ? known.find(
+              (name) => `@${name}`.toLowerCase() === part.toLowerCase()
+            )
+          : undefined,
+      text: part,
+    }))
     .filter((part) => part.text !== '');
+}
+
+function firstName(name: string) {
+  return name.trim().split(/\s+/)[0] ?? '';
+}
+
+export function labeled<T extends { name: string }>(people: readonly T[]) {
+  return people.map((person) => {
+    const label = firstName(person.name);
+
+    const alike = people.filter(({ name }) => firstName(name) === label);
+
+    return { ...person, label: alike.length > 1 ? person.name.trim() : label };
+  });
+}
+
+export function mentioned<T extends { name: string }>(
+  text: string,
+  people: readonly T[]
+) {
+  const known = labeled(people);
+
+  const labels = known.map(({ label }) => label);
+
+  const named = new Set(
+    ownLines(text).flatMap((line) =>
+      splitMentions(line, labels).map(({ name }) => name)
+    )
+  );
+
+  return known.filter(({ label }) => named.has(label));
 }

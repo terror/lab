@@ -1,7 +1,7 @@
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
-import { speakersIn, useSpeakers } from './speakers';
+import { speakersIn, useChosen, useSpeakers } from './speakers';
 
 const foo = { id: 'foo', image: 'qux', name: 'foo' };
 const bar = { id: 'bar', image: null, name: 'bar' };
@@ -47,4 +47,22 @@ test('people go by first name unless someone else here has it too', () => {
     ['baz', 'text-person-2'],
     ['foo qux', 'text-person-3'],
   ]);
+});
+
+test('people chosen for a new shared chat go by the names they will have in it', async () => {
+  const people = ['bar baz', 'qux'].map(named);
+
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/auth/get-session'
+        ? { session: { id: 'foo' }, user: bar }
+        : { people }
+    )
+  );
+
+  const { result } = await renderHookWithQuery(() => useChosen(['bar baz']));
+
+  await expect
+    .poll(() => result.current.map(({ label, tone }) => [label, tone?.ink]))
+    .toEqual([['bar baz', 'text-person-2']]);
 });

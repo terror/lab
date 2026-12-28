@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { asksLab, splitMentions, toggleLab } from './mentions';
+import { asksLab, mentioned, splitMentions, toggleLab } from './mentions';
 
 test('only a message that names Lab itself asks Lab', () => {
   const asks = ['@Lab foo', 'foo, @lab?', 'foo\n@LAB.', '> bar\n\n@Lab foo'];
@@ -18,13 +18,33 @@ test('only a message that names Lab itself asks Lab', () => {
   expect([asks.filter(asksLab), talks.filter(asksLab)]).toEqual([asks, []]);
 });
 
-test('a message splits around each mention of Lab', () => {
-  expect(splitMentions('@Lab foo@lab.com, @lab?')).toEqual([
-    { mention: true, text: '@Lab' },
-    { mention: false, text: ' foo@lab.com, ' },
-    { mention: true, text: '@lab' },
-    { mention: false, text: '?' },
+test('a message splits around each mention of Lab and the people in it', () => {
+  expect(
+    splitMentions('@Lab foo@lab.com, @lab? @foo bar @foo', ['foo', 'foo bar'])
+  ).toEqual([
+    { name: 'Lab', text: '@Lab' },
+    { name: undefined, text: ' foo@lab.com, ' },
+    { name: 'Lab', text: '@lab' },
+    { name: undefined, text: '? ' },
+    { name: 'foo bar', text: '@foo bar' },
+    { name: undefined, text: ' ' },
+    { name: 'foo', text: '@foo' },
   ]);
+});
+
+test('people are mentioned by first name unless someone else here has it too', () => {
+  const people = ['foo bar', 'foo baz', 'José (qux)', ''].map((name) => ({
+    name,
+  }));
+
+  const names = (text: string) =>
+    mentioned(text, people).map(({ name }) => name);
+
+  expect(
+    ['@foo bar, @josé', '@foo', '> @foo bar\n\n@foo baz', '@Joséphine @'].map(
+      names
+    )
+  ).toEqual([['foo bar', 'José (qux)'], [], ['foo baz'], []]);
 });
 
 test('toggling adds a mention in front, or takes out every one', () => {

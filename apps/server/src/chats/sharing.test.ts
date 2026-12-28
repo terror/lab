@@ -531,6 +531,28 @@ test('people hear about what others write and what Lab answers them', async () =
   ]);
 });
 
+test('someone mentioned hears about it even when more is written after', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await share(owner, [member], { content: `foo @${member.name}` });
+
+  await say(owner, id, 'bar');
+
+  const { body } = await call(member.headers, 'GET', '/conversations/unread');
+
+  expect(
+    body.messages.map(
+      ({ mentioned, preview }: { mentioned: boolean; preview: string }) => [
+        mentioned,
+        preview,
+      ]
+    )
+  ).toEqual([
+    [false, 'bar'],
+    [true, `foo @${member.name}`],
+  ]);
+});
+
 test('someone taken out of a shared chat stops watching at once', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 

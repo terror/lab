@@ -12,7 +12,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
-import { asksLab } from '@lab/protocol/mentions';
+import { asksLab, mentioned } from '@lab/protocol/mentions';
 import {
   type Attachment,
   MAX_ATTACHMENT_TEXT,
@@ -32,6 +32,7 @@ import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { type MessageData, messageData } from './message-entry';
+import { chatPeople } from './sharing';
 
 export const MESSAGE_LENGTH = 4_000_000;
 
@@ -285,6 +286,23 @@ export async function selectConnectors(
   );
 }
 
+async function mentionsIn(
+  text: string,
+  author: MessageData['author'],
+  ownerId: string,
+  id: ConversationId
+) {
+  if (!author || !text.includes('@')) {
+    return [];
+  }
+
+  const { owner, people } = await chatPeople(ownerId, id);
+
+  return mentioned(text, [...(owner ? [owner] : []), ...people])
+    .map((person) => person.id)
+    .filter((person) => person !== author.id);
+}
+
 export async function submitMessage(
   conversation: Conversation,
   draft: Authored & Pick<MessageData, 'scheduled'> & { requestId?: string },
@@ -307,6 +325,13 @@ export async function submitMessage(
   await checkStorage(ownerId, attachmentBytes(draft.attachments));
   await selectConnectors(conversation, ownerId);
 
+  const mentions = await mentionsIn(
+    draft.content,
+    author,
+    ownerId,
+    conversation.id
+  );
+
   const content = prompt(draft);
 
   const entry = {
@@ -314,6 +339,7 @@ export async function submitMessage(
     data: {
       ...(author && { asked, author }),
       files: draft.attachments.map(entryFile),
+      ...(mentions.length > 0 && { mentions }),
       ...(draft.scheduled && { scheduled: draft.scheduled }),
       text: draft.content,
     } satisfies MessageData,

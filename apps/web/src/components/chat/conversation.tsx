@@ -11,7 +11,7 @@ import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { SelectionMenu } from '@/components/chat/selection-menu';
-import { useSpeakers } from '@/components/chat/speakers';
+import { useOthers, useSpeakers } from '@/components/chat/speakers';
 import {
   ChatSplit,
   SubagentPane,
@@ -175,6 +175,8 @@ function ConversationView({
   const shared = Boolean(summary.data?.shared);
 
   const speakerOf = useSpeakers(id);
+
+  const others = useOthers(id);
 
   const voices = useMemo(
     () =>
@@ -404,6 +406,7 @@ function ConversationView({
                     onModelChange={
                       view && !reader ? composer.onModelChange : undefined
                     }
+                    people={others}
                     running={running}
                     shared={shared}
                     tips={!shared}

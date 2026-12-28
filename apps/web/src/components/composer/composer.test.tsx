@@ -123,10 +123,12 @@ test('a draft that doesn’t ask Lab sends right away in a shared chat', async (
   );
 });
 
+const people = ['bar', 'baz'].map((name) => ({ id: name, image: null, name }));
+
 function SharedDraft({ initial }: { initial: string }) {
   const [draft, setDraft] = useState(initial);
 
-  return composer({ draft, onDraftChange: setDraft, shared: true });
+  return composer({ draft, onDraftChange: setDraft, people, shared: true });
 }
 
 test('Ask Lab mentions it in the draft and hands back the keyboard', async () => {
@@ -170,6 +172,51 @@ test('the mark behind a mention stays with the text as a long draft scrolls', as
     height: message.scrollHeight,
     top: message.scrollTop,
     width: message.clientWidth,
+  });
+});
+
+test('typing @ offers Lab and the people in the chat, and adds the one chosen at the caret', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(<SharedDraft initial='foo ' />);
+
+  const options = () =>
+    [...screen.container.querySelectorAll('[role=option]')].map(
+      ({ textContent }) => textContent
+    );
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('{End}');
+
+  const seen = [];
+
+  for (const keys of ['@', 'b', '{ArrowDown}{Enter}', '@lab', '{Enter}']) {
+    await userEvent.keyboard(keys);
+    seen.push(options());
+  }
+
+  const message = screen.getByLabelText('Message');
+
+  expect({
+    marks: [
+      ...screen.container.querySelectorAll('[data-slot=draft-marks] span'),
+    ].map(({ textContent }) => textContent),
+    seen,
+    text: message.element().textContent,
+  }).toEqual({
+    marks: ['@baz', '@lab'],
+    seen: [
+      [
+        'LabAnswers in this chat',
+        'BbarGets a notification',
+        'BbazGets a notification',
+      ],
+      ['BbarGets a notification', 'BbazGets a notification'],
+      [],
+      [],
+      [],
+    ],
+    text: 'foo @baz @lab',
   });
 });
 

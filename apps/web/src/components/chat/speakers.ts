@@ -1,6 +1,7 @@
-import { useUserId } from '@/lib/data/auth';
+import { authClient, useUserId } from '@/lib/data/auth';
 import { useConversationSummary } from '@/lib/data/conversations';
-import type { ChatPerson } from '@/lib/data/sharing';
+import { type ChatPerson, useWorkspacePeople } from '@/lib/data/sharing';
+import { labeled } from '@lab/protocol/mentions';
 import { useCallback, useMemo } from 'react';
 
 const tones = [
@@ -19,10 +20,6 @@ export type Speaker = ChatPerson & {
 
 export type SpeakerOf = (author?: ChatPerson) => Speaker | undefined;
 
-function firstName(name: string) {
-  return name.trim().split(/\s+/)[0];
-}
-
 export function speakersIn({
   owner,
   people,
@@ -32,17 +29,43 @@ export function speakersIn({
 }): Speaker[] {
   const everyone = [...(owner ? [owner] : []), ...people];
 
-  return everyone.map((person, index) => {
-    const label = firstName(person.name);
+  return labeled(everyone).map((person, index) => ({
+    ...person,
+    tone: tones[index % tones.length],
+  }));
+}
 
-    const alike = everyone.filter(({ name }) => firstName(name) === label);
+const nobody: Speaker[] = [];
 
-    return {
-      ...person,
-      label: alike.length > 1 ? person.name : label,
-      tone: tones[index % tones.length],
-    };
-  });
+export function useSpeakersIn(id: number | undefined) {
+  const { data } = useConversationSummary(id);
+
+  const shared = data?.shared;
+
+  return useMemo(() => (shared ? speakersIn(shared) : nobody), [shared]);
+}
+
+export function useOthers(id: number) {
+  const me = useUserId();
+
+  return useSpeakersIn(id).filter((person) => person.id !== me);
+}
+
+export function useChosen(ids: readonly string[]) {
+  const user = authClient.useSession().data?.user;
+
+  const { data } = useWorkspacePeople();
+
+  if (!user) {
+    return nobody;
+  }
+
+  const { id, image = null, name } = user;
+
+  return speakersIn({
+    owner: { id, image, name },
+    people: (data?.people ?? []).filter((person) => ids.includes(person.id)),
+  }).slice(1);
 }
 
 export function useSpeakers(id: number): SpeakerOf {
@@ -54,7 +77,7 @@ export function useSpeakers(id: number): SpeakerOf {
 
   const shared = data?.shared;
 
-  const speakers = useMemo(() => (shared ? speakersIn(shared) : []), [shared]);
+  const speakers = useSpeakersIn(id);
 
   return useCallback(
     (author) => {
