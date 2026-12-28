@@ -124,6 +124,31 @@ test('the agent can create, rename, and move chats into projects', async () => {
   });
 });
 
+test('the agent asks before naming a project once a chat has read outside content', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const id = body.project.id;
+
+  script(
+    toolCall('library_search', {}),
+    toolCall('project_create', { name: 'bar' }, 'bar'),
+    toolCall('project_update', { id, name: 'baz\nqux' }, 'baz'),
+    fauxAssistantMessage('foo')
+  );
+
+  const chatId = await answered(headers, [
+    ['bar', 'denied'],
+    ['baz', 'approved'],
+  ]);
+
+  expect((await toolOutputs(headers, chatId)).slice(1)).toEqual([
+    'The user declined to create this project.',
+    `Updated the project [${id}] baz qux.`,
+  ]);
+});
+
 test('the agent changes project instructions only once the user approves', async () => {
   const headers = await signIn();
 

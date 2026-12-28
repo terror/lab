@@ -30,6 +30,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { approve } from '../memory/outside';
 import { moveToTrash } from '../trash/service';
 import { listFiles, readFile } from './files';
 import {
@@ -118,28 +119,38 @@ const projectList = readTool({
   },
 });
 
-const projectCreate = labTool({
+const projectCreate = waitingTool({
   name: 'project_create',
   trims: ['name'],
   description: descriptions.projectCreate,
-  callers: ['model', 'tools'],
   parameters: obj({ name }),
-  execute: async (args, api, context) => {
-    const created =
-      (await api.memo<Project>('project', context)) ??
-      (await createProject(await requireOwner(api.conversationId), args.name));
+  execute: async (args, api, context) =>
+    whenApproved(
+      approve(api, context, {
+        action: 'Create a project',
+        summary: [args.name],
+      }),
+      'The user declined to create this project.',
+      async () => {
+        const created =
+          (await api.memo<Project>('project', context)) ??
+          (await createProject(
+            await requireOwner(api.conversationId),
+            args.name
+          ));
 
-    if (!created) {
-      return failure('The user has too many projects to create another.');
-    }
+        if (!created) {
+          return failure('The user has too many projects to create another.');
+        }
 
-    await api.memo('project', created, context);
+        await api.memo('project', created, context);
 
-    return {
-      details: { project: created },
-      output: text(`Created the new project ${line(created)}.`),
-    };
-  },
+        return {
+          details: { project: created },
+          output: text(`Created the new project ${line(created)}.`),
+        };
+      }
+    ),
 });
 
 const projectUpdate = waitingTool({
@@ -164,14 +175,21 @@ const projectUpdate = waitingTool({
 
     const ownerId = await requireOwner(api.conversationId);
 
-    if (change.instructions === undefined) {
-      return updated(await updateProject(ownerId, id, change));
-    }
-
     const current = await findProject(ownerId, id);
 
     if (!current) {
       return failure(missing);
+    }
+
+    if (change.instructions === undefined) {
+      return whenApproved(
+        approve(api, context, {
+          action: `Rename the “${current.name}” project`,
+          summary: [`Name: ${change.name}`],
+        }),
+        'The user declined to rename this project.',
+        async () => updated(await updateProject(ownerId, id, change))
+      );
     }
 
     return whenApproved(

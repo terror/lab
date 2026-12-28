@@ -267,7 +267,7 @@ const validators = {
     steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),
   }),
   preferences_update: details({ change: settings, preferences: opt(settings) }),
-  project_create: details({ project }),
+  project_create: details({ project: opt(project) }),
   project_delete: details({ chats: opt(int()), project }),
   project_file_read: details({ ...passage, id: int(), name: opt(str()) }),
   project_list: details({ count: int(), projects: arr(project) }),
