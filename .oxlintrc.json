@@ -277,7 +277,8 @@
         "apps/web/src/components/sidebar/sidebar-rail.tsx",
         "apps/web/src/components/sidebar/sidebar-section.tsx",
         "apps/web/src/components/tools/previews.tsx",
-        "apps/web/src/components/settings/spend-chart.tsx"
+        "apps/web/src/components/settings/spend-chart.tsx",
+        "apps/web/src/components/settings/year-chart.tsx"
       ],
       "rules": {
         "react/forbid-elements": "off"

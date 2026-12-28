@@ -3,7 +3,9 @@ import { fade, spring } from '@/lib/feel/motion';
 import { calendarDate, formatCompact, formatSpend } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+
+import { usePointed } from './use-pointed';
 
 type Day = Usage['daily'][number];
 
@@ -45,7 +47,7 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
   const label = useId();
   const bars = useRef<HTMLDivElement>(null);
 
-  const [pointed, setPointed] = useState<string>();
+  const { pointed, pointer } = usePointed(bars);
   const [focused, setFocused] = useState<string>();
   const [stop, setStop] = useState<string>();
 
@@ -58,25 +60,6 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
   const last = daily.at(-1);
 
   const reachable = daily.some(({ date }) => date === stop) ? stop : last?.date;
-
-  useEffect(() => {
-    if (pointed === undefined) {
-      return undefined;
-    }
-
-    const away = (event: PointerEvent) => {
-      if (
-        !(event.target instanceof Node) ||
-        !bars.current?.contains(event.target)
-      ) {
-        setPointed(undefined);
-      }
-    };
-
-    document.addEventListener('pointerdown', away);
-
-    return () => document.removeEventListener('pointerdown', away);
-  }, [pointed]);
 
   const dateAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -130,24 +113,7 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
       <div
         ref={bars}
         className='flex h-40 touch-pan-y items-end gap-0.5 border-b'
-        onPointerCancel={() => setPointed(undefined)}
-        onPointerDown={(event) => {
-          if (event.pointerType === 'touch') {
-            const date = dateAt(event);
-
-            setPointed((current) => (current === date ? undefined : date));
-          }
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== 'touch') {
-            setPointed(undefined);
-          }
-        }}
-        onPointerMove={(event) => {
-          if (event.pointerType !== 'touch' || event.buttons > 0) {
-            setPointed(dateAt(event));
-          }
-        }}
+        {...pointer(dateAt)}
       >
         {daily.map((entry, index) => (
           <button
