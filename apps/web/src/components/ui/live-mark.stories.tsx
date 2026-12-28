@@ -44,6 +44,14 @@ export const Thinking = meta.story({
 
 export const Pondering = Thinking.extend({ args: { state: 'pondering' } });
 
+export const Searching = Thinking.extend({ args: { state: 'searching' } });
+
+export const Running = Thinking.extend({ args: { state: 'running' } });
+
+export const Painting = Thinking.extend({ args: { state: 'painting' } });
+
+export const Writing = Thinking.extend({ args: { state: 'writing' } });
+
 export const Done = meta.story({
   args: { className: 'size-10', state: 'done' },
 });

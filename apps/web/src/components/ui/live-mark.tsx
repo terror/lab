@@ -16,6 +16,10 @@ const liveMarkStates = [
   'assemble',
   'thinking',
   'pondering',
+  'searching',
+  'running',
+  'painting',
+  'writing',
   'done',
   'proud',
   'handoff',
@@ -92,6 +96,14 @@ function LiveMark({
           width='4'
           x='14'
           y='10'
+        />
+        <rect
+          className='fill-spark-blue'
+          data-part='drip'
+          height='4'
+          width='4'
+          x='26'
+          y='2'
         />
         <rect
           className='fill-spark-coral'

@@ -4,6 +4,7 @@ import {
   countdown,
   currentCall,
   facts,
+  workOf,
 } from '@/components/chat/run-facts';
 import {
   approvalId,
@@ -85,13 +86,6 @@ const stages = {
   working: 'Working',
   writing: 'Writing',
 };
-
-const poses = {
-  pondering: 'pondering',
-  waiting: 'waiting',
-  working: 'thinking',
-  writing: 'idle',
-} as const;
 
 export type Live = {
   activity: string | undefined;
@@ -175,7 +169,9 @@ export function useLive({
 
   const label = retry ? verb : steady;
 
-  const state = gulp.mark ?? drift.mark ?? ahem.mark ?? poses[shown.pose];
+  const pose = shown.pose === 'working' ? workOf(current) : shown.pose;
+
+  const state = gulp.mark ?? drift.mark ?? ahem.mark ?? pose;
 
   const prompt = pending ? approval.action : text(current?.arguments.question);
 

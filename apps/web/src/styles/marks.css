@@ -239,6 +239,7 @@
   :where(
     [data-part='bubble'],
     [data-part='dot'],
+    [data-part='drip'],
     [data-part='ping'],
     [data-part^='sparkle'],
     [data-part='z']
@@ -302,6 +303,90 @@
   }
   100% {
     transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+
+@keyframes live-mark-look {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  12%,
+  38% {
+    transform: translateX(-3px);
+  }
+  62%,
+  88% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes live-mark-rattle {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(3deg);
+  }
+}
+
+@keyframes live-mark-paint-coral {
+  0%,
+  100% {
+    fill: var(--spark-coral);
+  }
+  33% {
+    fill: var(--spark-yellow);
+  }
+  66% {
+    fill: var(--spark-blue);
+  }
+}
+
+@keyframes live-mark-paint-blue {
+  0%,
+  100% {
+    fill: var(--spark-blue);
+  }
+  33% {
+    fill: var(--spark-coral);
+  }
+  66% {
+    fill: var(--spark-yellow);
+  }
+}
+
+@keyframes live-mark-paint-yellow {
+  0%,
+  100% {
+    fill: var(--spark-yellow);
+  }
+  33% {
+    fill: var(--spark-blue);
+  }
+  66% {
+    fill: var(--spark-coral);
+  }
+}
+
+@keyframes live-mark-drip {
+  0% {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+  20%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(16px);
     opacity: 0;
   }
 }
@@ -892,6 +977,84 @@
     animation-delay: 0.6s, 6s;
   }
 
+  [data-slot='live-mark'][data-state='searching'] [data-part='coral'] {
+    animation:
+      live-mark-look 2.4s ease-in-out 0s 2,
+      live-mark-look 4.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='searching'] [data-part='blue'] {
+    animation:
+      live-mark-slosh-blue 2.4s ease-in-out 0s 2,
+      live-mark-slosh-blue 4.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='searching'] [data-part='yellow'] {
+    animation:
+      live-mark-slosh-yellow 2.4s ease-in-out 0s 2,
+      live-mark-slosh-yellow 4.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='running'] [data-part='coral'] {
+    animation:
+      live-mark-rattle 0.4s ease-in-out 0s 12,
+      live-mark-rattle 0.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='running'] [data-part='blue'] {
+    animation:
+      live-mark-slosh-blue 0.4s ease-in-out 0s 12,
+      live-mark-slosh-blue 0.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='running'] [data-part='yellow'] {
+    animation:
+      live-mark-slosh-yellow 0.4s ease-in-out 0s 12,
+      live-mark-slosh-yellow 0.8s ease-in-out 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='running'] [data-part='bubble'] {
+    animation:
+      live-mark-bubble 0.8s cubic-bezier(0.3, 0, 0.6, 1) 0s 6,
+      live-mark-bubble 1.6s cubic-bezier(0.3, 0, 0.6, 1) 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='running']
+    [data-part='bubble']
+    + [data-part='bubble'] {
+    animation-delay: 0.4s, 5.2s;
+  }
+
+  [data-slot='live-mark'][data-state='painting'] [data-part='coral'] {
+    animation:
+      live-mark-paint-coral 1.8s step-end 0s 3,
+      live-mark-paint-coral 3.6s step-end 5.4s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='painting'] [data-part='blue'] {
+    animation:
+      live-mark-paint-blue 1.8s step-end 0s 3,
+      live-mark-paint-blue 3.6s step-end 5.4s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='painting'] [data-part='yellow'] {
+    animation:
+      live-mark-paint-yellow 1.8s step-end 0s 3,
+      live-mark-paint-yellow 3.6s step-end 5.4s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='writing'] [data-part='drip'] {
+    animation:
+      live-mark-drip 1.2s var(--ease-in) 0s 4,
+      live-mark-drip 2.4s var(--ease-in) 4.8s infinite;
+  }
+
+  [data-slot='live-mark'][data-state='writing'] [data-part='yellow'] {
+    animation:
+      live-mark-slosh-yellow 1.2s ease-in-out 0s 4,
+      live-mark-slosh-yellow 2.4s ease-in-out 4.8s infinite;
+  }
+
   [data-slot='live-mark'][data-state='done'] [data-part='all'] {
     animation: live-mark-hop 560ms var(--ease-out) both;
   }
@@ -1137,7 +1300,12 @@
     animation: live-mark-fade var(--motion-base) var(--ease-out) both;
   }
 
-  [data-slot='live-mark'][data-state='thinking']
+  [data-slot='live-mark']:is(
+      [data-state='thinking'],
+      [data-state='searching'],
+      [data-state='running'],
+      [data-state='painting']
+    )
     :where([data-part='blue'], [data-part='yellow']) {
     animation: live-mark-dim 2.4s ease-in-out infinite;
   }
