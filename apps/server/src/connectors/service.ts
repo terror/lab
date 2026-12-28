@@ -11,13 +11,12 @@ import { found } from '../http/found';
 import { plainText } from '../http/validator';
 import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
-  connectorSlug,
   connectorState,
-  nameSlug,
   refreshConnector,
   relabelConnector,
   removeConnector,
 } from './connections';
+import { connectorSlug, nameSlug } from './names';
 
 const table = schema.connector;
 

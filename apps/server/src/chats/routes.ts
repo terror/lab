@@ -1,64 +1,37 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
-import { TitleDoc, titleChat } from '@lab/harness';
+import { TitleDoc } from '@lab/harness';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listPins } from '../artifacts/pins';
-import { assertNever } from '../assert';
 import { harness } from '../core/harness';
-import { toEntryId, toSubmissionId } from '../core/ids';
-import { registry } from '../core/registry';
-import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { idParam, positiveId, searchText, validator } from '../http/validator';
-import { ANSWER_LENGTH, CHAT_TITLE_LENGTH } from '../lengths';
-import {
-  findModel,
-  modelChange,
-  models,
-  requireDefaultModel,
-} from '../models/models';
+import { idParam, validator } from '../http/validator';
+import { CHAT_TITLE_LENGTH } from '../lengths';
+import { findModel, modelChange, requireDefaultModel } from '../models/models';
 import { moveChat } from '../projects/service';
-import { modelSchema, planStepsSchema, thinkingLevelSchema } from '../schemas';
+import { thinkingLevelSchema } from '../schemas';
 import { moveToTrash } from '../trash/service';
-import { checkSpend } from '../usage/spend';
 import {
   createChat,
   ownedChat,
   pinChat,
-  readChat,
   readableChat,
   renameChat,
 } from './actions';
-import { answerAsk } from './asks';
-import { branchChat, branchSchema, chatForks, newestEntry } from './branches';
-import { openingView, streamEvents } from './event-streams';
-import { flushHistory } from './history';
-import { imageAt, stripImages } from './images';
-import {
-  listConversations,
-  listSchema,
-  listShared,
-  listUnread,
-  running,
-} from './listing';
-import { findMessages } from './message-search';
+import { running } from './activity';
+import { chatForks } from './forks';
+import { listConversations, listSchema, listShared } from './listing';
 import {
   DRAFT_BYTES,
-  MESSAGE_BYTES,
   draftSchema,
   emptyMessage,
   nonEmpty,
   checkAttachments,
-  stopAnswer,
-  submitMessage,
 } from './messages';
-import { changePlan } from './plan';
-import { retryAnswer } from './retry';
 import {
   chatPeople,
   checkPeople,
@@ -66,40 +39,9 @@ import {
   setPeople,
   workspacePeople,
 } from './sharing';
-import { ownedSubagent } from './subagents';
-
-const imageParams = validator(
-  'param',
-  z.object({
-    entryId: positiveId.transform(toEntryId),
-    id: positiveId,
-    index: z.coerce.number().int().min(0),
-  })
-);
-
-const subagentParams = validator(
-  'param',
-  z.object({
-    agentId: positiveId,
-    id: positiveId,
-  })
-);
-
-const submissionParams = validator(
-  'param',
-  z.object({
-    id: positiveId,
-    submissionId: positiveId.transform(toSubmissionId),
-  })
-);
-
-const message = validator(
-  'json',
-  draftSchema
-    .extend({ steer: z.boolean().default(false) })
-    .refine(nonEmpty, emptyMessage),
-  DRAFT_BYTES
-);
+import transcript from './transcript-routes';
+import turns from './turn-routes';
+import { listUnread } from './unread';
 
 const PEOPLE_LIMIT = 50;
 
@@ -125,34 +67,7 @@ const creation = validator(
   DRAFT_BYTES
 );
 
-const entriesSchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  maxEntryId: positiveId.transform(toEntryId).optional(),
-  minEntryId: positiveId.transform(toEntryId).optional(),
-  order: z.enum(['ascending', 'descending']).optional(),
-});
-
-const entriesQuery = validator('query', entriesSchema);
-
-const findQuery = validator('query', z.object({ q: searchText }));
-
 const listQuery = validator('query', listSchema);
-
-const answering = validator(
-  'json',
-  z.object({
-    answer: z.string().trim().min(1).max(ANSWER_LENGTH),
-    callId: z.string().min(1).max(200),
-  })
-);
-
-const planning = validator('json', z.object({ steps: planStepsSchema }));
-
-const modelSelection = validator('json', modelSchema);
-
-const retrying = validator('json', z.object({ model: modelSchema.optional() }));
-
-const branching = validator('json', branchSchema, MESSAGE_BYTES);
 
 const update = validator(
   'json',
@@ -169,24 +84,6 @@ const update = validator(
       }
     )
 );
-
-async function entryPage(
-  conversation: Conversation,
-  { limit, maxEntryId, minEntryId, order }: z.infer<typeof entriesSchema>
-) {
-  const page = await conversation.entries(
-    {
-      maxEntryId,
-      minEntryId,
-      order,
-    },
-    limit,
-    undefined,
-    BACKGROUND_CONTEXT
-  );
-
-  return { items: page.items.map(stripImages), next: page.next };
-}
 
 const conversations = new Hono()
   .use(requireUser)
@@ -259,228 +156,8 @@ const conversations = new Hono()
       title: doc?.title ?? null,
     });
   })
-  .get('/:id/view', idParam, readableChat, async (c) =>
-    c.json(await openingView(c.var.conversation))
-  )
-  .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
-    c.json(await entryPage(c.var.conversation, c.req.valid('query')))
-  )
-  .get('/:id/matches', idParam, readableChat, findQuery, async (c) => {
-    await flushHistory();
-
-    return c.json(
-      await findMessages(c.var.conversation.id, c.req.valid('query').q)
-    );
-  })
-  .get(
-    '/:id/subagents/:agentId/entries',
-    subagentParams,
-    readableChat,
-    ownedSubagent,
-    entriesQuery,
-    async (c) => c.json(await entryPage(c.var.subagent, c.req.valid('query')))
-  )
-  .get(
-    '/:id/entries/:entryId/images/:index',
-    imageParams,
-    readableChat,
-    async (c) => {
-      const { entryId, index } = c.req.valid('param');
-
-      const entry = await newestEntry(c.var.conversation, {
-        maxEntryId: entryId,
-        minEntryId: entryId,
-      });
-
-      const image = found(imageAt(entry, index), 'Image not found');
-
-      return c.body(
-        Buffer.from(image.data, 'base64'),
-        200,
-        fileHeaders(image.mimeType)
-      );
-    }
-  )
-  .get('/:id/events', idParam, readableChat, async (c) =>
-    streamEvents(c, c.var.conversation, {
-      chatId: c.var.conversation.id,
-      plans: true,
-      userId: c.get('user').id,
-    })
-  )
-  .get(
-    '/:id/subagents/:agentId/events',
-    subagentParams,
-    readableChat,
-    ownedSubagent,
-    async (c) =>
-      streamEvents(c, c.var.subagent, {
-        chatId: c.var.conversation.id,
-        plans: false,
-        userId: c.get('user').id,
-      })
-  )
-  .post(
-    '/:id/messages',
-    rateLimit('messages'),
-    idParam,
-    ownedChat,
-    message,
-    async (c) => {
-      const { conversation } = c.var;
-
-      const { steer, ...draft } = c.req.valid('json');
-
-      const agent = await harness().snapshot(
-        AgentDoc,
-        conversation.id,
-        BACKGROUND_CONTEXT
-      );
-
-      checkAttachments(
-        agent?.model &&
-          models.getModel(agent.model.provider, agent.model.modelId),
-        draft.attachments
-      );
-
-      const submission = await submitMessage(
-        conversation,
-        draft,
-        steer ? 'steer' : 'followUp'
-      );
-
-      return c.json({ id: submission.id }, 202);
-    }
-  )
-  .post(
-    '/:id/branches',
-    rateLimit('messages'),
-    idParam,
-    ownedChat,
-    branching,
-    async (c) => {
-      if (c.var.shared) {
-        throw new HTTPException(409, {
-          message: 'Messages in a shared chat can’t be changed',
-        });
-      }
-
-      const id = await branchChat(
-        c.get('user').id,
-        c.var.conversation,
-        c.var.projectId ?? undefined,
-        c.req.valid('json')
-      );
-
-      return c.json({ id }, 201);
-    }
-  )
-  .post(
-    '/:id/retry',
-    rateLimit('messages'),
-    idParam,
-    ownedChat,
-    retrying,
-    async (c) => {
-      await retryAnswer(
-        c.get('user').id,
-        c.var.conversation,
-        c.req.valid('json').model
-      );
-
-      return c.body(null, 202);
-    }
-  )
-  .delete(
-    '/:id/submissions/:submissionId',
-    submissionParams,
-    ownedChat,
-    async (c) => {
-      const { submissionId } = c.req.valid('param');
-
-      const { conversation } = c.var;
-
-      const result = await harness().abortSubmission(
-        submissionId,
-        BACKGROUND_CONTEXT,
-        conversation.id
-      );
-
-      switch (result) {
-        case 'aborted':
-          return c.body(null, 204);
-        case 'already_placed':
-        case 'settled':
-          throw new HTTPException(409, { message: 'Message was already sent' });
-        case 'not_found':
-          throw new HTTPException(404, { message: 'Message not found' });
-        default:
-          return assertNever(result);
-      }
-    }
-  )
-  .put('/:id/model', idParam, ownedChat, modelSelection, async (c) => {
-    const { conversation } = c.var;
-
-    const { id, provider, thinkingLevel } = c.req.valid('json');
-
-    await conversation.configure(
-      modelChange(await findModel(provider, id), thinkingLevel),
-      BACKGROUND_CONTEXT
-    );
-
-    return c.body(null, 204);
-  })
-  .post(
-    '/:id/answers',
-    rateLimit('messages'),
-    idParam,
-    ownedChat,
-    answering,
-    async (c) => {
-      await answerAsk(
-        c.get('user').id,
-        c.var.conversation,
-        c.req.valid('json')
-      );
-
-      return c.body(null, 204);
-    }
-  )
-  .put('/:id/plan', idParam, ownedChat, planning, async (c) => {
-    await changePlan(c.var.conversation, c.req.valid('json').steps);
-
-    return c.body(null, 204);
-  })
-  .post(
-    '/:id/compact',
-    rateLimit('messages'),
-    idParam,
-    ownedChat,
-    async (c) => {
-      await checkSpend(c.get('user').id);
-
-      const { conversation } = c.var;
-
-      await conversation.compact(undefined, BACKGROUND_CONTEXT);
-
-      return c.body(null, 202);
-    }
-  )
-  .post('/:id/read', idParam, readableChat, async (c) => {
-    await readChat(c.get('user').id, c.var.conversation.id);
-
-    return c.body(null, 204);
-  })
-  .post('/:id/abort', idParam, ownedChat, async (c) => {
-    const { conversation } = c.var;
-
-    const withdrawn = await stopAnswer(conversation);
-
-    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
-
-    return c.json({ withdrawn });
-  })
+  .route('/', transcript)
+  .route('/', turns)
   .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
     found(c.var.shared || undefined, 'This chat isn’t shared');
 

@@ -11,7 +11,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { assertNever } from '../assert';
-import { connectorsExtensionName } from '../connectors/connections';
+import { connectorsExtensionName } from '../connectors/names';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
 import { checkStorage } from '../files/storage';

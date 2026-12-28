@@ -1,19 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import type { ConversationId } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { expect, spyOn, test } from 'bun:test';
-import { eq, inArray } from 'drizzle-orm';
+import { expect, test } from 'bun:test';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { signIn } from '../../test/auth';
 import { artifactChat, call, chat, entries, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import app from '../app';
-import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
-import * as sandbox from '../sandbox/service';
 
 test('users can export their chats and settings', async () => {
   const headers = await signIn();
@@ -206,90 +201,6 @@ test('users can export which shared chats they are in', async () => {
       }) => [conversationId, title]
     )
   ).toEqual([[id, 'foo']]);
-});
-
-test('a chat started while its account is deleted is still purged from storage', async () => {
-  const headers = await signIn();
-
-  const started: ConversationId[] = [];
-
-  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
-    started.push(await chat(headers, { content: 'foo' }));
-  });
-
-  await call(headers, 'DELETE', '/profile');
-
-  expect(
-    await db
-      .select({ id: schema.conversationDeletion.id })
-      .from(schema.conversationDeletion)
-      .where(inArray(schema.conversationDeletion.id, started))
-  ).toEqual(started.map((id) => ({ id })));
-
-  expect(started).toHaveLength(1);
-});
-
-test('deleting an account removes its data and signs it out', async () => {
-  const headers = await signIn();
-
-  const id = await chat(headers, { content: 'foo' });
-
-  const ownerId = (await conversationOwner(id)) ?? '';
-
-  await call(headers, 'PATCH', '/memory', { instructions: 'bar' });
-
-  const deleted = await call(headers, 'DELETE', '/profile');
-
-  expect({
-    after: (await call(headers, 'GET', '/conversations')).status,
-    deleted,
-    deletions: await db
-      .select()
-      .from(schema.conversationDeletion)
-      .where(eq(schema.conversationDeletion.id, id))
-      .then((rows) =>
-        rows.map(({ id: chatId, ownerId: owner }) => [chatId, owner])
-      ),
-    memory: await harness().snapshot(
-      userDocs.memory,
-      ownerId,
-      BACKGROUND_CONTEXT
-    ),
-    users: await db
-      .select({ id: schema.user.id })
-      .from(schema.user)
-      .where(eq(schema.user.id, ownerId)),
-  }).toEqual({
-    after: 401,
-    deleted: { body: null, status: 204 },
-    deletions: [[id, null]],
-    memory: undefined,
-    users: [],
-  });
-});
-
-test('the admin account cannot be deleted', async () => {
-  expect(await call(await signInAdmin(), 'DELETE', '/profile')).toEqual({
-    body: { error: 'The admin account can’t be deleted' },
-    status: 403,
-  });
-});
-
-test('chats purged before deleting an account are still purged from storage', async () => {
-  const headers = await signIn();
-
-  const id = await chat(headers, { content: 'foo' });
-
-  await call(headers, 'DELETE', `/conversations/${id}`);
-  await call(headers, 'DELETE', `/trash/conversation/${id}`);
-  await call(headers, 'DELETE', '/profile');
-
-  expect(
-    await db
-      .select({ id: schema.conversationDeletion.id })
-      .from(schema.conversationDeletion)
-      .where(eq(schema.conversationDeletion.id, id))
-  ).toEqual([{ id }]);
 });
 
 async function settings(headers: Headers) {

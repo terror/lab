@@ -4,7 +4,7 @@ import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { createChat } from '../chats/actions';
-import { chatState } from '../chats/listing';
+import { chatState } from '../chats/activity';
 import { submitMessage } from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';

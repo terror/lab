@@ -1,0 +1,305 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { afterEach, expect, spyOn, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+
+import { signInAdmin } from '../../test/auth';
+import {
+  answer,
+  answered,
+  call,
+  chat,
+  stopsQuickly,
+  toolOutputs,
+} from '../../test/client';
+import { clearConnectors, mcp, track } from '../../test/connectors';
+import { serveBrokenMcp, serveExpiringMcp, serveMcp } from '../../test/mcp';
+import { script, toolCall } from '../../test/models';
+import { db } from '../core/db';
+import { registry } from '../core/registry';
+import { env } from '../env';
+import {
+  connectorState,
+  refreshConnector,
+  retryConnectors,
+  startConnectors,
+} from './connections';
+
+afterEach(clearConnectors);
+
+test('connectors keep being tried again when one breaks at startup', async () => {
+  const headers = await signInAdmin();
+
+  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
+    .user;
+
+  const connector = { name: 'Foo', ownerId, url: mcp() };
+
+  await db.insert(schema.connector).values([connector, connector]);
+
+  const timers = spyOn(globalThis, 'setInterval');
+
+  await startConnectors(1_000);
+
+  const delays = timers.mock.calls.map(([, delay]) => delay);
+
+  timers.mockRestore();
+
+  expect(delays).toContain(300_000);
+});
+
+test('unreachable connectors report why', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: 'http://127.0.0.1:1/mcp',
+  });
+
+  expect([body.connectors[0].status, body.connectors[0].error]).toEqual([
+    'error',
+    'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
+  ]);
+});
+
+test('a long error from a server is cut short', async () => {
+  const { url } = track(serveBrokenMcp('foo'.repeat(1000)));
+
+  const { body } = await call(await signInAdmin(), 'POST', '/connectors', {
+    name: 'Foo',
+    url,
+  });
+
+  expect(body.connectors[0].error).toBe(
+    `Streamable HTTP error: Error POSTing to endpoint: ${'foo'.repeat(1000)}`.slice(
+      0,
+      300
+    )
+  );
+});
+
+test('a connector whose session expired connects again and still answers', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveExpiringMcp());
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
+
+  server.expire();
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'qux' }, 'baz'),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await answered(headers, [['baz', 'approved']]);
+
+  expect((await toolOutputs(headers, id)).at(-1)).toBe('wrote qux');
+});
+
+test('a connector that couldn’t connect is tried again', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveMcp());
+
+  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
+    .user;
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: 'http://127.0.0.1:1/mcp',
+  });
+
+  const [{ id, status }] = body.connectors;
+
+  await db
+    .update(schema.connector)
+    .set({ url: server.url })
+    .where(eq(schema.connector.ownerId, ownerId));
+
+  await retryConnectors();
+
+  const { connectors } = (await call(headers, 'GET', '/connectors')).body;
+
+  expect([
+    status,
+    connectors.map((connector: { id: number; status: string }) => [
+      connector.id,
+      connector.status,
+    ]),
+  ]).toEqual(['error', [[id, 'connected']]]);
+});
+
+test('connector tools get five minutes to answer', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  await call(headers, 'PUT', `/connectors/${body.connectors[0].id}/trust`, {
+    readOnly: true,
+  });
+
+  const callTool = spyOn(Client.prototype, 'callTool');
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__read', { value: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  expect(callTool.mock.calls).toEqual([
+    [
+      { arguments: { value: 'bar' }, name: 'read' },
+      undefined,
+      { signal: expect.any(AbortSignal), timeout: 300_000 },
+    ],
+  ]);
+});
+
+test('stopping a chat stops its connector call', async () => {
+  const headers = await signInAdmin();
+
+  const waiting = Promise.withResolvers<void>();
+
+  const server = track(serveMcp([], waiting.resolve));
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
+
+  script(
+    toolCall('tool_search', { query: 'wait' }),
+    toolCall('mcp__foo__wait', {}, 'bar')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'bar', 'approved');
+
+  await waiting.promise;
+
+  await stopsQuickly(headers, body.id);
+});
+
+test('a connector is tried again after the database fails', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.id, body.connectors[0].id));
+
+  spyOn(db, 'select').mockImplementationOnce(() => {
+    throw new Error('foo');
+  });
+
+  const reason = await refreshConnector(row!).catch(String);
+
+  const failed = connectorState(row!.id);
+
+  await retryConnectors();
+
+  expect([reason, failed, connectorState(row!.id).kind]).toEqual([
+    'Error: foo',
+    { kind: 'error', message: 'Couldn’t connect' },
+    'connected',
+  ]);
+});
+
+test('renaming or trusting a connector keeps its connection', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const path = `/connectors/${body.connectors[0].id}`;
+
+  const close = spyOn(Client.prototype, 'close');
+
+  await call(headers, 'PATCH', path, { name: 'Bar' });
+
+  const trusted = await call(headers, 'PUT', `${path}/trust`, {
+    readOnly: true,
+  });
+
+  script(
+    toolCall('tool_search', { query: 'bar' }),
+    toolCall('mcp__bar__read', { value: 'qux' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect({
+    closed: close.mock.calls.length,
+    connectors: trusted.body.connectors,
+    output: (await toolOutputs(headers, id)).at(-1),
+  }).toEqual({
+    closed: 0,
+    connectors: [{ ...body.connectors[0], name: 'Bar', trustReadOnly: true }],
+    output: 'read qux',
+  });
+});
+
+test('refreshing a deleted connector does not bring it back', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const [row] = await db
+    .select()
+    .from(schema.connector)
+    .where(eq(schema.connector.id, body.connectors[0].id));
+
+  await call(headers, 'DELETE', `/connectors/${row?.id}`);
+
+  await refreshConnector(row!);
+
+  expect(
+    registry.snapshot().extension(`connectors-${row?.ownerId}`)
+  ).toBeUndefined();
+});
+
+test('a connector that doesn’t answer holds up starting only for a while', async () => {
+  const headers = await signInAdmin();
+
+  const server = Bun.serve({
+    fetch: () => new Promise<Response>(() => {}),
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  const [owner] = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
+
+  const [row] = await db
+    .insert(schema.connector)
+    .values({ name: 'Foo', ownerId: owner!.id, url: server.url.href })
+    .returning();
+
+  await startConnectors(10);
+
+  expect(connectorState(row!.id)).toEqual({ kind: 'connecting' });
+
+  await server.stop(true);
+  await call(headers, 'DELETE', `/connectors/${row!.id}`);
+});

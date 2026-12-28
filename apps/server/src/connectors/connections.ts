@@ -1,17 +1,13 @@
 import { schema } from '@lab/db';
 import {
   type Connector,
-  type ConnectorTool,
   connectorsExtension,
   errorMessage,
   installExtension,
 } from '@lab/harness';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import {
-  StreamableHTTPClientTransport,
-  StreamableHTTPError,
-} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
@@ -21,6 +17,8 @@ import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { connectorAuth, connectorFetch } from './auth';
+import { dropped, listTools, opened, resultText } from './client';
+import { connectorSlug, connectorsExtensionName } from './names';
 
 type Row = typeof schema.connector.$inferSelect;
 
@@ -48,11 +46,7 @@ const RETRY_MS = 5 * 60_000;
 
 const ERROR_LENGTH = 300;
 
-const TIMEOUT = 15_000;
-
 const CALL_TIMEOUT = 5 * 60_000;
-
-const TOOL_PAGES = 20;
 
 const entries = new Map<number, Entry>();
 
@@ -72,73 +66,6 @@ async function locked(id: number, task: () => Promise<void>) {
       queues.delete(id);
     }
   }
-}
-
-export function nameSlug(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 24);
-}
-
-export function connectorSlug({ name, slug }: Pick<Row, 'name' | 'slug'>) {
-  return slug ?? (nameSlug(name) || 'connector');
-}
-
-function resultText({ content, structuredContent }: CallToolResult) {
-  const parts = content.map((part) => {
-    switch (part.type) {
-      case 'audio':
-      case 'image':
-        return `[${part.type} content]`;
-      case 'resource':
-        return 'text' in part.resource ? part.resource.text : part.resource.uri;
-      case 'resource_link':
-        return `${part.name}: ${part.uri}`;
-      case 'text':
-        return part.text;
-      default:
-        return assertNever(part);
-    }
-  });
-
-  if (parts.length === 0 && structuredContent !== undefined) {
-    return JSON.stringify(structuredContent);
-  }
-
-  return parts.join('\n\n');
-}
-
-async function listTools(
-  client: Client,
-  cursor?: string,
-  page = 1
-): Promise<ConnectorTool[]> {
-  if (page > TOOL_PAGES) {
-    throw new Error('The server lists too many tools');
-  }
-
-  const { nextCursor, tools } = await client.listTools(
-    { cursor },
-    { timeout: TIMEOUT }
-  );
-
-  const listed = tools.map((tool): ConnectorTool => ({
-    description: tool.description ?? tool.title ?? tool.name,
-    name: tool.name,
-    parameters: tool.inputSchema,
-    readOnly: tool.annotations?.readOnlyHint === true,
-    title: tool.title ?? tool.annotations?.title ?? tool.name,
-  }));
-
-  return nextCursor === undefined
-    ? listed
-    : [...listed, ...(await listTools(client, nextCursor, page + 1))];
-}
-
-export function connectorsExtensionName(ownerId: string) {
-  return `connectors-${ownerId}`;
 }
 
 function syncOwner(ownerId: string) {
@@ -167,15 +94,6 @@ async function disconnect(id: number) {
   }
 
   return entry?.ownerId;
-}
-
-const rejections = new Set<number | undefined>([400, 401, 404]);
-
-function dropped(error: unknown) {
-  return (
-    error instanceof UnauthorizedError ||
-    (error instanceof StreamableHTTPError && rejections.has(error.code))
-  );
 }
 
 async function connection(id: number) {
@@ -221,19 +139,6 @@ async function callTool(
 
     return run(next.client);
   }
-}
-
-async function opened(
-  client: Client,
-  transport: StreamableHTTPClientTransport
-) {
-  const late = async () => {
-    await Bun.sleep(TIMEOUT);
-
-    throw new Error('The server took too long to answer');
-  };
-
-  await Promise.race([client.connect(transport, { timeout: TIMEOUT }), late()]);
 }
 
 async function connect({

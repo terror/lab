@@ -1,0 +1,156 @@
+import { expect, test } from 'bun:test';
+
+import { signIn } from '../../test/auth';
+import {
+  call,
+  chat,
+  create,
+  entries,
+  idle,
+  pendingToolCall,
+} from '../../test/client';
+import { script, toolCall } from '../../test/models';
+import { MESSAGE_LENGTH } from './messages';
+
+test('messages longer than the limit are rejected', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const [first] = await entries(headers, id);
+
+  const content = 'a'.repeat(MESSAGE_LENGTH + 1);
+
+  const rejected = {
+    body: { error: 'This message is too long' },
+    status: 400,
+  };
+
+  expect(
+    await Promise.all([
+      call(headers, 'POST', '/conversations', { content }),
+      call(headers, 'POST', `/conversations/${id}/messages`, { content }),
+      call(headers, 'POST', `/conversations/${id}/branches`, {
+        content,
+        entryId: first!.id,
+        kind: 'edit',
+      }),
+    ])
+  ).toEqual([rejected, rejected, rejected]);
+});
+
+test('messages need text or an attachment', async () => {
+  const headers = await signIn();
+
+  expect(
+    await call(headers, 'POST', '/conversations', { content: ' ' })
+  ).toEqual({
+    body: { error: 'A message needs text or an attachment' },
+    status: 400,
+  });
+});
+
+test('images need a model that reads them', async () => {
+  const headers = await signIn();
+
+  const image = {
+    data: 'Zm9v',
+    mimeType: 'image/png',
+    name: 'foo',
+    type: 'image',
+  };
+
+  expect(
+    await call(headers, 'POST', '/conversations', {
+      attachments: [image],
+      content: 'foo',
+      model: { id: 'alibaba/qwen3-coder', provider: 'vercel-ai-gateway' },
+    })
+  ).toEqual({ body: { error: 'This model can’t read images' }, status: 400 });
+
+  const id = await create(headers);
+
+  await call(headers, 'PUT', `/conversations/${id}/model`, {
+    id: 'alibaba/qwen3-coder',
+    provider: 'vercel-ai-gateway',
+  });
+
+  expect(
+    await call(headers, 'POST', `/conversations/${id}/messages`, {
+      attachments: [image],
+      content: 'bar',
+    })
+  ).toEqual({ body: { error: 'This model can’t read images' }, status: 400 });
+
+  await call(headers, 'PUT', `/conversations/${id}/model`, {
+    id: 'anthropic/claude-haiku-5.5',
+    provider: 'vercel-ai-gateway',
+  });
+
+  expect(
+    await call(headers, 'POST', `/conversations/${id}/messages`, {
+      attachments: [image],
+      content: 'bar',
+    })
+  ).toEqual({ body: { id: expect.any(Number) }, status: 202 });
+
+  await idle(id);
+});
+
+test('attachment names are escaped in the prompt', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, {
+    attachments: [{ name: 'foo"<bar>&', text: 'baz', type: 'file' }],
+    content: 'foo',
+  });
+
+  const items = await entries(headers, id);
+
+  expect(
+    items.find(({ kind }) => kind === 'lab.message')?.model?.[0]?.content
+  ).toBe('foo\n\n<file name="foo&quot;&lt;bar&gt;&amp;">\nbaz\n</file>');
+});
+
+test('attachments must fit the model context window', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  expect(
+    await call(headers, 'POST', `/conversations/${id}/messages`, {
+      attachments: [
+        { name: 'foo.txt', text: 'x'.repeat(256_001), type: 'file' },
+      ],
+      content: 'bar',
+    })
+  ).toEqual({
+    body: {
+      error: 'These files have too much text for anthropic/claude-sonnet-5.5',
+    },
+    status: 400,
+  });
+});
+
+test('stopping an answer returns the messages it withdrew', async () => {
+  const headers = await signIn();
+
+  script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await pendingToolCall(headers, body.id);
+
+  const draft = {
+    attachments: [{ name: 'foo', text: 'bar', type: 'file' }],
+    content: 'baz',
+  };
+
+  await call(headers, 'POST', `/conversations/${body.id}/messages`, draft);
+
+  expect(
+    await call(headers, 'POST', `/conversations/${body.id}/abort`)
+  ).toEqual({ body: { withdrawn: [draft] }, status: 200 });
+});
