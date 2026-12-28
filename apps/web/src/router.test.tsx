@@ -1,3 +1,4 @@
+import { loadMarkdown } from '@/components/shared/load-markdown';
 import { authClient } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
 import {
@@ -12,6 +13,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { router } from './router';
+
+vi.mock('@/components/shared/load-markdown', { spy: true });
 
 afterEach(() => {
   delete window.labDesktop;
@@ -338,4 +341,14 @@ test('the chat lists load without waiting for models or projects', async () => {
       )
     )
     .toHaveLength(2);
+});
+
+test('home loads what a chat needs before one is opened', async () => {
+  vi.mocked(loadMarkdown).mockClear();
+
+  await renderSignedIn();
+
+  await expect.poll(() => vi.mocked(loadMarkdown)).toHaveBeenCalled();
+
+  expect(router.state.location.pathname).toBe('/');
 });
