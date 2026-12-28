@@ -15,6 +15,9 @@
     },
     "apps/web": {
       "ignore": ["public/sw.js"]
+    },
+    "packages/app-kit": {
+      "ignore": ["src/**/*.d.*"]
     }
   }
 }

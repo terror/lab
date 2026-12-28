@@ -9,7 +9,8 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 import { checkAppEdit, checkNewApp } from '@lab/app-kit/check';
-import { APP_KIT, appGuide } from '@lab/app-kit/kit';
+import { appGuide } from '@lab/app-kit/guide';
+import { APP_KIT } from '@lab/app-kit/kit';
 import { assertNever } from '@lab/protocol/assert';
 import {
   ARTIFACT_ID_CHARACTERS,

@@ -2,12 +2,7 @@ import '@/index.css';
 import { contrast } from '@/foundations/contrast';
 import theme from '@/styles/theme.css?raw';
 import { emulateTouch } from '@/test/helpers';
-import {
-  APP_KIT,
-  appClassNames,
-  appColors,
-  appVariables,
-} from '@lab/app-kit/kit';
+import { APP_KIT, appClasses, appColors, appVariables } from '@lab/app-kit/kit';
 import kit from '@lab/app-kit/kit.css?raw';
 import { expect, onTestFinished, test } from 'vitest';
 
@@ -99,7 +94,9 @@ test('every class and variable an app is told about exists', () => {
   const page = framed('', { dark: false, fill: true, kit: APP_KIT });
 
   expect({
-    classes: appClassNames.filter((name) => !kit.includes(`.${name}`)),
+    classes: Object.keys(appClasses).filter(
+      (name) => !kit.includes(`.${name}`)
+    ),
     variables: appVariables.filter((name) => !page.includes(`${name}:`)),
   }).toEqual({ classes: [], variables: [] });
 });

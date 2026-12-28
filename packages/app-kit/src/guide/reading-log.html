@@ -1,0 +1,33 @@
+<div class="app">
+  <div class="grid">
+    <div class="card stat"><span>Read this week</span><strong id="total">0</strong><small>Goal 100 pages</small></div>
+  </div>
+  <form class="row" id="add">
+    <label class="field">Pages<input name="pages" type="number" min="1" required></label>
+    <button class="primary"><i data-lucide="plus"></i>Add</button>
+  </form>
+  <ul class="list" id="days"></ul>
+  <div class="empty" id="none"><strong>No reading yet</strong><span>Add today’s pages to start.</span></div>
+</div>
+<script>
+  let days = [];
+  const draw = () => {
+    total.textContent = days.reduce((sum, { pages }) => sum + pages, 0);
+    none.hidden = days.length > 0;
+    document.getElementById('days').replaceChildren(...days.map(({ date, pages }) => {
+      const item = document.createElement('li');
+      item.innerHTML = '<span class="grow"></span><span class="muted"></span>';
+      item.children[0].textContent = pages + ' pages';
+      item.children[1].textContent = date;
+      return item;
+    }));
+  };
+  add.onsubmit = async (event) => {
+    event.preventDefault();
+    days = [{ date: new Date().toLocaleDateString(), pages: Number(add.pages.value) }, ...days];
+    add.reset();
+    draw();
+    await lab.store.set('days', days);
+  };
+  lab.store.get('days').then((saved) => { days = saved ?? []; draw(); });
+</script>

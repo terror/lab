@@ -1,6 +1,10 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [".agents/skills/", ".claude/skills/"],
+  "ignorePatterns": [
+    ".agents/skills/",
+    ".claude/skills/",
+    "packages/app-kit/src/guide/"
+  ],
   "jsxSingleQuote": true,
   "printWidth": 80,
   "proseWrap": "always",

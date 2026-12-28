@@ -131,6 +131,15 @@
       }
     },
     {
+      "files": ["packages/app-kit/src/**/*.js"],
+      "rules": {
+        "eslint/no-unused-vars": [
+          "error",
+          { "varsIgnorePattern": "^(createLab|start[A-Z]\\w*)$" }
+        ]
+      }
+    },
+    {
       "files": ["apps/web/src/components/ui/**"],
       "rules": {
         "eslint/no-restricted-imports": [

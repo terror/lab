@@ -1,0 +1,164 @@
+function startRunner({ bridge, errorLength, messageLength, prefetch }) {
+  const frames = [document.getElementById('a'), document.getElementById('b')];
+  let shown = 0;
+  let pending = -1;
+  let port;
+
+  const calls = new Map();
+  let called = 0;
+
+  const show = (index) => {
+    frames.forEach((frame, other) =>
+      frame.classList.toggle('pending', other !== index)
+    );
+  };
+
+  frames.forEach((frame, index) => {
+    frame.addEventListener('load', () => {
+      if (index === pending) {
+        shown = index;
+        pending = -1;
+        show(index);
+        frames[1 - index].removeAttribute('srcdoc');
+        port.postMessage({ type: 'shown' });
+      }
+    });
+  });
+
+  const current = (source) =>
+    [shown, pending].some(
+      (index) => index >= 0 && frames[index].contentWindow === source
+    );
+
+  addEventListener('message', (event) => {
+    const data = event.data;
+
+    if (
+      !port &&
+      event.source === parent &&
+      data &&
+      data.type === 'lab:connect' &&
+      event.ports[0]
+    ) {
+      port = event.ports[0];
+
+      port.addEventListener('message', ({ data: message }) => {
+        if (message && typeof message.dark === 'boolean') {
+          document.documentElement.style.colorScheme = message.dark
+            ? 'dark'
+            : 'light';
+        }
+
+        if (
+          message &&
+          message.type === 'render' &&
+          typeof message.html === 'string'
+        ) {
+          const scripts = message.scripts !== false;
+          const next = 1 - shown;
+
+          pending = next;
+
+          calls.forEach((call, id) => {
+            if (call.source === frames[next].contentWindow) {
+              calls.delete(id);
+            }
+          });
+
+          frames[next].title =
+            typeof message.title === 'string' ? message.title : '';
+
+          frames[next].setAttribute(
+            'sandbox',
+            scripts ? 'allow-scripts allow-forms' : 'allow-forms'
+          );
+
+          frames[next].srcdoc =
+            prefetch + (scripts ? bridge : '') + message.html;
+        }
+
+        if (
+          message &&
+          message.type === 'theme' &&
+          typeof message.theme === 'string'
+        ) {
+          frames.forEach((frame) =>
+            frame.contentWindow.postMessage(
+              { theme: message.theme, type: 'theme' },
+              '*'
+            )
+          );
+        }
+
+        const call =
+          message && message.type === 'reply' && calls.get(message.id);
+
+        if (call) {
+          calls.delete(message.id);
+
+          call.source.postMessage(
+            {
+              error: message.error,
+              id: call.id,
+              type: 'reply',
+              value: message.value,
+            },
+            '*'
+          );
+        }
+      });
+
+      port.start();
+      port.postMessage({ type: 'ready' });
+      return;
+    }
+
+    if (!port || !current(event.source) || !data) {
+      return;
+    }
+
+    if (data.type === 'size' && Number.isFinite(data.height)) {
+      if (event.source === frames[shown].contentWindow) {
+        port.postMessage({
+          type: 'size',
+          height: Math.min(Math.max(data.height, 0), 10000),
+        });
+      }
+    }
+
+    if (data.type === 'error' && typeof data.message === 'string') {
+      port.postMessage({
+        type: 'error',
+        message: data.message.slice(0, errorLength),
+      });
+    }
+
+    if (
+      data.type === 'send' &&
+      typeof data.text === 'string' &&
+      navigator.userActivation.isActive
+    ) {
+      port.postMessage({
+        type: 'send',
+        text: data.text.slice(0, messageLength),
+      });
+    }
+
+    if (
+      data.type === 'call' &&
+      typeof data.method === 'string' &&
+      Number.isInteger(data.id)
+    ) {
+      called += 1;
+      calls.set(called, { id: data.id, source: event.source });
+
+      port.postMessage({
+        active: navigator.userActivation.isActive,
+        args: data.args,
+        id: called,
+        method: data.method,
+        type: 'call',
+      });
+    }
+  });
+}
