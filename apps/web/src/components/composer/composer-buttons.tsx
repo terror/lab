@@ -137,7 +137,7 @@ export function SendOrStop({
     <Button
       ref={button}
       aria-label={label}
-      className='rounded-full'
+      className='rounded-full disabled:opacity-100'
       disabled={!stopping && disabled}
       onClick={stopping ? onStop : undefined}
       size='icon'

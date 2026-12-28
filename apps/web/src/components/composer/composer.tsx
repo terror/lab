@@ -286,7 +286,7 @@ export function Composer({
     <form onSubmit={onFormSubmit} className='relative w-full'>
       <CommandMenu menu={commands} />
       <MentionMenu menu={mentions} />
-      <div className='flex flex-col rounded-3xl border bg-background shadow-sm focus-ring-within'>
+      <div className='flex flex-col rounded-3xl border bg-card shadow-sm focus-ring-within'>
         <ComposerQuotes onQuotesChange={onQuotesChange} quotes={quotes} />
         <AttachmentPreviews
           attachments={attachments}
