@@ -1,12 +1,12 @@
 import '@/index.css';
+import { FileDrop } from '@/components/shared/file-drop';
 import { Toaster } from '@/components/ui/sonner';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import { type ListedProject, useProjects } from '@/lib/data/projects';
-import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { drag, renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { ProjectDrop } from './project-drop';
 import { ProjectHeader } from './project-header';
 
 const empty = {
@@ -25,18 +25,6 @@ const memory = {
   project: { id: 7, name: 'foo' },
   text: 'bar',
 };
-
-function dropFiles(...names: string[]) {
-  const dataTransfer = new DataTransfer();
-
-  for (const name of names) {
-    dataTransfer.items.add(new File([name], name, { type: 'text/plain' }));
-  }
-
-  document
-    .querySelector('h1')
-    ?.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }));
-}
 
 async function header(
   project: ListedProject,
@@ -65,14 +53,14 @@ async function header(
     const uploads = useAddProjectFiles(7);
 
     return (
-      <ProjectDrop onFiles={uploads.add}>
+      <FileDrop label='foo' onFiles={uploads.add}>
         <ProjectHeader
           onRename={() => undefined}
           project={project}
           uploads={uploads}
         />
         <Toaster />
-      </ProjectDrop>
+      </FileDrop>
     );
   }
 
@@ -179,7 +167,7 @@ test('files are added by choosing or dropping, and removed after confirming', as
 
   await expect.poll(() => writes().length).toBe(1);
 
-  dropFiles('d.txt');
+  drag('drop', screen.getByRole('heading').element(), 'd.txt');
 
   await expect.poll(() => writes().length).toBe(2);
 
@@ -221,11 +209,11 @@ test('files dropped during an upload wait their turn, and a failed one stops no 
       : Response.json({ error: `no ${name}` }, { status: 400 });
   });
 
-  dropFiles('foo');
+  drag('drop', screen.getByRole('heading').element(), 'foo');
 
   await expect.poll(writes).toEqual(added('foo'));
 
-  dropFiles('bar', 'baz', 'qux');
+  drag('drop', screen.getByRole('heading').element(), 'bar', 'baz', 'qux');
 
   await new Promise((resolve) => setTimeout(resolve, 100));
 

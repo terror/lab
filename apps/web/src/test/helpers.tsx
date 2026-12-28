@@ -168,6 +168,22 @@ export function renderHookWithQuery<T>(
   return renderHook(hook, { wrapper: wrapper(client) });
 }
 
+export function drag(
+  type: 'dragenter' | 'dragleave' | 'dragover' | 'drop',
+  target: Element,
+  ...names: string[]
+) {
+  const dataTransfer = new DataTransfer();
+
+  for (const name of names) {
+    dataTransfer.items.add(new File([name], name, { type: 'text/plain' }));
+  }
+
+  return target.dispatchEvent(
+    new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer })
+  );
+}
+
 type Listener = (event: { data: string }) => void;
 
 export class FakeEventSource {

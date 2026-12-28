@@ -21,6 +21,7 @@ import {
 import { QueuedMessage } from '@/components/chat/user-message';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
+import { ComposerDrop } from '@/components/composer/composer-drop';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { OpenApp } from '@/components/tools/artifact-card';
@@ -503,110 +504,115 @@ function ConversationView({
           subagent={subagentPane}
         >
           <OpenApp value={appOpener}>
-            {header}
-            {!reader && <SelectionMenu onQuote={quote} />}
-            <div className='relative flex min-h-0 flex-1 flex-col'>
-              {find.open && (
-                <FindBar
-                  find={find}
-                  onClose={() => {
-                    find.close();
-                    focusComposer();
-                  }}
-                />
-              )}
-              <MessageScroller className='flex-1'>
-                <MessageScrollerViewport aria-label='Transcript' ref={viewport}>
-                  <MessageScrollerContent
-                    className='mx-auto max-w-3xl px-6 py-8'
-                    spacerClassName={cn(!running && 'hidden!')}
-                  >
-                    <Choose value={reader ? undefined : choose}>
-                      <AskCard value={card}>
-                        <RunHead value={head}>
-                          <Transcript
-                            extras={(row) => ({
-                              hop: row === latest ? hop : undefined,
-                              latest: row === latest && !busy,
-                              onBranch,
-                              plan: ownsPlan(row, plan?.callId)
-                                ? shownPlan
-                                : undefined,
-                              retrying:
-                                row.kind === 'assistant' &&
-                                row.entryId !== undefined &&
-                                row.entryId === retried,
-                              slip: row === failedReply && slip,
-                              versions: versions.get(row),
-                            })}
-                            id={id}
-                            item={({ key, row }, index) => ({
-                              className: cn(
-                                row === anchor &&
-                                  arrived(key) &&
-                                  'animate-in duration-base fade-in slide-in-from-bottom-1'
-                              ),
-                              eager:
-                                index >= rows.length - EAGER_ROWS ||
-                                key === find.row,
-                              scrollAnchor: row === anchor && !loading,
-                            })}
-                            mark={retry.isPending ? 'recover' : broken}
-                            model={chosen}
-                            onRetry={reader ? undefined : retrying}
-                            transcript={transcript}
-                          >
-                            {view === undefined && <LoadingMessages />}
-                            {queued.map(({ bubble, submission }, index) => (
-                              <QueuedMessage
-                                key={bubble.id}
-                                bubble={bubble}
-                                onCancel={
-                                  reader || submission === canceling
-                                    ? undefined
-                                    : () => cancel.mutate(submission)
-                                }
-                                onSend={
-                                  reader || index > 0
-                                    ? undefined
-                                    : () => retrying()
-                                }
-                                stalled={stalled}
-                              />
-                            ))}
-                          </Transcript>
-                        </RunHead>
-                      </AskCard>
-                    </Choose>
-                  </MessageScrollerContent>
-                </MessageScrollerViewport>
-                <MessageScrollerButton
-                  className='rounded-full shadow-md ring-1 ring-foreground/10'
-                  size='icon'
-                />
-              </MessageScroller>
-              <ComposerDock
-                className='relative mx-auto w-full max-w-3xl px-6 pb-safe-6'
-                place='chat'
-              >
-                {dock}
-                {reader ? (
-                  <p className='py-3 text-center text-sm text-muted-foreground'>
-                    {summary.data?.shared?.owner?.name ?? 'Someone else'}{' '}
-                    started this chat, so only they can write in it.
-                  </p>
-                ) : (
-                  <Composer
-                    {...composer}
-                    commandContext={commandContext}
-                    model={chosen}
-                    onModelChange={view && composer.onModelChange}
-                    running={running}
-                    tips
+            <ComposerDrop>
+              {header}
+              {!reader && <SelectionMenu onQuote={quote} />}
+              <div className='relative flex min-h-0 flex-1 flex-col'>
+                {find.open && (
+                  <FindBar
+                    find={find}
+                    onClose={() => {
+                      find.close();
+                      focusComposer();
+                    }}
                   />
                 )}
-              </ComposerDock>
-            </div>
+                <MessageScroller className='flex-1'>
+                  <MessageScrollerViewport
+                    aria-label='Transcript'
+                    ref={viewport}
+                  >
+                    <MessageScrollerContent
+                      className='mx-auto max-w-3xl px-6 py-8'
+                      spacerClassName={cn(!running && 'hidden!')}
+                    >
+                      <Choose value={reader ? undefined : choose}>
+                        <AskCard value={card}>
+                          <RunHead value={head}>
+                            <Transcript
+                              extras={(row) => ({
+                                hop: row === latest ? hop : undefined,
+                                latest: row === latest && !busy,
+                                onBranch,
+                                plan: ownsPlan(row, plan?.callId)
+                                  ? shownPlan
+                                  : undefined,
+                                retrying:
+                                  row.kind === 'assistant' &&
+                                  row.entryId !== undefined &&
+                                  row.entryId === retried,
+                                slip: row === failedReply && slip,
+                                versions: versions.get(row),
+                              })}
+                              id={id}
+                              item={({ key, row }, index) => ({
+                                className: cn(
+                                  row === anchor &&
+                                    arrived(key) &&
+                                    'animate-in duration-base fade-in slide-in-from-bottom-1'
+                                ),
+                                eager:
+                                  index >= rows.length - EAGER_ROWS ||
+                                  key === find.row,
+                                scrollAnchor: row === anchor && !loading,
+                              })}
+                              mark={retry.isPending ? 'recover' : broken}
+                              model={chosen}
+                              onRetry={reader ? undefined : retrying}
+                              transcript={transcript}
+                            >
+                              {view === undefined && <LoadingMessages />}
+                              {queued.map(({ bubble, submission }, index) => (
+                                <QueuedMessage
+                                  key={bubble.id}
+                                  bubble={bubble}
+                                  onCancel={
+                                    reader || submission === canceling
+                                      ? undefined
+                                      : () => cancel.mutate(submission)
+                                  }
+                                  onSend={
+                                    reader || index > 0
+                                      ? undefined
+                                      : () => retrying()
+                                  }
+                                  stalled={stalled}
+                                />
+                              ))}
+                            </Transcript>
+                          </RunHead>
+                        </AskCard>
+                      </Choose>
+                    </MessageScrollerContent>
+                  </MessageScrollerViewport>
+                  <MessageScrollerButton
+                    className='rounded-full shadow-md ring-1 ring-foreground/10'
+                    size='icon'
+                  />
+                </MessageScroller>
+                <ComposerDock
+                  className='relative mx-auto w-full max-w-3xl px-6 pb-safe-6'
+                  place='chat'
+                >
+                  {dock}
+                  {reader ? (
+                    <p className='py-3 text-center text-sm text-muted-foreground'>
+                      {summary.data?.shared?.owner?.name ?? 'Someone else'}{' '}
+                      started this chat, so only they can write in it.
+                    </p>
+                  ) : (
+                    <Composer
+                      {...composer}
+                      commandContext={commandContext}
+                      model={chosen}
+                      onModelChange={view && composer.onModelChange}
+                      running={running}
+                      tips
+                    />
+                  )}
+                </ComposerDock>
+              </div>
+            </ComposerDrop>
           </OpenApp>
         </ChatSplit>
       </OpenSubagent>
