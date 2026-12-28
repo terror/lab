@@ -240,6 +240,7 @@
     [data-part='bubble'],
     [data-part='dot'],
     [data-part='drip'],
+    [data-part='file'],
     [data-part='ping'],
     [data-part^='sparkle'],
     [data-part='z']
@@ -388,6 +389,39 @@
   100% {
     transform: translateY(16px);
     opacity: 0;
+  }
+}
+
+@keyframes live-mark-file {
+  0% {
+    transform: translate(var(--from-x, 0px), var(--from-y, -40px));
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-22px) rotate(90deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+}
+
+@keyframes live-mark-swallow-lid {
+  0% {
+    transform: rotate(calc(-10deg - 28deg * var(--near, 0)));
+  }
+  20%,
+  40% {
+    transform: rotate(-38deg);
+  }
+  56%,
+  84%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-1.5px);
   }
 }
 
@@ -871,6 +905,14 @@
   transform-origin: 16px 18px;
 }
 
+[data-slot='live-mark'][data-state='open'] [data-part='coral'] {
+  transform: rotate(-10deg);
+}
+
+[data-slot='live-mark'] [data-part='file'] {
+  transform-origin: 22px 24px;
+}
+
 [data-slot='run-line'] {
   transition: --stall var(--motion-fast) linear;
 }
@@ -1202,6 +1244,27 @@
 
   [data-slot='live-mark'][data-state='fizz'] [data-part='all'] {
     animation: live-mark-gulp 400ms var(--ease-out) both;
+  }
+
+  [data-slot='live-mark'][data-state='open'] [data-part='coral'] {
+    transform: rotate(calc(-10deg - 28deg * var(--near, 0)));
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+
+  [data-slot='live-mark'][data-state='swallow'] [data-part='file'] {
+    animation: live-mark-file 300ms var(--ease-in) both;
+  }
+
+  [data-slot='live-mark'][data-state='swallow'] [data-part='coral'] {
+    animation: live-mark-swallow-lid 660ms var(--ease-out) both;
+  }
+
+  [data-slot='live-mark'][data-state='swallow'] [data-part='all'] {
+    animation: live-mark-gulp 360ms var(--ease-out) 300ms both;
+  }
+
+  [data-slot='file-drop'][data-swallow] {
+    animation: live-mark-hide var(--motion-fast) linear 580ms forwards;
   }
 
   [data-slot='live-mark']:is([data-state='doze'], [data-state='wake'])
