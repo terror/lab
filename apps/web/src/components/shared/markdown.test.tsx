@@ -119,6 +119,27 @@ test('streamed words fade in', async () => {
     .toEqual(['sd-fadeIn', 'sd-fadeIn']);
 });
 
+test('only new words animate as a reply grows', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(<Markdown streaming>foo</Markdown>);
+
+  await expect.element(screen.getByText('foo')).toBeVisible();
+
+  await screen.rerender(<Markdown streaming>foo bar</Markdown>);
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('[data-sd-animate]')].map(
+        (word) => [word.textContent, getComputedStyle(word).animationName]
+      )
+    )
+    .toEqual([
+      ['foo ', 'none'],
+      ['bar', 'sd-fadeIn'],
+    ]);
+});
+
 test('code blocks and tables can be scrolled from the keyboard', async () => {
   stubPreferences();
 

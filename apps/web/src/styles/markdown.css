@@ -100,6 +100,11 @@
   }
 }
 
+[data-sd-animate][style*='--sd-duration:0ms'],
+[data-sd-animate][style*='--sd-duration: 0ms'] {
+  animation: none;
+}
+
 @property --stall {
   syntax: '<number>';
   inherits: true;
