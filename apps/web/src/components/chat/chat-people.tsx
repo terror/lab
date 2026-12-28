@@ -11,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { FieldError } from '@/components/ui/field';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import {
   conversationsQueryKey,
@@ -23,11 +22,11 @@ import {
   useChatPeopleUpdate,
   useWorkspacePeople,
 } from '@/lib/data/sharing';
+import { notify } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
 function PersonOption({
   checked,
@@ -64,14 +63,12 @@ const copy = {
 };
 
 function PeopleForm({
-  error,
   initial,
   kind,
   onClose,
   onSubmit,
   pending = false,
 }: {
-  error?: string;
   initial: string[];
   kind: keyof typeof copy;
   onClose: () => void;
@@ -120,7 +117,6 @@ function PeopleForm({
           ))}
         </ul>
       )}
-      {error && <FieldError>{error}</FieldError>}
       <DialogFooter>
         <Button onClick={onClose} type='button' variant='ghost'>
           Cancel
@@ -189,7 +185,6 @@ function EditPeople({
 
   return (
     <PeopleForm
-      error={update.error?.message}
       initial={initial}
       kind='edit'
       onClose={onClose}
@@ -294,7 +289,7 @@ export function LeaveChat({
   const leave = useMutation({
     mutationFn: () => leaveChat(id),
     onSuccess: async () => {
-      toast('You left the chat.');
+      notify('You left the chat.');
 
       if (currentPath() === `/c/${id}`) {
         await navigate({ to: '/' });

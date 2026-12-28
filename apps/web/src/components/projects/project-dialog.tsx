@@ -7,12 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   type Project,
@@ -95,7 +90,6 @@ function ProjectForm({
             value={name}
           />
         </Field>
-        {save.error && <FieldError>{save.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
         <Button onClick={onClose} type='button' variant='ghost'>

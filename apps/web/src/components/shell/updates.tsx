@@ -14,10 +14,10 @@ import {
   loadedVersionQueryOptions,
   useSeenVersion,
 } from '@/lib/data/version';
+import { notify } from '@/lib/feel/notify';
 import { shortDate } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
 
 const DEVELOPMENT = 'development';
 
@@ -122,7 +122,7 @@ export function Updates() {
       return;
     }
 
-    toast('A new version of Lab is available.', {
+    notify('A new version of Lab is available.', {
       action: { label: 'Refresh', onClick: () => window.location.reload() },
       duration: Infinity,
       id: 'update',

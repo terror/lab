@@ -1,4 +1,5 @@
 import { call, client } from '@/lib/data/client';
+import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/native';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
@@ -120,7 +121,8 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
 
     run(cancel.signal, stop.signal).catch((error: Error) => {
       if (!cancel.signal.aborted) {
-        setState({ kind: 'failed', message: reason(error) });
+        setState(idle);
+        notifyError(reason(error));
       }
     });
   };

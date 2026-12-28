@@ -3,7 +3,6 @@ import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMemories } from '@/components/projects/project-memories';
 import { ProjectMenu } from '@/components/projects/project-menu';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { FlaskPart } from '@/components/ui/flask';
 import { PageHeader } from '@/components/ui/page';
@@ -79,16 +78,11 @@ function Section({
   switch (part) {
     case 'files':
       return (
-        <>
-          <ProjectFiles
-            adding={uploads.isPending}
-            onAdd={onAdd}
-            projectId={project.id}
-          />
-          {uploads.errors.map((message) => (
-            <ErrorMessage key={message}>{message}</ErrorMessage>
-          ))}
-        </>
+        <ProjectFiles
+          adding={uploads.isPending}
+          onAdd={onAdd}
+          projectId={project.id}
+        />
       );
     case 'instructions':
       return <ProjectInstructions onClose={onClose} project={project} />;
@@ -167,9 +161,6 @@ export function ProjectHeader({
           </span>
         }
       />
-      {uploads.errors.map((message) => (
-        <ErrorMessage key={message}>{message}</ErrorMessage>
-      ))}
       <input
         aria-label='Project files'
         className='hidden'
@@ -193,14 +184,6 @@ export function ProjectHeader({
               ? 'max-h-4/5 gap-0 overflow-y-auto rounded-t-dialog'
               : 'gap-0 overflow-y-auto'
           }
-          onInteractOutside={(event) => {
-            if (
-              event.target instanceof Element &&
-              event.target.closest('[data-sonner-toaster]')
-            ) {
-              event.preventDefault();
-            }
-          }}
           side={phone ? 'bottom' : 'right'}
         >
           <SheetHeader>

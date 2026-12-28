@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import {
   FakeEventSource,
   renderWithRouter,
@@ -94,13 +95,12 @@ test('typing while Lab asks a question answers it', async () => {
   ]);
 });
 
-test('an error about an answer or a message goes away with the next try', async () => {
+test('an answer or a message that fails says so and keeps what you typed', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   const responses = [
     Response.json({ error: 'foo' }, { status: 409 }),
     Response.json({ error: 'bar' }, { status: 409 }),
-    new Response(null, { status: 204 }),
   ];
 
   stubFetch(({ pathname }) => {
@@ -115,30 +115,35 @@ test('an error about an answer or a message goes away with the next try', async 
     );
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await renderWithRouter(() => (
+    <>
+      <Conversation id={1} />
+      <Toaster />
+    </>
+  ));
 
   await expect.poll(() => FakeEventSource.current).toBeDefined();
 
-  const alert = screen.getByRole('alert');
+  const composer = screen.getByRole('textbox', { name: 'Message' });
 
   emit({ run: {} });
 
-  await screen.getByRole('textbox', { name: 'Message' }).fill('baz');
+  await composer.fill('qux');
   await screen.getByRole('button', { name: 'Answer' }).click();
 
-  await expect.element(alert).toHaveTextContent('foo');
+  await expect
+    .element(screen.getByText('foo', { exact: true }).last())
+    .toBeVisible();
+  await expect.element(composer).toHaveValue('qux');
 
   emit({});
 
   await screen.getByRole('button', { name: 'Send' }).last().click();
 
-  await expect.element(alert).toHaveTextContent('bar');
-
-  emit({ run: {} });
-
-  await screen.getByRole('button', { name: 'Answer' }).click();
-
-  await expect.element(alert).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByText('bar', { exact: true }).last())
+    .toBeVisible();
+  await expect.element(composer).toHaveValue('qux');
 });
 
 test('choosing from the latest reply sends it as a message and keeps the draft', async () => {

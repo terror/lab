@@ -1,3 +1,4 @@
+import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/native';
 import {
   type Dispatch,
@@ -99,18 +100,17 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
 
     current.addEventListener('error', (event) => {
       if (live() && !quiet.has(event.error)) {
-        setState({
-          kind: 'failed',
-          message:
-            failures[event.error] ?? 'Couldn’t keep dictating. Try again.',
-        });
+        setState(idle);
+        notifyError(
+          failures[event.error] ?? 'Couldn’t keep dictating. Try again.'
+        );
       }
     });
 
     current.addEventListener('end', () => {
       if (live()) {
         recognition.current = undefined;
-        setState((now) => (now.kind === 'listening' ? idle : now));
+        setState(idle);
       }
     });
 

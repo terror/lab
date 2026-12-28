@@ -1,5 +1,5 @@
+import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
-import { toast } from 'sonner';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -59,24 +59,25 @@ test('says when copying fails', async () => {
     new Error('foo')
   );
 
-  const error = vi.spyOn(toast, 'error');
-
   const { screen } = await renderWithQuery(
-    <MessageActions
-      latest
-      model={undefined}
-      onRetry={undefined}
-      spin={false}
-      text='bar'
-      versions={null}
-    />
+    <>
+      <MessageActions
+        latest
+        model={undefined}
+        onRetry={undefined}
+        spin={false}
+        text='bar'
+        versions={null}
+      />
+      <Toaster />
+    </>
   );
 
   await screen.getByRole('button', { name: 'Copy' }).click();
 
   await expect
-    .poll(() => error.mock.calls)
-    .toEqual([['Couldn’t copy that. Try again.']]);
+    .element(screen.getByText('Couldn’t copy that. Try again.'))
+    .toBeVisible();
 });
 
 test('reading aloud can be stopped and started again when the browser never says it stopped', async () => {

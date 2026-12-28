@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Textarea } from '@/components/ui/textarea';
+import { fieldMessage } from '@/lib/data/client';
 import {
   type Skill,
   type SkillFields,
@@ -50,6 +51,8 @@ const draftSchema = z
   .optional();
 
 const blank: SkillFields = { description: '', instructions: '', name: '' };
+
+const nameStatuses = [409];
 
 type Editing = { kind: 'edit'; skill: Skill } | { kind: 'new' };
 
@@ -105,8 +108,7 @@ function SkillForm({
       editing.kind === 'edit'
         ? updateSkill({ ...skill, id: editing.skill.id })
         : createSkill(skill),
-    true,
-    settle
+    { fieldStatuses: nameStatuses, onSaved: settle }
   );
 
   const complete = Object.values(fields).every((value) => value.trim());
@@ -149,6 +151,7 @@ function SkillForm({
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />
+          <FieldError>{fieldMessage(save.error, nameStatuses)}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor='skill-description'>When to use it</FieldLabel>
@@ -173,7 +176,6 @@ function SkillForm({
             value={fields.instructions}
           />
         </Field>
-        {save.error && <FieldError>{save.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
         <Button onClick={onCancel} type='button' variant='ghost'>

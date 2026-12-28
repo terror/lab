@@ -1,5 +1,4 @@
 export type DictationState =
-  | { kind: 'failed'; message: string }
   | { kind: 'idle' }
   | { kind: 'listening' }
   | { kind: 'writing' };

@@ -1,5 +1,7 @@
 import '@/index.css';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { notifyError } from '@/lib/feel/notify';
+import { renderWithQuery } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -18,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './dropdown-menu';
+import { Toaster } from './sonner';
 
 function Opener() {
   const [open, setOpen] = useState(false);
@@ -47,6 +50,25 @@ test('a dialog opened without a trigger gives focus back when it closes', async 
   await expect
     .element(screen.getByRole('button', { name: 'foo' }))
     .toHaveFocus();
+});
+
+test('a toast can be dismissed without closing the dialog under it', async () => {
+  const { screen } = await renderWithQuery(
+    <>
+      <Opener />
+      <Toaster />
+    </>
+  );
+
+  await screen.getByRole('button', { name: 'foo' }).click();
+
+  notifyError('qux');
+  notifyError('qux');
+
+  await screen.getByRole('button', { name: 'Dismiss' }).click();
+
+  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('dialog')).toBeVisible();
 });
 
 function MenuOpener() {

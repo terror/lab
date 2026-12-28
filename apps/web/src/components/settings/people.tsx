@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { copyText } from '@/lib/clipboard';
+import { fieldMessage } from '@/lib/data/client';
 import {
   type Invite,
   type Person,
@@ -36,30 +37,34 @@ import {
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { budgetLevel } from '@/lib/data/usage';
+import { notify, notifyError } from '@/lib/feel/notify';
 import { formatSpend, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EMAIL_LENGTH, REMOVAL_DAYS } from '@lab/server/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
-import { toast } from 'sonner';
+
+const emailStatuses = [400, 409];
+
+const limitStatuses = [400];
 
 function InviteForm({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
 
-  const add = usePeopleUpdate(invitePerson, true);
+  const add = usePeopleUpdate(invitePerson, emailStatuses);
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     add.mutate(email.trim(), {
       onSuccess: (_, invited) => {
-        toast(`${invited} can now sign in.`, {
+        notify(`${invited} can now sign in.`, {
           action: {
             label: 'Copy link',
             onClick: () =>
               void copyText(window.location.origin)
-                .then(() => toast('Link copied.'))
-                .catch((error: Error) => toast.error(error.message)),
+                .then(() => notify('Link copied.'))
+                .catch((error: Error) => notifyError(error.message)),
           },
         });
         onClose();
@@ -93,7 +98,7 @@ function InviteForm({ onClose }: { onClose: () => void }) {
         <FieldDescription>
           The Google account they’ll sign in with.
         </FieldDescription>
-        {add.error && <FieldError>{add.error.message}</FieldError>}
+        <FieldError>{fieldMessage(add.error, emailStatuses)}</FieldError>
       </Field>
       <DialogFooter>
         <Button onClick={onClose} type='button' variant='ghost'>
@@ -116,7 +121,7 @@ function LimitForm({
 }) {
   const [value, setValue] = useState(saved?.toString() ?? '');
 
-  const save = usePeopleUpdate(setLimit, true);
+  const save = usePeopleUpdate(setLimit, limitStatuses);
 
   const limit = Number(value);
 
@@ -150,7 +155,7 @@ function LimitForm({
           type='number'
           value={value}
         />
-        {save.error && <FieldError>{save.error.message}</FieldError>}
+        <FieldError>{fieldMessage(save.error, limitStatuses)}</FieldError>
       </Field>
       <DialogFooter>
         <Button onClick={onClose} type='button' variant='ghost'>

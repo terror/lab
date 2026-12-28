@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { assert, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -268,25 +269,21 @@ test('a half-finished instruction draft gives way to a newer saved version', asy
     .toHaveValue('baz');
 });
 
-test('a picture that failed to upload stops being mentioned once it is removed', async () => {
+test('a picture that fails to upload says so', async () => {
   respond(false, {
     picture: Promise.resolve(Response.json({ error: 'baz' }, { status: 400 })),
   });
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithQuery(
+    <>
+      <Profile />
+      <Toaster />
+    </>
+  );
 
   await screen
     .getByLabelText('Upload picture')
     .upload(new File(['bar'], 'foo.png', { type: 'image/png' }));
 
   await expect.element(screen.getByText('baz')).toBeVisible();
-
-  await screen.getByRole('button', { name: 'Edit profile picture' }).click();
-  await screen.getByRole('menuitem', { name: 'Remove picture' }).click();
-  await screen
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Remove' })
-    .click();
-
-  await expect.element(screen.getByText('baz')).not.toBeInTheDocument();
 });

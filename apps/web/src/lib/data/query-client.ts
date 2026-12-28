@@ -1,18 +1,25 @@
+import { notifyError } from '@/lib/feel/notify';
 import { MutationCache, QueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 declare module '@tanstack/react-query' {
   interface Register {
-    mutationMeta: { inlineError?: boolean };
+    mutationMeta: {
+      background?: boolean;
+      shown?: (error: Error) => boolean;
+    };
   }
 }
 
-export const queryClient = new QueryClient({
-  mutationCache: new MutationCache({
-    onError: (error, _variables, _context, mutation) => {
-      if (!mutation.meta?.inlineError) {
-        toast.error(error.message);
-      }
-    },
-  }),
-});
+export function createQueryClient() {
+  return new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, { meta }) => {
+        if (!meta?.background && !meta?.shown?.(error)) {
+          notifyError(error.message);
+        }
+      },
+    }),
+  });
+}
+
+export const queryClient = createQueryClient();

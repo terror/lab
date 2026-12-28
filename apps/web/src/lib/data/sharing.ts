@@ -42,7 +42,7 @@ export function useChatPeopleUpdate(id: number) {
           param: { id: String(id) },
         })
       ),
-    { inlineError: true, invalidate: [conversationsQueryKey] }
+    { invalidate: [conversationsQueryKey] }
   );
 }
 

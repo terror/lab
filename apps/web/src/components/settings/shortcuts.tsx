@@ -1,6 +1,6 @@
 import { SettingRow } from '@/components/settings/setting-row';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Keys } from '@/components/ui/kbd';
 import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -90,7 +90,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
           {recording ? 'Press keys…' : <Keys keys={keys} />}
         </Button>
       }
-      description={error && <ErrorMessage>{error}</ErrorMessage>}
+      description={error && <FieldError>{error}</FieldError>}
       label={label}
     />
   );

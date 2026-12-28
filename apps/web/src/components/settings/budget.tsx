@@ -11,13 +11,13 @@ import {
   useRemoveBudget,
 } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
+import { notify } from '@/lib/feel/notify';
 import { formatSpend } from '@/lib/format';
 import { useOpenSettings } from '@/lib/location';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { type SubmitEvent, useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { z } from 'zod';
 
 const messages = {
@@ -214,7 +214,7 @@ export function BudgetAlert() {
       return;
     }
 
-    toast(messages[level], {
+    notify(messages[level], {
       action: {
         label: 'View usage',
         onClick: () => openSettings('usage'),

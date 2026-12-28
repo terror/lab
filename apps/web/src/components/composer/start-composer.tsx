@@ -30,9 +30,6 @@ export function StartComposer({
   const behind = useStartChat({ background: true, people, projectId });
 
   const send = async (via: typeof start, content: string) => {
-    start.reset();
-    behind.reset();
-
     try {
       await via.mutateAsync({ attachments, content: prompt(content), model });
     } catch {
@@ -50,24 +47,13 @@ export function StartComposer({
     <Composer
       attachments={attachments}
       draft={draft}
-      error={(start.error ?? behind.error)?.message}
       inputRef={inputRef}
       model={model}
       onAttachmentsChange={setAttachments}
       onBackground={
         background ? (content) => void send(behind, content) : undefined
       }
-      onDraftChange={(value) => {
-        if (start.isError) {
-          start.reset();
-        }
-
-        if (behind.isError) {
-          behind.reset();
-        }
-
-        setDraft(value);
-      }}
+      onDraftChange={setDraft}
       onModelChange={setModel}
       onSubmit={(content) => void send(start, content)}
       placeholder={placeholder}

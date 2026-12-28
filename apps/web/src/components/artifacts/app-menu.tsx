@@ -13,12 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
@@ -64,7 +59,6 @@ function RenameForm({
             value={name}
           />
         </Field>
-        {rename.error && <FieldError>{rename.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
         <Button onClick={onClose} type='button' variant='ghost'>

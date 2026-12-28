@@ -21,7 +21,6 @@ export function usePictureUpdate<T>(
   const session = authClient.useSession();
 
   return useRefreshMutation(mutationFn, {
-    inlineError: true,
     onSuccess: () => session.refetch(),
   });
 }

@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { openSignIn } from '@/lib/data/connectors';
 import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
@@ -237,18 +238,29 @@ test('a connector added after its dialog closed is not offered again', async () 
   await expect.element(screen.getByText('Notion')).toBeVisible();
 });
 
-test('a connector sign-in that failed says why', async () => {
+test('a connector sign-in that failed says why, once', async () => {
   stubFetch(() => Response.json({ connectors: [connector] }));
 
   const { href } = window.location;
 
   window.history.replaceState(null, '', '?error=expired');
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithQuery(
+    <>
+      <Connectors />
+      <Toaster />
+    </>
+  );
 
   await expect
-    .element(screen.getByRole('alert'))
-    .toHaveTextContent('This sign-in expired. Sign in to the connector again.');
+    .element(
+      screen.getByText(
+        'Couldn’t sign in to the connector because the sign-in expired. Try again.'
+      )
+    )
+    .toBeVisible();
+
+  expect(window.location.search).toBe('');
 
   window.history.replaceState(null, '', href);
 });

@@ -182,3 +182,42 @@ test('a skill saved after its dialog closed leaves nothing half-written', async 
 
   await expect.element(screen.getByLabelText('Name')).toHaveValue('');
 });
+
+test('a taken name is said under it, and any other failure in a toast', async () => {
+  const answers = [
+    Response.json({ error: 'foo' }, { status: 409 }),
+    Response.json({ error: 'bar' }, { status: 400 }),
+  ];
+
+  stubFetch((_, init) =>
+    init?.method === 'PATCH'
+      ? (answers.shift() ?? Response.error())
+      : Response.json({ skills: [{ ...skill, name: 'baz' }] })
+  );
+
+  const { screen } = await renderWithQuery(
+    <>
+      <Skills />
+      <Toaster />
+    </>
+  );
+
+  await screen.getByRole('button', { name: 'Edit baz' }).click();
+
+  const name = screen.getByLabelText('Name');
+  const save = screen.getByRole('button', { name: 'Save' });
+  const toasts = screen.getByRole('region', { name: /Notifications/ });
+
+  await name.fill('qux');
+  await save.click();
+
+  await expect.element(screen.getByRole('alert')).toHaveTextContent('foo');
+
+  expect(toasts.element().textContent).toBe('');
+
+  await save.click();
+
+  await expect.element(toasts).toHaveTextContent('bar');
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+  await expect.element(name).toHaveValue('qux');
+});

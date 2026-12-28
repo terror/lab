@@ -1,6 +1,5 @@
 import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
-import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import { ClampedText } from '@/components/ui/clamped-text';
 import { ReadOnly } from '@/lib/chat/read-only';
@@ -81,7 +80,6 @@ export function ApprovalCard({
             Deny
           </Button>
         </div>
-        {send.error && <ErrorMessage>{send.error.message}</ErrorMessage>}
       </NeedsYou>
     </Answered>
   );

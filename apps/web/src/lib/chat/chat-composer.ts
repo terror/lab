@@ -7,10 +7,9 @@ import {
   settleDraft,
   useDraft,
 } from '@/lib/data/conversations';
-import { useLateError } from '@/lib/data/mutations';
 import { useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type SetStateAction, useRef } from 'react';
+import { useRef } from 'react';
 
 export type OutgoingMessage = {
   attachments: Attachment[];
@@ -27,10 +26,8 @@ export function useChatComposer(id: number, about?: string) {
   const [attachments, setAttachments] = useUnsentAttachments(id);
   const [quotes, setQuotes] = useUnsent(`quotes:${id}`, noQuotes);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const lateError = useLateError();
 
   const send = useMutation({
-    meta: { inlineError: true },
     mutationFn: (message: OutgoingMessage) =>
       sendMessage(
         id,
@@ -41,7 +38,6 @@ export function useChatComposer(id: number, about?: string) {
         message.attachments,
         message.steer
       ),
-    onError: lateError,
     onSuccess: (_, sent) => {
       settleDraft(id, sent.content);
 
@@ -91,16 +87,9 @@ export function useChatComposer(id: number, about?: string) {
     composer: {
       attachments,
       draft,
-      error: send.error?.message,
       inputRef,
       onAttachmentsChange: setAttachments,
-      onDraftChange: (value: SetStateAction<string>) => {
-        if (send.isError) {
-          send.reset();
-        }
-
-        setDraft(value);
-      },
+      onDraftChange: setDraft,
       onQuotesChange: setQuotes,
       onStop: () => {
         if (!stop.isPending) {
@@ -110,7 +99,6 @@ export function useChatComposer(id: number, about?: string) {
       quotes,
       submitting: send.isPending,
     },
-    resetSend: send.reset,
     send: send.mutate,
   };
 }

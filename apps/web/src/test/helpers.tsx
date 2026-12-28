@@ -1,5 +1,6 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '@/lib/data/query-client';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -138,7 +139,7 @@ function wrapper(client: QueryClient) {
 
 export async function renderWithQuery(
   ui: ReactNode,
-  client = new QueryClient()
+  client = createQueryClient()
 ) {
   const screen = await render(ui, { wrapper: wrapper(client) });
 
@@ -162,7 +163,7 @@ export async function renderWithRouter(
 
 export function renderHookWithQuery<T>(
   hook: () => T,
-  client = new QueryClient()
+  client = createQueryClient()
 ) {
   return renderHook(hook, { wrapper: wrapper(client) });
 }

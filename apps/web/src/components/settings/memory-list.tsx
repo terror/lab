@@ -7,12 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { Textarea } from '@/components/ui/textarea';
@@ -62,17 +57,13 @@ function MemoryForm({
 
   const { details, text } = value;
 
-  const save = useMemoryUpdate(
-    (memory: typeof blank) => {
-      const json = { details: memory.details.trim(), text: memory.text.trim() };
+  const save = useMemoryUpdate((memory: typeof blank) => {
+    const json = { details: memory.details.trim(), text: memory.text.trim() };
 
-      return editing.kind === 'edit'
-        ? editMemory({ ...json, id: editing.memory.id })
-        : addMemory(json);
-    },
-    true,
-    settle
-  );
+    return editing.kind === 'edit'
+      ? editMemory({ ...json, id: editing.memory.id })
+      : addMemory(json);
+  }, settle);
 
   const { action, title } = copy[editing.kind];
 
@@ -128,7 +119,6 @@ function MemoryForm({
             value={details}
           />
         </Field>
-        {save.error && <FieldError>{save.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>
         <Button onClick={onCancel} type='button' variant='ghost'>
