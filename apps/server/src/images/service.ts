@@ -11,7 +11,7 @@ import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
 import { apiKey } from '../models/credentials';
-import { recordUsage } from '../usage/helpers';
+import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 
 const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1';
@@ -203,17 +203,17 @@ export async function generateImage(
     usage?.cost ??
     (await catalogPrice(env.LAB_IMAGE_MODEL).catch(() => 0)) * returned.length;
 
-  await recordUsage(conversationId, {
-    cacheRead: 0,
-    cacheWrite: 0,
-    cost,
-    createdAt: new Date(),
-    input: usage?.prompt_tokens ?? 0,
-    kind: 'image',
-    model: env.LAB_IMAGE_MODEL,
-    output: usage?.completion_tokens ?? 0,
-    provider: PROVIDER,
-  });
+  await recordUsage(
+    conversationId,
+    charge({
+      cost,
+      input: usage?.prompt_tokens,
+      kind: 'image',
+      model: env.LAB_IMAGE_MODEL,
+      output: usage?.completion_tokens,
+      provider: PROVIDER,
+    })
+  );
 
   const image = decode(returned[0]?.image_url.url);
 

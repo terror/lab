@@ -10,6 +10,34 @@ import { report } from '../core/report';
 
 type UsageEvent = typeof schema.usageEvent.$inferInsert;
 
+export function charge({
+  cost,
+  input = 0,
+  kind,
+  model,
+  output = 0,
+  provider,
+}: {
+  cost: number;
+  input?: number;
+  kind: NonNullable<UsageEvent['kind']>;
+  model: string;
+  output?: number;
+  provider: string;
+}) {
+  return {
+    cacheRead: 0,
+    cacheWrite: 0,
+    cost,
+    createdAt: new Date(),
+    input,
+    kind,
+    model,
+    output,
+    provider,
+  };
+}
+
 export function usageFields({
   model,
   provider,
