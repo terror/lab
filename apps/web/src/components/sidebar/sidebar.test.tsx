@@ -92,6 +92,7 @@ async function renderSidebar({
     return (
       <Sidebar
         collapsed={collapsed}
+        onLeave={() => undefined}
         onNavigate={() => undefined}
         onProject={onProject}
         onSelect={() => undefined}
@@ -420,6 +421,7 @@ async function middles(collapsed: boolean, names: string[]) {
   const found = names.map((name) => {
     const { height, top } = screen
       .getByRole('button', { exact: true, name })
+      .or(screen.getByRole('link', { exact: true, name }))
       .last()
       .element()
       .getBoundingClientRect();
@@ -448,6 +450,14 @@ test('the collapsed rail says which page is open', async () => {
   const { screen } = await renderSidebar({ collapsed: true, path: '/' });
 
   await expect
-    .element(screen.getByRole('button', { name: 'New chat' }))
+    .element(screen.getByRole('link', { name: 'New chat' }))
     .toHaveAttribute('aria-current', 'page');
+});
+
+test('a page in the sidebar is a link', async () => {
+  const { screen } = await renderSidebar();
+
+  await expect
+    .element(screen.getByRole('link', { name: 'Library' }))
+    .toHaveAttribute('href', '/library');
 });

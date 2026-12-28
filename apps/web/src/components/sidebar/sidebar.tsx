@@ -31,21 +31,23 @@ import { usePath } from '@/lib/location';
 import { pages } from '@/lib/pages';
 import { ariaShortcut } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
+import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen, Search, SquarePen } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 
 type Side = 'bottom' | 'right';
 
+const railItem =
+  'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent';
+
 function RailButton({
-  active = false,
   children,
   label,
   onClick,
   shortcut,
   side = 'bottom',
 }: {
-  active?: boolean;
   children: ReactNode;
   label: string;
   onClick: () => void;
@@ -56,13 +58,9 @@ function RailButton({
     <Tooltip>
       <TooltipTrigger asChild>
         <button
-          aria-current={active ? 'page' : undefined}
           aria-keyshortcuts={shortcut && ariaShortcut(shortcut)}
           aria-label={label}
-          className={cn(
-            'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent',
-            active && 'bg-sidebar-accent text-sidebar-accent-foreground'
-          )}
+          className={railItem}
           onClick={onClick}
           type='button'
         >
@@ -96,6 +94,42 @@ const navPages = [
 const listedPages = navPages.filter(({ to }) => to !== '/projects');
 
 export type NavPath = (typeof navPages)[number]['to'];
+
+const pageOptions = { exact: true, includeSearch: false };
+
+function RailLink({
+  active,
+  children,
+  label,
+  onClick,
+  to,
+}: {
+  active: boolean;
+  children: ReactNode;
+  label: string;
+  onClick: () => void;
+  to: NavPath;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Link
+          activeOptions={pageOptions}
+          aria-label={label}
+          className={cn(
+            railItem,
+            active && 'bg-sidebar-accent text-sidebar-accent-foreground'
+          )}
+          onClick={onClick}
+          to={to}
+        >
+          {children}
+        </Link>
+      </TooltipTrigger>
+      <TooltipContent side='right'>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 function newestFinish(
   chats: UnreadChats['chats'] | undefined,
@@ -184,12 +218,12 @@ function RailMark({
 }
 
 function SidebarRail({
-  onNavigate,
+  onLeave,
   onToggle,
   selected,
   user,
 }: {
-  onNavigate: (to: NavPath) => void;
+  onLeave: (to: NavPath) => void;
   onToggle: () => void;
   selected: number | undefined;
   user: User;
@@ -203,15 +237,15 @@ function SidebarRail({
       </div>
       <SearchButton side='right' />
       {navPages.map(({ icon: Icon, title, to }) => (
-        <RailButton
+        <RailLink
           key={to}
           active={path === to}
           label={title}
-          onClick={() => onNavigate(to)}
-          side='right'
+          onClick={() => onLeave(to)}
+          to={to}
         >
           <Icon aria-hidden='true' className='size-4' />
-        </RailButton>
+        </RailLink>
       ))}
       <div className='mt-auto'>
         <AccountMenu compact user={user} />
@@ -223,6 +257,7 @@ function SidebarRail({
 export function Sidebar({
   collapsed = false,
   selected,
+  onLeave,
   onNavigate,
   onProject,
   onSelect,
@@ -231,6 +266,7 @@ export function Sidebar({
 }: {
   collapsed?: boolean;
   selected: number | undefined;
+  onLeave: (to: NavPath) => void;
   onNavigate: (to: NavPath) => void;
   onProject: (id: number) => void;
   onSelect?: () => void;
@@ -253,13 +289,14 @@ export function Sidebar({
       >
         {rail ? (
           <SidebarRail
-            onNavigate={onNavigate}
+            onLeave={onLeave}
             onToggle={onToggle}
             selected={selected}
             user={user}
           />
         ) : (
           <SidebarPanel
+            onLeave={onLeave}
             onNavigate={onNavigate}
             onProject={onProject}
             onSelect={onSelect}
@@ -275,6 +312,7 @@ export function Sidebar({
 }
 
 function SidebarPanel({
+  onLeave,
   onNavigate,
   onProject,
   onSelect,
@@ -283,6 +321,7 @@ function SidebarPanel({
   selected,
   user,
 }: {
+  onLeave: (to: NavPath) => void;
   onNavigate: (to: NavPath) => void;
   onProject: (id: number) => void;
   onSelect?: () => void;
@@ -316,14 +355,14 @@ function SidebarPanel({
       <ul className='flex flex-col gap-0.5'>
         {listedPages.map(({ icon: Icon, title, to }) => (
           <SidebarRow key={to} asChild selected={path === to}>
-            <button
-              aria-current={path === to ? 'page' : undefined}
-              onClick={() => onNavigate(to)}
-              type='button'
+            <Link
+              activeOptions={pageOptions}
+              onClick={() => onLeave(to)}
+              to={to}
             >
               <Icon aria-hidden='true' />
               {title}
-            </button>
+            </Link>
           </SidebarRow>
         ))}
       </ul>
