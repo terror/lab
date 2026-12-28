@@ -1,6 +1,6 @@
 import { type Position, positionSchema } from '@lab/protocol/schemas';
 
-import { inPhoneApp, onNative, tellPhone } from './native';
+import { inDesktopApp, inPhoneApp, onNative, tellPhone } from './native';
 
 const WAIT_MS = 15_000;
 
@@ -48,10 +48,28 @@ function phonePosition() {
   });
 }
 
+async function desktopPosition() {
+  const found = await window.labDesktop?.invoke('locate').catch(() => null);
+
+  const { data } = positionSchema.safeParse(found);
+
+  if (!data) {
+    throw new Error(UNSEEN);
+  }
+
+  return data;
+}
+
+function devicePosition() {
+  if (inDesktopApp()) {
+    return desktopPosition();
+  }
+
+  return inPhoneApp() ? phonePosition() : browserPosition();
+}
+
 export async function currentPosition(): Promise<Position> {
-  const { accuracy, latitude, longitude } = await (inPhoneApp()
-    ? phonePosition()
-    : browserPosition());
+  const { accuracy, latitude, longitude } = await devicePosition();
 
   return {
     accuracy: Math.round(accuracy),
