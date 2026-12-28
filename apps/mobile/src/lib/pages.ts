@@ -79,7 +79,7 @@ export function sharePath(url: string, initial: boolean, now: number) {
 }
 
 export function eventScript(
-  type: 'lab:shared' | 'lab:signed-in',
+  type: 'lab:position' | 'lab:shared' | 'lab:signed-in',
   detail: string,
   origin: string
 ) {
