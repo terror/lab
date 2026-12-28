@@ -1,7 +1,13 @@
 import * as Sentry from '@sentry/react';
 import { expect, test, vi } from 'vitest';
 
-import { sentryOptions } from './sentry';
+import { reportsFrom, sentryOptions } from './sentry';
+
+test('only the live site sends error reports', () => {
+  expect(
+    ['127.0.0.1', 'localhost', 'lab.scalzulli.com'].map(reportsFrom)
+  ).toEqual([false, false, true]);
+});
 
 test('error reports leave out addresses, queries, console output and labels', async () => {
   const sent = new Array<Record<string, unknown>>();
