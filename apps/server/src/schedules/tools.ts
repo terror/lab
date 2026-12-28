@@ -14,6 +14,7 @@ import {
   text,
   waitingTool,
   whenApproved,
+  templates,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
@@ -334,9 +335,6 @@ const scheduleUnchanged = labTool({
   },
 });
 
-const quietly =
-  ' The latest message comes from a scheduled task, and the user wants to hear about it only when something is new or different. Compare what you find with the earlier runs in this chat. If nothing worth telling them changed, call schedule_unchanged with a short note and write nothing. If something did, or you could not check, answer as usual and start with what changed.';
-
 export const schedule = defineExtension({
   name: 'lab.schedule',
   sections: [
@@ -356,9 +354,11 @@ export const schedule = defineExtension({
         timeZone: zone,
       }).format(message?.model?.[0]?.timestamp);
 
-      const run = await quietRun(conversationId);
-
-      return `The user's timezone is ${zone}, where it was ${wrote} when they last wrote. You can schedule recurring tasks with schedule_create (the user approves each one), and list, change, pause, or delete them with schedule_list, schedule_update, and schedule_delete.${run ? quietly : ''}`;
+      return templates.schedule({
+        quiet: Boolean(await quietRun(conversationId)),
+        wrote,
+        zone,
+      });
     }),
   ],
   tools: [

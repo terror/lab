@@ -18,6 +18,9 @@
     },
     "packages/app-kit": {
       "ignore": ["src/**/*.d.*"]
+    },
+    "packages/harness": {
+      "ignore": ["src/**/*.d.*"]
     }
   }
 }

@@ -7,14 +7,13 @@ import type {
 } from '@earendil-works/pi-durable';
 import type { FailureDetails } from '@lab/protocol/details';
 
-export type FailureResult = ToolExecutionResult<FailureDetails>;
+import { templates } from '../prompts';
 
-const INTERRUPTED =
-  'Lab restarted while this was running, so it may or may not have finished. Check before running it again.';
+export type FailureResult = ToolExecutionResult<FailureDetails>;
 
 export async function begin(api: ToolExecutionApi, context: Context) {
   if (await api.memo<true>('started', context)) {
-    throw new Error(INTERRUPTED);
+    throw new Error(templates.restarted);
   }
 
   await api.memo('started', true, context);

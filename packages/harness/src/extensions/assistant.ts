@@ -6,6 +6,8 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 
+import { templates } from '../prompts';
+
 export type Timezone = (
   conversationId: ConversationId,
   read: DocumentReader,
@@ -16,19 +18,15 @@ export function assistant(timezone: Timezone) {
   return defineExtension({
     name: 'lab.assistant',
     sections: [
-      section('identity', () => 'You are Lab, a helpful assistant.'),
-      section(
-        'formatting',
-        () =>
-          'Replies render as markdown. Draw flowcharts, sequence diagrams, state machines, and other diagrams in ```mermaid code blocks; they render as diagrams in the chat.'
-      ),
-      section(
-        'date',
-        async ({ conversationId, read }, context) =>
-          `Today is ${new Date().toLocaleDateString('en-US', {
+      section('identity', () => templates.identity),
+      section('formatting', () => templates.formatting),
+      section('date', async ({ conversationId, read }, context) =>
+        templates.date({
+          today: new Date().toLocaleDateString('en-US', {
             dateStyle: 'full',
             timeZone: await timezone(conversationId, read, context),
-          })}.`
+          }),
+        })
       ),
     ],
   });

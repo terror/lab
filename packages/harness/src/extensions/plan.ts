@@ -5,7 +5,6 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, str } from '@earendil-works/pi-schema';
-import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
 import {
   PLAN_LIMIT,
@@ -16,6 +15,7 @@ import {
 } from '@lab/protocol/plan';
 
 import { pages } from '../pages';
+import { templates } from '../prompts';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, trimmed } from './tool';
@@ -25,12 +25,6 @@ export const PlanDoc = conversationDoc<Plan>('lab.plan', () => ({
   callId: null,
   steps: [],
 }));
-
-const GUIDANCE =
-  'When a task takes several steps, call plan_update with a short checklist before you start, then update it as you go: mark a step active when you start it and done as soon as it is finished. The user sees the checklist live and can edit it while you work.';
-
-const EDITED =
-  'The user edited the plan. Follow their version, and keep their changes when you update it.';
 
 function listing(steps: readonly PlanStep[]) {
   if (steps.length === 0) {
@@ -44,19 +38,13 @@ function listing(steps: readonly PlanStep[]) {
   return `The plan:\n${lines.join('\n')}`;
 }
 
-function planLines({ author, steps }: Plan) {
-  switch (author) {
-    case 'agent':
-      return steps.length > 0 ? [listing(steps)] : [];
-    case 'user':
-      return [listing(steps), EDITED];
-    default:
-      return assertNever(author);
-  }
-}
+function prompt({ author, steps }: Plan) {
+  const edited = author === 'user';
 
-function prompt(plan: Plan) {
-  return `<plan>\n${[GUIDANCE, ...planLines(plan)].join('\n\n')}\n</plan>`;
+  return templates.plan({
+    edited,
+    listing: edited || steps.length > 0 ? listing(steps) : null,
+  });
 }
 
 async function shownPlan(

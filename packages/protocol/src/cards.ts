@@ -52,15 +52,3 @@ home = Bar("Home", 1120, "$1,120")
 food = Bar("Groceries", 604, "$604")
 next = Choices([compare])
 compare = Choice("Compare with last year")`;
-
-export const cardPrompt = `You can show part of a reply as a card, in a \`\`\`card code block. Use one when the answer is mostly key numbers, amounts to compare, options side by side, or steps to follow. Most replies need no card. Never use one to explain an idea or chat. Use at most one, say the main point in a sentence before it, and don't repeat the card in text. If the card has Choices, end the reply with the card.
-
-Each line of a card is \`name = Component(arguments)\`. Arguments go by position, without names. Strings use double quotes, stay on one line, and hold plain text, not markdown. The first line is \`root = Card([...])\`. Define every name you use and use it exactly once.
-
-${cardSignatures.join('\n')}
-
-For example:
-
-\`\`\`card
-${cardExample}
-\`\`\``;

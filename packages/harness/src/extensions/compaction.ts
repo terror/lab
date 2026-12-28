@@ -8,9 +8,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
-
-const PROMPT =
-  'Summarize the conversation below so it can continue without the original messages. Keep every decision, fact, open question, file name, and piece of code the conversation still depends on. Write plain prose and short lists, with no preamble.';
+import { templates } from '../prompts';
 
 const TOOL_OUTPUT = 2_000;
 
@@ -96,7 +94,9 @@ export function compaction(onHelperUsage: HelperUsage) {
               maxTokens,
               onUsage: (message) =>
                 onHelperUsage(api.conversationId, 'compaction', message),
-              prompt: instructions ? `${PROMPT}\n\n${instructions}` : PROMPT,
+              prompt: templates.compaction({
+                instructions: instructions ?? null,
+              }),
               signal: context.abortSignal,
             });
 

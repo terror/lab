@@ -3,7 +3,6 @@ import {
   obj,
   opt,
   str,
-  type Skill,
   failure,
   once,
   readTool,
@@ -12,6 +11,7 @@ import {
   userDocs,
   waitingTool,
   whenApproved,
+  templates,
 } from '@lab/harness';
 import {
   SKILL_DESCRIPTION_LENGTH,
@@ -55,23 +55,6 @@ function result(change: SkillChange, verb: keyof typeof notes) {
       `${verb} the skill [${skill.id}] ${skill.name}.\n\n${notes[verb]}`
     ),
   };
-}
-
-function render(saved: readonly Skill[]) {
-  const lines = [
-    'Skills are reusable instructions the user has saved. When a request matches a skill, read it with skill_read and follow its instructions. Create, update, or delete skills with skill_create, skill_update, and skill_delete when the user asks.',
-  ];
-
-  if (saved.length > 0) {
-    lines.push(
-      'Saved skills, with their ids:',
-      ...saved.map(
-        ({ description, id, name }) => `- [${id}] ${name}: ${description}`
-      )
-    );
-  }
-
-  return lines.join('\n');
 }
 
 const name = str({
@@ -257,7 +240,7 @@ export const skills = defineExtension({
         context
       );
 
-      return render(doc?.skills ?? []);
+      return templates.skills({ skills: doc?.skills ?? [] });
     }),
   ],
   tools: [skillCreate, skillDelete, skillRead, skillUpdate],

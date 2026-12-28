@@ -3,7 +3,7 @@
   "ignorePatterns": [
     ".agents/skills/",
     ".claude/skills/",
-    "packages/app-kit/src/guide/"
+    "packages/harness/src/prompts/examples/"
   ],
   "jsxSingleQuote": true,
   "printWidth": 80,

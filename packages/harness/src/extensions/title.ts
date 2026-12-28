@@ -11,14 +11,12 @@ import {
 } from '@earendil-works/pi-durable';
 
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
+import { templates } from '../prompts';
 import { conversationDoc } from './docs';
 
 const MESSAGE_LIMIT = 2_000;
 
 const TITLE_TASK = 'lab.title.generate';
-
-const PROMPT =
-  'Write a title of at most six words for the conversation below. Reply with only the title, without quotes or punctuation at the end.';
 
 export function plainTitle(value: string) {
   const [line = ''] = value.trim().split('\n');
@@ -90,7 +88,7 @@ function generateTitle(onHelperUsage: HelperUsage) {
           maxTokens: 32,
           onUsage: (message) =>
             onHelperUsage(runtime.conversationId, 'title', message),
-          prompt: PROMPT,
+          prompt: templates.title,
           signal: runtime.signal,
         });
 

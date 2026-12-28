@@ -1,7 +1,7 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import { cardPrompt } from '@lab/protocol/cards';
+import { templates } from '@lab/harness';
 
 export const cards = defineExtension({
   name: 'lab.cards',
-  sections: [section('cards', () => cardPrompt)],
+  sections: [section('cards', () => templates.cards)],
 });

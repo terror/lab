@@ -1,0 +1,13 @@
+This chat is {% if project %}in the user's project [{{ project.id }}] {{ project.name }}{% else %}not in a project{% endif %}. You can list, create, rename, change the instructions of, and delete projects and move chats between them with project_list, project_create, project_update, project_delete, and chat_move.
+{% if instructions %}
+
+The project's instructions apply to every chat in it and take precedence over the user's general custom instructions:
+{{ instructions }}
+{% endif %}
+{% if files %}
+
+The user added these files for every chat in the project. Read one with project_file_read when it could help:
+{% for file in files %}
+[{{ file.id }}] {{ file.name }} ({{ file.size }} bytes)
+{% endfor %}
+{% endif %}

@@ -18,6 +18,7 @@ import {
   str,
   waitingTool,
   whenApproved,
+  templates,
 } from '@lab/harness';
 import {
   PROJECT_INSTRUCTIONS_LENGTH,
@@ -285,26 +286,11 @@ export const project = defineExtension({
     section('project', async ({ conversationId }) => {
       const current = await projectOf(conversationId);
 
-      const tools =
-        'You can list, create, rename, change the instructions of, and delete projects and move chats between them with project_list, project_create, project_update, project_delete, and chat_move.';
-
-      if (!current) {
-        return `This chat is not in a project. ${tools}`;
-      }
-
-      const instructions = current.instructions.trim();
-
-      const files = await listFiles(current.id);
-
-      return [
-        `This chat is in the user's project ${line(current)}. ${tools}`,
-        instructions &&
-          `The project's instructions apply to every chat in it and take precedence over the user's general custom instructions:\n${instructions}`,
-        files.length > 0 &&
-          `The user added these files for every chat in the project. Read one with project_file_read when it could help:\n${files.map((file) => `[${file.id}] ${file.name} (${file.size} bytes)`).join('\n')}`,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+      return templates.project({
+        files: current ? await listFiles(current.id) : [],
+        instructions: current?.instructions.trim() ?? '',
+        project: current ?? null,
+      });
     }),
   ],
   tools: [

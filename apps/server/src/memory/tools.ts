@@ -12,6 +12,7 @@ import {
   userDocs,
   waitingTool,
   whenApproved,
+  templates,
 } from '@lab/harness';
 import {
   MEMORY_DETAILS_LENGTH,
@@ -37,47 +38,25 @@ function render(
 ) {
   const day = dayFormat(timeZone);
 
-  const line = ({
-    createdAt,
-    details,
-    id,
-    stale,
-    text: fact,
-    updatedAt,
-  }: State['memories'][number]) => {
-    const notes = [
-      day.format(updatedAt ?? createdAt),
-      details && 'has details',
-      stale && 'may be out of date',
-    ].filter(Boolean);
+  const facts = (scope: number | undefined) =>
+    memories
+      .filter((entry) => entry.projectId === scope)
+      .map(({ createdAt, details, id, stale, text: fact, updatedAt }) => ({
+        day: day.format(updatedAt ?? createdAt),
+        details: Boolean(details),
+        id,
+        stale: Boolean(stale),
+        text: fact,
+      }));
 
-    return `- [${id}] ${fact} (${notes.join(', ')})`;
-  };
+  const prompt = templates.memory({
+    general: facts(undefined),
+    instructions: instructions.trim(),
+    project: projectId === undefined ? [] : facts(projectId),
+    referenceChats: Boolean(referenceChats),
+  });
 
-  const general = memories.filter((entry) => entry.projectId === undefined);
-
-  const scoped = memories.filter(
-    (entry) => entry.projectId !== undefined && entry.projectId === projectId
-  );
-
-  const parts = [
-    instructions.trim() &&
-      `The user's custom instructions:\n${instructions.trim()}`,
-    general.length + scoped.length > 0 &&
-      [
-        'Things you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others. When one has details that would help, read them with memory_read:',
-        ...general.map(line),
-      ].join('\n'),
-    scoped.length > 0 &&
-      [
-        "Things you remember only for this chat's project:",
-        ...scoped.map(line),
-      ].join('\n'),
-    referenceChats &&
-      "You can search and read the user's other chats with chat_search and chat_read when earlier conversations would help, or list the chats from certain days to look back on them.",
-  ].filter(Boolean);
-
-  return parts.length > 0 ? parts.join('\n\n') : undefined;
+  return prompt || undefined;
 }
 
 const caution =
