@@ -1,12 +1,6 @@
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Options } from '@/components/shared/options';
 import { UserAvatar } from '@/components/sidebar/account-menu';
-import { Button } from '@/components/ui/button';
-import {
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
   Field,
@@ -27,7 +21,7 @@ import {
 import { notify, notifyError } from '@/lib/feel/notify';
 import { shortDate } from '@/lib/format';
 import { EMAIL_LENGTH } from '@lab/protocol/lengths';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 const emailStatuses = [400, 409];
 
@@ -36,8 +30,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
 
   const add = usePeopleUpdate(invitePerson, emailStatuses);
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     add.mutate(email.trim(), {
       onSuccess: (_, invited) => {
         notify(`${invited} can now sign in.`, {
@@ -55,17 +48,15 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <form
-      aria-label='Invite person'
-      className='flex flex-col gap-6'
+    <DialogForm
+      action='Invite'
+      description='They get their own chats and memory, and use your providers.'
+      label='Invite person'
+      onCancel={onClose}
       onSubmit={onSubmit}
+      ready={Boolean(email.trim()) && !add.isPending}
+      title='Invite person'
     >
-      <DialogHeader>
-        <DialogTitle>Invite person</DialogTitle>
-        <DialogDescription>
-          They get their own chats and memory, and use your providers.
-        </DialogDescription>
-      </DialogHeader>
       <Field>
         <FieldLabel htmlFor='invite-email'>Email</FieldLabel>
         <Input
@@ -82,15 +73,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
         </FieldDescription>
         <FieldError>{fieldMessage(add.error, emailStatuses)}</FieldError>
       </Field>
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!email.trim() || add.isPending} type='submit'>
-          Invite
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

@@ -1,4 +1,5 @@
 import { ConnectorLogo } from '@/components/shared/connector-logo';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Button } from '@/components/ui/button';
 import {
   DialogDescription,
@@ -22,7 +23,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 const services = [
   {
@@ -94,24 +95,25 @@ function ByUrl({
   const edit = (key: keyof ConnectorFields) => (value: string) =>
     onChange({ ...fields, [key]: value });
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     create.mutate(fields, { onSuccess: onClose });
   };
 
   return (
-    <form
-      aria-label='Connector'
-      className='flex flex-col gap-6'
+    <DialogForm
+      action={create.isPending ? 'Connecting…' : 'Add'}
+      cancel='Back'
+      description='Connect a remote MCP server by its URL. If it needs you to sign in, Lab will ask after you add it.'
+      label='Connector'
+      onCancel={onBack}
       onSubmit={onSubmit}
+      ready={
+        Boolean(fields.name.trim()) &&
+        Boolean(fields.url.trim()) &&
+        !create.isPending
+      }
+      title='Add by URL'
     >
-      <DialogHeader>
-        <DialogTitle>Add by URL</DialogTitle>
-        <DialogDescription>
-          Connect a remote MCP server by its URL. If it needs you to sign in,
-          Lab will ask after you add it.
-        </DialogDescription>
-      </DialogHeader>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor='connector-name'>Name</FieldLabel>
@@ -139,20 +141,7 @@ function ByUrl({
           <FieldError>{fieldMessage(create.error, urlStatuses)}</FieldError>
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onBack} type='button' variant='ghost'>
-          Back
-        </Button>
-        <Button
-          disabled={
-            !fields.name.trim() || !fields.url.trim() || create.isPending
-          }
-          type='submit'
-        >
-          {create.isPending ? 'Connecting…' : 'Add'}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

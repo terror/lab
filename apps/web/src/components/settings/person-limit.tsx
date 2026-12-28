@@ -1,10 +1,4 @@
-import { Button } from '@/components/ui/button';
-import {
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { fieldMessage } from '@/lib/data/client';
@@ -12,7 +6,7 @@ import { type Person, setLimit, usePeopleUpdate } from '@/lib/data/people';
 import { budgetLevel } from '@/lib/data/usage';
 import { formatSpend } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 const limitStatuses = [400];
 
@@ -29,23 +23,20 @@ export function LimitForm({
 
   const limit = Number(value);
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     save.mutate({ id, limit }, { onSuccess: onClose });
   };
 
   return (
-    <form
-      aria-label='Change limit'
-      className='flex flex-col gap-6'
+    <DialogForm
+      action='Save'
+      description={`When ${name} reaches it, Lab stops answering them until next month.`}
+      label='Change limit'
+      onCancel={onClose}
       onSubmit={onSubmit}
+      ready={limit > 0 && !save.isPending}
+      title='Change limit'
     >
-      <DialogHeader>
-        <DialogTitle>Change limit</DialogTitle>
-        <DialogDescription>
-          When {name} reaches it, Lab stops answering them until next month.
-        </DialogDescription>
-      </DialogHeader>
       <Field>
         <FieldLabel htmlFor='person-limit'>
           Monthly limit in US dollars
@@ -61,15 +52,7 @@ export function LimitForm({
         />
         <FieldError>{fieldMessage(save.error, limitStatuses)}</FieldError>
       </Field>
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!(limit > 0) || save.isPending} type='submit'>
-          Save
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

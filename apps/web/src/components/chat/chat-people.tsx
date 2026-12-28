@@ -1,4 +1,5 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { LoadError } from '@/components/shared/load-error';
 import { PresenceLabel } from '@/components/shared/presence-label';
 import { UserAvatar } from '@/components/sidebar/account-menu';
@@ -28,7 +29,7 @@ import { notify } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type SubmitEvent, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 function PersonName({
   person,
@@ -102,20 +103,16 @@ function PeopleForm({
 
   const { action, title } = copy[kind];
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSubmit(chosen);
-  };
-
   return (
-    <form aria-label={title} className='flex flex-col gap-6' onSubmit={submit}>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>
-          The people you choose can read and write in it. Lab answers when
-          someone writes @Lab.
-        </DialogDescription>
-      </DialogHeader>
+    <DialogForm
+      action={action}
+      description='The people you choose can read and write in it. Lab answers when someone writes @Lab.'
+      label={title}
+      onCancel={onClose}
+      onSubmit={() => onSubmit(chosen)}
+      ready={!pending && (kind !== 'new' || chosen.length > 0)}
+      title={title}
+    >
       {people.isPending && <ListSkeleton />}
       {people.isLoadingError && (
         <LoadError onRetry={() => people.refetch()} subject='people' />
@@ -139,18 +136,7 @@ function PeopleForm({
           ))}
         </ul>
       )}
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button
-          disabled={pending || (kind === 'new' && chosen.length === 0)}
-          type='submit'
-        >
-          {action}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

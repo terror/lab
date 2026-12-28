@@ -1,12 +1,6 @@
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
@@ -23,7 +17,7 @@ import { conversationTitle } from '@lab/client/chats';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 
 const draftSchema = z
@@ -74,25 +68,24 @@ function MemoryForm({
     onClose();
   };
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     save.mutate(value, { onSuccess: onClose });
   };
 
   return (
-    <form
-      aria-label={title}
-      className='flex flex-col gap-6'
+    <DialogForm
+      action={action}
+      description={
+        project
+          ? `Lab keeps this in mind in every chat in ${project.name}.`
+          : 'Lab keeps this in mind in every chat.'
+      }
+      label={title}
+      onCancel={onCancel}
       onSubmit={onSubmit}
+      ready={Boolean(text.trim()) && !save.isPending}
+      title={title}
     >
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>
-          {project
-            ? `Lab keeps this in mind in every chat in ${project.name}.`
-            : 'Lab keeps this in mind in every chat.'}
-        </DialogDescription>
-      </DialogHeader>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor='memory-text'>Memory</FieldLabel>
@@ -120,15 +113,7 @@ function MemoryForm({
           />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onCancel} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!text.trim() || save.isPending} type='submit'>
-          {action}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

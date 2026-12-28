@@ -1,3 +1,4 @@
+import { DialogForm } from '@/components/shared/dialog-form';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,14 +9,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Field,
   FieldDescription,
@@ -30,7 +24,7 @@ import {
   useProviderUpdate,
 } from '@/lib/data/providers';
 import { withinSentence } from '@/lib/format';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 function kindGroups(providers: readonly Provider[]) {
   return [
@@ -169,24 +163,25 @@ export function ConnectDialog({
     });
   });
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     connect.mutate(undefined, { onSuccess: () => onOpenChange(false) });
   };
 
   return (
     <Dialog onOpenChange={onOpenChange} open>
       <DialogContent className='sm:max-w-md'>
-        <form className='flex flex-col gap-6' onSubmit={onSubmit}>
-          <DialogHeader>
-            <DialogTitle>
-              {initial ? `Edit ${provider?.name}` : 'Add provider'}
-            </DialogTitle>
-            <DialogDescription>
-              Lab uses the providers you connect for models, web search, and its
-              computer.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogForm
+          action={initial ? 'Save' : 'Add'}
+          description='Lab uses the providers you connect for models, web search, and its computer.'
+          onCancel={() => onOpenChange(false)}
+          onSubmit={onSubmit}
+          ready={
+            provider !== undefined &&
+            !provider.fields.some(({ id }) => !values[id]?.trim()) &&
+            !connect.isPending
+          }
+          title={initial ? `Edit ${provider?.name}` : 'Add provider'}
+        >
           <FieldGroup>
             <ProviderPicker
               editing={initial !== undefined}
@@ -207,26 +202,7 @@ export function ConnectDialog({
               />
             )}
           </FieldGroup>
-          <DialogFooter>
-            <Button
-              onClick={() => onOpenChange(false)}
-              type='button'
-              variant='ghost'
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !provider ||
-                provider.fields.some(({ id }) => !values[id]?.trim()) ||
-                connect.isPending
-              }
-              type='submit'
-            >
-              {initial ? 'Save' : 'Add'}
-            </Button>
-          </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );
