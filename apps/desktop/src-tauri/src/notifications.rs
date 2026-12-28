@@ -12,7 +12,7 @@ use {
     UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse,
     UNNotificationSettings, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
   },
-  std::{mem, ptr::NonNull},
+  std::ptr::NonNull,
   tauri::async_runtime::{Receiver, channel},
 };
 
@@ -65,6 +65,45 @@ impl Delegate {
   }
 }
 
+#[derive(Default)]
+pub(crate) struct Opened(Mutex<State>);
+
+impl Opened {
+  fn finish(&self) -> Option<String> {
+    let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+
+    state.loaded = true;
+
+    state.tag.take()
+  }
+
+  fn receive(&self, tag: &str) -> Option<String> {
+    let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if state.loaded {
+      return Some(tag.into());
+    }
+
+    state.tag = Some(tag.into());
+
+    None
+  }
+}
+
+#[derive(Default)]
+struct State {
+  loaded: bool,
+  tag: Option<String>,
+}
+
+pub(crate) fn deliver(window: &WebviewWindow) -> tauri::Result<()> {
+  let Some(tag) = window.state::<Opened>().finish() else {
+    return Ok(());
+  };
+
+  emit(window, "lab:notification", &tag)
+}
+
 pub(crate) fn listen(app: &AppHandle) {
   if tauri::is_dev() {
     return;
@@ -115,7 +154,11 @@ fn open(app: &AppHandle, tag: &str) -> tauri::Result<()> {
 
   show(&window)?;
 
-  emit(&window, "lab:notification", tag)
+  let Some(tag) = app.state::<Opened>().receive(tag) else {
+    return Ok(());
+  };
+
+  emit(&window, "lab:notification", &tag)
 }
 
 fn permission(status: UNAuthorizationStatus) -> &'static str {
@@ -171,6 +214,15 @@ fn settings() -> Receiver<&'static str> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn opened_tags_wait_for_the_page() {
+    let opened = Opened::default();
+
+    assert_eq!(opened.receive("foo"), None);
+    assert_eq!(opened.finish(), Some("foo".into()));
+    assert_eq!(opened.receive("bar"), Some("bar".into()));
+  }
 
   #[test]
   fn permissions() {
