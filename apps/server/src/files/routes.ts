@@ -53,58 +53,52 @@ async function bytes(file: File) {
   return new Uint8Array(await file.arrayBuffer());
 }
 
-async function readable(id: string, userId: string) {
-  const [row] = await db
-    .select({
-      content: schema.upload.content,
-      mimeType: schema.upload.mimeType,
-      thumbnail: schema.upload.thumbnail,
-    })
-    .from(schema.upload)
-    .where(
-      and(
-        eq(schema.upload.id, id),
-        or(
-          eq(schema.upload.ownerId, userId),
-          exists(
-            db
-              .select({ id: schema.libraryItem.id })
-              .from(schema.libraryItem)
-              .where(
-                and(
-                  eq(schema.libraryItem.uploadId, schema.upload.id),
-                  openItem(userId)
-                )
-              )
-          ),
-          exists(
-            db
-              .select({ id: schema.user.id })
-              .from(schema.user)
-              .where(
-                and(
-                  eq(schema.user.id, schema.upload.ownerId),
-                  eq(
-                    schema.user.image,
-                    sql`'/api/uploads/' || ${schema.upload.id}::text`
-                  )
-                )
-              )
+function readable(id: string, userId: string) {
+  return and(
+    eq(schema.upload.id, id),
+    or(
+      eq(schema.upload.ownerId, userId),
+      exists(
+        db
+          .select({ id: schema.libraryItem.id })
+          .from(schema.libraryItem)
+          .where(
+            and(
+              eq(schema.libraryItem.uploadId, schema.upload.id),
+              openItem(userId)
+            )
           )
-        )
+      ),
+      exists(
+        db
+          .select({ id: schema.user.id })
+          .from(schema.user)
+          .where(
+            and(
+              eq(schema.user.id, schema.upload.ownerId),
+              eq(
+                schema.user.image,
+                sql`'/api/uploads/' || ${schema.upload.id}::text`
+              )
+            )
+          )
       )
-    );
-
-  return row;
+    )
+  );
 }
 
 const uploads = new Hono()
   .use(requireUser)
   .get('/:id', uuidParam, async (c) => {
-    const upload = found(
-      await readable(c.req.valid('param').id, c.get('user').id),
-      'Upload not found'
-    );
+    const [row] = await db
+      .select({
+        content: schema.upload.content,
+        mimeType: schema.upload.mimeType,
+      })
+      .from(schema.upload)
+      .where(readable(c.req.valid('param').id, c.get('user').id));
+
+    const upload = found(row, 'Upload not found');
 
     return c.body(
       new Uint8Array(upload.content),
@@ -113,10 +107,12 @@ const uploads = new Hono()
     );
   })
   .get('/:id/thumbnail', uuidParam, async (c) => {
-    const thumbnail = found(
-      (await readable(c.req.valid('param').id, c.get('user').id))?.thumbnail,
-      'Thumbnail not found'
-    );
+    const [row] = await db
+      .select({ thumbnail: schema.upload.thumbnail })
+      .from(schema.upload)
+      .where(readable(c.req.valid('param').id, c.get('user').id));
+
+    const thumbnail = found(row?.thumbnail, 'Thumbnail not found');
 
     return c.body(new Uint8Array(thumbnail), 200, fileHeaders('image/png'));
   })

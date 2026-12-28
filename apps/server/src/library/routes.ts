@@ -25,13 +25,22 @@ async function uploadFor(id: number, userId: string) {
     .select({
       content: schema.upload.content,
       mimeType: schema.upload.mimeType,
-      thumbnail: schema.upload.thumbnail,
     })
     .from(table)
     .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
     .where(and(eq(table.id, id), openItem(userId)));
 
   return row;
+}
+
+async function thumbnailFor(id: number, userId: string) {
+  const [row] = await db
+    .select({ thumbnail: schema.upload.thumbnail })
+    .from(table)
+    .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
+    .where(and(eq(table.id, id), openItem(userId)));
+
+  return row?.thumbnail;
 }
 
 const listing = validator(
@@ -187,7 +196,7 @@ const library = new Hono()
   })
   .get('/:id/thumbnail', idParam, async (c) => {
     const thumbnail = found(
-      (await uploadFor(c.req.valid('param').id, c.get('user').id))?.thumbnail,
+      await thumbnailFor(c.req.valid('param').id, c.get('user').id),
       'Thumbnail not found'
     );
 
