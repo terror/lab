@@ -13,6 +13,8 @@ import {
 } from '@earendil-works/pi-schema';
 import { assertNever } from '@lab/protocol/assert';
 
+import { scriptElements } from './elements';
+
 const NAME = '^[a-z][a-z0-9-]{0,29}$';
 
 const CSS_VALUE = '^[\\w .%#(),+-]{1,60}$';
@@ -56,8 +58,11 @@ export type TweakValues = Record<string, number | string>;
 
 const { check } = compile(arr(tweak, { maxItems: 6 }));
 
-const block =
-  /(<script\b[^>]*\bid=["']?lab-tweaks\b[^>]*>)([\s\S]*?)(<\/script>)/i;
+function tweakElement(html: string) {
+  return scriptElements(html).find(({ tag }) =>
+    /\bid=["']?lab-tweaks\b/i.test(tag)
+  );
+}
 
 function allowed(item: Tweak) {
   switch (item.type) {
@@ -81,14 +86,14 @@ function valid(value: unknown): value is Tweak[] {
 }
 
 export function readTweaks(html: string): Tweak[] | undefined {
-  const source = block.exec(html)?.[2];
+  const element = tweakElement(html);
 
-  if (source === undefined) {
+  if (!element) {
     return [];
   }
 
   try {
-    const tweaks: unknown = JSON.parse(source);
+    const tweaks: unknown = JSON.parse(element.code);
 
     return valid(tweaks) ? tweaks : undefined;
   } catch {
@@ -104,19 +109,17 @@ function merged(tweaks: Tweak[], values: TweakValues) {
 }
 
 export function setTweaks(html: string, values: TweakValues) {
+  const element = tweakElement(html);
+
   const tweaks = merged(readTweaks(html) ?? [], values);
 
-  if (tweaks.length === 0 || !valid(tweaks)) {
+  if (!element || tweaks.length === 0 || !valid(tweaks)) {
     return undefined;
   }
 
   const source = JSON.stringify(tweaks).replaceAll('<', '\\u003c');
 
-  return html.replace(
-    block,
-    (_, open: string, _source: string, close: string) =>
-      `${open}${source}${close}`
-  );
+  return `${html.slice(0, element.start)}${source}${html.slice(element.end)}`;
 }
 
 function cssValue(item: Tweak) {

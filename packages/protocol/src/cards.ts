@@ -1,4 +1,4 @@
-const words = /"(?:\\.|[^"\\])*"|[\n\]]/g;
+const words = /"(?:\\[\s\S]|[^"\\])*(?:"|\\?$)|[\n\]]/g;
 
 function word(literal: string) {
   try {
@@ -9,13 +9,15 @@ function word(literal: string) {
 }
 
 export function cardText(code: string) {
-  const lines = [...code.matchAll(words)].reduce<string[][]>(
-    (rows, [token]) =>
-      token.startsWith('"')
-        ? [...rows.slice(0, -1), [...(rows.at(-1) ?? []), word(token)]]
-        : [...rows, []],
-    [[]]
-  );
+  const lines: string[][] = [[]];
+
+  for (const [token] of code.matchAll(words)) {
+    if (token.startsWith('"')) {
+      lines.at(-1)?.push(word(token));
+    } else {
+      lines.push([]);
+    }
+  }
 
   return lines
     .map((line) => line.filter(Boolean).join(' · '))
