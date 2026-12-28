@@ -235,6 +235,18 @@
   transform-box: view-box;
 }
 
+[data-slot='live-mark']:is(
+  [data-state='held'],
+  [data-state='painting'],
+  [data-state='pondering'],
+  [data-state='running'],
+  [data-state='searching'],
+  [data-state='thinking'],
+  [data-state='writing']
+) {
+  will-change: transform;
+}
+
 [data-slot='live-mark']
   :where(
     [data-part='bubble'],
