@@ -11,7 +11,7 @@ import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../models/credentials';
-import { readUpTo, vercel } from './vercel';
+import { readUpTo, settling, vercel } from './vercel';
 
 test('reading a file stops at the limit', async () => {
   const state = { closed: false };
@@ -152,6 +152,64 @@ test('a computer is opened and updated with the internet access saved at that mo
     created: [['deny-all']],
     updated: [[{ networkPolicy: 'allow-all' }]],
   });
+});
+
+test('a stopped computer started to delete files stops again once, unless something uses it', async () => {
+  const { ms } = settling;
+
+  settling.ms = 50;
+
+  onTestFinished(() => {
+    settling.ms = ms;
+  });
+
+  const calls: string[] = [];
+
+  const state = { status: 'stopped' };
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    runCommand: async (command: string, args: string[]) => {
+      state.status = 'running';
+      calls.push([command, ...args].join(' '));
+    },
+    stop: async () => {
+      state.status = 'stopped';
+      calls.push('stop');
+    },
+    update: async () => undefined,
+    writeFiles: async () => {
+      calls.push('write');
+    },
+  });
+
+  Object.defineProperties(sandbox, {
+    keepLastSnapshots: { value: { count: 1 } },
+    status: { get: () => state.status },
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+  const computer = { name: 'corge', networkMode: async () => 'full' as const };
+
+  await provider.remove('corge', 'foo');
+  await provider.remove('corge', 'bar');
+  await Bun.sleep(150);
+  await provider.remove('corge', 'baz');
+  await provider.write(computer, 'foo', new Uint8Array());
+  await provider.remove('corge', 'qux');
+  await Bun.sleep(150);
+
+  expect(calls).toEqual([
+    'rm -rf foo',
+    'rm -rf bar',
+    'stop',
+    'rm -rf baz',
+    'write',
+    'rm -rf qux',
+  ]);
 });
 
 test.skipIf(!Bun.which('timeout'))(
