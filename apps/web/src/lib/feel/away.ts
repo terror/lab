@@ -1,4 +1,4 @@
-import { unreadChatsQueryOptions } from '@/lib/data/conversations';
+import { backgroundChatsQueryOptions } from '@/lib/data/conversations';
 import { finishedKey, saidKey, waitingKey } from '@lab/client/alerts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
@@ -14,10 +14,8 @@ export function useAway() {
   const [before, setBefore] = useState<Set<string>>();
 
   const { data } = useQuery({
-    ...unreadChatsQueryOptions,
+    ...backgroundChatsQueryOptions,
     enabled: hidden,
-    refetchInterval: ({ state }) => (state.data?.runs?.length ? 2_000 : 60_000),
-    refetchIntervalInBackground: true,
   });
 
   if (hidden && data && !before) {

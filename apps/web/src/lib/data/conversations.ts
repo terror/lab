@@ -114,6 +114,12 @@ export const unreadChatsQueryOptions = queryOptions({
       : 30_000,
 });
 
+export const backgroundChatsQueryOptions = queryOptions({
+  ...unreadChatsQueryOptions,
+  refetchInterval: ({ state }) => (state.data?.runs?.length ? 2_000 : 60_000),
+  refetchIntervalInBackground: true,
+});
+
 export type UnreadChats = InferResponseType<
   typeof client.conversations.unread.$get,
   200

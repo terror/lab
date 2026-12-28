@@ -7,7 +7,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { User } from '@/lib/data/auth';
-import { type UnreadChats, useUnreadChats } from '@/lib/data/conversations';
+import { useUnreadChats } from '@/lib/data/conversations';
+import { useFreshFinish } from '@/lib/feel/fresh-finish';
 import { useMoment } from '@/lib/feel/moment';
 import { spring } from '@/lib/feel/motion';
 import { usePath } from '@/lib/location';
@@ -15,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { PanelLeftOpen } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import { type ReactNode, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect } from 'react';
 
 import { type NavPath, navPages, pageOptions } from './nav-pages';
 import { SearchButton, railItem } from './rail-button';
@@ -54,17 +55,6 @@ function RailLink({
   );
 }
 
-function newestFinish(
-  chats: UnreadChats['chats'] | undefined,
-  selected: number | undefined
-) {
-  return (
-    chats &&
-    (chats.find(({ failure, id }) => id !== selected && !failure)?.finishedAt ??
-      '')
-  );
-}
-
 function RailMark({
   onToggle,
   selected,
@@ -81,17 +71,7 @@ function RailMark({
   const attention =
     (unread.data?.chats.length ?? 0) + (unread.data?.waiting.length ?? 0) > 0;
 
-  const newest = newestFinish(unread.data?.chats, selected);
-
-  const [seen, setSeen] = useState(newest);
-  const [fresh, setFresh] = useState<string>();
-
-  if (seen !== newest) {
-    const newer = seen !== undefined && newest !== undefined && newest > seen;
-
-    setSeen(newest);
-    setFresh(newer ? newest : undefined);
-  }
+  const fresh = useFreshFinish(unread.data?.chats, selected);
 
   const { play } = done;
 

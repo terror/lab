@@ -1,9 +1,10 @@
 use {
   self::{
-    base64::Base64, command::Command, computer_error::ComputerError, device::Device,
-    display_path::DisplayPath, filesystem_error::FilesystemError, folder::Folder, job::Job,
-    jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu, notifications::Opened,
-    progress::Progress, progress_event::ProgressEvent, settings::Settings, updates::Updates,
+    activity::Activity, base64::Base64, command::Command, computer_error::ComputerError,
+    device::Device, display_path::DisplayPath, filesystem_error::FilesystemError, folder::Folder,
+    frame::Frame, job::Job, jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu,
+    menu_bar::MenuBar, notifications::Opened, progress::Progress, progress_event::ProgressEvent,
+    settings::Settings, status::Status, updates::Updates,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -38,7 +39,7 @@ use {
     sync::{
       Arc, Mutex, MutexGuard, PoisonError,
       atomic::{self, AtomicBool},
-      mpsc,
+      mpsc::{self, RecvTimeoutError},
     },
     thread,
     time::{Duration, Instant},
@@ -46,10 +47,12 @@ use {
   tauri::{
     AppHandle, Config, Manager, RunEvent, State, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent, Wry,
+    image::Image,
     menu::{
       AboutMetadata, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder,
       WINDOW_SUBMENU_ID,
     },
+    tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
     utils::config::{BackgroundThrottlingPolicy, FrontendDist},
     webview::{DownloadEvent, NewWindowResponse, PageLoadEvent},
   },
@@ -61,6 +64,7 @@ use {
 #[cfg(test)]
 use {self::test::tempdir, tempfile::TempDir};
 
+mod activity;
 mod base64;
 mod command;
 mod computer;
@@ -70,15 +74,18 @@ mod display_path;
 mod filesystem;
 mod filesystem_error;
 mod folder;
+mod frame;
 mod job;
 mod jobs;
 mod line_match;
 mod listing;
 mod menu;
+mod menu_bar;
 mod notifications;
 mod progress;
 mod progress_event;
 mod settings;
+mod status;
 #[cfg(test)]
 mod test;
 mod updates;
@@ -171,6 +178,7 @@ fn main() {
       computer::computer_search,
       computer::computer_write,
       menu::set_shortcuts,
+      menu_bar::show_activity,
       notifications::notification_permission,
       notifications::notify,
       notifications::request_notifications,
@@ -199,6 +207,8 @@ fn main() {
       disable_autocorrect(&NSUserDefaults::standardUserDefaults());
 
       notifications::listen(app.handle());
+
+      app.manage(MenuBar::new(app.handle())?);
 
       if updates::configured(app.config()) {
         app

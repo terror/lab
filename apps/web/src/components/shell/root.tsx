@@ -1,6 +1,7 @@
 import { SearchProvider } from '@/components/search/search-provider';
 import { BudgetAlert } from '@/components/settings/budget';
 import { MacLink } from '@/components/shell/mac-link';
+import { MenuBar } from '@/components/shell/menu-bar';
 import { PageLoadError } from '@/components/shell/page-load-error';
 import { SignIn } from '@/components/shell/sign-in';
 import { Updates } from '@/components/shell/updates';
@@ -52,6 +53,7 @@ function SignedIn({ userId }: { userId: string }) {
       <BudgetAlert />
       <Alerts />
       {inDesktopApp() && <MacLink />}
+      {inDesktopApp() && <MenuBar />}
     </SearchProvider>
   );
 }
