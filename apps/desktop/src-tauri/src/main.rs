@@ -201,6 +201,7 @@ fn main() {
         .min_inner_size(640.0, 480.0)
         .hidden_title(true)
         .background_throttling(BackgroundThrottlingPolicy::Throttle)
+        .disable_drag_drop_handler()
         .with_webview_configuration(webview_configuration(main_thread))
         .initialization_script(
           "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
