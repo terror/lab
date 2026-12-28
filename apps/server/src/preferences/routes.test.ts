@@ -20,6 +20,7 @@ test('preferences are shared by the settings and the agent', async () => {
 
   const patched = await call(headers, 'PATCH', '/preferences', {
     developerMode: true,
+    scene: 'foo-bar',
     shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
     theme: 'light',
   });
@@ -28,6 +29,7 @@ test('preferences are shared by the settings and the agent', async () => {
     await call(headers, 'PATCH', '/preferences', { theme: 'foo' }),
     await call(headers, 'PATCH', '/preferences', { font: 'foo;' }),
     await call(headers, 'PATCH', '/preferences', { fontSize: 25 }),
+    await call(headers, 'PATCH', '/preferences', { scene: 'Foo' }),
     await call(headers, 'PATCH', '/preferences', {
       shortcuts: { search: 'KeyJ' },
     }),
@@ -65,6 +67,7 @@ test('preferences are shared by the settings and the agent', async () => {
         fontSize: 18,
         hints: ['foo'],
         lineNumbers: true,
+        scene: 'foo-bar',
         shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
         theme: 'light',
       },
@@ -78,11 +81,12 @@ test('preferences are shared by the settings and the agent', async () => {
         fontSize: 16,
         hints: [],
         lineNumbers: false,
+        scene: 'auto',
         shortcuts: {},
         theme: 'system',
       },
     },
-    invalid: [400, 400, 400, 400],
+    invalid: [400, 400, 400, 400, 400],
     outputs: [
       'Pass a font name without quotes or commas.',
       "Changed chatSort, codeFont, font, fontSize, lineNumbers. The user's settings are now: theme light, font serif, code font Foo Mono, font size 18px, code block line numbers on, chats sorted by title.",
@@ -96,6 +100,7 @@ test('preferences are shared by the settings and the agent', async () => {
         fontSize: 16,
         hints: ['foo'],
         lineNumbers: false,
+        scene: 'foo-bar',
         shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
         theme: 'light',
       },
@@ -114,6 +119,7 @@ test('saved preferences gain new settings and lose removed ones', async () => {
     Object.assign(doc, { foo: 'bar', theme: 'dark' });
     delete (doc as Partial<typeof doc>).fontSize;
     delete (doc as Partial<typeof doc>).lineNumbers;
+    delete (doc as Partial<typeof doc>).scene;
   }, BACKGROUND_CONTEXT);
 
   expect((await call(headers, 'GET', '/preferences')).body).toEqual({
@@ -125,6 +131,7 @@ test('saved preferences gain new settings and lose removed ones', async () => {
       fontSize: 16,
       hints: [],
       lineNumbers: false,
+      scene: 'auto',
       shortcuts: {},
       theme: 'dark',
     },

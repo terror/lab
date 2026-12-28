@@ -3,6 +3,8 @@ import { tryPrompt } from '@/lib/data/capabilities';
 import { homeSamples } from '@/lib/data/samples';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
+import type { Performer } from '@/scenes/scene';
+import { sceneFor } from '@/scenes/scenes';
 import {
   drag,
   emulateTouch,
@@ -18,10 +20,12 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { NewChat } from './new-chat';
+
+vi.mock('@/scenes/scenes', () => ({ sceneFor: vi.fn() }));
 
 function finished(id: number) {
   return {
@@ -346,6 +350,90 @@ test('home shows only the mark, the greeting and the message box, even with news
       screen.container.textContent?.includes(text)
     )
   ).toEqual([]);
+
+  expect(screen.container.querySelector('canvas')).toBeNull();
+});
+
+function stageScene() {
+  onTestFinished(() => {
+    vi.mocked(sceneFor).mockReset();
+  });
+
+  const performer = {
+    cue: vi.fn<Performer['cue']>(),
+    draw: vi.fn<Performer['draw']>(),
+    step: vi.fn<Performer['step']>(),
+  };
+
+  vi.mocked(sceneFor).mockReturnValue({
+    label: 'foo',
+    load: async () => () => performer,
+    season: { from: 101, to: 1231 },
+  });
+
+  return performer;
+}
+
+test('a scene knows where the message box is and hears typing and sending', async () => {
+  const { cue, step } = stageScene();
+
+  const { screen } = await renderHome({
+    start: () => new Promise<Response>(() => {}),
+  });
+
+  const rect = (slot: string) =>
+    screen.container
+      .querySelector(`[data-slot=${slot}]`)
+      ?.getBoundingClientRect() ?? new DOMRect();
+
+  await expect.poll(() => step.mock.calls.length).toBeGreaterThan(0);
+
+  await screen.getByLabelText('Message').fill('foo');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .poll(() => cue.mock.calls.map(([name]) => name))
+    .toEqual(['type', 'send']);
+
+  const box = rect('composer-box');
+  const scene = rect('scene');
+
+  expect(cue.mock.lastCall?.[1].box).toEqual({
+    height: box.height,
+    left: box.left - scene.left,
+    top: box.top - scene.top,
+    width: box.width,
+  });
+});
+
+test('home keeps working when its scene breaks', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const { cue, step } = stageScene();
+
+  cue.mockImplementation(() => {
+    throw new Error('foo');
+  });
+
+  const { screen } = await renderHome();
+
+  await expect.poll(() => step.mock.calls.length).toBeGreaterThan(0);
+
+  await screen.getByLabelText('Message').fill('foo');
+
+  await expect.poll(() => screen.container.querySelector('canvas')).toBeNull();
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
+});
+
+test('a shared new chat has no scene', async () => {
+  stageScene();
+
+  const { screen } = await renderHome({ people: ['bar'] });
+
+  await expect.element(screen.getByRole('heading')).toBeVisible();
+
+  expect(screen.container.querySelector('canvas')).toBeNull();
 });
 
 test('a shared chat says who is in it and starts with them', async () => {

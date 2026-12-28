@@ -132,6 +132,7 @@ export const preferencesSchema = z.object({
   fontSize: z.number().int().min(FONT_SIZE.min).max(FONT_SIZE.max),
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),
   lineNumbers: z.boolean(),
+  scene: z.string().regex(/^[a-z][a-z-]{0,31}$/),
   shortcuts: shortcutsSchema,
   theme: z.enum(THEMES),
 }) satisfies z.ZodType<Preferences>;

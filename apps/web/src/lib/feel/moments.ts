@@ -166,6 +166,11 @@ export const moments = {
     tier: 'run',
     use: 'Home asks what you’re working on in varied words, and on a first visit the mark assembles and the words fade in.',
   },
+  'home.scene': {
+    reduced: 'still',
+    tier: 'ambient',
+    use: 'A scene for the season plays behind the new chat page, and reacts when you type or send.',
+  },
   'home.toy': {
     mark: 'held',
     reduced: 'skip',

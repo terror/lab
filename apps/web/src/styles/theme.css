@@ -218,6 +218,8 @@
   --usage-2: #368eb3;
   --usage-3: #125c78;
   --usage-4: #072d3d;
+  --snow: #c6d3e1;
+  --snow-shade: #e9eff5;
 }
 
 :root,
@@ -285,6 +287,8 @@
   --usage-2: #277b9e;
   --usage-3: #5eaed3;
   --usage-4: #bde5f9;
+  --snow: #4b5a6b;
+  --snow-shade: #1c242d;
 }
 
 :root {

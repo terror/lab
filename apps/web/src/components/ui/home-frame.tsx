@@ -6,16 +6,19 @@ function HomeFrame({
   below,
   children,
   className,
+  overScene = false,
   ...props
 }: React.ComponentProps<'div'> & {
   above: React.ReactNode;
   below?: React.ReactNode;
+  overScene?: boolean;
 }) {
   return (
     <div
       data-slot='home-frame'
       className={cn(
         '@container-size flex size-full min-h-0 flex-1 scrollbar-gutter-both flex-col overflow-y-auto',
+        overScene && 'relative',
         className
       )}
       {...props}
@@ -29,7 +32,11 @@ function HomeFrame({
         </div>
         <div
           data-slot='home-anchor'
-          className='phone:sticky phone:bottom-0 phone:z-10 phone:order-2 phone:bg-background phone:pt-2 phone:pb-safe-6'
+          className={cn(
+            'phone:sticky phone:bottom-0 phone:z-10 phone:order-2 phone:bg-background phone:pt-2 phone:pb-safe-6',
+            overScene &&
+              'phone:-mx-6 phone:bg-transparent phone:bg-linear-to-t phone:from-background phone:from-60% phone:to-transparent phone:px-6'
+          )}
         >
           {children}
         </div>

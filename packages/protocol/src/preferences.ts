@@ -43,6 +43,7 @@ export type Setting = keyof Settings;
 export type Preferences = Settings & {
   developerMode: boolean;
   hints: string[];
+  scene: string;
   shortcuts: Shortcuts;
 };
 
@@ -54,6 +55,7 @@ export const defaultPreferences: Preferences = {
   fontSize: FONT_SIZE.default,
   hints: [],
   lineNumbers: false,
+  scene: 'auto',
   shortcuts: {},
   theme: 'system',
 };
