@@ -39,7 +39,7 @@ test('the home mark leans in when the draft changes', async () => {
   await expect.poll(lean).toBe('translateY(1.875px) scaleX(1.06) scaleY(0.94)');
 });
 
-test('the home mark wears what a milestone earned', async () => {
+test('the home mark wears what a milestone earned, which livens up when the draft changes', async () => {
   stubFetch(() =>
     Response.json({
       chats: [],
@@ -59,6 +59,14 @@ test('the home mark wears what a milestone earned', async () => {
         ?.getAttribute('data-outfit')
     )
     .toBe('goggles');
+
+  const lively = () => screen.container.querySelector('[data-lively]') !== null;
+
+  expect(lively()).toBe(false);
+
+  await screen.getByRole('button', { name: 'bar' }).click();
+
+  await expect.poll(lively).toBe(true);
 });
 
 async function meet(models: object[], state: string) {

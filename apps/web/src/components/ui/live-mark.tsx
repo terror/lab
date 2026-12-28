@@ -46,10 +46,12 @@ type LiveMarkState = (typeof liveMarkStates)[number];
 function LiveMark({
   className,
   outfit,
+  pace = 1,
   state = 'idle',
   ...props
 }: Omit<React.ComponentProps<'svg'>, 'children'> & {
   outfit?: Look;
+  pace?: number;
   state?: LiveMarkState;
 }) {
   return (
@@ -111,7 +113,7 @@ function LiveMark({
           x='14'
           y='10'
         />
-        {outfit && <Outfit look={outfit} />}
+        {outfit && <Outfit key={outfit.name} look={outfit} pace={pace} />}
         <rect
           className='fill-spark-blue'
           data-part='drip'

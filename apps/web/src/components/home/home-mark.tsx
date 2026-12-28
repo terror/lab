@@ -27,6 +27,10 @@ const DOZE_MS = 360_000;
 
 const LEAN_MS = 1_600;
 
+const TYPING_PACE = 3;
+
+const SENDING_PACE = 6;
+
 const LEASH = 52;
 
 const SHAKES = 5;
@@ -140,10 +144,12 @@ export function HomeMark({
   assemble,
   picked = false,
   scene,
+  sending = false,
 }: {
   assemble: boolean;
   picked?: boolean;
   scene?: Scene;
+  sending?: boolean;
 }) {
   const dressed = useMoment('home.dress').on;
   const idle = useMoment('home.idle').on;
@@ -160,7 +166,11 @@ export function HomeMark({
 
   const lively = idle && !busy;
 
-  const leaning = useLean(draft) && lively;
+  const typing = useLean(draft);
+
+  const leaning = typing && lively;
+
+  const typingPace = typing ? TYPING_PACE : 1;
 
   const pose = useDoze(lively);
 
@@ -238,6 +248,7 @@ export function HomeMark({
                 ? outfitFor({ day: today, milestone, picked, scene })
                 : undefined
             }
+            pace={sending ? SENDING_PACE : typingPace}
             state={toy ?? states[pose]}
           />
         </m.span>

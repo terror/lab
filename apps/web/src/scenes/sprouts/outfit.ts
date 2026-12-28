@@ -7,6 +7,7 @@ export const outfit: Look = {
       motion: 'sway',
       origin: 'bottom',
       part: 'coral',
+      react: 'grow',
       rows: [
         '.gg.......',
         'gggg...gg.',
@@ -19,6 +20,13 @@ export const outfit: Look = {
       x: 6,
       y: -12,
     },
-    { motion: 'stroll', part: 'coral', rows: ['rk'], x: 8, y: -12 },
+    {
+      motion: 'stroll',
+      part: 'coral',
+      react: 'lift',
+      rows: ['rk'],
+      x: 8,
+      y: -12,
+    },
   ],
 };

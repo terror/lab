@@ -25,5 +25,23 @@ export const outfit: Look = {
       y: 2,
     },
     { delay: 1.3, motion: 'blink', part: 'coral', rows: ['w'], x: 30, y: 2 },
+    {
+      delay: -1,
+      motion: 'blink',
+      part: 'coral',
+      react: 'show',
+      rows: ['.y.', 'yyy', '.y.'],
+      x: 32,
+      y: -12,
+    },
+    {
+      delay: -2,
+      motion: 'blink',
+      part: 'coral',
+      react: 'show',
+      rows: ['w'],
+      x: 2,
+      y: -20,
+    },
   ],
 };

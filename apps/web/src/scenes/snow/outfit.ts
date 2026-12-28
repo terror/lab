@@ -5,6 +5,7 @@ export const outfit: Look = {
   pieces: [
     {
       part: 'coral',
+      react: 'lift',
       rows: [
         '....ww....',
         '...wwww...',
