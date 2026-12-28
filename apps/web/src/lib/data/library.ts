@@ -1,5 +1,6 @@
 import { readDataUrl } from '@/lib/data-url';
 import { libraryKinds } from '@lab/protocol/details';
+import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { imageTypes } from '@lab/protocol/schemas';
 import {
   infiniteQueryOptions,
@@ -168,8 +169,6 @@ export function libraryTextQueryOptions(id: number) {
     staleTime: Infinity,
   });
 }
-
-const LIBRARY_IMAGE = /lab-image:(\d+)/g;
 
 function libraryImageQueryOptions(id: number, chat: number | undefined) {
   return queryOptions({

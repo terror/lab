@@ -1,10 +1,18 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AssistantEntry, ToolResultEntry } from '@earendil-works/pi-durable';
+import {
+  AssistantEntry,
+  type ConversationId,
+  ToolResultEntry,
+} from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc } from '@lab/harness';
+import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
+import { eq } from 'drizzle-orm';
 
 import { readChat, startChat } from '../chats/actions';
 import type { MessageData } from '../chats/message-entry';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { OUTSIDE_CALL_ID } from '../memory/outside';
 import { modelChange, requireDefaultModel } from '../models/models';
@@ -17,6 +25,19 @@ const free = {
   output: 0,
   totalTokens: 0,
 };
+
+export async function withChatImages(content: string, chatId: ConversationId) {
+  const items = await db
+    .select({ id: schema.libraryItem.id })
+    .from(schema.libraryItem)
+    .where(eq(schema.libraryItem.conversationId, chatId));
+
+  const shown = new Set(items.map(({ id }) => id));
+
+  return content.replaceAll(LIBRARY_IMAGE, (image, id: string) =>
+    shown.has(Number(id)) ? image : 'lab-image:0'
+  );
+}
 
 export async function copyArtifact(
   userId: string,

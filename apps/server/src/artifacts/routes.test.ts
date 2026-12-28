@@ -251,6 +251,67 @@ test('an app is renamed without a new version and copied without its data', asyn
   });
 });
 
+async function picture(headers: Headers): Promise<number> {
+  const { body } = await call(headers, 'GET', '/library');
+
+  return body.items[0].id;
+}
+
+test('a copy of a shared app keeps only the pictures of its chat', async () => {
+  const [owner, member] = [await signIn(), await signIn()];
+
+  const { user } = (await call(member, 'GET', '/auth/get-session')).body;
+
+  const attachments = [
+    { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+  ];
+
+  const model = {
+    id: 'anthropic/claude-haiku-5.5',
+    provider: 'vercel-ai-gateway',
+  };
+
+  await chat(member, { attachments, content: 'foo', model });
+
+  const id = await chat(owner, {
+    attachments,
+    content: 'foo',
+    model,
+    people: [user.id],
+  });
+
+  const [ours, theirs] = [await picture(owner), await picture(member)];
+
+  script(
+    toolCall('artifact_create', {
+      content: `lab-image:${ours} lab-image:${theirs}`,
+      id: 'bar',
+      title: 'Baz',
+    }),
+    fauxAssistantMessage('qux')
+  );
+
+  await call(owner, 'POST', `/conversations/${id}/messages`, {
+    content: '@Lab foo',
+  });
+
+  await settle(id);
+
+  const copy = await call(
+    member,
+    'POST',
+    `/conversations/${id}/artifacts/bar/copy`
+  );
+
+  const { body } = await call(
+    member,
+    'GET',
+    `/conversations/${copy.body.id}/artifacts/bar`
+  );
+
+  expect(body.content).toBe(`lab-image:${ours} lab-image:0`);
+});
+
 function tweakable(value: number) {
   return `<script type="application/json" id="lab-tweaks">${JSON.stringify([
     { label: 'Foo', max: 9, min: 1, name: 'foo', type: 'range', value },
