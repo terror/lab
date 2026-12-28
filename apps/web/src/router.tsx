@@ -93,6 +93,8 @@ const chatRoute = createRoute({
       queryClient.query(projectsQueryOptions),
       ...(inPhoneApp() ? [] : [loadSidebar()]),
     ]);
+
+    void loadMarkdown().catch(() => undefined);
   },
 });
 
