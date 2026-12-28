@@ -8,7 +8,7 @@ import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { SearchProvider } from './search';
+import { SearchProvider } from './search-provider';
 
 const pinned = [6, 7, 8].map((id) => ({ id, projectId: null, title: 'foo' }));
 

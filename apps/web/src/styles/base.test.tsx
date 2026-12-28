@@ -1,8 +1,13 @@
 import '@/index.css';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { watchModality } from '@/lib/modality';
 import { emulateTouch } from '@/test/helpers';
 import { expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-react';
+import { cdp, userEvent } from 'vitest/browser';
 
 test('fields are large enough on touch screens that phones don’t zoom in', async () => {
   document.documentElement.style.fontSize = '75%';
@@ -20,4 +25,146 @@ test('fields are large enough on touch screens that phones don’t zoom in', asy
   await emulateTouch();
 
   await expect.poll(() => getComputedStyle(field).fontSize).toBe('16px');
+});
+
+function outline() {
+  return getComputedStyle(document.activeElement ?? document.body);
+}
+
+test('Tab draws the focus ring and a click never does', async () => {
+  const stop = watchModality();
+
+  const screen = await render(
+    <>
+      <Button>foo</Button>
+      <Input aria-label='bar' />
+    </>
+  );
+
+  const seen = new Array<string>();
+
+  await screen.getByRole('textbox').click();
+
+  seen.push(outline().outlineStyle);
+
+  await userEvent.tab({ shift: true });
+
+  seen.push(outline().outlineStyle);
+
+  const { outlineColor, outlineOffset, outlineWidth } = outline();
+
+  await userEvent.tab();
+
+  seen.push(outline().outlineStyle);
+
+  await screen.getByRole('textbox').click();
+
+  seen.push(outline().outlineStyle);
+
+  stop();
+
+  expect({
+    ring: { color: outlineColor, offset: outlineOffset, width: outlineWidth },
+    seen,
+  }).toEqual({
+    ring: { color: 'oklch(0.145 0 0)', offset: '2px', width: '2px' },
+    seen: ['none', 'solid', 'solid', 'none'],
+  });
+});
+
+test('a shell with focus-ring-within draws the ring for its field', async () => {
+  const stop = watchModality();
+
+  const screen = await render(
+    <>
+      <Button>foo</Button>
+      <div className='focus-ring-within'>
+        <textarea aria-label='bar' />
+      </div>
+    </>
+  );
+
+  const field = screen.getByRole('textbox');
+
+  const seen = new Array<string[]>();
+
+  const look = () => {
+    const element = field.element();
+
+    seen.push(
+      [element, element.parentElement ?? element].map(
+        (node) => getComputedStyle(node).outlineStyle
+      )
+    );
+  };
+
+  await field.click();
+
+  look();
+
+  await userEvent.tab({ shift: true });
+  await userEvent.tab();
+
+  look();
+
+  stop();
+
+  expect(seen).toEqual([
+    ['none', 'none'],
+    ['none', 'solid'],
+  ]);
+});
+
+const sizes = ['default', 'sm', 'icon', 'icon-xs', 'icon-sm'] as const;
+
+test('buttons, switches, and checkboxes get a 44px hit area on a touch screen', async () => {
+  await emulateTouch();
+
+  await render(
+    <>
+      {sizes.map((size) => (
+        <Button key={size} size={size}>
+          foo
+        </Button>
+      ))}
+      <Button className='size-5'>bar</Button>
+      <Switch aria-label='baz' />
+      <Checkbox aria-label='qux' />
+    </>
+  );
+
+  const smallest = [
+    ...document.querySelectorAll(
+      '[data-slot=button], [data-slot=switch], [data-slot=checkbox]'
+    ),
+  ].map((control) => {
+    const { height, width } = getComputedStyle(control, '::after');
+
+    return Math.round(
+      Math.min(Number.parseFloat(height), Number.parseFloat(width))
+    );
+  });
+
+  expect(smallest).toEqual([44, 44, 44, 44, 44, 44, 44, 44]);
+});
+
+async function inset(bottom: number) {
+  await cdp().send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { bottom },
+  });
+}
+
+test('padding grows to clear the home indicator', async () => {
+  onTestFinished(() => inset(0));
+
+  const screen = await render(<p className='pb-safe-6'>foo</p>);
+
+  const padding = () =>
+    getComputedStyle(screen.getByText('foo').element()).paddingBottom;
+
+  expect(padding()).toBe('24px');
+
+  await inset(34);
+
+  await expect.poll(padding).toBe('34px');
 });

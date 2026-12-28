@@ -1,5 +1,5 @@
 import { MobileChatHeader } from '@/components/chat/chat-header';
-import { useSearch } from '@/components/search/search';
+import { useSearch } from '@/components/search/search-provider';
 import { type NavPath, Sidebar } from '@/components/sidebar/sidebar';
 import { Button } from '@/components/ui/button';
 import {

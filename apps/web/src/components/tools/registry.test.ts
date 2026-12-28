@@ -1,9 +1,8 @@
 import { readDetails, toolNames } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 
-import { stepTitle, toolRenderer } from './';
-import { issueLines } from './errors';
 import { failedTitle } from './format';
+import { stepTitle, toolRenderer } from './registry';
 
 function line(
   name: string,
@@ -295,20 +294,6 @@ test('unpinning a chat says so at every step', () => {
   ]);
 });
 
-test('a failed tool says what it couldn’t do', () => {
-  expect([
-    failedTitle('Running foo'),
-    failedTitle('Searching the web for “foo”'),
-    failedTitle('Looking through your chats'),
-    failedTitle('Foo bar'),
-  ]).toEqual([
-    'Couldn’t run foo',
-    'Couldn’t search the web for “foo”',
-    'Couldn’t look through your chats',
-    'Foo bar failed',
-  ]);
-});
-
 test('every Lab tool that fails says what it couldn’t do', () => {
   const view = {
     active: false,
@@ -324,36 +309,6 @@ test('every Lab tool that fails says what it couldn’t do', () => {
       (name) => !stepTitle(name, view, 'failed').startsWith('Couldn’t ')
     )
   ).toEqual([]);
-});
-
-function issue(path: (number | string)[], keyword = 'required') {
-  return { keyword, message: 'foo', path };
-}
-
-test('validation issues read as plain language', () => {
-  expect(
-    issueLines([
-      issue(['tasks', 0, 'title']),
-      issue(['tasks', 1, 'title']),
-      issue(['tasks', 2, 'title']),
-      issue(['tasks', 4, 'title']),
-      issue(['tasks', 4, 'title']),
-      issue(['tasks', 5], 'type'),
-      issue(['tasks', 6], 'type'),
-      issue(['entries', 0, 'changes', 1, 'text'], 'unevaluatedProperties'),
-      issue(['queries', 2], 'unevaluatedItems'),
-      issue(['queries', 2], 'unevaluatedItems'),
-      issue(['bar'], 'type'),
-      issue([], 'type'),
-    ])
-  ).toEqual([
-    'Tasks 1–3 and 5: title is missing',
-    'Tasks 6 and 7 are invalid (foo)',
-    'Entry 1, Change 2: text is not expected',
-    'Query 3 is not expected',
-    'bar is invalid (foo)',
-    'The request is invalid (foo)',
-  ]);
 });
 
 test('results stored by older versions can still be read', () => {

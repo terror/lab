@@ -1,8 +1,6 @@
-import { renderHookWithQuery } from '@/test/helpers';
-import { act } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { useMoment } from './moment';
+import { spend } from './moment-budget';
 
 vi.mock('./moments', () => ({
   moments: {
@@ -23,28 +21,24 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const useShot = useMoment as unknown as (id: string) => {
-  play: () => boolean;
-};
+const shot = spend as unknown as (id: string) => number | undefined;
 
-test('two limits counted under one key each keep their own count', async () => {
+test('two limits counted under one key each keep their own count', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 18, 9));
 
-  const { result } = await renderHookWithQuery(() => useShot('foo.bar'));
-
   const plays: boolean[] = [];
 
-  const play = async () => plays.push(await act(() => result.current.play()));
+  const play = () => plays.push(shot('foo.bar') !== undefined);
 
-  await play();
-  await play();
-  await play();
+  play();
+  play();
+  play();
 
   vi.setSystemTime(new Date(2026, 10, 19, 9));
 
-  await play();
-  await play();
+  play();
+  play();
 
   expect(plays).toEqual([true, true, false, true, false]);
 });

@@ -1,4 +1,4 @@
-import { useSearch } from '@/components/search/search';
+import { useSearch } from '@/components/search/search-provider';
 import { LabMark } from '@/components/shared/lab-mark';
 import { AccountMenu } from '@/components/sidebar/account-menu';
 import { SidebarRow } from '@/components/sidebar/sidebar-row';
