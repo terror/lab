@@ -1,6 +1,6 @@
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { untilRun } from '@lab/client/time';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 
 export function taskSchedule(task: ScheduledTask, now: number) {
   if (!task.enabled) {

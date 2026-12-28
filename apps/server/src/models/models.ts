@@ -5,12 +5,12 @@ import {
 } from '@earendil-works/pi-ai/models';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { schema } from '@lab/db';
+import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 import { db } from '../core/db';
 import { env } from '../env';
-import type { modelSchema } from '../schemas';
 import { credentials } from './credentials';
 
 export const models = builtinModels({

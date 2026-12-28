@@ -15,7 +15,7 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
-import { readDetails } from '@lab/server/schemas';
+import { readDetails } from '@lab/protocol/details';
 import { ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 

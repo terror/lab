@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
@@ -6,7 +7,6 @@ import { signIn } from '../../test/auth';
 import { call, chat, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
-import { MESSAGE_KIND } from '../schemas';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
   const headers = await signIn();

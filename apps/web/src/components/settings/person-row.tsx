@@ -11,7 +11,7 @@ import {
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { cn } from '@/lib/utils';
-import { REMOVAL_DAYS } from '@lab/server/lengths';
+import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { useState } from 'react';
 
 import { LimitForm, Spending } from './person-limit';

@@ -1,4 +1,4 @@
-import { trashKinds } from '@lab/harness';
+import { trashKinds } from '@lab/protocol/details';
 import { Hono } from 'hono';
 import { z } from 'zod';
 

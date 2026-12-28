@@ -1,5 +1,5 @@
 import { Choose } from '@/lib/chat/choose';
-import { cardExample, cardSignatures } from '@lab/server/schemas';
+import { cardExample, cardSignatures } from '@lab/protocol/cards';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 

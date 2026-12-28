@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
-import { defaultPreferences } from '@lab/harness/preferences';
+import { defaultPreferences } from '@lab/protocol/preferences';
+import { HINT_LIMIT, preferencesSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { harness } from '../core/harness';
 import { validator } from '../http/validator';
-import { HINT_LIMIT, preferencesSchema } from '../schemas';
 
 const change = validator(
   'json',

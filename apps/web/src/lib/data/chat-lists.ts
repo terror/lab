@@ -1,4 +1,4 @@
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 
 import { conversationsQueryOptions, pinned, recent } from './conversations';
 import { preferencesQueryOptions } from './preferences';

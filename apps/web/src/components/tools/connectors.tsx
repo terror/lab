@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card';
-import type { ToolDetails } from '@lab/server/schemas';
+import type { ToolDetails } from '@lab/protocol/details';
 import { Plug } from 'lucide-react';
 
 import { namedTitle } from './format';

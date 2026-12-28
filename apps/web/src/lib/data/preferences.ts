@@ -1,7 +1,8 @@
 import { tellPhone } from '@/lib/native';
 import { currentShortcuts } from '@/lib/shortcuts';
 import { readStored, writeStored } from '@/lib/storage';
-import { defaultPreferences, preferencesSchema } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
+import { preferencesSchema } from '@lab/protocol/schemas';
 import {
   queryOptions,
   useMutation,

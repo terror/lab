@@ -1,4 +1,5 @@
 import type { ConnectorTool } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
@@ -6,8 +7,6 @@ import {
   StreamableHTTPError,
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-
-import { assertNever } from '../assert';
 
 const TIMEOUT = 15_000;
 

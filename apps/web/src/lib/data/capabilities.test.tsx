@@ -1,6 +1,6 @@
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 

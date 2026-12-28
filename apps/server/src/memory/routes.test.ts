@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { type Approval, readApproval, userDocs } from '@lab/harness';
+import { userDocs } from '@lab/harness';
+import { type Approval, readApproval } from '@lab/protocol/details';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';

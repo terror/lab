@@ -1,4 +1,4 @@
-import type { sortSchema } from '@lab/server/schemas';
+import type { sortSchema } from '@lab/protocol/schemas';
 import {
   hashKey,
   infiniteQueryOptions,

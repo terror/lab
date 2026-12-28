@@ -1,7 +1,7 @@
 import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/pdf';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useEffect, useRef, useState } from 'react';
 
 const MAX_PAGES = 50;

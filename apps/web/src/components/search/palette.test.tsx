@@ -3,7 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
 import { renderWithRouter, requestUrl, sent, stubFetch } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';

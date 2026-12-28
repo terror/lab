@@ -1,4 +1,4 @@
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 
 export type Part =
   | { type: 'text'; text: string }

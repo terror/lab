@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { asksUser } from '@lab/harness';
+import { asksUser } from '@lab/protocol/activity';
 import {
   and,
   between,

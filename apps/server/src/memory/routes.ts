@@ -1,5 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { userDocs } from '@lab/harness';
+import {
+  INSTRUCTIONS_LENGTH,
+  MEMORY_DETAILS_LENGTH,
+  MEMORY_LENGTH,
+} from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
@@ -9,11 +14,6 @@ import { requireUser } from '../account/auth';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
-import {
-  INSTRUCTIONS_LENGTH,
-  MEMORY_DETAILS_LENGTH,
-  MEMORY_LENGTH,
-} from '../lengths';
 import { listProjects } from '../projects/service';
 import {
   addMemory,

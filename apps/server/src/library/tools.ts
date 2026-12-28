@@ -5,18 +5,17 @@ import {
   oneOf,
   opt,
   str,
-  type LibraryEntry,
   failure,
-  libraryKinds,
   readTool,
   listing,
   page,
   text,
 } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import { type LibraryEntry, libraryKinds } from '@lab/protocol/details';
+import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 
-import { assertNever } from '../assert';
 import { requireOwner } from '../core/records';
-import { SEARCH_LENGTH } from '../lengths';
 import { readLibrary, searchLibrary } from './service';
 
 const READ_LENGTH = 100_000;

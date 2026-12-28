@@ -11,7 +11,7 @@ import {
   sameModel,
 } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
-import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
+import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {
   useEffect,

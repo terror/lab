@@ -13,15 +13,15 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
-import { randomUUID } from 'node:crypto';
-
-import { requireOwner } from '../core/records';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
   SKILL_LIMIT,
   SKILL_NAME_LENGTH,
-} from '../lengths';
+} from '@lab/protocol/lengths';
+import { randomUUID } from 'node:crypto';
+
+import { requireOwner } from '../core/records';
 import { approve } from '../memory/outside';
 import {
   type SkillChange,

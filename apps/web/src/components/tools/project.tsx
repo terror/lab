@@ -1,6 +1,6 @@
 import { plural } from '@/lib/format';
 import { conversationTitle } from '@lab/client/chats';
-import type { ToolDetails } from '@lab/server/schemas';
+import type { ToolDetails } from '@lab/protocol/details';
 import { FileText, Folder } from 'lucide-react';
 
 import { counted, namedTitle, readRange, text } from './format';

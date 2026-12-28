@@ -12,8 +12,11 @@ import {
 } from '@earendil-works/pi-durable';
 import { type CoercingValidator, compile } from '@earendil-works/pi-schema';
 import { formats } from '@earendil-works/pi-schema/formats';
-
-import type { ToolError, ToolErrorKind, ToolIssue } from '../details';
+import type {
+  ToolError,
+  ToolErrorKind,
+  ToolIssue,
+} from '@lab/protocol/details';
 
 const kinds: Record<string, ToolErrorKind> = {
   abandoned: 'aborted',

@@ -1,6 +1,6 @@
 import { wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
-import { documentTypes } from '@lab/server/schemas';
+import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import { textLimit } from './attachment-limits';

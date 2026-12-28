@@ -4,15 +4,15 @@ import {
   int,
   obj,
   opt,
-  type ToolDetails,
   caught,
   failure,
   readTool,
   page,
   text,
 } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import type { ToolDetails } from '@lab/protocol/details';
 
-import { assertNever } from '../assert';
 import {
   type UnreadableFile,
   isPdf,

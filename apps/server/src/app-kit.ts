@@ -1,4 +1,4 @@
-import { APP_MESSAGE_LENGTH } from './lengths';
+import { APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
 
 export const appBridge = `(call, send) => ({
   ask: (prompt) => call('ask', { prompt: String(prompt) }),

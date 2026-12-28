@@ -10,7 +10,7 @@ import {
 import { takeShared } from '@/lib/share';
 import { useColors } from '@/lib/theme';
 import { phoneMessageSchema } from '@lab/client/phone';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useMutation } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';

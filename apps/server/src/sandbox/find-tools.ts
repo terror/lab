@@ -2,13 +2,13 @@ import {
   obj,
   opt,
   str,
-  type ToolDetails,
   caught,
   failure,
   listing,
   readTool,
   text,
 } from '@lab/harness';
+import type { ToolDetails } from '@lab/protocol/details';
 
 import { listFiles, searchFiles } from './listing';
 import { at, computer, path } from './parameters';

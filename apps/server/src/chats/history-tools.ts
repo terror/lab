@@ -18,6 +18,7 @@ import {
   opt,
   str,
 } from '@lab/harness';
+import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 import { asc } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -25,7 +26,6 @@ import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { liveChat, requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { SEARCH_LENGTH } from '../lengths';
 import { lineage, within } from './lineage';
 import {
   type Period,

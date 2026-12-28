@@ -1,4 +1,4 @@
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 
 import { openPackage } from './package';
 import { attribute, child, children, readUnits } from './xml';

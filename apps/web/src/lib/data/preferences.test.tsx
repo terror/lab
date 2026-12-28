@@ -3,7 +3,7 @@ import {
   stubFetch,
   stubPreferences,
 } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { focusManager } from '@tanstack/react-query';
 import { expect, onTestFinished, test, vi } from 'vitest';
 

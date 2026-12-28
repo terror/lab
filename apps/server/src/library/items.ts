@@ -1,13 +1,13 @@
 import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { readSavedFile } from '@lab/harness';
+import { readSavedFile } from '@lab/protocol/details';
+import { imageTypes } from '@lab/protocol/schemas';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
 import { messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { decodeText, storable } from '../core/text';
 import { entryPipeline } from '../pipelines/pipeline';
-import { imageTypes } from '../schemas';
 
 const table = schema.libraryItem;
 

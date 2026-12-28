@@ -1,4 +1,4 @@
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;

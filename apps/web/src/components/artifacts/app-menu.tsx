@@ -17,7 +17,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
-import { ARTIFACT_TITLE_LENGTH } from '@lab/server/lengths';
+import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 import { useNavigate } from '@tanstack/react-router';
 import { Copy, Download, Ellipsis, Pencil } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';

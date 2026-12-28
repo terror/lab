@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
 import type { MemoryState } from '@lab/harness';
+import { MEMORY_DETAILS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { MEMORY_DETAILS_LENGTH, MEMORY_LIMIT } from '../lengths';
 import { listProjects } from '../projects/service';
 
 type Memory = MemoryState['memories'][number];

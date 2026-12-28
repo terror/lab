@@ -1,5 +1,6 @@
 import { schema } from '@lab/db';
 import { errorMessage } from '@lab/harness';
+import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 import { and, asc, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -9,7 +10,6 @@ import { type Transaction, db, lockOwner } from '../core/db';
 import { policy } from '../core/policy';
 import { found } from '../http/found';
 import { plainText } from '../http/validator';
-import { CONNECTOR_NAME_LENGTH } from '../lengths';
 import {
   connectorState,
   refreshConnector,

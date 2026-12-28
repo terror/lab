@@ -1,5 +1,5 @@
-import { assertNever } from '@lab/server/assert';
-import { UNCHANGED_TOOL } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
 import { type Part, visible } from './parts';
 import type { Round, Row, Span } from './rows';

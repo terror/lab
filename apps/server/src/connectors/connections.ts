@@ -5,13 +5,13 @@ import {
   errorMessage,
   installExtension,
 } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
-import { assertNever } from '../assert';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';

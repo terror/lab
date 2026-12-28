@@ -6,7 +6,7 @@ import {
   useProjectSave,
 } from '@/lib/data/projects';
 import { useFormDraft } from '@/lib/form-draft';
-import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/server/lengths';
+import { PROJECT_INSTRUCTIONS_LENGTH } from '@lab/protocol/lengths';
 import type { SubmitEvent } from 'react';
 import { z } from 'zod';
 

@@ -1,4 +1,4 @@
-import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
+import { PROJECT_NAME_LENGTH } from '@lab/protocol/lengths';
 import {
   useInfiniteQuery,
   useMutation,

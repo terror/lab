@@ -1,3 +1,8 @@
+import {
+  PROJECT_INSTRUCTIONS_LENGTH,
+  PROJECT_NAME_LENGTH,
+} from '@lab/protocol/lengths';
+import { MAX_ATTACHMENT_TEXT } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -11,8 +16,6 @@ import {
   positiveId,
   validator,
 } from '../http/validator';
-import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
-import { MAX_ATTACHMENT_TEXT } from '../schemas';
 import { moveToTrash } from '../trash/service';
 import { addFile, ownedFiles, removeFile } from './files';
 import { listOverviews } from './overview';

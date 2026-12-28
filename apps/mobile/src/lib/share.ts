@@ -1,5 +1,5 @@
 import type { Shared } from '@lab/client/phone';
-import { DOCUMENT_BYTES } from '@lab/server/lengths';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import { File } from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import { clearSharedPayloads, getSharedPayloads } from 'expo-sharing';

@@ -1,6 +1,5 @@
 import { type ToolRegistration, defineTool } from '@earendil-works/pi-durable';
-
-import type { StoredDetails, ToolName } from '../details';
+import type { StoredDetails, ToolName } from '@lab/protocol/details';
 
 type ToolArgs<TParameters extends object> = Parameters<
   ToolRegistration<TParameters>['execute']

@@ -1,5 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
+import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
+import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -10,10 +12,8 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
-import { CHAT_TITLE_LENGTH } from '../lengths';
 import { findModel, modelChange, requireDefaultModel } from '../models/models';
 import { moveChat } from '../projects/service';
-import { thinkingLevelSchema } from '../schemas';
 import { moveToTrash } from '../trash/service';
 import {
   createChat,

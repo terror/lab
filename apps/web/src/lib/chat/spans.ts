@@ -1,4 +1,4 @@
-import { readApproval } from '@lab/server/schemas';
+import { readApproval } from '@lab/protocol/details';
 
 import type { Call, Part } from './parts';
 import type { Round, Row, Span } from './rows';

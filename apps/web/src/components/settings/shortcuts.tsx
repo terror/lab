@@ -8,7 +8,10 @@ import { usePreference } from '@/lib/data/preferences';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { inDesktopApp } from '@/lib/native';
 import { changeShortcut, shortcutLabels } from '@/lib/shortcuts';
-import { SHORTCUT_COMMANDS, type ShortcutCommand } from '@lab/server/schemas';
+import {
+  SHORTCUT_COMMANDS,
+  type ShortcutCommand,
+} from '@lab/protocol/preferences';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 
 type Shortcut = { keys: string[]; label: string };

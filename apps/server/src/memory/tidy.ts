@@ -10,11 +10,11 @@ import {
   helperModels,
   userDocs,
 } from '@lab/harness';
+import { MEMORY_LENGTH } from '@lab/protocol/lengths';
 import { z } from 'zod';
 
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { MEMORY_LENGTH } from '../lengths';
 import { recordHelperUsage } from '../usage/helpers';
 import { type TidyPlan, changedAt, tidyMemories } from './service';
 

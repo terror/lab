@@ -15,8 +15,8 @@ import {
   updateProject,
   useProjectSave,
 } from '@/lib/data/projects';
-import { assertNever } from '@lab/server/assert';
-import { PROJECT_NAME_LENGTH } from '@lab/server/lengths';
+import { assertNever } from '@lab/protocol/assert';
+import { PROJECT_NAME_LENGTH } from '@lab/protocol/lengths';
 import { type SubmitEvent, useState } from 'react';
 
 export type ProjectEditing =

@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import type { ToolName } from '@lab/harness';
+import type { ToolName } from '@lab/protocol/details';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 

@@ -1,10 +1,10 @@
+import { DICTATION_BYTES } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
-import { DICTATION_BYTES } from '../lengths';
 import { checkSpend } from '../usage/spend';
 import { canTranscribe, transcribe } from './service';
 

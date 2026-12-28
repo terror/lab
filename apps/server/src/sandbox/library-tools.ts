@@ -1,14 +1,5 @@
-import {
-  int,
-  obj,
-  opt,
-  str,
-  type ToolDetails,
-  caught,
-  labTool,
-  once,
-  text,
-} from '@lab/harness';
+import { int, obj, opt, str, caught, labTool, once, text } from '@lab/harness';
+import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing } from './approval';
 import { saveFile, uploadFile } from './library';

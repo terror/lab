@@ -1,5 +1,5 @@
-import { ATTACHMENT_LIMIT } from '@lab/server/lengths';
-import { attachmentTextLimit } from '@lab/server/schemas';
+import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
+import { attachmentTextLimit } from '@lab/protocol/schemas';
 
 export type TextLimit = { chars: number; model: string };
 

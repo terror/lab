@@ -44,7 +44,7 @@ import { useNote } from '@/lib/data/hints';
 import { useArrivals } from '@/lib/feel/glide';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
-import { agentState, inboxState } from '@lab/server/schemas';
+import { agentState, inboxState } from '@lab/protocol/activity';
 import {
   type ReactNode,
   useCallback,

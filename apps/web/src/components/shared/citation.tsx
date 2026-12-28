@@ -5,8 +5,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cited, samePage } from '@/lib/chat/citations';
-import { assertNever } from '@lab/server/assert';
-import { readDetails } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import { readDetails } from '@lab/protocol/details';
 import { type ComponentProps, useContext } from 'react';
 import type { ExtraProps } from 'streamdown';
 

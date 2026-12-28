@@ -1,11 +1,10 @@
+import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 import type { ValidationTargets } from 'hono';
 import { validator as describedValidator } from 'hono-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { every } from 'hono/combine';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-
-import { SEARCH_LENGTH } from '../lengths';
 
 export const BODY_BYTES = 1_000_000;
 

@@ -10,7 +10,7 @@ import {
   settingsLabels,
   visibleSections,
 } from '@lab/client/settings';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import type { InferResponseType } from 'hono/client';
 
 import type { client } from './client';

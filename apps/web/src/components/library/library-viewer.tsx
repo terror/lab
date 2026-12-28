@@ -22,7 +22,7 @@ import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';

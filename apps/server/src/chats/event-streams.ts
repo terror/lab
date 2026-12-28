@@ -1,12 +1,12 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
+import type { ChatEvent } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 
 import { allowed, auth } from '../account/auth';
 import { canOpen } from '../core/records';
-import type { ChatEvent } from '../schemas';
 import { stripOps, stripView } from './images';
 import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';

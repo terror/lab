@@ -1,9 +1,8 @@
 import { schema } from '@lab/db';
+import { sortSchema } from '@lab/protocol/schemas';
 import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-
-import { sortSchema } from '../schemas';
 
 type Sort = z.infer<typeof sortSchema>;
 

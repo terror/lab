@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { PlanDoc, editPlan } from '@lab/harness';
-import type { PlanStep } from '@lab/harness/plan';
+import type { PlanStep } from '@lab/protocol/plan';
 
 import { harness } from '../core/harness';
 import { found } from '../http/found';

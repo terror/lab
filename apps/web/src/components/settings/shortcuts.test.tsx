@@ -1,5 +1,5 @@
 import { renderWithQuery, stubFetch } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 

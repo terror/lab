@@ -1,4 +1,5 @@
-import { imageTypes, libraryKinds } from '@lab/server/schemas';
+import { libraryKinds } from '@lab/protocol/details';
+import { imageTypes } from '@lab/protocol/schemas';
 import {
   infiniteQueryOptions,
   keepPreviousData,

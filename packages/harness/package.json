@@ -4,14 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./activity": "./src/activity.ts",
     "./app-kit": "./src/app-kit.ts",
-    "./app-tweaks": "./src/app-tweaks.ts",
-    "./assert": "./src/assert.ts",
-    "./cards": "./src/cards.ts",
-    "./details": "./src/details.ts",
-    "./plan": "./src/plan.ts",
-    "./preferences": "./src/preferences.ts"
+    "./app-tweaks": "./src/app-tweaks.ts"
   },
   "scripts": {
     "check": "tsc --noEmit"
@@ -21,7 +15,8 @@
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-codemode": "1.5.2",
     "@earendil-works/pi-durable": "1.5.2",
-    "@earendil-works/pi-schema": "1.5.2"
+    "@earendil-works/pi-schema": "1.5.2",
+    "@lab/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.4.3"

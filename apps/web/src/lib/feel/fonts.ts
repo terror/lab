@@ -1,5 +1,5 @@
 import { usePreference } from '@/lib/data/preferences';
-import { FONT_SIZE } from '@lab/server/schemas';
+import { FONT_SIZE } from '@lab/protocol/preferences';
 import { useEffect, useSyncExternalStore } from 'react';
 
 export function useFonts() {

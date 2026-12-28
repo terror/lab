@@ -24,7 +24,7 @@ import type { Span } from '@/lib/chat/rows';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
-import { readApproval } from '@lab/server/schemas';
+import { readApproval } from '@lab/protocol/details';
 import { useContext, useState } from 'react';
 
 const steps: Record<

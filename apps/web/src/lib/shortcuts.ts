@@ -2,8 +2,8 @@ import {
   SHORTCUT_COMMANDS,
   type ShortcutCommand,
   type Shortcuts,
-  shortcutSchema,
-} from '@lab/server/schemas';
+} from '@lab/protocol/preferences';
+import { shortcutSchema } from '@lab/protocol/schemas';
 
 import { inDesktopApp } from './native';
 

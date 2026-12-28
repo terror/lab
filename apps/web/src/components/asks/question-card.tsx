@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useAnswer } from '@/lib/data/chat-requests';
-import { ANSWER_LENGTH } from '@lab/server/lengths';
+import { ANSWER_LENGTH } from '@lab/protocol/details';
 import { Check } from 'lucide-react';
 import { type SubmitEvent, useContext, useState } from 'react';
 

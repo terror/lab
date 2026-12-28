@@ -4,7 +4,7 @@ import {
   renderWithQuery,
   stubFetch,
 } from '@/test/helpers';
-import { defaultPreferences } from '@lab/server/schemas';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';

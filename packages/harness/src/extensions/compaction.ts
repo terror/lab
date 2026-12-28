@@ -5,8 +5,8 @@ import {
   defineExtension,
   hook,
 } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/protocol/assert';
 
-import { assertNever } from '../assert';
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
 
 const PROMPT =

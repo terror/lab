@@ -20,7 +20,7 @@ import {
 } from '@/lib/data/memory';
 import { useFormDraft } from '@/lib/form-draft';
 import { conversationTitle } from '@lab/client/chats';
-import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/server/lengths';
+import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
 import { Link } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';

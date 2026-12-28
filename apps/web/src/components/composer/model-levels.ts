@@ -1,5 +1,5 @@
 import type { Model, ModelChoice, ThinkingLevel } from '@/lib/data/models';
-import { thinkingLevelSchema } from '@lab/server/schemas';
+import { thinkingLevelSchema } from '@lab/protocol/schemas';
 
 const levels = thinkingLevelSchema.options;
 

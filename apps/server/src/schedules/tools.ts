@@ -5,7 +5,6 @@ import {
   obj,
   opt,
   str,
-  type ScheduledTask,
   failure,
   labTool,
   readTool,
@@ -16,15 +15,16 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import type { ScheduledTask } from '@lab/protocol/details';
+import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
+import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
-import { assertNever } from '../assert';
 import { latestMessage } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
-import { TIMEZONE_LENGTH } from '../lengths';
 import { approve } from '../memory/outside';
-import { UNCHANGED_TOOL } from '../schemas';
 import { noteRun, quietRun } from './runs';
 import {
   type ScheduleUpdate,

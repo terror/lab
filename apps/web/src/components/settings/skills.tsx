@@ -36,7 +36,7 @@ import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
   SKILL_NAME_LENGTH,
-} from '@lab/server/lengths';
+} from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, WandSparkles } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';

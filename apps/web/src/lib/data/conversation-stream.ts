@@ -10,8 +10,10 @@ import {
   type TranscriptView,
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
-import { assertNever } from '@lab/server/assert';
-import { type ChatEvent, type Plan, liveState } from '@lab/server/schemas';
+import { liveState } from '@lab/protocol/activity';
+import { assertNever } from '@lab/protocol/assert';
+import type { Plan } from '@lab/protocol/plan';
+import type { ChatEvent } from '@lab/protocol/schemas';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 

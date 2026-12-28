@@ -1,19 +1,19 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import { titleChat } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import { ANSWER_LENGTH } from '@lab/protocol/details';
+import { modelSchema, planStepsSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { assertNever } from '../assert';
 import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
 import { registry } from '../core/registry';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { ANSWER_LENGTH } from '../lengths';
 import { findModel, modelChange, models } from '../models/models';
-import { modelSchema, planStepsSchema } from '../schemas';
 import { checkSpend } from '../usage/spend';
 import { ownedChat, readChat, readableChat } from './actions';
 import { answerAsk } from './asks';

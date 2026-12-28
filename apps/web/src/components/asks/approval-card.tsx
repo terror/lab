@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ClampedText } from '@/components/ui/clamped-text';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useAnswer } from '@/lib/data/chat-requests';
-import { APPROVED, type Approval, DENIED } from '@lab/server/schemas';
+import { APPROVED, type Approval, DENIED } from '@lab/protocol/details';
 import { Check, X } from 'lucide-react';
 import { type ReactNode, useContext } from 'react';
 

@@ -17,7 +17,7 @@ import type { useAddProjectFiles } from '@/lib/data/project-files';
 import type { ListedProject } from '@/lib/data/projects';
 import { plural } from '@/lib/format';
 import { usePhone } from '@/lib/media';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { Fragment, useRef, useState } from 'react';
 
 const sections: Record<FlaskPart, { description: string; title: string }> = {

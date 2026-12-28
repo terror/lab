@@ -5,12 +5,12 @@ import type {
   EntryRecord,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
+import { requestApproval } from '@lab/harness';
 import {
   type ApprovalRequest,
   type ToolName,
   isToolName,
-  requestApproval,
-} from '@lab/harness';
+} from '@lab/protocol/details';
 
 import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';

@@ -1,5 +1,5 @@
 import { conversationTitle } from '@lab/client/chats';
-import { CHAT_TITLE_LENGTH } from '@lab/server/lengths';
+import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import type { LinkMenuActionProps } from 'expo-router';
 import { Alert } from 'react-native';
 

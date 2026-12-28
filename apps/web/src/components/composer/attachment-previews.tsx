@@ -2,7 +2,7 @@ import { DocumentThumbnail } from '@/components/files/document-card';
 import { IconButton } from '@/components/ui/icon-button';
 import { imageSource } from '@/lib/data/attachment-images';
 import type { Attachment } from '@/lib/data/attachments';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { FileText, X } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 

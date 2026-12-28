@@ -19,12 +19,15 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
+import {
+  PROJECT_INSTRUCTIONS_LENGTH,
+  PROJECT_NAME_LENGTH,
+} from '@lab/protocol/lengths';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
-import { PROJECT_INSTRUCTIONS_LENGTH, PROJECT_NAME_LENGTH } from '../lengths';
 import { moveToTrash } from '../trash/service';
 import { listFiles, readFile } from './files';
 import {

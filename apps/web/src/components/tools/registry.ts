@@ -3,7 +3,7 @@ import {
   isToolName,
   readApproval,
   readDetails,
-} from '@lab/server/schemas';
+} from '@lab/protocol/details';
 import { Cable, PackageSearch, Wrench } from 'lucide-react';
 
 import { artifactRenderers } from './artifacts';

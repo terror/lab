@@ -6,12 +6,12 @@ import {
   str,
   type Mac,
   type NetworkMode,
-  type ToolDetails,
   defaultNetwork,
   labTool,
   text,
   userDocs,
 } from '@lab/harness';
+import type { ToolDetails } from '@lab/protocol/details';
 
 import { requireOwner } from '../core/records';
 import { changing } from './approval';

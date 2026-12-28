@@ -15,7 +15,7 @@ import {
   streamRows,
 } from '@/lib/chat/transcript';
 import type { useConversation } from '@/lib/data/conversation-stream';
-import { chatActivity, inboxState, liveState } from '@lab/server/schemas';
+import { chatActivity, inboxState, liveState } from '@lab/protocol/activity';
 import { useMutation } from '@tanstack/react-query';
 import { type RefObject, useMemo } from 'react';
 import { flushSync } from 'react-dom';

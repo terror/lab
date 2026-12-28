@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { imageTypes } from '@lab/protocol/schemas';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -11,7 +12,6 @@ import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
 import { leave } from '../people/access';
 import { eraseSelf } from '../people/removal';
-import { imageTypes } from '../schemas';
 import { clearSiteData, isAdmin, requireUser } from './auth';
 import { exportAccount } from './export';
 

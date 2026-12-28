@@ -45,7 +45,7 @@
           },
           {
             "allowTypeImports": true,
-            "message": "The server’s root is only for types here. Import values from an entry point such as @lab/server/schemas.",
+            "message": "The server’s root is only for types here. Import values from an entry point such as @lab/protocol/schemas.",
             "name": "@lab/server"
           }
         ],

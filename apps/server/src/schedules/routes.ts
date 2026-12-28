@@ -1,13 +1,14 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
+import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { assertNever } from '../assert';
 import { running } from '../chats/activity';
 import { flushHistory } from '../chats/history';
 import { db } from '../core/db';
@@ -16,7 +17,6 @@ import { toConversationId } from '../core/ids';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
-import { TIMEZONE_LENGTH } from '../lengths';
 import { flushProjections } from '../pipelines/projections';
 import { latestReports, listRuns } from './runs';
 import { runTask } from './scheduler';

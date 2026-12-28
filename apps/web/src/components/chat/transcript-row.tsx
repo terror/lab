@@ -20,8 +20,8 @@ import {
 import type { BranchRequest } from '@/lib/data/branches';
 import type { Gap } from '@/lib/data/conversation-stream';
 import { type ModelChoice } from '@/lib/data/models';
-import { assertNever } from '@lab/server/assert';
-import type { RunEnding } from '@lab/server/schemas';
+import { assertNever } from '@lab/protocol/assert';
+import type { RunEnding } from '@lab/protocol/schemas';
 import { type ComponentProps, memo, useState } from 'react';
 
 function LoadRow({

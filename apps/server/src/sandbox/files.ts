@@ -1,4 +1,5 @@
-import { assertNever } from '../assert';
+import { assertNever } from '@lab/protocol/assert';
+
 import { decodeText } from '../core/text';
 import {
   type Computer,

@@ -1,7 +1,7 @@
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
 import { readConversation } from '@/lib/data/chat-requests';
 import { refreshChatLists } from '@/lib/data/conversations';
-import { assertNever } from '@lab/server/assert';
+import { assertNever } from '@lab/protocol/assert';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
