@@ -6,6 +6,7 @@ import {
   type ConversationId,
   type EntryRecord,
   InboxDoc,
+  type InboxItem,
   type InboxState,
   type SubmissionId,
   type UserInput,
@@ -31,7 +32,7 @@ import { checkStorage } from '../files/storage';
 import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import { checkSpend } from '../usage/spend';
-import { type MessageData, messageData } from './message-entry';
+import { type MessageData, messageData, queuedEntry } from './message-entry';
 import { settleModel } from './model';
 import { chatPeople } from './sharing';
 
@@ -165,13 +166,15 @@ export function entryAttachments(entry: EntryRecord) {
   );
 }
 
-type QueuedInput = Exclude<InboxState['items'][number], { mode: 'write' }>;
+type QueuedInput = Exclude<InboxItem, { mode: 'write' }>;
 
 function queuedInputs({ items }: InboxState) {
   return items.flatMap((item) => (item.mode === 'write' ? [] : [item]));
 }
 
-function queuedAuthor({ entry }: QueuedInput) {
+function queuedAuthor(item: InboxItem) {
+  const entry = queuedEntry(item);
+
   return entry && messageData(entry)?.author;
 }
 
@@ -190,8 +193,7 @@ export async function checkWithdraw(
 ) {
   const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
 
-  const item =
-    inbox && queuedInputs(inbox).find((queued) => queued.id === submissionId);
+  const item = inbox?.items.find(({ id: queued }) => queued === submissionId);
 
   const author = item && queuedAuthor(item);
 

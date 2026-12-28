@@ -469,6 +469,60 @@ test('stopping or canceling in a shared chat leaves what others asked alone', as
   });
 });
 
+test('a message waiting in a shared chat is only canceled by who wrote it, without its files’ text', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id } = await asking(owner, [member]);
+
+  const { body } = await say(member, id, 'bar', {
+    attachments: [{ name: 'baz', text: 'quux', type: 'file' }],
+  });
+
+  const path = `/conversations/${id}`;
+
+  const cancel = ({ headers }: Person) =>
+    call(headers, 'DELETE', `${path}/submissions/${body.id}`);
+
+  const { body: opened } = await call(owner.headers, 'GET', `${path}/view`);
+
+  const refused = await cancel(owner);
+
+  const canceled = await cancel(member);
+
+  await call(owner.headers, 'POST', `${path}/abort`);
+  await settle(id);
+
+  expect({
+    canceled: canceled.status,
+    items: opened.view.docs['pi.inbox'].items,
+    refused,
+  }).toEqual({
+    canceled: 204,
+    items: [
+      {
+        entry: {
+          data: {
+            asked: false,
+            author: { id: member.id, name: member.name },
+            files: [{ name: 'baz', type: 'file' }],
+            text: 'bar',
+          },
+          kind: 'lab.message',
+          model: [
+            { content: 'bar', role: 'user', timestamp: expect.any(Number) },
+          ],
+        },
+        id: body.id,
+        mode: 'write',
+      },
+    ],
+    refused: {
+      body: { error: 'Only the person who wrote this message can cancel it' },
+      status: 403,
+    },
+  });
+});
+
 test('anyone in a shared chat can answer what Lab asks', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 

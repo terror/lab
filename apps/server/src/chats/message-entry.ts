@@ -2,7 +2,9 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   Conversation,
   Cursor,
+  EntryDraft,
   EntryRecord,
+  InboxItem,
 } from '@earendil-works/pi-durable';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
@@ -35,6 +37,12 @@ export function messageData(entry: Pick<EntryRecord, 'data' | 'kind'>) {
   return isMessage(entry)
     ? messageDataSchema.safeParse(entry.data).data
     : undefined;
+}
+
+export function queuedEntry(item: InboxItem): EntryDraft | undefined {
+  return item.mode === 'write'
+    ? (item.entry as unknown as EntryDraft)
+    : item.entry;
 }
 
 export async function recentMessages(
