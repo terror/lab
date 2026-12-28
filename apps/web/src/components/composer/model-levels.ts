@@ -30,6 +30,12 @@ function clamp(model: Model, level: ThinkingLevel) {
   );
 }
 
+export function changedLevel(model: Model, choice: ModelChoice | undefined) {
+  const level = currentLevel(model, choice);
+
+  return hasLevels(model) && level !== model.defaultLevel ? level : undefined;
+}
+
 export function currentLevel(model: Model, choice: ModelChoice | undefined) {
   return clamp(model, choice?.thinkingLevel ?? model.defaultLevel);
 }

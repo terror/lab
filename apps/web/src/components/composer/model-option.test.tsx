@@ -3,7 +3,7 @@ import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
-import { catalog } from '../../../.storybook/fixtures';
+import { catalog, longCatalog } from '../../../.storybook/fixtures';
 import { ModelPicker } from './model-picker';
 
 function mask(element: Element | null) {
@@ -11,7 +11,7 @@ function mask(element: Element | null) {
     .maskImage;
 }
 
-test('models show the logo of the provider they come through', async () => {
+test('models show the logo of who made them', async () => {
   const [model] = catalog.models;
 
   stubFetch(() =>
@@ -21,6 +21,7 @@ test('models show the logo of the provider they come through', async () => {
         {
           ...model,
           id: 'anthropic/claude-sonnet-5.5',
+          maker: 'anthropic',
           provider: 'vercel-ai-gateway',
           providerName: 'Vercel AI Gateway',
         },
@@ -41,17 +42,17 @@ test('models show the logo of the provider they come through', async () => {
 
   await screen.getByRole('button', { name: /^Model: / }).click();
 
-  const option = screen.getByRole('menuitem', { name: /^Claude/ });
+  const option = screen.getByRole('menuitemradio', { name: /^Claude/ });
 
   await expect.element(option).toBeVisible();
 
-  const vercel = await render(<ProviderLogo id='vercel' name='foo' />);
+  const anthropic = await render(<ProviderLogo id='anthropic' name='foo' />);
 
-  expect(mask(option.element())).toBe(mask(vercel.container));
+  expect(mask(option.element())).toBe(mask(anthropic.container));
 });
 
 test('a favorite model keeps the name of its button and shows as pressed', async () => {
-  stubFetch(() => Response.json(catalog));
+  stubFetch(() => Response.json(longCatalog));
 
   const { screen } = await renderWithQuery(
     <ModelPicker

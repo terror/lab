@@ -1,4 +1,5 @@
 import type { Picker } from '@/components/composer/model-menu';
+import { focusOnMount } from '@/lib/focus';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
@@ -51,10 +52,6 @@ export function keepTyping(
   currentTarget.querySelector('input')?.focus();
 }
 
-function focusOnMount(element: HTMLInputElement | null) {
-  element?.focus();
-}
-
 export function SearchField({
   className,
   focus = false,
@@ -97,7 +94,7 @@ export function Notes({ menu }: { menu: Picker['menu'] }) {
     );
   }
 
-  if (menu.empty) {
+  if (menu.fresh) {
     return (
       <p className='px-2 py-3 text-xs text-muted-foreground'>
         Search to find any model, and star the ones you use most.

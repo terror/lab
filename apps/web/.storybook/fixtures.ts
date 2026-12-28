@@ -26,6 +26,7 @@ function model(
     contextWindow: 1_000_000,
     defaultLevel: 'off',
     id,
+    maker: provider,
     name,
     provider,
     providerName,
@@ -41,5 +42,15 @@ export const catalog: Catalog = {
     model('anthropic', 'Anthropic', 'claude-haiku-5.5', 'Claude Haiku 5.5'),
     model('openai', 'OpenAI', 'gpt-5.5', 'GPT-5.5'),
     model('openai', 'OpenAI', 'gpt-5.5-pro', 'GPT-5.5 Pro'),
+  ],
+};
+
+export const longCatalog: Catalog = {
+  ...catalog,
+  models: [
+    ...catalog.models,
+    ...Array.from({ length: 12 }, (_, index) =>
+      model('openrouter', 'OpenRouter', `foo/bar-${index}`, `Bar ${index}`)
+    ),
   ],
 };

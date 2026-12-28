@@ -1,96 +1,130 @@
 import {
-  currentLevel,
+  changedLevel,
   hasLevels,
   levelLabels,
 } from '@/components/composer/model-levels';
 import { type Picker, useModelMenu } from '@/components/composer/model-menu';
-import { ModelOption } from '@/components/composer/model-option';
+import { ModelOption, modelKey } from '@/components/composer/model-option';
 import {
   keepTyping,
   Notes,
   SearchField,
 } from '@/components/composer/model-search';
 import { ModelSheet } from '@/components/composer/model-sheet';
+import { ThinkingMenu } from '@/components/composer/thinking-menu';
+import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type Model, type ModelChoice } from '@/lib/data/models';
+import type { ModelChoice, ThinkingLevel } from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
 import { ChevronDown } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
-function triggerLabel(
-  model: Model | undefined,
-  choice: ModelChoice | undefined
-) {
-  if (!model) {
-    return choice?.id ?? 'Model';
-  }
-
-  const level = currentLevel(model, choice);
-
-  if (!hasLevels(model) || level === 'off') {
-    return model.name;
-  }
-
-  return `${model.name} (${levelLabels[level]})`;
-}
-
-function Section({ children, title }: { children: ReactNode; title: string }) {
-  return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel className='text-xs text-muted-foreground'>
-        {title}
-      </DropdownMenuLabel>
-      {children}
-    </DropdownMenuGroup>
-  );
+function levelText(level: ThinkingLevel) {
+  return level === 'off' ? 'Not thinking' : levelLabels[level];
 }
 
 function ModelMenu({
   menu,
   side,
+  thinking,
   trigger,
-  value,
 }: Picker & { side: 'bottom' | 'top' }) {
-  const option = (model: Model) => (
-    <ModelOption
-      key={`${model.provider}:${model.id}`}
-      current={model === menu.current}
-      favorite={menu.favorite(model)}
-      model={model}
-      onFavorite={() => menu.toggleFavorite(model)}
-      onSelect={menu.select}
-      value={value}
-    />
-  );
+  const { current } = menu;
 
   return (
     <DropdownMenu onOpenChange={() => menu.setSearch('')}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent
         align='end'
-        className='w-72 p-0'
-        onKeyDownCapture={(event) => keepTyping(event, menu.searching)}
+        className='w-88 p-0'
+        onKeyDownCapture={(event) =>
+          menu.long && keepTyping(event, menu.searching)
+        }
         side={side}
         sideOffset={8}
       >
-        <SearchField className='sticky top-0 z-10' focus menu={menu} />
+        {menu.long && (
+          <SearchField className='sticky top-0 z-10' focus menu={menu} />
+        )}
         <div className='p-1'>
-          {menu.sections.map(({ models, title }) => (
-            <Section key={title} title={title}>
-              {models.map(option)}
-            </Section>
-          ))}
+          <DropdownMenuRadioGroup
+            aria-label='Model'
+            onValueChange={(key) => {
+              const model = menu.options.find(
+                (option) => modelKey(option) === key
+              );
+
+              if (model) {
+                menu.pick(model, menu.levelOf(model));
+              }
+            }}
+            value={current && modelKey(current)}
+          >
+            {menu.sections.map(({ models, title }) => (
+              <DropdownMenuGroup key={title ?? ''}>
+                {title && <DropdownMenuLabel>{title}</DropdownMenuLabel>}
+                {models.map((model) => (
+                  <ModelOption
+                    key={modelKey(model)}
+                    menu={menu}
+                    model={model}
+                  />
+                ))}
+              </DropdownMenuGroup>
+            ))}
+          </DropdownMenuRadioGroup>
           <Notes menu={menu} />
+          {thinking && current && hasLevels(current) && !menu.searching && (
+            <ThinkingMenu menu={menu} model={current} />
+          )}
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function TriggerButton({
+  menu,
+  value,
+  ...props
+}: {
+  menu: Picker['menu'];
+  value: ModelChoice | undefined;
+}) {
+  const { current } = menu;
+
+  const level = current && changedLevel(current, value);
+
+  return (
+    <Button
+      {...props}
+      className='min-w-0 shrink font-normal'
+      disabled={menu.options.length === 0}
+      type='button'
+      variant='quiet'
+    >
+      {current && <span className='sr-only'>Model: </span>}
+      {current && (
+        <ProviderLogo id={current.maker} name={current.maker} size='sm' />
+      )}
+      <span className='truncate text-foreground'>
+        {current?.name ?? value?.id ?? 'Model'}
+      </span>
+      {level && <span className='shrink-0'>{levelText(level)}</span>}
+      <ChevronDown
+        aria-hidden='true'
+        className='max-sm:hidden'
+        data-icon='inline-end'
+      />
+    </Button>
   );
 }
 
@@ -114,23 +148,8 @@ export function ModelPicker({
     <Picker
       menu={menu}
       side={side}
-      trigger={
-        trigger ?? (
-          <Button
-            aria-label={menu.current ? `Model: ${menu.current.name}` : 'Model'}
-            className='min-w-0 shrink font-normal'
-            disabled={menu.options.length === 0}
-            type='button'
-            variant='quiet'
-          >
-            <span className='truncate'>
-              {triggerLabel(menu.current, value)}
-            </span>
-            <ChevronDown aria-hidden='true' data-icon='inline-end' />
-          </Button>
-        )
-      }
-      value={value}
+      thinking={trigger === undefined}
+      trigger={trigger ?? <TriggerButton menu={menu} value={value} />}
     />
   );
 }

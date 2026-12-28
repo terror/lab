@@ -13,6 +13,7 @@ const model = {
   contextWindow: 1_000,
   defaultLevel: 'off',
   id: 'foo',
+  maker: 'bar',
   name: 'Foo',
   provider: 'bar',
   providerName: 'Bar',
@@ -108,7 +109,7 @@ test('messages and replies branch into a new chat', async () => {
       await screen
         .getByRole('button', { name: 'Retry with another model' })
         .click();
-      await screen.getByRole('menuitem', { name: /^Foo/ }).click();
+      await screen.getByRole('menuitemradio', { name: /^Foo/ }).click();
     },
     {
       entryId: 7,

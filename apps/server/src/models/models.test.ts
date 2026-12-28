@@ -16,6 +16,7 @@ test('models from configured providers are listed', async () => {
       contextWindow: 128_000,
       defaultLevel: 'off',
       id: 'alibaba/qwen3-coder',
+      maker: 'qwen',
       name: 'alibaba/qwen3-coder',
       provider: 'vercel-ai-gateway',
       providerName: 'vercel-ai-gateway',
