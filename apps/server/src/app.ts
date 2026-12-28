@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { auth, requireUser } from './account/auth';
 import profile from './account/routes';
+import artifacts from './artifacts/routes';
 import capabilities from './capabilities';
 import changelog from './changelog';
 import conversations from './chats/routes';
@@ -157,6 +158,7 @@ const api = new Hono()
     c.json({ ...clientMetadata, client_id: clientMetadataUrl })
   )
   .route('/connectors', connectors)
+  .route('/conversations/:id/artifacts', artifacts)
   .route('/conversations', conversations)
   .route('/dictation', dictation)
   .route('/people', people)

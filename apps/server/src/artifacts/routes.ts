@@ -12,6 +12,7 @@ import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { requireUser } from '../account/auth';
 import { ownedChat, readableChat } from '../chats/actions';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
@@ -105,6 +106,7 @@ function versionsOf(conversation: Conversation, artifactId: string) {
 }
 
 const artifacts = new Hono()
+  .use(requireUser)
   .get('/:artifactId', artifactParams, readableChat, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 

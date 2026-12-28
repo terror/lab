@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm';
@@ -10,51 +9,13 @@ import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
-import { chatOf } from '../core/records';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
-import { entryPipeline } from '../pipelines/pipeline';
-import { flushHelperUsage, usageFields } from './helpers';
+import { flushUsage } from './events';
+import { flushHelperUsage } from './helpers';
 import { monthSpend, spendSchema } from './spend';
 
 const table = schema.usageEvent;
-
-function answered(entry: EntryRecord) {
-  const message = entry.model?.[0];
-
-  return message?.role === 'assistant' && message.usage.totalTokens > 0;
-}
-
-export const usagePipeline = entryPipeline({
-  keep: answered,
-  name: 'usage',
-  rows: async (entries) => {
-    const rows = await Promise.all(
-      entries.map(async (entry) => {
-        const message = entry.model?.[0];
-
-        const chat = await chatOf(entry.conversationId);
-
-        return message?.role === 'assistant' && chat
-          ? [
-              {
-                ...usageFields(message),
-                conversationId: chat.id,
-                entryId: entry.id,
-                ownerId: chat.ownerId,
-              },
-            ]
-          : [];
-      })
-    );
-
-    return rows.flat();
-  },
-  store: (rows) => db.insert(table).values(rows).onConflictDoNothing(),
-  subagents: true,
-});
-
-export const flushUsage = usagePipeline.flush;
 
 function modelName(provider: string, id: string) {
   return (

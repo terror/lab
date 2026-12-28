@@ -42,6 +42,21 @@
             "importNames": ["defineTool"],
             "message": "Use labTool from packages/harness/src/extensions/tool.ts, so the details a tool stores are typed.",
             "name": "@earendil-works/pi-durable"
+          },
+          {
+            "allowTypeImports": true,
+            "message": "The server’s root is only for types here. Import values from an entry point such as @lab/server/schemas.",
+            "name": "@lab/server"
+          }
+        ],
+        "patterns": [
+          {
+            "message": "Import another workspace by its package name, so its package.json decides what is public.",
+            "regex": "^[.@].*/(client|db|harness|mobile|server|web)/src(/|$)"
+          },
+          {
+            "message": "Only app.ts puts routes together. Move what you need out of routes.ts.",
+            "regex": "^\\.\\./.*/routes$"
           }
         ]
       }
@@ -109,6 +124,40 @@
     "typescript/switch-exhaustiveness-check": "error"
   },
   "overrides": [
+    {
+      "files": ["apps/web/src/components/ui/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "message": "Import cn from @/lib/utils. That one merges the radius and duration tokens.",
+                "name": "cn"
+              },
+              {
+                "message": "Use notify, notifyError or undoToast from apps/web/src/lib/feel/notify.ts, so every toast works the same.",
+                "name": "sonner"
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "../**",
+                  "!../../../.storybook/**",
+                  "@/components/**",
+                  "!@/components/shared/**",
+                  "!@/components/ui/**",
+                  "@/lib/data/**",
+                  "@lab/**"
+                ],
+                "message": "components/ui knows nothing about features, app data or other workspaces. Take what it needs as props."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": [
         "apps/web/src/components/ui/sonner.stories.tsx",
