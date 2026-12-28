@@ -3,15 +3,27 @@ import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
-import {
-  conversationsQueryKey,
-  deleteConversation,
-  renameKey,
-  updateConversation,
-} from './conversations';
+import { renameKey } from './chat-title';
+import { call, client } from './client';
+import { conversationsQueryKey } from './conversations';
 import { invalidateAll } from './mutations';
 import { projectsQueryOptions } from './projects';
 import { trashedQueryKeys, useUndoTrash } from './trash';
+
+async function updateConversation(
+  id: number,
+  json: { pinned?: boolean; projectId?: number | null; title?: string }
+) {
+  await call(
+    client.conversations[':id'].$patch({ param: { id: String(id) }, json })
+  );
+}
+
+async function deleteConversation(id: number) {
+  await call(
+    client.conversations[':id'].$delete({ param: { id: String(id) } })
+  );
+}
 
 export function usePinChat(
   { id, pinned }: { id: number; pinned: boolean },

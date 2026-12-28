@@ -1,0 +1,57 @@
+import { SearchProvider } from '@/components/search/search-provider';
+import { BudgetAlert } from '@/components/settings/budget';
+import { MacLink } from '@/components/shell/mac-link';
+import { PageLoadError } from '@/components/shell/page-load-error';
+import { SignIn } from '@/components/shell/sign-in';
+import { Updates } from '@/components/shell/updates';
+import { enterAccount } from '@/lib/data/account';
+import { authClient } from '@/lib/data/auth';
+import { useStoredPreferences } from '@/lib/data/preferences';
+import { queryClient } from '@/lib/data/query-client';
+import { Alerts } from '@/lib/feel/alerts';
+import { useFonts } from '@/lib/feel/fonts';
+import { useThemeClass } from '@/lib/feel/theme';
+import { inDesktopApp } from '@/lib/native';
+import { Outlet } from '@tanstack/react-router';
+import { useState } from 'react';
+
+export function Root() {
+  const session = authClient.useSession();
+  const [checked, setChecked] = useState(false);
+
+  if (!checked && !session.isPending && !session.error) {
+    setChecked(true);
+  }
+
+  if (session.data) {
+    const { id } = session.data.user;
+
+    return <SignedIn key={id} userId={id} />;
+  }
+
+  if (checked) {
+    return <SignIn />;
+  }
+
+  return session.error ? (
+    <PageLoadError onRetry={() => session.refetch()} />
+  ) : null;
+}
+
+function SignedIn({ userId }: { userId: string }) {
+  enterAccount(userId, queryClient);
+
+  useStoredPreferences();
+  useThemeClass();
+  useFonts();
+
+  return (
+    <SearchProvider>
+      <Outlet />
+      <Updates />
+      <BudgetAlert />
+      <Alerts />
+      {inDesktopApp() && <MacLink />}
+    </SearchProvider>
+  );
+}

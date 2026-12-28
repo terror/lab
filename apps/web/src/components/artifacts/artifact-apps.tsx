@@ -20,11 +20,11 @@ import { IconButton } from '@/components/ui/icon-button';
 import { usePeeking } from '@/components/ui/peek';
 import {
   type PinnedApp,
-  useArtifactActivity,
   useMoveApp,
   usePin,
   usePinUpdate,
-} from '@/lib/data/artifacts';
+} from '@/lib/data/app-pins';
+import { useArtifactActivity } from '@/lib/data/artifact-calls';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useHint } from '@/lib/data/hints';
 import { useProjects } from '@/lib/data/projects';

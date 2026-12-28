@@ -1,5 +1,6 @@
 import { LiveMark } from '@/components/ui/live-mark';
-import { useDraft, useUnreadChats } from '@/lib/data/conversations';
+import { useUnreadChats } from '@/lib/data/conversations';
+import { useDraft } from '@/lib/data/drafts';
 import { modelsQueryOptions } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { spring, useMaxFeatures } from '@/lib/feel/motion';

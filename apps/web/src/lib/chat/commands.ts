@@ -1,5 +1,5 @@
 import { copyText } from '@/lib/clipboard';
-import { compactConversation } from '@/lib/data/conversations';
+import { compactConversation } from '@/lib/data/chat-requests';
 import { Copy, type LucideIcon, Shrink, SquarePen } from 'lucide-react';
 
 export type CommandContext = {

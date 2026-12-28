@@ -1,12 +1,8 @@
 import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
 import { type Attachment, useUnsentAttachments } from '@/lib/data/attachments';
-import {
-  abortConversation,
-  conversationsQueryKey,
-  sendMessage,
-  settleDraft,
-  useDraft,
-} from '@/lib/data/conversations';
+import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
+import { conversationsQueryKey } from '@/lib/data/conversations';
+import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';

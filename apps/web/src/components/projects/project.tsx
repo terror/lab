@@ -16,7 +16,7 @@ import { ListSkeleton } from '@/components/ui/list-row';
 import { Page } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePins } from '@/lib/data/artifacts';
+import { usePins } from '@/lib/data/app-pins';
 import { type ListedChat, useConversations } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';

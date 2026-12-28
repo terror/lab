@@ -1,47 +1,26 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
-import { SearchProvider } from '@/components/search/search-provider';
-import { BudgetAlert } from '@/components/settings/budget';
 import { loadMarkdown } from '@/components/shared/load-markdown';
 import { ErrorPage } from '@/components/shell/error-page';
-import { MacLink } from '@/components/shell/mac-link';
 import { OpenDesktop } from '@/components/shell/open-desktop';
-import { PageLoadError } from '@/components/shell/page-load-error';
-import { SignIn } from '@/components/shell/sign-in';
-import { Updates } from '@/components/shell/updates';
+import { Root } from '@/components/shell/root';
 import { Workspace } from '@/components/shell/workspace';
-import { enterAccount } from '@/lib/data/account';
-import {
-  artifactIdParam,
-  artifactIds,
-  pinsQueryOptions,
-} from '@/lib/data/artifacts';
-import { authClient, useUser } from '@/lib/data/auth';
+import { pinsQueryOptions } from '@/lib/data/app-pins';
+import { artifactIdParam, artifactIds } from '@/lib/data/artifact-ids';
+import { useUser } from '@/lib/data/auth';
+import { loadProjectChats, loadSidebar } from '@/lib/data/chat-lists';
 import { openConversation } from '@/lib/data/conversation-stream';
-import {
-  conversationsQueryOptions,
-  prefetchSidebar,
-} from '@/lib/data/conversations';
 import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
-import {
-  preferencesQueryOptions,
-  useStoredPreferences,
-} from '@/lib/data/preferences';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
 import { readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
-import { Alerts } from '@/lib/feel/alerts';
-import { useFonts } from '@/lib/feel/fonts';
 import { pageTransition } from '@/lib/feel/page-transition';
-import { useThemeClass } from '@/lib/feel/theme';
-import { inDesktopApp, inPhoneApp, openPagesOnPhone } from '@/lib/native';
-import { defaultPreferences } from '@lab/server/schemas';
+import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import {
   Navigate,
-  Outlet,
   createRootRoute,
   createRoute,
   lazyRouteComponent,
@@ -49,49 +28,8 @@ import {
   notFound,
   useLocation,
 } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { z } from 'zod';
-
-function Root() {
-  const session = authClient.useSession();
-  const [checked, setChecked] = useState(false);
-
-  if (!checked && !session.isPending && !session.error) {
-    setChecked(true);
-  }
-
-  if (session.data) {
-    const { id } = session.data.user;
-
-    return <SignedIn key={id} userId={id} />;
-  }
-
-  if (checked) {
-    return <SignIn />;
-  }
-
-  return session.error ? (
-    <PageLoadError onRetry={() => session.refetch()} />
-  ) : null;
-}
-
-function SignedIn({ userId }: { userId: string }) {
-  enterAccount(userId, queryClient);
-
-  useStoredPreferences();
-  useThemeClass();
-  useFonts();
-
-  return (
-    <SearchProvider>
-      <Outlet />
-      <Updates />
-      <BudgetAlert />
-      <Alerts />
-      {inDesktopApp() && <MacLink />}
-    </SearchProvider>
-  );
-}
 
 function NewChatPage() {
   const { people } = newChatRoute.useSearch();
@@ -144,25 +82,6 @@ const rootRoute = createRootRoute({
   component: Root,
   notFoundComponent: () => <Navigate replace to='/' />,
 });
-
-async function loadChatSort() {
-  const { chatSort } = await queryClient
-    .query({ ...preferencesQueryOptions, staleTime: 'static' })
-    .catch(() => defaultPreferences);
-
-  return chatSort;
-}
-
-async function loadSidebar() {
-  await prefetchSidebar(queryClient, await loadChatSort());
-}
-
-async function loadProjectChats(id: number) {
-  await queryClient.infiniteQuery({
-    ...conversationsQueryOptions({ project: id }, await loadChatSort()),
-    staleTime: 'static',
-  });
-}
 
 const chatRoute = createRoute({
   component: Workspace,

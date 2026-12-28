@@ -15,8 +15,8 @@ import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 
 import { call, client } from './client';
-import { useStartChat } from './conversations';
 import { useRefreshMutation } from './mutations';
+import { useStartChat } from './start-chat';
 
 test('a slow load does not overwrite what was just saved', async () => {
   const load = Promise.withResolvers<string>();

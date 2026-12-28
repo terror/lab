@@ -1,7 +1,8 @@
 import { Composer } from '@/components/composer/composer';
 import { useUnsentAttachments } from '@/lib/data/attachments';
-import { settleDraft, useDraft, useStartChat } from '@/lib/data/conversations';
+import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
+import { useStartChat } from '@/lib/data/start-chat';
 import type { Ref } from 'react';
 
 export function StartComposer({

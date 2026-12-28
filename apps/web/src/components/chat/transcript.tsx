@@ -37,8 +37,8 @@ import {
   type Versions,
   visible,
 } from '@/lib/chat/transcript';
+import type { BranchRequest } from '@/lib/data/branches';
 import { useConversation } from '@/lib/data/conversation-stream';
-import { type BranchRequest } from '@/lib/data/conversations';
 import { type ModelChoice } from '@/lib/data/models';
 import { assertNever } from '@lab/server/assert';
 import { chatActivity, inboxState, liveState } from '@lab/server/schemas';

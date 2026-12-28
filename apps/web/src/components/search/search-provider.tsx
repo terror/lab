@@ -4,7 +4,7 @@ import {
 } from '@/components/projects/project-dialog';
 import { CommandDialog } from '@/components/ui/command';
 import { focusNewChat, tryPrompt } from '@/lib/data/capabilities';
-import { useDraft } from '@/lib/data/conversations';
+import { useDraft } from '@/lib/data/drafts';
 import { useSeen } from '@/lib/data/hints';
 import { usePreference } from '@/lib/data/preferences';
 import { useOpenSettings } from '@/lib/location';

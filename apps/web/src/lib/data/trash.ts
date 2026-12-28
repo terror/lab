@@ -8,7 +8,8 @@ import type { InferResponseType } from 'hono/client';
 import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 
 import { call, client } from './client';
-import { clearDraft, conversationsQueryKey } from './conversations';
+import { conversationsQueryKey } from './conversations';
+import { clearDraft } from './drafts';
 import { invalidateAll, useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
 

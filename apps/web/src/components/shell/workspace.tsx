@@ -14,10 +14,11 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { appSeed, useArtifact } from '@/lib/data/artifacts';
+import { appSeed } from '@/lib/data/artifact-ids';
+import { useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
 import { focusNewChat } from '@/lib/data/capabilities';
-import { useChatTitle } from '@/lib/data/conversations';
+import { useChatTitle } from '@/lib/data/chat-title';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
