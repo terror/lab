@@ -1,0 +1,163 @@
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
+import { afterEach, expect, test } from 'bun:test';
+
+import { signIn } from '../../test/auth';
+import { chat, toolDetails, toolOutputs } from '../../test/client';
+import { memoryProvider } from '../../test/computer';
+import { script, toolCall } from '../../test/models';
+import { useSandboxProvider } from './active-provider';
+import type { SandboxProvider } from './provider';
+
+afterEach(() => {
+  useSandboxProvider(undefined);
+});
+
+test('commands run on the user computer in the chat directory', async () => {
+  const headers = await signIn();
+
+  const runs: [string, string, string][] = [];
+
+  const provider: SandboxProvider = {
+    ...memoryProvider(),
+    run: async ({ name }, { command, cwd, onOutput }) => {
+      runs.push([name.slice(0, 4), cwd.split('/')[0] ?? '', command]);
+
+      onOutput('foo\n');
+      onOutput('bar\n');
+
+      return { exitCode: command === 'false' ? 1 : 0 };
+    },
+  };
+
+  script(
+    toolCall('sandbox_exec', { command: 'echo foo' }),
+    fauxAssistantMessage('baz')
+  );
+
+  const missing = await chat(headers, { content: 'foo' });
+
+  useSandboxProvider(provider);
+
+  script(
+    toolCall('sandbox_exec', { command: 'echo foo' }),
+    toolCall('sandbox_exec', { command: 'false' }),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const details = (await toolDetails(headers, id)).map(
+    (detail) => (detail as { exitCode: number }).exitCode
+  );
+
+  expect({
+    details,
+    missing: await toolOutputs(headers, missing),
+    outputs: await toolOutputs(headers, id),
+    runs,
+  }).toEqual({
+    details: [0, 1],
+    missing: ["The user's computer isn't set up."],
+    outputs: ['Exit code 0\n\nfoo\nbar\n', 'Exit code 1\n\nfoo\nbar\n'],
+    runs: [
+      ['lab-', 'chats', 'echo foo'],
+      ['lab-', 'chats', 'false'],
+    ],
+  });
+});
+
+test('long tool output is shown in pages the agent can keep reading', async () => {
+  const headers = await signIn();
+
+  const output = 'a\n'.repeat(70_000);
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput(output);
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo' }, 'bar'),
+    toolCall('tool_output_read', { call_id: 'bar', offset: 100_000 }),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'qux' });
+
+  const text = `Exit code 0\n\n${output}`;
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    `${text.slice(0, 100_000)}\n\n[Showing characters 0–100000 of ${text.length}. Call tool_output_read with call_id "bar" and offset 100000 to read more.]`,
+    `${text.slice(100_000)}\n\n[End of output at character ${text.length}.]`,
+  ]);
+});
+
+test('long output from many tools at once shares the room a model has', async () => {
+  const headers = await signIn();
+
+  const output = 'a'.repeat(70_000);
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput(output);
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    fauxAssistantMessage(
+      ['bar', 'baz', 'bob', 'qux'].map((id) =>
+        fauxToolCall('sandbox_exec', { command: 'foo' }, { id })
+      ),
+      { stopReason: 'toolUse' }
+    ),
+    toolCall('tool_output_read', { call_id: 'qux', offset: 53_333 }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const text = `Exit code 0\n\n${output}`;
+
+  expect((await toolOutputs(headers, id)).toSorted()).toEqual([
+    ...['bar', 'baz', 'bob', 'qux'].map(
+      (callId) =>
+        `${text.slice(0, 53_333)}\n\n[Showing characters 0–53333 of ${text.length}. Call tool_output_read with call_id "${callId}" and offset 53333 to read more.]`
+    ),
+    `${text.slice(53_333)}\n\n[End of output at character ${text.length}.]`,
+  ]);
+});
+
+test('command output past four million characters is cut', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      for (let chunk = 0; chunk < 5; chunk += 1) {
+        onOutput('a'.repeat(1_000_000));
+      }
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo' }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'qux' });
+
+  const text = `Exit code 0\n\n${'a'.repeat(4_000_000)}\n\n[Output cut at 4000000 characters.]`;
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    `${text.slice(0, 100_000)}\n\n[Showing characters 0–100000 of ${text.length}. Call tool_output_read with call_id "bar" and offset 100000 to read more.]`,
+  ]);
+});

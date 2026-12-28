@@ -14,8 +14,8 @@ import {
 import { script, toolCall } from '../../test/models';
 import app from '../app';
 import { assertNever } from '../assert';
+import { useSandboxProvider } from './active-provider';
 import { type MacRequest, patience } from './mac';
-import { useSandboxProvider } from './service';
 
 const mac = {
   ask: false,
