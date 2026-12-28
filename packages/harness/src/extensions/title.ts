@@ -85,6 +85,7 @@ function generateTitle(onHelperUsage: HelperUsage) {
           .join('\n\n');
 
         const answer = await completeHelper(runtime.models, candidates, {
+          conversationId: runtime.conversationId,
           input: transcript,
           maxTokens: 32,
           onUsage: (message) =>

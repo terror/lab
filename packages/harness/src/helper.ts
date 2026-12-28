@@ -32,12 +32,19 @@ const THINKING_TOKENS = 2_000;
 type HelperModel = ReturnType<typeof helperModels>[number];
 
 type HelperRequest = {
+  conversationId: ConversationId;
   input: string;
   maxTokens: number;
   onUsage: (message: AssistantMessage) => void;
   prompt: string;
   signal?: AbortSignal;
 };
+
+function sessionHeaders({ provider }: HelperModel, id: ConversationId) {
+  return provider.startsWith('opencode')
+    ? { headers: { 'x-opencode-session': `lab-${id}` } }
+    : {};
+}
 
 function helperOptions(model: HelperModel, maxTokens: number) {
   const [lowest] = getSupportedThinkingLevels(model);
@@ -56,7 +63,7 @@ export async function completeHelper(
     return undefined;
   }
 
-  const { input, maxTokens, onUsage, prompt, signal } = request;
+  const { conversationId, input, maxTokens, onUsage, prompt, signal } = request;
 
   const message = await models.completeSimple(
     model,
@@ -64,7 +71,11 @@ export async function completeHelper(
       systemPrompt: prompt,
       messages: [{ content: input, role: 'user', timestamp: Date.now() }],
     },
-    { ...helperOptions(model, maxTokens), signal }
+    {
+      ...helperOptions(model, maxTokens),
+      ...sessionHeaders(model, conversationId),
+      signal,
+    }
   );
 
   onUsage(message);
