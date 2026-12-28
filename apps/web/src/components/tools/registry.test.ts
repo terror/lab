@@ -253,6 +253,7 @@ test('a tool the user declined says what it didn’t do', () => {
     declined('skill_delete'),
     declined('skill_update'),
     declined('trash_purge'),
+    declined('web_fetch'),
   ]).toEqual([
     'Didn’t add a connector',
     'Didn’t remove a connector',
@@ -271,6 +272,7 @@ test('a tool the user declined says what it didn’t do', () => {
     'Didn’t delete a skill',
     'Didn’t change a skill',
     'Didn’t delete forever',
+    'Didn’t open a page',
   ]);
 });
 

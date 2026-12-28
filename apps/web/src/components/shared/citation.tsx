@@ -43,8 +43,8 @@ function sourceOf(
   const page =
     name === 'web_fetch' ? readDetails('web_fetch', details) : undefined;
 
-  return page && samePage(page.url, href)
-    ? { passage: page.passage, title: page.title }
+  return page?.url !== undefined && samePage(page.url, href)
+    ? { passage: page.passage, title: page.title ?? page.url }
     : undefined;
 }
 

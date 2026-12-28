@@ -11,6 +11,7 @@ const pageTitle = namedTitle(
 
 export const webRenderers = {
   web_fetch: {
+    declined: 'Didn’t open a page',
     icon: Globe,
     preview: passagePreview,
     summary: ({ details }) => text(details?.domain),
