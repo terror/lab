@@ -19,6 +19,7 @@ import { moveChat } from '../projects/service';
 import type { Parent } from './lineage';
 import { submitMessage } from './messages';
 import { addPeople, sharedAgent } from './sharing';
+import { membership, unreadBy, unreadColumn } from './unread';
 
 const table = schema.conversation;
 
@@ -121,17 +122,20 @@ export async function readChat(userId: string, id: ConversationId) {
 
   const member = schema.conversationMember;
 
-  await db
+  const owned = await db
     .update(table)
     .set({ readAt: sql`${table.lastMessageAt}` })
-    .where(liveChat(userId, id));
+    .where(and(liveChat(userId, id), unreadColumn))
+    .returning({ id: table.id });
 
-  await db
+  const joined = await db
     .update(member)
-    .set({
-      readAt: sql`(select ${table.lastMessageAt} from ${table} where ${table.id} = ${id})`,
-    })
-    .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
+    .set({ readAt: sql`${table.lastMessageAt}` })
+    .from(table)
+    .where(and(eq(table.id, id), membership(userId), unreadBy(userId)))
+    .returning({ id: table.id });
+
+  return owned.length + joined.length > 0;
 }
 
 export async function markUnread(id: ConversationId) {

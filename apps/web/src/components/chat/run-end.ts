@@ -1,5 +1,5 @@
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import { readConversation } from '@/lib/data/chat-requests';
+import { readConversation, showsUnread } from '@/lib/data/chat-requests';
 import { refreshChatLists } from '@/lib/data/conversations';
 import { assertNever } from '@lab/protocol/assert';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -31,8 +31,15 @@ export function useRunEnd(
     meta: { background: true },
     mutationFn: (_read: { ended: boolean; said: string | undefined }) =>
       readConversation(id),
-    onSettled: (_data, _error, { ended }) =>
-      ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),
+    onSettled: (read, _error, { ended }) => {
+      if (ended) {
+        return refreshAgentWrites(queryClient);
+      }
+
+      return read?.changed === false && !showsUnread(queryClient, id)
+        ? undefined
+        : refreshChatLists(queryClient);
+    },
   });
 
   useEffect(() => {

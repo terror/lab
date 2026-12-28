@@ -664,13 +664,14 @@ test('a shared chat is unread until each person opens it', async () => {
       )
     );
 
-  const before = await unread();
+  const read = async () =>
+    (await call(member.headers, 'POST', `/conversations/${id}/read`)).body;
 
-  await call(member.headers, 'POST', `/conversations/${id}/read`);
-
-  expect([before, await unread()]).toEqual([
+  expect([await unread(), await read(), await unread(), await read()]).toEqual([
     [true, true],
+    { changed: true },
     [true, false],
+    { changed: false },
   ]);
 });
 

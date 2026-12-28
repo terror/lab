@@ -27,7 +27,7 @@ export function useWorkspacePeople() {
   return useQuery(chatPeopleQueryOptions);
 }
 
-const sharedChatsQueryOptions = queryOptions({
+export const sharedChatsQueryOptions = queryOptions({
   queryKey: [...conversationsQueryKey, 'shared'],
   queryFn: ({ signal }) =>
     call(client.conversations.shared.$get(undefined, { init: { signal } })),

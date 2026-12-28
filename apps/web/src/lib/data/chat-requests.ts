@@ -1,10 +1,16 @@
 import type { PlanStep } from '@lab/protocol/plan';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import type { Attachment } from './attachments';
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import {
+  type ListedChat,
+  conversationsQueryKey,
+  unreadChatsQueryOptions,
+} from './conversations';
 import type { ModelChoice } from './models';
 import { useRefreshMutation } from './mutations';
+import { sharedChatsQueryOptions } from './sharing';
 
 export function useAnswer<T extends string>(
   id: number | undefined,
@@ -52,10 +58,31 @@ export async function compactConversation(id: number) {
   );
 }
 
-export async function readConversation(id: number) {
-  await call(
+export function readConversation(id: number) {
+  return call(
     client.conversations[':id'].read.$post({ param: { id: String(id) } })
   );
+}
+
+export function showsUnread(queryClient: QueryClient, id: number) {
+  const unread = queryClient.getQueryData(unreadChatsQueryOptions.queryKey);
+
+  const shared = queryClient.getQueryData(sharedChatsQueryOptions.queryKey);
+
+  const listed = queryClient
+    .getQueriesData<InfiniteData<{ conversations: ListedChat[] }>>({
+      predicate: ({ queryKey }) => typeof queryKey[1] === 'object',
+      queryKey: conversationsQueryKey,
+      type: 'active',
+    })
+    .flatMap(([, data]) => data?.pages ?? [])
+    .flatMap(({ conversations }) => conversations);
+
+  return [
+    ...(unread?.chats ?? []),
+    ...(unread?.messages ?? []),
+    ...[...(shared?.chats ?? []), ...listed].filter((chat) => chat.unread),
+  ].some((chat) => chat.id === id);
 }
 
 export async function abortConversation(id: number) {

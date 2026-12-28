@@ -1,6 +1,11 @@
+import { useConversations } from '@/lib/data/conversations';
+import { createQueryClient } from '@/lib/data/query-client';
 import {
   FakeEventSource,
+  fetchedPaths,
   hide,
+  listedChat,
+  renderHookWithQuery,
   renderWithRouter,
   requestUrl,
   stubFetch,
@@ -9,6 +14,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { Conversation } from './conversation';
+import { useRunEnd } from './run-end';
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'hidden');
@@ -121,4 +127,45 @@ test('a chat in a hidden tab stays unread until the tab returns', async () => {
   hide(false);
 
   await expect.poll(posts).toEqual(['/api/conversations/1/read']);
+});
+
+async function listsAfter(read: object, unread = false) {
+  const fetch = stubFetch(({ pathname }) =>
+    Response.json(
+      pathname.endsWith('/read')
+        ? read
+        : {
+            chats: [],
+            conversations: [{ ...listedChat(1, 'foo'), unread }],
+            next: null,
+          }
+    )
+  );
+
+  fetch.mockClear();
+
+  const client = createQueryClient();
+
+  const { unmount } = await renderHookWithQuery(
+    () => useRunEnd(1, useConversations().status === 'ready', false),
+    client
+  );
+
+  await expect
+    .poll(() => client.getMutationCache().getAll()[0]?.state.status)
+    .toBe('success');
+
+  await unmount();
+
+  return fetchedPaths(fetch).filter((path) => path.includes('filter=recent'))
+    .length;
+}
+
+test('reading a chat loads the lists again only when they could change', async () => {
+  expect([
+    await listsAfter({ changed: true }),
+    await listsAfter({}),
+    await listsAfter({ changed: false }, true),
+    await listsAfter({ changed: false }),
+  ]).toEqual([2, 2, 2, 1]);
 });

@@ -20,10 +20,12 @@ test('read conversations are not unread', async () => {
 
   const id = await create(headers);
 
-  expect(await call(headers, 'POST', `/conversations/${id}/read`)).toEqual({
-    body: null,
-    status: 204,
-  });
+  const read = () => call(headers, 'POST', `/conversations/${id}/read`);
+
+  expect([await read(), await read()]).toEqual([
+    { body: { changed: true }, status: 200 },
+    { body: { changed: false }, status: 200 },
+  ]);
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {

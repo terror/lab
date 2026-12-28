@@ -103,9 +103,9 @@ test('changes from other sites are rejected', async () => {
     opaque: await sent({ origin: 'null' }),
     sameSite: await sent({ 'sec-fetch-site': 'same-site' }),
   }).toEqual({
-    app: [204, ''],
+    app: [200, '{"changed":true}'],
     crossSite: rejected,
-    native: [204, ''],
+    native: [200, '{"changed":false}'],
     opaque: rejected,
     sameSite: rejected,
   });

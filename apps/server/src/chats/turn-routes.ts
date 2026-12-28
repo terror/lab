@@ -218,9 +218,9 @@ const turns = new Hono()
     }
   )
   .post('/:id/read', idParam, readableChat, async (c) => {
-    await readChat(c.get('user').id, c.var.conversation.id);
+    const changed = await readChat(c.get('user').id, c.var.conversation.id);
 
-    return c.body(null, 204);
+    return c.json({ changed });
   })
   .post('/:id/abort', idParam, readableChat, async (c) => {
     const { conversation } = c.var;
