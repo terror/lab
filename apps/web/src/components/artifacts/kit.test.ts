@@ -84,6 +84,12 @@ async function loadFrame(html: string) {
 
   await loaded;
 
+  await Promise.all(
+    (frame.contentDocument?.getAnimations() ?? []).map(
+      ({ finished }) => finished
+    )
+  );
+
   return frame;
 }
 
