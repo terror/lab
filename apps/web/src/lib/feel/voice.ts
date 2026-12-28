@@ -39,6 +39,17 @@ const empties = {
     pose: 'stretching',
     title: 'A fresh project',
   },
+  projectFiles: {
+    description:
+      'Lab reads the files you add here in every chat in the project.',
+    pose: 'default',
+    title: 'No files yet',
+  },
+  projectMemories: {
+    description: 'Lab adds these as you chat in the project.',
+    pose: 'default',
+    title: 'No memories yet',
+  },
   projects: {
     description:
       'A project keeps related chats together, with instructions, files, and memories they all share.',

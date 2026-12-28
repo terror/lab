@@ -33,6 +33,7 @@ test('a memory forgotten in a project can be undone', async () => {
 
   await screen.getByRole('button', { name: 'Forget baz' }).click();
 
+  await expect.element(screen.getByText('No memories yet')).toBeVisible();
   await expect
     .element(screen.getByRole('button', { name: 'Undo' }))
     .toBeVisible();
