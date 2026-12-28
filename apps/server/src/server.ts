@@ -26,13 +26,11 @@ await startConnectors(CONNECTORS_MS).catch(report);
 
 harness().resume();
 
-const stopNotifier = startNotifier();
-
-const stopScheduler = startScheduler();
+const stops = [startNotifier(), startScheduler(), startRemovals()];
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void Promise.all([stopNotifier(), stopScheduler()])
+    void Promise.all(stops.map((stop) => stop()))
       .then(closeLabHarness)
       .catch(report)
       .finally(() => process.exit());
@@ -40,7 +38,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 
 backfillAll();
-startRemovals();
 void resealSecrets().catch(report);
 void sealOAuthTokens().catch(report);
 

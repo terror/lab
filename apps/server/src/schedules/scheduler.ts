@@ -9,7 +9,7 @@ import { submitMessage } from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
-import { serial } from '../core/records';
+import { every } from '../core/records';
 import { report } from '../core/report';
 import { modelChange, requireDefaultModel } from '../models/models';
 import { project } from '../pipelines/projections';
@@ -126,7 +126,7 @@ async function attempt(row: Row, dueAt: Date) {
   }
 }
 
-async function runDue(now: Date) {
+export async function runDueTasks(now = new Date()) {
   const due = await db
     .select()
     .from(table)
@@ -147,22 +147,6 @@ async function runDue(now: Date) {
   }
 }
 
-const queue = serial();
-
-export function runDueTasks(now = new Date()) {
-  queue.run(() => runDue(now));
-
-  return queue.flush();
-}
-
 export function startScheduler() {
-  const timer = setInterval(() => void runDueTasks(), POLL_MS);
-
-  void runDueTasks();
-
-  return () => {
-    clearInterval(timer);
-
-    return queue.flush();
-  };
+  return every(POLL_MS, runDueTasks, { immediately: true });
 }

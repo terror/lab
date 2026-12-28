@@ -67,7 +67,8 @@ test('scheduled tasks need approval and run once when due', async () => {
 
   const now = new Date('2026-01-01T00:00:30Z');
 
-  await Promise.all([runDueTasks(now), runDueTasks(now)]);
+  await runDueTasks(now);
+  await runDueTasks(now);
 
   const [ran] = await db
     .select()

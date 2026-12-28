@@ -6,7 +6,7 @@ import type { User } from '../account/auth';
 import { listUnread } from '../chats/listing';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
-import { serial } from '../core/records';
+import { every } from '../core/records';
 import { report } from '../core/report';
 import { sendPush } from './send';
 
@@ -58,7 +58,7 @@ async function newAlerts(user: User) {
   return due;
 }
 
-async function scan() {
+export async function notify() {
   const people = await subscribers();
 
   for (const id of told.keys()) {
@@ -84,20 +84,6 @@ async function scan() {
   }
 }
 
-const queue = serial();
-
-export function notify() {
-  queue.run(scan);
-
-  return queue.flush();
-}
-
 export function startNotifier() {
-  const timer = setInterval(() => void notify(), SCAN_MS);
-
-  return () => {
-    clearInterval(timer);
-
-    return queue.flush();
-  };
+  return every(SCAN_MS, notify);
 }
