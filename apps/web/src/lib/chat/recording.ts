@@ -101,13 +101,14 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
     );
 
     signal.throwIfAborted();
-    setState(idle);
 
     if (text) {
       onDraftChange((draft) =>
         [draft.trimEnd(), text].filter(Boolean).join(' ')
       );
     }
+
+    setState({ kind: 'written' });
   };
 
   const start = () => {
