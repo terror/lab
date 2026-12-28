@@ -5,14 +5,18 @@ import { Hono } from 'hono';
 
 import { requireUser } from './account/auth';
 import { db } from './core/db';
+import { imagesAvailable } from './images/service';
 import { flushToolUse } from './pipelines/tool-use';
+import { webAvailable } from './web/service';
+
+const FRESH_CHATS = 3;
 
 const capabilities = new Hono().use(requireUser).get('/', async (c) => {
   const ownerId = c.get('user').id;
 
   await flushToolUse();
 
-  const [used, saved, branched] = await Promise.all([
+  const [used, saved, branched, chats, images, web] = await Promise.all([
     db
       .select({ tool: schema.toolUse.tool })
       .from(schema.toolUse)
@@ -32,11 +36,20 @@ const capabilities = new Hono().use(requireUser).get('/', async (c) => {
         )
       )
       .limit(1),
+    db
+      .select({ id: schema.conversation.id })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.ownerId, ownerId))
+      .limit(FRESH_CHATS),
+    imagesAvailable(),
+    webAvailable(),
   ]);
 
   const tried = (name: ToolName) => used.some(({ tool }) => tool === name);
 
   return c.json({
+    fresh: chats.length < FRESH_CHATS,
+    ready: { images, web },
     tried: {
       apps: saved.length > 0,
       branches: branched.length > 0,

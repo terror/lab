@@ -5,8 +5,14 @@ import {
   StartComposer,
 } from '@/components/composer/start-composer';
 import { HomeMark } from '@/components/home/home-mark';
+import { Samples } from '@/components/shared/samples';
 import { HomeFrame } from '@/components/ui/home-frame';
-import { useBlank } from '@/lib/data/capabilities';
+import {
+  focusNewChat,
+  useBlank,
+  useSampleSupport,
+} from '@/lib/data/capabilities';
+import { homeSamples } from '@/lib/data/samples';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { startChatKey } from '@/lib/data/start-chat';
 import { useMoment } from '@/lib/feel/moment';
@@ -88,6 +94,7 @@ export function NewChat({
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
+  const { data: support } = useSampleSupport(!people);
 
   const touch = useMediaQuery('(pointer: coarse)');
 
@@ -134,6 +141,17 @@ export function NewChat({
             </h1>
             {people && <Followers people={people} />}
           </div>
+        }
+        below={
+          !people &&
+          support?.fresh && (
+            <Samples
+              draft='new'
+              leaving={starting}
+              onPick={focusNewChat}
+              samples={homeSamples(support.ready)}
+            />
+          )
         }
       >
         <ComposerDock arriving={starting} place='home'>

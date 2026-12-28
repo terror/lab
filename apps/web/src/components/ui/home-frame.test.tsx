@@ -5,6 +5,32 @@ import { render } from 'vitest-browser-react';
 
 import { HomeFrame } from './home-frame';
 
+function top(container: Element, slot: string) {
+  return (
+    container.querySelector(`[data-slot=home-${slot}]`)?.getBoundingClientRect()
+      .top ?? 0
+  );
+}
+
+async function order() {
+  const screen = await render(
+    <div className='h-125'>
+      <HomeFrame above='foo' below='bar'>
+        baz
+      </HomeFrame>
+    </div>
+  );
+
+  const slots = ['above', 'anchor', 'below'].toSorted(
+    (first, second) =>
+      top(screen.container, first) - top(screen.container, second)
+  );
+
+  await screen.unmount();
+
+  return slots;
+}
+
 test('the anchor stays at 38% of the frame while what sits above fits, holds at 14rem in a short frame, leaves room for the box in a very short one, and gives way before anything above is cut off', async () => {
   const tops = [];
 
@@ -69,4 +95,15 @@ test('on a phone the box docks at the bottom of the frame and what sits above it
       above.top - (frame?.top ?? 0) - ((anchor?.top ?? 0) - above.bottom)
     )
   ).toBe(0);
+});
+
+test('what goes below the box moves above it on a phone', async () => {
+  const desktop = await order();
+
+  await emulateTouch();
+
+  expect({ desktop, phone: await order() }).toEqual({
+    desktop: ['above', 'anchor', 'below'],
+    phone: ['above', 'below', 'anchor'],
+  });
 });
