@@ -8,6 +8,7 @@ import { usePreference } from '@/lib/data/preferences';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { inDesktopApp } from '@/lib/native';
 import { changeShortcut, shortcutLabels } from '@/lib/shortcuts';
+import { assertNever } from '@lab/protocol/assert';
 import {
   SHORTCUT_COMMANDS,
   type ShortcutCommand,
@@ -65,11 +66,19 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
 
     const result = changeShortcut(command, event.nativeEvent, changed);
 
-    setError(result.error);
-
-    if (result.shortcuts) {
-      setChanged(result.shortcuts);
-      stop();
+    switch (result.kind) {
+      case 'changed':
+        setChanged(result.shortcuts);
+        stop();
+        break;
+      case 'refused':
+        setError(result.error);
+        break;
+      case 'waiting':
+        setError(undefined);
+        break;
+      default:
+        assertNever(result);
     }
   };
 

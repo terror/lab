@@ -116,19 +116,27 @@ export function shortcutCommand(event: KeyboardEvent, changed: Shortcuts) {
   return shortcut && commandFor(shortcut, changed);
 }
 
+type ShortcutChange =
+  | { error: string; kind: 'refused' }
+  | { kind: 'changed'; shortcuts: Shortcuts }
+  | { kind: 'waiting' };
+
 export function changeShortcut(
   command: ShortcutCommand,
   event: KeyboardEvent,
   changed: Shortcuts
-): { error?: string; shortcuts?: Shortcuts } {
+): ShortcutChange {
   if (modifiers.has(event.key)) {
-    return {};
+    return { kind: 'waiting' };
   }
 
   const shortcut = pressedShortcut(event);
 
   if (!shortcut) {
-    return { error: 'Use ⌘ with a letter, number, or symbol.' };
+    return {
+      error: 'Use ⌘ with a letter, number, or symbol.',
+      kind: 'refused',
+    };
   }
 
   const keys = shortcutKeys(shortcut).join('');
@@ -138,16 +146,25 @@ export function changeShortcut(
   const taken = commandFor(shortcut, changed);
 
   if (taken && taken !== command) {
-    return { error: `${keys} is already used for ${shortcutLabels[taken]}.` };
+    return {
+      error: `${keys} is already used for ${shortcutLabels[taken]}.`,
+      kind: 'refused',
+    };
   }
 
   if (shortcut === defaultShortcuts(command)[0]) {
-    return { shortcuts: others };
+    return { kind: 'changed', shortcuts: others };
   }
 
   if (reserved.test(shortcut)) {
-    return { error: `${keys} is already used by your Mac or browser.` };
+    return {
+      error: `${keys} is already used by your Mac or browser.`,
+      kind: 'refused',
+    };
   }
 
-  return { shortcuts: { ...others, [command]: shortcut } };
+  return {
+    kind: 'changed',
+    shortcuts: { ...others, [command]: shortcut },
+  };
 }
