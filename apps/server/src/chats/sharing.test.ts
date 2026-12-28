@@ -319,6 +319,24 @@ test('an app in a shared chat can only show images from that chat', async () => 
   ).toEqual([404, 200, 200]);
 });
 
+test('only people in a shared chat can open the previews of its images', async () => {
+  const [owner, member, outsider] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const path = `/library/${await itemIn(await share(owner, [member], image))}/thumbnail`;
+
+  expect(
+    await Promise.all(
+      [owner, member, outsider].map(({ headers }) =>
+        status(headers, 'GET', path)
+      )
+    )
+  ).toEqual([200, 200, 404]);
+});
+
 test('attaching someone else’s file to a shared chat doesn’t open it', async () => {
   const [owner, member, outsider] = await Promise.all([
     person(),

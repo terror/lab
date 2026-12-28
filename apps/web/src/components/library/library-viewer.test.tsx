@@ -110,6 +110,43 @@ test('a closed viewer stays closed when the next page arrives', async () => {
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('an image shows its preview until the original has loaded', async () => {
+  stubFetch(() =>
+    Response.json({
+      apps: [],
+      items: [
+        {
+          conversation: { id: 1, title: 'foo' },
+          createdAt: new Date(0).toISOString(),
+          id: 2,
+          kind: 'image',
+          name: 'bar',
+          size: 1,
+          upload: null,
+        },
+      ],
+      next: null,
+    })
+  );
+
+  const { screen } = await renderWithRouter(Library);
+
+  await screen.getByRole('button', { name: 'bar' }).click();
+
+  const image = screen.getByRole('dialog').getByAltText('bar');
+
+  const url = `${window.location.origin}/api/library/2`;
+
+  await expect.element(image).toHaveAttribute('src', `${url}/thumbnail`);
+
+  image
+    .element()
+    .parentElement?.querySelector('[hidden]')
+    ?.dispatchEvent(new Event('load'));
+
+  await expect.element(image).toHaveAttribute('src', url);
+});
+
 test('arrow keys still step back from the last image', async () => {
   const image = {
     conversation: { id: 1, title: 'foo' },
