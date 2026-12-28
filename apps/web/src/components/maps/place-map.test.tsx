@@ -31,7 +31,7 @@ test('a route says how long it takes and opens in a maps app', async () => {
   );
 
   await expect
-    .element(screen.getByText('1 hr 2 min · 1.2 km · On foot'))
+    .element(screen.getByText('1 hr 2 min · 0.8 mi · On foot'))
     .toBeVisible();
 
   await screen.getByRole('button', { name: 'Open the route in maps' }).click();

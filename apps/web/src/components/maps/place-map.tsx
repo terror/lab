@@ -13,6 +13,7 @@ import { Bike, CarFront, Footprints, Navigation } from 'lucide-react';
 import { Suspense, lazy, useCallback, useState } from 'react';
 
 import { type Place, type Route, mapLinks, routeLinks } from './links';
+import { travelDistance, travelTime } from './measures';
 
 const MapCanvas = lazy(async () => {
   const { MapCanvas: component } = await import('./map-canvas');
@@ -78,23 +79,9 @@ function OpenIn({
 
 const travel = {
   bicycle: { icon: Bike, label: 'By bike' },
-  drive: { icon: CarFront, label: 'By car' },
+  drive: { icon: CarFront, label: 'By car, without traffic' },
   walk: { icon: Footprints, label: 'On foot' },
 };
-
-function travelTime(seconds: number) {
-  const minutes = Math.ceil(seconds / 60);
-
-  return minutes < 60
-    ? `${minutes} min`
-    : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
-}
-
-function travelDistance(meters: number) {
-  return meters < 1_000
-    ? `${Math.round(meters)} m`
-    : `${(meters / 1_000).toFixed(1)} km`;
-}
 
 function Summary({
   places,
@@ -111,7 +98,7 @@ function Summary({
       <span className='flex-1'>
         <span className='font-medium'>{travelTime(duration)}</span>
         <span className='text-muted-foreground'>
-          {` · ${travelDistance(distance)} · ${label}`}
+          {` · ${travelDistance(distance, navigator.language)} · ${label}`}
         </span>
       </span>
       <OpenIn links={routeLinks(places, mode)} name='the route' />
