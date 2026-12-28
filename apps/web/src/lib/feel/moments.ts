@@ -130,6 +130,11 @@ export const moments = {
     tier: 'run',
     use: 'A view that couldn’t load tips the flask over.',
   },
+  'file.read': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A file you attach is being read, so its pages drop into a flask that fills as they go in.',
+  },
   'home.arrive': {
     budget: [{ max: 1, per: 'session' }],
     hidden: 'wait',

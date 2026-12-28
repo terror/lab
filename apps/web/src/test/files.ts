@@ -127,26 +127,30 @@ function pdf(objects: string[], encryption = '') {
   return new Blob([header, ...bodies, xref], { type: 'application/pdf' });
 }
 
-function fontPdf(stream: string, fonts: string[]) {
+function fontPdf(stream: string, fonts: string[], pages = 1) {
+  const kids = Array.from({ length: pages }, () => '3 0 R').join(' ');
+
   return pdf([
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Pages /Kids [${kids}] /Count ${pages} >>`,
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
     `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     ...fonts,
   ]);
 }
 
-export function textPdf(lines: string[]) {
+export function textPdf(lines: string[], pages?: number) {
   const stream = lines
     .map(
       (line, index) => `BT /F1 12 Tf 20 ${180 - index * 20} Td (${line}) Tj ET`
     )
     .join('\n');
 
-  return fontPdf(stream, [
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ]);
+  return fontPdf(
+    stream,
+    ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],
+    pages
+  );
 }
 
 export function chinesePdf(text: string) {

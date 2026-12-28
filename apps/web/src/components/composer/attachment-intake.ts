@@ -11,6 +11,7 @@ import {
   sameModel,
 } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
+import type { ReadProgress } from '@/lib/pdf';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -36,6 +37,8 @@ function pastedText(data: DataTransfer, files: File[]) {
     !lines.every((line) => files.some(({ name }) => line.endsWith(name)))
   );
 }
+
+export type Reading = { id: number; name: string; progress?: ReadProgress };
 
 type Group = { attachments: Attachment[]; name: string };
 
@@ -87,7 +90,9 @@ export function useAttachmentIntake({
     catalog?.find((candidate) => sameModel(candidate, model))
   );
 
-  const [reading, setReading] = useState(0);
+  const [reading, setReading] = useState<Reading[]>([]);
+
+  const nextId = useRef(0);
 
   const latest = useRef(attachments);
 
@@ -99,18 +104,38 @@ export function useAttachmentIntake({
 
   const attach = async <T extends { name: string }>(
     sources: T[],
-    read: (source: T) => Promise<Attachment[]>
+    read: (
+      source: T,
+      onProgress: (progress: ReadProgress) => void
+    ) => Promise<Attachment[]>
   ) => {
-    setReading((count) => count + 1);
+    const started = sources.slice(0, room).map((source) => {
+      nextId.current += 1;
+
+      return { id: nextId.current, source };
+    });
+
+    const ids = new Set(started.map(({ id }) => id));
+
+    setReading((current) => [
+      ...current,
+      ...started.map(({ id, source }) => ({ id, name: source.name })),
+    ]);
 
     const results = await Promise.allSettled(
-      sources.slice(0, room).map(async (source): Promise<Group> => ({
-        attachments: await read(source),
+      started.map(async ({ id, source }): Promise<Group> => ({
+        attachments: await read(source, (progress) =>
+          setReading((current) =>
+            current.map((file) =>
+              file.id === id ? { ...file, progress } : file
+            )
+          )
+        ),
         name: source.name,
       }))
     );
 
-    setReading((count) => count - 1);
+    setReading((current) => current.filter(({ id }) => !ids.has(id)));
 
     const added = results.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value] : []
@@ -134,7 +159,9 @@ export function useAttachmentIntake({
   };
 
   const addFiles = (files: File[]) =>
-    attach(files, (file) => readAttachment(file, limit));
+    attach(files, (file, onProgress) =>
+      readAttachment(file, limit, onProgress)
+    );
 
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files];
@@ -161,14 +188,16 @@ export function useAttachmentIntake({
   return {
     addFiles,
     addItems: (items: LibraryItem[]) =>
-      attach(items, (item) => readLibraryItem(item, limit)),
+      attach(items, (item, onProgress) =>
+        readLibraryItem(item, limit, onProgress)
+      ),
     attached: new Set(
       attachments.flatMap(({ libraryId }) =>
         libraryId === undefined ? [] : [libraryId]
       )
     ),
     onPaste,
-    reading: reading > 0,
+    reading,
     ready: catalog !== undefined,
     room,
   };

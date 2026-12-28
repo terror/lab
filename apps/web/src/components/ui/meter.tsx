@@ -194,4 +194,4 @@ function Meter({
   );
 }
 
-export { Meter, surface };
+export { Meter, interior, surface };

@@ -1,5 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
+const PAGE_BATCH = 32;
+
 const PAGE_DIMENSION = 2000;
 
 const THUMBNAIL_WIDTH = 480;
@@ -44,26 +46,51 @@ export async function openPdf(data: Uint8Array) {
   return library.getDocument({ BinaryDataFactory: BundledFiles, data });
 }
 
-async function documentText(document: PDFDocumentProxy) {
-  const pages = await Promise.all(
-    Array.from({ length: document.numPages }, async (_, index) => {
-      const page = await document.getPage(index + 1);
+export type ReadProgress = { done: number; total: number };
 
-      const { items } = await page.getTextContent();
+type OnProgress = (progress: ReadProgress) => void;
 
-      return items
-        .map((item) => {
-          if (!('str' in item)) {
-            return '';
-          }
+async function pageText(document: PDFDocumentProxy, number: number) {
+  const page = await document.getPage(number);
 
-          return item.hasEOL ? `${item.str}\n` : item.str;
-        })
-        .join('');
+  const { items } = await page.getTextContent();
+
+  return items
+    .map((item) => {
+      if (!('str' in item)) {
+        return '';
+      }
+
+      return item.hasEOL ? `${item.str}\n` : item.str;
     })
-  );
+    .join('');
+}
 
-  return pages.join('\n\n').trim();
+async function documentText(
+  document: PDFDocumentProxy,
+  limit: number,
+  onProgress: OnProgress | undefined
+) {
+  const total = document.numPages;
+
+  let text = '';
+
+  for (let done = 0; done < total && text.trim().length <= limit;) {
+    const start = done + 1;
+
+    const pages = await Promise.all(
+      Array.from({ length: Math.min(PAGE_BATCH, total - done) }, (_, index) =>
+        pageText(document, start + index)
+      )
+    );
+
+    text += pages.map((page) => `${page}\n\n`).join('');
+    done += pages.length;
+
+    onProgress?.({ done, total });
+  }
+
+  return text.trim();
 }
 
 export async function renderPage(
@@ -123,14 +150,19 @@ async function pageImages(document: PDFDocumentProxy) {
   return images;
 }
 
-export async function readPdf(file: Blob, maxImages: number) {
+export async function readPdf(
+  file: Blob,
+  maxImages: number,
+  limit = Infinity,
+  onProgress?: OnProgress
+) {
   const task = await openPdf(new Uint8Array(await file.arrayBuffer()));
 
   try {
     const document = await task.promise;
 
     const [text, image] = await Promise.all([
-      documentText(document),
+      documentText(document, limit, onProgress),
       thumbnail(document).catch(() => null),
     ]);
 

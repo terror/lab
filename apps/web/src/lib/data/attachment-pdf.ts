@@ -1,3 +1,4 @@
+import type { ReadProgress } from '@/lib/pdf';
 import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { Attachment } from '@lab/protocol/schemas';
 
@@ -43,7 +44,8 @@ function readPages(name: string, pages: number, images: Blob[]) {
 
 export async function readPdf(
   file: File,
-  limit: TextLimit
+  limit: TextLimit,
+  onProgress?: (progress: ReadProgress) => void
 ): Promise<Attachment[]> {
   if (file.size > DOCUMENT_BYTES) {
     throw new Error(tooLarge(file.name));
@@ -53,7 +55,9 @@ export async function readPdf(
 
   const { images, pages, text, thumbnail } = await parsePdf(
     file,
-    ATTACHMENT_LIMIT
+    ATTACHMENT_LIMIT,
+    limit.chars,
+    onProgress
   ).catch((error: unknown) => {
     if (error instanceof Error && error.name === 'PasswordException') {
       throw new Error(hasPassword(file.name), { cause: error });
