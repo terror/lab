@@ -21,13 +21,16 @@ test('the admin picks the model new chats start with', async () => {
       return new Response(null, { status: 204 });
     }
 
+    const responses: Record<string, unknown> = {
+      '/api/models': {
+        default: { id: current?.id, provider: current?.provider },
+        models: [first, second],
+      },
+      '/api/workspace/models': { allowed: null, models: [], used: [] },
+    };
+
     return Response.json(
-      pathname === '/api/models'
-        ? {
-            default: { id: current?.id, provider: current?.provider },
-            models: [first, second],
-          }
-        : { invites: [], people: [], removed: [] }
+      responses[pathname] ?? { invites: [], people: [], removed: [] }
     );
   });
 

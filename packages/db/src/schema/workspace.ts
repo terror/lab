@@ -3,6 +3,7 @@ import {
   check,
   doublePrecision,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -22,6 +23,8 @@ export const workspaceMember = pgTable('workspace_member', {
   removedAt: timestamp('removed_at'),
 });
 
+type ModelKey = { id: string; provider: string };
+
 export const workspace = pgTable(
   'workspace',
   {
@@ -31,6 +34,7 @@ export const workspace = pgTable(
     defaultThinkingLevel: text('default_thinking_level', {
       enum: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
     }),
+    allowedModels: jsonb('allowed_models').$type<ModelKey[]>(),
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())

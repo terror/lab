@@ -19,11 +19,12 @@ import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
-import { findModel, modelChange, models } from '../models/models';
+import { findModel, modelChange } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { startChat } from './actions';
 import { type Parent, parentOf } from './lineage';
 import { checkAttachments, entryAttachments, submitMessage } from './messages';
+import { answeringModel, settleModel } from './model';
 
 export async function newestEntry(
   conversation: Conversation,
@@ -103,10 +104,7 @@ async function resend(
 
   const draft = { attachments: entryAttachments(entry), content };
 
-  checkAttachments(
-    agent?.model && models.getModel(agent.model.provider, agent.model.modelId),
-    draft.attachments
-  );
+  checkAttachments(await answeringModel(source.id), draft.attachments);
 
   return {
     change: agent?.model && {
@@ -130,6 +128,7 @@ async function regenerate(
       ),
     start: async (conversation: Conversation) => {
       await checkSpend(ownerId);
+      await settleModel(conversation);
 
       await conversation.submit({ type: 'continue' }, BACKGROUND_CONTEXT);
     },

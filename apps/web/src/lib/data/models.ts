@@ -85,6 +85,21 @@ function preferredOrDefault(
   return catalog?.default ?? undefined;
 }
 
+export function useAnsweringModel(model: ModelChoice | undefined) {
+  const { data } = useQuery(modelsQueryOptions);
+
+  const options = data?.models ?? [];
+
+  const gone = model && !options.some((option) => sameModel(option, model));
+
+  const replacement = (gone && data?.default) || undefined;
+
+  return {
+    model: replacement ?? model,
+    replacement: options.find((option) => sameModel(option, replacement)),
+  };
+}
+
 export function useChatModel() {
   const models = useQuery(modelsQueryOptions);
 

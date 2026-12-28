@@ -36,6 +36,7 @@ function model(
 
 export const catalog: Catalog = {
   default: { id: 'claude-sonnet-5.5', provider: 'anthropic' },
+  limited: false,
   models: [
     model('anthropic', 'Anthropic', 'claude-opus-5.5', 'Claude Opus 5.5'),
     model('anthropic', 'Anthropic', 'claude-sonnet-5.5', 'Claude Sonnet 5.5'),

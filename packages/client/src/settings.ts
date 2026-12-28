@@ -54,7 +54,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
   skills: ['reusable instructions'],
   trash: ['deleted chats', 'restore'],
   usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
-  workspace: ['people', 'invite', 'default model'],
+  workspace: ['people', 'invite', 'default model', 'allowed models'],
 };
 
 export function settingMatches(section: SettingsSection, query: string) {

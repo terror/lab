@@ -24,10 +24,30 @@ export function NoModels() {
     return null;
   }
 
+  const { limited } = models.data ?? {};
+
   if (!admin) {
     return (
       <p className='mt-2 px-4 text-sm text-muted-foreground'>
-        Lab doesn’t have any models yet. Ask the admin to add a provider.
+        {limited
+          ? 'None of the allowed models are connected. Ask the admin to choose one.'
+          : 'Lab doesn’t have any models yet. Ask the admin to add a provider.'}
+      </p>
+    );
+  }
+
+  if (limited) {
+    return (
+      <p className='mt-2 px-4 text-sm text-muted-foreground'>
+        None of the allowed models are connected. Choose one in{' '}
+        <Link
+          className='font-medium text-foreground underline-offset-4 hover:underline'
+          search={{ section: 'workspace' }}
+          to='/settings'
+        >
+          Settings → Workspace
+        </Link>{' '}
+        to start chatting.
       </p>
     );
   }

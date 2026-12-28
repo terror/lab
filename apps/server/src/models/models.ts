@@ -5,7 +5,7 @@ import {
 } from '@earendil-works/pi-ai/models';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { schema } from '@lab/db';
-import type { modelSchema } from '@lab/protocol/schemas';
+import type { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
@@ -79,13 +79,43 @@ async function availableModels() {
   );
 }
 
-export async function defaultModel() {
-  const [available, [saved]] = await Promise.all([
+type ModelKey = z.infer<typeof modelKeySchema>;
+
+export function sameModel(a: ModelKey, b: ModelKey) {
+  return a.id === b.id && a.provider === b.provider;
+}
+
+export async function workspaceSettings() {
+  const [saved] = await db.select().from(schema.workspace);
+
+  return saved;
+}
+
+function allows(allowed: ModelKey[] | null | undefined, model: ModelKey) {
+  return !allowed || allowed.some((key) => sameModel(key, model));
+}
+
+async function usableModels() {
+  const [available, saved] = await Promise.all([
     availableModels(),
-    db.select().from(schema.workspace),
+    workspaceSettings(),
   ]);
 
-  const chosen = available.find(
+  const usable = available.filter((model) =>
+    allows(saved?.allowedModels, model)
+  );
+
+  return { saved, usable };
+}
+
+function price({ cost }: Model<Api>) {
+  return cost.input + cost.output;
+}
+
+export async function defaultModel() {
+  const { saved, usable } = await usableModels();
+
+  const chosen = usable.find(
     ({ id, provider }) =>
       id === saved?.defaultModelId && provider === saved.defaultModelProvider
   );
@@ -97,8 +127,11 @@ export async function defaultModel() {
     };
   }
 
-  const model =
-    available.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? available[0];
+  const [first] = saved?.allowedModels
+    ? usable.toSorted((a, b) => price(a) - price(b))
+    : usable;
+
+  const model = usable.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? first;
 
   return model && { model, thinkingLevel: undefined };
 }
@@ -107,12 +140,25 @@ export async function requireDefaultModel() {
   const chosen = await defaultModel();
 
   if (!chosen) {
+    const saved = await workspaceSettings();
+
     throw new HTTPException(400, {
-      message: 'Add a provider in settings to start chatting',
+      message: saved?.allowedModels
+        ? 'None of the allowed models are connected. Ask the admin to choose one.'
+        : 'Add a provider in settings to start chatting',
     });
   }
 
   return chosen;
+}
+
+async function saveWorkspace(
+  values: Partial<typeof schema.workspace.$inferInsert>
+) {
+  await db
+    .insert(schema.workspace)
+    .values(values)
+    .onConflictDoUpdate({ set: values, target: schema.workspace.id });
 }
 
 export async function setDefaultModel({
@@ -122,38 +168,96 @@ export async function setDefaultModel({
 }: z.infer<typeof modelSchema>) {
   await findModel(provider, id);
 
-  const values = {
+  await saveWorkspace({
     defaultModelId: id,
     defaultModelProvider: provider,
     defaultThinkingLevel: thinkingLevel ?? null,
-  };
-
-  await db
-    .insert(schema.workspace)
-    .values(values)
-    .onConflictDoUpdate({ set: values, target: schema.workspace.id });
+  });
 }
 
-export async function listModels() {
-  const available = await availableModels();
+export async function setAllowedModels(allowed: ModelKey[] | null) {
+  const chosen = await defaultModel();
 
-  return available.map((model) => ({
+  if (!chosen || allowed === null) {
+    await saveWorkspace({ allowedModels: allowed });
+    return;
+  }
+
+  const { id, provider } = chosen.model;
+
+  if (!allows(allowed, { id, provider })) {
+    throw new HTTPException(400, {
+      message: 'The default model has to stay allowed',
+    });
+  }
+
+  await saveWorkspace({
+    allowedModels: allowed,
+    defaultModelId: id,
+    defaultModelProvider: provider,
+    defaultThinkingLevel: chosen.thinkingLevel ?? null,
+  });
+}
+
+function described(model: Model<Api>) {
+  return {
     contextWindow: model.contextWindow,
-    defaultLevel: defaultLevel(model),
     id: model.id,
     maker: modelMaker(model),
     name: plainName(model.name),
     provider: model.provider,
     providerName: providerName(model.provider),
-    thinkingLevels: getSupportedThinkingLevels(model),
-  }));
+  };
+}
+
+export async function listModels() {
+  const { saved, usable } = await usableModels();
+
+  return {
+    limited: Boolean(saved?.allowedModels),
+    models: usable.map((model) => ({
+      ...described(model),
+      defaultLevel: defaultLevel(model),
+      thinkingLevels: getSupportedThinkingLevels(model),
+    })),
+  };
+}
+
+export async function modelChoices() {
+  const [available, saved] = await Promise.all([
+    availableModels(),
+    workspaceSettings(),
+  ]);
+
+  return {
+    allowed: saved?.allowedModels ?? null,
+    models: available.map((model) => ({
+      ...described(model),
+      price: { input: model.cost.input, output: model.cost.output },
+    })),
+  };
+}
+
+export async function usableModel({ id, provider }: ModelKey) {
+  const model = models.getModel(provider, id);
+
+  const [connected, saved] = await Promise.all([
+    models.checkAuth(provider),
+    workspaceSettings(),
+  ]);
+
+  return model && connected && allows(saved?.allowedModels, { id, provider })
+    ? model
+    : undefined;
 }
 
 export async function findModel(provider: string, id: string) {
-  const model = models.getModel(provider, id);
+  const model = await usableModel({ id, provider });
 
-  if (!model || !(await models.checkAuth(provider))) {
-    throw new HTTPException(400, { message: 'Unknown model' });
+  if (!model) {
+    throw new HTTPException(400, {
+      message: 'This model isn’t available. Choose another one.',
+    });
   }
 
   return model;

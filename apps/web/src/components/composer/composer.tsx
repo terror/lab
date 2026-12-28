@@ -27,13 +27,14 @@ import {
   useMentionMenu,
 } from '@/components/composer/mention-menu';
 import { ModelPicker } from '@/components/composer/model-picker';
+import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
 import { MarginNote } from '@/components/ui/margin-note';
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import type { Attachment } from '@/lib/data/attachments';
 import { notes, useCurrentNote } from '@/lib/data/hints';
-import { type ModelChoice } from '@/lib/data/models';
+import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
@@ -85,7 +86,7 @@ export function Composer({
   commandContext = noCommandContext,
   draft,
   inputRef,
-  model,
+  model: chosen,
   onAttachmentsChange,
   onBackground,
   onDraftChange,
@@ -125,6 +126,7 @@ export function Composer({
   tips?: boolean;
 }) {
   const note = useCurrentNote();
+  const { model, replacement } = useAnsweringModel(chosen);
   const [focused, setFocused] = useState(false);
   const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -391,6 +393,7 @@ export function Composer({
         </output>
       )}
       <NoModels />
+      <ModelReplaced model={replacement} />
       <MarginNote className='absolute inset-x-0 top-full px-5 pt-1.5'>
         {note && <span className='block truncate'>{notes[note.id]}</span>}
       </MarginNote>

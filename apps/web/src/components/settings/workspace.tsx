@@ -1,4 +1,5 @@
 import { ModelPicker } from '@/components/composer/model-picker';
+import { AllowedModels } from '@/components/settings/allowed-models';
 import { People } from '@/components/settings/people';
 import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
@@ -12,7 +13,7 @@ export function Workspace() {
   return (
     <>
       <PageHeader
-        description='Who can use Lab, what they’ve spent this month, and the model they start with. Everyone’s chats stay private.'
+        description='Who can use Lab, what they’ve spent this month, and the models they can use. Everyone’s chats stay private.'
         title='Workspace'
       />
       <ul className='flex flex-col gap-0.5'>
@@ -31,6 +32,7 @@ export function Workspace() {
           description='For anyone who hasn’t picked their own.'
           label='Default model'
         />
+        <AllowedModels />
       </ul>
       <People />
     </>
