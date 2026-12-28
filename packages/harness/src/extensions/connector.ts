@@ -50,14 +50,26 @@ function summary(args: Record<string, unknown>) {
 function namedTools(slug: string, tools: readonly ConnectorTool[]) {
   const taken = new Set<string>();
 
-  return tools.map((tool): [string, ConnectorTool] => {
-    const base = connectorToolName(slug, tool.name);
+  const copies = new Map<string, number>();
 
-    const name =
-      [
-        base,
-        ...tools.map((_, index) => `${base.slice(0, 60)}_${index + 2}`),
-      ].find((candidate) => !taken.has(candidate)) ?? base;
+  const free = (base: string): string => {
+    if (!taken.has(base)) {
+      return base;
+    }
+
+    const stem = base.slice(0, 60);
+
+    const copy = (copies.get(stem) ?? 1) + 1;
+
+    copies.set(stem, copy);
+
+    const name = `${stem}_${copy}`;
+
+    return taken.has(name) ? free(base) : name;
+  };
+
+  return tools.map((tool): [string, ConnectorTool] => {
+    const name = free(connectorToolName(slug, tool.name));
 
     taken.add(name);
 

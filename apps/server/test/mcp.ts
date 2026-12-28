@@ -92,6 +92,57 @@ export function serveBrokenMcp(body: string) {
   return serve(async () => new Response(body, { status: 500 }));
 }
 
+export function servePingingMcp(pings: number, replied: () => void) {
+  return serve(async (request) => {
+    if (request.method === 'GET') {
+      replied();
+
+      return new Response(null, { status: 405 });
+    }
+
+    const { id, method } = z
+      .object({ id: z.unknown().optional(), method: z.string().optional() })
+      .parse(await request.clone().json());
+
+    if (method === undefined) {
+      replied();
+
+      return new Promise(() => {});
+    }
+
+    if (method !== 'tools/list') {
+      return handleMcp(request);
+    }
+
+    const tool = {
+      inputSchema: { type: 'object' },
+      name: 'foo',
+      outputSchema: {
+        properties: { bar: { pattern: '(', type: 'string' } },
+        type: 'object',
+      },
+    };
+
+    const messages = [
+      ...Array.from({ length: pings }, (_, ping) => ({
+        id: ping,
+        method: 'ping',
+      })),
+      { id, result: { tools: [tool] } },
+    ];
+
+    return new Response(
+      messages
+        .map(
+          (message) =>
+            `data: ${JSON.stringify({ ...message, jsonrpc: '2.0' })}\n\n`
+        )
+        .join(''),
+      { headers: { 'content-type': 'text/event-stream' } }
+    );
+  });
+}
+
 export function serveEndlessMcp() {
   return serve(endlessMcp);
 }

@@ -7,7 +7,7 @@ import {
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
@@ -17,7 +17,14 @@ import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { connectorAuth, connectorFetch } from './auth';
-import { dropped, listTools, opened, resultText } from './client';
+import {
+  connectorClient,
+  dropped,
+  listTools,
+  opened,
+  resultText,
+  withoutListening,
+} from './client';
 import { connectorSlug, connectorsExtensionName } from './names';
 
 type Row = typeof schema.connector.$inferSelect;
@@ -151,12 +158,12 @@ async function connect({
   trustReadOnly,
   url,
 }: Row): Promise<Entry> {
-  const client = new Client({ name: 'Lab', version: '1.0.0' });
+  const client = connectorClient();
 
   try {
     const transport = new StreamableHTTPClientTransport(new URL(url), {
       authProvider: connectorAuth(id),
-      fetch: await connectorFetch({ id, ownerId }),
+      fetch: withoutListening(await connectorFetch({ id, ownerId })),
     });
 
     await opened(client, transport);
