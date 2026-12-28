@@ -32,6 +32,8 @@ const networkNotes: Record<NetworkMode, string> = {
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
+const KILLED_CODES = new Set([124, 137]);
+
 const sandboxExec = labTool({
   name: 'sandbox_exec',
   description:
@@ -53,7 +55,11 @@ const sandboxExec = labTool({
       })
     ),
   }),
-  execute: ({ command, computer: place, timeout }, api, context) =>
+  execute: (
+    { command, computer: place, timeout = DEFAULT_TIMEOUT_SECONDS },
+    api,
+    context
+  ) =>
     changing<ToolDetails<'sandbox_exec'>>(
       api,
       context,
@@ -67,10 +73,15 @@ const sandboxExec = labTool({
           command,
           onOutput: (chunk) => api.output(chunk),
           signal: context.abortSignal,
-          timeoutMs: (timeout ?? DEFAULT_TIMEOUT_SECONDS) * 1_000,
+          timeoutMs: timeout * 1_000,
         });
 
-        const header = `Exit code ${run.exitCode}`;
+        const killed =
+          KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
+
+        const header = killed
+          ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
+          : `Exit code ${run.exitCode}`;
 
         return {
           details: {
