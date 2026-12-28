@@ -26,7 +26,7 @@ import { chatStates, running } from './activity';
 import { ask } from './asks';
 import { chatFailure } from './ending';
 import { flushHistory } from './history';
-import { latestMessage, messageData } from './message-entry';
+import { messageData, recentMessages } from './message-entry';
 import { plain } from './message-search';
 import { askedBy } from './payer';
 import { readPlan } from './plan';
@@ -69,7 +69,9 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
     .select({
       finishedAt: table.lastMessageAt,
       id: table.id,
+      memberReadAt: schema.conversationMember.readAt,
       owner: { id: schema.user.id, name: schema.user.name },
+      ownerReadAt: table.readAt,
       projectId: table.projectId,
       title: table.title,
     })
@@ -89,24 +91,38 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
     .limit(LIMIT);
 
   const news = await Promise.all(
-    rows.map(async ({ owner, ...row }) => {
+    rows.map(async ({ memberReadAt, owner, ownerReadAt, ...row }) => {
       const conversation = await harness().conversation(
         row.id,
         BACKGROUND_CONTEXT
       );
 
-      const message = conversation && (await latestMessage(conversation));
+      const entries = conversation ? await recentMessages(conversation) : [];
 
-      const data = message && messageData(message);
+      const messages = entries.flatMap((entry) => {
+        const data = messageData(entry);
 
-      if (!data) {
+        return data
+          ? [
+              {
+                asked: data.asked,
+                author: data.author ?? owner,
+                mentioned: data.mentions?.includes(userId) === true,
+                sentAt: new Date(entry.model?.[0]?.timestamp ?? row.finishedAt),
+                text: data.text,
+              },
+            ]
+          : [];
+      });
+
+      const [latest] = messages;
+
+      if (!latest) {
         return {};
       }
 
-      const { asked, author = owner, text } = data;
-
-      if (author.id === userId) {
-        return asked === false || busy.has(row.id)
+      if (latest.author.id === userId) {
+        return latest.asked === false || busy.has(row.id)
           ? {}
           : {
               answered: {
@@ -116,21 +132,30 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
             };
       }
 
+      const readAt = owner.id === userId ? ownerReadAt : memberReadAt;
+
+      const mention = messages.find(
+        ({ mentioned, sentAt }) => mentioned && (!readAt || sentAt > readAt)
+      );
+
       return {
-        message: {
-          from: author.name,
-          id: row.id,
-          preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
-          sentAt: row.finishedAt.toISOString(),
-          title: row.title,
-        },
+        messages: [...new Set([latest, mention ?? latest])].map(
+          ({ author, mentioned, sentAt, text }) => ({
+            from: author.name,
+            id: row.id,
+            mentioned,
+            preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
+            sentAt: sentAt.toISOString(),
+            title: row.title,
+          })
+        ),
       };
     })
   );
 
   return {
     answered: news.flatMap(({ answered }) => answered ?? []),
-    messages: news.flatMap(({ message }) => message ?? []),
+    messages: news.flatMap(({ messages }) => messages ?? []),
   };
 }
 

@@ -1,3 +1,4 @@
+import type { Speaker } from '@/components/chat/speakers';
 import { AttachMenu } from '@/components/composer/attach-menu';
 import {
   attachmentLimitMessage,
@@ -21,6 +22,10 @@ import {
   useComposerTip,
 } from '@/components/composer/composer-tip';
 import { DraftMarks } from '@/components/composer/draft-marks';
+import {
+  MentionMenu,
+  useMentionMenu,
+} from '@/components/composer/mention-menu';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { NoModels } from '@/components/composer/no-models';
 import { MarginNote } from '@/components/ui/margin-note';
@@ -47,6 +52,8 @@ import {
 import TextareaAutosize from 'react-textarea-autosize';
 
 const noQuotes: string[] = [];
+
+const nobody: Speaker[] = [];
 
 const ignoreQuotes = () => undefined;
 
@@ -87,6 +94,7 @@ export function Composer({
   onSteer,
   onStop,
   onSubmit,
+  people = nobody,
   shared = false,
   placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
@@ -108,6 +116,7 @@ export function Composer({
   onSteer?: (content: string) => void;
   onStop?: () => void;
   onSubmit: (content: string) => void;
+  people?: Speaker[];
   placeholder?: string;
   quotes?: string[];
   running?: boolean;
@@ -230,8 +239,10 @@ export function Composer({
     (command) => void runCommand(command)
   );
 
+  const mentions = useMentionMenu(draft, shared ? people : undefined);
+
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (commands.onKeyDown(event)) {
+    if (commands.onKeyDown(event) || mentions.onKeyDown(event)) {
       return;
     }
 
@@ -271,14 +282,8 @@ export function Composer({
 
   return (
     <form onSubmit={onFormSubmit} className='relative w-full'>
-      {commands.open && (
-        <CommandMenu
-          id={commands.id}
-          matches={commands.matches}
-          onRun={commands.run}
-          selected={commands.selected}
-        />
-      )}
+      <CommandMenu menu={commands} />
+      <MentionMenu menu={mentions} />
       <div className='flex flex-col rounded-3xl border bg-background shadow-sm focus-ring-within'>
         <ComposerQuotes onQuotesChange={onQuotesChange} quotes={quotes} />
         <AttachmentPreviews
@@ -287,9 +292,10 @@ export function Composer({
           reading={intake.reading}
         />
         <div className='relative flex flex-col'>
-          {shared && <DraftMarks ref={marks} text={draft} />}
+          {shared && <DraftMarks people={people} ref={marks} text={draft} />}
           <TextareaAutosize
             {...commands.textbox}
+            {...mentions.textbox}
             aria-label='Message'
             className={cn(
               'relative max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
@@ -298,7 +304,10 @@ export function Composer({
             maxRows={12}
             minRows={1}
             aria-description={tip}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+              setFocused(false);
+              mentions.onLeave();
+            }}
             onChange={(event) => {
               if (listening) {
                 dictation.onType();
@@ -306,6 +315,7 @@ export function Composer({
 
               note?.retire();
               onDraftChange(event.target.value);
+              mentions.onCaret(event.target);
             }}
             onFocus={() => setFocused(true)}
             onKeyDown={onKeyDown}
@@ -315,6 +325,7 @@ export function Composer({
                 marks.current.scrollTop = currentTarget.scrollTop;
               }
             }}
+            onSelect={({ currentTarget }) => mentions.onCaret(currentTarget)}
             placeholder={placeholder}
             ref={inputRef}
             value={draft}

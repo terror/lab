@@ -28,6 +28,7 @@ type Finished = {
 type Said = {
   from: string;
   id: number;
+  mentioned?: boolean;
   preview: string;
   sentAt: string;
   title: string | null;
@@ -83,7 +84,7 @@ export function alertsFor({
       body: chat.preview,
       id: chat.id,
       key: saidKey(chat),
-      title: `${chat.from} · ${conversationTitle(chat.title)}`,
+      title: `${chat.from}${chat.mentioned ? ' mentioned you' : ''} · ${conversationTitle(chat.title)}`,
     })),
     ...finished.map((chat) => ({
       body: chat.failure ? runEndingTitles[chat.failure] : chat.preview,

@@ -383,7 +383,11 @@ test('a shared chat names people once and says who Lab answers', async () => {
   });
 
   const screen = await openChat(
-    [said(1, false, 'foo'), said(2, true, '@Lab qux'), { ...reply, id: 3 }],
+    [
+      said(1, false, 'foo @baz'),
+      said(2, true, '@Lab qux'),
+      { ...reply, id: 3 },
+    ],
     { owner: null, people: [{ ...author, image: null }] }
   );
 
@@ -402,7 +406,7 @@ test('a shared chat names people once and says who Lab answers', async () => {
       })
     )
   ).toEqual([
-    { faces: 1, mention: undefined, named: 1, text: 'Bbazfoo' },
+    { faces: 1, mention: '@baz', named: 1, text: 'Bbazfoo @baz' },
     { faces: 0, mention: '@Lab', named: 0, text: 'baz bob@Lab qux' },
     { faces: 0, mention: undefined, named: 0, text: 'Lab answering bazbar' },
   ]);

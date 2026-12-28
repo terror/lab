@@ -90,6 +90,14 @@ test('turning notifications on tells you about chats while Lab is in the backgro
         sentAt: '2026-01-01T00:00:00.000Z',
         title: 'baz',
       },
+      {
+        from: 'corge',
+        id: 6,
+        mentioned: true,
+        preview: 'bar',
+        sentAt: '2026-01-01T00:00:00.000Z',
+        title: 'baz',
+      },
     ],
     waiting: [
       {
@@ -102,7 +110,7 @@ test('turning notifications on tells you about chats while Lab is in the backgro
 
   await expect.poll(() => fetch.mock.calls.length, { timeout: 6_000 }).toBe(3);
 
-  FakeNotification.shown[3]?.dispatchEvent(new Event('click'));
+  FakeNotification.shown[4]?.dispatchEvent(new Event('click'));
 
   await expect.poll(() => router.state.location.pathname).toBe('/c/2');
 
@@ -116,6 +124,7 @@ test('turning notifications on tells you about chats while Lab is in the backgro
     },
     { body: 'qux', tag: 'lab-3', title: 'Needs you · Untitled chat' },
     { body: 'bar', tag: 'lab-5', title: 'corge · baz' },
+    { body: 'bar', tag: 'lab-6', title: 'corge mentioned you · baz' },
     { body: 'bar', tag: 'lab-2', title: 'Done · baz' },
     {
       body: 'Couldn’t finish this answer',

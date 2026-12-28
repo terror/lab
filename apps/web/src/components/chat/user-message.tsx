@@ -1,4 +1,4 @@
-import type { Speaker } from '@/components/chat/speakers';
+import { type Speaker, useSpeakersIn } from '@/components/chat/speakers';
 import type { Versions } from '@/components/chat/versions';
 import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
@@ -180,8 +180,20 @@ function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
 }
 
 function SharedText({ text }: { text: string }) {
-  return splitMentions(text).map((part, index) =>
-    part.mention ? <Mention key={index}>{part.text}</Mention> : part.text
+  const speakers = useSpeakersIn(useContext(ToolConversation));
+
+  const washes = new Map(
+    speakers.map(({ label, name, tone }) => [label ?? name, tone?.wash])
+  );
+
+  return splitMentions(text, [...washes.keys()]).map((part, index) =>
+    part.name ? (
+      <Mention key={index} className={washes.get(part.name)}>
+        {part.text}
+      </Mention>
+    ) : (
+      part.text
+    )
   );
 }
 

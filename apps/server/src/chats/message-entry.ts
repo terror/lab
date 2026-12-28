@@ -20,6 +20,7 @@ const messageDataSchema = z.object({
       })
     )
     .default([]),
+  mentions: z.array(z.string()).optional(),
   scheduled: z.object({ run: z.number(), task: z.number() }).optional(),
   text: z.string().default(''),
 });
@@ -36,17 +37,23 @@ export function messageData(entry: Pick<EntryRecord, 'data' | 'kind'>) {
     : undefined;
 }
 
-export async function latestMessage(
+export async function recentMessages(
   conversation: Conversation,
   cursor?: Cursor
-): Promise<EntryRecord | undefined> {
+): Promise<EntryRecord[]> {
   const page = await conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT);
 
-  const entry = page.items.find(isMessage);
+  const messages = page.items.filter(isMessage);
 
-  if (entry || page.next === undefined) {
-    return entry;
+  if (messages.length > 0 || page.next === undefined) {
+    return messages;
   }
 
-  return latestMessage(conversation, page.next);
+  return recentMessages(conversation, page.next);
+}
+
+export async function latestMessage(conversation: Conversation) {
+  const [latest] = await recentMessages(conversation);
+
+  return latest;
 }

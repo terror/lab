@@ -1,14 +1,16 @@
+import { type Speaker, useChosen } from '@/components/chat/speakers';
 import { Composer } from '@/components/composer/composer';
 import { useUnsentAttachments } from '@/lib/data/attachments';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import { useStartChat } from '@/lib/data/start-chat';
-import type { Ref } from 'react';
+import type { ComponentProps, Ref } from 'react';
 
 export function StartComposer({
   background = false,
   draft: draftKey,
   inputRef,
+  mentionable,
   people,
   placeholder,
   projectId,
@@ -17,6 +19,7 @@ export function StartComposer({
   background?: boolean;
   draft: Parameters<typeof useDraft>[0];
   inputRef?: Ref<HTMLTextAreaElement>;
+  mentionable?: Speaker[];
   people?: string[];
   placeholder?: string;
   projectId?: number;
@@ -57,9 +60,28 @@ export function StartComposer({
       onDraftChange={setDraft}
       onModelChange={setModel}
       onSubmit={(content) => void send(start, content)}
+      people={mentionable}
       placeholder={placeholder}
       shared={people !== undefined}
       submitting={start.isPending || behind.isPending}
+    />
+  );
+}
+
+export function SharedStartComposer({
+  inputRef,
+  people,
+}: Pick<ComponentProps<typeof StartComposer>, 'inputRef'> & {
+  people: string[];
+}) {
+  const mentionable = useChosen(people);
+
+  return (
+    <StartComposer
+      draft='shared'
+      inputRef={inputRef}
+      mentionable={mentionable}
+      people={people}
     />
   );
 }
