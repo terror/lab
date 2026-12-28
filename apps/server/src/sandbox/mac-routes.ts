@@ -1,13 +1,12 @@
-import { getBunServer } from '@hono/bun';
 import type { MacEvent } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
-import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { type BunServer, streamUser } from '../chats/event-streams';
+import { streamUser } from '../chats/event-streams';
+import { liveStream, onAbort } from '../http/live-stream';
 import { uuidParam, validator } from '../http/validator';
 import { MAX_SAVE_BYTES } from './files';
 import {
@@ -18,8 +17,6 @@ import {
   macReply,
   openMacLink,
 } from './mac';
-
-const HEARTBEAT_MS = 25_000;
 
 const REPLY_BYTES = 2_000_000;
 
@@ -42,43 +39,33 @@ const mac = new Hono()
       throw new HTTPException(409, { message: 'Lab isn’t using this Mac' });
     }
 
-    getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
+    const closed = new AbortController();
 
-    return streamSSE(c, async (stream) => {
-      const closed = Promise.withResolvers<void>();
+    return liveStream(
+      c,
+      closed,
+      async (headers) => (await streamUser(headers)) !== undefined,
+      async (stream, signal) => {
+        const send = (event: MacEvent, data: string) =>
+          stream.writeSSE({ data, event });
 
-      stream.onAbort(() => closed.resolve());
+        const release = openMacLink(ownerId, {
+          close: () => closed.abort(),
+          device: id,
+          send: (request: MacRequest) => {
+            void send('request', JSON.stringify(request));
+          },
+        });
 
-      const release = openMacLink(ownerId, {
-        close: closed.resolve,
-        device: id,
-        send: (request: MacRequest) => {
-          void stream.writeSSE({
-            data: JSON.stringify(request),
-            event: 'request' satisfies MacEvent,
-          });
-        },
-      });
+        onAbort(signal, release);
 
-      await stream.writeSSE({ data: '', event: 'ready' satisfies MacEvent });
+        await send('ready', '');
 
-      const beat = async () => {
-        if (await streamUser(c.req.raw.headers).catch(() => undefined)) {
-          await stream.write(': ping\n\n');
-        } else {
-          closed.resolve();
-        }
-      };
-
-      const heartbeat = setInterval(() => {
-        void beat();
-      }, HEARTBEAT_MS);
-
-      await closed.promise;
-
-      clearInterval(heartbeat);
-      release();
-    });
+        await new Promise<void>((resolve) => {
+          onAbort(signal, resolve);
+        });
+      }
+    );
   })
   .post(
     '/requests/:id',
