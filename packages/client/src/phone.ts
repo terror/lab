@@ -1,8 +1,13 @@
+import type { Preferences } from '@lab/protocol/preferences';
 import { z } from 'zod';
 
-const themeSchema = z.enum(['system', 'light', 'dark']);
+export type Theme = Preferences['theme'];
 
-export type Theme = z.infer<typeof themeSchema>;
+const themeSchema = z.enum({
+  dark: 'dark',
+  light: 'light',
+  system: 'system',
+} satisfies { [Name in Theme]: Name });
 
 export const phoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('composing') }),

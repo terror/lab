@@ -1,3 +1,5 @@
+import type { RunEnding } from '@lab/protocol/schemas';
+
 import { conversationTitle } from './chats';
 
 export const runEndingTitles = {
@@ -13,10 +15,10 @@ export const runEndingTitles = {
   restart_limit: 'Couldn’t finish this answer after several tries',
   spend_limit: 'Couldn’t finish because this month’s limit was reached',
   turn_limit: 'Couldn’t finish within the tool use limit for one answer',
-};
+} satisfies Record<RunEnding, string>;
 
 type Finished = {
-  failure?: keyof typeof runEndingTitles | null;
+  failure?: RunEnding | null;
   finishedAt: string;
   id: number;
   preview: string;

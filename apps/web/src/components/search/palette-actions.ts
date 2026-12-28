@@ -1,7 +1,7 @@
 import { usePreference } from '@/lib/data/preferences';
 import type { Row } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { useDark } from '@/lib/feel/theme';
+import { useDark } from '@/lib/feel/dark';
 import { FolderPlus, Moon, Plus, Sun } from 'lucide-react';
 
 export function useActions({

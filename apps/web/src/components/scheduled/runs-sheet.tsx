@@ -39,7 +39,6 @@ import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/client/alerts';
 import { assertNever } from '@lab/protocol/assert';
-import type { RunEnding } from '@lab/protocol/schemas';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -51,8 +50,7 @@ const tellOptions = [
   { label: 'Only changes', value: 'changes' },
 ] as const;
 
-const endings: Partial<Record<string, string>> =
-  runEndingTitles satisfies Record<RunEnding, string>;
+const endings: Partial<Record<string, string>> = runEndingTitles;
 
 function when(run: TaskRun) {
   const { day, time } = dayTime(run.startedAt);

@@ -147,6 +147,7 @@
     "packages/client": {
       "name": "@lab/client",
       "dependencies": {
+        "@lab/protocol": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {

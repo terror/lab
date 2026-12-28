@@ -1,5 +1,5 @@
 import { download } from '@/lib/download';
-import { useDark } from '@/lib/feel/theme';
+import { useDark } from '@/lib/feel/dark';
 import { appBridge } from '@lab/server/app-kit';
 import { useMutation } from '@tanstack/react-query';
 
