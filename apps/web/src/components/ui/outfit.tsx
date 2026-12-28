@@ -3,21 +3,39 @@ import { tracePixels } from '@/lib/pixels';
 const CELL = 2;
 
 const inks = {
+  a: 'fill-outfit-amber',
   b: 'fill-outfit-blue',
   c: 'fill-spark-coral',
+  g: 'fill-outfit-green',
+  i: 'fill-outfit-ice',
   k: 'fill-outfit-dark',
+  n: 'fill-outfit-brown',
+  p: 'fill-outfit-purple',
   r: 'fill-outfit-red',
   s: 'fill-spark-blue',
   w: 'fill-outfit-trim',
   y: 'fill-spark-yellow',
 };
 
-type Art = {
+type Piece = {
+  delay?: number;
+  motion?:
+    | 'blink'
+    | 'bob'
+    | 'fall'
+    | 'flap'
+    | 'float'
+    | 'spin'
+    | 'stroll'
+    | 'sway';
+  origin?: 'bottom' | 'left' | 'right' | 'top';
   part: 'blue' | 'coral' | 'yellow';
   rows: string[];
   x: number;
   y: number;
 };
+
+type Look = { name: string; pieces: Piece[] };
 
 const outfits = {
   'bunny-ears': {
@@ -104,26 +122,37 @@ const outfits = {
     x: 4,
     y: -12,
   },
-} satisfies Record<string, Art>;
+} satisfies Record<string, Piece>;
 
 type OutfitName = keyof typeof outfits;
 
 const outfitNames = Object.keys(outfits) as OutfitName[];
 
-function Outfit({ name }: { name: OutfitName }) {
-  const art = outfits[name];
+function lookOf(name: OutfitName): Look {
+  return { name, pieces: [outfits[name]] };
+}
 
+function Outfit({ look }: { look: Look }) {
   return (
-    <g data-outfit={name} data-part={art.part}>
-      {Object.entries(inks).map(([ink, className]) => (
-        <path
-          key={ink}
-          className={className}
-          d={tracePixels(art.rows, ink, { ...art, cell: CELL })}
-        />
+    <g data-outfit={look.name}>
+      {look.pieces.map(({ delay = 0, motion, origin, part, rows, x, y }) => (
+        <g key={`${x} ${y}`} data-part={part}>
+          <g
+            data-motion={motion}
+            style={{ animationDelay: `${delay}s`, transformOrigin: origin }}
+          >
+            {Object.entries(inks).map(([ink, className]) => (
+              <path
+                key={ink}
+                className={className}
+                d={tracePixels(rows, ink, { cell: CELL, x, y })}
+              />
+            ))}
+          </g>
+        </g>
       ))}
     </g>
   );
 }
 
-export { Outfit, type OutfitName, outfitNames };
+export { type Look, lookOf, Outfit, type OutfitName, outfitNames };

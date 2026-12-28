@@ -1,7 +1,9 @@
 import type { Scene } from '../scene';
+import { outfit } from './outfit';
 
 export const scene: Scene = {
   label: 'Stars',
   load: async () => (await import('./stars')).stars,
+  outfit,
   season: { from: 801, to: 831 },
 };

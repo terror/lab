@@ -1,0 +1,29 @@
+import type { Look } from '@/components/ui/outfit';
+
+export const outfit: Look = {
+  name: 'snow',
+  pieces: [
+    {
+      part: 'coral',
+      rows: [
+        '....ww....',
+        '...wwww...',
+        '..ssssss..',
+        '.wswswsws.',
+        '.ssssssss.',
+        '.wwwwwwww.',
+      ],
+      x: 6,
+      y: -10,
+    },
+    { part: 'coral', rows: ['rrwrrw', 'wrrwrr'], x: 10, y: 7 },
+    {
+      motion: 'sway',
+      origin: 'top',
+      part: 'coral',
+      rows: ['rr', 'ww', 'rr', 'ww'],
+      x: 18,
+      y: 11,
+    },
+  ],
+};

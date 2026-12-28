@@ -103,8 +103,13 @@
   --color-status-attention: var(--status-attention);
   --color-presence-online: var(--chart-3);
   --color-presence-away: var(--spark-yellow);
+  --color-outfit-amber: var(--outfit-amber);
   --color-outfit-blue: var(--outfit-blue);
+  --color-outfit-brown: var(--outfit-brown);
   --color-outfit-dark: var(--outfit-dark);
+  --color-outfit-green: var(--outfit-green);
+  --color-outfit-ice: var(--outfit-ice);
+  --color-outfit-purple: var(--outfit-purple);
   --color-outfit-red: var(--outfit-red);
   --color-outfit-trim: var(--outfit-trim);
   --color-person-1: var(--chart-3);
@@ -210,8 +215,13 @@
   --spark-yellow: #f1be58;
   --spark-yellow-ink: #8a6210;
   --spark-yellow-wash: #fdf4e1;
+  --outfit-amber: #d98a3d;
   --outfit-blue: #2b6f92;
+  --outfit-brown: #8a5f3c;
   --outfit-dark: oklch(0.3 0 0);
+  --outfit-green: #5e9e68;
+  --outfit-ice: #a5cfe6;
+  --outfit-purple: #7a6c9e;
   --outfit-red: #b5483b;
   --outfit-trim: oklch(0.87 0 0);
   --usage-1: #7dbede;

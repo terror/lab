@@ -1,7 +1,7 @@
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
 import { LiveMark } from './live-mark';
-import { outfitNames } from './outfit';
+import { lookOf, outfitNames } from './outfit';
 
 const meta = preview.meta({
   component: LiveMark,
@@ -13,7 +13,7 @@ export const Outfits = meta.story({
   render: () => (
     <div className='flex flex-wrap items-end gap-10 pt-6'>
       {outfitNames.map((name) => (
-        <LiveMark key={name} className='size-10' outfit={name} />
+        <LiveMark key={name} className='size-10' outfit={lookOf(name)} />
       ))}
     </div>
   ),

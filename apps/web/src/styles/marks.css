@@ -888,6 +888,105 @@
   }
 }
 
+[data-slot='live-mark'] [data-motion] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes outfit-blink {
+  0%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.1;
+  }
+}
+
+@keyframes outfit-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes outfit-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-4px, 14px) rotate(-90deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, 34px) rotate(-180deg);
+  }
+}
+
+@keyframes outfit-flap {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70%,
+  90% {
+    transform: scaleX(0.55);
+  }
+  80% {
+    transform: none;
+  }
+}
+
+@keyframes outfit-float {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 4px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(26px, -22px);
+  }
+}
+
+@keyframes outfit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes outfit-stroll {
+  0%,
+  20%,
+  100% {
+    transform: none;
+  }
+  50%,
+  70% {
+    transform: translate(4px, 4px);
+  }
+}
+
+@keyframes outfit-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
 [data-slot='live-mark'] [data-part='all'] {
   transform-origin: 16px 30px;
 }
@@ -1020,6 +1119,42 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  [data-motion='blink'] {
+    animation: outfit-blink 3s ease-in-out infinite;
+  }
+
+  [data-motion='bob'] {
+    animation: outfit-bob 4s ease-in-out infinite;
+  }
+
+  [data-motion='fall'] {
+    animation: outfit-fall 6s linear infinite;
+  }
+
+  [data-motion='flap'] {
+    animation: outfit-flap 2.4s ease-in-out infinite;
+  }
+
+  [data-motion='float'] {
+    animation: outfit-float 7s ease-out infinite;
+  }
+
+  [data-motion='spin'] {
+    animation: outfit-spin 9s linear infinite;
+  }
+
+  [data-motion='stroll'] {
+    animation: outfit-stroll 9s ease-in-out infinite;
+  }
+
+  [data-motion='sway'] {
+    animation: outfit-sway 5s ease-in-out infinite;
+  }
+
+  [data-slot='live-mark'][data-state='doze'] [data-motion] {
+    animation-play-state: paused;
+  }
+
   [data-slot='live-mark'][data-state='assemble']
     :where([data-part='coral'], [data-part='blue'], [data-part='yellow']) {
     animation:

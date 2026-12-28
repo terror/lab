@@ -1,0 +1,25 @@
+import type { Look } from '@/components/ui/outfit';
+
+export const outfit: Look = {
+  name: 'fireflies',
+  pieces: [
+    {
+      part: 'coral',
+      rows: ['..kkkk..', '.k....k.', '.k....k.', 'kkkkkkkk', 'kwwkkkkk'],
+      x: 8,
+      y: -8,
+    },
+    { motion: 'blink', part: 'coral', rows: ['y'], x: 15, y: 9 },
+    { delay: 1.1, motion: 'blink', part: 'blue', rows: ['y'], x: 8, y: 22 },
+    { delay: 2, motion: 'blink', part: 'blue', rows: ['y'], x: 12, y: 19 },
+    { delay: 0.6, motion: 'blink', part: 'yellow', rows: ['w'], x: 21, y: 23 },
+    {
+      delay: 1.6,
+      motion: 'blink',
+      part: 'coral',
+      rows: ['.y.', 'yyy', '.y.'],
+      x: 27,
+      y: 1,
+    },
+  ],
+};

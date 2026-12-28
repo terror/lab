@@ -109,7 +109,8 @@ export function NewChat({
   const staged = useMoment('home.scene').on && !people;
   const [choice] = usePreference('scene');
   const [day] = useState(() => new Date());
-  const scene = staged ? sceneFor(choice, day) : undefined;
+  const chosen = sceneFor(choice, day);
+  const scene = staged ? chosen : undefined;
   const greeting = people
     ? 'New shared chat'
     : greetingFor(`${user.id}:${day.toDateString()}`);
@@ -158,7 +159,11 @@ export function NewChat({
                 'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-2'
             )}
           >
-            <HomeMark assemble={fade} />
+            <HomeMark
+              assemble={fade}
+              picked={choice !== 'auto'}
+              scene={chosen}
+            />
             <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
               {fade ? <Words text={greeting} /> : greeting}
             </h1>
