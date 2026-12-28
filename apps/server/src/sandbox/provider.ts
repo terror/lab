@@ -15,6 +15,9 @@ type ComputerState = {
 export type SandboxComputer = {
   name: string;
   networkMode: () => Promise<NetworkMode>;
+  onResume: (
+    run: (command: string, args: string[]) => Promise<string>
+  ) => Promise<void>;
 };
 
 export type SandboxProvider = {

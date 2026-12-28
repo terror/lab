@@ -157,6 +157,12 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       onCreate: async () => {
         state.confirmed = mode;
       },
+      onResume: (resumed) =>
+        computer
+          .onResume(async (command, args) =>
+            (await resumed.runCommand(command, args)).stdout()
+          )
+          .catch(report),
       resume: true,
       timeout: IDLE_TIMEOUT_MS,
     });
@@ -296,7 +302,11 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       }
     },
     remove: async (computer, path) => {
-      await (await find(computer))?.runCommand('rm', ['-rf', path]);
+      const sandbox = await find(computer);
+
+      if (sandbox?.status === 'running') {
+        await sandbox.runCommand('rm', ['-rf', path]);
+      }
     },
     stop: async (computer) => {
       await (await find(computer))?.stop();

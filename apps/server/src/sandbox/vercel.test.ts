@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle } from '../../test/client';
+import { call, chat, create, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../models/credentials';
 import { readUpTo, vercel } from './vercel';
@@ -126,7 +126,11 @@ test('a computer is opened and updated with the internet access saved at that mo
 
   const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
 
-  const computer = { name: 'qux', networkMode: async () => saved.mode };
+  const computer = {
+    name: 'qux',
+    networkMode: async () => saved.mode,
+    onResume: async () => undefined,
+  };
 
   spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
 
@@ -152,6 +156,73 @@ test('a computer is opened and updated with the internet access saved at that mo
     created: [['deny-all']],
     updated: [[{ networkPolicy: 'allow-all' }]],
   });
+});
+
+test('files of a deleted chat go right away on a running computer, or when a stopped one starts', async () => {
+  const headers = await signIn();
+
+  await useVercel();
+
+  const [first, second, kept] = [
+    await create(headers),
+    await create(headers),
+    await create(headers),
+  ];
+
+  const commands: unknown[] = [];
+
+  const state = { status: 'running' };
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    runCommand: async (command: string, args: string[]) => {
+      commands.push([command, ...args]);
+
+      return { stdout: async () => `${second}\n${kept}\nfoo\n` };
+    },
+    update: async () => undefined,
+    writeFiles: async () => {
+      commands.push('write');
+    },
+  });
+
+  Object.defineProperties(sandbox, {
+    keepLastSnapshots: { value: { count: 1 } },
+    status: { get: () => state.status },
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+
+  spyOn(Sandbox, 'getOrCreate').mockImplementation(async (params) => {
+    await params?.onResume?.(sandbox);
+
+    return sandbox;
+  });
+
+  const purge = async (id: number) => {
+    await call(headers, 'DELETE', `/conversations/${id}`);
+    await call(headers, 'DELETE', `/trash/conversation/${id}`);
+  };
+
+  await purge(first);
+
+  state.status = 'stopped';
+
+  await purge(second);
+  await call(headers, 'DELETE', `/conversations/${kept}`);
+
+  script(
+    toolCall('sandbox_write', { content: 'foo', path: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  expect(commands).toEqual([
+    ['rm', '-rf', `chats/${first}`],
+    ['ls', 'chats'],
+    ['rm', '-rf', `chats/${second}`],
+    'write',
+  ]);
 });
 
 test.skipIf(!Bun.which('timeout'))(
