@@ -1,6 +1,5 @@
 import {
   type ConversationId,
-  type Cursor,
   type Tx,
   defineExtension,
   section,
@@ -16,6 +15,7 @@ import {
   STEP_LENGTH,
 } from '@lab/protocol/plan';
 
+import { pages } from '../pages';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, trimmed } from './tool';
@@ -61,60 +61,64 @@ function prompt(plan: Plan) {
 
 async function shownPlan(
   tx: Tx,
-  conversationId: ConversationId,
-  cursor?: Cursor
+  conversationId: ConversationId
 ): Promise<string | null | undefined> {
-  const page = await tx.scanEntries({ conversationId }, 100, cursor);
+  for await (const items of pages((cursor) =>
+    tx.scanEntries({ conversationId }, 100, cursor)
+  )) {
+    const [latest] = items.flatMap(({ model }) => {
+      const [message] = model ?? [];
 
-  const [latest] = page.items.flatMap(({ model }) => {
-    const [message] = model ?? [];
+      return message?.role === 'system' && message.sections?.plan !== undefined
+        ? [message.sections.plan]
+        : [];
+    });
 
-    return message?.role === 'system' && message.sections?.plan !== undefined
-      ? [message.sections.plan]
-      : [];
-  });
-
-  if (latest !== undefined) {
-    return latest;
+    if (latest !== undefined) {
+      return latest;
+    }
   }
 
-  return page.next === undefined
-    ? undefined
-    : shownPlan(tx, conversationId, page.next);
+  return undefined;
 }
 
 async function planBefore(
   tx: Tx,
-  conversationId: ConversationId,
-  cursor?: Cursor
+  conversationId: ConversationId
 ): Promise<Plan> {
-  const page = await tx.scanEntries({ conversationId }, 100, cursor);
+  for await (const items of pages((cursor) =>
+    tx.scanEntries({ conversationId }, 100, cursor)
+  )) {
+    const [latest] = items.flatMap(({ model }): Plan[] => {
+      const [message] = model ?? [];
 
-  const [latest] = page.items.flatMap(({ model }): Plan[] => {
-    const [message] = model ?? [];
+      if (
+        message?.role !== 'toolResult' ||
+        message.toolName !== 'plan_update' ||
+        message.isError
+      ) {
+        return [];
+      }
 
-    if (
-      message?.role !== 'toolResult' ||
-      message.toolName !== 'plan_update' ||
-      message.isError
-    ) {
-      return [];
+      const details = readDetails('plan_update', message.details);
+
+      return details
+        ? [
+            {
+              author: 'agent',
+              callId: message.toolCallId,
+              steps: details.steps,
+            },
+          ]
+        : [];
+    });
+
+    if (latest !== undefined) {
+      return latest;
     }
-
-    const details = readDetails('plan_update', message.details);
-
-    return details
-      ? [{ author: 'agent', callId: message.toolCallId, steps: details.steps }]
-      : [];
-  });
-
-  if (latest !== undefined) {
-    return latest;
   }
 
-  return page.next === undefined
-    ? PlanDoc.definition.initial()
-    : planBefore(tx, conversationId, page.next);
+  return PlanDoc.definition.initial();
 }
 
 export async function rewindPlan(tx: Tx, conversationId: ConversationId) {

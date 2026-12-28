@@ -4,12 +4,11 @@ import type {
   Conversation,
   ConversationDocToken,
   ConversationId,
-  Cursor,
   EntryRecord,
   JsonObject,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { TitleDoc } from '@lab/harness';
+import { TitleDoc, pages } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
 import { isMessage, messageData } from '../chats/message-entry';
@@ -47,26 +46,27 @@ function projection<T extends JsonObject>(
 }
 
 async function latestReported(
-  conversation: Conversation,
-  cursor?: Cursor
+  conversation: Conversation
 ): Promise<EntryRecord | undefined> {
-  const page = await conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT);
+  for await (const items of pages((cursor) =>
+    conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT)
+  )) {
+    const messages = items
+      .filter(isMessage)
+      .map((entry) => ({ entry, run: messageData(entry)?.scheduled?.run }));
 
-  const messages = page.items
-    .filter(isMessage)
-    .map((entry) => ({ entry, run: messageData(entry)?.scheduled?.run }));
+    const silent = await unreported(messages.flatMap(({ run }) => run ?? []));
 
-  const silent = await unreported(messages.flatMap(({ run }) => run ?? []));
+    const reported = messages.find(
+      ({ run }) => run === undefined || !silent.has(run)
+    );
 
-  const reported = messages.find(
-    ({ run }) => run === undefined || !silent.has(run)
-  );
-
-  if (reported || page.next === undefined) {
-    return reported?.entry;
+    if (reported) {
+      return reported.entry;
+    }
   }
 
-  return latestReported(conversation, page.next);
+  return undefined;
 }
 
 const lastMessage: Projection = {

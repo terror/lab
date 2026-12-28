@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   Conversation,
-  Cursor,
   EntryDraft,
   EntryRecord,
   InboxItem,
 } from '@earendil-works/pi-durable';
+import { pages } from '@lab/harness';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
@@ -46,18 +46,19 @@ export function queuedEntry(item: InboxItem): EntryDraft | undefined {
 }
 
 export async function recentMessages(
-  conversation: Conversation,
-  cursor?: Cursor
+  conversation: Conversation
 ): Promise<EntryRecord[]> {
-  const page = await conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT);
+  for await (const items of pages((cursor) =>
+    conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT)
+  )) {
+    const messages = items.filter(isMessage);
 
-  const messages = page.items.filter(isMessage);
-
-  if (messages.length > 0 || page.next === undefined) {
-    return messages;
+    if (messages.length > 0) {
+      return messages;
+    }
   }
 
-  return recentMessages(conversation, page.next);
+  return [];
 }
 
 export async function latestMessage(conversation: Conversation) {

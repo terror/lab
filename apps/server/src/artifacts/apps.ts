@@ -1,11 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type {
-  ConversationId,
-  Cursor,
-  EntryRecord,
-} from '@earendil-works/pi-durable';
+import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { AppEntry } from '@lab/harness';
+import { AppEntry, pages } from '@lab/harness';
 import { appWriters, readDetails } from '@lab/protocol/details';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -94,32 +90,30 @@ export const appPipeline = entryPipeline({
       }),
 });
 
-async function lastChange(
-  id: ConversationId,
-  artifactId: string,
-  cursor?: Cursor
-) {
+async function lastChange(id: ConversationId, artifactId: string) {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
-  const page = await conversation?.entries({}, 100, cursor, BACKGROUND_CONTEXT);
-
-  if (!page) {
+  if (!conversation) {
     return undefined;
   }
 
-  const [change] = page.items.flatMap((entry) => {
-    const app = made(entry);
+  for await (const items of pages((cursor) =>
+    conversation.entries({}, 100, cursor, BACKGROUND_CONTEXT)
+  )) {
+    const [change] = items.flatMap((entry) => {
+      const app = made(entry);
 
-    return app?.artifactId === artifactId
-      ? [{ ...app, entryId: entry.id, source: entry.conversationId }]
-      : [];
-  });
+      return app?.artifactId === artifactId
+        ? [{ ...app, entryId: entry.id, source: entry.conversationId }]
+        : [];
+    });
 
-  if (change || page.next === undefined) {
-    return change;
+    if (change) {
+      return change;
+    }
   }
 
-  return lastChange(id, artifactId, page.next);
+  return undefined;
 }
 
 async function inheritedApps(ownerId: string) {

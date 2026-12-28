@@ -1,11 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import type {
   ConversationId,
-  Cursor,
   EntryRecord,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { requestApproval } from '@lab/harness';
+import { pages, requestApproval } from '@lab/harness';
 import {
   type ApprovalRequest,
   type ToolName,
@@ -91,21 +90,20 @@ function isOutside(entry: EntryRecord) {
 
 export async function readOutside(
   conversationId: ConversationId,
-  context: Context,
-  cursor?: Cursor
+  context: Context
 ): Promise<boolean> {
-  const { items, next } = await harness().commit(
-    (tx) => tx.scanEntries({ conversationId }, PAGE, cursor),
-    context
-  );
-
-  if (items.some(isOutside)) {
-    return true;
+  for await (const items of pages((cursor) =>
+    harness().commit(
+      (tx) => tx.scanEntries({ conversationId }, PAGE, cursor),
+      context
+    )
+  )) {
+    if (items.some(isOutside)) {
+      return true;
+    }
   }
 
-  return next === undefined
-    ? false
-    : readOutside(conversationId, context, next);
+  return false;
 }
 
 export async function approve(
