@@ -2,11 +2,11 @@ import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { catalog } from '../../../.storybook/fixtures';
+import { longCatalog } from '../../../.storybook/fixtures';
 import { ModelPicker } from './model-picker';
 
 test('typing keeps going to the search when a model takes the focus', async () => {
-  stubFetch(() => Response.json(catalog));
+  stubFetch(() => Response.json(longCatalog));
 
   const { screen } = await renderWithQuery(
     <ModelPicker
@@ -24,7 +24,7 @@ test('typing keeps going to the search when a model takes the focus', async () =
   await userEvent.keyboard('opus');
 
   screen
-    .getByRole('menuitem', { name: /^Claude Opus/ })
+    .getByRole('menuitemradio', { name: /^Claude Opus/ })
     .element()
     .focus();
 

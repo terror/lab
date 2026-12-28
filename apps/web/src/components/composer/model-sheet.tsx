@@ -1,11 +1,8 @@
-import {
-  currentLevel,
-  hasLevels,
-  levelLabels,
-} from '@/components/composer/model-levels';
+import { ModelLabel } from '@/components/composer/model-label';
+import { hasLevels, levelLabels } from '@/components/composer/model-levels';
 import type { Picker } from '@/components/composer/model-menu';
+import { modelKey } from '@/components/composer/model-option';
 import { Notes, SearchField } from '@/components/composer/model-search';
-import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -17,11 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import {
-  type Model,
-  type ModelChoice,
-  type ThinkingLevel,
-} from '@/lib/data/models';
+import type { Model, ThinkingLevel } from '@/lib/data/models';
 import { cn } from '@/lib/utils';
 import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useState } from 'react';
@@ -41,28 +34,30 @@ function SheetModels({
           Choose the model that answers
         </SheetDescription>
       </SheetHeader>
-      <SearchField className='border-t' menu={menu} />
+      {menu.long && <SearchField className='border-t' menu={menu} />}
       <div className='min-h-0 overflow-y-auto px-4 pt-2 pb-4'>
         {menu.sections.map(({ models, title }) => (
-          <section key={title}>
-            <SectionHeading>{title}</SectionHeading>
+          <section key={title ?? ''}>
+            {title && <SectionHeading>{title}</SectionHeading>}
             <ul>
               {models.map((model) => (
                 <ListRow
-                  key={`${model.provider}:${model.id}`}
+                  key={modelKey(model)}
                   actions={
-                    <Button
-                      aria-label={`Favorite ${model.name}`}
-                      aria-pressed={menu.favorite(model)}
-                      onClick={() => menu.toggleFavorite(model)}
-                      size='icon-sm'
-                      variant='quiet'
-                    >
-                      <Star
-                        aria-hidden='true'
-                        className={cn(menu.favorite(model) && 'fill-current')}
-                      />
-                    </Button>
+                    menu.long && (
+                      <Button
+                        aria-label={`Favorite ${model.name}`}
+                        aria-pressed={menu.favorite(model)}
+                        onClick={() => menu.toggleFavorite(model)}
+                        size='icon-sm'
+                        variant='quiet'
+                      >
+                        <Star
+                          aria-hidden='true'
+                          className={cn(menu.favorite(model) && 'fill-current')}
+                        />
+                      </Button>
+                    )
                   }
                   asChild
                 >
@@ -71,22 +66,9 @@ function SheetModels({
                     onClick={() => onPick(model)}
                     type='button'
                   >
-                    <ProviderLogo
-                      id={model.provider}
-                      name={model.providerName}
-                      size='sm'
-                    />
-                    <span className='min-w-0 flex-1 truncate'>
-                      {model.name}
-                    </span>
+                    <ModelLabel menu={menu} model={model} />
                     {model === menu.current && (
-                      <Check aria-hidden='true' className='size-4' />
-                    )}
-                    {hasLevels(model) && (
-                      <ChevronRight
-                        aria-hidden='true'
-                        className='size-4 text-muted-foreground'
-                      />
+                      <Check aria-hidden='true' className='size-4 shrink-0' />
                     )}
                   </button>
                 </ListRow>
@@ -101,20 +83,16 @@ function SheetModels({
 }
 
 function SheetLevels({
-  current,
+  level: selected,
   model,
   onBack,
   onChoose,
-  value,
 }: {
-  current: Model | undefined;
+  level: ThinkingLevel;
   model: Model;
   onBack: () => void;
   onChoose: (level: ThinkingLevel) => void;
-  value: ModelChoice | undefined;
 }) {
-  const selected = model === current ? currentLevel(model, value) : undefined;
-
   return (
     <>
       <SheetHeader className='flex-row items-center gap-2 pb-2'>
@@ -126,57 +104,47 @@ function SheetLevels({
         >
           <ChevronLeft aria-hidden='true' />
         </Button>
-        <SheetTitle>{model.name}</SheetTitle>
+        <SheetTitle>Thinking</SheetTitle>
         <SheetDescription className='sr-only'>
           Choose how much {model.name} thinks
         </SheetDescription>
       </SheetHeader>
-      <div className='px-4 pb-4'>
-        <SectionHeading>Thinking</SectionHeading>
-        <ul>
-          {model.thinkingLevels.map((level) => (
-            <ListRow key={level} asChild>
-              <button
-                aria-current={level === selected ? 'true' : undefined}
-                onClick={() => onChoose(level)}
-                type='button'
-              >
-                <span className='flex-1'>{levelLabels[level]}</span>
-                {level === selected && (
-                  <Check aria-hidden='true' className='size-4' />
-                )}
-              </button>
-            </ListRow>
-          ))}
-        </ul>
-      </div>
+      <ul className='px-4 pb-4'>
+        {model.thinkingLevels.map((level) => (
+          <ListRow key={level} asChild>
+            <button
+              aria-current={level === selected ? 'true' : undefined}
+              onClick={() => onChoose(level)}
+              type='button'
+            >
+              <span className='flex-1'>{levelLabels[level]}</span>
+              {level === selected && (
+                <Check aria-hidden='true' className='size-4' />
+              )}
+            </button>
+          </ListRow>
+        ))}
+      </ul>
     </>
   );
 }
 
-export function ModelSheet({ menu, trigger, value }: Picker) {
+export function ModelSheet({ menu, thinking, trigger }: Picker) {
   const [open, setOpen] = useState(false);
-  const [leveled, setLeveled] = useState<Model>();
+  const [leveling, setLeveling] = useState(false);
 
-  const choose = (choice: ModelChoice) => {
-    menu.select(choice);
+  const { current } = menu;
+
+  const choose = (model: Model, level: ThinkingLevel) => {
+    menu.pick(model, level);
     setOpen(false);
-  };
-
-  const pick = (model: Model) => {
-    if (hasLevels(model)) {
-      setLeveled(model);
-      return;
-    }
-
-    choose({ id: model.id, provider: model.provider, thinkingLevel: 'off' });
   };
 
   return (
     <Sheet
       onOpenChange={(next) => {
         setOpen(next);
-        setLeveled(undefined);
+        setLeveling(false);
         menu.setSearch('');
       }}
       open={open}
@@ -188,22 +156,36 @@ export function ModelSheet({ menu, trigger, value }: Picker) {
         showCloseButton={false}
         side='bottom'
       >
-        {leveled && (
+        {leveling && current && (
           <SheetLevels
-            current={menu.current}
-            model={leveled}
-            onBack={() => setLeveled(undefined)}
-            onChoose={(thinkingLevel) =>
-              choose({
-                id: leveled.id,
-                provider: leveled.provider,
-                thinkingLevel,
-              })
-            }
-            value={value}
+            level={menu.levelOf(current)}
+            model={current}
+            onBack={() => setLeveling(false)}
+            onChoose={(level) => choose(current, level)}
           />
         )}
-        {!leveled && <SheetModels menu={menu} onPick={pick} />}
+        {!leveling && (
+          <SheetModels
+            menu={menu}
+            onPick={(model) => choose(model, menu.levelOf(model))}
+          />
+        )}
+        {!leveling && thinking && current && hasLevels(current) && (
+          <ul className='border-t px-4 py-2'>
+            <ListRow asChild>
+              <button onClick={() => setLeveling(true)} type='button'>
+                <span className='flex-1'>Thinking</span>
+                <span className='text-muted-foreground'>
+                  {levelLabels[menu.levelOf(current)]}
+                </span>
+                <ChevronRight
+                  aria-hidden='true'
+                  className='size-4 text-muted-foreground'
+                />
+              </button>
+            </ListRow>
+          </ul>
+        )}
       </SheetContent>
     </Sheet>
   );

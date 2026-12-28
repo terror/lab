@@ -12,6 +12,7 @@ import type { z } from 'zod';
 import { db } from '../core/db';
 import { env } from '../env';
 import { credentials } from './credentials';
+import { modelMaker, plainName } from './maker';
 
 export const models = builtinModels({
   authContext: {
@@ -140,7 +141,8 @@ export async function listModels() {
     contextWindow: model.contextWindow,
     defaultLevel: defaultLevel(model),
     id: model.id,
-    name: model.name,
+    maker: modelMaker(model),
+    name: plainName(model.name),
     provider: model.provider,
     providerName: providerName(model.provider),
     thinkingLevels: getSupportedThinkingLevels(model),

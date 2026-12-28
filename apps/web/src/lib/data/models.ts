@@ -56,10 +56,14 @@ export function sameModel(a: ModelKey, b: ModelKey | undefined) {
   return a.id === b?.id && a.provider === b.provider;
 }
 
+const recentModelsSchema = z.array(modelSchema);
+
 const noModels: ModelKey[] = [];
 
+const noChoices: ModelChoice[] = [];
+
 export function useRecentModels() {
-  return usePersistentState('recent-models', modelKeysSchema, noModels);
+  return usePersistentState('recent-models', recentModelsSchema, noChoices);
 }
 
 export function useFavoriteModels() {

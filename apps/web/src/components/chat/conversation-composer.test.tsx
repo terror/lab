@@ -218,6 +218,7 @@ test('a message waits for the model picked before it', async () => {
             defaultLevel: 'off',
             id,
             input: ['text'],
+            maker: 'baz',
             name: id,
             provider: 'baz',
             providerName: 'baz',
@@ -245,8 +246,7 @@ test('a message waits for the model picked before it', async () => {
     ).length;
 
   await screen.getByRole('button', { name: 'Model' }).click();
-  await screen.getByRole('textbox', { name: 'Search models' }).fill('bar');
-  await screen.getByRole('menuitem', { name: /bar/ }).click();
+  await screen.getByRole('menuitemradio', { name: /bar/ }).click();
   await screen.getByRole('textbox', { name: 'Message' }).fill('qux');
 
   const send = screen.getByRole('button', { exact: true, name: 'Send' });
