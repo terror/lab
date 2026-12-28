@@ -1,5 +1,6 @@
-import { appIcons, renamedAppIcons } from '@lab/harness';
 import nodes from 'lucide-static/icon-nodes.json';
+
+import { appIcons, renamedAppIcons } from './icons';
 
 const icons: Record<string, unknown> = nodes;
 

@@ -1,6 +1,6 @@
 import { download } from '@/lib/download';
 import { useDark } from '@/lib/feel/dark';
-import { appBridge } from '@lab/server/app-kit';
+import { appBridge } from '@lab/app-kit/bridge';
 import { useMutation } from '@tanstack/react-query';
 
 import { type FrameView, framed } from './frame-theme';

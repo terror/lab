@@ -28,7 +28,7 @@ import { useConversationSummary } from '@/lib/data/conversations';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useLibraryImages } from '@/lib/data/library';
 import { cn } from '@/lib/utils';
-import { type TweakValues, readTweaks } from '@lab/server/app-kit';
+import { type TweakValues, readTweaks } from '@lab/app-kit/tweaks';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {

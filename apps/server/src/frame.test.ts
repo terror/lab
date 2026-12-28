@@ -1,8 +1,8 @@
+import { chartTheme, iconScript } from '@lab/app-kit/scripts';
 import { expect, test } from 'bun:test';
 
 import { bridge, runner } from '../test/frame';
 import app from './app';
-import { chartTheme, iconScript } from './frame-vendor';
 
 test('the frame runner is sandboxed, offline, and only framed by Lab', async () => {
   const response = await app.request('/frame');

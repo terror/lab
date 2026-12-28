@@ -60,6 +60,7 @@
         "@earendil-works/pi-codemode": "1.5.2",
         "@earendil-works/pi-durable": "1.5.2",
         "@hono/bun": "^1.0.1",
+        "@lab/app-kit": "workspace:*",
         "@lab/client": "workspace:*",
         "@lab/db": "workspace:*",
         "@lab/harness": "workspace:*",
@@ -74,7 +75,6 @@
         "drizzle-orm": "0.45.4",
         "hono": "^4.13.19",
         "hono-openapi": "1.6.0",
-        "lucide-static": "^1.96.0",
         "web-push": "^4.0.0",
         "zod": "^4.6.7",
       },
@@ -117,6 +117,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@lab/app-kit": "workspace:*",
         "@lab/client": "workspace:*",
         "@lab/protocol": "workspace:*",
         "@lab/server": "workspace:*",
@@ -142,6 +143,17 @@
         "vite": "^8.3.5",
         "vitest": "5.1.0",
         "vitest-browser-react": "2.3.0",
+      },
+    },
+    "packages/app-kit": {
+      "name": "@lab/app-kit",
+      "dependencies": {
+        "@earendil-works/pi-schema": "1.5.2",
+        "@lab/protocol": "workspace:*",
+        "lucide-static": "^1.96.0",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.3",
       },
     },
     "packages/client": {
@@ -173,6 +185,7 @@
         "@earendil-works/pi-codemode": "1.5.2",
         "@earendil-works/pi-durable": "1.5.2",
         "@earendil-works/pi-schema": "1.5.2",
+        "@lab/app-kit": "workspace:*",
         "@lab/protocol": "workspace:*",
       },
       "devDependencies": {
@@ -614,6 +627,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@kurkle/color": ["@kurkle/color@0.6.6", "", {}, "sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg=="],
+
+    "@lab/app-kit": ["@lab/app-kit@workspace:packages/app-kit"],
 
     "@lab/client": ["@lab/client@workspace:packages/client"],
 

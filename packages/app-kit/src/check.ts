@@ -1,5 +1,5 @@
-import { appIcons, renamedAppIcons } from './app-icons';
-import { readTweaks } from './app-tweaks';
+import { appIcons, renamedAppIcons } from './icons';
+import { readTweaks } from './tweaks';
 
 const icons = new Set([...appIcons, ...Object.keys(renamedAppIcons)]);
 

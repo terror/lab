@@ -8,6 +8,8 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
+import { checkAppEdit, checkNewApp } from '@lab/app-kit/check';
+import { APP_KIT, appGuide } from '@lab/app-kit/kit';
 import { assertNever } from '@lab/protocol/assert';
 import {
   ARTIFACT_ID_CHARACTERS,
@@ -17,8 +19,6 @@ import {
   readDetails,
 } from '@lab/protocol/details';
 
-import { checkAppEdit, checkNewApp } from '../app-check';
-import { APP_KIT, appGuide } from '../app-kit';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, readTool } from './tool';

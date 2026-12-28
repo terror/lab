@@ -1,6 +1,6 @@
-import { type TweakValues, appColors, tweakStyle } from '@lab/server/app-kit';
-
-import kitStyle from './kit.css?raw';
+import { appColors } from '@lab/app-kit/kit';
+import kitStyle from '@lab/app-kit/kit.css?raw';
+import { type TweakValues, tweakStyle } from '@lab/app-kit/tweaks';
 
 const variables = [
   ...appColors,

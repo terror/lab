@@ -1,0 +1,25 @@
+{
+  "name": "@lab/app-kit",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./bridge": "./src/bridge.ts",
+    "./check": "./src/check.ts",
+    "./frame": "./src/frame.ts",
+    "./kit": "./src/kit.ts",
+    "./kit.css": "./src/kit.css",
+    "./scripts": "./src/scripts.ts",
+    "./tweaks": "./src/tweaks.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@earendil-works/pi-schema": "1.5.2",
+    "@lab/protocol": "workspace:*",
+    "lucide-static": "^1.96.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3"
+  }
+}
