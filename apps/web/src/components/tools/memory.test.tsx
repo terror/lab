@@ -1,3 +1,4 @@
+import { ToolCards } from '@/components/chat/tool-steps';
 import { toolRenderer } from '@/components/tools';
 import { Button } from '@/components/ui/button';
 import { reduceMotion, renderWithRouter } from '@/test/helpers';
@@ -6,8 +7,6 @@ import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import '@/index.css';
-
-import { ToolCards } from './tool-steps';
 
 const saved = {
   details: { id: 'baz', text: 'foo' },

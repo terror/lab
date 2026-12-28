@@ -10,8 +10,12 @@ import {
 } from '@/components/composer/composer-attachments';
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
+import {
+  Placeholder,
+  useComposerTip,
+} from '@/components/composer/composer-tip';
 import { ModelPicker } from '@/components/composer/model-picker';
-import { CompactLoadError } from '@/components/shared/load-error';
+import { NoModels } from '@/components/composer/no-models';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
@@ -24,22 +28,17 @@ import {
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import type { Attachment } from '@/lib/data/attachments';
-import { useTip } from '@/lib/data/capabilities';
 import { notes, useCurrentNote } from '@/lib/data/hints';
-import { type ModelChoice, modelsQueryOptions } from '@/lib/data/models';
-import { useAdmin } from '@/lib/data/profile';
+import { type ModelChoice } from '@/lib/data/models';
 import { fade, spring } from '@/lib/feel/motion';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { ArrowUp, Mic, Square } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -52,8 +51,6 @@ import {
 } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 
-const IDLE_MS = 5000;
-
 const noQuotes: string[] = [];
 
 const ignoreQuotes = () => undefined;
@@ -63,49 +60,6 @@ const noCommandContext: CommandContext = {
   lastReply: undefined,
   newChat: undefined,
 };
-
-function NoModels() {
-  const admin = useAdmin();
-  const models = useQuery(modelsQueryOptions);
-
-  if (models.isLoadingError) {
-    return (
-      <CompactLoadError
-        className='mt-2 px-4'
-        onRetry={() => models.refetch()}
-        subject='models'
-      />
-    );
-  }
-
-  const catalog = models.data?.models;
-
-  if (catalog?.length !== 0) {
-    return null;
-  }
-
-  if (!admin) {
-    return (
-      <p className='mt-2 px-4 text-sm text-muted-foreground'>
-        Lab doesn’t have any models yet. Ask the admin to add a provider.
-      </p>
-    );
-  }
-
-  return (
-    <p className='mt-2 px-4 text-sm text-muted-foreground'>
-      Add a model provider in{' '}
-      <Link
-        className='font-medium text-foreground underline-offset-4 hover:underline'
-        search={{ section: 'providers' }}
-        to='/settings'
-      >
-        Settings → Providers
-      </Link>{' '}
-      to start chatting.
-    </p>
-  );
-}
 
 function DictateButton({
   listening,
@@ -232,66 +186,6 @@ const deferred = {
   queue: { hint: 'Send after this answer', label: 'Queue' },
 };
 
-const activity = ['keydown', 'pointerdown', 'wheel'] as const;
-
-function useIdle(active: boolean) {
-  const [idle, setIdle] = useState(false);
-
-  useEffect(() => {
-    if (!active) {
-      return undefined;
-    }
-
-    let timer = setTimeout(() => setIdle(true), IDLE_MS);
-
-    const restart = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => setIdle(true), IDLE_MS);
-    };
-
-    for (const event of activity) {
-      window.addEventListener(event, restart, { passive: true });
-    }
-
-    return () => {
-      clearTimeout(timer);
-
-      for (const event of activity) {
-        window.removeEventListener(event, restart);
-      }
-
-      setIdle(false);
-    };
-  }, [active]);
-
-  return active && idle;
-}
-
-function Placeholder({ text }: { text: string }) {
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-
-  const transition = reduced ? { duration: 0 } : fade.base;
-
-  return (
-    <span
-      aria-hidden='true'
-      className='pointer-events-none absolute inset-x-0 top-0 grid px-5 pt-4 leading-snug text-muted-foreground select-none'
-    >
-      <AnimatePresence initial={false}>
-        <m.span
-          key={text}
-          animate={{ opacity: 1, transition }}
-          className='col-start-1 row-start-1 truncate'
-          exit={{ opacity: 0, transition }}
-          initial={{ opacity: 0 }}
-        >
-          {text}
-        </m.span>
-      </AnimatePresence>
-    </span>
-  );
-}
-
 export function Composer({
   answering = false,
   attachments,
@@ -349,16 +243,14 @@ export function Composer({
 
   const watching = tips === true && focused && !touch;
 
-  const idle = useIdle(
-    watching &&
-      draft === '' &&
+  const tip = useComposerTip(
+    watching,
+    draft === '' &&
       attachments.length === 0 &&
       running !== true &&
       submitting !== true &&
       !listening
   );
-
-  const tip = useTip(watching, idle);
 
   const drafting = running === true && !empty;
 

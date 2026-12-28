@@ -1,11 +1,10 @@
+import { Composer } from '@/components/composer/composer';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-
-import { Composer } from './composer';
 
 class FakeRecognition extends EventTarget {
   static current: FakeRecognition | undefined;

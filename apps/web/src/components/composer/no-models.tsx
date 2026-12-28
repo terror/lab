@@ -1,0 +1,48 @@
+import { CompactLoadError } from '@/components/shared/load-error';
+import { modelsQueryOptions } from '@/lib/data/models';
+import { useAdmin } from '@/lib/data/profile';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+
+export function NoModels() {
+  const admin = useAdmin();
+  const models = useQuery(modelsQueryOptions);
+
+  if (models.isLoadingError) {
+    return (
+      <CompactLoadError
+        className='mt-2 px-4'
+        onRetry={() => models.refetch()}
+        subject='models'
+      />
+    );
+  }
+
+  const catalog = models.data?.models;
+
+  if (catalog?.length !== 0) {
+    return null;
+  }
+
+  if (!admin) {
+    return (
+      <p className='mt-2 px-4 text-sm text-muted-foreground'>
+        Lab doesn’t have any models yet. Ask the admin to add a provider.
+      </p>
+    );
+  }
+
+  return (
+    <p className='mt-2 px-4 text-sm text-muted-foreground'>
+      Add a model provider in{' '}
+      <Link
+        className='font-medium text-foreground underline-offset-4 hover:underline'
+        search={{ section: 'providers' }}
+        to='/settings'
+      >
+        Settings → Providers
+      </Link>{' '}
+      to start chatting.
+    </p>
+  );
+}

@@ -2,9 +2,11 @@ import { AskCard } from '@/components/asks/needs-you';
 import { useAppPane } from '@/components/chat/app-pane';
 import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
+import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
 import { RunHead } from '@/components/chat/run';
 import { useRunDock } from '@/components/chat/run-dock';
+import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
@@ -19,6 +21,7 @@ import {
   useTranscript,
 } from '@/components/chat/transcript';
 import { QueuedMessage } from '@/components/chat/user-message';
+import { useVersions } from '@/components/chat/versions';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
@@ -32,46 +35,28 @@ import {
   MessageScrollerContent,
   MessageScrollerProvider,
   MessageScrollerViewport,
-  useMessageScroller,
 } from '@/components/ui/message-scroller';
-import { useChatComposer } from '@/lib/chat/chat-composer';
 import { Choose } from '@/lib/chat/choose';
-import { withQuotes } from '@/lib/chat/quotes';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useSlip } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
-import { ownsPlan, queuedMessages, versionRows } from '@/lib/chat/transcript';
-import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import { type Fork, useBranch } from '@/lib/data/branches';
+import { ownsPlan, queuedMessages } from '@/lib/chat/transcript';
 import { focusNewChat } from '@/lib/data/capabilities';
-import {
-  cancelSubmission,
-  readConversation,
-  retryChat,
-  useAnswer,
-} from '@/lib/data/chat-requests';
+import { cancelSubmission, retryChat } from '@/lib/data/chat-requests';
 import { useConversation } from '@/lib/data/conversation-stream';
 import {
   refreshChatLists,
   useConversationSummary,
 } from '@/lib/data/conversations';
-import { settleDraft } from '@/lib/data/drafts';
 import { useNote } from '@/lib/data/hints';
-import {
-  type ModelChoice,
-  setConversationModel,
-  usePreferredModel,
-} from '@/lib/data/models';
+import { type ModelChoice } from '@/lib/data/models';
 import { useArrivals } from '@/lib/feel/glide';
 import { useMoment } from '@/lib/feel/moment';
-import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
-import { assertNever } from '@lab/server/assert';
-import { ANSWER_LENGTH } from '@lab/server/lengths';
 import { agentState, inboxState } from '@lab/server/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
   useCallback,
@@ -135,152 +120,7 @@ export function Conversation({
 
 const EAGER_ROWS = 6;
 
-const noForks: Fork[] = [];
-
 const ignore = () => undefined;
-
-function useConversationComposer(
-  id: number,
-  question: string | undefined,
-  onSend: () => void
-) {
-  const { scrollToEnd } = useMessageScroller();
-  const { composer, send } = useChatComposer(id);
-  const { attachments, inputRef, onQuotesChange, quotes, submitting } =
-    composer;
-
-  const answer = useAnswer(id, question ?? '');
-
-  const write = useLocation({ select: ({ state }) => state.write });
-
-  useEffect(() => {
-    if (write !== undefined) {
-      focusAtEnd(inputRef.current);
-    }
-  }, [inputRef, write]);
-
-  const [, setPreferredModel] = usePreferredModel();
-
-  const changeModel = useMutation({
-    mutationFn: (model: ModelChoice) => setConversationModel(id, model),
-    onSuccess: (_, model) => setPreferredModel(model),
-    scope: { id: `composer:${id}` },
-  });
-
-  const submit = (content: string, steer: boolean) => {
-    onSend();
-    scrollToEnd({ behavior: 'smooth' });
-    send({ attachments, content, quotes, steer });
-  };
-
-  const reply = async (content: string) => {
-    onSend();
-    scrollToEnd({ behavior: 'smooth' });
-
-    try {
-      await answer.mutateAsync(withQuotes(quotes, content));
-    } catch {
-      return;
-    }
-
-    settleDraft(id, content);
-
-    onQuotesChange((current) =>
-      current.filter((quote) => !quotes.includes(quote))
-    );
-  };
-
-  const answering =
-    question !== undefined &&
-    attachments.length === 0 &&
-    withQuotes(quotes, composer.draft.trim()).length <= ANSWER_LENGTH;
-
-  const choose = useCallback(
-    (content: string) => {
-      onSend();
-      scrollToEnd({ behavior: 'smooth' });
-      send({ attachments: [], content, quotes: [], steer: false });
-    },
-    [onSend, scrollToEnd, send]
-  );
-
-  return {
-    ...composer,
-    answering,
-    choose: submitting ? undefined : choose,
-    onModelChange: (model: ModelChoice) => changeModel.mutate(model),
-    onSteer: (content: string) => submit(content, true),
-    onSubmit: (content: string) =>
-      answering ? void reply(content) : submit(content, false),
-    quote: (text: string) => {
-      onQuotesChange((current) => [...current, text]);
-      inputRef.current?.focus();
-    },
-    submitting: submitting || answer.isPending,
-  };
-}
-
-type RunStage = 'connecting' | 'idle' | 'running';
-
-function useRunEnd(id: number, stage: RunStage) {
-  const queryClient = useQueryClient();
-
-  const ran = useRef(false);
-
-  const { mutate: markRead } = useMutation({
-    meta: { background: true },
-    mutationFn: (_ended: boolean) => readConversation(id),
-    onSettled: (_data, _error, ended) =>
-      ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),
-  });
-
-  useEffect(() => {
-    switch (stage) {
-      case 'connecting':
-        return undefined;
-      case 'idle': {
-        const ended = ran.current;
-
-        ran.current = false;
-
-        if (!document.hidden) {
-          markRead(ended);
-
-          return undefined;
-        }
-
-        if (ended) {
-          void refreshAgentWrites(queryClient);
-        }
-
-        const read = () => {
-          if (!document.hidden) {
-            document.removeEventListener('visibilitychange', read);
-            markRead(false);
-          }
-        };
-
-        document.addEventListener('visibilitychange', read);
-
-        return () => document.removeEventListener('visibilitychange', read);
-      }
-      case 'running':
-        ran.current = true;
-
-        return undefined;
-      default:
-        return assertNever(stage);
-    }
-  }, [markRead, queryClient, stage]);
-}
-
-function runStage(ready: boolean, running: boolean): RunStage {
-  if (!ready) {
-    return 'connecting';
-  }
-
-  return running ? 'running' : 'idle';
-}
 
 function ConversationView({
   app,
@@ -342,8 +182,6 @@ function ConversationView({
 
   const reader = summary.data?.owned === false;
 
-  const branch = useBranch(id);
-
   const retry = useMutation({
     mutationFn: (model?: ModelChoice) => retryChat(id, model),
     onSuccess: () => refreshChatLists(queryClient),
@@ -358,12 +196,7 @@ function ConversationView({
   const inbox = inboxState(view);
   const agent = agentState(view);
 
-  const forks = summary.data?.forks ?? noForks;
-
-  const versions = useMemo(
-    () => versionRows(committed, forks, id),
-    [committed, forks, id]
-  );
+  const { onBranch, retried, versions } = useVersions(id, committed, running);
 
   const navigate = useNavigate();
 
@@ -440,16 +273,7 @@ function ConversationView({
     !running && idle && [...versions.values()].some(({ index }) => index > 0)
   );
 
-  const branching = branch.isPending ? ignore : branch.mutate;
-
-  const onBranch = running || summary.data?.shared ? undefined : branching;
-
-  const retried =
-    branch.isPending && branch.variables.kind === 'retry'
-      ? branch.variables.entryId
-      : undefined;
-
-  useRunEnd(id, runStage(view !== undefined, running));
+  useRunEnd(id, view !== undefined, running);
 
   const slipped = useSlip(running, failure);
 
