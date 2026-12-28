@@ -74,7 +74,7 @@ test('the agent searches the web and reads any page', async () => {
     fauxAssistantMessage('bar')
   );
 
-  const searched = await chat(headers, { content: 'foo' });
+  const searched = await chat(headers, { content: 'https://bar.example/b' });
 
   const [search] = exa.mock.calls.map(([input, init]) => [
     url(input).href,
@@ -134,7 +134,9 @@ test('pages are recent, with their links and as they are now when asked', async 
     fauxAssistantMessage('bar')
   );
 
-  const id = await chat(headers, { content: 'foo' });
+  const id = await chat(headers, {
+    content: 'https://foo.example/b https://foo.example/c',
+  });
 
   expect({
     failed: (await toolOutputs(headers, id)).at(-1),

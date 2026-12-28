@@ -295,11 +295,13 @@ const validators = {
   trash_purge: details({ item: opt(trashEntry) }),
   trash_restore: details({ item: trashEntry }),
   web_fetch: details({
-    ...range,
-    domain: str(),
-    passage: str(),
-    title: str(),
-    url: str(),
+    domain: opt(str()),
+    end: opt(int()),
+    passage: opt(str()),
+    start: opt(int()),
+    title: opt(str()),
+    total: opt(int()),
+    url: opt(str()),
   }),
   web_search: details({
     count: opt(int()),
