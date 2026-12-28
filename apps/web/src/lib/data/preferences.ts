@@ -1,6 +1,6 @@
 import { tellPhone } from '@/lib/native';
 import { currentShortcuts } from '@/lib/shortcuts';
-import { readStored, writeStored } from '@/lib/storage';
+import { readLastStored, readStored, writeStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { preferencesSchema } from '@lab/protocol/schemas';
 import {
@@ -18,6 +18,8 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 
 const CACHE = 'preferences';
 
+const cachedSchema = preferencesSchema.partial();
+
 export const preferencesQueryOptions = queryOptions({
   queryKey: ['preferences'],
   queryFn: async ({ signal }) =>
@@ -25,10 +27,14 @@ export const preferencesQueryOptions = queryOptions({
       .preferences,
   placeholderData: () => ({
     ...defaultPreferences,
-    ...readStored(CACHE, preferencesSchema.partial(), {}),
+    ...readStored(CACHE, cachedSchema, {}),
   }),
   staleTime: Infinity,
 });
+
+export function lastPreferences() {
+  return { ...defaultPreferences, ...readLastStored(CACHE, cachedSchema, {}) };
+}
 
 export function useStoredPreferences() {
   const queryClient = useQueryClient();

@@ -1,24 +1,33 @@
-import { defaultPreferences } from '@lab/protocol/preferences';
-
-import { conversationsQueryOptions, pinned, recent } from './conversations';
-import { preferencesQueryOptions } from './preferences';
+import {
+  type ConversationSort,
+  conversationsQueryOptions,
+  pinned,
+  recent,
+} from './conversations';
+import { lastPreferences, preferencesQueryOptions } from './preferences';
 import { queryClient } from './query-client';
 
 async function loadChatSort() {
   const { chatSort } = await queryClient
     .query({ ...preferencesQueryOptions, staleTime: 'static' })
-    .catch(() => defaultPreferences);
+    .catch(lastPreferences);
 
   return chatSort;
 }
 
-export async function loadSidebar() {
-  const sort = await loadChatSort();
-
-  await Promise.allSettled([
+function loadLists(sort: ConversationSort) {
+  return Promise.allSettled([
     queryClient.infiniteQuery(conversationsQueryOptions(recent, sort)),
     queryClient.infiniteQuery(conversationsQueryOptions(pinned, sort)),
   ]);
+}
+
+export async function loadSidebar() {
+  const last = lastPreferences().chatSort;
+  const lists = loadLists(last);
+  const sort = await loadChatSort();
+
+  await (sort === last ? lists : loadLists(sort));
 }
 
 export async function loadProjectChats(id: number) {
