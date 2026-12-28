@@ -19,6 +19,7 @@ import { ChevronRight, PanelRight, Split } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
+import { field, text } from './format';
 import type { ToolRenderers, TypedView } from './types';
 
 export type Subagent = ToolDetails<'delegate'>['subagents'][number];
@@ -39,13 +40,14 @@ export function laneState(status: Subagent['status'], active: boolean) {
 }
 
 function subagents({ args, details }: TypedView<'delegate'>): Subagent[] {
-  const tasks = Array.isArray(args.tasks)
-    ? (args.tasks as { title?: string }[])
-    : [];
+  const tasks: unknown[] = Array.isArray(args.tasks) ? args.tasks : [];
 
   return (
     details?.subagents ??
-    tasks.map(({ title }) => ({ status: 'running', title: title ?? '' }))
+    tasks.map((task) => ({
+      status: 'running',
+      title: text(field(task, 'title')) ?? '',
+    }))
   );
 }
 

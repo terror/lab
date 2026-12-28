@@ -1,4 +1,5 @@
 import { ApprovalCard } from '@/components/asks/approval-card';
+import { ErrorMessage } from '@/components/shared/error-message';
 import {
   type CallStatus,
   stepTitle,
@@ -25,7 +26,8 @@ import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/protocol/details';
-import { useContext, useState } from 'react';
+import { CatchBoundary } from '@tanstack/react-router';
+import { type ReactNode, useContext, useState } from 'react';
 
 const steps: Record<
   CallStatus,
@@ -84,6 +86,24 @@ type CallProps = {
   working: boolean;
 };
 
+function Unshown() {
+  return <ErrorMessage>Couldn’t show this.</ErrorMessage>;
+}
+
+function Contained({
+  children,
+  result,
+}: {
+  children: ReactNode;
+  result: ToolResult | undefined;
+}) {
+  return (
+    <CatchBoundary errorComponent={Unshown} getResetKey={() => result}>
+      {children}
+    </CatchBoundary>
+  );
+}
+
 const TIMED_MS = NOTABLE_MS / 3;
 
 function took(span: Span | undefined) {
@@ -131,7 +151,9 @@ export function ToolStep({
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent className='mt-1.5 mb-2 ml-0 flex flex-col gap-3 border-l-0 pl-0'>
-        <ToolBody {...view} name={call.name} />
+        <Contained result={result}>
+          <ToolBody {...view} name={call.name} />
+        </Contained>
       </TraceCollapsibleContent>
     </TraceCollapsible>
   );
@@ -145,7 +167,15 @@ export function approvalId(callId: string) {
   return `approval-${callId}`;
 }
 
-export function ToolCards({ call, progress, result, working }: CallProps) {
+export function ToolCards(props: CallProps) {
+  return (
+    <Contained result={props.result}>
+      <Cards {...props} />
+    </Contained>
+  );
+}
+
+function Cards({ call, progress, result, working }: CallProps) {
   const view = useToolView(call, progress, result, working);
 
   const [live] = useState(view.active);
