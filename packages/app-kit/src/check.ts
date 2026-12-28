@@ -1,18 +1,27 @@
+import { scriptElements } from './elements';
 import { appIcons, renamedAppIcons } from './icons';
 import { readTweaks } from './tweaks';
 
 const icons = new Set([...appIcons, ...Object.keys(renamedAppIcons)]);
 
-const scripts =
-  /<script(?![^>]*\bsrc=)(?![^>]*\btype=)[^>]*>([\s\S]*?)<\/script>/gi;
-
 const remote =
-  /<(?:script|link|img|iframe|video|audio)\b[^>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^"'\s>]+|@import\b|\bfetch\(|\bXMLHttpRequest\b|(?<!\bnew\s+)\burl\(\s*["']?(?:https?:)?\/\//i;
+  /<(?:script|link|img|iframe|video|audio)\b[^<>]*\b(?:src|href)=["']?(?:https?:)?\/\/[^"'\s>]+|@import\b|\bfetch\(|\bXMLHttpRequest\b|(?<!\bnew\s+)\burl\(\s*["']?(?:https?:)?\/\//i;
 
-const color =
-  /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?=[\s;,)"'}])(?![^;(){}"']*\{)|\b(?:rgb|hsl)a?\(/gi;
+const hexColor = /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?=[\s,]|$)/gi;
+
+const colorFunction = /\b(?:rgb|hsl)a?\(/gi;
 
 const HARD_COLORS = 3;
+
+function hardColors(html: string) {
+  const parts = html.split(/(?=[;(){}"'])/);
+
+  const hexColors = parts.flatMap((part, index) =>
+    parts[index + 1]?.startsWith('{') ? [] : (part.match(hexColor) ?? [])
+  );
+
+  return hexColors.length + (html.match(colorFunction)?.length ?? 0);
+}
 
 function syntaxError(code: string) {
   try {
@@ -39,8 +48,8 @@ function broken(html: string): AppProblems {
   return {
     colors: false,
     dialogs: /(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(/.test(html),
-    errors: [...html.matchAll(scripts)].flatMap(
-      ([, code = '']) => syntaxError(code) ?? []
+    errors: scriptElements(html).flatMap(({ code, tag }) =>
+      /\b(?:src|type)=/i.test(tag) ? [] : (syntaxError(code) ?? [])
     ),
     font: false,
     icons: [],
@@ -65,7 +74,7 @@ export function checkNewApp(html: string) {
 
   return report({
     ...broken(html),
-    colors: (html.match(color)?.length ?? 0) >= HARD_COLORS,
+    colors: hardColors(html) >= HARD_COLORS,
     font: /\bfont-family:(?!\s*(?:inherit|var\(|system-ui|-apple-system|ui-|sans-serif|monospace))/i.test(
       html
     ),
