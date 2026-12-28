@@ -66,6 +66,36 @@ test('commands run on the user computer in the chat directory', async () => {
   });
 });
 
+test('a command killed at its timeout says so', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { command, onOutput, timeoutMs }) => {
+      if (command === 'foo') {
+        await Bun.sleep(timeoutMs);
+      }
+
+      onOutput('bar');
+
+      return { exitCode: 124 };
+    },
+  });
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo', timeout: 1 }),
+    toolCall('sandbox_exec', { command: 'baz', timeout: 1 }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    'Exit code 124, killed after its 1 second timeout\n\nbar',
+    'Exit code 124\n\nbar',
+  ]);
+});
+
 test('long tool output is shown in pages the agent can keep reading', async () => {
   const headers = await signIn();
 
