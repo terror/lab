@@ -1,5 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { appGuide } from '@lab/harness/app-kit';
+import { appGuide } from '@lab/app-kit/kit';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';

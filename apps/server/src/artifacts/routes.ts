@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
+import { setTweaks } from '@lab/app-kit/tweaks';
 import {
   type Artifact,
   ArtifactsDoc,
   artifactVersions,
   changeArtifact,
-  setTweaks,
 } from '@lab/harness';
 import {
   ARTIFACT_ID_CHARACTERS,

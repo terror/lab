@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/app.ts",
-    "./app-kit": "./src/app-kit.ts"
+    ".": "./src/app.ts"
   },
   "scripts": {
     "build": "bun build src/server.ts --target=bun --outdir=dist --external @earendil-works/pi-codemode --external @earendil-works/pi-durable/images/node",
@@ -21,6 +20,7 @@
     "@earendil-works/pi-codemode": "1.5.2",
     "@earendil-works/pi-durable": "1.5.2",
     "@hono/bun": "^1.0.1",
+    "@lab/app-kit": "workspace:*",
     "@lab/client": "workspace:*",
     "@lab/db": "workspace:*",
     "@lab/harness": "workspace:*",
@@ -35,7 +35,6 @@
     "drizzle-orm": "0.45.4",
     "hono": "^4.13.19",
     "hono-openapi": "1.6.0",
-    "lucide-static": "^1.96.0",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },

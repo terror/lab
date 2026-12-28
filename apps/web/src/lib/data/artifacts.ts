@@ -1,4 +1,4 @@
-import type { TweakValues } from '@lab/server/app-kit';
+import type { TweakValues } from '@lab/app-kit/tweaks';
 import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { call, callIfFound, client } from './client';

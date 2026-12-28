@@ -1,0 +1,154 @@
+import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
+
+import { appBridge } from './bridge';
+
+const bridge = `<script>
+(() => {
+  delete window.RTCPeerConnection;
+  delete window.webkitRTCPeerConnection;
+  const send = (message) => parent.postMessage(message, '*');
+  const calls = new Map();
+  let called = 0;
+  const call = (method, args) => new Promise((resolve, reject) => {
+    called += 1;
+    calls.set(called, { reject, resolve });
+    send({ args, id: called, method, type: 'call' });
+  });
+  addEventListener('message', (event) => {
+    const reply = event.source === parent && event.data && event.data.type === 'reply' && calls.get(event.data.id);
+    if (event.source === parent && event.data && event.data.type === 'theme') {
+      document.getElementById('lab-theme').textContent = event.data.theme;
+      dispatchEvent(new Event('themechange'));
+    }
+    if (reply) {
+      calls.delete(event.data.id);
+      if (typeof event.data.error === 'string') {
+        reply.reject(new Error(event.data.error));
+      } else {
+        reply.resolve(event.data.value);
+      }
+    }
+  });
+  window.lab = (${appBridge})(call, send);
+  const size = () => send({ type: 'size', height: Math.ceil(document.documentElement.getBoundingClientRect().height) });
+  new ResizeObserver(size).observe(document.documentElement);
+  addEventListener('load', size);
+  addEventListener('error', (event) => send({ type: 'error', message: String(event.message) }));
+  addEventListener('unhandledrejection', (event) => send({ type: 'error', message: String(event.reason) }));
+  addEventListener('securitypolicyviolation', (event) => send({ type: 'error', message: 'Blocked ' + event.effectiveDirective + ' ' + event.blockedURI }));
+})();
+</script>`;
+
+const prefetch = '<meta http-equiv="x-dns-prefetch-control" content="off">';
+
+function literal(value: string) {
+  return JSON.stringify(value).replaceAll('<', '\\u003c');
+}
+
+const runner = `(() => {
+  const frames = [document.getElementById('a'), document.getElementById('b')];
+  let shown = 0;
+  let pending = -1;
+  let port;
+  const calls = new Map();
+  let called = 0;
+  const show = (index) => {
+    frames.forEach((frame, other) => frame.classList.toggle('pending', other !== index));
+  };
+  frames.forEach((frame, index) => {
+    frame.addEventListener('load', () => {
+      if (index === pending) {
+        shown = index;
+        pending = -1;
+        show(index);
+        frames[1 - index].removeAttribute('srcdoc');
+        port.postMessage({ type: 'shown' });
+      }
+    });
+  });
+  const current = (source) => [shown, pending].some((index) => index >= 0 && frames[index].contentWindow === source);
+  addEventListener('message', (event) => {
+    const data = event.data;
+    if (!port && event.source === parent && data && data.type === 'lab:connect' && event.ports[0]) {
+      port = event.ports[0];
+      port.onmessage = ({ data: message }) => {
+        if (message && typeof message.dark === 'boolean') {
+          document.documentElement.style.colorScheme = message.dark ? 'dark' : 'light';
+        }
+        if (message && message.type === 'render' && typeof message.html === 'string') {
+          const scripts = message.scripts !== false;
+          const next = 1 - shown;
+          pending = next;
+          calls.forEach((call, id) => {
+            if (call.source === frames[next].contentWindow) {
+              calls.delete(id);
+            }
+          });
+          frames[next].title = typeof message.title === 'string' ? message.title : '';
+          frames[next].setAttribute('sandbox', scripts ? 'allow-scripts allow-forms' : 'allow-forms');
+          frames[next].srcdoc = ${literal(prefetch)} + (scripts ? ${literal(bridge)} : '') + message.html;
+        }
+        if (message && message.type === 'theme' && typeof message.theme === 'string') {
+          frames.forEach((frame) => frame.contentWindow.postMessage({ theme: message.theme, type: 'theme' }, '*'));
+        }
+        const call = message && message.type === 'reply' && calls.get(message.id);
+        if (call) {
+          calls.delete(message.id);
+          call.source.postMessage({ error: message.error, id: call.id, type: 'reply', value: message.value }, '*');
+        }
+      };
+      port.postMessage({ type: 'ready' });
+      return;
+    }
+    if (!port || !current(event.source) || !data) {
+      return;
+    }
+    if (data.type === 'size' && Number.isFinite(data.height)) {
+      if (event.source === frames[shown].contentWindow) {
+        port.postMessage({ type: 'size', height: Math.min(Math.max(data.height, 0), 10000) });
+      }
+    }
+    if (data.type === 'error' && typeof data.message === 'string') {
+      port.postMessage({ type: 'error', message: data.message.slice(0, ${APP_ERROR_LENGTH}) });
+    }
+    if (data.type === 'send' && typeof data.text === 'string' && navigator.userActivation.isActive) {
+      port.postMessage({ type: 'send', text: data.text.slice(0, ${APP_MESSAGE_LENGTH}) });
+    }
+    if (data.type === 'call' && typeof data.method === 'string' && Number.isInteger(data.id)) {
+      called += 1;
+      calls.set(called, { id: data.id, source: event.source });
+      port.postMessage({ active: navigator.userActivation.isActive, args: data.args, id: called, method: data.method, type: 'call' });
+    }
+  });
+})();`;
+
+export const framePage = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}body{position:relative}iframe{display:block;width:100%;height:100vh;border:0}iframe.pending{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none}</style>
+</head>
+<body>
+<iframe id="a" sandbox="allow-scripts allow-forms"></iframe>
+<iframe class="pending" id="b" sandbox="allow-scripts allow-forms"></iframe>
+<script>${runner}</script>
+</body>
+</html>`;
+
+export function framePolicy(origin: string) {
+  return [
+    'sandbox allow-scripts allow-forms',
+    "default-src 'none'",
+    `script-src 'unsafe-inline' 'unsafe-eval' ${origin}/frame/vendor/`,
+    "style-src 'unsafe-inline'",
+    'img-src data: blob:',
+    'media-src data: blob:',
+    'font-src data:',
+    "connect-src 'none'",
+    "webrtc 'block'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    `frame-ancestors ${origin}`,
+  ].join('; ');
+}

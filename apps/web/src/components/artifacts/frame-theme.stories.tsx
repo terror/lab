@@ -1,5 +1,5 @@
 import { useDark } from '@/lib/feel/dark';
-import { APP_KIT } from '@lab/server/app-kit';
+import { APP_KIT } from '@lab/app-kit/kit';
 
 import preview from '../../../.storybook/preview';
 import { framed } from './frame-theme';

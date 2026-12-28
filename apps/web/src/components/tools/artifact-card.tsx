@@ -23,7 +23,7 @@ import { useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
-import { APP_KIT } from '@lab/server/app-kit';
+import { APP_KIT } from '@lab/app-kit/kit';
 import { Link } from '@tanstack/react-router';
 import { AppWindow, Code, Download, Eye } from 'lucide-react';
 import {
