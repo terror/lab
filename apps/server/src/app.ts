@@ -33,6 +33,7 @@ import library from './library/routes';
 import memory from './memory/routes';
 import { defaultModel, listModels } from './models/models';
 import providers from './models/routes';
+import presence from './people/presence';
 import people from './people/routes';
 import preferences from './preferences/routes';
 import projects from './projects/routes';
@@ -163,6 +164,7 @@ const api = new Hono()
   .route('/dictation', dictation)
   .route('/people', people)
   .route('/preferences', preferences)
+  .route('/presence', presence)
   .route('/profile', profile)
   .route('/projects', projects)
   .route('/providers', providers)

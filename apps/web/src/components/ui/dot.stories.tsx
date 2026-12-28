@@ -76,3 +76,23 @@ export const Off = meta.story({
     </span>
   ),
 });
+
+export const Online = meta.story({
+  args: { tone: 'online' },
+  render: (args) => (
+    <span className='flex items-center gap-2.5 text-sm'>
+      <Dot {...args} />
+      Online
+    </span>
+  ),
+});
+
+export const Away = meta.story({
+  args: { tone: 'away' },
+  render: (args) => (
+    <span className='flex items-center gap-2.5 text-sm'>
+      <Dot {...args} />
+      Away
+    </span>
+  ),
+});

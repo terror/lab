@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { PresenceLabel } from '@/components/shared/presence-label';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,6 +17,7 @@ import {
   conversationsQueryKey,
   useConversationSummary,
 } from '@/lib/data/conversations';
+import { type Presence, usePresence } from '@/lib/data/presence';
 import {
   type ChatPerson,
   leaveChat,
@@ -28,24 +30,41 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type SubmitEvent, useId, useRef, useState } from 'react';
 
+function PersonName({
+  person,
+  presence,
+}: {
+  person: ChatPerson;
+  presence?: Presence;
+}) {
+  return (
+    <>
+      <UserAvatar presence={presence} user={person} />
+      <span className='flex min-w-0 flex-1 items-baseline gap-2'>
+        <span className='truncate font-medium'>{person.name}</span>
+        <PresenceLabel presence={presence} />
+      </span>
+    </>
+  );
+}
+
 function PersonOption({
   checked,
   onChange,
   person,
+  presence,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   person: ChatPerson;
+  presence?: Presence;
 }) {
   const id = useId();
 
   return (
     <ListRow asChild className='mx-0'>
       <label htmlFor={id}>
-        <UserAvatar user={person} />
-        <span className='min-w-0 flex-1 truncate font-medium'>
-          {person.name}
-        </span>
+        <PersonName person={person} presence={presence} />
         <Checkbox
           aria-label={person.name}
           checked={checked}
@@ -76,6 +95,8 @@ function PeopleForm({
   pending?: boolean;
 }) {
   const people = useWorkspacePeople();
+
+  const presenceOf = usePresence();
 
   const [chosen, setChosen] = useState(initial);
 
@@ -113,6 +134,7 @@ function PeopleForm({
                 )
               }
               person={person}
+              presence={presenceOf(person.id)}
             />
           ))}
         </ul>
@@ -203,6 +225,8 @@ function PeopleList({
   owner: ChatPerson | null;
   people: ChatPerson[];
 }) {
+  const presenceOf = usePresence();
+
   return (
     <div className='flex flex-col gap-6'>
       <DialogHeader>
@@ -215,10 +239,7 @@ function PeopleList({
       <ul className='-mx-3 flex max-h-80 flex-col gap-0.5 overflow-y-auto'>
         {[...(owner ? [owner] : []), ...people].map((person) => (
           <ListRow key={person.id} className='mx-0 hover:bg-transparent'>
-            <UserAvatar user={person} />
-            <span className='min-w-0 flex-1 truncate font-medium'>
-              {person.name}
-            </span>
+            <PersonName person={person} presence={presenceOf(person.id)} />
             {person.id === owner?.id && (
               <span className='shrink-0 text-muted-foreground'>
                 Started this chat

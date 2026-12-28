@@ -1,4 +1,5 @@
 import { LiveMark } from '@/components/ui/live-mark';
+import { onActivity } from '@/lib/activity';
 import { useUnreadChats } from '@/lib/data/conversations';
 import { useDraft } from '@/lib/data/drafts';
 import { modelsQueryOptions } from '@/lib/data/models';
@@ -43,20 +44,6 @@ const poses = {
   leaning: { scaleX: 1.06, scaleY: 0.94, y: 1.875 },
   upright: { scaleX: 1, scaleY: 1, y: 0 },
 };
-
-const signs = ['pointermove', 'keydown', 'input'];
-
-function onActivity(listener: () => void) {
-  for (const sign of signs) {
-    window.addEventListener(sign, listener);
-  }
-
-  return () => {
-    for (const sign of signs) {
-      window.removeEventListener(sign, listener);
-    }
-  };
-}
 
 function useLean(draft: string) {
   const [seen, setSeen] = useState(draft);

@@ -8,6 +8,7 @@ import { Updates } from '@/components/shell/updates';
 import { enterAccount } from '@/lib/data/account';
 import { authClient } from '@/lib/data/auth';
 import { useStoredPreferences } from '@/lib/data/preferences';
+import { PresenceBeat } from '@/lib/data/presence';
 import { queryClient } from '@/lib/data/query-client';
 import { Alerts } from '@/lib/feel/alerts';
 import { useFonts } from '@/lib/feel/fonts';
@@ -52,6 +53,7 @@ function SignedIn({ userId }: { userId: string }) {
       <Updates />
       <BudgetAlert />
       <Alerts />
+      <PresenceBeat />
       {inDesktopApp() && <MacLink />}
       {inDesktopApp() && <MenuBar />}
     </SearchProvider>

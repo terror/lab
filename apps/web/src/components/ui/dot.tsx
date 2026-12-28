@@ -3,11 +3,13 @@ import * as React from 'react';
 
 const tones = {
   attention: 'bg-status-attention',
+  away: 'bg-presence-away',
   done: 'bg-status-done',
   failed: 'bg-destructive',
   live: 'bg-status-live',
   off: 'border border-muted-foreground',
   on: 'bg-status-live',
+  online: 'bg-presence-online',
 };
 
 function Dot({
