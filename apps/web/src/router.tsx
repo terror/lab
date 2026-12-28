@@ -1,8 +1,8 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
-import { SearchProvider } from '@/components/search/search';
+import { SearchProvider } from '@/components/search/search-provider';
 import { BudgetAlert } from '@/components/settings/budget';
-import { loadMarkdown } from '@/components/shared/markdown';
+import { loadMarkdown } from '@/components/shared/load-markdown';
 import { ErrorPage } from '@/components/shell/error-page';
 import { MacLink } from '@/components/shell/mac-link';
 import { OpenDesktop } from '@/components/shell/open-desktop';

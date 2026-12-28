@@ -1,3 +1,5 @@
+import { renderWithQuery } from '@/test/helpers';
+import axe from 'axe-core';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -38,4 +40,29 @@ test('pdfs with a thumbnail show their first page', async () => {
     await tile({ id: 'baz', thumbnail: false }),
     await tile(null),
   ]).toEqual(['/api/library/7/thumbnail', undefined, undefined]);
+});
+
+test('buttons name themselves with the text they show', async () => {
+  const { screen } = await renderWithQuery(
+    <Tile
+      item={{
+        conversation: { id: 1, title: 'foo' },
+        createdAt: '2026-01-01T00:00:00.000Z',
+        id: 7,
+        kind: 'file',
+        mimeType: 'text/plain',
+        name: 'foo.md',
+        preview: 'bar',
+        size: 3,
+        upload: null,
+      }}
+      onOpen={() => undefined}
+    />
+  );
+
+  const { violations } = await axe.run(screen.container, {
+    runOnly: ['label-content-name-mismatch'],
+  });
+
+  expect(violations).toEqual([]);
 });

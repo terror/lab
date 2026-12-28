@@ -1,11 +1,6 @@
-import {
-  type ProjectEditing,
-  ProjectDialog,
-} from '@/components/projects/project-dialog';
 import { RetryButton } from '@/components/shared/load-error';
 import {
   Command,
-  CommandDialog,
   CommandGroup,
   CommandItem,
   CommandList,
@@ -13,11 +8,7 @@ import {
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
 import { Sigil } from '@/components/ui/sigil';
-import {
-  focusNewChat,
-  tryPrompt,
-  useCapabilities,
-} from '@/lib/data/capabilities';
+import { useCapabilities } from '@/lib/data/capabilities';
 import {
   addToDraft,
   useDraft,
@@ -25,7 +16,6 @@ import {
   usePinnedConversations,
   useStartChat,
 } from '@/lib/data/conversations';
-import { useSeen } from '@/lib/data/hints';
 import { useChatModel } from '@/lib/data/models';
 import { loadedItems } from '@/lib/data/paged-list';
 import { usePreference } from '@/lib/data/preferences';
@@ -42,10 +32,7 @@ import {
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { notify } from '@/lib/feel/notify';
 import { useDark } from '@/lib/feel/theme';
-import { useOpenSettings } from '@/lib/location';
-import { onNative } from '@/lib/native';
 import { useOnline } from '@/lib/online';
-import { shortcutCommand } from '@/lib/shortcuts';
 import { conversationTitle } from '@lab/client/chats';
 import {
   type SearchScope,
@@ -54,7 +41,6 @@ import {
   previewRows,
   searchScopes,
 } from '@lab/client/search';
-import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
   Folder,
@@ -69,25 +55,11 @@ import {
 } from 'lucide-react';
 import {
   type KeyboardEvent,
-  type ReactNode,
-  createContext,
-  useCallback,
-  useContext,
   useDeferredValue,
   useEffect,
   useEffectEvent,
-  useMemo,
-  useRef,
   useState,
 } from 'react';
-
-const SearchContext = createContext<{ openSearch: () => void }>({
-  openSearch: () => undefined,
-});
-
-export function useSearch() {
-  return useContext(SearchContext);
-}
 
 const RECENT = 5;
 
@@ -312,7 +284,7 @@ type Choice =
   | { key?: string; kind: 'browsing' }
   | { key?: string; kind: 'opening'; query: string };
 
-function Palette({
+export function Palette({
   drafted,
   onDone,
   onNewChat,
@@ -586,118 +558,5 @@ function Palette({
       </CommandList>
       <Footer ask={query !== ''} scope={scoped} />
     </Command>
-  );
-}
-
-export function SearchProvider({ children }: { children: ReactNode }) {
-  const navigate = useNavigate();
-  const openSettings = useOpenSettings();
-
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<ProjectEditing>();
-
-  const [draft] = useDraft('new');
-  const home = useLocation({ select: ({ pathname }) => pathname === '/' });
-  const trying = useRef(false);
-
-  const openSearch = useCallback(() => setOpen(true), []);
-  const close = useCallback(() => setOpen(false), []);
-
-  const newChat = useCallback(() => {
-    focusNewChat();
-    trying.current = open;
-    setOpen(false);
-    void navigate({ to: '/' });
-  }, [navigate, open]);
-
-  const onTry = useCallback(
-    (prompt: string) => {
-      tryPrompt(prompt);
-      trying.current = true;
-      setOpen(false);
-
-      if (!home) {
-        void navigate({ to: '/' });
-      }
-    },
-    [home, navigate]
-  );
-
-  useSeen('palette', open);
-
-  const [shortcuts] = usePreference('shortcuts');
-
-  useEffect(() => {
-    const commands: Record<string, () => void> = {
-      'new-chat': newChat,
-      search: () => setOpen((current) => !current),
-      settings: () => {
-        setOpen(false);
-        openSettings();
-      },
-    };
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const run = commands[shortcutCommand(event, shortcuts) ?? ''];
-
-      if (run) {
-        event.preventDefault();
-        run();
-      }
-    };
-
-    const stopCommands = onNative('lab:command', (command) =>
-      commands[command]?.()
-    );
-
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      stopCommands();
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [newChat, openSettings, shortcuts]);
-
-  const value = useMemo(() => ({ openSearch }), [openSearch]);
-
-  return (
-    <SearchContext.Provider value={value}>
-      {children}
-      <CommandDialog
-        className='top-search-anchor rounded-2xl! sm:max-w-xl'
-        description='Search chats, projects, apps, scheduled tasks, files, and settings'
-        onCloseAutoFocus={(event) => {
-          if (trying.current) {
-            trying.current = false;
-            event.preventDefault();
-          }
-        }}
-        onOpenChange={setOpen}
-        open={open}
-        title='Search'
-      >
-        <Palette
-          drafted={draft.trim() !== ''}
-          onDone={close}
-          onNewChat={newChat}
-          onNewProject={() => {
-            close();
-            setEditing({ kind: 'new' });
-          }}
-          onTry={onTry}
-          open={open}
-        />
-      </CommandDialog>
-      <ProjectDialog
-        editing={editing}
-        onClose={() => setEditing(undefined)}
-        onCreated={(project) =>
-          void navigate({
-            params: { projectId: project.id },
-            to: '/projects/$projectId',
-          })
-        }
-      />
-    </SearchContext.Provider>
   );
 }

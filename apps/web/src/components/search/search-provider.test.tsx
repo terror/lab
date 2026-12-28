@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { SearchProvider } from './search';
+import { SearchProvider } from './search-provider';
 
 afterEach(() => {
   delete window.labDesktop;

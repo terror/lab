@@ -1,0 +1,146 @@
+import {
+  type ProjectEditing,
+  ProjectDialog,
+} from '@/components/projects/project-dialog';
+import { CommandDialog } from '@/components/ui/command';
+import { focusNewChat, tryPrompt } from '@/lib/data/capabilities';
+import { useDraft } from '@/lib/data/conversations';
+import { useSeen } from '@/lib/data/hints';
+import { usePreference } from '@/lib/data/preferences';
+import { useOpenSettings } from '@/lib/location';
+import { onNative } from '@/lib/native';
+import { shortcutCommand } from '@/lib/shortcuts';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { Palette } from './search';
+
+const SearchContext = createContext<{ openSearch: () => void }>({
+  openSearch: () => undefined,
+});
+
+export function useSearch() {
+  return useContext(SearchContext);
+}
+
+export function SearchProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const openSettings = useOpenSettings();
+
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<ProjectEditing>();
+
+  const [draft] = useDraft('new');
+  const home = useLocation({ select: ({ pathname }) => pathname === '/' });
+  const trying = useRef(false);
+
+  const openSearch = useCallback(() => setOpen(true), []);
+  const close = useCallback(() => setOpen(false), []);
+
+  const newChat = useCallback(() => {
+    focusNewChat();
+    trying.current = open;
+    setOpen(false);
+    void navigate({ to: '/' });
+  }, [navigate, open]);
+
+  const onTry = useCallback(
+    (prompt: string) => {
+      tryPrompt(prompt);
+      trying.current = true;
+      setOpen(false);
+
+      if (!home) {
+        void navigate({ to: '/' });
+      }
+    },
+    [home, navigate]
+  );
+
+  useSeen('palette', open);
+
+  const [shortcuts] = usePreference('shortcuts');
+
+  useEffect(() => {
+    const commands: Record<string, () => void> = {
+      'new-chat': newChat,
+      search: () => setOpen((current) => !current),
+      settings: () => {
+        setOpen(false);
+        openSettings();
+      },
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const run = commands[shortcutCommand(event, shortcuts) ?? ''];
+
+      if (run) {
+        event.preventDefault();
+        run();
+      }
+    };
+
+    const stopCommands = onNative('lab:command', (command) =>
+      commands[command]?.()
+    );
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      stopCommands();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [newChat, openSettings, shortcuts]);
+
+  const value = useMemo(() => ({ openSearch }), [openSearch]);
+
+  return (
+    <SearchContext.Provider value={value}>
+      {children}
+      <CommandDialog
+        className='top-search-anchor rounded-2xl! sm:max-w-xl'
+        description='Search chats, projects, apps, scheduled tasks, files, and settings'
+        onCloseAutoFocus={(event) => {
+          if (trying.current) {
+            trying.current = false;
+            event.preventDefault();
+          }
+        }}
+        onOpenChange={setOpen}
+        open={open}
+        title='Search'
+      >
+        <Palette
+          drafted={draft.trim() !== ''}
+          onDone={close}
+          onNewChat={newChat}
+          onNewProject={() => {
+            close();
+            setEditing({ kind: 'new' });
+          }}
+          onTry={onTry}
+          open={open}
+        />
+      </CommandDialog>
+      <ProjectDialog
+        editing={editing}
+        onClose={() => setEditing(undefined)}
+        onCreated={(project) =>
+          void navigate({
+            params: { projectId: project.id },
+            to: '/projects/$projectId',
+          })
+        }
+      />
+    </SearchContext.Provider>
+  );
+}
