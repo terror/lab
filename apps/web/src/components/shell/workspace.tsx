@@ -56,12 +56,16 @@ function useNavigation() {
   const currentPath = useCurrentPath();
   const navigate = useNavigate();
 
-  return {
-    navigateTo: (to: NavPath) => {
-      if (to === '/' && currentPath() === '/') {
-        focusNewChat();
-      }
+  const leaveTo = (to: NavPath) => {
+    if (to === '/' && currentPath() === '/') {
+      focusNewChat();
+    }
+  };
 
+  return {
+    leaveTo,
+    navigateTo: (to: NavPath) => {
+      leaveTo(to);
       void navigate({ to });
     },
     openProject: (id: number) => {
@@ -80,7 +84,7 @@ function DesktopWorkspace({
   selected: number | undefined;
   user: User;
 }) {
-  const { navigateTo, openProject } = useNavigation();
+  const { leaveTo, navigateTo, openProject } = useNavigation();
   const panel = usePanelRef();
   const [collapsed, setCollapsed] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -129,6 +133,7 @@ function DesktopWorkspace({
           <Sidebar
             collapsed={collapsed}
             selected={selected}
+            onLeave={leaveTo}
             onNavigate={navigateTo}
             onProject={openProject}
             onToggle={toggle}
@@ -151,7 +156,7 @@ function MobileWorkspace({
   selected: number | undefined;
   user: User;
 }) {
-  const { navigateTo, openProject } = useNavigation();
+  const { leaveTo, navigateTo, openProject } = useNavigation();
   const { openSearch } = useSearch();
 
   const [open, setOpen] = useState(false);
@@ -206,6 +211,10 @@ function MobileWorkspace({
           </SheetDescription>
           <Sidebar
             selected={selected}
+            onLeave={(to) => {
+              setOpen(false);
+              leaveTo(to);
+            }}
             onNavigate={(to) => {
               setOpen(false);
               navigateTo(to);

@@ -53,6 +53,16 @@ test('new chat puts the cursor in the message box, even from home', async () => 
   }
 });
 
+test('new chat in the menu closes it and puts the cursor in the message box, even from home', async () => {
+  const screen = await renderWorkspace();
+
+  await screen.getByRole('button', { name: 'Open menu' }).click();
+  await screen.getByRole('link', { name: 'New chat' }).click();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+});
+
 test('the workspace stays in view behind an open menu', async () => {
   document.body.style.minHeight = '0';
 

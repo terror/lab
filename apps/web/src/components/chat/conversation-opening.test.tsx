@@ -98,7 +98,7 @@ test('a page appears in one transition with its list already loaded', async () =
 
   observer.observe(document.body, { childList: true, subtree: true });
 
-  await screen.getByRole('button', { exact: true, name: 'Scheduled' }).click();
+  await screen.getByRole('link', { exact: true, name: 'Scheduled' }).click();
 
   await expect.element(screen.getByText('Nothing on the clock')).toBeVisible();
 
