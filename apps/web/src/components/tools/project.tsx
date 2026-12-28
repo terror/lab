@@ -7,7 +7,7 @@ import { counted, namedTitle, readRange, text } from './format';
 import { PreviewList, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
-type Project = ToolDetails<'project_create'>['project'];
+type Project = NonNullable<ToolDetails<'project_create'>['project']>;
 
 type View = TypedView<'project_create' | 'project_update'>;
 

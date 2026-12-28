@@ -22,6 +22,10 @@ export type Project = { id: number; instructions: string; name: string };
 
 type ProjectChange = { instructions?: string; name?: string };
 
+function oneLine(name: string) {
+  return name.replace(/\s+/g, ' ');
+}
+
 function live(ownerId: string) {
   return and(eq(table.ownerId, ownerId), isNull(table.deletedAt));
 }
@@ -71,7 +75,7 @@ export async function createProject(
 
     const [row] = await tx
       .insert(table)
-      .values({ name, ownerId })
+      .values({ name: oneLine(name), ownerId })
       .returning(fields);
 
     return row;
@@ -85,7 +89,10 @@ export async function updateProject(
 ): Promise<Project | undefined> {
   const [row] = await db
     .update(table)
-    .set(change)
+    .set({
+      ...change,
+      ...(change.name !== undefined && { name: oneLine(change.name) }),
+    })
     .where(ownedProject(ownerId, id))
     .returning(fields);
 
