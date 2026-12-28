@@ -108,12 +108,18 @@ test('what others write shows as sent, and what they ask can’t be canceled', a
             id: 5,
             mode: 'followUp',
           },
+          {
+            content: 'three',
+            entry: { data: { ...data, text: 'three' }, kind: 'lab.message' },
+            id: 6,
+            mode: 'followUp',
+          },
         ],
       },
     ],
   ]);
 
-  await expect.element(screen.getByText('two')).toBeVisible();
+  await expect.element(screen.getByText('three')).toBeVisible();
 
   expect({
     cancel: screen
@@ -124,8 +130,14 @@ test('what others write shows as sent, and what they ask can’t be canceled', a
     ].flatMap(({ textContent }) =>
       textContent.includes('qux') ? [textContent] : []
     ),
+    next: screen.getByText('Lab will answer qux next').elements().length,
     queued: screen.getByText('Queued').elements().length,
-  }).toEqual({ cancel: null, others: ['Qquxone', 'Qquxtwo'], queued: 1 });
+  }).toEqual({
+    cancel: null,
+    next: 1,
+    others: ['Qquxone', 'Qquxtwo', 'Qquxthree'],
+    queued: 1,
+  });
 });
 
 test('a queued message can only be canceled once', async () => {
