@@ -43,6 +43,11 @@ const entriesSchema = z.object({
 
 const entriesQuery = validator('query', entriesSchema);
 
+const eventsQuery = validator(
+  'query',
+  z.object({ from: positiveId.transform(toEntryId).optional() })
+);
+
 const findQuery = validator('query', z.object({ q: searchText }));
 
 async function entryPage(
@@ -109,9 +114,10 @@ const transcript = new Hono()
       );
     }
   )
-  .get('/:id/events', idParam, readableChat, async (c) =>
+  .get('/:id/events', idParam, readableChat, eventsQuery, async (c) =>
     streamEvents(c, c.var.conversation, {
       chatId: c.var.conversation.id,
+      from: c.req.valid('query').from,
       plans: true,
       userId: c.get('user').id,
     })
@@ -121,9 +127,11 @@ const transcript = new Hono()
     subagentParams,
     readableChat,
     ownedSubagent,
+    eventsQuery,
     async (c) =>
       streamEvents(c, c.var.subagent, {
         chatId: c.var.conversation.id,
+        from: c.req.valid('query').from,
         plans: false,
         userId: c.get('user').id,
       })

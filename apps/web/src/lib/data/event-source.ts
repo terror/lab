@@ -8,14 +8,14 @@ type Link =
   | { kind: 'waiting'; timer: number };
 
 export function followEvents<Event extends string>(
-  url: string | URL,
+  url: () => string | URL,
   listeners: Record<Event, (data: string) => void>,
   onDown: () => void
 ) {
   let failures = 0;
 
   const connect = (): Link => {
-    const source = new EventSource(url);
+    const source = new EventSource(url());
 
     for (const [type, listener] of Object.entries<(data: string) => void>(
       listeners

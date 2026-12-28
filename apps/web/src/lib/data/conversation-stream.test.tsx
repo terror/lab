@@ -320,3 +320,64 @@ test('a chat you come back to shows what it had, then what it missed', async () 
 
   expect(seen).toEqual([[], [1], [1], [1, 2]]);
 });
+
+test('a stream that opens again asks for what came after the newest entry it has', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+  vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
+
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+
+  const { act, result, unmount } = await renderHookWithQuery(() =>
+    useConversation(1)
+  );
+
+  const seen = [];
+
+  for (const { before, ids } of [
+    { ids: [2, 3] },
+    { before: 3, ids: [4] },
+    { before: 60, ids: [61, 62] },
+    { before: 62, ids: [] },
+  ]) {
+    await act(() =>
+      FakeEventSource.current?.emit('value', {
+        before,
+        conversation: { id: 1 },
+        docs: {},
+        entries: ids.map((id) => ({
+          conversationId: 1,
+          data: { text: 'foo' },
+          id,
+          kind: 'lab.message',
+        })),
+      })
+    );
+
+    seen.push({
+      from: new URL(FakeEventSource.current?.url ?? '').search,
+      items: result.current.view?.items.map((item) =>
+        item.kind === 'entry' ? item.entry.id : item
+      ),
+    });
+
+    await act(() => {
+      FakeEventSource.current?.refuse();
+      vi.advanceTimersByTime(1_000);
+    });
+  }
+
+  await unmount();
+
+  const gap = { after: 4, kind: 'gap', upTo: 61 };
+
+  expect(seen).toEqual([
+    { from: '', items: [2, 3] },
+    { from: '?from=4', items: [2, 3, 4] },
+    { from: '?from=5', items: [2, 3, 4, gap, 61, 62] },
+    { from: '?from=63', items: [2, 3, 4, gap, 61, 62] },
+  ]);
+});
