@@ -10,7 +10,7 @@ import {
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 
-export const FONTS = ['system', 'serif', 'rounded', 'mono'] as const;
+export const FONTS = ['inter', 'system', 'serif', 'rounded', 'mono'] as const;
 
 export const FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,63}$/u;
 
@@ -50,7 +50,7 @@ export const defaultPreferences: Preferences = {
   chatSort: 'activity',
   codeFont: 'system',
   developerMode: false,
-  font: 'system',
+  font: 'inter',
   fontSize: FONT_SIZE.default,
   hints: [],
   lineNumbers: false,

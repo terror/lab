@@ -9,6 +9,7 @@ export const themes: { label: string; value: Theme }[] = [
 export const fonts = {
   codeFont: [{ label: 'System', value: 'system' }],
   font: [
+    { label: 'Inter', value: 'inter' },
     { label: 'System', value: 'system' },
     { label: 'Serif', value: 'serif' },
     { label: 'Rounded', value: 'rounded' },

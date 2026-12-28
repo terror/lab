@@ -5,6 +5,23 @@ import { expect, test } from 'vitest';
 
 import { useFonts } from './fonts';
 
+test('the page starts in Inter', async () => {
+  stubFetch(() => Response.json({ preferences: defaultPreferences }));
+
+  await renderHookWithQuery(() => useFonts());
+
+  await expect.poll(() => document.documentElement.dataset.font).toBe('inter');
+
+  expect([
+    getComputedStyle(document.documentElement).fontFamily.split(', ')[0],
+    (await document.fonts.load('16px Inter')).length,
+  ]).toEqual(['Inter', 1]);
+
+  document.documentElement.removeAttribute('style');
+  delete document.documentElement.dataset.font;
+  delete document.documentElement.dataset.codeFont;
+});
+
 test('saved fonts and size apply to the whole page', async () => {
   stubFetch(() =>
     Response.json({

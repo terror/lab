@@ -74,6 +74,10 @@ export async function draw(code: string, look: Look): Promise<Drawing> {
 
   const id = `lab-diagram-${drawings}`;
 
+  await document.fonts
+    .load(`${look.size}px ${look.family}`, code)
+    .catch(() => []);
+
   mermaid.initialize(config(look));
 
   const { svg: markup } = await mermaid.render(id, code);
