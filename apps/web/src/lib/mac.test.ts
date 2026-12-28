@@ -1,0 +1,90 @@
+import { FakeEventSource, sent, stubFetch } from '@/test/helpers';
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { connectMac } from './mac';
+
+afterEach(() => {
+  delete window.labDesktop;
+  vi.unstubAllGlobals();
+});
+
+function progress(detail: object) {
+  window.dispatchEvent(
+    new CustomEvent('lab:computer', { detail: JSON.stringify(detail) })
+  );
+}
+
+function ask(request: object) {
+  FakeEventSource.current?.emit('request', request);
+}
+
+test('requests are done by the Mac and answered', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+
+  const answers: Record<string, unknown> = {
+    computer_list: { lines: ['foo'], more: false },
+    computer_read: 'Zm9v',
+  };
+
+  const failure = { message: 'foo', missing: true };
+
+  const invoke = vi.fn((command: string, _args?: Record<string, unknown>) =>
+    command === 'computer_write'
+      ? Promise.reject(failure)
+      : Promise.resolve(answers[command])
+  );
+
+  window.labDesktop = { invoke };
+
+  const stop = connectMac('foo', () => {});
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  ask({ id: 'list', kind: 'list', limit: 1, path: 'foo' });
+  ask({ id: 'read', kind: 'read', limit: 1, path: 'foo' });
+  ask({ content: '', id: 'write', kind: 'write', path: 'foo' });
+  ask({ command: 'foo', id: 'run', kind: 'run', timeoutMs: 1 });
+  ask({ command: 'foo', id: 'stopped', kind: 'run', timeoutMs: 1 });
+  ask({ id: 'stopped', kind: 'cancel' });
+
+  progress({ id: 'run', output: 'Zm9v' });
+  progress({ id: 'stopped', output: 'Zm9v' });
+  progress({ exitCode: 0, id: 'run' });
+
+  const path = '/api/computer/mac/requests';
+
+  await expect
+    .poll(() =>
+      sent(fetch, 'POST', 'PUT')
+        .map(([, url, body]) => [
+          url,
+          typeof body === 'string' ? JSON.parse(body) : body,
+        ])
+        .toSorted(([a], [b]) => String(a).localeCompare(String(b)))
+    )
+    .toEqual([
+      [`${path}/list`, { lines: ['foo'], more: false }],
+      [`${path}/read/file`, new TextEncoder().encode('foo')],
+      [`${path}/run`, { output: ['Zm9v'] }],
+      [`${path}/run`, { exitCode: 0 }],
+      [`${path}/write`, { error: failure }],
+    ]);
+
+  stop();
+
+  expect({
+    cancelled: invoke.mock.calls.filter(
+      ([command]) => command === 'computer_cancel'
+    ),
+    closed: FakeEventSource.current?.closed,
+  }).toEqual({
+    cancelled: [
+      ['computer_cancel', {}],
+      ['computer_cancel', { id: 'stopped' }],
+      ['computer_cancel', {}],
+    ],
+    closed: true,
+  });
+});

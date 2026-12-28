@@ -56,6 +56,7 @@ const outside: Record<ToolName, boolean> = {
   sandbox_list: true,
   sandbox_read: true,
   sandbox_save: false,
+  sandbox_search: true,
   sandbox_upload: false,
   sandbox_write: false,
   schedule_create: false,

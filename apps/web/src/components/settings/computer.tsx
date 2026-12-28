@@ -6,11 +6,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
+import { Switch } from '@/components/ui/switch';
 import {
   type ComputerStatus,
   computerQueryOptions,
+  useChooseFolder,
   useComputerAction,
-  useNetworkMode,
+  useComputerChange,
+  useDevice,
 } from '@/lib/data/computer';
 import { useAdmin } from '@/lib/data/profile';
 import { shortDate } from '@/lib/format';
@@ -46,26 +49,147 @@ const networks: {
 ];
 
 function NetworkPicker({ value }: { value: ComputerStatus['network'] }) {
-  const update = useNetworkMode();
+  const update = useComputerChange();
 
   const current = networks.find((network) => network.value === value);
 
   return (
-    <ul className='flex flex-col gap-0.5'>
+    <SettingRow
+      control={
+        <Pills
+          disabled={update.isPending}
+          label='Internet access'
+          onValueChange={(network) => update.mutate({ network })}
+          options={networks}
+          value={value}
+        />
+      }
+      description={current?.description}
+      label='Internet access'
+    />
+  );
+}
+
+type Mac = NonNullable<ComputerStatus['mac']>;
+
+type Place = 'cloud' | 'here' | 'other';
+
+const places: Record<Place, string> = {
+  cloud: 'A private computer in the cloud, separate from your own files.',
+  here: 'Your own files and tools on this Mac, while the Lab app is open.',
+  other: 'The files and tools on that Mac, while the Lab app is open on it.',
+};
+
+function placeOf(mac: Mac | null, here: string | undefined): Place {
+  if (!mac) {
+    return 'cloud';
+  }
+
+  return mac.id === here ? 'here' : 'other';
+}
+
+function PlacePicker({ mac }: { mac: Mac | null }) {
+  const choose = useChooseFolder();
+  const update = useComputerChange();
+  const device = useDevice();
+
+  const place = placeOf(mac, device?.id);
+
+  if (!device && !mac) {
+    return null;
+  }
+
+  const onValueChange = (next: Place) => {
+    if (next === place) {
+      return;
+    }
+
+    if (next === 'here') {
+      choose.mutate(true);
+    } else if (next === 'cloud') {
+      update.mutate({ mac: null });
+    }
+  };
+
+  const options: { label: string; value: Place }[] = [
+    { label: 'Cloud', value: 'cloud' },
+    ...(mac && place === 'other'
+      ? [{ label: mac.name, value: 'other' as const }]
+      : []),
+    ...(device ? [{ label: 'This Mac', value: 'here' as const }] : []),
+  ];
+
+  return (
+    <SettingRow
+      control={
+        <Pills
+          disabled={choose.isPending || update.isPending}
+          label='Where Lab works'
+          onValueChange={onValueChange}
+          options={options}
+          value={place}
+        />
+      }
+      description={places[place]}
+      label='Where Lab works'
+    />
+  );
+}
+
+function MacDetails({ mac }: { mac: Mac }) {
+  const choose = useChooseFolder();
+  const update = useComputerChange();
+  const device = useDevice();
+
+  const { ask, connected, folder, id, name } = mac;
+
+  return (
+    <>
       <SettingRow
         control={
-          <Pills
+          device?.id === id && (
+            <Button
+              disabled={choose.isPending}
+              onClick={() => choose.mutate(ask)}
+              size='sm'
+              variant='outline'
+            >
+              Change
+            </Button>
+          )
+        }
+        description={folder.replace(/^\/Users\/[^/]+/, '~')}
+        label='Folder'
+      />
+      <SettingRow
+        control={
+          <Switch
+            checked={ask}
             disabled={update.isPending}
-            label='Internet access'
-            onValueChange={(next) => update.mutate(next)}
-            options={networks}
-            value={value}
+            id='ask'
+            onCheckedChange={(next) =>
+              update.mutate({ mac: { ask: next, folder, id, name } })
+            }
           />
         }
-        description={current?.description}
-        label='Internet access'
+        description={
+          ask
+            ? 'You approve each command and file change.'
+            : 'Lab runs commands and changes files on its own.'
+        }
+        htmlFor='ask'
+        label='Ask before changes'
       />
-    </ul>
+      <SettingRow
+        control={
+          <span className='pr-1.5'>
+            {connected ? 'Connected' : 'Not connected'}
+          </span>
+        }
+        description={connected ? undefined : `Open the Lab app on ${name}.`}
+        label='Status'
+      />
+    </>
   );
 }
 
@@ -105,7 +229,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Details({ status }: { status: ComputerStatus }) {
+function Cloud({ status }: { status: ComputerStatus }) {
   const [confirming, setConfirming] = useState(false);
 
   const stop = useComputerAction('stop');
@@ -119,7 +243,9 @@ function Details({ status }: { status: ComputerStatus }) {
 
   return (
     <div className='flex flex-col gap-6'>
-      <NetworkPicker value={status.network} />
+      <ul className='flex flex-col'>
+        <NetworkPicker value={status.network} />
+      </ul>
       <div className='flex flex-col gap-3'>
         <Row label='Provider' value={provider} />
         <Row
@@ -156,6 +282,20 @@ function Details({ status }: { status: ComputerStatus }) {
         open={confirming}
         title='Reset the computer?'
       />
+    </div>
+  );
+}
+
+function Details({ status }: { status: ComputerStatus }) {
+  const { mac } = status;
+
+  return (
+    <div className='flex flex-col gap-0.5'>
+      <ul className='flex flex-col gap-0.5'>
+        <PlacePicker mac={mac} />
+        {mac && <MacDetails mac={mac} />}
+      </ul>
+      {!mac && <Cloud status={status} />}
     </div>
   );
 }

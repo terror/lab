@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from 'react';
 
 type NativeEvents = {
   'lab:command': CustomEvent<string>;
+  'lab:computer': CustomEvent<string>;
   'lab:notification': CustomEvent<string>;
   'lab:permission': CustomEvent<string>;
   'lab:shared': CustomEvent<string>;

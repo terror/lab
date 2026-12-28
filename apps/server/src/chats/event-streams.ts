@@ -48,21 +48,23 @@ export function closeStreams(userId: string) {
   }
 }
 
-type BunServer = {
+export type BunServer = {
   timeout(request: Request, seconds: number): void;
 };
 
-async function watching(headers: Headers, id: ConversationId) {
+export async function streamUser(headers: Headers) {
   const session = await auth.api.getSession({
     headers,
     query: { disableRefresh: true },
   });
 
-  return (
-    session !== null &&
-    (await allowed(session.user)) &&
-    (await canOpen(session.user.id, id))
-  );
+  return session && (await allowed(session.user)) ? session.user : undefined;
+}
+
+async function watching(headers: Headers, id: ConversationId) {
+  const user = await streamUser(headers);
+
+  return user !== undefined && (await canOpen(user.id, id));
 }
 
 async function watchPlan(conversation: Conversation) {

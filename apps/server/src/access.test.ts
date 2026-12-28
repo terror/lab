@@ -335,6 +335,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   return {
     params: {
+      computer: [{ id: randomUUID() }],
       connectors: [{ id: connector, state: `${connector}.foo` }],
       conversations: [
         {

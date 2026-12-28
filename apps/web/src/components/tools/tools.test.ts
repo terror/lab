@@ -115,6 +115,12 @@ test('tools describe themselves while running and when done', () => {
       { path: 'bar.txt', size: 3 }
     ),
     line(
+      'sandbox_search',
+      false,
+      { pattern: 'foo' },
+      { count: 2, path: 'bar' }
+    ),
+    line(
       'sandbox_write',
       false,
       { path: 'bar.txt' },
@@ -183,6 +189,7 @@ test('tools describe themselves while running and when done', () => {
     ['Created a project', undefined],
     ['Ran ls', 'exit 0 · 1.5s'],
     ['Edited bar.txt', '3 B'],
+    ['Searched files for “foo”', '2 results'],
     ['Wrote bar.txt', '3 B'],
     ['Saved bar.csv to your library', undefined],
     ['Editing an image', undefined],
@@ -219,6 +226,10 @@ test('a tool the user declined says what it didn’t do', () => {
     declined('forget'),
     declined('mcp__foo__bar'),
     declined('project_update'),
+    declined('sandbox_edit'),
+    declined('sandbox_exec'),
+    declined('sandbox_upload'),
+    declined('sandbox_write'),
     declined('schedule_create'),
     declined('schedule_delete'),
     declined('schedule_update'),
@@ -233,6 +244,10 @@ test('a tool the user declined says what it didn’t do', () => {
     'Didn’t forget a memory',
     'Didn’t use bar from foo',
     'Didn’t change a project',
+    'Didn’t edit a file',
+    'Didn’t run a command',
+    'Didn’t copy a library file',
+    'Didn’t write a file',
     'Didn’t schedule a task',
     'Didn’t delete a scheduled task',
     'Didn’t change a scheduled task',

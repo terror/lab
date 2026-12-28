@@ -11,22 +11,30 @@ import {
   obj,
   opt,
   str,
+  type ApprovalRequest,
+  type Mac,
   type NetworkMode,
   type ToolDetails,
   applyEdits,
+  begin,
   caught,
   defaultNetwork,
+  errorMessage,
   failure,
   labTool,
+  listing,
   readTool,
   once,
+  requestApproval,
   page,
   text,
   userDocs,
+  whenApproved,
 } from '@lab/harness';
 
 import { assertNever } from '../assert';
 import { requireOwner } from '../core/records';
+import { macOf } from './mac';
 import { preparePicture, readPicture } from './pictures';
 import {
   MAX_READ_BYTES,
@@ -38,6 +46,7 @@ import {
   renderPage,
   runCommand,
   saveFile,
+  searchFiles,
   uploadFile,
   writeFile,
 } from './service';
@@ -55,9 +64,60 @@ const networkNotes: Record<NetworkMode, string> = {
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
+const PREVIEW_LENGTH = 10_000;
+
+function previewed(value: string) {
+  const left = value.length - PREVIEW_LENGTH;
+
+  return left > 0
+    ? `${value.slice(0, PREVIEW_LENGTH)}\n\n${left} more characters`
+    : value;
+}
+
+type Changed = { durationMs?: number; exitCode?: number; path?: string };
+
+async function changing<T extends Changed>(
+  api: ToolExecutionApi,
+  context: Context,
+  request: (mac: Mac) => ApprovalRequest,
+  run: () => ReturnType<typeof caught<T>>,
+  check: () => Promise<string | undefined> = async () => undefined
+) {
+  const start = () =>
+    caught<T>(async () => {
+      await begin(api, context);
+
+      return run();
+    });
+
+  const mac = await macOf(await requireOwner(api.conversationId));
+
+  if (!mac?.ask) {
+    return start();
+  }
+
+  if (api.callId.includes('/')) {
+    return failure(
+      'The user approves each change to their Mac first, which a script cannot ask for. Call this tool directly instead.'
+    );
+  }
+
+  const problem = await check().catch(errorMessage);
+
+  if (problem !== undefined) {
+    return failure(problem);
+  }
+
+  return whenApproved(
+    requestApproval(api, context, request(mac)),
+    'The user declined this. Ask what they want instead.',
+    start
+  );
+}
+
 const path = str({
   description:
-    "A path on the computer, relative to this chat's working directory unless it starts with /.",
+    'A path on the computer, relative to the working directory unless it starts with /.',
   maxLength: 1_000,
   minLength: 1,
 });
@@ -65,11 +125,12 @@ const path = str({
 const sandboxExec = labTool({
   name: 'sandbox_exec',
   description:
-    "Run a shell command on the user's persistent Linux computer. Each chat has its own working directory, and installed packages and files persist between chats. Returns the exit code and the command's output.",
+    "Run a shell command on the user's computer, starting in the working directory. Returns the exit code and the command's output.",
   callers: ['model'],
+  replay: 'safe',
   parameters: obj({
     command: str({
-      description: 'The bash command to run.',
+      description: 'The shell command to run.',
       maxLength: 10_000,
       minLength: 1,
     }),
@@ -82,25 +143,33 @@ const sandboxExec = labTool({
     ),
   }),
   execute: ({ command, timeout }, api, context) =>
-    caught(async () => {
-      const run = await runCommand(api.conversationId, {
-        command,
-        onOutput: (chunk) => api.output(chunk),
-        signal: context.abortSignal,
-        timeoutMs: (timeout ?? DEFAULT_TIMEOUT_SECONDS) * 1_000,
-      });
+    changing<ToolDetails<'sandbox_exec'>>(
+      api,
+      context,
+      ({ name }) => ({
+        action: `Run a command on ${name}`,
+        summary: [command],
+      }),
+      async () => {
+        const run = await runCommand(api.conversationId, {
+          command,
+          onOutput: (chunk) => api.output(chunk),
+          signal: context.abortSignal,
+          timeoutMs: (timeout ?? DEFAULT_TIMEOUT_SECONDS) * 1_000,
+        });
 
-      const header = `Exit code ${run.exitCode}`;
+        const header = `Exit code ${run.exitCode}`;
 
-      return {
-        details: {
-          durationMs: run.durationMs,
-          exitCode: run.exitCode,
-        },
-        isError: run.exitCode !== 0,
-        output: text(run.output ? `${header}\n\n${run.output}` : header),
-      };
-    }),
+        return {
+          details: {
+            durationMs: run.durationMs,
+            exitCode: run.exitCode,
+          },
+          isError: run.exitCode !== 0,
+          output: text(run.output ? `${header}\n\n${run.output}` : header),
+        };
+      }
+    ),
 });
 
 function missing(target: string) {
@@ -246,12 +315,54 @@ const sandboxRead = readTool({
     }),
 });
 
+type Edit = { all?: boolean; new: string; old: string };
+
+async function editedFile(
+  conversationId: ToolExecutionApi['conversationId'],
+  target: string,
+  edits: Edit[]
+) {
+  const file = await readComputerFile(conversationId, target);
+
+  if (!file) {
+    return { error: missing(target) };
+  }
+
+  if (file.kind !== 'text') {
+    return { error: unreadable(target, file) };
+  }
+
+  const edited = applyEdits(file.text, edits, MAX_READ_BYTES);
+
+  return 'error' in edited
+    ? { error: edited.error }
+    : { content: `${file.mark}${edited.content}` };
+}
+
+function signed(value: string, sign: string) {
+  return value
+    ? value
+        .split('\n')
+        .map((line) => `${sign} ${line}`)
+        .join('\n')
+    : '';
+}
+
+function editSummary(edits: readonly Edit[]) {
+  return edits
+    .map((edit) =>
+      [signed(edit.old, '-'), signed(edit.new, '+')].filter(Boolean).join('\n')
+    )
+    .join('\n\n');
+}
+
 const sandboxEdit = labTool({
   name: 'sandbox_edit',
   description:
     "Change part of a text file on the user's computer with small edits, each replacing text that appears exactly once unless it sets all. If any edit doesn't match, nothing is written.",
   callers: ['model', 'tools'],
   executionMode: 'sequential',
+  replay: 'safe',
   parameters: obj({
     edits: arr(
       obj({
@@ -273,35 +384,37 @@ const sandboxEdit = labTool({
     ),
     path,
   }),
-  execute: (args, api) =>
-    caught<ToolDetails<'sandbox_edit'>>(async () => {
-      const file = await readComputerFile(api.conversationId, args.path);
+  execute: (args, api, context) => {
+    const draft = () => editedFile(api.conversationId, args.path, args.edits);
 
-      if (!file) {
-        return failure(missing(args.path));
-      }
+    return changing<ToolDetails<'sandbox_edit'>>(
+      api,
+      context,
+      ({ name }) => ({
+        action: `Edit ${args.path} on ${name}`,
+        summary: [previewed(editSummary(args.edits))],
+      }),
+      async () => {
+        const edited = await draft();
 
-      if (file.kind !== 'text') {
-        return failure(unreadable(args.path, file));
-      }
+        if (edited.error !== undefined) {
+          return failure(edited.error);
+        }
 
-      const edited = applyEdits(file.text, args.edits, MAX_READ_BYTES);
+        const written = await writeFile(
+          api.conversationId,
+          args.path,
+          edited.content
+        );
 
-      if ('error' in edited) {
-        return failure(edited.error);
-      }
-
-      const written = await writeFile(
-        api.conversationId,
-        args.path,
-        `${file.mark}${edited.content}`
-      );
-
-      return {
-        details: written,
-        output: text(`Edited ${written.path}, now ${written.size} bytes.`),
-      };
-    }),
+        return {
+          details: written,
+          output: text(`Edited ${written.path}, now ${written.size} bytes.`),
+        };
+      },
+      async () => (await draft()).error
+    );
+  },
 });
 
 const sandboxWrite = labTool({
@@ -309,6 +422,7 @@ const sandboxWrite = labTool({
   description:
     "Write a text file on the user's computer, creating folders as needed and replacing any existing file. Use sandbox_edit to change part of a file.",
   callers: ['model', 'tools'],
+  replay: 'safe',
   parameters: obj({
     content: str({
       description: 'The full file contents.',
@@ -316,19 +430,27 @@ const sandboxWrite = labTool({
     }),
     path,
   }),
-  execute: (args, api) =>
-    caught(async () => {
-      const written = await writeFile(
-        api.conversationId,
-        args.path,
-        args.content
-      );
+  execute: (args, api, context) =>
+    changing<ToolDetails<'sandbox_write'>>(
+      api,
+      context,
+      ({ name }) => ({
+        action: `Write ${args.path} on ${name}`,
+        summary: [previewed(args.content) || 'An empty file.'],
+      }),
+      async () => {
+        const written = await writeFile(
+          api.conversationId,
+          args.path,
+          args.content
+        );
 
-      return {
-        details: written,
-        output: text(`Wrote ${written.size} bytes to ${written.path}.`),
-      };
-    }),
+        return {
+          details: written,
+          output: text(`Wrote ${written.size} bytes to ${written.path}.`),
+        };
+      }
+    ),
 });
 
 const sandboxList = readTool({
@@ -340,11 +462,58 @@ const sandboxList = readTool({
   }),
   execute: (args, api) =>
     caught(async () => {
-      const listing = await listFiles(api.conversationId, args.path ?? '.');
+      const files = await listFiles(api.conversationId, args.path ?? '.');
 
       return {
         details: { path: args.path ?? '.' },
-        output: text(listing || 'No files.'),
+        output: text(files || 'No files.'),
+      };
+    }),
+});
+
+const sandboxSearch = readTool({
+  name: 'sandbox_search',
+  description:
+    "Search files on the user's computer. Pass a pattern to find matching lines, with their file and line number, a glob to find files by name, or both to search only those files.",
+  parameters: obj({
+    glob: opt(
+      str({
+        description: 'A file name pattern, like *.ts.',
+        maxLength: 200,
+        minLength: 1,
+      })
+    ),
+    path: opt(path),
+    pattern: opt(
+      str({
+        description:
+          'A regular expression, matched against each line. Start it with (?i) to ignore case.',
+        maxLength: 1_000,
+        minLength: 1,
+      })
+    ),
+  }),
+  execute: ({ glob, path: target = '.', pattern }, api) =>
+    caught<ToolDetails<'sandbox_search'>>(async () => {
+      if (glob === undefined && pattern === undefined) {
+        return failure('Pass a pattern, a glob, or both.');
+      }
+
+      const { lines, more } = await searchFiles(api.conversationId, {
+        glob,
+        path: target,
+        pattern,
+      });
+
+      return {
+        details: { count: lines.length, path: target },
+        output: listing(lines, {
+          empty: 'No matches.',
+          line: (line) => line,
+          note: more
+            ? 'There are more matches. Search a smaller folder or a narrower pattern.'
+            : undefined,
+        }),
       };
     }),
 });
@@ -354,25 +523,34 @@ const sandboxUpload = labTool({
   description:
     "Copy a file from the user's library onto the computer. Find library ids with library_search.",
   callers: ['model', 'tools'],
+  replay: 'safe',
   parameters: obj({
     libraryId: int({ description: 'The library file id.', minimum: 1 }),
     path: opt(path),
   }),
-  execute: (args, api) =>
-    caught(async () => {
-      const written = await uploadFile(
-        api.conversationId,
-        args.libraryId,
-        args.path
-      );
+  execute: (args, api, context) =>
+    changing<ToolDetails<'sandbox_upload'>>(
+      api,
+      context,
+      ({ name }) => ({
+        action: `Copy a library file to ${name}`,
+        summary: args.path === undefined ? [] : [args.path],
+      }),
+      async () => {
+        const written = await uploadFile(
+          api.conversationId,
+          args.libraryId,
+          args.path
+        );
 
-      return {
-        details: written,
-        output: text(
-          `Copied library file ${args.libraryId} to ${written.path}.`
-        ),
-      };
-    }),
+        return {
+          details: written,
+          output: text(
+            `Copied library file ${args.libraryId} to ${written.path}.`
+          ),
+        };
+      }
+    ),
 });
 
 const sandboxSave = labTool({
@@ -406,14 +584,34 @@ const sandboxSave = labTool({
     }),
 });
 
+function macSection({ ask, folder, name }: Mac) {
+  const asks = ask
+    ? ' They approve each command and change first, so look around with sandbox_list, sandbox_search, and sandbox_read, which need no approval.'
+    : '';
+
+  return `You work directly on the user's own Mac, ${name}, in the folder ${folder}, which is the working directory in every chat. These are their real files and nothing is sandboxed: change only what the task needs, and never delete or overwrite work they did not ask you to touch.${asks} Run zsh commands with sandbox_exec, which run as the user with their own tools and credentials. Read files with sandbox_read, find them with sandbox_list and sandbox_search, change part of a file with sandbox_edit, write new ones with sandbox_write, copy library files in with sandbox_upload, and put a file in their library with sandbox_save. The file tools only reach inside that folder. Before changing a project, read its AGENTS.md or CLAUDE.md if it has one.`;
+}
+
 export const sandbox = defineExtension({
   name: 'lab.sandbox',
   sections: [
-    section('sandbox', async ({ conversationId, read }, context) =>
-      (await computerAvailable(conversationId))
-        ? `You have a persistent Linux computer for this user. ${networkNotes[(await read.snapshot(userDocs.computer, await requireOwner(conversationId), context))?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, change part of a file with sandbox_edit, copy library files in with sandbox_upload, and give the user files with sandbox_save. After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`
-        : undefined
-    ),
+    section('sandbox', async ({ conversationId, read }, context) => {
+      if (!(await computerAvailable(conversationId))) {
+        return undefined;
+      }
+
+      const settings = await read.snapshot(
+        userDocs.computer,
+        await requireOwner(conversationId),
+        context
+      );
+
+      if (settings?.mac) {
+        return macSection(settings.mac);
+      }
+
+      return `You have a persistent Linux computer for this user. ${networkNotes[settings?.network ?? defaultNetwork]} Run commands on it with sandbox_exec, manage files with sandbox_read, sandbox_write, and sandbox_list, find text or files with sandbox_search, change part of a file with sandbox_edit, copy library files in with sandbox_upload, and give the user files with sandbox_save. After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`;
+    }),
   ],
   tools: [
     sandboxEdit,
@@ -421,6 +619,7 @@ export const sandbox = defineExtension({
     sandboxList,
     sandboxRead,
     sandboxSave,
+    sandboxSearch,
     sandboxUpload,
     sandboxWrite,
   ],

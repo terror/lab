@@ -10,7 +10,7 @@ import {
   type TranscriptView,
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
-import { type Plan, liveState } from '@lab/server/schemas';
+import { type ChatEvent, type Plan, liveState } from '@lab/server/schemas';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -246,7 +246,7 @@ export function useConversation(id: number, agent?: number) {
       });
     };
 
-    return followEvents(
+    return followEvents<ChatEvent>(
       eventsUrl(id, agent),
       {
         ops: (data) => {

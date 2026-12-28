@@ -67,7 +67,10 @@ export const grants: readonly Grant[] = [
   { extension: history, tools: ['chat_read', 'chat_search'] },
   { extension: library, tools: ['library_read', 'library_search'] },
   { extension: output, tools: ['tool_output_read'] },
-  { extension: sandbox, tools: ['sandbox_list', 'sandbox_read'] },
+  {
+    extension: sandbox,
+    tools: ['sandbox_list', 'sandbox_read', 'sandbox_search'],
+  },
   { extension: limitSpend, tools: [] },
   { extension: web, tools: ['web_fetch', 'web_search'] },
 ];

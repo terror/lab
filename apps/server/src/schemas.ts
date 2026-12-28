@@ -16,6 +16,8 @@ import { assertNever } from './assert';
 
 export type ChatEvent = 'ops' | 'plan' | 'status' | 'value';
 
+export type MacEvent = 'ready' | 'request';
+
 export {
   PLAN_LIMIT,
   PLAN_STATUSES,

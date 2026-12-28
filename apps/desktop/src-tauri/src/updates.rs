@@ -1,11 +1,5 @@
 use {
   super::*,
-  std::{
-    os::unix::process::CommandExt,
-    process,
-    sync::{Mutex, PoisonError},
-  },
-  tauri::State,
   tauri_plugin_updater::{Update, UpdaterExt},
 };
 

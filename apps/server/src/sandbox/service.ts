@@ -19,6 +19,7 @@ import { env } from '../env';
 import { storeUpload } from '../files/storage';
 import { credentials } from '../models/credentials';
 import { documentTypes } from '../schemas';
+import { type SearchOptions, macOf, macTools } from './mac';
 import { type SandboxComputer, type SandboxProvider, quoted } from './provider';
 import { vercel } from './vercel';
 
@@ -71,7 +72,7 @@ function computerName(ownerId: string) {
 
 export const MAX_READ_BYTES = 5_000_000;
 
-const MAX_SAVE_BYTES = 100_000_000;
+export const MAX_SAVE_BYTES = 100_000_000;
 
 const OUTPUT_LIMIT = 4_000_000;
 
@@ -97,11 +98,21 @@ function mimeType(name: string) {
   return mimeTypes[name.split('.').at(-1)?.toLowerCase() ?? ''];
 }
 
-type Computer = SandboxComputer & {
+type CloudComputer = SandboxComputer & {
   chat: string;
+  mac?: undefined;
   ownerId: string;
   provider: SandboxProvider;
 };
+
+type MacComputer = SandboxComputer & {
+  chat: string;
+  mac: ReturnType<typeof macTools>;
+  ownerId: string;
+  provider: ReturnType<typeof macTools>['provider'];
+};
+
+type Computer = CloudComputer | MacComputer;
 
 async function providerFor(ownerId: string) {
   return (await policy(ownerId)).computer ? activeProvider() : undefined;
@@ -124,16 +135,34 @@ function computerOf(ownerId: string): SandboxComputer {
 async function computerFor(conversationId: ConversationId): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
-  const provider = await requireProvider(ownerId);
-
   const computer = computerOf(ownerId);
+
+  const mac = await macOf(ownerId);
+
+  if (mac) {
+    const tools = macTools(ownerId, mac);
+
+    return {
+      ...computer,
+      chat: mac.folder,
+      mac: tools,
+      ownerId,
+      provider: tools.provider,
+    };
+  }
+
+  const provider = await requireProvider(ownerId);
 
   await provider.network(computer);
 
   return { ...computer, chat: `chats/${id}`, ownerId, provider };
 }
 
-function resolvePath({ chat }: Computer, path: string) {
+function resolvePath({ chat, mac }: Computer, path: string) {
+  if (mac && path.startsWith('~/')) {
+    return path;
+  }
+
   return path.startsWith('/') ? posix.normalize(path) : posix.join(chat, path);
 }
 
@@ -216,7 +245,12 @@ async function run(
 }
 
 export async function computerAvailable(conversationId: ConversationId) {
-  return (await providerFor(await requireOwner(conversationId))) !== undefined;
+  const ownerId = await requireOwner(conversationId);
+
+  return (
+    (await macOf(ownerId)) !== undefined ||
+    (await providerFor(ownerId)) !== undefined
+  );
 }
 
 export async function runCommand(
@@ -248,12 +282,77 @@ export async function runCommand(
 
 const LIST_LIMIT = 500;
 
+const SEARCH_LIMIT = 200;
+
+function shellPath(path: string) {
+  return quoted(
+    path.startsWith('/') ? posix.normalize(path) : `./${posix.normalize(path)}`
+  );
+}
+
+function searchCommand({ glob, path, pattern }: Omit<SearchOptions, 'limit'>) {
+  const target = shellPath(path);
+
+  const skipped = ['.git', 'node_modules'];
+
+  if (pattern === undefined) {
+    const pruned = skipped.map((name) => `-name ${name}`).join(' -o ');
+
+    return `find -H ${target} \\( ${pruned} \\) -prune -o -type f -name ${quoted(glob ?? '*')} -print | sort`;
+  }
+
+  const flags = [
+    ...skipped.map((name) => `--exclude-dir=${name}`),
+    ...(glob === undefined ? [] : [`--include=${quoted(glob)}`]),
+  ];
+
+  return `grep -HrnIP ${flags.join(' ')} -e ${quoted(pattern)} -- ${target} | cut -c1-500`;
+}
+
+export async function searchFiles(
+  conversationId: ConversationId,
+  options: Omit<SearchOptions, 'limit'>
+) {
+  const computer = await computerFor(conversationId);
+
+  if (computer.mac) {
+    return computer.mac.search({ ...options, limit: SEARCH_LIMIT });
+  }
+
+  const { output } = await run(
+    computer,
+    `${searchCommand(options)} | head -${SEARCH_LIMIT + 1}`
+  );
+
+  const lines = output
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.replace(/^(\.\/)+/, ''));
+
+  return {
+    lines: lines.slice(0, SEARCH_LIMIT),
+    more: lines.length > SEARCH_LIMIT,
+  };
+}
+
+function shownList(lines: readonly string[], more: boolean) {
+  const listed = lines.join('\n');
+
+  return more
+    ? `${listed}\n\n[Only the first ${LIST_LIMIT} are listed. Pass the path of a folder to list what is in it.]`
+    : listed;
+}
+
 export async function listFiles(conversationId: ConversationId, path: string) {
   const computer = await computerFor(conversationId);
 
-  const target = quoted(
-    path.startsWith('/') ? posix.normalize(path) : `./${posix.normalize(path)}`
-  );
+  if (computer.mac) {
+    const { lines, more } = await computer.mac.list(path, LIST_LIMIT);
+
+    return shownList(lines, more);
+  }
+
+  const target = shellPath(path);
 
   const { exitCode, output } = await run(
     computer,
@@ -266,20 +365,15 @@ export async function listFiles(conversationId: ConversationId, path: string) {
 
   const lines = output.split('\n').filter(Boolean);
 
-  const listed = lines
-    .slice(0, LIST_LIMIT)
-    .map((line) => {
-      const [type, size, ...name] = line.split(' ');
+  const listed = lines.slice(0, LIST_LIMIT).map((line) => {
+    const [type, size, ...name] = line.split(' ');
 
-      return type === 'd'
-        ? `${name.join(' ')}/`
-        : `${name.join(' ')} (${size} bytes)`;
-    })
-    .join('\n');
+    return type === 'd'
+      ? `${name.join(' ')}/`
+      : `${name.join(' ')} (${size} bytes)`;
+  });
 
-  return lines.length > LIST_LIMIT
-    ? `${listed}\n\n[Only the first ${LIST_LIMIT} are listed. Pass the path of a folder to list what is in it.]`
-    : listed;
+  return shownList(listed, lines.length > LIST_LIMIT);
 }
 
 const BYTE_ORDER_MARK = '\uFEFF';
@@ -365,6 +459,10 @@ export async function renderPage(
   }: { page: number; path: string; signal: AbortSignal | undefined }
 ): Promise<{ content: Uint8Array; pages: number } | { reason: string }> {
   const computer = await computerFor(conversationId);
+
+  if (computer.mac) {
+    return { reason: "PDF pages can't be drawn on the user's Mac" };
+  }
 
   const target = `/tmp/lab-${crypto.randomUUID()}.png`;
 

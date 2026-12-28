@@ -40,6 +40,8 @@ export type Skill = {
 
 export type SkillsState = { skills: Skill[] };
 
+export type Mac = { ask: boolean; folder: string; id: string; name: string };
+
 function userDoc<T extends JsonObject>(name: string, initial: () => T) {
   return defineDocFamily<T, null>({
     checkpointWhen: () => true,
@@ -52,7 +54,7 @@ function userDoc<T extends JsonObject>(name: string, initial: () => T) {
 }
 
 export const userDocs = {
-  computer: userDoc<{ network: NetworkMode }>('computer', () => ({
+  computer: userDoc<{ mac?: Mac; network: NetworkMode }>('computer', () => ({
     network: defaultNetwork,
   })),
   memory: userDoc<MemoryState>('memory', () => ({

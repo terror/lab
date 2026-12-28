@@ -7,7 +7,7 @@ import {
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 
 import { requestApproval, whenApproved } from './host-input';
-import { caught, once, text } from './results';
+import { begin, caught, once, text } from './results';
 
 export type ConnectorTool = {
   description: string;
@@ -32,9 +32,6 @@ export type Connector = {
 };
 
 const TOOL_NAME_LENGTH = 64;
-
-const INTERRUPTED =
-  'Lab restarted while this was running, so it may or may not have finished. Check before running it again.';
 
 export function connectorToolName(slug: string, tool: string) {
   return `mcp__${slug}__${tool.replace(/[^\w-]/g, '_')}`.slice(
@@ -94,11 +91,9 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
           const run = () =>
             caught(async () => {
               const result = await once(api, 'result', context, async () => {
-                if (!trusted && (await api.memo<true>('started', context))) {
-                  throw new Error(INTERRUPTED);
+                if (!trusted) {
+                  await begin(api, context);
                 }
-
-                await api.memo('started', true, context);
 
                 return call(tool.name, input, context.abortSignal);
               });

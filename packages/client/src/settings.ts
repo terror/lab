@@ -36,7 +36,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'code font',
     'line numbers',
   ],
-  computer: ['sandbox', 'internet access'],
+  computer: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
   connectors: ['mcp', 'integrations', 'services', 'tools'],
   memory: ['memories', 'remember', 'reference other chats'],
   notifications: ['alerts'],
