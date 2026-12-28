@@ -111,7 +111,7 @@ function macNotes({ ask, folder, name }: Mac) {
 }
 
 const bothNotes =
-  "The user has both computers, so set computer to cloud or mac on every one of these tools. Use mac for the user's own files and projects, and cloud for everything else, such as analysis, charts, documents, and code you don't trust. Their files are separate: to move one across, save it with sandbox_save on one and copy it in with sandbox_upload on the other.";
+  "The user has both computers, so set computer to cloud or mac on every one of these tools. Use mac for the user's own files and projects, and for anything that needs their accounts, where tools such as gh may already be signed in: try those before reading a site's pages. Use cloud for everything else, such as analysis, charts, documents, and code you don't trust. Their files are separate: to move one across, save it with sandbox_save on one and copy it in with sandbox_upload on the other.";
 
 export const sandbox = defineExtension({
   name: 'lab.sandbox',
