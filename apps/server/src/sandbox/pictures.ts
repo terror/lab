@@ -3,9 +3,13 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { createNodePhotonImages } from '@earendil-works/pi-durable/images/node';
 import { DEFAULT_IMAGE_LIMITS } from '@earendil-works/pi-durable/tools';
 
+import { takeTurns } from '../core/turns';
+
 const MAX_PIXELS = 50_000_000;
 
 const PREVIEW_SIDE = 512;
+
+const inTurn = takeTurns(2);
 
 const processor = createNodePhotonImages();
 
@@ -61,10 +65,12 @@ export async function previewPicture(content: Uint8Array, type: string) {
   );
 
   try {
-    const preview = await new Bun.Image(content)
-      .resize(longest, longest, { fit: 'inside', withoutEnlargement: true })
-      .webp()
-      .bytes();
+    const preview = await inTurn(() =>
+      new Bun.Image(content)
+        .resize(longest, longest, { fit: 'inside', withoutEnlargement: true })
+        .webp()
+        .bytes()
+    );
 
     return preview.byteLength < content.byteLength
       ? { content: preview, type: 'image/webp' }
