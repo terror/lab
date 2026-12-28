@@ -18,6 +18,7 @@ import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
 import { previewPicture } from '../sandbox/pictures';
 import { flushLibrary } from './items';
+import { extractedName } from './service';
 
 const table = schema.libraryItem;
 
@@ -266,10 +267,7 @@ const library = new Hono()
       original?.mimeType ??
       (item.kind === 'file' ? 'text/plain; charset=utf-8' : item.mimeType);
 
-    const filename =
-      !original && /\.(docx|pdf|xlsx)$/i.test(item.name)
-        ? `${item.name}.txt`
-        : item.name;
+    const filename = original ? item.name : extractedName(item.name);
 
     return c.body(new Uint8Array(original?.content ?? item.content), 200, {
       ...fileHeaders(type),

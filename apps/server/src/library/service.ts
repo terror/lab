@@ -11,6 +11,10 @@ import { words } from '../core/text';
 
 const table = schema.libraryItem;
 
+export function extractedName(name: string) {
+  return /\.(docx|pdf|xlsx)$/i.test(name) ? `${name}.txt` : name;
+}
+
 type LibraryContent =
   | { kind: 'binary'; name: string; size: number }
   | { kind: 'file'; name: string; text: string }
