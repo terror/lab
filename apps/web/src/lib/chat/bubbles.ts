@@ -1,4 +1,4 @@
-import { imageSource } from '@/lib/data/attachments';
+import { imageSource } from '@/lib/data/attachment-images';
 import { client } from '@/lib/data/client';
 import type { EntryRecord, InboxState } from '@earendil-works/pi-durable';
 import { z } from 'zod';

@@ -1,26 +1,28 @@
 import {
   currentLevel,
   hasLevels,
-  keepTyping,
   levelLabels,
-  ModelOption,
+} from '@/components/composer/model-levels';
+import { type Picker, useModelMenu } from '@/components/composer/model-menu';
+import { ModelOption } from '@/components/composer/model-option';
+import {
+  keepTyping,
   Notes,
-  type Picker,
   SearchField,
-  Section,
-  useModelMenu,
-} from '@/components/composer/model-options';
+} from '@/components/composer/model-search';
 import { ModelSheet } from '@/components/composer/model-sheet';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { type Model, type ModelChoice } from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
 import { ChevronDown } from 'lucide-react';
-import { type ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 function triggerLabel(
   model: Model | undefined,
@@ -37,6 +39,17 @@ function triggerLabel(
   }
 
   return `${model.name} (${levelLabels[level]})`;
+}
+
+function Section({ children, title }: { children: ReactNode; title: string }) {
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className='text-xs text-muted-foreground'>
+        {title}
+      </DropdownMenuLabel>
+      {children}
+    </DropdownMenuGroup>
+  );
 }
 
 function ModelMenu({
