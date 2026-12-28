@@ -56,6 +56,8 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
+export const attachmentLimitMessage = `You can attach up to ${ATTACHMENT_LIMIT} files.`;
+
 const LibraryPicker = lazy(async () => ({
   default: (await import('@/components/library/library-picker')).LibraryPicker,
 }));
@@ -149,7 +151,7 @@ export function useAttachmentIntake({
     );
 
     if (sources.length > room || left.length > 0) {
-      onError(`You can attach up to ${ATTACHMENT_LIMIT} files`);
+      onError(attachmentLimitMessage);
     }
 
     const scan = left.find((group) => group.attachments.length > 1);

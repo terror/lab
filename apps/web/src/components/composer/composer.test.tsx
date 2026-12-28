@@ -307,18 +307,36 @@ test('pasted files fill the attachment slots that are left', async () => {
   ]);
 
   await expect
-    .element(screen.getByText('You can attach up to 8 files'))
+    .element(screen.getByText('You can attach up to 8 files.'))
     .toBeVisible();
 
   await screen.getByRole('button', { name: 'Send' }).click();
 
   await expect
-    .element(screen.getByText('You can attach up to 8 files'))
+    .element(screen.getByText('You can attach up to 8 files.'))
     .not.toBeInTheDocument();
 
   expect(onAttachmentsChange.mock.calls.map(([update]) => update([]))).toEqual([
     [{ name: 'bar', text: 'bar', type: 'file' }],
   ]);
+});
+
+test('a message with too many files says how many fit', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onSubmit = vi.fn();
+
+  const { screen } = await renderWithQuery(
+    composer({ attachments: [...files, ...files], onSubmit })
+  );
+
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .element(screen.getByText('You can attach up to 8 files.'))
+    .toBeVisible();
+
+  expect(onSubmit.mock.calls).toEqual([]);
 });
 
 test('pasted text is kept and its picture can be attached', async () => {
