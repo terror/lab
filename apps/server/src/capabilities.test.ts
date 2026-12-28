@@ -34,10 +34,16 @@ test('a capability counts as tried once a chat has used it', async () => {
     kind: 'retry',
   });
 
+  script(fauxAssistantMessage('bar'));
+
+  await chat(headers, { content: 'baz' });
+
   const after = await call(headers, 'GET', '/capabilities');
 
   expect({ after: after.body, before: before.body }).toEqual({
     after: {
+      fresh: false,
+      ready: { images: false, web: false },
       tried: {
         apps: true,
         branches: true,
@@ -48,6 +54,8 @@ test('a capability counts as tried once a chat has used it', async () => {
       },
     },
     before: {
+      fresh: true,
+      ready: { images: false, web: false },
       tried: {
         apps: false,
         branches: false,

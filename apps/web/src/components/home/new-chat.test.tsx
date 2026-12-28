@@ -1,5 +1,6 @@
 import '@/index.css';
 import { tryPrompt } from '@/lib/data/capabilities';
+import { homeSamples } from '@/lib/data/samples';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
 import {
@@ -64,12 +65,14 @@ function settle() {
 }
 
 async function renderHome({
+  capabilities = { tried: {} },
   chats = [],
   people,
   start = () => Response.json({ id: 1 }, { status: 201 }),
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
 }: {
+  capabilities?: object;
   chats?: object[];
   people?: string[];
   start?: () => Response | Promise<Response>;
@@ -82,7 +85,7 @@ async function renderHome({
   );
 
   const responses: Record<string, unknown> = {
-    '/api/capabilities': { tried: {} },
+    '/api/capabilities': capabilities,
     '/api/conversations': { conversations: chats, next: null },
     '/api/conversations/people': {
       people: [{ id: 'bar', image: null, name: 'bar' }],
@@ -251,6 +254,34 @@ test('trying a prompt drafts it and selects its blank', async () => {
       message.selectionEnd,
     ]
   ).toEqual([4, 5]);
+});
+
+const fresh = {
+  fresh: true,
+  ready: { images: true, web: true },
+  tried: {},
+};
+
+test('picking a sample writes it in the message box and the samples step aside', async () => {
+  const { fetch, screen } = await renderHome({ capabilities: fresh });
+
+  const away = () => screen.container.querySelectorAll('[inert] ul').length;
+
+  await screen.getByRole('button', { name: /^Put pre-rinsing/ }).click();
+
+  const message = screen.getByLabelText('Message');
+
+  await expect.element(message).toHaveFocus();
+  await expect
+    .element(message)
+    .toHaveValue(homeSamples(fresh.ready)[2]?.prompt);
+
+  expect(away()).toBe(1);
+  expect(sent(fetch, 'POST')).toEqual([]);
+
+  await message.clear();
+
+  await expect.poll(away).toBe(0);
 });
 
 test('home is ready to type in', async () => {

@@ -20,7 +20,11 @@ import { useShortcutKeys } from './shortcuts';
 
 const TIPS = 3;
 
-type Tried = InferResponseType<typeof client.capabilities.$get, 200>['tried'];
+type Capabilities = InferResponseType<typeof client.capabilities.$get, 200>;
+
+export type Ready = Capabilities['ready'];
+
+type Tried = Capabilities['tried'];
 
 export type CapabilityId = keyof Tried | 'palette';
 
@@ -79,21 +83,24 @@ const catalog: { [Id in CapabilityId]: Capability & { id: Id } } = {
 const capabilitiesQueryOptions = queryOptions({
   queryKey: ['capabilities'],
   staleTime: 60_000,
-  queryFn: async ({ signal }) =>
-    (await call(client.capabilities.$get(undefined, { init: { signal } })))
-      .tried,
+  queryFn: ({ signal }) =>
+    call(client.capabilities.$get(undefined, { init: { signal } })),
 });
+
+export function useSampleSupport(enabled: boolean) {
+  return useQuery({ ...capabilitiesQueryOptions, enabled });
+}
 
 export function useCapabilities(enabled = true) {
   const { data } = useQuery({ ...capabilitiesQueryOptions, enabled });
   const { loaded, seen } = useLedger();
   const searchKeys = useShortcutKeys().search.join('');
 
-  if (!data || !loaded) {
+  if (!data?.tried || !loaded) {
     return undefined;
   }
 
-  const tried = { ...data, palette: seen.includes('palette') };
+  const tried = { ...data.tried, palette: seen.includes('palette') };
 
   return Object.values(catalog).map((capability) => ({
     ...capability,

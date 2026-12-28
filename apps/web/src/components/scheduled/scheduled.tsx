@@ -2,6 +2,7 @@ import { StartComposer } from '@/components/composer/start-composer';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
 import { Options } from '@/components/shared/options';
+import { Samples } from '@/components/shared/samples';
 import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenuItem,
@@ -14,10 +15,12 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
+import { useSampleSupport } from '@/lib/data/capabilities';
 import {
   conversationsQueryKey,
   useUnreadChats,
 } from '@/lib/data/conversations';
+import { scheduledSamples } from '@/lib/data/samples';
 import {
   type ScheduledTask,
   changeTask,
@@ -35,7 +38,7 @@ import { untilRun } from '@lab/client/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { History } from 'lucide-react';
-import { useState } from 'react';
+import { type Ref, useRef, useState } from 'react';
 
 import { RunsSheet } from './runs-sheet';
 import { taskSchedule } from './task-words';
@@ -246,10 +249,34 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   );
 }
 
-function SchedulePrompt() {
+function NoTasks({ onPick }: { onPick: () => void }) {
+  const { data: support, isLoadingError } = useSampleSupport(true);
+
+  const copy = emptyCopy('tasks');
+
+  if (isLoadingError) {
+    return <EmptyState {...copy} />;
+  }
+
+  return (
+    <div className='flex flex-col gap-3 text-sm'>
+      <p>{copy.title}</p>
+      {support && (
+        <Samples
+          draft='scheduled'
+          onPick={onPick}
+          samples={scheduledSamples(support.ready)}
+        />
+      )}
+    </div>
+  );
+}
+
+function SchedulePrompt({ inputRef }: { inputRef: Ref<HTMLTextAreaElement> }) {
   return (
     <StartComposer
       draft='scheduled'
+      inputRef={inputRef}
       placeholder='Schedule a task…'
       prompt={(content) => `Schedule this task: ${content}`}
     />
@@ -257,6 +284,7 @@ function SchedulePrompt() {
 }
 
 export function Scheduled() {
+  const input = useRef<HTMLTextAreaElement>(null);
   const busy = (useUnreadChats().data?.runs?.length ?? 0) > 0;
 
   const schedules = useQuery({
@@ -274,7 +302,7 @@ export function Scheduled() {
           description='Lab runs these on a schedule in the chat where you set them up.'
           title='Scheduled'
         />
-        <SchedulePrompt />
+        <SchedulePrompt inputRef={input} />
         <section className='flex flex-col gap-2'>
           <SectionHeading>Tasks</SectionHeading>
           {schedules.isPending && <ListSkeleton />}
@@ -285,7 +313,7 @@ export function Scheduled() {
             />
           )}
           {schedules.isSuccess && tasks.length === 0 && (
-            <EmptyState {...emptyCopy('tasks')} />
+            <NoTasks onPick={() => input.current?.focus()} />
           )}
           <ul className='flex flex-col gap-0.5'>
             {tasks.map((task) => (

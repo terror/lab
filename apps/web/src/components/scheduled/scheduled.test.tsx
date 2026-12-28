@@ -1,7 +1,49 @@
+import { scheduledSamples } from '@/lib/data/samples';
 import { renderWithRouter, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Scheduled } from './scheduled';
+
+function stubNoTasks(capabilities: () => Response) {
+  stubFetch(({ pathname }) => {
+    if (pathname === '/api/capabilities') {
+      return capabilities();
+    }
+
+    return Response.json(
+      pathname === '/api/schedules'
+        ? { tasks: [] }
+        : { default: null, models: [] }
+    );
+  });
+}
+
+test('picking a sample writes it in the message box', async () => {
+  const ready = { images: true, web: true };
+
+  stubNoTasks(() => Response.json({ fresh: false, ready, tried: {} }));
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await screen.getByRole('button', { name: /^Only wake me/ }).click();
+
+  const message = screen.getByLabelText('Message');
+
+  await expect.element(message).toHaveFocus();
+  await expect.element(message).toHaveValue(scheduledSamples(ready)[1]?.prompt);
+});
+
+test('without samples the empty page says what to do', async () => {
+  stubNoTasks(() => new Response(null, { status: 400 }));
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await expect
+    .element(
+      screen.getByText('Describe a task above and Lab will run it on schedule.')
+    )
+    .toBeVisible();
+});
 
 test('deleting a scheduled task asks first', async () => {
   const fetch = stubFetch(({ pathname }) =>

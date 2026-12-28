@@ -1,3 +1,5 @@
+import { tracePixels } from '@/lib/pixels';
+
 const CELL = 2;
 
 const inks = {
@@ -108,25 +110,17 @@ type OutfitName = keyof typeof outfits;
 
 const outfitNames = Object.keys(outfits) as OutfitName[];
 
-function trace({ rows, x, y }: Art, ink: string) {
-  return rows
-    .flatMap((row, line) =>
-      [...row.matchAll(new RegExp(`${ink}+`, 'g'))].map(({ 0: run, index }) => {
-        const width = run.length * CELL;
-
-        return `M${x + index * CELL} ${y + line * CELL}h${width}v${CELL}h-${width}z`;
-      })
-    )
-    .join('');
-}
-
 function Outfit({ name }: { name: OutfitName }) {
   const art = outfits[name];
 
   return (
     <g data-outfit={name} data-part={art.part}>
       {Object.entries(inks).map(([ink, className]) => (
-        <path key={ink} className={className} d={trace(art, ink)} />
+        <path
+          key={ink}
+          className={className}
+          d={tracePixels(art.rows, ink, { ...art, cell: CELL })}
+        />
       ))}
     </g>
   );
