@@ -6,6 +6,7 @@ import { and, eq } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import { call, chat, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
+import { toConversationId, toEntryId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
@@ -99,6 +100,37 @@ test('finding in a chat lists every message that matches and the words to mark',
     ],
     opened: [first?.id],
   });
+});
+
+test('finding in a long chat lists every match but takes its words from the first', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'bar' });
+
+  const conversationId = toConversationId(id);
+
+  const ownerId = (await conversationOwner(conversationId)) ?? '';
+
+  await settle(id);
+
+  await db.insert(schema.messageText).values(
+    Array.from({ length: 50 }, (_, index) => ({
+      conversationId,
+      createdAt: new Date(),
+      entryId: toEntryId(1_000_000 + index),
+      ownerId,
+      role: 'user' as const,
+      text: index === 49 ? 'bars' : `bar ${'a '.repeat(10_000)} barred`,
+    }))
+  );
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/matches?q=bar`
+  );
+
+  expect([body.entries.length, body.words]).toEqual([51, ['bar']]);
 });
 
 test('a long search finds more than a few matches', async () => {

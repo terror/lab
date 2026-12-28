@@ -29,6 +29,10 @@ const STOP = '\u0002';
 
 const OPENING_LENGTH = 200;
 
+const MARKED_LENGTH = 20_000;
+
+const MARKED_MESSAGES = 50;
+
 export type Period = { after?: string; before?: string; timezone: string };
 
 export type Segment = { match: boolean; text: string };
@@ -182,7 +186,9 @@ export async function findMessages(id: ConversationId, query: string) {
   const rows = await db
     .select({
       entryId: table.entryId,
-      marked: sql<string>`ts_headline('english', ${table.text}, ${terms}, ${`HighlightAll=true, ${MARKS}`})`,
+      marked: sql<
+        string | null
+      >`case when row_number() over (order by ${table.entryId}) <= ${MARKED_MESSAGES} then ts_headline('english', left(${table.text}, ${MARKED_LENGTH}), ${terms}, ${`HighlightAll=true, ${MARKS}`}) end`,
     })
     .from(table)
     .where(
@@ -197,7 +203,7 @@ export async function findMessages(id: ConversationId, query: string) {
     .orderBy(asc(table.entryId));
 
   const words = rows.flatMap(({ marked }) =>
-    segments(marked).flatMap(({ match, text }) =>
+    segments(marked ?? '').flatMap(({ match, text }) =>
       match ? [text.toLowerCase()] : []
     )
   );
