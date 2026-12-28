@@ -178,6 +178,11 @@ export const moments = {
     tier: 'run',
     use: 'Lab saves a memory while you watch, so a ribbon drops and a highlighter sweeps the note.',
   },
+  'menubar.bubble': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'Lab is working, so the flask in the Mac menu bar bubbles.',
+  },
   'places.dissolve': {
     reduced: 'skip',
     tier: 'ambient',
