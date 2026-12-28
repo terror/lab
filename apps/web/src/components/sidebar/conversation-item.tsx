@@ -1,3 +1,4 @@
+import { useTraceMenu } from '@/components/chat/chat-trace';
 import { useSharedMenu } from '@/components/chat/shared-menu';
 import { useChatActions } from '@/components/sidebar/chat-actions';
 import {
@@ -96,6 +97,7 @@ export function ConversationItem({
   const renaming = useRenaming(options);
   const actions = useChatActions(conversation, options);
   const shared = useSharedMenu(conversation);
+  const trace = useTraceMenu(conversation);
 
   const current = chatActivity(conversation, selected);
 
@@ -166,6 +168,7 @@ export function ConversationItem({
                   <ChatMenuItems
                     {...actions.menu}
                     {...shared.items}
+                    {...trace.items}
                     onRename={renaming.start}
                     parts={dropdownParts}
                   />
@@ -197,12 +200,14 @@ export function ConversationItem({
           <ChatMenuItems
             {...actions.menu}
             {...shared.items}
+            {...trace.items}
             onRename={renaming.start}
             parts={contextParts}
           />
         </ContextMenuContent>
       </ContextMenu>
       {shared.dialogs}
+      {trace.sheet}
     </>
   );
 }

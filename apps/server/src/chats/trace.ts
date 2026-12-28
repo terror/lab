@@ -1,0 +1,248 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Message } from '@earendil-works/pi-ai';
+import {
+  CompactionEntry,
+  type Conversation,
+  type Cursor,
+  type EntryRecord,
+  ResetEntry,
+} from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/protocol/assert';
+import { readDetails } from '@lab/protocol/details';
+
+import { harness } from '../core/harness';
+import { toConversationId } from '../core/ids';
+import { messageData } from './message-entry';
+
+const PAGE = 100;
+
+type Part = Exclude<Message['content'], string>[number];
+
+type Of<Role extends Message['role']> = Extract<Message, { role: Role }>;
+
+function known(...facts: (string | false | undefined)[]) {
+  return facts.filter((fact) => typeof fact === 'string');
+}
+
+function json(value: unknown) {
+  return JSON.stringify(value, null, 2);
+}
+
+function partText(part: Part) {
+  switch (part.type) {
+    case 'image':
+      return `[${part.mimeType}]`;
+    case 'text':
+      return part.text;
+    case 'thinking':
+      return `<thinking>\n${part.redacted ? '[redacted]' : part.thinking}\n</thinking>`;
+    case 'toolCall':
+      return known(
+        `<call tool="${part.name}" id="${part.id}">\n${json(part.arguments)}\n</call>`,
+        part.argumentsError
+      ).join('\n\n');
+    default:
+      return assertNever(part);
+  }
+}
+
+function contentParts({ content }: Message) {
+  return typeof content === 'string' ? [content] : content.map(partText);
+}
+
+function names(tools: readonly { name: string }[] | undefined) {
+  return tools?.map(({ name }) => name).join(', ');
+}
+
+function systemParts({ sections, toolsAdded, toolsRemoved }: Of<'system'>) {
+  const added = names(toolsAdded);
+  const removed = names(toolsRemoved);
+
+  return known(
+    ...Object.entries(sections ?? {}).map(
+      ([name, section]) =>
+        `<section name="${name}">\n${section ?? '[removed]'}\n</section>`
+    ),
+    added && `Tools added: ${added}`,
+    removed && `Tools removed: ${removed}`
+  );
+}
+
+function messageText(message: Message) {
+  switch (message.role) {
+    case 'assistant':
+      return [...contentParts(message), ...known(message.errorMessage)];
+    case 'system':
+      return [...contentParts(message), ...systemParts(message)];
+    case 'toolResult':
+      return [
+        ...contentParts(message),
+        ...(message.nestedCalls
+          ? [`<nested-calls>\n${json(message.nestedCalls)}\n</nested-calls>`]
+          : []),
+      ];
+    case 'user':
+      return contentParts(message);
+    default:
+      return assertNever(message);
+  }
+}
+
+function took(milliseconds: number | undefined) {
+  return milliseconds !== undefined && `${Math.round(milliseconds)} ms`;
+}
+
+function answerFacts({
+  durationMs,
+  model,
+  provider,
+  stopReason,
+  thinkingLevel,
+  usage,
+}: Of<'assistant'>) {
+  return known(
+    `${provider}/${model}`,
+    thinkingLevel && `thinking ${thinkingLevel}`,
+    `${usage.input} in`,
+    usage.cacheRead > 0 && `${usage.cacheRead} cache read`,
+    usage.cacheWrite > 0 && `${usage.cacheWrite} cache write`,
+    `${usage.output} out`,
+    `$${usage.cost.total.toFixed(4)}`,
+    took(durationMs),
+    stopReason
+  );
+}
+
+const userTitles = new Map([
+  [CompactionEntry.kind, 'Compaction'],
+  [ResetEntry.kind, 'Reset'],
+]);
+
+function describe(entry: EntryRecord, message: Message) {
+  switch (message.role) {
+    case 'assistant':
+      return {
+        facts: answerFacts(message),
+        failed: ['aborted', 'error'].includes(message.stopReason),
+        title: 'Assistant',
+      };
+    case 'system':
+      return { facts: [], failed: false, title: 'System prompt' };
+    case 'toolResult':
+      return {
+        facts: known(
+          message.toolCallId,
+          took(message.durationMs),
+          message.isError && 'error'
+        ),
+        failed: message.isError,
+        title: `${message.toolName} result`,
+      };
+    case 'user': {
+      const data = messageData(entry);
+
+      return {
+        facts: known(
+          data?.author?.name,
+          data?.asked === false && 'not asking Lab',
+          data?.scheduled && `scheduled task ${data.scheduled.task}`
+        ),
+        failed: false,
+        title: userTitles.get(entry.kind) ?? 'User',
+      };
+    }
+    default:
+      return assertNever(message);
+  }
+}
+
+export function traceStep(entry: EntryRecord, agent: string | null) {
+  const [message] = entry.model ?? [];
+
+  const edits = (entry.edits ?? []).map(
+    ({ action, target }) => `${action} entry ${target}`
+  );
+
+  if (!message) {
+    return {
+      agent,
+      at: null,
+      facts: edits,
+      failed: false,
+      id: entry.id,
+      text: entry.data === undefined ? '' : json(entry.data),
+      title: userTitles.get(entry.kind) ?? entry.kind,
+    };
+  }
+
+  const { facts, failed, title } = describe(entry, message);
+
+  return {
+    agent,
+    at: new Date(message.timestamp).toISOString(),
+    facts: [...facts, ...edits],
+    failed,
+    id: entry.id,
+    text: (entry.model ?? []).flatMap(messageText).filter(Boolean).join('\n\n'),
+    title,
+  };
+}
+
+type TraceStep = ReturnType<typeof traceStep>;
+
+async function allEntries(
+  conversation: Conversation,
+  cursor?: Cursor
+): Promise<EntryRecord[]> {
+  const { items, next } = await conversation.entries(
+    { order: 'ascending' },
+    PAGE,
+    cursor,
+    BACKGROUND_CONTEXT
+  );
+
+  return next === undefined
+    ? [...items]
+    : [...items, ...(await allEntries(conversation, next))];
+}
+
+async function subagentSteps(entry: EntryRecord): Promise<TraceStep[]> {
+  const [message] = entry.model ?? [];
+
+  if (message?.role !== 'toolResult' || message.toolName !== 'delegate') {
+    return [];
+  }
+
+  const { subagents = [] } = readDetails('delegate', message.details) ?? {};
+
+  const steps = await Promise.all(
+    subagents.map(async ({ id, title }) => {
+      const subagent =
+        id !== undefined &&
+        (await harness().conversation(
+          toConversationId(id),
+          BACKGROUND_CONTEXT
+        ));
+
+      return subagent ? traceChat(subagent, title) : [];
+    })
+  );
+
+  return steps.flat();
+}
+
+export async function traceChat(
+  conversation: Conversation,
+  agent: string | null = null
+): Promise<TraceStep[]> {
+  const entries = await allEntries(conversation);
+
+  const steps = await Promise.all(
+    entries.map(async (entry) => [
+      traceStep(entry, agent),
+      ...(await subagentSteps(entry)),
+    ])
+  );
+
+  return steps.flat();
+}

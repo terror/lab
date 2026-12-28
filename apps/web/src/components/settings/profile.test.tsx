@@ -119,6 +119,22 @@ test('the admin cannot leave or delete their account', async () => {
   await expect.poll(() => screen.getByRole('button').query()).toBeNull();
 });
 
+test('developer mode saves to the account', async () => {
+  const fetch = respond(false);
+
+  const { screen } = await renderWithQuery(<Profile />);
+
+  await screen
+    .getByRole('switch', { exact: false, name: 'Developer mode' })
+    .click();
+
+  await expect
+    .poll(() => sent(fetch, 'PATCH'))
+    .toEqual([
+      ['PATCH', '/api/preferences', JSON.stringify({ developerMode: true })],
+    ]);
+});
+
 test('removing the profile picture asks first', async () => {
   const fetch = respond(false);
 

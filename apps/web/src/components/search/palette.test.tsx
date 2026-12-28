@@ -203,7 +203,7 @@ test('a query finds actions, and settings by what they hold', async () => {
   ]).toEqual([
     ['theme', 'settings-appearance', 'ask'],
     ['new-project', 'ask'],
-    ['theme', 'settings-appearance', 'ask'],
+    ['theme', 'settings-profile', 'settings-appearance', 'ask'],
     ['go-trash', 'ask'],
   ]);
 });

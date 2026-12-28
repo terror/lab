@@ -47,6 +47,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'instructions',
     'export data',
     'delete account',
+    'developer mode',
   ],
   providers: ['api keys', 'models'],
   shortcuts: ['keyboard', 'hotkeys'],
