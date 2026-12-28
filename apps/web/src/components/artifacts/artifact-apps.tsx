@@ -72,23 +72,22 @@ const FIRST_SAVED_MS = 5000;
 
 const SAVED_COOLDOWN_MS = 10_000;
 
+type SavedNote =
+  | { kind: 'cooling' | 'saved'; writes: number }
+  | { kind: 'idle' };
+
 function useSaved(writes: number, asking: boolean) {
   const [seen, setSeen] = useState(writes);
-  const [burst, setBurst] = useState<number>();
-  const [cooling, setCooling] = useState<number>();
+  const [note, setNote] = useState<SavedNote>({ kind: 'idle' });
   const wide = useMediaQuery('(min-width: 640px)');
 
   if (writes !== seen) {
     setSeen(writes);
 
-    if (burst === undefined && cooling !== undefined) {
-      setCooling(writes);
-    } else {
-      setBurst(writes);
-    }
+    setNote({ kind: note.kind === 'cooling' ? 'cooling' : 'saved', writes });
   }
 
-  const saved = burst !== undefined;
+  const saved = note.kind === 'saved';
 
   const { pending, retire, show } = useHint(
     'first-save',
@@ -96,14 +95,13 @@ function useSaved(writes: number, asking: boolean) {
   );
 
   useEffect(() => {
-    if (burst === undefined) {
+    if (note.kind !== 'saved') {
       return undefined;
     }
 
     const timer = setTimeout(
       () => {
-        setBurst(undefined);
-        setCooling(burst);
+        setNote({ kind: 'cooling', writes: note.writes });
 
         if (show) {
           retire();
@@ -113,17 +111,20 @@ function useSaved(writes: number, asking: boolean) {
     );
 
     return () => clearTimeout(timer);
-  }, [burst, retire, show]);
+  }, [note, retire, show]);
 
   useEffect(() => {
-    if (cooling === undefined) {
+    if (note.kind !== 'cooling') {
       return undefined;
     }
 
-    const timer = setTimeout(() => setCooling(undefined), SAVED_COOLDOWN_MS);
+    const timer = setTimeout(
+      () => setNote({ kind: 'idle' }),
+      SAVED_COOLDOWN_MS
+    );
 
     return () => clearTimeout(timer);
-  }, [cooling]);
+  }, [note]);
 
   return { first: saved && show, saved: saved && !pending };
 }
