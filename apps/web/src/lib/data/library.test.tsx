@@ -4,7 +4,7 @@ import {
   requestUrl,
   stubFetch,
 } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { useLibraryImages, useLibrarySearch } from './library';
 
@@ -32,7 +32,11 @@ test('library search waits for typing to settle', async () => {
   expect(searches).toEqual([null, 'foo']);
 });
 
-test('artifact image references resolve to the viewer’s library images', async () => {
+test('artifact image references resolve to the viewer’s library images in older browsers', async () => {
+  vi.spyOn(Uint8Array.prototype, 'toBase64').mockImplementation(() => {
+    throw new TypeError('foo');
+  });
+
   const fetch = stubFetch(({ pathname }) =>
     pathname === '/api/library/1'
       ? new Response('foo', { headers: { 'content-type': 'image/png' } })
