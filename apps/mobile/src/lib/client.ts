@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { authClient, origin } from './auth';
 
-const errorSchema = z.object({ error: z.string() });
+const detailSchema = z.object({ data: z.object({ error: z.string() }) });
 
 export const client = hc<AppType>(`${origin}/api`, {
   headers: async () => ({ cookie: await authClient.getCookie() }),
@@ -29,9 +29,9 @@ export async function call<T extends ClientResponse<unknown>>(
       );
     }
 
-    const body = errorSchema.safeParse(error.detail?.data);
+    const { data: detail } = detailSchema.safeParse(error.detail);
 
-    throw new Error(body.data?.error ?? 'Couldn’t finish that. Try again.', {
+    throw new Error(detail?.data.error ?? 'Couldn’t finish that. Try again.', {
       cause: error,
     });
   }

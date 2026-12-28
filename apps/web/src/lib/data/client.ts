@@ -7,7 +7,7 @@ import {
 } from 'hono/client';
 import { z } from 'zod';
 
-const errorSchema = z.object({ error: z.string() });
+const detailSchema = z.object({ data: z.object({ error: z.string() }) });
 
 export const client = hc<AppType>(`${window.location.origin}/api`);
 
@@ -30,18 +30,20 @@ export async function call<T extends ClientResponse<unknown>>(
       throw error;
     }
 
-    const body = errorSchema.safeParse(error.detail?.data);
+    const { data: detail } = detailSchema.safeParse(error.detail);
 
-    throw new Error(body.data?.error ?? 'Couldn’t finish that. Try again.', {
+    throw new Error(detail?.data.error ?? 'Couldn’t finish that. Try again.', {
       cause: error,
     });
   }
 }
 
 export function fieldMessage(error: Error | null, statuses: readonly number[]) {
-  return error?.cause instanceof DetailedError &&
-    statuses.includes(error.cause.statusCode ?? 0)
-    ? error.message
+  const { cause } = error ?? {};
+
+  return cause instanceof DetailedError &&
+    statuses.some((status) => status === cause.statusCode)
+    ? error?.message
     : undefined;
 }
 

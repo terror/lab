@@ -20,7 +20,7 @@ export function followEvents<Event extends string>(
     for (const [type, listener] of Object.entries<(data: string) => void>(
       listeners
     )) {
-      source.addEventListener(type, (event) => {
+      source.addEventListener(type, (event: MessageEvent<string>) => {
         failures = 0;
         listener(event.data);
       });

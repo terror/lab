@@ -13,10 +13,10 @@ export function trimmed<Args>(args: Args, keys: readonly (keyof Args)[]): Args {
   const texts = keys.flatMap((key) => {
     const value = args[key];
 
-    return typeof value === 'string' ? [[key, value.trim()]] : [];
+    return typeof value === 'string' ? [[key, value.trim()] as const] : [];
   });
 
-  return Object.assign({}, args, Object.fromEntries(texts));
+  return { ...args, ...Object.fromEntries(texts) };
 }
 
 type Definition<

@@ -292,7 +292,7 @@ export function useConversation(id: number, agent?: number) {
           }
         },
         plan: (data) => {
-          setPlan(kept.keepPlan(JSON.parse(data)));
+          setPlan(kept.keepPlan(JSON.parse(data) as Plan));
         },
         status: (data) => {
           if (live()?.run) {

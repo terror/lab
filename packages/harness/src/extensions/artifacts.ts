@@ -120,7 +120,12 @@ function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
     case 'assistant': {
       const calls = message.content.flatMap((part) =>
         part.type === 'toolCall' && part.name === 'artifact_create'
-          ? [[part.id, (part.arguments as { content: string }).content]]
+          ? [
+              [
+                part.id,
+                (part.arguments as { content: string }).content,
+              ] as const,
+            ]
           : []
       );
 

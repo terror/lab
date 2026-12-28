@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
+import { queryRows } from '../core/rows';
 import { readUserDoc } from '../core/user-docs';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
@@ -115,7 +116,7 @@ const usage = new Hono()
 
     const [summary] = await db.select(totals).from(table).where(scope);
 
-    const daily = await db.execute<{
+    const daily = await queryRows<{
       cost: number;
       date: string;
       tokens: number;
@@ -170,11 +171,7 @@ const usage = new Hono()
 
     return c.json({
       conversations,
-      daily: [...daily].map(({ cost, date, tokens }) => ({
-        cost: Number(cost),
-        date,
-        tokens: Number(tokens),
-      })),
+      daily,
       models: models.map((row) => ({
         ...row,
         name: modelName(row.provider, row.model),
