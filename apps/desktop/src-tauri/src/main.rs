@@ -1,10 +1,11 @@
 use {
   self::{
-    activity::Activity, base64::Base64, command::Command, computer_error::ComputerError,
-    device::Device, display_path::DisplayPath, filesystem_error::FilesystemError, folder::Folder,
-    frame::Frame, job::Job, jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu,
-    menu_bar::MenuBar, notifications::Opened, progress::Progress, progress_event::ProgressEvent,
-    settings::Settings, status::Status, updates::Updates,
+    activity::Activity, base64::Base64, chat::Chat, command::Command,
+    computer_error::ComputerError, device::Device, display_path::DisplayPath, entry::Entry,
+    filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
+    line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
+    progress::Progress, progress_event::ProgressEvent, settings::Settings, status::Status,
+    updates::Updates,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -52,7 +53,7 @@ use {
       AboutMetadata, Menu, MenuBuilder, MenuItem, MenuItemBuilder, SubmenuBuilder,
       WINDOW_SUBMENU_ID,
     },
-    tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
+    tray::{TrayIcon, TrayIconBuilder},
     utils::config::{BackgroundThrottlingPolicy, FrontendDist},
     webview::{DownloadEvent, NewWindowResponse, PageLoadEvent},
   },
@@ -66,11 +67,13 @@ use {self::test::tempdir, tempfile::TempDir};
 
 mod activity;
 mod base64;
+mod chat;
 mod command;
 mod computer;
 mod computer_error;
 mod device;
 mod display_path;
+mod entry;
 mod filesystem;
 mod filesystem_error;
 mod folder;
@@ -179,6 +182,7 @@ fn main() {
       computer::computer_write,
       menu::set_shortcuts,
       menu_bar::show_activity,
+      menu_bar::show_chats,
       notifications::notification_permission,
       notifications::notify,
       notifications::request_notifications,
@@ -187,7 +191,15 @@ fn main() {
     ])
     .menu(menu)
     .on_menu_event(|app, event| {
-      if let Some(command) = Command::from_id(event.id().as_ref())
+      let id = event.id().as_ref();
+
+      if let Some(tag) = Chat::tag_from_id(id)
+        && let Err(error) = notifications::open(app, tag)
+      {
+        eprintln!("error: failed to open chat `{tag}`: {error}");
+      }
+
+      if let Some(command) = Command::from_id(id)
         && let Some(window) = app.get_webview_window(WINDOW)
         && let Err(error) = command.run(&window)
       {
