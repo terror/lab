@@ -1,10 +1,18 @@
+import type { Attachment } from '@/lib/data/attachments';
 import { composer, files, paste } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
 import { AttachmentPreviews } from './attachment-previews';
+
+function Attaching() {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+
+  return composer({ attachments, onAttachmentsChange: setAttachments });
+}
 
 test('focus moves to the message box when a file is removed', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
@@ -68,4 +76,28 @@ test('a file being read is shown until it is attached', async () => {
   text.resolve('foo');
 
   await expect.element(flask).not.toBeInTheDocument();
+});
+
+test('an attached file can be sent while its flask fills', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(<Attaching />);
+
+  paste(screen.getByLabelText('Message').element(), [new File(['foo'], 'bar')]);
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Send' }))
+    .toBeEnabled();
+
+  const flask = screen.getByRole('progressbar', { name: 'Reading bar' });
+  const remove = screen.getByRole('button', { name: 'Remove bar' });
+
+  expect([
+    flask.element().getAttribute('aria-valuetext'),
+    remove.elements().length,
+  ]).toEqual(['Ready', 0]);
+
+  await expect.element(remove, { timeout: 3000 }).toBeVisible();
+
+  expect(flask.elements()).toEqual([]);
 });

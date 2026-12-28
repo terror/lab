@@ -69,7 +69,11 @@ function AttachmentPreview({
   );
 }
 
-function readingStatus(progress: ReadProgress | undefined) {
+function readingStatus(progress: ReadProgress | undefined, attached: boolean) {
+  if (attached) {
+    return 'Ready';
+  }
+
   if (!progress) {
     return 'Reading…';
   }
@@ -79,14 +83,20 @@ function readingStatus(progress: ReadProgress | undefined) {
     : 'Finishing…';
 }
 
-function ReadingPreview({ reading: { name, progress } }: { reading: Reading }) {
-  const status = readingStatus(progress);
+function ReadingPreview({
+  reading: { attached, name, progress },
+}: {
+  reading: Reading;
+}) {
+  const status = readingStatus(progress, attached !== undefined);
+  const share = progress && progress.done / progress.total;
 
   return (
     <div className='flex h-16 max-w-56 items-center gap-3 overflow-hidden rounded-xl border px-3 text-sm'>
       <ReadingFlask
         label={`Reading ${name}`}
-        value={progress && progress.done / progress.total}
+        pour={attached?.pour}
+        value={attached ? 1 : share}
         valueText={status}
       />
       <span aria-hidden='true' className='flex min-w-0 flex-col'>
@@ -108,24 +118,37 @@ export function AttachmentPreviews({
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
   reading: Reading[];
 }) {
-  if (attachments.length === 0 && reading.length === 0) {
+  const pouring = new Set(
+    reading.flatMap(({ attached }) => attached?.attachments ?? [])
+  );
+
+  const shown = reading.filter(
+    ({ attached }) =>
+      !attached ||
+      attached.attachments.some((file) => attachments.includes(file))
+  );
+
+  if (attachments.length === 0 && shown.length === 0) {
     return null;
   }
 
   return (
     <div className='flex flex-wrap gap-2 px-4 pt-4'>
-      {attachments.map((attachment, index) => (
-        <AttachmentPreview
-          key={`${attachment.name}-${index}`}
-          attachment={attachment}
-          onRemove={() =>
-            onAttachmentsChange(
-              attachments.filter((_, other) => other !== index)
-            )
-          }
-        />
-      ))}
-      {reading.map((file) => (
+      {attachments.map(
+        (attachment, index) =>
+          !pouring.has(attachment) && (
+            <AttachmentPreview
+              key={`${attachment.name}-${index}`}
+              attachment={attachment}
+              onRemove={() =>
+                onAttachmentsChange(
+                  attachments.filter((_, other) => other !== index)
+                )
+              }
+            />
+          )
+      )}
+      {shown.map((file) => (
         <ReadingPreview key={file.id} reading={file} />
       ))}
     </div>

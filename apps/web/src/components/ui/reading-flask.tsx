@@ -11,11 +11,13 @@ const UNKNOWN = 0.35;
 function ReadingFlask({
   className,
   label,
+  pour,
   value,
   valueText,
 }: {
   className?: string;
   label: string;
+  pour?: number;
   value?: number;
   valueText?: string;
 }) {
@@ -23,6 +25,7 @@ function ReadingFlask({
   const still = !useMoment('file.read').on;
 
   const level = Math.min(surface(value ?? UNKNOWN), 27);
+  const landing = pour === undefined ? level : surface(UNKNOWN);
 
   return (
     <div
@@ -35,7 +38,9 @@ function ReadingFlask({
       data-slot='reading-flask'
       data-still={still || undefined}
       role='progressbar'
-      style={{ '--surface': `${level - PAGE_HEIGHT}px` } as React.CSSProperties}
+      style={
+        { '--surface': `${landing - PAGE_HEIGHT}px` } as React.CSSProperties
+      }
     >
       <svg
         aria-hidden='true'
@@ -63,7 +68,13 @@ function ReadingFlask({
           <g
             className='transition-transform duration-base ease-out motion-reduce:transition-none'
             data-part='level'
-            style={{ transform: `translateY(${level}px)` }}
+            style={{
+              transform: `translateY(${level}px)`,
+              ...(pour !== undefined && {
+                transitionDuration: `${pour}ms`,
+                transitionTimingFunction: 'linear',
+              }),
+            }}
           >
             <rect
               className='fill-spark-blue forced-colors:fill-[CanvasText]'
