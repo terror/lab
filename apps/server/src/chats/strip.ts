@@ -2,11 +2,13 @@ import type { Op } from '@earendil-works/chord/delta';
 import type {
   ConversationView,
   EntryRecord,
+  InboxItem,
   InboxState,
+  JsonObject,
 } from '@earendil-works/pi-durable';
 import { docKinds, inboxState } from '@lab/protocol/activity';
 
-import { type MessageData, messageData } from './message-entry';
+import { type MessageData, messageData, queuedEntry } from './message-entry';
 
 type Part = { data?: string; text?: string; type: string };
 
@@ -76,25 +78,39 @@ export function stripEntry(entry: EntryRecord): EntryRecord {
   };
 }
 
-function stripQueued(item: InboxState['items'][number]) {
-  if (item.mode === 'write' || !item.entry) {
-    return item;
-  }
+function stripContent<P extends Part>(
+  content: string | readonly P[],
+  text: string
+) {
+  return typeof content === 'string'
+    ? text
+    : content.map((part) => (part.type === 'text' ? { ...part, text } : part));
+}
 
-  const attached = attachedText(item.entry);
+function stripQueued(item: InboxItem) {
+  const entry = queuedEntry(item);
+
+  const attached = entry && attachedText(entry);
 
   if (!attached) {
     return item;
   }
 
+  if (item.mode === 'write') {
+    const model = entry.model?.map((message) => ({
+      ...message,
+      content: stripContent<Part>(message.content, attached.text),
+    }));
+
+    return {
+      ...item,
+      entry: { ...entry, data: attached, model } as unknown as JsonObject,
+    };
+  }
+
   return {
     ...item,
-    content:
-      typeof item.content === 'string'
-        ? attached.text
-        : item.content.map((part) =>
-            part.type === 'text' ? { ...part, text: attached.text } : part
-          ),
+    content: stripContent(item.content, attached.text),
     entry: { ...item.entry, data: attached },
   };
 }
