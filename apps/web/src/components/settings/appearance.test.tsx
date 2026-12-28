@@ -69,10 +69,8 @@ test('the home scene saves to the account', async () => {
 
   const { screen } = await renderWithQuery(<Appearance />);
 
-  await screen
-    .getByRole('group', { name: 'Home scene' })
-    .getByRole('button', { name: 'None' })
-    .click();
+  await screen.getByRole('button', { name: 'Home scene: Automatic' }).click();
+  await page.getByRole('menuitemradio', { name: 'None' }).click();
 
   await expect
     .poll(() => sent(fetch, 'PATCH'))

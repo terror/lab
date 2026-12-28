@@ -15,7 +15,9 @@ const scenes = new Map(
 export const sceneOptions = [
   { label: 'Automatic', value: 'auto' },
   { label: 'None', value: 'none' },
-  ...[...scenes].map(([value, { label }]) => ({ label, value })),
+  ...[...scenes]
+    .toSorted(([, a], [, b]) => a.season.from - b.season.from)
+    .map(([value, { label }]) => ({ label, value })),
 ];
 
 export function inSeason({ from, to }: Scene['season'], day: Date) {
