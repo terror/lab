@@ -52,7 +52,7 @@
         "patterns": [
           {
             "message": "Import another workspace by its package name, so its package.json decides what is public.",
-            "regex": "^[.@].*/(client|db|harness|mobile|server|web)/src(/|$)"
+            "regex": "^[.@].*/[a-z-]+/src(/|$)"
           },
           {
             "message": "Only app.ts puts routes together. Move what you need out of routes.ts.",
