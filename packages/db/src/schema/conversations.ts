@@ -109,5 +109,6 @@ export const messageText = pgTable(
       table.conversationId,
       table.entryId
     ),
+    index('message_text_createdAt_idx').on(table.createdAt),
   ]
 );

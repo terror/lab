@@ -131,6 +131,7 @@ const usage = new Hono()
       left join ${table}
         on ${local} = day
         and ${table.ownerId} = ${user.id}
+        and ${gte(table.createdAt, since)}
       group by day
       order by day
     `
