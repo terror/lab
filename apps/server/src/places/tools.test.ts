@@ -3,6 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import {
+  answered,
   chat,
   connectProvider,
   toolDetails,
@@ -100,7 +101,7 @@ test('the agent finds places and shows them on a map', async () => {
       '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
       '[3b64db95] baz · baz · hours unknown\n\n[Near baz]',
       'The user sees a map with these places:\n1. foo',
-      'No place_search result has the id corge.',
+      'No place has the id corge.',
     ],
     requests: [
       'https://api.geoapify.com/v1/geocode/search?bias=countrycode:none&format=json&limit=1&text=qux&apiKey=qux',
@@ -189,6 +190,61 @@ test('the agent shows the way between places', async () => {
     ],
     request:
       'https://api.geoapify.com/v1/routing?mode=walk&waypoints=1,2|3,4&apiKey=qux',
+  });
+});
+
+test('the agent looks around where the user says they are', async () => {
+  const headers = await signInAdmin();
+
+  const requests = geoapify(found);
+
+  await connectProvider(headers, 'geoapify');
+
+  script(
+    toolCall('location_ask', {}, 'foo'),
+    toolCall('location_ask', {}, 'bar'),
+    toolCall('location_ask', {}, 'baz'),
+    search({ category: 'catering.cafe', near: 'e96f71a6' }),
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await answered(headers, [
+    ['foo', 'denied'],
+    ['bar', 'quux'],
+    ['baz', '{"accuracy":12.3,"latitude":5,"longitude":6}'],
+  ]);
+
+  expect({
+    details: (await toolDetails(headers, id)).slice(0, 3),
+    outputs: await toolOutputs(headers, id),
+    requests: requests.mock.calls.map(([input]) =>
+      decodeURIComponent(url(input).href)
+    ),
+  }).toEqual({
+    details: [
+      { answer: 'denied' },
+      { answer: 'quux' },
+      {
+        place: {
+          address: 'baz',
+          here: true,
+          id: 'e96f71a6',
+          latitude: 5,
+          longitude: 6,
+          name: 'Your location',
+        },
+      },
+    ],
+    outputs: [
+      'The user would rather not share their location.',
+      'The user answered: quux',
+      'The user is here, to within 13 m: [e96f71a6] baz',
+      '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
+    ],
+    requests: [
+      'https://api.geoapify.com/v1/geocode/reverse?format=json&lat=5&limit=1&lon=6&apiKey=qux',
+      'https://api.geoapify.com/v2/places?bias=proximity:6,5&categories=catering.cafe&filter=circle:6,5,1500&limit=8&apiKey=qux',
+    ],
   });
 });
 

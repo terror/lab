@@ -140,7 +140,9 @@ export function questionOf(
 ) {
   const current = currentCall(callsOf(steps), progress, results);
 
-  return current?.name === 'ask_user' ? current.id : undefined;
+  return current?.name === 'ask_user' || current?.name === 'location_ask'
+    ? current.id
+    : undefined;
 }
 
 export function updatesApp(

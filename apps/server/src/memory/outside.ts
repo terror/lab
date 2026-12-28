@@ -41,6 +41,7 @@ const outside: Record<ToolName, boolean> = {
   image_generate: false,
   library_read: true,
   library_search: false,
+  location_ask: false,
   map_show: false,
   memory_read: false,
   memory_update: false,

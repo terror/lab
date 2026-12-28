@@ -92,6 +92,7 @@ const passage = {
 const place = record({
   address: str(),
   distance: opt(num()),
+  here: opt(bool()),
   hours: opt(str()),
   id: str(),
   latitude: num(),
@@ -251,6 +252,7 @@ const validators = {
   }),
   forget: details({ id: opt(str()), text: opt(str()) }),
   image_generate: saved,
+  location_ask: details({ answer: opt(str()), place: opt(place) }),
   library_read: details({ ...passage, id: int(), name: opt(str()) }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
   map_show: details({ places: arr(place) }),
@@ -391,6 +393,7 @@ export function awaitsUser(name: string, value: unknown) {
 
   return (
     name === 'ask_user' ||
+    name === 'location_ask' ||
     (request !== undefined && request.decision === undefined)
   );
 }

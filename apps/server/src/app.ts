@@ -71,7 +71,7 @@ const headers = {
     clipboardRead: [],
     clipboardWrite: ['self'],
     displayCapture: [],
-    geolocation: [],
+    geolocation: ['self'],
     hid: [],
     idleDetection: [],
     microphone: ['self'],

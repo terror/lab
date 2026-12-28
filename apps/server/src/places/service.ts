@@ -1,4 +1,5 @@
 import type { ToolDetails, TravelMode } from '@lab/protocol/details';
+import type { Position } from '@lab/protocol/schemas';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
@@ -142,7 +143,7 @@ async function geoapify(
 async function geocode(
   text: string,
   limit: number,
-  around: Result | undefined,
+  around: Around | undefined,
   signal: AbortSignal | undefined
 ) {
   const { results } = geocodedSchema.parse(
@@ -165,7 +166,7 @@ async function geocode(
 
 async function nearby(
   category: Category,
-  around: Result,
+  around: Around,
   { limit, radius }: { limit: number; radius?: number },
   signal: AbortSignal | undefined
 ) {
@@ -204,6 +205,41 @@ export type PlaceQuery = {
   radius?: number;
 };
 
+type Around = Pick<Result, 'formatted' | 'lat' | 'lon' | 'place_id'> & {
+  result_type?: string;
+};
+
+function aroundPlace({ address, id, latitude, longitude }: Place): Around {
+  return { formatted: address, lat: latitude, lon: longitude, place_id: id };
+}
+
+export async function placeAt(
+  { latitude, longitude }: Position,
+  signal: AbortSignal | undefined
+): Promise<Place> {
+  const { results } = geocodedSchema.parse(
+    await geoapify(
+      '/v1/geocode/reverse',
+      {
+        format: 'json',
+        lat: String(latitude),
+        limit: '1',
+        lon: String(longitude),
+      },
+      signal
+    )
+  );
+
+  return {
+    address: results[0]?.formatted ?? `${latitude}, ${longitude}`,
+    here: true,
+    id: placeId(`${latitude},${longitude}`),
+    latitude,
+    longitude,
+    name: 'Your location',
+  };
+}
+
 async function locate(near: string, signal: AbortSignal | undefined) {
   const [around] = await geocode(near, 1, undefined, signal);
 
@@ -216,7 +252,7 @@ async function locate(near: string, signal: AbortSignal | undefined) {
 
 async function find(
   { category, limit, query, radius }: PlaceQuery,
-  around: Result | undefined,
+  around: Around | undefined,
   signal: AbortSignal | undefined
 ) {
   if (query) {
@@ -230,11 +266,24 @@ async function find(
   throw new Error('Give a query, or a category with near.');
 }
 
-export async function searchPlaces(
-  search: PlaceQuery,
+async function searchedAround(
+  near: string | undefined,
+  known: Place | undefined,
   signal: AbortSignal | undefined
 ) {
-  const around = search.near ? await locate(search.near, signal) : undefined;
+  if (known) {
+    return aroundPlace(known);
+  }
+
+  return near ? locate(near, signal) : undefined;
+}
+
+export async function searchPlaces(
+  search: PlaceQuery,
+  known: Place | undefined,
+  signal: AbortSignal | undefined
+) {
+  const around = await searchedAround(search.near, known, signal);
 
   const results = await find(search, around, signal);
 

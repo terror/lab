@@ -1,4 +1,5 @@
 import { ApprovalCard } from '@/components/asks/approval-card';
+import { LocationCard } from '@/components/asks/location-card';
 import { QuestionCard } from '@/components/asks/question-card';
 import { Dot } from '@/components/ui/dot';
 import { ListRow } from '@/components/ui/list-row';
@@ -60,6 +61,15 @@ export function Ask({
         <ApprovalCard
           active
           approval={ask}
+          callId={ask.callId}
+          conversationId={id}
+        />
+      );
+    case 'location':
+      return (
+        <LocationCard
+          active
+          answer={undefined}
           callId={ask.callId}
           conversationId={id}
         />

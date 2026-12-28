@@ -134,7 +134,9 @@ function asks(calls: readonly Call[], results: Results) {
     const result = results.get(call.id);
 
     const asked =
-      call.name === 'ask_user' || readApproval(result?.details) !== undefined;
+      call.name === 'ask_user' ||
+      call.name === 'location_ask' ||
+      readApproval(result?.details) !== undefined;
 
     return asked && result?.span ? [result.span] : [];
   });

@@ -11,7 +11,11 @@ import { requirePayer } from './payer';
 
 const STALE_ANSWER = 'This is no longer waiting for an answer.';
 
-export function ask({ callId, details }: LiveCall) {
+export function ask({ callId, details, name }: LiveCall) {
+  if (name === 'location_ask') {
+    return { callId, kind: 'location' as const };
+  }
+
   const approval = readApproval(details);
 
   if (approval && approval.decision === undefined) {

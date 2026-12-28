@@ -8,6 +8,7 @@ import {
   arr,
   caught,
   descriptions,
+  failure,
   int,
   labTool,
   listing,
@@ -19,13 +20,22 @@ import {
   str,
   templates,
   text,
+  waitForAnswer,
+  waitingTool,
 } from '@lab/harness';
-import { readDetails, travelModes } from '@lab/protocol/details';
+import {
+  DENIED,
+  type StoredDetails,
+  readDetails,
+  travelModes,
+} from '@lab/protocol/details';
+import { positionSchema } from '@lab/protocol/schemas';
 
 import { categories } from './categories';
 import {
   type Place,
   findRoute,
+  placeAt,
   placesAvailable,
   searchPlaces,
 } from './service';
@@ -37,6 +47,8 @@ const PIN_LIMIT = 20;
 const STOP_LIMIT = 10;
 
 const DEFAULT_RESULTS = 8;
+
+const PLACE_ID = /^[0-9a-f]{8}$/;
 
 function line({ address, distance, hours, id, name, website }: Place) {
   return [
@@ -70,7 +82,7 @@ const placeSearch = labTool({
     near: opt(
       str({
         description:
-          'An address, landmark or city to look around, as full as you know it.',
+          'An address, landmark or city to look around, as full as you know it, or the id of a place you already have.',
         maxLength: 300,
         minLength: 1,
       })
@@ -93,9 +105,17 @@ const placeSearch = labTool({
   replay: 'safe',
   execute: ({ limit, ...search }, api, context) =>
     caught(async () => {
+      const { near } = search;
+
+      const known =
+        near !== undefined && PLACE_ID.test(near)
+          ? (await foundPlaces(api, [near], context)).get(near)
+          : undefined;
+
       const found = await once(api, 'places', context, () =>
         searchPlaces(
           { ...search, limit: limit ?? DEFAULT_RESULTS },
+          known,
           context.abortSignal
         )
       );
@@ -111,6 +131,14 @@ const placeSearch = labTool({
     }),
 });
 
+function placesIn(name: 'location_ask' | 'place_search', details: unknown) {
+  if (name === 'location_ask') {
+    return [readDetails(name, details)?.place ?? []].flat();
+  }
+
+  return readDetails(name, details)?.places ?? [];
+}
+
 async function foundPlaces(
   api: ToolExecutionApi,
   ids: readonly string[],
@@ -125,11 +153,10 @@ async function foundPlaces(
       for (const message of entries.flatMap(({ model }) => model ?? [])) {
         if (
           message.role === 'toolResult' &&
-          message.toolName === 'place_search'
+          (message.toolName === 'location_ask' ||
+            message.toolName === 'place_search')
         ) {
-          const details = readDetails('place_search', message.details);
-
-          for (const place of details?.places ?? []) {
+          for (const place of placesIn(message.toolName, message.details)) {
             if (!found.has(place.id)) {
               found.set(place.id, place);
             }
@@ -156,7 +183,7 @@ async function choosePlaces(
   const missing = ids.filter((id) => !found.has(id));
 
   if (missing.length > 0) {
-    throw new Error(`No place_search result has the id ${missing.join(', ')}.`);
+    throw new Error(`No place has the id ${missing.join(', ')}.`);
   }
 
   return ids.flatMap((id) => found.get(id) ?? []);
@@ -197,7 +224,7 @@ const directions = labTool({
     mode: oneOf(travelModes, { description: 'How they travel.' }),
     places: arr(str({ minLength: 1 }), {
       description:
-        'Ids from place_search, from the start to the destination, with any stops between.',
+        'Ids from place_search or location_ask, from the start to the destination, with any stops between.',
       maxItems: STOP_LIMIT,
       minItems: 2,
     }),
@@ -222,6 +249,65 @@ const directions = labTool({
         ),
       };
     }),
+});
+
+function readPosition(answer: string) {
+  if (!answer.startsWith('{')) {
+    return undefined;
+  }
+
+  return positionSchema.parse(JSON.parse(answer));
+}
+
+const locationAsk = waitingTool({
+  name: 'location_ask',
+  description: descriptions.locationAsk,
+  parameters: obj({}),
+  execute: (_, api, context) =>
+    caught<StoredDetails<'location_ask'>>(async () => {
+      const answer = await waitForAnswer(api, context, {});
+
+      if (answer === undefined) {
+        return failure('Unable to ask the user.');
+      }
+
+      if (answer === DENIED) {
+        return {
+          details: { answer },
+          output: text('The user would rather not share their location.'),
+        };
+      }
+
+      const position = readPosition(answer);
+
+      if (!position) {
+        return {
+          details: { answer },
+          output: text(`The user answered: ${answer}`),
+        };
+      }
+
+      const here = await once(api, 'place', context, () =>
+        placeAt(position, context.abortSignal)
+      );
+
+      return {
+        details: { place: here },
+        output: text(
+          `The user is here, to within ${Math.ceil(position.accuracy)} m: [${here.id}] ${here.address}`
+        ),
+      };
+    }),
+});
+
+export const location = defineExtension({
+  name: 'lab.location',
+  sections: [
+    section('location', async () =>
+      (await placesAvailable()) ? templates.location : undefined
+    ),
+  ],
+  tools: [locationAsk],
 });
 
 export const places = defineExtension({
