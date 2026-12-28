@@ -117,6 +117,33 @@ test('answers with an invalid status are refused', async () => {
   }
 });
 
+test('an answer can be abandoned partway', async () => {
+  const server = Bun.listen({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      data: (socket) => {
+        socket.write('HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nfoo');
+      },
+    },
+  });
+
+  try {
+    const { body } = await guardedFetch(
+      `http://127.0.0.1:${server.port}`,
+      undefined,
+      () => false
+    );
+
+    await body?.cancel();
+    await Bun.sleep(10);
+
+    expect(body?.locked).toBe(false);
+  } finally {
+    server.stop(true);
+  }
+});
+
 test('responses past the size limit fail', async () => {
   const server = Bun.serve({
     fetch: (request) =>
