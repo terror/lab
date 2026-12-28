@@ -1,4 +1,5 @@
 import {
+  type DataTag,
   type QueryClient,
   type QueryKey,
   useMutation,
@@ -41,7 +42,7 @@ export function useRefreshMutation<T = void, R = unknown>(
     invalidate?: QueryKey[];
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
-    set?: QueryKey;
+    set?: DataTag<QueryKey, NoInfer<R>, Error>;
   }
 ) {
   const queryClient = useQueryClient();
