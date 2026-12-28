@@ -1,3 +1,4 @@
+import type { Versions } from '@/components/chat/versions';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
@@ -10,8 +11,8 @@ import {
   MessageContent,
   MessageFooter,
 } from '@/components/ui/message';
+import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
-import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
 import { useUnsentEdit } from '@/lib/data/branches';
 import { uploadUrl } from '@/lib/data/uploads';
 import { focusAtEnd } from '@/lib/focus';

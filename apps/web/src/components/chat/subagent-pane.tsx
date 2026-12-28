@@ -12,7 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { StatusIcon } from '@/components/ui/status-icon';
-import type { Progress, Results } from '@/lib/chat/transcript';
+import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/server/schemas';

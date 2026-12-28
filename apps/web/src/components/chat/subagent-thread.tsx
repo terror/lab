@@ -1,8 +1,5 @@
-import {
-  LoadingMessages,
-  Transcript,
-  useTranscript,
-} from '@/components/chat/transcript';
+import { LoadingMessages, Transcript } from '@/components/chat/transcript';
+import { useTranscript } from '@/components/chat/transcript-state';
 import { FooterButton } from '@/components/tools/previews';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import {

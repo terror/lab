@@ -6,7 +6,7 @@ import {
   Verb,
 } from '@/components/chat/run';
 import { asks, callsOf, cheerOf } from '@/components/chat/run-facts';
-import type { useTranscript } from '@/components/chat/transcript';
+import type { useTranscript } from '@/components/chat/transcript-state';
 import { ToolHistory } from '@/components/tools';
 import { LiveMark } from '@/components/ui/live-mark';
 import {

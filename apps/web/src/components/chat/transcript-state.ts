@@ -1,0 +1,155 @@
+import { type Part, visible } from '@/lib/chat/parts';
+import { cachedRows } from '@/lib/chat/rows';
+import { quietEnding } from '@/lib/chat/run-failure';
+import { runPhase } from '@/lib/chat/run-phase';
+import { runTiming } from '@/lib/chat/spans';
+import {
+  toolHistory,
+  toolProgress,
+  toolResults,
+} from '@/lib/chat/tool-results';
+import {
+  foldChecks,
+  keyRows,
+  mergeReplies,
+  streamRows,
+} from '@/lib/chat/transcript';
+import type { useConversation } from '@/lib/data/conversation-stream';
+import { chatActivity, inboxState, liveState } from '@lab/server/schemas';
+import { useMutation } from '@tanstack/react-query';
+import { type RefObject, useMemo } from 'react';
+import { flushSync } from 'react-dom';
+
+const noParts: readonly Part[] = [];
+
+function keepPlace(viewport: HTMLElement | null, update: () => void) {
+  if (!viewport) {
+    update();
+    return;
+  }
+
+  const below = viewport.scrollHeight - viewport.scrollTop;
+
+  flushSync(update);
+
+  viewport.scrollTop = viewport.scrollHeight - below;
+}
+
+export function useTranscript(
+  id: number,
+  stream: ReturnType<typeof useConversation>,
+  viewport: RefObject<HTMLElement | null>
+) {
+  const { fillGap, loadEarlier, loadTo, pulse, view } = stream;
+
+  const earlier = useMutation({
+    mutationFn: () =>
+      loadEarlier((update) => keepPlace(viewport.current, update)),
+  });
+
+  const gap = useMutation({ mutationFn: fillGap });
+
+  const back = useMutation({
+    mutationFn: (entryId: number) =>
+      loadTo(entryId, (update) => keepPlace(viewport.current, update)),
+  });
+
+  const live = liveState(view);
+
+  const partial = live?.generation?.message?.content ?? noParts;
+
+  const results = useMemo(() => toolResults(view?.items ?? []), [view?.items]);
+
+  const merged = useMemo(
+    () =>
+      mergeReplies((view?.items ?? []).flatMap((item) => cachedRows(id, item))),
+    [id, view?.items]
+  );
+
+  const committed = useMemo(
+    () => foldChecks(merged, results),
+    [merged, results]
+  );
+
+  const history = useMemo(
+    () => toolHistory(merged, results),
+    [merged, results]
+  );
+
+  const keyed = useMemo(() => keyRows(committed), [committed]);
+
+  const phase = runPhase(live, visible(partial));
+
+  const state = chatActivity(live, inboxState(view));
+
+  const running = state === 'asking' || state === 'running';
+
+  const rows = useMemo(
+    () => streamRows(keyed, partial, running),
+    [keyed, partial, running]
+  );
+
+  const progress = useMemo(() => toolProgress(live?.tools), [live?.tools]);
+
+  const first = live?.run?.first;
+
+  const requested = live?.generation?.message?.timestamp;
+
+  const timing = useMemo(
+    () =>
+      running
+        ? runTiming(committed, results, {
+            first,
+            requested,
+            seen: { at: pulse.began, fresh: pulse.fresh },
+          })
+        : undefined,
+    [committed, first, pulse.began, pulse.fresh, requested, results, running]
+  );
+
+  const clock = useMemo(
+    () =>
+      timing && {
+        at: pulse.at,
+        linked: pulse.open,
+        start: timing.start,
+        waited: timing.waited,
+      },
+    [pulse.at, pulse.open, timing]
+  );
+
+  const last = rows.at(-1)?.row;
+
+  const failure =
+    live?.runFailure?.reason ??
+    (running ? undefined : quietEnding(view?.items ?? []));
+
+  return {
+    activity: phase.kind === 'thinking' ? pulse.status : undefined,
+    backoff: phase.kind === 'retrying' ? phase.retry : undefined,
+    busy: running && phase.kind !== 'finishing',
+    clock,
+    committed,
+    earlier,
+    failedReply:
+      failure !== undefined && last?.kind === 'assistant' ? last : undefined,
+    failure,
+    gap,
+    history,
+    items: view?.items,
+    keyed: keyed.rows,
+    last,
+    latest: committed.findLast(({ kind }) => kind === 'assistant'),
+    loadTo: back.mutate,
+    loading: earlier.isPending || gap.isPending || back.isPending,
+    onEarlier: earlier.mutate,
+    onGap: gap.mutate,
+    progress,
+    reply: last?.kind === 'assistant' ? last : undefined,
+    results,
+    rows,
+    running,
+    stalled: state === 'stalled',
+    summarizing: !running && (live?.compactions?.length ?? 0) > 0,
+  };
+}

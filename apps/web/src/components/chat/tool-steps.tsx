@@ -19,13 +19,10 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
+import type { Call } from '@/lib/chat/parts';
+import type { Span } from '@/lib/chat/rows';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
-import type {
-  Call,
-  Span,
-  ToolProgress,
-  ToolResult,
-} from '@/lib/chat/transcript';
+import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/server/schemas';
 import { useContext, useState } from 'react';

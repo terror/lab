@@ -1,7 +1,35 @@
-import { type Row, versionRows } from '@/lib/chat/transcript';
+import type { Row } from '@/lib/chat/rows';
 import { type Fork, useBranch } from '@/lib/data/branches';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useMemo } from 'react';
+
+export type Versions = { chats: readonly number[]; index: number };
+
+function versionRows(
+  rows: readonly Row[],
+  forks: readonly Fork[],
+  current: number
+) {
+  const placed = new Map<Row, Versions>();
+
+  for (const { after, chats } of forks) {
+    const index = rows.findIndex(
+      (row) =>
+        (row.kind === 'assistant' || row.kind === 'user') &&
+        row.entryId !== undefined &&
+        row.entryId > (after ?? 0)
+    );
+
+    const row = rows[index];
+    const previous = rows[index - 1];
+
+    if (row && previous?.kind !== 'earlier' && previous?.kind !== 'gap') {
+      placed.set(row, { chats, index: chats.indexOf(current) });
+    }
+  }
+
+  return placed;
+}
 
 const noForks: Fork[] = [];
 

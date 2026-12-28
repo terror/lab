@@ -1,7 +1,7 @@
 import { RunsSheet } from '@/components/scheduled/runs-sheet';
 import { Button } from '@/components/ui/button';
 import { ReadOnly } from '@/lib/chat/read-only';
-import type { Row } from '@/lib/chat/transcript';
+import type { Row } from '@/lib/chat/rows';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { dayTime } from '@/lib/time';
 import { useQuery } from '@tanstack/react-query';

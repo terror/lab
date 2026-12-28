@@ -1,5 +1,5 @@
 import { ToolConversation } from '@/components/tools';
-import type { ToolResult } from '@/lib/chat/transcript';
+import type { ToolResult } from '@/lib/chat/tool-results';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';

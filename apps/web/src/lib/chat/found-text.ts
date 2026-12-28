@@ -1,4 +1,4 @@
-import type { Row } from './transcript';
+import type { Row } from './rows';
 
 const TEXT = '[data-quotable], [data-slot=bubble-content]';
 

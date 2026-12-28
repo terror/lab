@@ -1,4 +1,4 @@
-import type { useTranscript } from '@/components/chat/transcript';
+import type { useTranscript } from '@/components/chat/transcript-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useMessageScroller } from '@/components/ui/message-scroller';
@@ -9,7 +9,8 @@ import {
   markRanges,
   rowElement,
 } from '@/lib/chat/found-text';
-import { missingAt, rowAt } from '@/lib/chat/transcript';
+import { rowAt } from '@/lib/chat/transcript';
+import { missingAt } from '@/lib/data/conversation-stream';
 import { useChatMatches } from '@/lib/data/search';
 import { inDesktopApp, onNative } from '@/lib/native';
 import { findPressed } from '@/lib/shortcuts';

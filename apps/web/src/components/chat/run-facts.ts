@@ -1,8 +1,10 @@
 import { callStatus } from '@/components/chat/tool-steps';
 import { toolRenderer } from '@/components/tools';
 import { cheerFor } from '@/lib/chat/cheer';
+import type { Call } from '@/lib/chat/parts';
+import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
-import type { Call, Progress, Results, Span } from '@/lib/chat/transcript';
+import type { Progress, Results } from '@/lib/chat/tool-results';
 import { plural } from '@/lib/format';
 import { awaitsUser } from '@lab/server/schemas';
 

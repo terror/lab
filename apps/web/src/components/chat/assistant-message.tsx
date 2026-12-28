@@ -9,17 +9,12 @@ import { Message, MessageContent } from '@/components/ui/message';
 import { StatusIcon } from '@/components/ui/status-icon';
 import { TraceIcon } from '@/components/ui/trace';
 import { Choose } from '@/lib/chat/choose';
+import type { Call, Part } from '@/lib/chat/parts';
 import type { Clock } from '@/lib/chat/presence';
+import type { Round, Span } from '@/lib/chat/rows';
 import { runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
-import type {
-  Call,
-  Part,
-  Progress,
-  Results,
-  Round,
-  Span,
-} from '@/lib/chat/transcript';
+import type { Progress, Results } from '@/lib/chat/tool-results';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
