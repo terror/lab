@@ -17,7 +17,11 @@ import {
   lanesOf,
 } from '@/components/chat/subagent-pane';
 import { SubagentThread } from '@/components/chat/subagent-thread';
-import { Transcript, useTranscript } from '@/components/chat/transcript';
+import {
+  LoadingMessages,
+  Transcript,
+  useTranscript,
+} from '@/components/chat/transcript';
 import { QueuedMessage } from '@/components/chat/user-message';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
@@ -35,7 +39,6 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useChatComposer } from '@/lib/chat/chat-composer';
 import { Choose } from '@/lib/chat/choose';
 import { withQuotes } from '@/lib/chat/quotes';
@@ -234,20 +237,6 @@ function useConversationComposer(
     },
     submitting: submitting || answer.isPending,
   };
-}
-
-function LoadingMessages() {
-  return (
-    <div
-      aria-busy='true'
-      className='flex animate-in flex-col gap-2 duration-base fade-in'
-    >
-      <span className='sr-only'>Loading messages</span>
-      <Skeleton className='mb-6 h-10 w-1/3 self-end rounded-2xl' />
-      <Skeleton className='w-2/3' />
-      <Skeleton className='w-1/2' />
-    </div>
-  );
 }
 
 type RunStage = 'connecting' | 'idle' | 'running';

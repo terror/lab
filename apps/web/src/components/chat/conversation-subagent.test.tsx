@@ -90,7 +90,7 @@ const thread = [
   },
 ];
 
-async function open(width: number, entries = chat) {
+async function open(width: number, entries = chat, loaded = true) {
   await page.viewport(width, 800);
 
   sources.clear();
@@ -114,7 +114,9 @@ async function open(width: number, entries = chat) {
 
   emit('/api/conversations/1/events', entries);
 
-  emit('/api/conversations/1/subagents/2/events', thread);
+  if (loaded) {
+    emit('/api/conversations/1/subagents/2/events', thread);
+  }
 
   return {
     onAgent,
@@ -173,6 +175,12 @@ test('a subagent whose call is not loaded does not claim to be running', async (
     footer: 'Read-only.',
     header: 'SubagentSubagent of this chat',
   });
+});
+
+test('a subagent says its messages are loading', async () => {
+  const { pane } = await open(1280, chat, false);
+
+  await expect.element(pane.getByText('Loading messages')).toBeInTheDocument();
 });
 
 test('on a phone a subagent opens in a sheet that Escape closes', async () => {
