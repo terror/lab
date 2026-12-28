@@ -12,7 +12,7 @@ export const sentryOptions = {
     return event;
   },
   dataCollection: { httpBodies: [], urlQueryParams: false, userInfo: false },
-  environment: process.env.NODE_ENV ?? 'production',
+  environment: env.NODE_ENV,
   integrations: (integrations) => [
     ...integrations.filter(({ name }) => name !== 'Console'),
     Sentry.fetchIntegration({ breadcrumbs: false, tracePropagation: false }),

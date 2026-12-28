@@ -31,6 +31,7 @@ const schema = z.object({
     .string()
     .min(1)
     .default(fileURLToPath(new URL('../../../lab.sqlite', import.meta.url))),
+  NODE_ENV: z.string().min(1).default('production'),
   RAILWAY_GIT_COMMIT_SHA: z.string().min(1).default('development'),
   SENTRY_DSN: z.url().optional(),
   VERCEL_PROJECT_ID: z.string().min(1).optional(),
