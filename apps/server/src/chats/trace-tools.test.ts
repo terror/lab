@@ -110,6 +110,24 @@ test('a trace is skimmed, narrowed to failures, and read a step at a time', asyn
   });
 });
 
+test('an agent can’t read a shared chat', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(await signIn(), 'GET', '/auth/get-session');
+
+  const id = await chat(headers, { content: 'foo', people: [body.user.id] });
+
+  const use = await agent(headers);
+
+  expect([
+    await use('trace_read', { chat: id }),
+    await use('trace_step', { chat: id, step: 1 }),
+  ]).toEqual([
+    { isError: true, text: 'Chat not found' },
+    { isError: true, text: 'Chat not found' },
+  ]);
+});
+
 test('an agent reads only its owner’s chats', async () => {
   const id = await chat(await signIn(), { content: 'foo' });
 

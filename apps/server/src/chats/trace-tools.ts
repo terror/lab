@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { harness } from '../core/harness';
 import { toConversationId, toEntryId } from '../core/ids';
+import { isShared } from '../core/records';
 import { dayFormat } from '../core/timezone';
 import { readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
@@ -77,8 +78,11 @@ async function newestChats(
 async function readTrace(ownerId: string, id: ConversationId) {
   const chat = await chatSummary(ownerId, id);
 
-  const conversation =
-    chat && (await harness().conversation(id, BACKGROUND_CONTEXT));
+  if (!chat || (await isShared(id))) {
+    return undefined;
+  }
+
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   return conversation && traceChat(conversation);
 }
