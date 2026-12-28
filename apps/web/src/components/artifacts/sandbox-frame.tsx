@@ -37,6 +37,8 @@ const messageSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+type Phase = 'arrived' | 'closed' | 'drawn' | 'sized' | 'waiting';
+
 const FRAME_SANDBOX = 'allow-scripts allow-forms';
 
 export type FrameCall = (
@@ -129,11 +131,13 @@ export function SandboxFrame({
   const [height, setHeight] = useState(
     () => from ?? keptHeight(place) ?? MIN_HEIGHT
   );
-  const [drawn, setDrawn] = useState(false);
-  const [sized, setSized] = useState(false);
+  const [phase, setPhase] = useState<Phase>('waiting');
   const [gliding, setGliding] = useState(from !== undefined);
-  const [arrived, setArrived] = useState(false);
-  const [closed, setClosed] = useState(false);
+
+  const sized = phase === 'arrived' || phase === 'sized';
+
+  const advance = (before: readonly Phase[], next: Phase) =>
+    setPhase((current) => (before.includes(current) ? next : current));
 
   useEffect(() => {
     handle.current = onCall;
@@ -172,7 +176,7 @@ export function SandboxFrame({
 
     if (port.current) {
       port.current.close();
-      setClosed(true);
+      setPhase('closed');
       return;
     }
 
@@ -212,12 +216,11 @@ export function SandboxFrame({
 
           break;
         case 'shown':
-          setDrawn(true);
+          advance(['waiting'], 'drawn');
           break;
         case 'size':
-          setDrawn(true);
+          advance(['drawn', 'waiting'], 'sized');
           setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
-          setSized(true);
           break;
         default:
           assertNever(message);
@@ -231,7 +234,7 @@ export function SandboxFrame({
     target.postMessage({ type: 'lab:connect' }, '*', [channel.port2]);
   };
 
-  if (closed) {
+  if (phase === 'closed') {
     return (
       <p className='text-sm text-muted-foreground'>
         This preview tried to leave its frame and was closed.
@@ -246,13 +249,13 @@ export function SandboxFrame({
       allow=''
       animate={gliding ? { height: shown } : undefined}
       className='block w-full border-0 bg-transparent'
-      data-arriving={(arriving && sized && !arrived) || undefined}
+      data-arriving={(arriving && phase === 'sized') || undefined}
       data-preview={preview || (arriving && !sized) || undefined}
       data-slot='sandbox-frame'
-      data-waiting={!drawn || undefined}
+      data-waiting={phase === 'waiting' || undefined}
       initial={false}
       onAnimationComplete={() => sized && setGliding(false)}
-      onAnimationEnd={() => setArrived(true)}
+      onAnimationEnd={() => advance(['sized'], 'arrived')}
       onLoad={connect}
       ref={frame}
       referrerPolicy='no-referrer'
