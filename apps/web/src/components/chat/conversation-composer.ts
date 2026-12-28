@@ -10,7 +10,7 @@ import {
 } from '@/lib/data/models';
 import { focusAtEnd } from '@/lib/focus';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
-import { LAB_MENTION, asksLab } from '@lab/protocol/mentions';
+import { LAB_MENTION, askLab, asksLab } from '@lab/protocol/mentions';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import { useCallback, useEffect } from 'react';
@@ -79,7 +79,7 @@ export function useConversationComposer(
       scrollToEnd({ behavior: 'smooth' });
       send({
         attachments: [],
-        content: shared ? `${LAB_MENTION} ${content}` : content,
+        content: shared ? askLab(content) : content,
         quotes: [],
         steer: false,
       });
