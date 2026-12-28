@@ -11,16 +11,14 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId, user } from './auth';
 import { project } from './projects';
 
 export const conversation = pgTable(
   'conversation',
   {
     id: integer('id').$type<ConversationId>().primaryKey(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     lastMessageAt: timestamp('last_message_at').defaultNow().notNull(),
     readAt: timestamp('read_at'),
@@ -56,13 +54,17 @@ export const conversation = pgTable(
   ]
 );
 
+export function inConversation() {
+  return integer('conversation_id')
+    .$type<ConversationId>()
+    .notNull()
+    .references(() => conversation.id, { onDelete: 'cascade' });
+}
+
 export const conversationMember = pgTable(
   'conversation_member',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
@@ -89,13 +91,8 @@ export const messageText = pgTable(
   'message_text',
   {
     entryId: integer('entry_id').$type<EntryId>().primaryKey(),
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull()
-      .references(() => conversation.id, { onDelete: 'cascade' }),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    conversationId: inConversation(),
+    ownerId: ownerId(),
     role: text('role', { enum: ['assistant', 'user'] }).notNull(),
     text: text('text').notNull(),
     createdAt: timestamp('created_at').notNull(),

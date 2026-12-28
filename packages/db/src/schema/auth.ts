@@ -12,6 +12,12 @@ export const user = pgTable('user', {
     .notNull(),
 });
 
+export function ownerId() {
+  return text('owner_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' });
+}
+
 export const session = pgTable(
   'session',
   {

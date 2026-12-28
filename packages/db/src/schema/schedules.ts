@@ -8,16 +8,14 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId } from './auth';
 import { conversation } from './conversations';
 
 export const scheduledTask = pgTable(
   'scheduled_task',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     conversationId: integer('conversation_id')
       .$type<ConversationId>()
       .references(() => conversation.id, { onDelete: 'set null' }),
@@ -46,9 +44,7 @@ export const scheduledRun = pgTable(
     taskId: integer('task_id')
       .notNull()
       .references(() => scheduledTask.id, { onDelete: 'cascade' }),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     conversationId: integer('conversation_id')
       .$type<ConversationId>()
       .references(() => conversation.id, { onDelete: 'cascade' }),

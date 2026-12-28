@@ -7,15 +7,13 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId } from './auth';
 
 export const connector = pgTable(
   'connector',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     name: text('name').notNull(),
     slug: text('slug'),
     url: text('url').notNull(),

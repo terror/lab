@@ -7,16 +7,14 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { user } from './auth';
+import { ownerId } from './auth';
 import { upload } from './uploads';
 
 export const project = pgTable(
   'project',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     name: text('name').notNull(),
     instructions: text('instructions').notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -32,9 +30,7 @@ export const projectFile = pgTable(
     projectId: integer('project_id')
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
-    ownerId: text('owner_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    ownerId: ownerId(),
     name: text('name').notNull(),
     content: text('content').notNull(),
     uploadId: uuid('upload_id').references(() => upload.id, {
