@@ -32,6 +32,10 @@ export const DENIED = 'denied';
 
 export const libraryKinds = ['file', 'image'] as const;
 
+export const travelModes = ['bicycle', 'drive', 'walk'] as const;
+
+export type TravelMode = (typeof travelModes)[number];
+
 export const trashKinds = ['conversation', 'project'] as const;
 
 export type TrashKind = (typeof trashKinds)[number];
@@ -237,6 +241,13 @@ const validators = {
         title: str(),
       })
     ),
+  }),
+  directions: details({
+    distance: num(),
+    duration: num(),
+    line: arr(arr(num())),
+    mode: oneOf(travelModes),
+    places: arr(place),
   }),
   forget: details({ id: opt(str()), text: opt(str()) }),
   image_generate: saved,

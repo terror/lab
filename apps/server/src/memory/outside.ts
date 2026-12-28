@@ -36,6 +36,7 @@ const outside: Record<ToolName, boolean> = {
   connector_remove: false,
   connector_update: true,
   delegate: true,
+  directions: true,
   forget: false,
   image_generate: false,
   library_read: true,

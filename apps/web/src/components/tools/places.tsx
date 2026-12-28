@@ -1,6 +1,6 @@
 import { PlaceMap } from '@/components/maps/place-map';
 import { plural } from '@/lib/format';
-import { MapPin, MapPinned } from 'lucide-react';
+import { MapPin, MapPinned, Route } from 'lucide-react';
 
 import { counted, quoted, text } from './format';
 import { PreviewList } from './previews';
@@ -13,6 +13,12 @@ function around(value: unknown) {
 }
 
 export const placeRenderers = {
+  directions: {
+    icon: Route,
+    inline: ({ details }) =>
+      details && <PlaceMap places={details.places} route={details} />,
+    title: ({ active }) => (active ? 'Finding the way' : 'Found the way'),
+  },
   map_show: {
     icon: MapPinned,
     inline: ({ details }) => details && <PlaceMap places={details.places} />,

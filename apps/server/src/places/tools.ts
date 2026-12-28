@@ -20,14 +20,21 @@ import {
   templates,
   text,
 } from '@lab/harness';
-import { readDetails } from '@lab/protocol/details';
+import { readDetails, travelModes } from '@lab/protocol/details';
 
 import { categories } from './categories';
-import { type Place, placesAvailable, searchPlaces } from './service';
+import {
+  type Place,
+  findRoute,
+  placesAvailable,
+  searchPlaces,
+} from './service';
 
 const PAGE = 100;
 
 const PIN_LIMIT = 20;
+
+const STOP_LIMIT = 10;
 
 const DEFAULT_RESULTS = 8;
 
@@ -139,6 +146,22 @@ async function foundPlaces(
   }, context);
 }
 
+async function choosePlaces(
+  api: ToolExecutionApi,
+  ids: readonly string[],
+  context: Context
+) {
+  const found = await foundPlaces(api, ids, context);
+
+  const missing = ids.filter((id) => !found.has(id));
+
+  if (missing.length > 0) {
+    throw new Error(`No place_search result has the id ${missing.join(', ')}.`);
+  }
+
+  return ids.flatMap((id) => found.get(id) ?? []);
+}
+
 const mapShow = labTool({
   name: 'map_show',
   callers: ['model'],
@@ -153,19 +176,7 @@ const mapShow = labTool({
   replay: 'safe',
   execute: ({ places: ids }, api, context) =>
     caught(async () => {
-      const chosen = [...new Set(ids)];
-
-      const found = await foundPlaces(api, chosen, context);
-
-      const missing = chosen.filter((id) => !found.has(id));
-
-      if (missing.length > 0) {
-        throw new Error(
-          `No place_search result has the id ${missing.join(', ')}.`
-        );
-      }
-
-      const places = chosen.flatMap((id) => found.get(id) ?? []);
+      const places = await choosePlaces(api, [...new Set(ids)], context);
 
       return {
         details: { places },
@@ -178,6 +189,41 @@ const mapShow = labTool({
     }),
 });
 
+const directions = labTool({
+  name: 'directions',
+  callers: ['model'],
+  description: descriptions.directions,
+  parameters: obj({
+    mode: oneOf(travelModes, { description: 'How they travel.' }),
+    places: arr(str({ minLength: 1 }), {
+      description:
+        'Ids from place_search, from the start to the destination, with any stops between.',
+      maxItems: STOP_LIMIT,
+      minItems: 2,
+    }),
+  }),
+  replay: 'safe',
+  execute: ({ mode, places: ids }, api, context) =>
+    caught(async () => {
+      const stops = await choosePlaces(api, ids, context);
+
+      const { steps, ...route } = await once(api, 'route', context, () =>
+        findRoute(stops, mode, context.abortSignal)
+      );
+
+      const lines = steps.map(
+        ({ distance, text: step }) => `${step} (${Math.round(distance)} m)`
+      );
+
+      return {
+        details: { ...route, mode, places: stops },
+        output: text(
+          `The user sees this route on a map: ${Math.round(route.distance)} m, about ${Math.ceil(route.duration / 60)} minutes without traffic.\n\n${lines.join('\n')}`
+        ),
+      };
+    }),
+});
+
 export const places = defineExtension({
   name: 'lab.places',
   sections: [
@@ -185,5 +231,5 @@ export const places = defineExtension({
       (await placesAvailable()) ? templates.places : undefined
     ),
   ],
-  tools: [mapShow, placeSearch],
+  tools: [directions, mapShow, placeSearch],
 });

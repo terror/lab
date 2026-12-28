@@ -9,10 +9,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInView } from '@/lib/in-view';
 import { CatchBoundary } from '@tanstack/react-router';
-import { Navigation } from 'lucide-react';
+import { Bike, CarFront, Footprints, Navigation } from 'lucide-react';
 import { Suspense, lazy, useCallback, useState } from 'react';
 
-import { type Place, mapLinks } from './links';
+import { type Place, type Route, mapLinks, routeLinks } from './links';
 
 const MapCanvas = lazy(async () => {
   const { MapCanvas: component } = await import('./map-canvas');
@@ -45,12 +45,18 @@ function Credits() {
   );
 }
 
-function OpenIn({ place }: { place: Place }) {
+function OpenIn({
+  links,
+  name: target,
+}: {
+  links: ReturnType<typeof mapLinks>;
+  name: string;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <IconButton
-          label={`Open ${place.name} in maps`}
+          label={`Open ${target} in maps`}
           size='icon-sm'
           tip='Open in maps'
         >
@@ -58,7 +64,7 @@ function OpenIn({ place }: { place: Place }) {
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
-        {mapLinks(place).map(({ href, name }) => (
+        {links.map(({ href, name }) => (
           <DropdownMenuItem key={name} asChild>
             <a href={href} rel='noreferrer' target='_blank'>
               {name}
@@ -70,7 +76,52 @@ function OpenIn({ place }: { place: Place }) {
   );
 }
 
-function Picture({ places }: { places: readonly Place[] }) {
+const travel = {
+  bicycle: { icon: Bike, label: 'By bike' },
+  drive: { icon: CarFront, label: 'By car' },
+  walk: { icon: Footprints, label: 'On foot' },
+};
+
+function travelTime(seconds: number) {
+  const minutes = Math.ceil(seconds / 60);
+
+  return minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+}
+
+function travelDistance(meters: number) {
+  return meters < 1_000
+    ? `${Math.round(meters)} m`
+    : `${(meters / 1_000).toFixed(1)} km`;
+}
+
+function Summary({
+  places,
+  route: { distance, duration, mode },
+}: {
+  places: readonly Place[];
+  route: Route;
+}) {
+  const { icon: Icon, label } = travel[mode];
+
+  return (
+    <div className='flex items-center gap-3 border-b px-4 py-2 text-sm'>
+      <Icon aria-hidden='true' className='size-4 shrink-0' />
+      <span className='flex-1'>
+        <span className='font-medium'>{travelTime(duration)}</span>
+        <span className='text-muted-foreground'>
+          {` · ${travelDistance(distance)} · ${label}`}
+        </span>
+      </span>
+      <OpenIn links={routeLinks(places, mode)} name='the route' />
+    </div>
+  );
+}
+
+type Shown = { places: readonly Place[]; route?: Route };
+
+function Picture({ places, route }: Shown) {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -93,7 +144,7 @@ function Picture({ places }: { places: readonly Place[] }) {
           onCatch={fail}
         >
           <Suspense fallback={waiting}>
-            <MapCanvas onFail={fail} places={places} />
+            <MapCanvas onFail={fail} places={places} route={route} />
           </Suspense>
         </CatchBoundary>
       ) : (
@@ -103,13 +154,17 @@ function Picture({ places }: { places: readonly Place[] }) {
   );
 }
 
-export function PlaceMap({ places }: { places: readonly Place[] }) {
+export function PlaceMap({ places, route }: Shown) {
   return (
     <Card className='gap-0 overflow-hidden p-0' variant='inset'>
-      <Picture places={places} />
+      <Picture places={places} route={route} />
+      {route && <Summary places={places} route={route} />}
       <ol className='flex flex-col py-1 text-sm'>
         {places.map((place, index) => (
-          <li key={place.id} className='flex items-center gap-3 px-4 py-1.5'>
+          <li
+            key={`${place.id}-${index}`}
+            className='flex items-center gap-3 px-4 py-1.5'
+          >
             <span
               aria-hidden='true'
               className='w-4 shrink-0 text-right text-muted-foreground tabular-nums'
@@ -122,7 +177,7 @@ export function PlaceMap({ places }: { places: readonly Place[] }) {
                 {place.address}
               </span>
             </span>
-            <OpenIn place={place} />
+            <OpenIn links={mapLinks(place)} name={place.name} />
           </li>
         ))}
       </ol>

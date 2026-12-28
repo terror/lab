@@ -109,6 +109,7 @@ const work = {
   chat_read: 'searching',
   chat_search: 'searching',
   codemode: 'running',
+  directions: 'searching',
   image_generate: 'painting',
   library_read: 'searching',
   library_search: 'searching',
