@@ -1,4 +1,3 @@
-import type { AssistantMessage } from '@earendil-works/pi-ai';
 import {
   AgentDoc,
   type AgentState,
@@ -31,18 +30,16 @@ function thinking(view: ConversationView) {
 
 type Send = (status: string) => Promise<void>;
 
-type Usage = (message: AssistantMessage) => void;
-
 class StatusReporter {
   #at = 0;
-  #onUsage: Usage;
+  #id: ConversationId;
   #pending = false;
   #send: Send;
   #signal: AbortSignal;
   #summarized = 0;
 
-  constructor(send: Send, signal: AbortSignal, onUsage: Usage) {
-    this.#onUsage = onUsage;
+  constructor(id: ConversationId, send: Send, signal: AbortSignal) {
+    this.#id = id;
     this.#send = send;
     this.#signal = signal;
   }
@@ -73,9 +70,10 @@ class StatusReporter {
 
     try {
       const answer = await completeHelper(models, [model], {
+        conversationId: this.#id,
         input: text.slice(-WINDOW),
         maxTokens: 24,
-        onUsage: this.#onUsage,
+        onUsage: (message) => recordHelperUsage(this.#id, 'status', message),
         prompt: PROMPT,
         signal: this.#signal,
       });
@@ -119,11 +117,11 @@ function channel(id: ConversationId) {
   const listeners = new Set<Send>();
 
   const reporter = new StatusReporter(
+    id,
     async (status) => {
       await Promise.allSettled([...listeners].map((send) => send(status)));
     },
-    controller.signal,
-    (message) => recordHelperUsage(id, 'status', message)
+    controller.signal
   );
 
   const created = { controller, listeners, reporter };

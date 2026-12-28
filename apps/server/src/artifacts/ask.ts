@@ -27,6 +27,7 @@ export async function askModel(
       model && { modelId: model.id, provider: model.provider }
     ),
     {
+      conversationId,
       input: prompt,
       maxTokens: ASK_TOKENS,
       onUsage: (message) =>

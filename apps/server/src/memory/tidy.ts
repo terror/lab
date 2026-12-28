@@ -94,6 +94,7 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
               runtime.models,
               helperModels(runtime.models, agent.model),
               {
+                conversationId: runtime.conversationId,
                 input: [`Today is ${day.format()}.`, ...input].join('\n'),
                 maxTokens: 4_000,
                 onUsage: (message) =>

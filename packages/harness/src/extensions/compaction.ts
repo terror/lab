@@ -91,6 +91,7 @@ export function compaction(onHelperUsage: HelperUsage) {
             maxTokens: number
           ) => {
             const answer = await completeHelper(api.models, candidates, {
+              conversationId: api.conversationId,
               input: transcript,
               maxTokens,
               onUsage: (message) =>
