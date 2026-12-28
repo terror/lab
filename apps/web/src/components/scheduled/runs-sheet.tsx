@@ -1,3 +1,4 @@
+import { DetailSheet } from '@/components/shared/detail-sheet';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
@@ -12,13 +13,6 @@ import { ListSkeleton } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { conversationsQueryKey } from '@/lib/data/conversations';
 import { appendDraft } from '@/lib/data/drafts';
 import { useRefreshMutation } from '@/lib/data/mutations';
@@ -34,7 +28,6 @@ import {
 } from '@/lib/data/schedules';
 import { restoreFromTrash, trashedQueryKeys } from '@/lib/data/trash';
 import { plural } from '@/lib/format';
-import { usePhone } from '@/lib/media';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/client/alerts';
@@ -258,7 +251,6 @@ export function RunsSheet({
   open: boolean;
   task: ScheduledTask;
 }) {
-  const phone = usePhone();
   const navigate = useNavigate();
 
   const tell = useScheduleAction(changeTask);
@@ -279,56 +271,46 @@ export function RunsSheet({
   };
 
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className={
-          phone
-            ? 'max-h-4/5 gap-0 overflow-y-auto rounded-t-dialog'
-            : 'gap-0 overflow-y-auto'
-        }
-        side={phone ? 'bottom' : 'right'}
-      >
-        <SheetHeader className='pr-12'>
-          <SheetTitle>{task.title}</SheetTitle>
-          <SheetDescription>{taskSchedule(task, now)}</SheetDescription>
-        </SheetHeader>
-        <div className='flex flex-col gap-4 px-4 pb-4'>
-          <div className='flex flex-col items-start gap-2'>
-            <div className='w-full rounded-card bg-muted p-3'>
-              <ClampedText>{task.prompt}</ClampedText>
-            </div>
-            {conversationId !== null && (
-              <Button
-                onClick={() => change(conversationId)}
-                size='sm'
-                variant='outline'
-              >
-                Change
-              </Button>
-            )}
-          </div>
-          <section>
-            <SectionHeading>Tell me</SectionHeading>
-            <Pills
-              className='-mx-1'
-              label='Tell me'
-              onValueChange={(value) =>
-                tell.mutate({ id: task.id, quiet: value === 'changes' })
-              }
-              options={tellOptions}
-              value={quiet ? 'changes' : 'every'}
-            />
-          </section>
-          <section>
-            <SectionHeading>Runs</SectionHeading>
-            {trashedChatId === null ? (
-              <Runs onOpen={() => onOpenChange(false)} task={task} />
-            ) : (
-              <Trashed chat={trashedChatId} />
-            )}
-          </section>
+    <DetailSheet
+      description={taskSchedule(task, now)}
+      onOpenChange={onOpenChange}
+      open={open}
+      title={task.title}
+    >
+      <div className='flex flex-col items-start gap-2'>
+        <div className='w-full rounded-card bg-muted p-3'>
+          <ClampedText>{task.prompt}</ClampedText>
         </div>
-      </SheetContent>
-    </Sheet>
+        {conversationId !== null && (
+          <Button
+            onClick={() => change(conversationId)}
+            size='sm'
+            variant='outline'
+          >
+            Change
+          </Button>
+        )}
+      </div>
+      <section>
+        <SectionHeading>Tell me</SectionHeading>
+        <Pills
+          className='-mx-1'
+          label='Tell me'
+          onValueChange={(value) =>
+            tell.mutate({ id: task.id, quiet: value === 'changes' })
+          }
+          options={tellOptions}
+          value={quiet ? 'changes' : 'every'}
+        />
+      </section>
+      <section>
+        <SectionHeading>Runs</SectionHeading>
+        {trashedChatId === null ? (
+          <Runs onOpen={() => onOpenChange(false)} task={task} />
+        ) : (
+          <Trashed chat={trashedChatId} />
+        )}
+      </section>
+    </DetailSheet>
   );
 }

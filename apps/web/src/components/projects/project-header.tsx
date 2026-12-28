@@ -3,20 +3,13 @@ import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectInstructions } from '@/components/projects/project-instructions';
 import { ProjectMemories } from '@/components/projects/project-memories';
 import { ProjectMenu } from '@/components/projects/project-menu';
+import { DetailSheet } from '@/components/shared/detail-sheet';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { FlaskPart } from '@/components/ui/flask';
 import { PageHeader } from '@/components/ui/page';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import type { useAddProjectFiles } from '@/lib/data/project-files';
 import type { ListedProject } from '@/lib/data/projects';
 import { plural } from '@/lib/format';
-import { usePhone } from '@/lib/media';
 import { assertNever } from '@lab/protocol/assert';
 import { Fragment, useRef, useState } from 'react';
 
@@ -102,7 +95,6 @@ export function ProjectHeader({
   project: ListedProject;
   uploads: ReturnType<typeof useAddProjectFiles>;
 }) {
-  const phone = usePhone();
   const input = useRef<HTMLInputElement>(null);
 
   const [lit, setLit] = useState<FlaskPart>();
@@ -177,32 +169,20 @@ export function ProjectHeader({
         ref={input}
         type='file'
       />
-      <Sheet onOpenChange={setOpen} open={open}>
-        <SheetContent
-          className={
-            phone
-              ? 'max-h-4/5 gap-0 overflow-y-auto rounded-t-dialog'
-              : 'gap-0 overflow-y-auto'
-          }
-          side={phone ? 'bottom' : 'right'}
-        >
-          <SheetHeader>
-            <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>
-              {description} {project.name}.
-            </SheetDescription>
-          </SheetHeader>
-          <div className='flex flex-col gap-4 px-4 pb-4'>
-            <Section
-              onAdd={pick}
-              onClose={() => setOpen(false)}
-              part={section}
-              project={project}
-              uploads={uploads}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
+      <DetailSheet
+        description={`${description} ${project.name}.`}
+        onOpenChange={setOpen}
+        open={open}
+        title={title}
+      >
+        <Section
+          onAdd={pick}
+          onClose={() => setOpen(false)}
+          part={section}
+          project={project}
+          uploads={uploads}
+        />
+      </DetailSheet>
     </div>
   );
 }
