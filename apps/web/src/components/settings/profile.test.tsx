@@ -139,6 +139,28 @@ test('developer mode saves to the account', async () => {
     ]);
 });
 
+test('changing your name saves it', async () => {
+  const fetch = respond(false);
+
+  const { screen } = await renderWithQuery(<Profile />);
+
+  const field = screen.getByRole('textbox', { name: 'Name' });
+  const save = screen.getByRole('button', { name: 'Save' });
+
+  await field.fill(' ');
+  await expect.element(save).toBeDisabled();
+
+  await field.fill('bar');
+  await save.click();
+
+  await expect.element(screen.getByText('Saved')).toBeVisible();
+
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/profile', JSON.stringify({ name: 'bar' })],
+  ]);
+  expect(save.query()).toBeNull();
+});
+
 test('removing the profile picture asks first', async () => {
   const fetch = respond(false);
 
@@ -221,7 +243,7 @@ test('instructions offer Save once edited and say when they are saved', async ()
   await save.click();
 
   await expect
-    .poll(() => screen.getByRole('status').element().textContent)
+    .poll(() => screen.getByRole('status').last().element().textContent)
     .toBe('Saved');
   await expect.element(field).toHaveValue('foo');
   expect(save.query()).toBeNull();
@@ -229,7 +251,7 @@ test('instructions offer Save once edited and say when they are saved', async ()
   await field.fill('bar');
 
   await expect
-    .poll(() => screen.getByRole('status').element().textContent)
+    .poll(() => screen.getByRole('status').last().element().textContent)
     .toBe('');
   await expect.element(save).toBeEnabled();
 });

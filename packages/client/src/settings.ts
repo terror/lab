@@ -42,6 +42,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
   notifications: ['alerts'],
   profile: [
     'account',
+    'name',
     'picture',
     'avatar',
     'instructions',

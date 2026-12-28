@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,19 +30,124 @@ import {
   exportUrl,
   leave,
   removePicture,
+  setName,
   setPicture,
   useAdmin,
-  usePictureUpdate,
+  useProfileUpdate,
 } from '@/lib/data/profile';
 import { useFormDraft } from '@/lib/form-draft';
 import { cn } from '@/lib/utils';
-import { INSTRUCTIONS_LENGTH, REMOVAL_DAYS } from '@lab/protocol/lengths';
+import {
+  INSTRUCTIONS_LENGTH,
+  PERSON_NAME_LENGTH,
+  REMOVAL_DAYS,
+} from '@lab/protocol/lengths';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
-import { type SubmitEvent, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type SubmitEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { z } from 'zod';
 
 const draftSchema = z.string().optional();
+
+function EditableField({
+  children,
+  description,
+  descriptionId,
+  dirty,
+  disabled,
+  id,
+  label,
+  onSave,
+  saved,
+}: {
+  children: ReactNode;
+  description: string;
+  descriptionId: string;
+  dirty: boolean;
+  disabled: boolean;
+  id: string;
+  label: string;
+  onSave: () => void;
+  saved: boolean;
+}) {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (dirty && !disabled) {
+      onSave();
+    }
+  };
+
+  return (
+    <form className='flex flex-col gap-2.5' onSubmit={onSubmit}>
+      <div className='flex min-h-10 items-center gap-3'>
+        <div className='flex min-w-0 flex-1 flex-col gap-0.5 text-sm'>
+          <label className='font-medium' htmlFor={id}>
+            {label}
+          </label>
+          <span className='text-muted-foreground' id={descriptionId}>
+            {description}
+          </span>
+        </div>
+        <div className='flex shrink-0 items-center gap-2.5'>
+          <StatusNote>{saved && !dirty ? 'Saved' : undefined}</StatusNote>
+          {dirty && (
+            <Button disabled={disabled} size='sm' type='submit'>
+              Save
+            </Button>
+          )}
+        </div>
+      </div>
+      {children}
+    </form>
+  );
+}
+
+function Name() {
+  const { name } = useUser();
+
+  const [draft, setDraft] = useState<string>();
+
+  const description = useId();
+
+  const save = useProfileUpdate(setName);
+
+  const value = draft ?? name;
+
+  const onSave = () =>
+    save.mutate(value, {
+      onSuccess: () =>
+        setDraft((current) => (current === value ? undefined : current)),
+    });
+
+  return (
+    <EditableField
+      description='How you appear in Lab.'
+      descriptionId={description}
+      dirty={value !== name}
+      disabled={value.trim() === '' || save.isPending}
+      id='name'
+      label='Name'
+      onSave={onSave}
+      saved={save.isSuccess}
+    >
+      <Input
+        aria-describedby={description}
+        autoComplete='name'
+        id='name'
+        maxLength={PERSON_NAME_LENGTH}
+        onChange={(event) => setDraft(event.target.value)}
+        value={value}
+      />
+    </EditableField>
+  );
+}
 
 function Instructions({ saved }: { saved: string }) {
   const { setValue, settle, value } = useFormDraft(
@@ -58,35 +164,17 @@ function Instructions({ saved }: { saved: string }) {
     settle
   );
 
-  const dirty = value !== saved;
-
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    save.mutate(value);
-  };
-
   return (
-    <form className='flex flex-col gap-2.5' onSubmit={onSubmit}>
-      <div className='flex min-h-10 items-center gap-3'>
-        <div className='flex min-w-0 flex-1 flex-col gap-0.5 text-sm'>
-          <label className='font-medium' htmlFor='instructions'>
-            Instructions
-          </label>
-          <span className='text-muted-foreground' id={description}>
-            What Lab should know about you and how it should respond.
-          </span>
-        </div>
-        <div className='flex shrink-0 items-center gap-2.5'>
-          <StatusNote>
-            {save.isSuccess && !dirty ? 'Saved' : undefined}
-          </StatusNote>
-          {dirty && (
-            <Button disabled={save.isPending} size='sm' type='submit'>
-              Save
-            </Button>
-          )}
-        </div>
-      </div>
+    <EditableField
+      description='What Lab should know about you and how it should respond.'
+      descriptionId={description}
+      dirty={value !== saved}
+      disabled={save.isPending}
+      id='instructions'
+      label='Instructions'
+      onSave={() => save.mutate(value)}
+      saved={save.isSuccess}
+    >
       <Textarea
         aria-describedby={description}
         className='max-h-80 min-h-24 resize-none'
@@ -96,15 +184,15 @@ function Instructions({ saved }: { saved: string }) {
         placeholder='I’m a software engineer. Keep answers short and show code first.'
         value={value}
       />
-    </form>
+    </EditableField>
   );
 }
 
 function Picture() {
   const user = useUser();
 
-  const upload = usePictureUpdate(setPicture);
-  const remove = usePictureUpdate(removePicture);
+  const upload = useProfileUpdate(setPicture);
+  const remove = useProfileUpdate(removePicture);
 
   const [confirming, setConfirming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -316,11 +404,12 @@ export function Profile() {
   return (
     <>
       <PageHeader
-        description='Your picture, instructions, and data.'
+        description='Your picture, name, instructions, and data.'
         title='Profile'
       />
       <div className='flex flex-col gap-5'>
         <Picture />
+        <Name />
         {memory.isPending && <Skeleton className='h-30 w-full rounded-md' />}
         {memory.isLoadingError && (
           <LoadError

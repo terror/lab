@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { PERSON_NAME_LENGTH } from '@lab/protocol/lengths';
 import { imageTypes } from '@lab/protocol/schemas';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -9,13 +10,22 @@ import { db } from '../core/db';
 import { report } from '../core/report';
 import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
-import { BODY_BYTES, validator } from '../http/validator';
+import { BODY_BYTES, plainText, validator } from '../http/validator';
 import { leave } from '../people/access';
 import { eraseSelf } from '../people/removal';
 import { clearSiteData, isAdmin, requireUser } from './auth';
 import { exportAccount } from './export';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
+
+const naming = validator(
+  'json',
+  z.object({
+    name: plainText
+      .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
+      .pipe(z.string().min(1).max(PERSON_NAME_LENGTH)),
+  })
+);
 
 const picture = validator(
   'form',
@@ -41,6 +51,16 @@ async function setImage(userId: string, image: string | null) {
 const profile = new Hono()
   .use(requireUser)
   .get('/', (c) => c.json({ admin: isAdmin(c.get('user')) }))
+  .patch('/', naming, async (c) => {
+    const { name } = c.req.valid('json');
+
+    await db
+      .update(schema.user)
+      .set({ name })
+      .where(eq(schema.user.id, c.get('user').id));
+
+    return c.json({ name });
+  })
   .get('/export', async (c) => {
     c.header('content-disposition', 'attachment; filename="lab-export.json"');
 
