@@ -1,8 +1,11 @@
+import { Toaster } from '@/components/ui/sonner';
 import { artifactCalls, usePins } from '@/lib/data/artifacts';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import {
   renderHookWithQuery,
+  renderWithQuery,
   renderWithRouter,
+  sent,
   stubFetch,
 } from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
@@ -11,7 +14,7 @@ import { act } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { AppLink, useAppStatus } from './artifact-apps';
+import { AppLink, AppProjectMenu, useAppStatus } from './artifact-apps';
 
 function Apps() {
   const apps = usePins(2);
@@ -143,4 +146,42 @@ test('an app in a project links to its page, marked when updated since last open
       .querySelector('[data-slot=dot]')
       ?.getAttribute('data-tone'),
   ]).toEqual(['barUpdated', 'attention']);
+});
+
+test('taking an app out of its project can be undone, and picking the same project does nothing', async () => {
+  const fetch = stubFetch((_, init) =>
+    init?.method === 'GET'
+      ? Response.json({
+          pins: [{ artifactId: 'foo', conversationId: 1, projectId: 2 }],
+          projects: [{ id: 2, name: 'bar' }],
+        })
+      : new Response(null, { status: 204 })
+  );
+
+  const { screen } = await renderWithQuery(
+    <>
+      <AppProjectMenu artifactId='foo' conversationId={1} />
+      <Toaster />
+    </>
+  );
+
+  const menu = screen.getByRole('button', { name: 'Add to project' });
+
+  await menu.click();
+  await screen.getByRole('menuitemradio', { name: 'bar' }).click();
+  await menu.click();
+  await screen.getByRole('menuitem', { name: 'Remove from project' }).click();
+
+  await expect.element(screen.getByText('Removed from project.')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Undo' }).click();
+
+  const path = '/api/conversations/1/artifacts/foo/pin';
+
+  await expect
+    .poll(() => sent(fetch, 'DELETE', 'PUT'))
+    .toEqual([
+      ['DELETE', path, undefined],
+      ['PUT', path, JSON.stringify({ projectId: 2 })],
+    ]);
 });
