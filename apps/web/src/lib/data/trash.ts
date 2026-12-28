@@ -1,9 +1,11 @@
+import { conversationTitle } from '@lab/client/chats';
 import {
   queryOptions,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
+import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 
 import { call, client } from './client';
 import { clearDraft, conversationsQueryKey } from './conversations';
@@ -16,6 +18,30 @@ export type TrashItem = InferResponseType<
 >['items'][number];
 
 type TrashRef = Pick<TrashItem, 'id' | 'kind'>;
+
+export const trashKinds: Record<
+  TrashItem['kind'],
+  {
+    description: string;
+    icon: LucideIcon;
+    label: string;
+    name: (title?: string | null) => string;
+  }
+> = {
+  conversation: {
+    description: 'It will be permanently deleted. This can’t be undone.',
+    icon: MessageSquare,
+    label: 'Chat',
+    name: conversationTitle,
+  },
+  project: {
+    description:
+      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.',
+    icon: Folder,
+    label: 'Project',
+    name: (title) => title ?? 'Untitled project',
+  },
+};
 
 export const trashQueryKey = ['trash'];
 

@@ -12,6 +12,7 @@ import {
   deleteForever,
   emptyTrash,
   restoreFromTrash,
+  trashKinds,
   trashQueryOptions,
   useTrashAction,
 } from '@/lib/data/trash';
@@ -19,9 +20,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { dissolve } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { plural, shortDate } from '@/lib/format';
-import { conversationTitle } from '@lab/client/chats';
 import { useQuery } from '@tanstack/react-query';
-import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 import {
   AnimatePresence,
   m,
@@ -29,27 +28,6 @@ import {
   usePresenceData,
 } from 'motion/react';
 import { useState } from 'react';
-
-const kinds: Record<
-  TrashItem['kind'],
-  {
-    description: string;
-    icon: LucideIcon;
-    name: (item: TrashItem) => string;
-  }
-> = {
-  conversation: {
-    description: 'It will be permanently deleted. This can’t be undone.',
-    icon: MessageSquare,
-    name: ({ title }) => conversationTitle(title),
-  },
-  project: {
-    description:
-      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.',
-    icon: Folder,
-    name: ({ title }) => title ?? 'Untitled project',
-  },
-};
 
 const MotionListRow = m.create(ListRow);
 
@@ -73,9 +51,9 @@ function TrashRow({
   const emptying = usePresenceData() === true;
   const still = !useMoment('places.dissolve').on;
 
-  const { description, icon: Icon, name: title } = kinds[item.kind];
+  const { description, icon: Icon, name: title } = trashKinds[item.kind];
 
-  const name = title(item);
+  const name = title(item.title);
 
   const pending = busy || restore.isPending || remove.isPending;
 

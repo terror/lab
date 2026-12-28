@@ -6,7 +6,14 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { answered, call, chat, create, toolOutputs } from '../../test/client';
+import {
+  answered,
+  call,
+  chat,
+  create,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { extensions } from '../extensions';
@@ -55,6 +62,38 @@ test('the agent manages chats and the trash', async () => {
     purged: [`Permanently deleted conversation ${target}.`],
     trash: [],
   });
+});
+
+test('deleting a project forever asks with everything that goes with it', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const { id } = body.project;
+
+  await call(headers, 'DELETE', `/projects/${id}`);
+
+  script(
+    toolCall('trash_purge', { id, kind: 'project' }, 'bar'),
+    fauxAssistantMessage('baz')
+  );
+
+  const asked = await answered(headers, [['bar', 'denied']]);
+
+  const [item] = (await call(headers, 'GET', '/trash')).body.items;
+
+  expect(await toolDetails(headers, asked)).toEqual([
+    {
+      approval: {
+        action: 'Delete “foo” forever',
+        decision: 'denied',
+        summary: [
+          'The project and its chats, files, and memories will be permanently deleted.',
+        ],
+      },
+      item,
+    },
+  ]);
 });
 
 test('trash dates are shown in the user’s timezone', async () => {
