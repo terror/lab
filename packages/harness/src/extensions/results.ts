@@ -45,6 +45,8 @@ export function listing<T>(
   return text(note ? `${lines}\n\n[${note}]` : lines);
 }
 
+const PREVIEW_LENGTH = 600;
+
 export function page(
   content: string,
   offset: number,
@@ -64,7 +66,7 @@ export function page(
 
   return {
     end,
-    passage,
+    passage: passage.slice(0, PREVIEW_LENGTH),
     start,
     text: note ? `${passage}\n\n${note}` : passage,
     total: content.length,
