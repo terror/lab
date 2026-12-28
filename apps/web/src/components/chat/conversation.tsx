@@ -1,13 +1,15 @@
 import { AskCard } from '@/components/asks/needs-you';
 import { useAppPane } from '@/components/chat/app-pane';
-import { replyText } from '@/components/chat/assistant-message';
 import { ChatHeader } from '@/components/chat/chat-header';
+import { useCommandContext } from '@/components/chat/command-context';
 import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
+import { QueuedMessages } from '@/components/chat/queued-messages';
 import { RunHead } from '@/components/chat/run';
 import { useRunDock } from '@/components/chat/run-dock';
 import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
+import { useRunRetry } from '@/components/chat/run-retry';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
   ChatSplit,
@@ -15,12 +17,8 @@ import {
   lanesOf,
 } from '@/components/chat/subagent-pane';
 import { SubagentThread } from '@/components/chat/subagent-thread';
-import {
-  LoadingMessages,
-  Transcript,
-  useTranscript,
-} from '@/components/chat/transcript';
-import { QueuedMessage } from '@/components/chat/user-message';
+import { LoadingMessages, Transcript } from '@/components/chat/transcript';
+import { useTranscript } from '@/components/chat/transcript-state';
 import { useVersions } from '@/components/chat/versions';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
@@ -38,25 +36,15 @@ import {
 } from '@/components/ui/message-scroller';
 import { Choose } from '@/lib/chat/choose';
 import { ReadOnly } from '@/lib/chat/read-only';
-import { useSlip } from '@/lib/chat/run-failure';
+import { ownsPlan } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
-import { ownsPlan, queuedMessages } from '@/lib/chat/transcript';
-import { focusNewChat } from '@/lib/data/capabilities';
-import { cancelSubmission, retryChat } from '@/lib/data/chat-requests';
 import { useConversation } from '@/lib/data/conversation-stream';
-import {
-  refreshChatLists,
-  useConversationSummary,
-} from '@/lib/data/conversations';
+import { useConversationSummary } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
-import { type ModelChoice } from '@/lib/data/models';
 import { useArrivals } from '@/lib/feel/glide';
-import { useMoment } from '@/lib/feel/moment';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { agentState, inboxState } from '@lab/server/schemas';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
   useCallback,
@@ -120,8 +108,6 @@ export function Conversation({
 
 const EAGER_ROWS = 6;
 
-const ignore = () => undefined;
-
 function ConversationView({
   app,
   arrival,
@@ -166,8 +152,6 @@ function ConversationView({
     stalled,
   } = transcript;
 
-  const queryClient = useQueryClient();
-
   const summary = useConversationSummary(id);
 
   const { refetch } = summary;
@@ -182,43 +166,11 @@ function ConversationView({
 
   const reader = summary.data?.owned === false;
 
-  const retry = useMutation({
-    mutationFn: (model?: ModelChoice) => retryChat(id, model),
-    onSuccess: () => refreshChatLists(queryClient),
-  });
-
-  const cancel = useMutation({
-    mutationFn: (submission: number) => cancelSubmission(id, submission),
-  });
-
-  const canceling = cancel.isError ? undefined : cancel.variables;
-
-  const inbox = inboxState(view);
   const agent = agentState(view);
 
   const { onBranch, retried, versions } = useVersions(id, committed, running);
 
-  const navigate = useNavigate();
-
-  const lastReply = useMemo(() => {
-    const row = committed.findLast(({ kind }) => kind === 'assistant');
-
-    const text = row?.kind === 'assistant' ? replyText(row.parts) : '';
-
-    return text || undefined;
-  }, [committed]);
-
-  const commandContext = useMemo(
-    () => ({
-      conversationId: id,
-      lastReply,
-      newChat: () => {
-        focusNewChat();
-        void navigate({ to: '/' });
-      },
-    }),
-    [id, lastReply, navigate]
-  );
+  const commandContext = useCommandContext(id, committed);
 
   const anchor = committed.findLast(({ kind }) => kind === 'user');
 
@@ -232,8 +184,6 @@ function ConversationView({
     provider: agent.model.provider,
     thinkingLevel: agent.thinkingLevel,
   };
-
-  const queued = queuedMessages(inbox);
 
   const ledger = useMemo(
     () => (reply ? steps(reply.parts, reply.rounds ?? [], results) : []),
@@ -275,11 +225,7 @@ function ConversationView({
 
   useRunEnd(id, view !== undefined, running);
 
-  const slipped = useSlip(running, failure);
-
-  const slip = useMoment('run.slip', { when: slipped }).on && slipped;
-
-  const broken = slip ? 'error' : 'broken';
+  const { mark, onRetry, slip } = useRunRetry(id, running, failure);
 
   const { card, dock, head, hop } = useRunDock(transcript, ledger);
 
@@ -315,10 +261,6 @@ function ConversationView({
       <SubagentThread key={subagent} agent={subagent} id={id} />
     </SubagentPane>
   );
-
-  const retrying = retry.isPending
-    ? ignore
-    : (model?: ModelChoice) => retry.mutate(model);
 
   return (
     <ReadOnly value={reader}>
@@ -381,29 +323,19 @@ function ConversationView({
                                   key === find.row,
                                 scrollAnchor: row === anchor && !loading,
                               })}
-                              mark={retry.isPending ? 'recover' : broken}
+                              mark={mark}
                               model={chosen}
-                              onRetry={reader ? undefined : retrying}
+                              onRetry={reader ? undefined : onRetry}
                               transcript={transcript}
                             >
                               {view === undefined && <LoadingMessages />}
-                              {queued.map(({ bubble, submission }, index) => (
-                                <QueuedMessage
-                                  key={bubble.id}
-                                  bubble={bubble}
-                                  onCancel={
-                                    reader || submission === canceling
-                                      ? undefined
-                                      : () => cancel.mutate(submission)
-                                  }
-                                  onSend={
-                                    reader || index > 0
-                                      ? undefined
-                                      : () => retrying()
-                                  }
-                                  stalled={stalled}
-                                />
-                              ))}
+                              <QueuedMessages
+                                id={id}
+                                inbox={inboxState(view)}
+                                onSend={onRetry}
+                                reader={reader}
+                                stalled={stalled}
+                              />
                             </Transcript>
                           </RunHead>
                         </AskCard>

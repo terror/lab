@@ -34,10 +34,12 @@ import {
 } from '@/components/ui/trace';
 import { useKeptWaiting } from '@/lib/chat/asking';
 import { locate } from '@/lib/chat/locate';
+import type { Call } from '@/lib/chat/parts';
 import { type Clock, presence, usePresence } from '@/lib/chat/presence';
+import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import { useSteady } from '@/lib/chat/steady';
-import type { Call, Progress, Results, Span } from '@/lib/chat/transcript';
+import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { plural } from '@/lib/format';

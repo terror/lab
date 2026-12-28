@@ -1,6 +1,6 @@
 import { AppView } from '@/components/artifacts/app-view';
 import { updatesApp } from '@/components/chat/run-facts';
-import type { useTranscript } from '@/components/chat/transcript';
+import type { useTranscript } from '@/components/chat/transcript-state';
 import { madeApp } from '@/components/tools/artifacts';
 import type { Step } from '@/lib/chat/spans';
 import { useMediaQuery } from '@/lib/media';

@@ -1,6 +1,8 @@
 import { readApproval } from '@lab/server/schemas';
 
-import type { Call, Part, Results, Round, Row, Span } from './transcript';
+import type { Call, Part } from './parts';
+import type { Round, Row, Span } from './rows';
+import type { Results } from './tool-results';
 
 export type Step =
   | { call: Call; kind: 'tool'; span?: Span }

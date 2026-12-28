@@ -1,4 +1,4 @@
-import type { ToolResult } from '@/lib/chat/transcript';
+import type { ToolResult } from '@/lib/chat/tool-results';
 import { expect, test } from 'vitest';
 
 import { currentCall, facts, updatesApp } from './run-facts';

@@ -1,4 +1,3 @@
-import { type Gap, missingAt } from '@/lib/chat/transcript';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Op, applyImmutable } from '@earendil-works/chord/delta';
 import {
@@ -7,9 +6,11 @@ import {
   type EntryRecord,
   type EntryQuery,
   type Page,
+  type TranscriptItem,
   type TranscriptView,
   ConversationTranscript,
 } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/server/assert';
 import { type ChatEvent, type Plan, liveState } from '@lab/server/schemas';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
@@ -68,6 +69,25 @@ async function loadEntries(
   );
 
   return { items, next };
+}
+
+export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
+
+export function missingAt(items: readonly TranscriptItem[], entryId: number) {
+  const oldest = items.find((item) => item.kind === 'entry')?.entry.id ?? 0;
+
+  return items.find((item) => {
+    switch (item.kind) {
+      case 'earlier':
+        return entryId < oldest;
+      case 'entry':
+        return false;
+      case 'gap':
+        return item.after < entryId && entryId < item.upTo;
+      default:
+        return assertNever(item);
+    }
+  });
 }
 
 type Pulse = {
