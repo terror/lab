@@ -4,9 +4,9 @@ import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
-import { ProjectDrop } from '@/components/projects/project-drop';
 import { ProjectHeader } from '@/components/projects/project-header';
 import { ProjectNow, useProjectNow } from '@/components/projects/project-now';
+import { FileDrop } from '@/components/shared/file-drop';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import { Unavailable } from '@/components/shared/unavailable';
@@ -149,7 +149,7 @@ function ProjectPage({ id }: { id: number }) {
   const current = project.data;
 
   return (
-    <ProjectDrop onFiles={uploads.add}>
+    <FileDrop label='Drop to add to this project' onFiles={uploads.add}>
       <div className='min-h-0 flex-1 overflow-y-auto'>
         <Page>
           {project.isPending && <ProjectSkeleton />}
@@ -183,7 +183,7 @@ function ProjectPage({ id }: { id: number }) {
           onClose={() => setEditing(undefined)}
         />
       </div>
-    </ProjectDrop>
+    </FileDrop>
   );
 }
 

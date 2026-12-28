@@ -8,6 +8,7 @@ import {
   attachmentLimitMessage,
   useAttachmentIntake,
 } from '@/components/composer/composer-attachments';
+import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { CompactLoadError } from '@/components/shared/load-error';
@@ -372,6 +373,8 @@ export function Composer({
     model,
     onAttachmentsChange,
   });
+
+  useDroppedFiles((files) => void intake.addFiles(files));
 
   usePhoneShare(intake.ready, (files, text) => {
     void intake.addFiles(files);

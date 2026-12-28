@@ -2,7 +2,13 @@ import '@/index.css';
 import { tryPrompt } from '@/lib/data/capabilities';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
-import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import {
+  drag,
+  emulateTouch,
+  renderWithQuery,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { defaultPreferences } from '@lab/server/schemas';
 import {
   RouterProvider,
@@ -247,6 +253,24 @@ test('home is ready to type in', async () => {
   await userEvent.keyboard('foo');
 
   await expect.element(message).toHaveValue('foo');
+});
+
+test('a file dropped anywhere on home is attached', async () => {
+  const { screen } = await renderHome();
+
+  await expect.element(screen.getByRole('heading')).toBeVisible();
+
+  drag('dragover', screen.getByRole('heading').element(), 'foo.txt');
+
+  await expect
+    .element(screen.getByText('Drop to add to your message'))
+    .toBeVisible();
+
+  drag('drop', screen.getByRole('heading').element(), 'foo.txt');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove foo.txt' }))
+    .toBeVisible();
 });
 
 test('home leaves the keyboard down on touch screens', async () => {

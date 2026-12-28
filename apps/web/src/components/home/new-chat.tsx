@@ -1,4 +1,5 @@
 import { ComposerDock } from '@/components/composer/composer-dock';
+import { ComposerDrop } from '@/components/composer/composer-drop';
 import { StartComposer } from '@/components/composer/start-composer';
 import { HomeMark } from '@/components/home/home-mark';
 import { HomeFrame } from '@/components/ui/home-frame';
@@ -111,32 +112,35 @@ export function NewChat({
   useBlank(useCallback(() => select(input.current), []));
 
   return (
-    <HomeFrame
-      above={
-        <div
-          className={cn(
-            'flex flex-col items-center gap-4',
-            first && 'animate-in duration-story fade-in slide-in-from-bottom-2',
-            starting &&
-              'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-2'
-          )}
-        >
-          <HomeMark assemble={fade} />
-          <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
-            {fade ? <Words text={greeting} /> : greeting}
-          </h1>
-          {people && <Followers people={people} />}
-        </div>
-      }
-    >
-      <ComposerDock arriving={starting} place='home'>
-        <StartComposer
-          background={!people}
-          draft={people ? 'shared' : 'new'}
-          inputRef={input}
-          people={people}
-        />
-      </ComposerDock>
-    </HomeFrame>
+    <ComposerDrop>
+      <HomeFrame
+        above={
+          <div
+            className={cn(
+              'flex flex-col items-center gap-4',
+              first &&
+                'animate-in duration-story fade-in slide-in-from-bottom-2',
+              starting &&
+                'opacity-0 transition duration-fast ease-in motion-safe:-translate-y-2'
+            )}
+          >
+            <HomeMark assemble={fade} />
+            <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
+              {fade ? <Words text={greeting} /> : greeting}
+            </h1>
+            {people && <Followers people={people} />}
+          </div>
+        }
+      >
+        <ComposerDock arriving={starting} place='home'>
+          <StartComposer
+            background={!people}
+            draft={people ? 'shared' : 'new'}
+            inputRef={input}
+            people={people}
+          />
+        </ComposerDock>
+      </HomeFrame>
+    </ComposerDrop>
   );
 }

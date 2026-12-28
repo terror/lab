@@ -1,6 +1,7 @@
 import '@/index.css';
 import {
   FakeEventSource,
+  drag,
   renderWithRouter,
   requestUrl,
   stubFetch,
@@ -126,6 +127,34 @@ test('someone reading along can’t write, choose or manage the chat', async () 
     .poll(sent)
     .toEqual([['POST', '/api/conversations/1/leave', undefined]]);
   await expect.poll(() => router.state.location.pathname).toBe('/');
+});
+
+test('files dropped on a shared chat are attached for its owner and refused for a reader', async () => {
+  const { screen } = await open(true);
+
+  await expect.element(screen.getByRole('textbox')).toBeVisible();
+
+  drag('drop', screen.getByText('corge').element(), 'foo.txt');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove foo.txt' }))
+    .toBeVisible();
+
+  await screen.unmount();
+
+  const { screen: reading } = await open(false);
+
+  await expect
+    .element(
+      reading.getByText('foo started this chat, so only they can write in it.')
+    )
+    .toBeVisible();
+
+  drag('dragover', reading.getByText('corge').element(), 'foo.txt');
+
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  expect(reading.getByText('Drop to add to your message').query()).toBeNull();
 });
 
 test('the owner chooses who can read a shared chat in a dialog that fades out whole', async () => {
