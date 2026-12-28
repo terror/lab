@@ -56,7 +56,13 @@ async function usedBytes(reader: Reader, ownerId: string) {
         ),
       })
       .from(library)
-      .where(eq(library.ownerId, ownerId)),
+      .leftJoin(table, eq(table.id, library.uploadId))
+      .where(
+        and(
+          eq(library.ownerId, ownerId),
+          sql`${library.size} is distinct from octet_length(${table.content})`
+        )
+      ),
     reader
       .select({
         bytes:
