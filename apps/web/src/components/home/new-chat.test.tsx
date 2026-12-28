@@ -32,6 +32,18 @@ function finished(id: number) {
   };
 }
 
+const model = {
+  contextWindow: 1,
+  defaultLevel: 'off',
+  id: 'foo',
+  input: ['text'],
+  maker: 'bar',
+  name: 'foo',
+  provider: 'bar',
+  providerName: 'bar',
+  thinkingLevels: ['off'],
+};
+
 const returning = [{ id: 9, projectId: null, title: 'qux', unread: false }];
 
 const question = {
@@ -75,7 +87,7 @@ async function renderHome({
     '/api/conversations/people': {
       people: [{ id: 'bar', image: null, name: 'bar' }],
     },
-    '/api/models': { default: null, models: [] },
+    '/api/models': { default: null, models: [model] },
     '/api/preferences': { preferences: defaultPreferences },
     '/api/profile': {},
   };
