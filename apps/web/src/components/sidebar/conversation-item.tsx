@@ -36,7 +36,13 @@ import {
 } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
-import { type CSSProperties, Fragment, type ReactNode, useRef } from 'react';
+import {
+  type CSSProperties,
+  Fragment,
+  type ReactNode,
+  memo,
+  useRef,
+} from 'react';
 
 export const indicators: Record<
   ReturnType<typeof chatActivity>,
@@ -73,7 +79,7 @@ function Title({ arrived, title }: { arrived: boolean; title: string }) {
   );
 }
 
-export function ConversationItem({
+export const ConversationItem = memo(function ConversationItem({
   conversation,
   onSelect,
   selected,
@@ -210,4 +216,4 @@ export function ConversationItem({
       {trace.sheet}
     </>
   );
-}
+});

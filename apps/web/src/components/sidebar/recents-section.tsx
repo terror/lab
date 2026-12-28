@@ -35,7 +35,7 @@ export function RecentsSection({
       )}
       <ul className='flex flex-col gap-0.5'>
         {recents.status === 'ready' && (
-          <AnimatePresence initial={false}>
+          <AnimatePresence initial={false} presenceAffectsLayout={false}>
             {recents.items.map((conversation) => (
               <ConversationItem
                 key={conversation.id}
