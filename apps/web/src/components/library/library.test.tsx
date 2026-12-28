@@ -1,11 +1,17 @@
 import { readStored, writeStored } from '@/lib/storage';
-import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
+import {
+  fetchedPaths,
+  renderWithQuery,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { z } from 'zod';
 
 import { Library } from './library';
+import { LibraryPicker } from './library-picker';
 
 test('a search with no matches offers to show everything', async () => {
   stubFetch(() => Response.json({ apps: [], items: [], next: null }));
@@ -18,6 +24,22 @@ test('a search with no matches offers to show everything', async () => {
   await screen.getByRole('button', { name: 'Show everything' }).click();
 
   await expect.element(search).toHaveValue('');
+  await expect.element(screen.getByText('Empty shelves')).toBeVisible();
+});
+
+test('the library picker says when the library is empty', async () => {
+  stubFetch(() => Response.json({ items: [], next: null }));
+
+  const { screen } = await renderWithQuery(
+    <LibraryPicker
+      attached={new Set()}
+      limit={1}
+      onAdd={async () => undefined}
+      onOpenChange={() => undefined}
+      open
+    />
+  );
+
   await expect.element(screen.getByText('Empty shelves')).toBeVisible();
 });
 

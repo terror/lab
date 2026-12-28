@@ -1,5 +1,5 @@
 import { AppTile } from '@/components/library/app-tile';
-import { Tile } from '@/components/library/library-tile';
+import { Tile, TileSkeletons } from '@/components/library/library-tile';
 import { Viewer } from '@/components/library/library-viewer';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
@@ -14,7 +14,6 @@ import { LayoutScope } from '@/components/ui/layout-scope';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   type LibraryApp,
   type LibraryItem,
@@ -246,16 +245,6 @@ function LibraryEmpty({
   );
 }
 
-function TileSkeletons() {
-  return (
-    <div aria-busy='true' className={grid}>
-      {[0, 1, 2, 3].map((tile) => (
-        <Skeleton key={tile} className='aspect-square h-auto rounded-xl' />
-      ))}
-    </div>
-  );
-}
-
 export function Library() {
   const {
     filter = 'all',
@@ -412,7 +401,7 @@ export function Library() {
             />
           </InputGroup>
         </div>
-        {pending && <TileSkeletons />}
+        {pending && <TileSkeletons className={grid} />}
         {showsApps && made.isLoadingError && (
           <LoadError onRetry={() => made.refetch()} subject='your apps' />
         )}

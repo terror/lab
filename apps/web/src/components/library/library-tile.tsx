@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   type LibraryItem,
   libraryItemUrl,
@@ -123,6 +124,16 @@ export function Tile({
         onClick={onOpen}
         type='button'
       />
+    </div>
+  );
+}
+
+export function TileSkeletons({ className }: { className: string }) {
+  return (
+    <div aria-busy='true' className={className}>
+      {[0, 1, 2, 3].map((tile) => (
+        <Skeleton key={tile} className='aspect-square h-auto rounded-xl' />
+      ))}
     </div>
   );
 }
