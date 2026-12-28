@@ -137,10 +137,19 @@ async function answerEnding(id: EntryId): Promise<RunEnding | undefined> {
     : messageEnding(message);
 }
 
+type Outcome =
+  | {
+      answerId?: EntryId;
+      entryId: EntryId | null;
+      reason: string;
+      status: 'failed';
+    }
+  | { answerId: EntryId; entryId: EntryId | null; status: 'done' | 'quiet' };
+
 async function outcome(
   { note }: Run,
   submission: SubmissionRecord
-): Promise<Partial<Run> | undefined> {
+): Promise<Outcome | undefined> {
   switch (submission.status) {
     case 'queued':
     case 'placed':
@@ -192,7 +201,7 @@ async function failedBefore({ id, taskId }: Run) {
   return previous?.status === 'failed';
 }
 
-async function reports(run: Run, status: Run['status'] | undefined) {
+async function reports(run: Run, status: Outcome['status']) {
   if (!run.quiet || status === 'done') {
     return true;
   }
