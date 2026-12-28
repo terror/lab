@@ -247,7 +247,13 @@ function AttachmentPreview({
       <IconButton
         className='absolute -top-2 -right-2 rounded-full shadow-xs'
         label={`Remove ${attachment.name}`}
-        onClick={onRemove}
+        onClick={({ currentTarget }) => {
+          if (document.activeElement === currentTarget) {
+            currentTarget.form?.querySelector('textarea')?.focus();
+          }
+
+          onRemove();
+        }}
         size='icon-xs'
         tip='Remove'
         variant='secondary'

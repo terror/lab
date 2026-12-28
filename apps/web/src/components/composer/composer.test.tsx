@@ -470,6 +470,22 @@ test('a message with no room for more files can still start in the background', 
   expect(onBackground.mock.calls).toEqual([['']]);
 });
 
+test('focus moves to the message box when a file is removed', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(
+    composer({ attachments: files.slice(0, 1) })
+  );
+
+  screen.getByRole('button', { name: 'Remove foo' }).element().focus();
+
+  await userEvent.keyboard('{Enter}');
+
+  expect(document.activeElement).toBe(
+    screen.getByLabelText('Message').element()
+  );
+});
+
 test('focus moves to the message box when a stopped run ends', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
