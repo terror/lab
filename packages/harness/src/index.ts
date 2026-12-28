@@ -19,6 +19,7 @@ export {
   completeHelper,
   helperModels,
 } from './helper';
+export { pages } from './pages';
 export { purgeConversations } from './purge';
 export { createRegistry } from '@earendil-works/pi-durable';
 

@@ -2,11 +2,11 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   CommitChange,
   ConversationId,
-  Cursor,
   EntryId,
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { pages } from '@lab/harness';
 import { SQL } from 'bun';
 import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
@@ -50,49 +50,47 @@ export function entryChanges(
 export async function eachEntry(
   id: ConversationId,
   visit: (entries: readonly EntryRecord[]) => Promise<void>,
-  after?: EntryId,
-  cursor?: Cursor
+  after?: EntryId
 ): Promise<void> {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
-  const page = await conversation?.entries(
-    {
-      minEntryId:
-        after === undefined ? undefined : ((after + 1) as EntryRecord['id']),
-      order: 'ascending',
-    },
-    100,
-    cursor,
-    BACKGROUND_CONTEXT
-  );
-
-  if (!page) {
+  if (!conversation) {
     return;
   }
 
-  await visit(page.items);
-
-  if (page.next !== undefined) {
-    await eachEntry(id, visit, after, page.next);
+  for await (const items of pages((cursor) =>
+    conversation.entries(
+      {
+        minEntryId:
+          after === undefined ? undefined : ((after + 1) as EntryRecord['id']),
+        order: 'ascending',
+      },
+      100,
+      cursor,
+      BACKGROUND_CONTEXT
+    )
+  )) {
+    await visit(items);
   }
 }
 
-async function subagentsOf(
-  id: ConversationId,
-  cursor?: Cursor
-): Promise<ConversationId[]> {
-  const page = await harness().commit(
-    (tx) => tx.scanConversations({ ownerConversationId: id }, 100, cursor),
-    BACKGROUND_CONTEXT
-  );
+async function subagentsOf(id: ConversationId): Promise<ConversationId[]> {
+  const children: ConversationId[] = [];
 
-  const owned = page.items.map((record) => record.id);
+  for await (const items of pages((cursor) =>
+    harness().commit(
+      (tx) => tx.scanConversations({ ownerConversationId: id }, 100, cursor),
+      BACKGROUND_CONTEXT
+    )
+  )) {
+    const owned = items.map((record) => record.id);
 
-  const nested = await Promise.all(owned.map((child) => subagentsOf(child)));
+    const nested = await Promise.all(owned.map((child) => subagentsOf(child)));
 
-  const rest = page.next === undefined ? [] : await subagentsOf(id, page.next);
+    children.push(...owned, ...nested.flat());
+  }
 
-  return [...owned, ...nested.flat(), ...rest];
+  return children;
 }
 
 export async function backfill(

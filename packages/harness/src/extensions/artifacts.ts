@@ -1,6 +1,5 @@
 import {
   type ConversationId,
-  type Cursor,
   type EntryRecord,
   type Tx,
   defineEntry,
@@ -20,6 +19,7 @@ import {
   readDetails,
 } from '@lab/protocol/details';
 
+import { pages } from '../pages';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, readTool } from './tool';
@@ -143,20 +143,17 @@ async function foldEntries<T>(
   tx: Tx,
   conversationId: ConversationId,
   step: (state: T, entry: EntryRecord) => T,
-  state: T,
-  cursor?: Cursor
+  state: T
 ): Promise<T> {
-  const page = await tx.scanEntries(
-    { conversationId, order: 'ascending' },
-    100,
-    cursor
-  );
+  let reduced = state;
 
-  const next = page.items.reduce(step, state);
+  for await (const items of pages((cursor) =>
+    tx.scanEntries({ conversationId, order: 'ascending' }, 100, cursor)
+  )) {
+    reduced = items.reduce(step, reduced);
+  }
 
-  return page.next === undefined
-    ? next
-    : foldEntries(tx, conversationId, step, next, page.next);
+  return reduced;
 }
 
 const unwound: Rewind = { artifacts: {}, created: {} };

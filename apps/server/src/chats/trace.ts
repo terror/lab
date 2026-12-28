@@ -3,10 +3,10 @@ import type { Message } from '@earendil-works/pi-ai';
 import {
   CompactionEntry,
   type Conversation,
-  type Cursor,
   type EntryRecord,
   ResetEntry,
 } from '@earendil-works/pi-durable';
+import { pages } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
 
@@ -190,20 +190,19 @@ export function traceStep(entry: EntryRecord, agent: string | null) {
 
 type TraceStep = ReturnType<typeof traceStep>;
 
-async function allEntries(
-  conversation: Conversation,
-  cursor?: Cursor
-): Promise<EntryRecord[]> {
-  const { items, next } = await conversation.entries(
-    { order: 'ascending' },
-    PAGE,
-    cursor,
-    BACKGROUND_CONTEXT
-  );
-
-  return next === undefined
-    ? [...items]
-    : [...items, ...(await allEntries(conversation, next))];
+async function allEntries(conversation: Conversation): Promise<EntryRecord[]> {
+  return (
+    await Array.fromAsync(
+      pages((cursor) =>
+        conversation.entries(
+          { order: 'ascending' },
+          PAGE,
+          cursor,
+          BACKGROUND_CONTEXT
+        )
+      )
+    )
+  ).flat();
 }
 
 async function subagentSteps(entry: EntryRecord): Promise<TraceStep[]> {
