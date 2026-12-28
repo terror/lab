@@ -31,6 +31,7 @@ import {
   createTask,
   cronError,
   deleteTask,
+  findTask,
   listTasks,
   updateTask,
 } from './service';
@@ -210,9 +211,7 @@ const scheduleUpdate = waitingTool({
       return updateResult(await updateTask(ownerId, taskId, change));
     }
 
-    const task = (await listTasks(ownerId)).find(
-      (candidate) => candidate.id === taskId
-    );
+    const task = await findTask(ownerId, taskId);
 
     if (!task) {
       return failure(missing);
@@ -282,10 +281,7 @@ const scheduleDelete = waitingTool({
       api,
       'task',
       context,
-      async () =>
-        (await listTasks(ownerId)).find(
-          (candidate) => candidate.id === args.id
-        ) ?? null
+      async () => (await findTask(ownerId, args.id)) ?? null
     );
 
     if (!task) {

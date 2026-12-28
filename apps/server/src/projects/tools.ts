@@ -33,6 +33,7 @@ import { listFiles, readFile } from './files';
 import {
   type Project,
   createProject,
+  findProject,
   listProjects,
   moveChat,
   projectOf,
@@ -42,9 +43,7 @@ import {
 async function trash(conversationId: ConversationId, id: number) {
   const ownerId = await requireOwner(conversationId);
 
-  const project = (await listProjects(ownerId)).find(
-    (candidate) => candidate.id === id
-  );
+  const project = await findProject(ownerId, id);
 
   const chats =
     project &&
@@ -70,7 +69,9 @@ async function move(
     .where(eq(schema.conversation.id, chatId));
 
   const project =
-    (await listProjects(ownerId)).find(({ id }) => id === projectId) ?? null;
+    projectId === null
+      ? null
+      : ((await findProject(ownerId, projectId)) ?? null);
 
   return chat && { chat, project };
 }
@@ -168,9 +169,7 @@ const projectUpdate = waitingTool({
       return updated(await updateProject(ownerId, id, change));
     }
 
-    const current = (await listProjects(ownerId)).find(
-      (candidate) => candidate.id === id
-    );
+    const current = await findProject(ownerId, id);
 
     if (!current) {
       return failure(missing);
