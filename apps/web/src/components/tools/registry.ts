@@ -18,6 +18,7 @@ import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
 import { memoryRenderers } from './memory';
 import { outputRenderers } from './output';
+import { placeRenderers } from './places';
 import { planRenderers } from './plan';
 import { preferencesRenderers } from './preferences';
 import { projectRenderers } from './project';
@@ -44,6 +45,7 @@ const renderers: ToolRenderers = {
   ...manageRenderers,
   ...memoryRenderers,
   ...outputRenderers,
+  ...placeRenderers,
   ...planRenderers,
   ...preferencesRenderers,
   ...projectRenderers,

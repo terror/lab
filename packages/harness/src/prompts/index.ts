@@ -28,6 +28,7 @@ import formatting from './sections/formatting.jinja' with { type: 'text' };
 import identity from './sections/identity.jinja' with { type: 'text' };
 import images from './sections/images.jinja' with { type: 'text' };
 import memory from './sections/memory.jinja' with { type: 'text' };
+import places from './sections/places.jinja' with { type: 'text' };
 import plan from './sections/plan.jinja' with { type: 'text' };
 import preferences from './sections/preferences.jinja' with { type: 'text' };
 import project from './sections/project.jinja' with { type: 'text' };
@@ -88,6 +89,7 @@ export const templates = {
     project: Fact[];
     referenceChats: boolean;
   }>(memory),
+  places: fixed(places),
   plan: template<{ edited: boolean; listing: string | null }>(plan),
   preferences: template<{ settings: string }>(preferences),
   project: template<{

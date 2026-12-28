@@ -85,6 +85,17 @@ const passage = {
   total: opt(int()),
 };
 
+const place = record({
+  address: str(),
+  distance: opt(num()),
+  hours: opt(str()),
+  id: str(),
+  latitude: num(),
+  longitude: num(),
+  name: str(),
+  website: opt(str()),
+});
+
 const project = record({
   id: int(),
   instructions: opt(str()),
@@ -231,8 +242,14 @@ const validators = {
   image_generate: saved,
   library_read: details({ ...passage, id: int(), name: opt(str()) }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
+  map_show: details({ places: arr(place) }),
   memory_read: details({ details: opt(str()), id: str(), text: str() }),
   memory_update: details({ id: opt(str()), text: opt(str()) }),
+  place_search: details({
+    count: int(),
+    near: opt(str()),
+    places: arr(place),
+  }),
   plan_update: details({
     steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),
   }),

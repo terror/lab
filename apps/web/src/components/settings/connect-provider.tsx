@@ -172,7 +172,7 @@ export function ConnectDialog({
       <DialogContent className='sm:max-w-md'>
         <DialogForm
           action={initial ? 'Save' : 'Add'}
-          description='Lab uses the providers you connect for models, web search, and its computer.'
+          description='Lab uses the providers you connect for models, web search, maps, and its computer.'
           onCancel={() => onOpenChange(false)}
           onSubmit={onSubmit}
           ready={

@@ -1,0 +1,220 @@
+import type { ToolDetails } from '@lab/protocol/details';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+
+import { apiKey } from '../models/credentials';
+import type { Category } from './categories';
+
+export const placeProviders = [{ id: 'geoapify', name: 'Geoapify' }];
+
+const GEOAPIFY_URL = 'https://api.geoapify.com';
+
+const RADIUS = 1_500;
+
+const NOT_CONFIGURED =
+  "Maps aren't set up. The user can add a Geoapify key in Settings → Providers.";
+
+export type Place = ToolDetails<'place_search'>['places'][number];
+
+const areas = new Set([
+  'city',
+  'country',
+  'county',
+  'district',
+  'postcode',
+  'state',
+  'suburb',
+]);
+
+const resultSchema = z.object({
+  address_line1: z.string().optional(),
+  address_line2: z.string().optional(),
+  distance: z.number().optional(),
+  formatted: z.string(),
+  lat: z.number(),
+  lon: z.number(),
+  name: z.string().optional(),
+  opening_hours: z.string().optional(),
+  place_id: z.string(),
+  result_type: z.string().optional(),
+  website: z.string().optional(),
+});
+
+type Result = z.infer<typeof resultSchema>;
+
+const geocodedSchema = z.object({ results: z.array(resultSchema) });
+
+const placesSchema = z.object({
+  features: z.array(z.object({ properties: resultSchema })),
+});
+
+function placeId(id: string) {
+  return createHash('sha256').update(id).digest('hex').slice(0, 8);
+}
+
+function place({
+  address_line1: title,
+  address_line2: address,
+  distance,
+  formatted,
+  lat,
+  lon,
+  name,
+  opening_hours: hours,
+  place_id: id,
+  website,
+}: Result): Place {
+  return {
+    address: address ?? formatted,
+    id: placeId(id),
+    latitude: lat,
+    longitude: lon,
+    name: name ?? title ?? formatted,
+    ...(distance !== undefined && { distance }),
+    ...(hours !== undefined && { hours }),
+    ...(website !== undefined && { website }),
+  };
+}
+
+async function geoapify(
+  path: string,
+  parameters: Record<string, string>,
+  signal: AbortSignal | undefined
+): Promise<unknown> {
+  const key = await apiKey('geoapify');
+
+  if (!key) {
+    throw new Error(NOT_CONFIGURED);
+  }
+
+  const query = new URLSearchParams({ ...parameters, apiKey: key });
+
+  const response = await fetch(`${GEOAPIFY_URL}${path}?${query.toString()}`, {
+    signal: AbortSignal.any([
+      AbortSignal.timeout(20_000),
+      ...(signal ? [signal] : []),
+    ]),
+  });
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(
+      'Geoapify rejected the API key. The user can update it in Settings → Providers.'
+    );
+  }
+
+  if (response.status === 429) {
+    throw new Error('Geoapify’s limit is used up for now. Try again later.');
+  }
+
+  if (!response.ok) {
+    throw new Error(`Place search failed (${response.status}).`);
+  }
+
+  return response.json();
+}
+
+async function geocode(
+  text: string,
+  limit: number,
+  around: Result | undefined,
+  signal: AbortSignal | undefined
+) {
+  const { results } = geocodedSchema.parse(
+    await geoapify(
+      '/v1/geocode/search',
+      {
+        bias: around
+          ? `proximity:${around.lon},${around.lat}`
+          : 'countrycode:none',
+        format: 'json',
+        limit: String(limit),
+        text,
+      },
+      signal
+    )
+  );
+
+  return results;
+}
+
+async function nearby(
+  category: Category,
+  around: Result,
+  { limit, radius }: { limit: number; radius?: number },
+  signal: AbortSignal | undefined
+) {
+  const point = `${around.lon},${around.lat}`;
+
+  const whole =
+    radius === undefined && areas.has(around.result_type ?? 'unknown');
+
+  const { features } = placesSchema.parse(
+    await geoapify(
+      '/v2/places',
+      {
+        bias: `proximity:${point}`,
+        categories: category,
+        filter: whole
+          ? `place:${around.place_id}`
+          : `circle:${point},${radius ?? RADIUS}`,
+        limit: String(limit),
+      },
+      signal
+    )
+  );
+
+  return features.map(({ properties }) => properties);
+}
+
+export async function placesAvailable() {
+  return (await apiKey('geoapify')) !== undefined;
+}
+
+export type PlaceQuery = {
+  category?: Category;
+  limit: number;
+  near?: string;
+  query?: string;
+  radius?: number;
+};
+
+async function locate(near: string, signal: AbortSignal | undefined) {
+  const [around] = await geocode(near, 1, undefined, signal);
+
+  if (!around) {
+    throw new Error(`Couldn’t find “${near}”. Try a fuller address.`);
+  }
+
+  return around;
+}
+
+async function find(
+  { category, limit, query, radius }: PlaceQuery,
+  around: Result | undefined,
+  signal: AbortSignal | undefined
+) {
+  if (query) {
+    return geocode(query, limit, around, signal);
+  }
+
+  if (category && around) {
+    return nearby(category, around, { limit, radius }, signal);
+  }
+
+  throw new Error('Give a query, or a category with near.');
+}
+
+export async function searchPlaces(
+  search: PlaceQuery,
+  signal: AbortSignal | undefined
+) {
+  const around = search.near ? await locate(search.near, signal) : undefined;
+
+  const results = await find(search, around, signal);
+
+  return {
+    count: results.length,
+    places: results.map(place),
+    ...(around && { near: around.formatted }),
+  };
+}

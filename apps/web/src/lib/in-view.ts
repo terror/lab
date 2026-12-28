@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-export function useInView(element: Element | null) {
-  const [seen, setSeen] = useState(true);
+export function useInView(element: Element | null, initial = true) {
+  const [seen, setSeen] = useState(initial);
 
   useEffect(() => {
     if (!element) {
@@ -17,5 +17,5 @@ export function useInView(element: Element | null) {
     return () => observer.disconnect();
   }, [element]);
 
-  return element === null || seen;
+  return element === null ? initial : seen;
 }

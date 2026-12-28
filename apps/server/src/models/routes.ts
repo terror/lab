@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireAdmin, requireUser } from '../account/auth';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
+import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { searchProviders } from '../web/service';
 import { credentials } from './credentials';
@@ -33,6 +34,12 @@ const providerKinds = [
     label: 'Web search',
     providers: () =>
       searchProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
+  },
+  {
+    id: 'maps',
+    label: 'Maps',
+    providers: () =>
+      placeProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
   },
   { id: 'computer', label: 'Computer', providers: () => sandboxProviders },
 ] as const;
