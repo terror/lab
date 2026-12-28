@@ -21,9 +21,12 @@ type Owned = {
 
 type Unexported =
   | 'account'
-  | 'agentKey'
   | 'conversationDeletion'
   | 'milestone'
+  | 'oauthAccessToken'
+  | 'oauthClient'
+  | 'oauthConsent'
+  | 'oauthRefreshToken'
   | 'session'
   | 'toolUse';
 

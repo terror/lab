@@ -4,6 +4,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
+import { connect } from '../test/agent';
 import { signIn } from '../test/auth';
 import {
   call,
@@ -148,6 +149,7 @@ const secret = randomUUID();
 const open = new Set([
   'GET /api/connectors/client-metadata.json',
   'GET /api/health',
+  'GET /api/mcp/connect',
   'GET /api/version',
 ]);
 
@@ -410,6 +412,10 @@ async function seed(headers: Headers): Promise<Fixtures> {
     call(headers, 'GET', '/library'),
   ]);
 
+  await connect(headers, secret);
+
+  const agents = await call(headers, 'GET', '/mcp/agents');
+
   const [chatRow] = await db
     .select({ ownerId: schema.conversation.ownerId })
     .from(schema.conversation)
@@ -460,6 +466,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           ).id,
         },
       ],
+      mcp: [{ id: defined(agents.body.agents[0] as { id: string }).id }],
       memory: [
         { id: named<{ id: string; text: string }>(memory.body.memories).id },
       ],

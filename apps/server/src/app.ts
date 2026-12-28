@@ -207,6 +207,10 @@ app.get('/api/docs', requireUser, (c) => c.html(docsPage));
 
 app.all('/api/*', (c) => c.notFound());
 
+for (const document of ['authorization-server', 'protected-resource']) {
+  app.get(`/.well-known/oauth-${document}/*`, (c) => auth.handler(c.req.raw));
+}
+
 app.route('/frame', frame);
 
 app.route('/', site(web));

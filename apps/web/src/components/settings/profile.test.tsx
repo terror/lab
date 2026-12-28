@@ -39,6 +39,10 @@ function respond(
       return picture;
     }
 
+    if (pathname === '/api/mcp/agents') {
+      return Response.json({ agents: [] });
+    }
+
     if (pathname === '/api/profile') {
       return Response.json({ admin });
     }
