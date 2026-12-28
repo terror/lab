@@ -1,12 +1,5 @@
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogForm } from '@/components/shared/dialog-form';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +13,7 @@ import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 import { useNavigate } from '@tanstack/react-router';
 import { Copy, Download, Ellipsis, Pencil } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 type App = { artifactId: string; conversationId: number; title: string };
 
@@ -34,19 +27,20 @@ function RenameForm({
   const [name, setName] = useState(title);
   const rename = useRenameArtifact(conversationId, artifactId);
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     rename.mutate(name.trim(), { onSuccess: onClose });
   };
 
   return (
-    <form aria-label='App' className='flex flex-col gap-6' onSubmit={onSubmit}>
-      <DialogHeader>
-        <DialogTitle>Rename app</DialogTitle>
-        <DialogDescription>
-          The new name shows everywhere the app does.
-        </DialogDescription>
-      </DialogHeader>
+    <DialogForm
+      action='Save'
+      description='The new name shows everywhere the app does.'
+      label='App'
+      onCancel={onClose}
+      onSubmit={onSubmit}
+      ready={Boolean(name.trim()) && !rename.isPending}
+      title='Rename app'
+    >
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor='app-name'>Name</FieldLabel>
@@ -60,15 +54,7 @@ function RenameForm({
           />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!name.trim() || rename.isPending} type='submit'>
-          Save
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

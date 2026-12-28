@@ -1,14 +1,8 @@
+import { DialogForm } from '@/components/shared/dialog-form';
 import { LoadError } from '@/components/shared/load-error';
 import { Options } from '@/components/shared/options';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
@@ -39,7 +33,7 @@ import {
 } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, WandSparkles } from 'lucide-react';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 
 const draftSchema = z
@@ -121,25 +115,22 @@ function SkillForm({
     onClose();
   };
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const onSubmit = () => {
     save.mutate(fields, { onSuccess: onClose });
   };
 
   return (
-    <form
-      aria-label='Skill'
-      className='flex flex-col gap-6'
+    <DialogForm
+      action={editing.kind === 'edit' ? 'Save' : 'Create'}
+      description='Lab reads a skill when a request matches when to use it.'
+      label='Skill'
+      onCancel={onCancel}
       onSubmit={onSubmit}
+      ready={complete && !save.isPending}
+      title={
+        editing.kind === 'edit' ? `Edit ${editing.skill.name}` : 'New skill'
+      }
     >
-      <DialogHeader>
-        <DialogTitle>
-          {editing.kind === 'edit' ? `Edit ${editing.skill.name}` : 'New skill'}
-        </DialogTitle>
-        <DialogDescription>
-          Lab reads a skill when a request matches when to use it.
-        </DialogDescription>
-      </DialogHeader>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor='skill-name'>Name</FieldLabel>
@@ -177,15 +168,7 @@ function SkillForm({
           />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onCancel} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!complete || save.isPending} type='submit'>
-          {editing.kind === 'edit' ? 'Save' : 'Create'}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

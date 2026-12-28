@@ -1,0 +1,53 @@
+import { Button } from '@/components/ui/button';
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import type { ReactNode, SubmitEvent } from 'react';
+
+export function DialogForm({
+  action,
+  cancel = 'Cancel',
+  children,
+  description,
+  label,
+  onCancel,
+  onSubmit,
+  ready,
+  title,
+}: {
+  action: string;
+  cancel?: string;
+  children: ReactNode;
+  description: string;
+  label?: string;
+  onCancel: () => void;
+  onSubmit: () => void;
+  ready: boolean;
+  title: string;
+}) {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSubmit();
+  };
+
+  return (
+    <form aria-label={label} className='flex flex-col gap-6' onSubmit={submit}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
+      {children}
+      <DialogFooter>
+        <Button onClick={onCancel} type='button' variant='ghost'>
+          {cancel}
+        </Button>
+        <Button disabled={!ready} type='submit'>
+          {action}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

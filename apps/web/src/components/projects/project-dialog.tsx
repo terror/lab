@@ -1,12 +1,5 @@
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogForm } from '@/components/shared/dialog-form';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -17,7 +10,7 @@ import {
 } from '@/lib/data/projects';
 import { assertNever } from '@lab/protocol/assert';
 import { PROJECT_NAME_LENGTH } from '@lab/protocol/lengths';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 export type ProjectEditing =
   | { kind: 'new' }
@@ -46,9 +39,7 @@ function ProjectForm({
 
   const save = editing.kind === 'rename' ? rename : create;
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const onSubmit = () => {
     switch (editing.kind) {
       case 'new':
         create.mutate(name, {
@@ -67,17 +58,15 @@ function ProjectForm({
   };
 
   return (
-    <form
-      aria-label='Project'
-      className='flex flex-col gap-6'
+    <DialogForm
+      action={copy[editing.kind].action}
+      description='Projects keep related chats together.'
+      label='Project'
+      onCancel={onClose}
       onSubmit={onSubmit}
+      ready={Boolean(name.trim()) && !save.isPending}
+      title={copy[editing.kind].title}
     >
-      <DialogHeader>
-        <DialogTitle>{copy[editing.kind].title}</DialogTitle>
-        <DialogDescription>
-          Projects keep related chats together.
-        </DialogDescription>
-      </DialogHeader>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor='project-name'>Name</FieldLabel>
@@ -91,15 +80,7 @@ function ProjectForm({
           />
         </Field>
       </FieldGroup>
-      <DialogFooter>
-        <Button onClick={onClose} type='button' variant='ghost'>
-          Cancel
-        </Button>
-        <Button disabled={!name.trim() || save.isPending} type='submit'>
-          {copy[editing.kind].action}
-        </Button>
-      </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 
