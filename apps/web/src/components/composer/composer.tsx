@@ -1,13 +1,18 @@
+import { AttachMenu } from '@/components/composer/attach-menu';
+import {
+  attachmentLimitMessage,
+  useAttachmentIntake,
+} from '@/components/composer/attachment-intake';
+import { AttachmentPreviews } from '@/components/composer/attachment-previews';
 import {
   CommandMenu,
   useCommandMenu,
 } from '@/components/composer/command-menu';
 import {
-  AttachMenu,
-  AttachmentPreviews,
-  attachmentLimitMessage,
-  useAttachmentIntake,
-} from '@/components/composer/composer-attachments';
+  DictateButton,
+  DraftAction,
+  SendOrStop,
+} from '@/components/composer/composer-buttons';
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import {
@@ -16,33 +21,19 @@ import {
 } from '@/components/composer/composer-tip';
 import { ModelPicker } from '@/components/composer/model-picker';
 import { NoModels } from '@/components/composer/no-models';
-import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
-import { Kbd } from '@/components/ui/kbd';
 import { MarginNote } from '@/components/ui/margin-note';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import type { Attachment } from '@/lib/data/attachments';
 import { notes, useCurrentNote } from '@/lib/data/hints';
 import { type ModelChoice } from '@/lib/data/models';
-import { fade, spring } from '@/lib/feel/motion';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
-import { ArrowUp, Mic, Square } from 'lucide-react';
-import { AnimatePresence, m } from 'motion/react';
 import {
-  useLayoutEffect,
-  useRef,
   useState,
-  type ComponentProps,
   type Dispatch,
   type KeyboardEvent,
   type Ref,
@@ -60,126 +51,6 @@ const noCommandContext: CommandContext = {
   lastReply: undefined,
   newChat: undefined,
 };
-
-function DictateButton({
-  listening,
-  onClick,
-  writing,
-}: {
-  listening: boolean;
-  onClick: () => void;
-  writing: boolean;
-}) {
-  const button = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    const mic = button.current;
-
-    return () => {
-      if (document.activeElement === mic) {
-        mic?.form?.querySelector('textarea')?.focus();
-      }
-    };
-  }, []);
-
-  return (
-    <IconButton
-      ref={button}
-      aria-pressed={listening}
-      className={cn(
-        'rounded-full',
-        listening &&
-          'bg-foreground text-background hover:bg-foreground/90 hover:text-background motion-safe:animate-pulse',
-        writing && 'motion-safe:animate-pulse'
-      )}
-      disabled={writing}
-      label={listening ? 'Stop dictation' : 'Dictate'}
-      onClick={onClick}
-    >
-      <Mic aria-hidden='true' />
-    </IconButton>
-  );
-}
-
-function DraftAction({
-  hint,
-  keys,
-  ...props
-}: ComponentProps<typeof Button> & { hint: string; keys: string }) {
-  const touch = useMediaQuery('(pointer: coarse)');
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button size='sm' {...props} />
-      </TooltipTrigger>
-      <TooltipContent>
-        {hint}
-        {!touch && <Kbd>{keys}</Kbd>}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-const actions = {
-  send: {
-    glyph: <ArrowUp aria-hidden='true' />,
-    label: 'Send',
-    type: 'submit',
-  },
-  stop: {
-    glyph: <Square aria-hidden='true' className='size-3 fill-current' />,
-    label: 'Stop',
-    type: 'button',
-  },
-} as const;
-
-function SendOrStop({
-  disabled,
-  onStop,
-  stopping,
-}: {
-  disabled: boolean;
-  onStop: (() => void) | undefined;
-  stopping: boolean;
-}) {
-  const mode = stopping ? 'stop' : 'send';
-
-  const { glyph, label, type } = actions[mode];
-
-  const button = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    if (!stopping && document.activeElement === button.current) {
-      button.current?.form?.querySelector('textarea')?.focus();
-    }
-  }, [stopping]);
-
-  return (
-    <Button
-      ref={button}
-      aria-label={label}
-      className='rounded-full'
-      disabled={!stopping && disabled}
-      onClick={stopping ? onStop : undefined}
-      size='icon'
-      type={type}
-    >
-      <AnimatePresence initial={false}>
-        <m.span
-          key={mode}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          className='absolute inset-0 grid place-items-center'
-          exit={{ opacity: 0, scale: 0.4, transition: fade.leave, y: -4 }}
-          initial={{ opacity: 0, scale: 0.4 }}
-          transition={{ ...spring.snap, opacity: fade.fast }}
-        >
-          {glyph}
-        </m.span>
-      </AnimatePresence>
-    </Button>
-  );
-}
 
 const deferred = {
   answer: { hint: 'Answer Lab’s question', label: 'Answer' },

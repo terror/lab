@@ -1,0 +1,80 @@
+import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/server/lengths';
+import type { Attachment } from '@lab/server/schemas';
+
+import { readImage } from './attachment-images';
+import {
+  checkText,
+  hasPassword,
+  type TextLimit,
+  tooLarge,
+  tooManyPages,
+} from './attachment-limits';
+import { uploadDocument } from './uploads';
+
+const MAX_PAGE_NAME = 180;
+
+export function isPdf(file: File) {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+}
+
+function readPages(name: string, pages: number, images: Blob[]) {
+  if (pages > ATTACHMENT_LIMIT) {
+    throw new Error(tooManyPages(name, pages));
+  }
+
+  if (images.length === 0 || images.length < pages) {
+    throw new Error(
+      `Couldn’t read any text in ${name}. Try a PDF with selectable text.`
+    );
+  }
+
+  const title = name.replace(/\.pdf$/i, '').slice(0, MAX_PAGE_NAME);
+
+  return Promise.all(
+    images.map((image, index) =>
+      readImage(
+        new File([image], `${title} page ${index + 1}.jpg`, {
+          type: image.type,
+        })
+      )
+    )
+  );
+}
+
+export async function readPdf(
+  file: File,
+  limit: TextLimit
+): Promise<Attachment[]> {
+  if (file.size > DOCUMENT_BYTES) {
+    throw new Error(tooLarge(file.name));
+  }
+
+  const { readPdf: parsePdf } = await import('@/lib/pdf');
+
+  const { images, pages, text, thumbnail } = await parsePdf(
+    file,
+    ATTACHMENT_LIMIT
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.name === 'PasswordException') {
+      throw new Error(hasPassword(file.name), { cause: error });
+    }
+
+    throw new Error(
+      `Couldn’t read ${file.name}. Save a new copy as a PDF and try again.`,
+      { cause: error }
+    );
+  });
+
+  if (!text) {
+    return readPages(file.name, pages, images);
+  }
+
+  checkText(file.name, text, limit);
+
+  const uploadId = await uploadDocument(
+    new File([file], file.name, { type: 'application/pdf' }),
+    thumbnail
+  );
+
+  return [{ name: file.name, text, type: 'file', uploadId }];
+}

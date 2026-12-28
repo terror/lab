@@ -2,10 +2,9 @@ import {
   currentLevel,
   hasLevels,
   levelLabels,
-  Notes,
-  type Picker,
-  SearchField,
-} from '@/components/composer/model-options';
+} from '@/components/composer/model-levels';
+import type { Picker } from '@/components/composer/model-menu';
+import { Notes, SearchField } from '@/components/composer/model-search';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
