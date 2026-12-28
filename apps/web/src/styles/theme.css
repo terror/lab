@@ -218,10 +218,20 @@
   --usage-2: #368eb3;
   --usage-3: #125c78;
   --usage-4: #072d3d;
+  --autumn: #c98a4b;
+  --bat: #8d84a3;
+  --frost: #b3cfe0;
+  --frost-shade: #deebf3;
+  --leaf: #9cc5a0;
+  --leaf-shade: #dcebdd;
+  --moon: #faf0d6;
   --rain: #a9c6d8;
   --rain-shade: #dbe8f0;
+  --seed: #cbc6b8;
   --snow: #c6d3e1;
   --snow-shade: #e9eff5;
+  --star: #b4bfd6;
+  --string: #dcdcdc;
 }
 
 :root,
@@ -289,10 +299,20 @@
   --usage-2: #277b9e;
   --usage-3: #5eaed3;
   --usage-4: #bde5f9;
+  --autumn: #8a5a2c;
+  --bat: #5d5475;
+  --frost: #42606f;
+  --frost-shade: #1f313b;
+  --leaf: #3f6b4a;
+  --leaf-shade: #1a2b1f;
+  --moon: #2a2618;
   --rain: #3f627a;
   --rain-shade: #1d2f3b;
+  --seed: #66625a;
   --snow: #4b5a6b;
   --snow-shade: #1c242d;
+  --star: #5a6685;
+  --string: #333333;
 }
 
 :root {

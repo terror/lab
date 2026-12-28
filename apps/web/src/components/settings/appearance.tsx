@@ -1,5 +1,12 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page';
@@ -13,6 +20,7 @@ import { useTheme } from '@/lib/feel/theme';
 import { sceneOptions } from '@/scenes/scenes';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { fontSchema } from '@lab/protocol/schemas';
+import { ChevronDown } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
 const CUSTOM = 'custom';
@@ -170,10 +178,48 @@ function FontSizeSetting() {
   );
 }
 
+function SceneSetting() {
+  const [scene, setScene] = usePreference('scene');
+
+  const chosen =
+    sceneOptions.find(({ value }) => value === scene) ?? sceneOptions[0];
+
+  return (
+    <SettingRow
+      control={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              aria-label={`Home scene: ${chosen?.label}`}
+              size='sm'
+              variant='quiet'
+            >
+              {chosen?.label}
+              <ChevronDown aria-hidden='true' />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='min-w-44'>
+            <DropdownMenuRadioGroup
+              onValueChange={setScene}
+              value={chosen?.value}
+            >
+              {sceneOptions.map(({ label, value }) => (
+                <DropdownMenuRadioItem key={value} value={value}>
+                  {label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+      label='Home scene'
+    />
+  );
+}
+
 export function Appearance() {
   const [theme, setTheme] = useTheme();
   const [lineNumbers, setLineNumbers] = usePreference('lineNumbers');
-  const [scene, setScene] = usePreference('scene');
 
   return (
     <>
@@ -193,18 +239,7 @@ export function Appearance() {
           }
           label='Theme'
         />
-        <SettingRow
-          control={
-            <Pills
-              className='flex-wrap sm:justify-end'
-              label='Home scene'
-              onValueChange={setScene}
-              options={sceneOptions}
-              value={scene}
-            />
-          }
-          label='Home scene'
-        />
+        <SceneSetting />
         <FontSetting label='Font' setting='font' />
         <FontSizeSetting />
         <FontSetting label='Code font' setting='codeFont' />

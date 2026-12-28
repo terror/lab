@@ -1,8 +1,8 @@
+import '@/index.css';
+import { painted, run, stage } from '@/test/scenes';
 import { expect, test } from 'vitest';
 
-import { scene as rain } from './rain/scene';
-import { inSeason, sceneFor } from './scenes';
-import { scene as snow } from './snow/scene';
+import { inSeason, sceneFor, sceneOptions } from './scenes';
 
 function check(
   season: { from: number; to: number },
@@ -28,18 +28,65 @@ test('a season includes both of its edges', () => {
   );
 });
 
-test('a scene follows the season unless one is chosen', () => {
-  const spring = new Date(2026, 3, 15);
-  const winter = new Date(2026, 11, 25);
+function label(day: Date) {
+  return sceneFor('auto', day)?.label;
+}
+
+test('every month has its own scene from its first day to its last', () => {
+  const months = Array.from({ length: 12 }, (_, month) => [
+    label(new Date(2028, month, 1)),
+    label(new Date(2028, month + 1, 0)),
+  ]);
+
+  expect(months).toEqual(
+    [
+      'Snow',
+      'Frost',
+      'Sprouts',
+      'Rain',
+      'Butterflies',
+      'Dandelions',
+      'Fireflies',
+      'Stars',
+      'Kites',
+      'Bats',
+      'Leaves',
+      'Snow',
+    ].map((name) => [name, name])
+  );
+});
+
+test('a chosen scene plays all year, and an unknown one follows the season', () => {
   const summer = new Date(2026, 6, 1);
 
-  expect([
-    sceneFor('auto', spring),
-    sceneFor('auto', winter),
-    sceneFor('auto', summer),
-    sceneFor('none', winter),
-    sceneFor('snow', summer),
-    sceneFor('foo', winter),
-    sceneFor('foo', summer),
-  ]).toEqual([rain, snow, undefined, undefined, snow, snow, undefined]);
+  expect(
+    ['none', 'snow', 'foo'].map((choice) => sceneFor(choice, summer)?.label)
+  ).toEqual([undefined, 'Snow', 'Fireflies']);
+});
+
+test('every scene paints with colors the theme has', async () => {
+  const style = getComputedStyle(document.documentElement);
+  const inks = new Set<string>();
+
+  for (const { value } of sceneOptions.slice(2)) {
+    const load = sceneFor(value, new Date(2026, 0, 1))?.load;
+    const performer = (await load?.())?.(new Date(2026, 0, 1));
+
+    if (!performer || value === 'snow') {
+      continue;
+    }
+
+    run(performer, 20);
+    performer.cue('type', stage);
+    performer.cue('send', stage);
+    run(performer, 0.3);
+
+    for (const { ink } of painted(performer)) {
+      inks.add(ink);
+    }
+  }
+
+  expect(
+    [...inks].filter((ink) => style.getPropertyValue(`--${ink}`) === '')
+  ).toEqual([]);
 });
