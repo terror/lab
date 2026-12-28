@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { BlockList, isIP } from 'node:net';
+import { Readable } from 'node:stream';
 
 const blocked = new BlockList();
 
@@ -164,24 +165,16 @@ export async function guardedFetch(
           }
         }
 
+        const stream = NULL_BODY.has(status)
+          ? null
+          : (Readable.toWeb(response) as unknown as ReadableStream<Uint8Array>);
+
         resolve(
-          new Response(
-            NULL_BODY.has(status)
-              ? null
-              : new ReadableStream<Uint8Array>({
-                  cancel: () => {
-                    response.destroy();
-                  },
-                  start: (controller) => {
-                    response.on('data', (chunk: Buffer) =>
-                      controller.enqueue(new Uint8Array(chunk))
-                    );
-                    response.on('end', () => controller.close());
-                    response.on('error', (error) => controller.error(error));
-                  },
-                }),
-            { headers, status, statusText: response.statusMessage }
-          )
+          new Response(stream, {
+            headers,
+            status,
+            statusText: response.statusMessage,
+          })
         );
       }
     );
