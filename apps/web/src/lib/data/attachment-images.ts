@@ -1,3 +1,4 @@
+import { readDataUrl } from '@/lib/data-url';
 import { type Attachment, imageTypes } from '@lab/protocol/schemas';
 
 type ImageType = (typeof imageTypes)[number];
@@ -14,20 +15,10 @@ export function isImageType(type: string): type is ImageType {
   return imageTypes.some((candidate) => candidate === type);
 }
 
-function encode(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
+async function encode(blob: Blob) {
+  const url = await readDataUrl(blob);
 
-    reader.addEventListener('load', () => {
-      const url = typeof reader.result === 'string' ? reader.result : '';
-
-      resolve(url.slice(url.indexOf(',') + 1));
-    });
-
-    reader.addEventListener('error', () => reject(reader.error));
-
-    reader.readAsDataURL(blob);
-  });
+  return url.slice(url.indexOf(',') + 1);
 }
 
 async function shrink(file: File) {

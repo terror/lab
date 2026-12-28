@@ -1,3 +1,4 @@
+import { readDataUrl } from '@/lib/data-url';
 import { libraryKinds } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
 import {
@@ -182,9 +183,7 @@ function libraryImageQueryOptions(id: number, chat: number | undefined) {
         throw new Error('Unable to load image');
       }
 
-      const data = new Uint8Array(await response.arrayBuffer()).toBase64();
-
-      return `data:${type};base64,${data}`;
+      return readDataUrl(await response.blob());
     },
     retry: false,
     staleTime: Infinity,
