@@ -105,6 +105,19 @@ export const moments = {
     tier: 'run',
     use: 'An idle composer suggests something you have not tried yet.',
   },
+  'drop.open': {
+    mark: 'open',
+    reduced: 'still',
+    tier: 'run',
+    use: 'You drag files over a chat or project, and the mark lifts its lid as they get near.',
+  },
+  'drop.swallow': {
+    mark: 'swallow',
+    ms: 700,
+    reduced: 'skip',
+    tier: 'run',
+    use: 'You drop files on a chat or project, and the mark swallows them.',
+  },
   'empty.enter': {
     budget: [{ by: 'pose', max: 1, per: 'session' }],
     hidden: 'wait',

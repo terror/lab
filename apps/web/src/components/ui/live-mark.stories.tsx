@@ -111,3 +111,11 @@ export const Bubble = meta.story({
 export const Fizz = meta.story({
   args: { className: 'size-10', state: 'fizz' },
 });
+
+export const Open = meta.story({
+  args: { className: 'size-10', state: 'open' },
+});
+
+export const Swallow = meta.story({
+  args: { className: 'size-10', state: 'swallow' },
+});

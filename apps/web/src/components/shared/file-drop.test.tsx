@@ -70,3 +70,49 @@ test('a drag without files is left to the browser, and files nobody takes are re
     text: [true, true],
   });
 });
+
+function mark() {
+  return document.querySelector<SVGElement>('[data-slot=live-mark]');
+}
+
+test('the flask opens as files get near and swallows them when they drop', async () => {
+  const onFiles = vi.fn();
+
+  const { bar, label } = await area(onFiles);
+
+  drag('dragover', bar, 'qux');
+
+  await expect.element(label).toBeVisible();
+
+  const { height, left, top, width } = mark()!.getBoundingClientRect();
+
+  const dataTransfer = new DataTransfer();
+
+  dataTransfer.items.add(new File(['qux'], 'qux'));
+
+  bar.dispatchEvent(
+    new DragEvent('dragover', {
+      bubbles: true,
+      cancelable: true,
+      clientX: left + width / 2,
+      clientY: top + height / 2,
+      dataTransfer,
+    })
+  );
+
+  const open = [
+    mark()?.dataset.state,
+    mark()?.style.getPropertyValue('--near'),
+  ];
+
+  drag('drop', bar, 'qux');
+
+  await expect.poll(() => mark()?.dataset.state).toBe('swallow');
+
+  expect({ files: onFiles.mock.calls.length, open }).toEqual({
+    files: 1,
+    open: ['open', '1.00'],
+  });
+
+  await expect.poll(mark).toBeNull();
+});

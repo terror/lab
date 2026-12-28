@@ -35,6 +35,8 @@ const liveMarkStates = [
   'held',
   'bubble',
   'fizz',
+  'open',
+  'swallow',
 ] as const;
 
 type LiveMarkState = (typeof liveMarkStates)[number];
@@ -57,6 +59,14 @@ function LiveMark({
       {...props}
     >
       <g data-part='all'>
+        <rect
+          className='fill-muted-foreground'
+          data-part='file'
+          height='8'
+          width='6'
+          x='19'
+          y='20'
+        />
         <path
           className='fill-spark-coral'
           d={markShapes.coral}
