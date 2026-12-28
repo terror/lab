@@ -16,6 +16,7 @@ import {
 } from '@/lib/chat/transcript';
 import type { useConversation } from '@/lib/data/conversation-stream';
 import { chatActivity, inboxState, liveState } from '@lab/protocol/activity';
+import { failureEnding } from '@lab/protocol/failure';
 import { useMutation } from '@tanstack/react-query';
 import { type RefObject, useMemo } from 'react';
 import { flushSync } from 'react-dom';
@@ -120,9 +121,9 @@ export function useTranscript(
 
   const last = rows.at(-1)?.row;
 
-  const failure =
-    live?.runFailure?.reason ??
-    (running ? undefined : quietEnding(view?.items ?? []));
+  const quiet = running ? undefined : quietEnding(view?.items ?? []);
+
+  const failure = live?.runFailure ? failureEnding(live.runFailure) : quiet;
 
   return {
     activity: phase.kind === 'thinking' ? pulse.status : undefined,

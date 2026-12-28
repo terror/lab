@@ -18,6 +18,7 @@ import { runEnding } from '@/lib/chat/run-failure';
 import { steps } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import type { ModelChoice } from '@/lib/data/models';
+import { useAdmin } from '@/lib/data/profile';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
@@ -61,14 +62,38 @@ function segments(parts: readonly Part[]) {
   }, []);
 }
 
+function AddCredits() {
+  const admin = useAdmin();
+
+  if (!admin) {
+    return null;
+  }
+
+  return (
+    <>
+      {' · '}
+      <a
+        className='font-medium whitespace-nowrap text-foreground underline-offset-4 hover:underline'
+        href='https://openrouter.ai/settings/credits'
+        rel='noreferrer'
+        target='_blank'
+      >
+        Add OpenRouter credits
+      </a>
+    </>
+  );
+}
+
 export function RunFailure({
   finished = 0,
   mark = 'broken',
+  provider,
   reason,
   wrote = false,
 }: {
   finished?: number;
   mark?: 'broken' | 'error' | 'recover';
+  provider: string | undefined;
   reason: RunEnding;
   wrote?: boolean;
 }) {
@@ -93,6 +118,9 @@ export function RunFailure({
       <p className='min-w-0 wrap-break-word'>
         <span className={cn(!stopped && 'text-destructive')}>{title}</span>
         {kept && ` · ${kept}`}
+        {reason === 'low_balance' && provider === 'openrouter' && (
+          <AddCredits />
+        )}
       </p>
     </div>
   );
@@ -298,6 +326,7 @@ export function AssistantMessage({
                 .length
             }
             mark={retrying ? 'recover' : broken}
+            provider={model?.provider}
             reason={failure}
             wrote={text.length > 0}
           />

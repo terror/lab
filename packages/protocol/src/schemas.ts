@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { assertNever } from './assert';
 import type { ToolName } from './details';
+import type { ModelFailure } from './failure';
 import { ATTACHMENT_NAME_LENGTH } from './lengths';
 import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from './plan';
 import {
@@ -37,7 +38,11 @@ export const MESSAGE_KIND = 'lab.message';
 
 export const UNCHANGED_TOOL = 'schedule_unchanged' satisfies ToolName;
 
-export type RunEnding = RunFailureReason | 'length_limit' | 'spend_limit';
+export type RunEnding =
+  | ModelFailure
+  | RunFailureReason
+  | 'length_limit'
+  | 'spend_limit';
 
 export function messageEnding(
   message: Message | undefined

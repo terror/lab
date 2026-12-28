@@ -4,13 +4,21 @@ import { conversationTitle } from './chats';
 
 export const runEndingTitles = {
   aborted: 'Stopped',
+  busy_provider:
+    'Couldn’t answer because the provider is busy or limiting requests',
   faulted: 'Couldn’t finish this answer',
   interrupted: 'Couldn’t finish this answer because Lab restarted',
   length_limit: 'Couldn’t finish within the length limit for one answer',
+  low_balance:
+    'Couldn’t answer because the balance with the provider is too low',
+  missing_model: 'Couldn’t answer because this model isn’t available',
   model_error: 'Couldn’t get an answer from the model',
   no_model: 'Couldn’t answer because no model is available for this chat',
   nothing_to_answer: 'There was nothing to answer',
   orphaned: 'Couldn’t resume this answer',
+  provider_limit:
+    'Couldn’t answer because a spending limit set with the provider was reached',
+  rejected_key: 'Couldn’t answer because the provider didn’t accept its key',
   reset: 'The chat was reset before it was answered',
   restart_limit: 'Couldn’t finish this answer after several tries',
   spend_limit: 'Couldn’t finish because this month’s limit was reached',

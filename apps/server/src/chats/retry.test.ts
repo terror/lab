@@ -174,7 +174,7 @@ test('a chat whose latest answer failed says why and when', async () => {
   await settle(id);
 
   script(
-    fauxAssistantMessage('', { errorMessage: 'bar', stopReason: 'error' })
+    fauxAssistantMessage('', { errorMessage: '404', stopReason: 'error' })
   );
 
   const sentAt = new Date();
@@ -191,7 +191,7 @@ test('a chat whose latest answer failed says why and when', async () => {
   expect([
     unread.failure,
     new Date(unread.finishedAt).getTime() >= sentAt.getTime(),
-  ]).toEqual(['model_error', true]);
+  ]).toEqual(['missing_model', true]);
 });
 
 test('a provider that is down for a while still gets to answer', async () => {

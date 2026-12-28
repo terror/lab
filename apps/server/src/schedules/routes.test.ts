@@ -786,7 +786,7 @@ test('a quiet task reports its first run, changes, and the first of several fail
   );
 
   const broken = fauxAssistantMessage('', {
-    errorMessage: 'foo',
+    errorMessage: '402',
     stopReason: 'error',
   });
 
@@ -853,13 +853,13 @@ test('a quiet task reports its first run, changes, and the first of several fail
     runs: [
       { ...run, status: 'quiet', text: 'corge' },
       { ...run, status: 'done', text: 'quux', unread: true },
-      { ...run, status: 'failed', text: 'model_error' },
-      { ...run, status: 'failed', text: 'model_error' },
+      { ...run, status: 'failed', text: 'low_balance' },
+      { ...run, status: 'failed', text: 'low_balance' },
       { ...run, status: 'quiet', text: 'corge' },
       { ...run, status: 'quiet', text: 'corge' },
       { ...run, quiet: false, status: 'done', text: 'qux' },
     ],
-    told: [['qux'], [], [], ['model_error'], [], ['quux'], ['quux']],
+    told: [['qux'], [], [], ['low_balance'], [], ['quux'], ['quux']],
     unread: true,
   });
 });

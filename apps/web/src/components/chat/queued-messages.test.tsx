@@ -9,7 +9,9 @@ import { expect, test } from 'vitest';
 
 import { Conversation } from './conversation';
 
-const failed = { runFailure: { inputs: [], reason: 'model_error', taskId: 3 } };
+const failed = {
+  runFailure: { detail: '404', inputs: [], reason: 'model_error', taskId: 3 },
+};
 
 const user = {
   conversationId: 1,
@@ -76,7 +78,7 @@ test('a message left behind by a failed run can be sent', async () => {
   await expect
     .element(transcript)
     .toHaveTextContent(
-      'foobarCouldn’t get an answer from the model · the partial answer is keptfooNot sentSend'
+      'foobarCouldn’t answer because this model isn’t available · the partial answer is keptfooNot sentSend'
     );
 
   await transcript.getByRole('button', { name: 'Send' }).click();
