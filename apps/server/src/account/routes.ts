@@ -13,7 +13,7 @@ import { leave } from '../people/access';
 import { eraseSelf } from '../people/removal';
 import { imageTypes } from '../schemas';
 import { clearSiteData, isAdmin, requireUser } from './auth';
-import { exportAccount } from './service';
+import { exportAccount } from './export';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
 

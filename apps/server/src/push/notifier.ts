@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { eq, getTableColumns, gt } from 'drizzle-orm';
 
 import type { User } from '../account/auth';
-import { listUnread } from '../chats/listing';
+import { listUnread } from '../chats/unread';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { every } from '../core/records';

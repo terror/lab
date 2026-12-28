@@ -353,3 +353,7 @@ export async function pendingToolCall(headers: Headers, id: number) {
 
   throw new Error('No tool call');
 }
+
+export async function forks(headers: Headers, id: number) {
+  return (await call(headers, 'GET', `/conversations/${id}`)).body.forks;
+}

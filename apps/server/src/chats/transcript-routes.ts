@@ -1,0 +1,127 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Conversation } from '@earendil-works/pi-durable';
+import { Hono } from 'hono';
+import { z } from 'zod';
+
+import { toEntryId } from '../core/ids';
+import { fileHeaders } from '../files/headers';
+import { found } from '../http/found';
+import { idParam, positiveId, searchText, validator } from '../http/validator';
+import { readableChat } from './actions';
+import { newestEntry } from './branches';
+import { openingView, streamEvents } from './event-streams';
+import { flushHistory } from './history';
+import { imageAt, stripImages } from './images';
+import { findMessages } from './message-search';
+import { ownedSubagent } from './subagents';
+
+const imageParams = validator(
+  'param',
+  z.object({
+    entryId: positiveId.transform(toEntryId),
+    id: positiveId,
+    index: z.coerce.number().int().min(0),
+  })
+);
+
+const subagentParams = validator(
+  'param',
+  z.object({
+    agentId: positiveId,
+    id: positiveId,
+  })
+);
+
+const entriesSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  maxEntryId: positiveId.transform(toEntryId).optional(),
+  minEntryId: positiveId.transform(toEntryId).optional(),
+  order: z.enum(['ascending', 'descending']).optional(),
+});
+
+const entriesQuery = validator('query', entriesSchema);
+
+const findQuery = validator('query', z.object({ q: searchText }));
+
+async function entryPage(
+  conversation: Conversation,
+  { limit, maxEntryId, minEntryId, order }: z.infer<typeof entriesSchema>
+) {
+  const page = await conversation.entries(
+    {
+      maxEntryId,
+      minEntryId,
+      order,
+    },
+    limit,
+    undefined,
+    BACKGROUND_CONTEXT
+  );
+
+  return { items: page.items.map(stripImages), next: page.next };
+}
+
+const transcript = new Hono()
+  .get('/:id/view', idParam, readableChat, async (c) =>
+    c.json(await openingView(c.var.conversation))
+  )
+  .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
+    c.json(await entryPage(c.var.conversation, c.req.valid('query')))
+  )
+  .get('/:id/matches', idParam, readableChat, findQuery, async (c) => {
+    await flushHistory();
+
+    return c.json(
+      await findMessages(c.var.conversation.id, c.req.valid('query').q)
+    );
+  })
+  .get(
+    '/:id/subagents/:agentId/entries',
+    subagentParams,
+    readableChat,
+    ownedSubagent,
+    entriesQuery,
+    async (c) => c.json(await entryPage(c.var.subagent, c.req.valid('query')))
+  )
+  .get(
+    '/:id/entries/:entryId/images/:index',
+    imageParams,
+    readableChat,
+    async (c) => {
+      const { entryId, index } = c.req.valid('param');
+
+      const entry = await newestEntry(c.var.conversation, {
+        maxEntryId: entryId,
+        minEntryId: entryId,
+      });
+
+      const image = found(imageAt(entry, index), 'Image not found');
+
+      return c.body(
+        Buffer.from(image.data, 'base64'),
+        200,
+        fileHeaders(image.mimeType)
+      );
+    }
+  )
+  .get('/:id/events', idParam, readableChat, async (c) =>
+    streamEvents(c, c.var.conversation, {
+      chatId: c.var.conversation.id,
+      plans: true,
+      userId: c.get('user').id,
+    })
+  )
+  .get(
+    '/:id/subagents/:agentId/events',
+    subagentParams,
+    readableChat,
+    ownedSubagent,
+    async (c) =>
+      streamEvents(c, c.var.subagent, {
+        chatId: c.var.conversation.id,
+        plans: false,
+        userId: c.get('user').id,
+      })
+  );
+
+export default transcript;

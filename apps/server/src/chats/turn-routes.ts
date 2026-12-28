@@ -1,0 +1,229 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import { titleChat } from '@lab/harness';
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+
+import { assertNever } from '../assert';
+import { harness } from '../core/harness';
+import { toSubmissionId } from '../core/ids';
+import { registry } from '../core/registry';
+import { rateLimit } from '../http/limits';
+import { idParam, positiveId, validator } from '../http/validator';
+import { ANSWER_LENGTH } from '../lengths';
+import { findModel, modelChange, models } from '../models/models';
+import { modelSchema, planStepsSchema } from '../schemas';
+import { checkSpend } from '../usage/spend';
+import { ownedChat, readChat, readableChat } from './actions';
+import { answerAsk } from './asks';
+import { branchChat, branchSchema } from './branches';
+import {
+  DRAFT_BYTES,
+  MESSAGE_BYTES,
+  draftSchema,
+  emptyMessage,
+  nonEmpty,
+  checkAttachments,
+  stopAnswer,
+  submitMessage,
+} from './messages';
+import { changePlan } from './plan';
+import { retryAnswer } from './retry';
+
+const submissionParams = validator(
+  'param',
+  z.object({
+    id: positiveId,
+    submissionId: positiveId.transform(toSubmissionId),
+  })
+);
+
+const message = validator(
+  'json',
+  draftSchema
+    .extend({ steer: z.boolean().default(false) })
+    .refine(nonEmpty, emptyMessage),
+  DRAFT_BYTES
+);
+
+const answering = validator(
+  'json',
+  z.object({
+    answer: z.string().trim().min(1).max(ANSWER_LENGTH),
+    callId: z.string().min(1).max(200),
+  })
+);
+
+const planning = validator('json', z.object({ steps: planStepsSchema }));
+
+const modelSelection = validator('json', modelSchema);
+
+const retrying = validator('json', z.object({ model: modelSchema.optional() }));
+
+const branching = validator('json', branchSchema, MESSAGE_BYTES);
+
+const turns = new Hono()
+  .post(
+    '/:id/messages',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    message,
+    async (c) => {
+      const { conversation } = c.var;
+
+      const { steer, ...draft } = c.req.valid('json');
+
+      const agent = await harness().snapshot(
+        AgentDoc,
+        conversation.id,
+        BACKGROUND_CONTEXT
+      );
+
+      checkAttachments(
+        agent?.model &&
+          models.getModel(agent.model.provider, agent.model.modelId),
+        draft.attachments
+      );
+
+      const submission = await submitMessage(
+        conversation,
+        draft,
+        steer ? 'steer' : 'followUp'
+      );
+
+      return c.json({ id: submission.id }, 202);
+    }
+  )
+  .post(
+    '/:id/branches',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    branching,
+    async (c) => {
+      if (c.var.shared) {
+        throw new HTTPException(409, {
+          message: 'Messages in a shared chat can’t be changed',
+        });
+      }
+
+      const id = await branchChat(
+        c.get('user').id,
+        c.var.conversation,
+        c.var.projectId ?? undefined,
+        c.req.valid('json')
+      );
+
+      return c.json({ id }, 201);
+    }
+  )
+  .post(
+    '/:id/retry',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    retrying,
+    async (c) => {
+      await retryAnswer(
+        c.get('user').id,
+        c.var.conversation,
+        c.req.valid('json').model
+      );
+
+      return c.body(null, 202);
+    }
+  )
+  .delete(
+    '/:id/submissions/:submissionId',
+    submissionParams,
+    ownedChat,
+    async (c) => {
+      const { submissionId } = c.req.valid('param');
+
+      const { conversation } = c.var;
+
+      const result = await harness().abortSubmission(
+        submissionId,
+        BACKGROUND_CONTEXT,
+        conversation.id
+      );
+
+      switch (result) {
+        case 'aborted':
+          return c.body(null, 204);
+        case 'already_placed':
+        case 'settled':
+          throw new HTTPException(409, { message: 'Message was already sent' });
+        case 'not_found':
+          throw new HTTPException(404, { message: 'Message not found' });
+        default:
+          return assertNever(result);
+      }
+    }
+  )
+  .put('/:id/model', idParam, ownedChat, modelSelection, async (c) => {
+    const { conversation } = c.var;
+
+    const { id, provider, thinkingLevel } = c.req.valid('json');
+
+    await conversation.configure(
+      modelChange(await findModel(provider, id), thinkingLevel),
+      BACKGROUND_CONTEXT
+    );
+
+    return c.body(null, 204);
+  })
+  .post(
+    '/:id/answers',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    answering,
+    async (c) => {
+      await answerAsk(
+        c.get('user').id,
+        c.var.conversation,
+        c.req.valid('json')
+      );
+
+      return c.body(null, 204);
+    }
+  )
+  .put('/:id/plan', idParam, ownedChat, planning, async (c) => {
+    await changePlan(c.var.conversation, c.req.valid('json').steps);
+
+    return c.body(null, 204);
+  })
+  .post(
+    '/:id/compact',
+    rateLimit('messages'),
+    idParam,
+    ownedChat,
+    async (c) => {
+      await checkSpend(c.get('user').id);
+
+      const { conversation } = c.var;
+
+      await conversation.compact(undefined, BACKGROUND_CONTEXT);
+
+      return c.body(null, 202);
+    }
+  )
+  .post('/:id/read', idParam, readableChat, async (c) => {
+    await readChat(c.get('user').id, c.var.conversation.id);
+
+    return c.body(null, 204);
+  })
+  .post('/:id/abort', idParam, ownedChat, async (c) => {
+    const { conversation } = c.var;
+
+    const withdrawn = await stopAnswer(conversation);
+
+    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+
+    return c.json({ withdrawn });
+  });
+
+export default turns;

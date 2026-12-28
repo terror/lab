@@ -8,8 +8,8 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { assertNever } from '../assert';
+import { running } from '../chats/activity';
 import { flushHistory } from '../chats/history';
-import { running } from '../chats/listing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';

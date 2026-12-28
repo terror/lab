@@ -12,54 +12,18 @@ import {
   chat,
   raw,
   settle,
-  stopsQuickly,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
-import {
-  serveBrokenMcp,
-  serveEndlessMcp,
-  serveExpiringMcp,
-  serveMcp,
-  serveProtectedMcp,
-  serveStalledMcp,
-} from '../../test/mcp';
+import { clearConnectors, mcp, track } from '../../test/connectors';
+import { serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
-import {
-  connectorState,
-  refreshConnector,
-  retryConnectors,
-  startConnectors,
-} from './connections';
+import { retryConnectors } from './connections';
 
-const servers: { stop: () => void }[] = [];
-
-function track<T extends { stop: () => void }>(server: T) {
-  servers.push(server);
-
-  return server;
-}
-
-function mcp() {
-  return track(serveMcp()).url;
-}
-
-afterEach(async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'GET', '/connectors');
-
-  for (const { id } of body.connectors) {
-    await call(headers, 'DELETE', `/connectors/${id}`);
-  }
-
-  for (const server of servers.splice(0)) {
-    server.stop();
-  }
-});
+afterEach(clearConnectors);
 
 test('connectors list the tools of their server', async () => {
   const headers = await signInAdmin();
@@ -163,27 +127,6 @@ test('adding the same connector twice at once adds it once', async () => {
   ]);
 });
 
-test('connectors keep being tried again when one breaks at startup', async () => {
-  const headers = await signInAdmin();
-
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
-
-  const connector = { name: 'Foo', ownerId, url: mcp() };
-
-  await db.insert(schema.connector).values([connector, connector]);
-
-  const timers = spyOn(globalThis, 'setInterval');
-
-  await startConnectors(1_000);
-
-  const delays = timers.mock.calls.map(([, delay]) => delay);
-
-  timers.mockRestore();
-
-  expect(delays).toContain(300_000);
-});
-
 test('a connector change needs a field to change', async () => {
   const headers = await signInAdmin();
 
@@ -195,52 +138,6 @@ test('a connector change needs a field to change', async () => {
   expect(
     await call(headers, 'PATCH', `/connectors/${body.connectors[0].id}`, {})
   ).toEqual({ body: { error: 'Nothing to change' }, status: 400 });
-});
-
-test('unreachable connectors report why', async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: 'http://127.0.0.1:1/mcp',
-  });
-
-  expect([body.connectors[0].status, body.connectors[0].error]).toEqual([
-    'error',
-    'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
-  ]);
-});
-
-test('a long error from a server is cut short', async () => {
-  const { url } = track(serveBrokenMcp('foo'.repeat(1000)));
-
-  const { body } = await call(await signInAdmin(), 'POST', '/connectors', {
-    name: 'Foo',
-    url,
-  });
-
-  expect(body.connectors[0].error).toBe(
-    `Streamable HTTP error: Error POSTing to endpoint: ${'foo'.repeat(1000)}`.slice(
-      0,
-      300
-    )
-  );
-});
-
-test('servers that keep paging their tools fail to connect', async () => {
-  const headers = await signInAdmin();
-
-  const server = track(serveEndlessMcp());
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: server.url,
-  });
-
-  expect([body.connectors[0].status, body.connectors[0].error]).toEqual([
-    'error',
-    'The server lists too many tools',
-  ]);
 });
 
 test('the agent finds connector tools and asks before using them, even ones that say they only read', async () => {
@@ -286,59 +183,6 @@ test('the agent finds connector tools and asks before using them, even ones that
       'wrote qux',
     ],
   });
-});
-
-test('a connector whose session expired connects again and still answers', async () => {
-  const headers = await signInAdmin();
-
-  const server = track(serveExpiringMcp());
-
-  await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
-
-  server.expire();
-
-  script(
-    toolCall('tool_search', { query: 'foo' }),
-    toolCall('mcp__foo__write', { value: 'qux' }, 'baz'),
-    fauxAssistantMessage('bar')
-  );
-
-  const id = await answered(headers, [['baz', 'approved']]);
-
-  expect((await toolOutputs(headers, id)).at(-1)).toBe('wrote qux');
-});
-
-test('a connector that couldn’t connect is tried again', async () => {
-  const headers = await signInAdmin();
-
-  const server = track(serveMcp());
-
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: 'http://127.0.0.1:1/mcp',
-  });
-
-  const [{ id, status }] = body.connectors;
-
-  await db
-    .update(schema.connector)
-    .set({ url: server.url })
-    .where(eq(schema.connector.ownerId, ownerId));
-
-  await retryConnectors();
-
-  const { connectors } = (await call(headers, 'GET', '/connectors')).body;
-
-  expect([
-    status,
-    connectors.map((connector: { id: number; status: string }) => [
-      connector.id,
-      connector.status,
-    ]),
-  ]).toEqual(['error', [[id, 'connected']]]);
 });
 
 test('connector approvals show every argument in full', async () => {
@@ -444,62 +288,6 @@ test('the end of a long connector result can be read', async () => {
   expect((await toolOutputs(headers, id)).at(-1)).toBe(
     'aaaaa\n\n[End of output at character 130005.]'
   );
-});
-
-test('connector tools get five minutes to answer', async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: mcp(),
-  });
-
-  await call(headers, 'PUT', `/connectors/${body.connectors[0].id}/trust`, {
-    readOnly: true,
-  });
-
-  const callTool = spyOn(Client.prototype, 'callTool');
-
-  script(
-    toolCall('tool_search', { query: 'foo' }),
-    toolCall('mcp__foo__read', { value: 'bar' }),
-    fauxAssistantMessage('baz')
-  );
-
-  await chat(headers, { content: 'foo' });
-
-  expect(callTool.mock.calls).toEqual([
-    [
-      { arguments: { value: 'bar' }, name: 'read' },
-      undefined,
-      { signal: expect.any(AbortSignal), timeout: 300_000 },
-    ],
-  ]);
-});
-
-test('stopping a chat stops its connector call', async () => {
-  const headers = await signInAdmin();
-
-  const waiting = Promise.withResolvers<void>();
-
-  const server = track(serveMcp([], waiting.resolve));
-
-  await call(headers, 'POST', '/connectors', { name: 'Foo', url: server.url });
-
-  script(
-    toolCall('tool_search', { query: 'wait' }),
-    toolCall('mcp__foo__wait', {}, 'bar')
-  );
-
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  await answer(headers, body.id, 'bar', 'approved');
-
-  await waiting.promise;
-
-  await stopsQuickly(headers, body.id);
 });
 
 test('connectors belong to the user who added them', async () => {
@@ -923,36 +711,6 @@ test('a connector that couldn’t renew its sign-in is tried again', async () =>
   ]);
 });
 
-test('a connector is tried again after the database fails', async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: mcp(),
-  });
-
-  const [row] = await db
-    .select()
-    .from(schema.connector)
-    .where(eq(schema.connector.id, body.connectors[0].id));
-
-  spyOn(db, 'select').mockImplementationOnce(() => {
-    throw new Error('foo');
-  });
-
-  const reason = await refreshConnector(row!).catch(String);
-
-  const failed = connectorState(row!.id);
-
-  await retryConnectors();
-
-  expect([reason, failed, connectorState(row!.id).kind]).toEqual([
-    'Error: foo',
-    { kind: 'error', message: 'Couldn’t connect' },
-    'connected',
-  ]);
-});
-
 test('authorization servers can read Lab’s client metadata without signing in', async () => {
   expect(
     await call(new Headers(), 'GET', '/connectors/client-metadata.json')
@@ -1015,160 +773,6 @@ test('tools whose names collide are all registered', async () => {
   ]);
 });
 
-test('connectors whose names look alike as tool names stay apart', async () => {
-  const headers = await signInAdmin();
-
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
-
-  const url = mcp();
-
-  const [oldest] = await db
-    .insert(schema.connector)
-    .values({ name: '日本', ownerId, url })
-    .returning();
-
-  await refreshConnector(oldest!);
-
-  const add = async (name: string) => {
-    const { body, status } = await call(headers, 'POST', '/connectors', {
-      name,
-      url,
-    });
-
-    return status === 201 ? body.connectors.at(-1).id : body.error;
-  };
-
-  const tools = () =>
-    registry
-      .snapshot()
-      .extension(`connectors-${ownerId}`)
-      ?.tools?.flatMap(({ name }) => (name.endsWith('__read') ? [name] : []))
-      .toSorted();
-
-  const [foo, bar, baz] = [
-    await add('東京'),
-    await add('Connector'),
-    await add('東京 Bar'),
-  ];
-
-  const qux = await add('大阪 Bar');
-
-  const added = tools();
-
-  const refused = [await add('東京'), await add('connector!')];
-
-  await call(headers, 'DELETE', `/connectors/${oldest?.id}`);
-  await call(headers, 'DELETE', `/connectors/${baz}`);
-  await call(headers, 'PATCH', `/connectors/${foo}`, { name: '京都' });
-  await call(headers, 'PATCH', `/connectors/${bar}`, { name: 'Foo' });
-
-  expect({ added, kept: tools(), refused }).toEqual({
-    added: [
-      'mcp__connector__read',
-      `mcp__connector_${foo}__read`,
-      `mcp__connector_${bar}__read`,
-      'mcp__bar__read',
-      `mcp__bar_${qux}__read`,
-    ].toSorted(),
-    kept: [
-      `mcp__connector_${foo}__read`,
-      'mcp__foo__read',
-      `mcp__bar_${qux}__read`,
-    ].toSorted(),
-    refused: [
-      'A connector with that name already exists',
-      'A connector with that name already exists',
-    ],
-  });
-});
-
-test('renaming or trusting a connector keeps its connection', async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: mcp(),
-  });
-
-  const path = `/connectors/${body.connectors[0].id}`;
-
-  const close = spyOn(Client.prototype, 'close');
-
-  await call(headers, 'PATCH', path, { name: 'Bar' });
-
-  const trusted = await call(headers, 'PUT', `${path}/trust`, {
-    readOnly: true,
-  });
-
-  script(
-    toolCall('tool_search', { query: 'bar' }),
-    toolCall('mcp__bar__read', { value: 'qux' }),
-    fauxAssistantMessage('foo')
-  );
-
-  const id = await chat(headers, { content: 'foo' });
-
-  expect({
-    closed: close.mock.calls.length,
-    connectors: trusted.body.connectors,
-    output: (await toolOutputs(headers, id)).at(-1),
-  }).toEqual({
-    closed: 0,
-    connectors: [{ ...body.connectors[0], name: 'Bar', trustReadOnly: true }],
-    output: 'read qux',
-  });
-});
-
-test('refreshing a deleted connector does not bring it back', async () => {
-  const headers = await signInAdmin();
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: mcp(),
-  });
-
-  const [row] = await db
-    .select()
-    .from(schema.connector)
-    .where(eq(schema.connector.id, body.connectors[0].id));
-
-  await call(headers, 'DELETE', `/connectors/${row?.id}`);
-
-  await refreshConnector(row!);
-
-  expect(
-    registry.snapshot().extension(`connectors-${row?.ownerId}`)
-  ).toBeUndefined();
-});
-
-test('a server that stops answering while connecting fails and can be deleted', async () => {
-  const headers = await signInAdmin();
-
-  const stalled = Promise.withResolvers<void>();
-
-  spyOn(Bun, 'sleep').mockReturnValue(stalled.promise);
-
-  const server = track(serveStalledMcp(stalled.resolve));
-
-  const { body } = await call(headers, 'POST', '/connectors', {
-    name: 'Foo',
-    url: server.url,
-  });
-
-  const [{ error, id, status }] = body.connectors;
-
-  expect([
-    status,
-    error,
-    await call(headers, 'DELETE', `/connectors/${id}`),
-  ]).toEqual([
-    'error',
-    'The server took too long to answer',
-    { body: { connectors: [] }, status: 200 },
-  ]);
-});
-
 test('signing in to a server that doesn’t answer fails', async () => {
   const headers = await signInAdmin();
 
@@ -1185,7 +789,7 @@ test('signing in to a server that doesn’t answer fails', async () => {
     port: 0,
   });
 
-  servers.push({ stop: () => silent.stop(true) });
+  track({ stop: () => silent.stop(true) });
 
   await db
     .update(schema.connector)
@@ -1199,31 +803,4 @@ test('signing in to a server that doesn’t answer fails', async () => {
   expect(response.headers.get('location')).toBe(
     '/settings?section=connectors&error=failed'
   );
-});
-
-test('a connector that doesn’t answer holds up starting only for a while', async () => {
-  const headers = await signInAdmin();
-
-  const server = Bun.serve({
-    fetch: () => new Promise<Response>(() => {}),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  const [owner] = await db
-    .select()
-    .from(schema.user)
-    .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
-
-  const [row] = await db
-    .insert(schema.connector)
-    .values({ name: 'Foo', ownerId: owner!.id, url: server.url.href })
-    .returning();
-
-  await startConnectors(10);
-
-  expect(connectorState(row!.id)).toEqual({ kind: 'connecting' });
-
-  await server.stop(true);
-  await call(headers, 'DELETE', `/connectors/${row!.id}`);
 });

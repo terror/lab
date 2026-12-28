@@ -7,8 +7,8 @@ import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
 import { assertNever } from '../assert';
 import { chatFailure } from '../chats/ending';
-import { unreadColumn } from '../chats/listing';
 import { latestMessage, messageData } from '../chats/message-entry';
+import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';

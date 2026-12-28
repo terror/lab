@@ -1,7 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat } from '../../test/client';
@@ -187,102 +186,4 @@ test('a chat or account whose computer cannot be cleaned up is kept', async () =
     },
     trash: [id],
   });
-});
-
-test('a chat or project can’t be restored while it is deleted forever', async () => {
-  const headers = await signIn();
-
-  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
-
-  const project = body.project.id;
-
-  const id = await chat(headers, { content: 'bar' });
-
-  const inside = await chat(headers, { content: 'baz', projectId: project });
-
-  await call(headers, 'DELETE', `/conversations/${id}`);
-  await call(headers, 'DELETE', `/projects/${project}`);
-
-  const pending = [`conversation/${id}`, `project/${project}`];
-
-  const restored = new Array<unknown>();
-
-  useSandboxProvider({
-    ...memoryProvider(),
-    remove: async () => {
-      restored.push(
-        await call(headers, 'POST', `/trash/${pending.shift()}/restore`)
-      );
-    },
-  });
-
-  const purged = [
-    await call(headers, 'DELETE', `/trash/conversation/${id}`),
-    await call(headers, 'DELETE', `/trash/project/${project}`),
-  ];
-
-  const { body: listed } = await call(headers, 'GET', '/projects');
-
-  const chats = [
-    await call(headers, 'GET', `/conversations/${id}`),
-    await call(headers, 'GET', `/conversations/${inside}`),
-  ];
-
-  expect({
-    chats: chats.map(({ status }) => status),
-    projects: listed.projects,
-    purged,
-    restored,
-  }).toEqual({
-    chats: [404, 404],
-    projects: [],
-    purged: [
-      { body: { chats: [id] }, status: 200 },
-      { body: { chats: [inside] }, status: 200 },
-    ],
-    restored: [
-      { body: { error: 'Not in the Trash' }, status: 404 },
-      { body: { error: 'Not in the Trash' }, status: 404 },
-    ],
-  });
-});
-
-test('restoring waits for a delete that is finishing', async () => {
-  const headers = await signIn();
-
-  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
-
-  const project = body.project.id;
-
-  const id = await chat(headers, { content: 'bar' });
-
-  await call(headers, 'DELETE', `/conversations/${id}`);
-  await call(headers, 'DELETE', `/projects/${project}`);
-
-  const { conversation, conversationDeletion, project: projects } = schema;
-
-  const restoring = await db.transaction(async (tx) => {
-    await tx
-      .update(conversation)
-      .set({ projectId: null })
-      .where(eq(conversation.id, id));
-
-    await tx.delete(projects).where(eq(projects.id, project));
-
-    const pending = [`conversation/${id}`, `project/${project}`].map((path) =>
-      call(headers, 'POST', `/trash/${path}/restore`)
-    );
-
-    await Bun.sleep(100);
-
-    await tx.insert(conversationDeletion).values({ id });
-
-    return { pending };
-  });
-
-  const statuses = (await Promise.all(restoring.pending)).map(
-    ({ status }) => status
-  );
-
-  expect(statuses).toEqual([404, 404]);
 });

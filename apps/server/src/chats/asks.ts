@@ -1,12 +1,39 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
-import { DENIED, QuestionsDoc } from '@lab/harness';
+import {
+  DENIED,
+  QuestionsDoc,
+  type LiveCall,
+  readApproval,
+  readDetails,
+} from '@lab/harness';
 import { HTTPException } from 'hono/http-exception';
 
 import { checkSpend } from '../usage/spend';
-import { chatState } from './listing';
+import { chatState } from './activity';
 
 const STALE_ANSWER = 'This is no longer waiting for an answer.';
+
+export function ask({ callId, details }: LiveCall) {
+  const approval = readApproval(details);
+
+  if (approval && approval.decision === undefined) {
+    const { action, summary } = approval;
+
+    return { action, callId, kind: 'approval' as const, summary };
+  }
+
+  const asked = readDetails('ask_user', details);
+
+  return asked
+    ? {
+        callId,
+        kind: 'question' as const,
+        options: asked.options,
+        question: asked.question,
+      }
+    : null;
+}
 
 async function awaited(id: ConversationId, callId: string) {
   const { calls } = await chatState(id);
