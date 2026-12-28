@@ -1,5 +1,5 @@
 import { plural } from '@/lib/format';
-import { readDetails } from '@lab/server/schemas';
+import { appWriters, readDetails } from '@lab/server/schemas';
 import { LayoutTemplate } from 'lucide-react';
 
 import { Building, Live, type Shown, Superseded } from './artifact-card';
@@ -27,15 +27,13 @@ function shown({
   );
 }
 
-const writes = new Set(['artifact_create', 'artifact_update']);
-
 export function madeApp(
   history: readonly ToolRecord[],
   id: string | undefined
 ) {
   const record = history.findLast(
     ({ args, details, name }) =>
-      writes.has(name) &&
+      appWriters.has(name) &&
       text(args.id) === id &&
       readDetails('artifact_update', details) !== undefined
   );
@@ -53,7 +51,7 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
   return Math.max(
     0,
     ...history
-      .filter(({ args, name }) => writes.has(name) && text(args.id) === id)
+      .filter(({ args, name }) => appWriters.has(name) && text(args.id) === id)
       .map(
         ({ details }) => readDetails('artifact_update', details)?.version ?? 0
       )

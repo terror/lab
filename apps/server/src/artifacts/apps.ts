@@ -5,7 +5,7 @@ import type {
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { AppEntry, readDetails } from '@lab/harness';
+import { AppEntry, appWriters, readDetails } from '@lab/harness';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -17,8 +17,6 @@ import { storable } from '../core/text';
 import { entryPipeline } from '../pipelines/pipeline';
 
 const table = schema.app;
-
-const makingTools = new Set(['artifact_create', 'artifact_update']);
 
 function made(entry: EntryRecord) {
   if (AppEntry.is(entry)) {
@@ -36,7 +34,7 @@ function made(entry: EntryRecord) {
   if (
     message?.role !== 'toolResult' ||
     message.isError ||
-    !makingTools.has(message.toolName)
+    !appWriters.has(message.toolName)
   ) {
     return undefined;
   }
