@@ -8,6 +8,7 @@
     "./cards": "./src/cards.ts",
     "./details": "./src/details.ts",
     "./failure": "./src/failure.ts",
+    "./images": "./src/images.ts",
     "./lengths": "./src/lengths.ts",
     "./mac": "./src/mac.ts",
     "./mentions": "./src/mentions.ts",

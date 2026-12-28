@@ -27,7 +27,7 @@ import { positiveId, validator } from '../http/validator';
 import { readOutside } from '../memory/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
-import { copyArtifact } from './copy';
+import { copyArtifact, withChatImages } from './copy';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { deleteValue, readValue, saveValue } from './state';
 
@@ -159,15 +159,22 @@ const artifacts = new Hono()
 
       const { id: userId } = c.get('user');
 
+      const joint = shared || ownerId !== userId;
+
       const outside =
-        shared ||
-        ownerId !== userId ||
-        (await readOutside(conversation.id, BACKGROUND_CONTEXT));
+        joint || (await readOutside(conversation.id, BACKGROUND_CONTEXT));
+
+      const { content } = c.var.artifact;
 
       const id = await copyArtifact(
         userId,
         c.req.valid('param').artifactId,
-        c.var.artifact,
+        {
+          ...c.var.artifact,
+          content: joint
+            ? await withChatImages(content, conversation.id)
+            : content,
+        },
         outside
       );
 
