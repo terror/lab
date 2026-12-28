@@ -1,6 +1,6 @@
 import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { readDetails } from '@lab/harness';
+import { readSavedFile } from '@lab/harness';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
 import { messageData } from '../chats/message-entry';
@@ -146,8 +146,6 @@ async function uploadOwners(ids: readonly string[]) {
   return new Map(rows.map(({ id, ownerId }) => [id, ownerId]));
 }
 
-const savingTools = ['image_generate', 'sandbox_save'] as const;
-
 function savedFile(entry: EntryRecord) {
   const message = entry.model?.[0];
 
@@ -155,9 +153,7 @@ function savedFile(entry: EntryRecord) {
     return undefined;
   }
 
-  const tool = savingTools.find((name) => name === message.toolName);
-
-  return tool && readDetails(tool, message.details);
+  return readSavedFile(message.toolName, message.details);
 }
 
 const pictures = new Set<string>(imageTypes);

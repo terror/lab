@@ -1,4 +1,4 @@
-import { readDetails } from '@lab/server/schemas';
+import { readDetails, toolNames } from '@lab/server/schemas';
 import { expect, test } from 'vitest';
 
 import { stepTitle, toolRenderer } from './';
@@ -292,6 +292,23 @@ test('a failed tool says what it couldn’t do', () => {
     'Couldn’t look through your chats',
     'Foo bar failed',
   ]);
+});
+
+test('every Lab tool that fails says what it couldn’t do', () => {
+  const view = {
+    active: false,
+    args: {},
+    callId: 'foo',
+    details: undefined,
+    history: [],
+    output: '',
+  };
+
+  expect(
+    toolNames.filter(
+      (name) => !stepTitle(name, view, 'failed').startsWith('Couldn’t ')
+    )
+  ).toEqual([]);
 });
 
 function issue(path: (number | string)[], keyword = 'required') {
