@@ -30,6 +30,27 @@ async function image(headers: Headers) {
   return body.user.image;
 }
 
+test('a name can be changed but not left blank', async () => {
+  const headers = await signIn();
+
+  const blank = await call(headers, 'PATCH', '/profile', { name: ' ' });
+
+  const changed = await call(headers, 'PATCH', '/profile', {
+    name: ' foo\n bar ',
+  });
+
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  expect({ blank, changed, name: body.user.name }).toEqual({
+    blank: {
+      body: { error: 'Too small: expected string to have >=1 characters' },
+      status: 400,
+    },
+    changed: { body: { name: 'foo bar' }, status: 200 },
+    name: 'foo bar',
+  });
+});
+
 test('a profile picture can be uploaded and removed', async () => {
   const headers = await signIn();
 

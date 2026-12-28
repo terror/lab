@@ -15,7 +15,7 @@ export function useAdmin() {
   return useQuery(profileQueryOptions).data?.admin === true;
 }
 
-export function usePictureUpdate<T>(
+export function useProfileUpdate<T>(
   mutationFn: (value: T) => Promise<unknown>
 ) {
   const session = authClient.useSession();
@@ -23,6 +23,10 @@ export function usePictureUpdate<T>(
   return useRefreshMutation(mutationFn, {
     onSuccess: () => session.refetch(),
   });
+}
+
+export function setName(name: string) {
+  return call(client.profile.$patch({ json: { name } }));
 }
 
 export function setPicture(picture: File) {
