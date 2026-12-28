@@ -15,7 +15,12 @@ function runStage(ready: boolean, running: boolean): RunStage {
   return running ? 'running' : 'idle';
 }
 
-export function useRunEnd(id: number, ready: boolean, running: boolean) {
+export function useRunEnd(
+  id: number,
+  ready: boolean,
+  running: boolean,
+  said?: string
+) {
   const stage = runStage(ready, running);
 
   const queryClient = useQueryClient();
@@ -24,8 +29,9 @@ export function useRunEnd(id: number, ready: boolean, running: boolean) {
 
   const { mutate: markRead } = useMutation({
     meta: { background: true },
-    mutationFn: (_ended: boolean) => readConversation(id),
-    onSettled: (_data, _error, ended) =>
+    mutationFn: (_read: { ended: boolean; said: string | undefined }) =>
+      readConversation(id),
+    onSettled: (_data, _error, { ended }) =>
       ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),
   });
 
@@ -39,7 +45,7 @@ export function useRunEnd(id: number, ready: boolean, running: boolean) {
         ran.current = false;
 
         if (!document.hidden) {
-          markRead(ended);
+          markRead({ ended, said });
 
           return undefined;
         }
@@ -51,7 +57,7 @@ export function useRunEnd(id: number, ready: boolean, running: boolean) {
         const read = () => {
           if (!document.hidden) {
             document.removeEventListener('visibilitychange', read);
-            markRead(false);
+            markRead({ ended: false, said });
           }
         };
 
@@ -66,5 +72,5 @@ export function useRunEnd(id: number, ready: boolean, running: boolean) {
       default:
         return assertNever(stage);
     }
-  }, [markRead, queryClient, stage]);
+  }, [markRead, queryClient, said, stage]);
 }

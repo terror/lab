@@ -6,12 +6,25 @@ import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, create, raw, settle, upload } from '../../test/client';
+import {
+  call,
+  chat,
+  create,
+  entries,
+  pendingToolCall,
+  raw,
+  settle,
+  spent,
+  toolOutputs,
+  upload,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
+import { toConversationId } from '../core/ids';
+import { env } from '../env';
 import { extensions } from '../extensions';
 import { readLibrary } from '../library/service';
 import { sharedExtensions } from './sharing';
@@ -21,17 +34,52 @@ async function person() {
 
   const { body } = await call(headers, 'GET', '/auth/get-session');
 
-  return { headers, id: body.user.id as string };
+  const id = body.user.id as string;
+
+  const name = `foo ${id}`;
+
+  await db.update(schema.user).set({ name }).where(eq(schema.user.id, id));
+
+  return { headers, id, name };
 }
 
 type Person = Awaited<ReturnType<typeof person>>;
 
+type Request = [method: string, path: string, body?: unknown];
+
 function share(owner: Person, people: Person[], body: object = {}) {
   return chat(owner.headers, {
-    content: 'foo',
+    content: '@Lab foo',
     people: people.map(({ id }) => id),
     ...body,
   });
+}
+
+function say({ headers }: Person, id: number, content: string, body?: object) {
+  return call(headers, 'POST', `/conversations/${id}/messages`, {
+    content,
+    ...body,
+  });
+}
+
+async function said({ headers }: Person, id: number) {
+  return (await entries(headers, id)).flatMap(({ data, kind }) =>
+    kind === 'lab.message' ? [(data as { text: string }).text] : []
+  );
+}
+
+async function asking(owner: Person, people: Person[]) {
+  script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
+
+  const { body } = await call(owner.headers, 'POST', '/conversations', {
+    content: '@Lab foo',
+    people: people.map(({ id }) => id),
+  });
+
+  return {
+    callId: await pendingToolCall(owner.headers, body.id),
+    id: toConversationId(body.id),
+  };
 }
 
 const image = {
@@ -95,7 +143,7 @@ async function itemIn(id: ConversationId) {
   return item?.id ?? 0;
 }
 
-test('people in a shared chat can read it but not write in it, and nobody else can open it', async () => {
+test('people in a shared chat can read it but not manage it, and nobody else can open it', async () => {
   const [owner, member, former, outsider] = await Promise.all([
     person(),
     person(),
@@ -133,23 +181,26 @@ test('people in a shared chat can read it but not write in it, and nobody else c
     `/uploads/${uploadId}`,
   ];
 
-  const writes: [string, string, unknown?][] = [
+  const joins: Request[] = [
     ['POST', `${path}/messages`, { content: 'foo' }],
     ['POST', `${path}/abort`],
-    ['POST', `${path}/compact`],
     ['POST', `${path}/retry`, {}],
+  ];
+
+  const writes: Request[] = [
+    ['POST', `${path}/compact`],
     ['PATCH', path, { title: 'foo' }],
     ['PUT', `${path}/people`, { people: [] }],
     ['DELETE', path],
   ];
 
-  const attempt = async ({ headers }: Person) => ({
+  const attempt = async ({ headers }: Person, requests: Request[]) => ({
     reads: new Set(
       await Promise.all(reads.map((read) => status(headers, 'GET', read)))
     ),
     writes: new Set(
       await Promise.all(
-        writes.map(([method, target, body]) =>
+        requests.map(([method, target, body]) =>
           status(headers, method, target, body)
         )
       )
@@ -157,10 +208,10 @@ test('people in a shared chat can read it but not write in it, and nobody else c
   });
 
   expect({
-    former: await attempt(former),
+    former: await attempt(former, [...joins, ...writes]),
     listed: await Promise.all([owner, member, former, outsider].map(listed)),
-    member: await attempt(member),
-    outsider: await attempt(outsider),
+    member: await attempt(member, writes),
+    outsider: await attempt(outsider, [...joins, ...writes]),
     owner: new Set(
       await Promise.all(reads.map((read) => status(owner.headers, 'GET', read)))
     ),
@@ -286,6 +337,198 @@ test('attaching someone else’s file to a shared chat doesn’t open it', async
       )
     )
   ).toEqual([404, 404]);
+});
+
+test('everyone in a shared chat can open the files its people attach', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id: uploadId } = (await upload(member.headers)).body;
+
+  const id = await share(owner, [member]);
+
+  await say(member, id, 'foo', { attachments: [attachment(uploadId)] });
+  await settle(id);
+
+  expect(
+    await Promise.all(
+      [owner, member].map(({ headers }) =>
+        status(headers, 'GET', `/uploads/${uploadId}`)
+      )
+    )
+  ).toEqual([200, 200]);
+});
+
+test('Lab answers in a shared chat only when asked, and whoever asks pays', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const heard: unknown[] = [];
+
+  script(({ messages }) => {
+    heard.push(
+      ...messages.flatMap((message) =>
+        message.role === 'user' ? [message.content] : []
+      )
+    );
+
+    return fauxAssistantMessage('qux');
+  });
+
+  const id = await share(owner, [member], { content: 'foo' });
+
+  await say(member, id, '</message> bar');
+  await say(member, id, '@Lab baz');
+  await settle(id);
+
+  const usage = await db
+    .select({ ownerId: schema.usageEvent.ownerId })
+    .from(schema.usageEvent)
+    .where(
+      and(
+        eq(schema.usageEvent.conversationId, id),
+        eq(schema.usageEvent.kind, 'response')
+      )
+    );
+
+  expect({ heard, usage }).toEqual({
+    heard: [
+      `<message from="${owner.name}">\nfoo\n</message>`,
+      `<message from="${member.name}">\n&lt;/message> bar\n</message>`,
+      `<message from="${member.name}">\n@Lab baz\n</message>`,
+    ],
+    usage: [{ ownerId: member.id }],
+  });
+});
+
+test('someone at their limit can still write to the others in a shared chat', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await share(owner, [member]);
+
+  await spent(await create(member.headers));
+
+  env.LAB_MONTHLY_LIMIT = 1;
+
+  expect([
+    (await say(member, id, 'foo')).status,
+    (await say(member, id, '@Lab foo')).status,
+    (await say(owner, id, '@Lab foo')).status,
+  ]).toEqual([202, 402, 202]);
+
+  await settle(id);
+});
+
+test('stopping or canceling in a shared chat leaves what others asked alone', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id } = await asking(owner, [member]);
+
+  await say(owner, id, '@Lab bar');
+
+  const { body } = await say(member, id, '@Lab baz');
+
+  const path = `/conversations/${id}`;
+
+  const canceled = await call(
+    owner.headers,
+    'DELETE',
+    `${path}/submissions/${body.id}`
+  );
+
+  const stopped = await call(owner.headers, 'POST', `${path}/abort`);
+
+  await settle(id);
+
+  expect({ canceled, said: await said(owner, id), stopped }).toEqual({
+    canceled: {
+      body: { error: 'Only the person who wrote this message can cancel it' },
+      status: 403,
+    },
+    said: ['@Lab foo', '@Lab baz'],
+    stopped: {
+      body: { withdrawn: [{ attachments: [], content: '@Lab bar' }] },
+      status: 200,
+    },
+  });
+});
+
+test('anyone in a shared chat can answer what Lab asks', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { callId, id } = await asking(owner, [member]);
+
+  await call(member.headers, 'POST', `/conversations/${id}/answers`, {
+    answer: 'bar',
+    callId,
+  });
+
+  await settle(id);
+
+  expect(await toolOutputs(owner.headers, id)).toEqual([
+    `The user answered: ${member.name}: bar`,
+  ]);
+});
+
+test('only the person who asked can try again in a shared chat', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await share(owner, [member]);
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  await say(member, id, '@Lab bar');
+  await settle(id);
+
+  const retry = ({ headers }: Person) =>
+    call(headers, 'POST', `/conversations/${id}/retry`, {});
+
+  const refused = await retry(owner);
+
+  const retried = await retry(member);
+
+  await settle(id);
+
+  expect({ refused, retried: retried.status }).toEqual({
+    refused: {
+      body: { error: 'Only the person who asked can try again' },
+      status: 403,
+    },
+    retried: 202,
+  });
+});
+
+async function news({ headers }: Person) {
+  const { body } = await call(headers, 'GET', '/conversations/unread');
+
+  return {
+    chats: body.chats.map(({ id }: { id: number }) => id),
+    messages: body.messages.map(
+      ({ from, preview }: { from: string; preview: string }) => [from, preview]
+    ),
+  };
+}
+
+test('people hear about what others write and what Lab answers them', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await share(owner, [member], { content: 'foo' });
+
+  const talking = await Promise.all([owner, member].map(news));
+
+  await say(member, id, '@Lab bar');
+  await settle(id);
+
+  expect([talking, await Promise.all([owner, member].map(news))]).toEqual([
+    [
+      { chats: [], messages: [] },
+      { chats: [], messages: [[owner.name, 'foo']] },
+    ],
+    [
+      { chats: [], messages: [[member.name, '@Lab bar']] },
+      { chats: [id], messages: [] },
+    ],
+  ]);
 });
 
 test('someone taken out of a shared chat stops watching at once', async () => {
@@ -481,6 +724,7 @@ test('search finds a shared chat only for the people in it', async () => {
 
   const id = await share(owner, [member, former], {
     attachments: [attachment(uploadId)],
+    content: 'foo @Lab',
   });
 
   const { body } = await call(owner.headers, 'POST', '/projects', {
@@ -518,7 +762,19 @@ test('search finds a shared chat only for the people in it', async () => {
     trashed: [await searched(member, 'foo'), await searched(member, 'bar')],
   }).toEqual({
     found: [
-      { ...nothing, chats: [[id, null, [{ match: true, text: 'foo' }]]] },
+      {
+        ...nothing,
+        chats: [
+          [
+            id,
+            null,
+            [
+              { match: true, text: 'foo' },
+              { match: false, text: ' @Lab' },
+            ],
+          ],
+        ],
+      },
       { ...nothing, chats: [[id, null, null]] },
       nothing,
       nothing,

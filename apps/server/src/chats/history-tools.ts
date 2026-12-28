@@ -19,7 +19,7 @@ import {
   str,
 } from '@lab/harness';
 import { SEARCH_LENGTH } from '@lab/protocol/lengths';
-import { asc } from 'drizzle-orm';
+import { and, asc, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '../core/db';
@@ -51,7 +51,7 @@ async function readTranscript(
   const [chat] = await db
     .select({ title: schema.conversation.title })
     .from(schema.conversation)
-    .where(liveChat(ownerId, id));
+    .where(and(liveChat(ownerId, id), isNull(schema.conversation.sharedAt)));
 
   if (!chat) {
     return undefined;

@@ -98,6 +98,7 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
       },
       unread: {
         chats: [],
+        messages: [],
         runs: [],
         waiting: [
           {

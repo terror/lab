@@ -11,12 +11,25 @@ import type { z } from 'zod';
 import { findModel, modelChange } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
+import { firstQueuedAuthor } from './messages';
+import { requirePayer } from './payer';
 
 export async function retryAnswer(
   userId: string,
   conversation: Conversation,
   model: z.infer<typeof modelSchema> | undefined
 ) {
+  const askers = [
+    await requirePayer(conversation.id),
+    (await firstQueuedAuthor(conversation.id))?.id,
+  ];
+
+  if (!askers.includes(userId)) {
+    throw new HTTPException(403, {
+      message: 'Only the person who asked can try again',
+    });
+  }
+
   await checkSpend(userId);
 
   const change = model

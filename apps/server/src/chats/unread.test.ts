@@ -79,6 +79,7 @@ test('unread conversations from the last day are listed with a preview', async (
         title: 'foo',
       },
     ],
+    messages: [],
     runs: [],
     waiting: [],
   });
@@ -86,7 +87,7 @@ test('unread conversations from the last day are listed with a preview', async (
   await call(headers, 'POST', `/conversations/${id}/read`);
 
   expect(await call(headers, 'GET', '/conversations/unread')).toEqual({
-    body: { chats: [], runs: [], waiting: [] },
+    body: { chats: [], messages: [], runs: [], waiting: [] },
     status: 200,
   });
 });
@@ -115,6 +116,7 @@ test('running conversations are listed with their start and plan step instead of
     'string',
     {
       chats: [],
+      messages: [],
       runs: [
         {
           id,

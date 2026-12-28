@@ -93,8 +93,8 @@ export default function NewSharedChat() {
           ListEmptyComponent={ActivityIndicator}
           ListHeaderComponent={
             <Text style={[styles.about, { color: colors.mutedForeground }]}>
-              The people you choose can read all of it as it happens. Only you
-              can write.
+              The people you choose can read and write in it. Lab answers when
+              someone writes @Lab.
             </Text>
           }
           renderItem={({ item: { id, name } }) => (

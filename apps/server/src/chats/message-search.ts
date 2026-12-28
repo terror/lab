@@ -112,6 +112,7 @@ export async function chatsDuring(
         eq(table.ownerId, ownerId),
         ne(schema.conversation.id, exclude),
         isNull(schema.conversation.deletedAt),
+        isNull(schema.conversation.sharedAt),
         during(period)
       )
     )
@@ -242,7 +243,7 @@ export async function searchMessages(
         ))[1] as entry_id
       from ${shownMessages(ownerId)}
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
-      where ${shared ? ownsOrFollows(ownerId) : eq(table.ownerId, ownerId)}
+      where ${shared ? ownsOrFollows(ownerId) : and(eq(table.ownerId, ownerId), isNull(schema.conversation.sharedAt))}
         and ${table.conversationId} <> ${exclude ?? 0}
         and ${schema.conversation.deletedAt} is null
         and ${table.search} @@ ${terms}

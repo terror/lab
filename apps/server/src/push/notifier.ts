@@ -30,9 +30,9 @@ async function subscribers() {
 }
 
 async function newAlerts(user: User) {
-  const { chats, waiting } = await listUnread(user);
+  const { chats, messages, waiting } = await listUnread(user);
 
-  const alerts = alertsFor({ finished: chats, needsYou: waiting });
+  const alerts = alertsFor({ finished: chats, messages, needsYou: waiting });
 
   const known = told.get(user.id);
 

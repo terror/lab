@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { sortSchema } from '@lab/protocol/schemas';
 import {
@@ -19,7 +20,8 @@ import { ownsOrFollows } from '../core/records';
 import { flushProjections } from '../pipelines/projections';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
-import { unreadColumn } from './unread';
+import { askedBy } from './payer';
+import { membership, unreadBy, unreadColumn } from './unread';
 
 export const listSchema = z.object({
   cursor: z.string().min(1).max(2_000).optional(),
@@ -45,6 +47,18 @@ const filters = {
     ),
 };
 
+async function waitingFor(
+  userId: string,
+  chats: readonly { id: ConversationId; ownerId: string }[]
+) {
+  const asking = await waiting(chats.map(({ id }) => id));
+
+  return askedBy(
+    userId,
+    chats.filter(({ id }) => asking.has(id))
+  );
+}
+
 export async function listConversations(
   user: User,
   { cursor, filter, limit, project, sort }: z.infer<typeof listSchema>
@@ -63,6 +77,7 @@ export async function listConversations(
   const rows = await db
     .select({
       id: schema.conversation.id,
+      ownerId: schema.conversation.ownerId,
       pinnedAt: schema.conversation.pinnedAt,
       position,
       projectId: schema.conversation.projectId,
@@ -96,8 +111,9 @@ export async function listConversations(
 
   const busy = await running();
 
-  const asking = await waiting(
-    page.filter(({ id }) => busy.has(id)).map(({ id }) => id)
+  const asking = await waitingFor(
+    user.id,
+    page.filter(({ id }) => busy.has(id))
   );
 
   return {
@@ -139,9 +155,7 @@ export async function listActive(userId: string) {
     )
     .orderBy(table.id);
 
-  const asking = await waiting(
-    rows.filter(({ ownerId }) => ownerId === userId).map(({ id }) => id)
-  );
+  const asking = await waitingFor(userId, rows);
 
   return rows.map(({ id, title }) => ({ id, title, waiting: asking.has(id) }));
 }
@@ -160,13 +174,10 @@ export async function listShared(userId: string) {
       id: table.id,
       ownerId: table.ownerId,
       title: table.title,
-      unread: sql<boolean>`coalesce(case when ${table.ownerId} = ${userId} then ${table.readAt} else ${member.readAt} end < ${table.lastMessageAt}, true)`,
+      unread: unreadBy(userId),
     })
     .from(table)
-    .leftJoin(
-      member,
-      and(eq(member.conversationId, table.id), eq(member.userId, userId))
-    )
+    .leftJoin(member, membership(userId))
     .where(
       and(
         isNotNull(table.sharedAt),
@@ -186,8 +197,9 @@ export async function listShared(userId: string) {
 
   const busy = await running();
 
-  const asking = await waiting(
-    rows.filter(({ id }) => busy.has(id)).map(({ id }) => id)
+  const asking = await waitingFor(
+    userId,
+    rows.filter(({ id }) => busy.has(id))
   );
 
   return rows.map(({ id, ownerId, title, unread }) => ({
@@ -197,6 +209,6 @@ export async function listShared(userId: string) {
     shared: true,
     title,
     unread: unread && !busy.has(id),
-    waiting: ownerId === userId && asking.has(id),
+    waiting: asking.has(id),
   }));
 }

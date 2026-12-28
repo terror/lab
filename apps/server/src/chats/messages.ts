@@ -1,14 +1,18 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { copyJson } from '@earendil-works/chord/json';
 import {
   AgentDoc,
   type Conversation,
+  type ConversationId,
   type EntryRecord,
   InboxDoc,
   type InboxState,
+  type SubmissionId,
   type UserInput,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
+import { asksLab } from '@lab/protocol/mentions';
 import {
   type Attachment,
   MAX_ATTACHMENT_TEXT,
@@ -47,6 +51,8 @@ export const draftSchema = z.object({
 
 type Draft = z.infer<typeof draftSchema>;
 
+type Authored = Draft & Pick<MessageData, 'author'>;
+
 export function nonEmpty(draft: Draft) {
   return draft.content.length > 0 || draft.attachments.length > 0;
 }
@@ -63,7 +69,11 @@ function escape(value: string) {
     .replaceAll('>', '&gt;');
 }
 
-function prompt({ attachments, content }: Draft) {
+function signed(name: string, text: string) {
+  return `<message from="${escape(name)}">\n${text.replace(/<(?=\/?message\b)/gi, '&lt;')}\n</message>`;
+}
+
+function prompt({ attachments, author, content }: Authored) {
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
     .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);
@@ -72,7 +82,9 @@ function prompt({ attachments, content }: Draft) {
     .filter((attachment) => attachment.type === 'image')
     .map(({ data, mimeType }) => ({ data, mimeType, type: 'image' as const }));
 
-  const text = [content, ...files].filter(Boolean).join('\n\n');
+  const body = [content, ...files].filter(Boolean).join('\n\n');
+
+  const text = author ? signed(author.name, body) : body;
 
   if (images.length === 0) {
     return text;
@@ -151,9 +163,46 @@ export function entryAttachments(entry: EntryRecord) {
   );
 }
 
-function queuedDrafts({ items }: InboxState) {
+type QueuedInput = Exclude<InboxState['items'][number], { mode: 'write' }>;
+
+function queuedInputs({ items }: InboxState) {
+  return items.flatMap((item) => (item.mode === 'write' ? [] : [item]));
+}
+
+function queuedAuthor({ entry }: QueuedInput) {
+  return entry && messageData(entry)?.author;
+}
+
+export async function firstQueuedAuthor(id: ConversationId) {
+  const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
+
+  const [first] = inbox ? queuedInputs(inbox) : [];
+
+  return first && queuedAuthor(first);
+}
+
+export async function checkWithdraw(
+  userId: string,
+  id: ConversationId,
+  submissionId: SubmissionId
+) {
+  const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
+
+  const item =
+    inbox && queuedInputs(inbox).find((queued) => queued.id === submissionId);
+
+  const author = item && queuedAuthor(item);
+
+  if (author && author.id !== userId) {
+    throw new HTTPException(403, {
+      message: 'Only the person who wrote this message can cancel it',
+    });
+  }
+}
+
+function queuedDrafts(items: readonly QueuedInput[]) {
   return items.flatMap((item) => {
-    const data = item.mode !== 'write' && item.entry && messageData(item.entry);
+    const data = item.entry && messageData(item.entry);
 
     return data && !data.scheduled
       ? [
@@ -166,16 +215,36 @@ function queuedDrafts({ items }: InboxState) {
   });
 }
 
-export async function stopAnswer(conversation: Conversation) {
-  const [withdrawn] = await Promise.all([
+export async function stopAnswer(userId: string, conversation: Conversation) {
+  const [queued] = await Promise.all([
     conversation.commit(
-      async (tx) => queuedDrafts(await tx.doc(InboxDoc, conversation.id)),
+      async (tx) =>
+        queuedInputs(
+          copyJson(await tx.doc(InboxDoc, conversation.id), {
+            omitUndefinedProperties: true,
+          }) as InboxState
+        ),
       BACKGROUND_CONTEXT
     ),
     conversation.abort(BACKGROUND_CONTEXT),
   ]);
 
-  return withdrawn;
+  const own = (item: QueuedInput) =>
+    (queuedAuthor(item)?.id ?? userId) === userId;
+
+  for (const item of queued.filter((other) => !own(other))) {
+    await conversation.submit(
+      {
+        content: item.content,
+        entry: item.entry,
+        type: 'input',
+        whenBusy: item.mode,
+      },
+      BACKGROUND_CONTEXT
+    );
+  }
+
+  return queuedDrafts(queued.filter(own));
 }
 
 function attachmentBytes(attachments: readonly Attachment[]) {
@@ -218,7 +287,7 @@ export async function selectConnectors(
 
 export async function submitMessage(
   conversation: Conversation,
-  draft: Draft & Pick<MessageData, 'scheduled'> & { requestId?: string },
+  draft: Authored & Pick<MessageData, 'scheduled'> & { requestId?: string },
   whenBusy: 'followUp' | 'steer' = 'followUp'
 ) {
   if (draft.content.length > MESSAGE_LENGTH) {
@@ -227,24 +296,50 @@ export async function submitMessage(
 
   const ownerId = await requireOwner(conversation.id);
 
-  await checkSpend(ownerId);
+  const { author } = draft;
+
+  const asked = !author || asksLab(draft.content);
+
+  if (asked) {
+    await checkSpend(author?.id ?? ownerId);
+  }
+
   await checkStorage(ownerId, attachmentBytes(draft.attachments));
   await selectConnectors(conversation, ownerId);
 
+  const content = prompt(draft);
+
+  const entry = {
+    kind: MESSAGE_KIND,
+    data: {
+      ...(author && { asked, author }),
+      files: draft.attachments.map(entryFile),
+      ...(draft.scheduled && { scheduled: draft.scheduled }),
+      text: draft.content,
+    } satisfies MessageData,
+  };
+
+  if (!asked) {
+    return conversation.submit(
+      {
+        entry: {
+          ...entry,
+          model: [{ content, role: 'user', timestamp: Date.now() }],
+        },
+        requestId: draft.requestId,
+        type: 'write',
+      },
+      BACKGROUND_CONTEXT
+    );
+  }
+
   return conversation.submit(
     {
+      content,
+      entry,
       requestId: draft.requestId,
       type: 'input',
       whenBusy,
-      content: prompt(draft),
-      entry: {
-        kind: MESSAGE_KIND,
-        data: {
-          files: draft.attachments.map(entryFile),
-          ...(draft.scheduled && { scheduled: draft.scheduled }),
-          text: draft.content,
-        } satisfies MessageData,
-      },
     },
     BACKGROUND_CONTEXT
   );

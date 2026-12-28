@@ -15,10 +15,10 @@ afterEach(() => {
   FakeEventSource.current = undefined;
 });
 
-async function open() {
+async function open(summary: object = {}) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const fetch = stubFetch(() => Response.json({}));
+  const fetch = stubFetch(() => Response.json(summary));
 
   await renderWithRouter(() => <Conversation id={1} />);
 
@@ -30,11 +30,11 @@ async function open() {
       .map(([input]) => requestUrl(input).pathname);
 }
 
-function arrive(run?: object) {
+function arrive(run?: object, entries: object[] = []) {
   FakeEventSource.current?.emit('value', {
     conversation: { id: 1 },
     docs: { 'pi.live': { run } },
-    entries: [],
+    entries,
   });
 }
 
@@ -55,6 +55,31 @@ test('viewing an idle chat marks it read once it arrives, and loads it once', as
   expect(
     requests('GET').filter((path) => path === '/api/conversations/1')
   ).toEqual(['/api/conversations/1']);
+});
+
+function message(id: number) {
+  return {
+    conversationId: 1,
+    data: { text: 'foo' },
+    id,
+    kind: 'lab.message',
+  };
+}
+
+test('a message that arrives while a shared chat is open is read', async () => {
+  const requests = await open({ shared: { owner: null, people: [] } });
+
+  arrive(undefined, [message(1)]);
+
+  await expect.poll(() => requests('POST').length).toBeGreaterThan(0);
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  const before = requests('POST').length;
+
+  arrive(undefined, [message(1), message(2)]);
+
+  await expect.poll(() => requests('POST').length).toBe(before + 1);
 });
 
 test('a run that ends refreshes the chat it ran in', async () => {

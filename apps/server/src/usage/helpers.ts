@@ -3,6 +3,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { HelperKind } from '@lab/harness';
 
+import { chatPayer } from '../chats/payer';
 import { db } from '../core/db';
 import { chatOf, serial } from '../core/records';
 import { report } from '../core/report';
@@ -34,9 +35,11 @@ export async function recordUsage(
   const chat = await chatOf(conversationId);
 
   if (chat) {
-    await db
-      .insert(schema.usageEvent)
-      .values({ ...event, conversationId: chat.id, ownerId: chat.ownerId });
+    await db.insert(schema.usageEvent).values({
+      ...event,
+      conversationId: chat.id,
+      ownerId: await chatPayer(chat),
+    });
   }
 }
 

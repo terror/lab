@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { asksUser } from '@lab/protocol/activity';
@@ -9,6 +10,7 @@ import {
   exists,
   gt,
   inArray,
+  isNotNull,
   isNull,
   notExists,
   or,
@@ -17,15 +19,34 @@ import {
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
+import { ownsOrFollows } from '../core/records';
 import { flushProjections } from '../pipelines/projections';
 import { chatStates, running } from './activity';
 import { ask } from './asks';
 import { chatFailure } from './ending';
 import { flushHistory } from './history';
+import { latestMessage, messageData } from './message-entry';
 import { plain } from './message-search';
+import { askedBy } from './payer';
 import { readPlan } from './plan';
 
 export const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
+
+export function unreadBy(userId: string) {
+  const table = schema.conversation;
+
+  return sql<boolean>`coalesce(case when ${table.ownerId} = ${userId} then ${table.readAt} else ${schema.conversationMember.readAt} end < ${table.lastMessageAt}, true)`;
+}
+
+export function membership(userId: string) {
+  const member = schema.conversationMember;
+
+  return and(
+    eq(member.conversationId, schema.conversation.id),
+    eq(member.userId, userId)
+  );
+}
 
 function planStep(steps: readonly { status: string; text: string }[]) {
   const at = steps.findIndex(({ status }) => status !== 'done');
@@ -36,6 +57,82 @@ function planStep(steps: readonly { status: string; text: string }[]) {
 }
 
 const PREVIEW_LENGTH = 280;
+
+const recent = sql`now() - interval '24 hours'`;
+
+const LIMIT = 50;
+
+async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
+  const table = schema.conversation;
+
+  const rows = await db
+    .select({
+      finishedAt: table.lastMessageAt,
+      id: table.id,
+      owner: { id: schema.user.id, name: schema.user.name },
+      projectId: table.projectId,
+      title: table.title,
+    })
+    .from(table)
+    .innerJoin(schema.user, eq(schema.user.id, table.ownerId))
+    .leftJoin(schema.conversationMember, membership(userId))
+    .where(
+      and(
+        isNotNull(table.sharedAt),
+        isNull(table.deletedAt),
+        ownsOrFollows(userId),
+        unreadBy(userId),
+        gt(table.lastMessageAt, recent)
+      )
+    )
+    .orderBy(desc(table.lastMessageAt), desc(table.id))
+    .limit(LIMIT);
+
+  const news = await Promise.all(
+    rows.map(async ({ owner, ...row }) => {
+      const conversation = await harness().conversation(
+        row.id,
+        BACKGROUND_CONTEXT
+      );
+
+      const message = conversation && (await latestMessage(conversation));
+
+      const data = message && messageData(message);
+
+      if (!data) {
+        return {};
+      }
+
+      const { asked, author = owner, text } = data;
+
+      if (author.id === userId) {
+        return asked === false || busy.has(row.id)
+          ? {}
+          : {
+              answered: {
+                ...row,
+                projectId: owner.id === userId ? row.projectId : null,
+              },
+            };
+      }
+
+      return {
+        message: {
+          from: author.name,
+          id: row.id,
+          preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
+          sentAt: row.finishedAt.toISOString(),
+          title: row.title,
+        },
+      };
+    })
+  );
+
+  return {
+    answered: news.flatMap(({ answered }) => answered ?? []),
+    messages: news.flatMap(({ message }) => message ?? []),
+  };
+}
 
 export async function listUnread(user: User) {
   await Promise.all([flushProjections(), flushHistory()]);
@@ -50,7 +147,7 @@ export async function listUnread(user: User) {
 
   const run = schema.scheduledRun;
 
-  const recent = sql`now() - interval '24 hours'`;
+  const busyIds = await running();
 
   const quiet = db
     .select({ id: run.id })
@@ -63,7 +160,7 @@ export async function listUnread(user: User) {
       )
     );
 
-  const [rows, active] = await Promise.all([
+  const [rows, runs] = await Promise.all([
     db
       .select({
         finishedAt: table.lastMessageAt,
@@ -75,6 +172,7 @@ export async function listUnread(user: User) {
       .where(
         and(
           owned,
+          isNull(table.sharedAt),
           unreadColumn,
           or(
             gt(table.lastMessageAt, recent),
@@ -95,17 +193,35 @@ export async function listUnread(user: User) {
         )
       )
       .orderBy(desc(table.lastMessageAt), desc(table.id))
-      .limit(50),
+      .limit(LIMIT),
     db
       .select({
         id: table.id,
+        ownerId: table.ownerId,
         projectId: table.projectId,
         title: table.title,
       })
       .from(table)
-      .where(and(owned, inArray(table.id, [...(await running())])))
+      .where(
+        and(
+          ownsOrFollows(user.id),
+          isNull(table.deletedAt),
+          inArray(table.id, [...busyIds])
+        )
+      )
       .orderBy(desc(table.lastMessageAt), desc(table.id)),
   ]);
+
+  const asked = await askedBy(user.id, runs);
+
+  const active = runs
+    .filter(({ id }) => asked.has(id))
+    .map(({ ownerId, projectId, ...chat }) => ({
+      ...chat,
+      projectId: ownerId === user.id ? projectId : null,
+    }));
+
+  const news = await sharedNews(user.id, busyIds);
 
   const busy = new Set(active.map(({ id }) => id));
 
@@ -118,7 +234,10 @@ export async function listUnread(user: User) {
 
   const going = active.filter((chat) => !asks(chat));
 
-  const finished = rows.filter(({ id }) => !busy.has(id));
+  const finished = [
+    ...rows.filter(({ id }) => !busy.has(id)),
+    ...news.answered,
+  ];
 
   const ids = finished.map(({ id }) => id);
 
@@ -181,6 +300,7 @@ export async function listUnread(user: User) {
         title,
       };
     }),
+    messages: news.messages,
     runs: going.map(({ id, projectId, title }, index) => ({
       id,
       projectId,

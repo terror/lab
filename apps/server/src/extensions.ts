@@ -17,10 +17,11 @@ import { HTTPException } from 'hono/http-exception';
 import { artifactApps } from './artifacts/tools';
 import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
+import { requirePayer } from './chats/payer';
 import { sharedExtensions } from './chats/sharing';
 import { chats } from './chats/tools';
 import { connectorSettings } from './connectors/tools';
-import { isShared, requireOwner } from './core/records';
+import { isShared } from './core/records';
 import { report } from './core/report';
 import { userTimezone } from './core/timezone';
 import { images } from './images/tools';
@@ -36,7 +37,7 @@ import { checkSpend } from './usage/spend';
 import { web } from './web/tools';
 
 async function admit(conversationId: ConversationId) {
-  await checkSpend(await requireOwner(conversationId));
+  await checkSpend(await requirePayer(conversationId));
 }
 
 export async function blocked(conversationId: ConversationId) {

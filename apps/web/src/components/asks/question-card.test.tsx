@@ -1,5 +1,4 @@
 import '@/index.css';
-import { ReadOnly } from '@/lib/chat/read-only';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
@@ -112,23 +111,4 @@ test('answering refreshes which chats need you', async () => {
       () => client.getQueryState(['conversations', 'unread'])?.isInvalidated
     )
     .toBe(true);
-});
-
-test('a question can’t be answered by someone reading along', async () => {
-  const { screen } = await renderWithQuery(
-    <ReadOnly value>
-      <QuestionCard
-        active
-        answer={undefined}
-        callId='qux'
-        conversationId={7}
-        options={['bar']}
-        question='foo'
-      />
-    </ReadOnly>
-  );
-
-  await expect
-    .element(screen.getByRole('button', { name: 'bar' }))
-    .toBeDisabled();
 });

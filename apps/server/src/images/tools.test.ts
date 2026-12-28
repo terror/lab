@@ -383,7 +383,7 @@ test('a shared chat lists its images so they can be edited', async () => {
 
   const id = await chat(headers, {
     attachments: [picture('bar')],
-    content: 'foo',
+    content: '@Lab foo',
     model,
     people: [member.body.user.id],
   });

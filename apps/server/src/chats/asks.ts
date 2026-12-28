@@ -7,6 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { checkSpend } from '../usage/spend';
 import { chatState } from './activity';
+import { requirePayer } from './payer';
 
 const STALE_ANSWER = 'This is no longer waiting for an answer.';
 
@@ -34,21 +35,34 @@ export function ask({ callId, details }: LiveCall) {
 async function awaited(id: ConversationId, callId: string) {
   const { calls } = await chatState(id);
 
-  return calls.some((call) => call.callId === callId && call.status !== 'done');
+  return calls.find((call) => call.callId === callId && call.status !== 'done');
 }
 
 export async function answerAsk(
-  userId: string,
+  user: { id: string; name: string },
   conversation: Conversation,
-  { answer, callId }: { answer: string; callId: string }
+  { answer: given, callId }: { answer: string; callId: string },
+  { ownerId, shared }: { ownerId: string; shared: boolean }
 ) {
-  if (!(await awaited(conversation.id, callId))) {
+  const call = await awaited(conversation.id, callId);
+
+  if (!call) {
     throw new HTTPException(409, { message: STALE_ANSWER });
   }
 
-  if (answer !== DENIED) {
-    await checkSpend(userId);
+  const approval = readApproval(call.details) !== undefined;
+
+  if (approval && user.id !== ownerId) {
+    throw new HTTPException(403, {
+      message: 'Only the person who started this chat can answer this',
+    });
   }
+
+  if (given !== DENIED) {
+    await checkSpend(await requirePayer(conversation.id));
+  }
+
+  const answer = shared && !approval ? `${user.name}: ${given}` : given;
 
   const settled = await conversation.commit(async (tx) => {
     const doc = await tx.doc(QuestionsDoc, conversation.id);

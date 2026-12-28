@@ -4,6 +4,7 @@ import { imageTypes } from '@lab/protocol/schemas';
 import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { requirePayer } from '../chats/payer';
 import { db } from '../core/db';
 import { requireOwner } from '../core/records';
 import { env } from '../env';
@@ -185,7 +186,7 @@ export async function generateImage(
 
   const ownerId = await requireOwner(conversationId);
 
-  await checkSpend(ownerId);
+  await checkSpend(await requirePayer(conversationId));
   await checkStorage(ownerId, 1);
 
   const sources = await Promise.all(

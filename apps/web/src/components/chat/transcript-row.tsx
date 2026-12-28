@@ -20,6 +20,7 @@ import {
 import type { BranchRequest } from '@/lib/data/branches';
 import type { Gap } from '@/lib/data/conversation-stream';
 import { type ModelChoice } from '@/lib/data/models';
+import type { ChatPerson } from '@/lib/data/sharing';
 import { assertNever } from '@lab/protocol/assert';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { type ComponentProps, memo, useState } from 'react';
@@ -102,6 +103,7 @@ const RowContent = memo(function RowContent({
   retrying = false,
   row,
   slip = false,
+  speaker,
   versions,
   working,
 }: {
@@ -122,6 +124,7 @@ const RowContent = memo(function RowContent({
   retrying?: boolean;
   row: Row;
   slip?: boolean;
+  speaker?: ChatPerson;
   versions?: Versions;
   working: boolean;
 }) {
@@ -198,6 +201,7 @@ const RowContent = memo(function RowContent({
             ((content) =>
               onBranch({ content, entryId: row.entryId, kind: 'edit' }))
           }
+          speaker={speaker}
           versions={switcher}
         />
       );

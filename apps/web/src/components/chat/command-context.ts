@@ -4,7 +4,10 @@ import { focusNewChat } from '@/lib/data/capabilities';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
-export function useCommandContext(id: number, committed: readonly Row[]) {
+export function useCommandContext(
+  id: number | undefined,
+  committed: readonly Row[]
+) {
   const navigate = useNavigate();
 
   const lastReply = useMemo(() => {

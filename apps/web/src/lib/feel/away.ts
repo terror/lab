@@ -1,5 +1,5 @@
 import { unreadChatsQueryOptions } from '@/lib/data/conversations';
-import { finishedKey, waitingKey } from '@lab/client/alerts';
+import { finishedKey, saidKey, waitingKey } from '@lab/client/alerts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 
@@ -22,7 +22,11 @@ export function useAway() {
 
   if (hidden && data && !before) {
     setBefore(
-      new Set([...data.chats.map(finishedKey), ...data.waiting.map(waitingKey)])
+      new Set([
+        ...data.chats.map(finishedKey),
+        ...data.messages.map(saidKey),
+        ...data.waiting.map(waitingKey),
+      ])
     );
   }
 
@@ -33,6 +37,7 @@ export function useAway() {
   return before && data
     ? {
         finished: data.chats.filter((chat) => !before.has(finishedKey(chat))),
+        messages: data.messages.filter((chat) => !before.has(saidKey(chat))),
         needsYou: data.waiting.filter((chat) => !before.has(waitingKey(chat))),
         waiting: data.waiting.length > 0,
       }

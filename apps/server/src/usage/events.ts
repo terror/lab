@@ -1,6 +1,7 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 
+import { chatPayer } from '../chats/payer';
 import { db } from '../core/db';
 import { chatOf } from '../core/records';
 import { entryPipeline } from '../pipelines/pipeline';
@@ -30,7 +31,7 @@ export const usagePipeline = entryPipeline({
                 ...usageFields(message),
                 conversationId: chat.id,
                 entryId: entry.id,
-                ownerId: chat.ownerId,
+                ownerId: await chatPayer(chat, entry.id),
               },
             ]
           : [];

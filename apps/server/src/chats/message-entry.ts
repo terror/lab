@@ -8,6 +8,8 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 const messageDataSchema = z.object({
+  asked: z.boolean().optional(),
+  author: z.object({ id: z.string(), name: z.string() }).optional(),
   files: z
     .array(
       z.object({

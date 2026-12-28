@@ -305,13 +305,13 @@ test('home shows only the mark, the greeting and the message box, even with news
   ).toEqual([]);
 });
 
-test('a shared chat says who can read it and starts with them', async () => {
+test('a shared chat says who is in it and starts with them', async () => {
   const { fetch, screen } = await renderHome({ people: ['bar'] });
 
   await expect
     .element(
       screen.getByText(
-        'bar can read this chat as it happens. Lab won’t use your memories, files, or connectors in it.'
+        'bar can read and write in this chat. Lab answers when someone writes @Lab, and won’t use your memories, files, or connectors in it.'
       )
     )
     .toBeVisible();

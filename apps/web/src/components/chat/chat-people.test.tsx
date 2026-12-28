@@ -96,19 +96,20 @@ async function open(owned: boolean) {
   return { router, screen, sent };
 }
 
-test('someone reading along can’t write, choose or manage the chat', async () => {
+test('someone added to a shared chat can write in it but not manage it', async () => {
   const { router, screen, sent } = await open(false);
 
   await expect
-    .element(
-      screen.getByText('foo started this chat, so only they can write in it.')
-    )
-    .toBeVisible();
-  await expect
-    .element(screen.getByRole('button', { name: 'grault' }))
-    .toBeDisabled();
+    .element(screen.getByRole('textbox'))
+    .toHaveAttribute('placeholder', 'Write a message, or @Lab to ask Lab…');
 
-  expect(screen.getByRole('textbox').query()).toBeNull();
+  await screen.getByRole('button', { name: 'grault' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Send' }))
+    .toBeInTheDocument();
+
+  expect(screen.getByRole('button', { name: 'Model' }).query()).toBeNull();
   expect(screen.getByRole('button', { name: 'Pin' }).query()).toBeNull();
 
   await screen.getByRole('button', { name: 'Options for qux' }).click();
@@ -123,14 +124,23 @@ test('someone reading along can’t write, choose or manage the chat', async () 
   await screen.getByRole('menuitem', { name: 'Leave chat' }).click();
   await screen.getByRole('button', { name: 'Leave chat' }).click();
 
-  await expect
-    .poll(sent)
-    .toEqual([['POST', '/api/conversations/1/leave', undefined]]);
+  await expect.poll(sent).toEqual([
+    [
+      'POST',
+      '/api/conversations/1/messages',
+      JSON.stringify({
+        attachments: [],
+        content: '@Lab grault',
+        steer: false,
+      }),
+    ],
+    ['POST', '/api/conversations/1/leave', undefined],
+  ]);
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
 
-test('files dropped on a shared chat are attached for its owner and refused for a reader', async () => {
-  const { screen } = await open(true);
+test('files dropped on a shared chat are attached for anyone in it', async () => {
+  const { screen } = await open(false);
 
   await expect.element(screen.getByRole('textbox')).toBeVisible();
 
@@ -139,25 +149,9 @@ test('files dropped on a shared chat are attached for its owner and refused for 
   await expect
     .element(screen.getByRole('button', { name: 'Remove foo.txt' }))
     .toBeVisible();
-
-  await screen.unmount();
-
-  const { screen: reading } = await open(false);
-
-  await expect
-    .element(
-      reading.getByText('foo started this chat, so only they can write in it.')
-    )
-    .toBeVisible();
-
-  drag('dragover', reading.getByText('corge').element(), 'foo.txt');
-
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-
-  expect(reading.getByText('Drop to add to your message').query()).toBeNull();
 });
 
-test('the owner chooses who can read a shared chat in a dialog that fades out whole', async () => {
+test('the owner chooses who is in a shared chat in a dialog that fades out whole', async () => {
   const { screen, sent } = await open(true);
 
   await expect.element(screen.getByRole('textbox')).toBeVisible();
