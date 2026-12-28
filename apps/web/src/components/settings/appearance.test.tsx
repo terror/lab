@@ -62,6 +62,25 @@ test('fonts and their size save to the account', async () => {
     ]);
 });
 
+test('the home scene saves to the account', async () => {
+  const fetch = stubFetch(() =>
+    Response.json({ preferences: defaultPreferences })
+  );
+
+  const { screen } = await renderWithQuery(<Appearance />);
+
+  await screen
+    .getByRole('group', { name: 'Home scene' })
+    .getByRole('button', { name: 'None' })
+    .click();
+
+  await expect
+    .poll(() => sent(fetch, 'PATCH'))
+    .toEqual([
+      ['PATCH', '/api/preferences', JSON.stringify({ scene: 'none' })],
+    ]);
+});
+
 test('settings fit a phone at the largest size', async () => {
   await page.viewport(390, 844);
 

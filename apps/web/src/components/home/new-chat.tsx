@@ -12,6 +12,8 @@ import {
   useBlank,
   useSampleSupport,
 } from '@/lib/data/capabilities';
+import { useDraft } from '@/lib/data/drafts';
+import { usePreference } from '@/lib/data/preferences';
 import { homeSamples } from '@/lib/data/samples';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { startChatKey } from '@/lib/data/start-chat';
@@ -20,6 +22,9 @@ import { stagger } from '@/lib/feel/motion';
 import { greetingFor } from '@/lib/feel/voice';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
+import type { Scene } from '@/scenes/scene';
+import { SceneLayer } from '@/scenes/scene-layer';
+import { sceneFor } from '@/scenes/scenes';
 import { useIsMutating } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import {
@@ -76,6 +81,20 @@ function Followers({ people }: { people: string[] }) {
   );
 }
 
+function Backdrop({
+  day,
+  scene,
+  sending,
+}: {
+  day: Date;
+  scene: Scene;
+  sending: boolean;
+}) {
+  const [draft] = useDraft('new');
+
+  return <SceneLayer day={day} draft={draft} scene={scene} sending={sending} />;
+}
+
 export function NewChat({
   people,
   user,
@@ -87,10 +106,13 @@ export function NewChat({
   const [landed] = useState(() => !router.state.resolvedLocation);
   const first = useMoment('home.arrive').on && landed;
   const voiced = useMoment('home.prompt').on;
-  const [day] = useState(() => new Date().toDateString());
+  const staged = useMoment('home.scene').on && !people;
+  const [choice] = usePreference('scene');
+  const [day] = useState(() => new Date());
+  const scene = staged ? sceneFor(choice, day) : undefined;
   const greeting = people
     ? 'New shared chat'
-    : greetingFor(`${user.id}:${day}`);
+    : greetingFor(`${user.id}:${day.toDateString()}`);
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
@@ -124,6 +146,7 @@ export function NewChat({
 
   return (
     <ComposerDrop>
+      {scene && <Backdrop day={day} scene={scene} sending={starting} />}
       <HomeFrame
         above={
           <div
@@ -153,6 +176,7 @@ export function NewChat({
             />
           )
         }
+        overScene={scene !== undefined}
       >
         <ComposerDock arriving={starting} place='home'>
           {people ? (

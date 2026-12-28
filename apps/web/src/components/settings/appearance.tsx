@@ -10,6 +10,7 @@ import { usePreference } from '@/lib/data/preferences';
 import { fonts, themes } from '@/lib/feel/appearance';
 import { hasFont } from '@/lib/feel/fonts';
 import { useTheme } from '@/lib/feel/theme';
+import { sceneOptions } from '@/scenes/scenes';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { fontSchema } from '@lab/protocol/schemas';
 import { type SubmitEvent, useState } from 'react';
@@ -172,6 +173,7 @@ function FontSizeSetting() {
 export function Appearance() {
   const [theme, setTheme] = useTheme();
   const [lineNumbers, setLineNumbers] = usePreference('lineNumbers');
+  const [scene, setScene] = usePreference('scene');
 
   return (
     <>
@@ -190,6 +192,17 @@ export function Appearance() {
             />
           }
           label='Theme'
+        />
+        <SettingRow
+          control={
+            <Pills
+              label='Home scene'
+              onValueChange={setScene}
+              options={sceneOptions}
+              value={scene}
+            />
+          }
+          label='Home scene'
         />
         <FontSetting label='Font' setting='font' />
         <FontSizeSetting />
