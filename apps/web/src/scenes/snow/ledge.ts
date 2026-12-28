@@ -1,17 +1,9 @@
-import type { Stage } from '../scene';
-import { CELL } from './bank';
+import { type Box, topEdge } from '../pixels';
 
-const CORNER = 22;
 const DEEPEST = 3;
 const DUSTING = 0.7;
 const REACH = 3;
 const TAPER = 3;
-
-export type Box = NonNullable<Stage['box']>;
-
-export function ledgeLeft(box: Box) {
-  return Math.round(box.left) + CORNER;
-}
 
 function limit(ledge: number[], column: number) {
   const inset = Math.min(column, ledge.length - 1 - column);
@@ -41,7 +33,7 @@ export function settle(ledge: number[], column: number) {
 }
 
 export function fitLedge(ledge: number[], box: Box, random: () => number) {
-  const count = Math.max(0, Math.floor((box.width - 2 * CORNER) / CELL));
+  const { count } = topEdge(box);
 
   if (count === ledge.length) {
     return;

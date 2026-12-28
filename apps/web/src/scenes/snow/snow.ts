@@ -1,6 +1,7 @@
+import { type Box, CELL, snap, topEdge } from '../pixels';
 import type { Performer, Stage } from '../scene';
-import { CELL, drawBank, drawGround, groundDepth } from './bank';
-import { type Box, fitLedge, ledgeLeft, settle } from './ledge';
+import { drawBank, drawGround, groundDepth } from './bank';
+import { fitLedge, settle } from './ledge';
 
 const AREA_PER_FLAKE = 26_000;
 const MOST_FLAKES = 60;
@@ -27,10 +28,6 @@ function isNewYear(day: Date) {
   const month = day.getMonth();
 
   return (month === 11 && date === 31) || (month === 0 && date === 1);
-}
-
-function snap(value: number) {
-  return Math.floor(value / CELL) * CELL;
 }
 
 export function snow(day: Date, random = Math.random): Performer {
@@ -72,7 +69,7 @@ export function snow(day: Date, random = Math.random): Performer {
   }
 
   function lands({ size, x, y }: Flake, fallen: number, box: Box) {
-    const column = Math.floor((x - ledgeLeft(box)) / CELL);
+    const column = Math.floor((x - topEdge(box).left) / CELL);
     const surface = box.top - (ledge[column] ?? -Infinity) * CELL;
     const bottom = y + size;
 
@@ -127,7 +124,7 @@ export function snow(day: Date, random = Math.random): Performer {
         age: 0,
         vx: push + between(-25, 25),
         vy: -between(lift / 2, lift),
-        x: ledgeLeft(box) + column * CELL,
+        x: topEdge(box).left + column * CELL,
         y: box.top - level * CELL,
       });
     }
@@ -179,7 +176,7 @@ export function snow(day: Date, random = Math.random): Performer {
           base: Math.round(stage.box.top),
           count: ledge.length,
           heightAt: (column) => ledge[column] ?? 0,
-          left: ledgeLeft(stage.box),
+          left: topEdge(stage.box).left,
         });
       }
 
