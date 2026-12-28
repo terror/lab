@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { apiKey } from '../models/credentials';
+import { charge } from '../usage/helpers';
 
 const URL = 'https://ai-gateway.vercel.sh/v4/ai/transcription-model';
 
@@ -55,16 +56,13 @@ async function request(key: string, audio: File, mediaType: string) {
 
 async function recordDictation(ownerId: string, seconds: number) {
   await db.insert(schema.usageEvent).values({
-    cacheRead: 0,
-    cacheWrite: 0,
-    cost: Math.ceil(seconds) * DOLLARS_PER_SECOND,
-    createdAt: new Date(),
-    input: 0,
-    kind: 'dictation',
-    model: MODEL,
-    output: 0,
+    ...charge({
+      cost: Math.ceil(seconds) * DOLLARS_PER_SECOND,
+      kind: 'dictation',
+      model: MODEL,
+      provider: PROVIDER,
+    }),
     ownerId,
-    provider: PROVIDER,
   });
 }
 

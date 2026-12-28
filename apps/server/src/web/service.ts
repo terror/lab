@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { requirePayer } from '../chats/payer';
 import { apiKey } from '../models/credentials';
-import { recordUsage } from '../usage/helpers';
+import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 
 export const searchProviders = [{ id: 'exa', name: 'Exa' }];
@@ -80,17 +80,15 @@ async function record(
   cost: number
 ) {
   if (cost > 0) {
-    await recordUsage(conversationId, {
-      cacheRead: 0,
-      cacheWrite: 0,
-      cost,
-      createdAt: new Date(),
-      input: 0,
-      kind: 'web',
-      model,
-      output: 0,
-      provider: 'exa',
-    });
+    await recordUsage(
+      conversationId,
+      charge({
+        cost,
+        kind: 'web',
+        model,
+        provider: 'exa',
+      })
+    );
   }
 }
 
