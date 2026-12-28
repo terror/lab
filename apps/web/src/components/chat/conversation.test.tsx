@@ -2,6 +2,7 @@ import '@/index.css';
 import {
   FakeEventSource,
   renderWithRouter,
+  sent,
   stubChat,
   stubFetch,
 } from '@/test/helpers';
@@ -405,4 +406,39 @@ test('a shared chat names people once and says who Lab answers', async () => {
     { faces: 0, mention: '@Lab', named: 0, text: 'baz bob@Lab qux' },
     { faces: 0, mention: undefined, named: 0, text: 'Lab answering bazbar' },
   ]);
+});
+
+test('Lab can be asked about a message that didn’t ask it', async () => {
+  const author = { id: 'baz', name: 'baz' };
+
+  const screen = await openChat(
+    [
+      { ...user, data: { asked: true, author, text: '@Lab foo' } },
+      { ...user, data: { asked: false, author, text: '> bar\n\nqux' }, id: 2 },
+    ],
+    { owner: null, people: [{ ...author, image: null }] }
+  );
+
+  await screen
+    .getByLabelText('Transcript')
+    .getByRole('button', { name: 'Ask Lab' })
+    .click();
+
+  await expect
+    .poll(() =>
+      sent(vi.mocked(fetch), 'POST').filter(
+        (request) => request[1] === '/api/conversations/1/messages'
+      )
+    )
+    .toEqual([
+      [
+        'POST',
+        '/api/conversations/1/messages',
+        JSON.stringify({
+          attachments: [],
+          content: '> qux\n\n@Lab',
+          steer: false,
+        }),
+      ],
+    ]);
 });

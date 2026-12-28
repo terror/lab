@@ -96,6 +96,7 @@ const RowContent = memo(function RowContent({
   hop,
   latest = false,
   loading,
+  onAsk,
   onBranch,
   onEarlier,
   onGap,
@@ -118,6 +119,7 @@ const RowContent = memo(function RowContent({
   hop?: 'done' | 'proud';
   latest?: boolean;
   loading: boolean;
+  onAsk?: (text: string) => void;
   onBranch?: (request: BranchRequest) => void;
   onEarlier: () => void;
   onGap: (gap: Gap) => void;
@@ -200,6 +202,8 @@ const RowContent = memo(function RowContent({
         <UserMessage
           bubble={row.bubble}
           entryId={row.entryId}
+          latest={latest}
+          onAsk={onAsk}
           onEdit={
             onBranch &&
             ((content) =>
