@@ -1,3 +1,4 @@
+import { useTraceMenu } from '@/components/chat/chat-trace';
 import { useSharedMenu } from '@/components/chat/shared-menu';
 import { type Speaker, speakersIn } from '@/components/chat/speakers';
 import { ProjectFlask } from '@/components/projects/project-flask';
@@ -102,6 +103,8 @@ function useChatHeader(id: number) {
 
   const shared = useSharedMenu({ id, owned: !reader, shared: Boolean(people) });
 
+  const trace = useTraceMenu({ id, owned: !reader });
+
   return {
     actions,
     options,
@@ -110,6 +113,7 @@ function useChatHeader(id: number) {
     reader,
     renaming,
     shared,
+    trace,
     unavailable: summary.data === null,
   };
 }
@@ -140,7 +144,7 @@ function ChatRename({
 
 function ChatOptions({
   align,
-  header: { actions, options, renaming, shared },
+  header: { actions, options, renaming, shared, trace },
   size,
   title,
 }: {
@@ -168,6 +172,7 @@ function ChatOptions({
         <ChatMenuItems
           {...actions.menu}
           {...shared.items}
+          {...trace.items}
           onRename={renaming.start}
           parts={dropdownParts}
         />
@@ -200,6 +205,7 @@ export function MobileChatHeader({ id }: { id: number }) {
         <ChatOptions align='end' header={header} size='icon' title={title} />
       )}
       {header.shared.dialogs}
+      {header.trace.sheet}
     </>
   );
 }
@@ -247,6 +253,7 @@ export function ChatHeader({ id }: { id: number }) {
         <PeopleButton onClick={shared.onPeople} people={speakersIn(people)} />
       )}
       {shared.dialogs}
+      {header.trace.sheet}
     </header>
   );
 }
