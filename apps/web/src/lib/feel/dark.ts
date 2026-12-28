@@ -8,7 +8,7 @@ function subscribeDark(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-function isDark() {
+export function isDark() {
   return document.documentElement.classList.contains('dark');
 }
 

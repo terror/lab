@@ -306,6 +306,12 @@ export const moments = {
     tier: 'run',
     use: 'A chat finishes or needs you while the tab is hidden, and the tab’s title and icon say so.',
   },
+  'theme.pour': {
+    ms: 500,
+    reduced: 'skip',
+    tier: 'run',
+    use: 'You pick a theme that changes the page, so pixels pour down it and clear to show the new one.',
+  },
 } as const satisfies Record<`${string}.${string}`, Moment>;
 
 export type MomentId = keyof typeof moments;
