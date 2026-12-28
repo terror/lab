@@ -89,23 +89,26 @@ export function Changelog({
 }
 
 function PendingChangelog({
+  loaded,
   onDone,
   since,
 }: {
+  loaded: string;
   onDone: () => void;
   since: string;
 }) {
-  const changelog = useQuery(changelogQueryOptions(since));
+  const changelog = useQuery(changelogQueryOptions(since)).data;
 
-  const entries = changelog.data?.entries ?? [];
+  const current = changelog?.version === loaded;
+  const entries = changelog?.entries ?? [];
 
   useEffect(() => {
-    if (changelog.isSuccess && entries.length === 0) {
+    if (current && entries.length === 0) {
       onDone();
     }
-  }, [changelog.isSuccess, entries.length, onDone]);
+  }, [current, entries.length, onDone]);
 
-  if (entries.length === 0) {
+  if (!current || entries.length === 0) {
     return null;
   }
 
@@ -141,5 +144,11 @@ export function Updates() {
     return null;
   }
 
-  return <PendingChangelog onDone={() => setSeen(loaded)} since={seen} />;
+  return (
+    <PendingChangelog
+      loaded={loaded}
+      onDone={() => setSeen(loaded)}
+      since={seen}
+    />
+  );
 }
