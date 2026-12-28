@@ -1,3 +1,4 @@
+import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -100,16 +101,22 @@ test('images need a model that reads them', async () => {
 test('attachment names are escaped in the prompt', async () => {
   const headers = await signIn();
 
-  const id = await chat(headers, {
+  const seen: Message[] = [];
+
+  script(({ messages }) => {
+    seen.push(...messages);
+
+    return fauxAssistantMessage('foo');
+  });
+
+  await chat(headers, {
     attachments: [{ name: 'foo"<bar>&', text: 'baz', type: 'file' }],
     content: 'foo',
   });
 
-  const items = await entries(headers, id);
-
   expect(
-    items.find(({ kind }) => kind === 'lab.message')?.model?.[0]?.content
-  ).toBe('foo\n\n<file name="foo&quot;&lt;bar&gt;&amp;">\nbaz\n</file>');
+    seen.flatMap(({ content, role }) => (role === 'user' ? [content] : []))
+  ).toEqual(['foo\n\n<file name="foo&quot;&lt;bar&gt;&amp;">\nbaz\n</file>']);
 });
 
 test('attachments must fit the model context window', async () => {

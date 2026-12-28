@@ -7,9 +7,9 @@ import { streamSSE } from 'hono/streaming';
 
 import { allowed, auth } from '../account/auth';
 import { canOpen } from '../core/records';
-import { stripOps, stripView } from './images';
 import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';
+import { stripOps, stripView } from './strip';
 
 const LIMIT = 20;
 
