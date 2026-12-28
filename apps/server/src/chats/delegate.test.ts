@@ -34,8 +34,8 @@ import { env } from '../env';
 import { extensions, grants } from '../extensions';
 import { models } from '../models/models';
 import { readComputerFile, useSandboxProvider } from '../sandbox/service';
+import { usagePipeline } from '../usage/events';
 import { recordUsage } from '../usage/helpers';
-import { usagePipeline } from '../usage/routes';
 import { searchChats } from './history-tools';
 
 type Harness = ReturnType<typeof harness>;

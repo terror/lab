@@ -9,7 +9,7 @@ import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { blocked } from '../extensions';
-import { usagePipeline } from './routes';
+import { usagePipeline } from './events';
 
 test('usage is summarized from assistant responses', async () => {
   const headers = await signIn();

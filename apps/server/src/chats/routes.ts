@@ -18,7 +18,6 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listPins } from '../artifacts/pins';
-import artifacts from '../artifacts/routes';
 import { assertNever } from '../assert';
 import { harness } from '../core/harness';
 import { toEntryId, toSubmissionId } from '../core/ids';
@@ -565,7 +564,6 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .route('/:id/artifacts', artifacts)
   .patch('/:id', idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
