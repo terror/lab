@@ -41,6 +41,8 @@ import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
 import {
+  useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type Dispatch,
@@ -50,6 +52,8 @@ import {
   type SubmitEvent,
 } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
+
+type Delivery = 'background' | 'steer' | 'submit';
 
 const noQuotes: string[] = [];
 
@@ -127,14 +131,16 @@ export function Composer({
   const note = useCurrentNote();
   const { model, replacement } = useAnsweringModel(chosen);
   const [focused, setFocused] = useState(false);
+  const [pending, setPending] = useState<Delivery>();
   const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const online = useOnline();
 
   const content = draft.trim();
-  const empty = !content && attachments.length === 0;
 
   const dictation = useDictation(onDraftChange);
+
+  const empty = !content && attachments.length === 0 && !dictation.holding;
 
   const listening = dictation.state.kind === 'listening';
 
@@ -169,43 +175,59 @@ export function Composer({
 
   useDroppedFiles((files) => void intake.addFiles(files));
 
-  const blocked =
-    empty || submitting === true || intake.waiting || dictation.holding;
+  const unready = empty || submitting === true || intake.waiting;
 
-  const ready = () => {
-    if (blocked) {
-      return false;
+  const blocked = unready || (pending !== undefined && dictation.holding);
+
+  const senders = {
+    background: onBackground,
+    steer: steering ? onSteer : onSubmit,
+    submit: onSubmit,
+  };
+
+  const deliver = (delivery: Delivery) => {
+    if (unready) {
+      return;
     }
 
     if (intake.room < 0) {
       notifyError(attachmentLimitMessage);
-      return false;
+      return;
     }
 
     dictation.cancel();
-
-    return true;
+    senders[delivery]?.(content);
   };
 
-  const submit = (steer: boolean) => {
-    if (!ready()) {
+  const send = (delivery: Delivery) => {
+    if (blocked) {
       return;
     }
 
-    if (steer && onSteer) {
-      onSteer(content);
+    if (dictation.holding) {
+      setPending(delivery);
+      dictation.stop();
       return;
     }
 
-    onSubmit(content);
+    deliver(delivery);
   };
 
-  const background = () => {
-    if (!onBackground || !ready()) {
-      return;
+  const settle = useEffectEvent((delivery: Delivery) => {
+    if (dictation.state.kind === 'written') {
+      deliver(delivery);
     }
+  });
 
-    onBackground(content);
+  useEffect(() => {
+    if (pending && !dictation.holding) {
+      settle(pending);
+    }
+  }, [dictation.holding, pending]);
+
+  const dictate = () => {
+    setPending(undefined);
+    dictation.start();
   };
 
   const runCommand = async (command: SlashCommand) => {
@@ -246,7 +268,7 @@ export function Composer({
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-      background();
+      send('background');
       return;
     }
 
@@ -259,14 +281,14 @@ export function Composer({
       event.preventDefault();
 
       if (value.slice(selectionStart, selectionEnd) !== '…') {
-        submit(steering && command);
+        send(steering && command ? 'steer' : 'submit');
       }
     }
   };
 
   const onFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    submit(false);
+    send('submit');
   };
 
   return (
@@ -326,7 +348,12 @@ export function Composer({
         </div>
         <div className='flex items-center gap-2 px-3 pb-3'>
           <AttachMenu
-            background={onBackground && { disabled: blocked, run: background }}
+            background={
+              onBackground && {
+                disabled: blocked,
+                run: () => send('background'),
+              }
+            }
             intake={intake}
           />
           {shared && !answering && (
@@ -342,7 +369,7 @@ export function Composer({
             {dictation.supported && (!drafting || listening || writing) && (
               <DictateButton
                 listening={listening}
-                onClick={listening ? dictation.stop : dictation.start}
+                onClick={listening ? dictation.stop : dictate}
                 writing={writing}
               />
             )}
@@ -352,7 +379,7 @@ export function Composer({
                 disabled={blocked}
                 hint='Steer the current answer'
                 keys='⌘↵'
-                onClick={() => submit(true)}
+                onClick={() => send('steer')}
                 type='button'
                 variant='secondary'
               >

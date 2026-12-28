@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 class FakeRecognition extends EventTarget {
@@ -42,7 +42,15 @@ class FakeRecognition extends EventTarget {
   }
 }
 
-function Harness({ initial, running }: { initial: string; running: boolean }) {
+function Harness({
+  initial,
+  onSubmit,
+  running,
+}: {
+  initial: string;
+  onSubmit: (content: string) => void;
+  running: boolean;
+}) {
   const [draft, setDraft] = useState(initial);
 
   return (
@@ -54,7 +62,7 @@ function Harness({ initial, running }: { initial: string; running: boolean }) {
         onAttachmentsChange={() => undefined}
         onDraftChange={setDraft}
         onModelChange={() => undefined}
-        onSubmit={() => undefined}
+        onSubmit={onSubmit}
         running={running}
       />
       <Button onClick={() => setDraft((current) => `qux\n\n${current}`)}>
@@ -72,10 +80,12 @@ async function render(
   {
     handler = noModels,
     initial = 'foo',
+    onSubmit = () => undefined,
     running = false,
   }: {
     handler?: Parameters<typeof stubFetch>[0];
     initial?: string;
+    onSubmit?: (content: string) => void;
     running?: boolean;
   } = {}
 ) {
@@ -85,7 +95,9 @@ async function render(
   vi.stubGlobal('webkitSpeechRecognition', undefined);
 
   return (
-    await renderWithQuery(<Harness initial={initial} running={running} />)
+    await renderWithQuery(
+      <Harness initial={initial} onSubmit={onSubmit} running={running} />
+    )
   ).screen;
 }
 
@@ -204,20 +216,26 @@ test('sending ignores what dictation hears late', async () => {
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
 });
 
-test('the home screen app records what you say and writes it down', async () => {
+async function renderRecorder(
+  written: () => Response | Promise<Response>,
+  onSubmit?: (content: string) => void
+) {
   vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 
   Object.assign(navigator, { standalone: true });
 
   const context = new AudioContext();
 
+  onTestFinished(async () => {
+    Reflect.deleteProperty(navigator, 'standalone');
+    await context.close();
+  });
+
   const { stream } = context.createMediaStreamDestination();
 
   vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream);
 
   const bodies: unknown[] = [];
-
-  const written = Promise.withResolvers<Response>();
 
   const handler = (url: URL, init?: RequestInit) => {
     if (url.pathname !== '/api/dictation') {
@@ -230,22 +248,25 @@ test('the home screen app records what you say and writes it down', async () => 
 
     bodies.push(init.body);
 
-    return written.promise;
+    return written();
   };
 
-  const screen = await render(FakeRecognition, { handler });
+  return {
+    bodies,
+    screen: await render(FakeRecognition, { handler, onSubmit }),
+    stream,
+  };
+}
+
+test('the home screen app records what you say and writes it down', async () => {
+  const { bodies, screen, stream } = await renderRecorder(() =>
+    Response.json({ text: 'bar' })
+  );
 
   await screen.getByRole('button', { name: 'Dictate' }).click();
   await screen.getByRole('button', { name: 'Stop dictation' }).click();
 
-  const send = screen.getByRole('button', { name: 'Send' });
-
-  await expect.element(send).toBeDisabled();
-
-  written.resolve(Response.json({ text: 'bar' }));
-
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo bar');
-  await expect.element(send).toBeEnabled();
 
   expect([
     bodies.map(
@@ -254,8 +275,48 @@ test('the home screen app records what you say and writes it down', async () => 
     ),
     stream.getTracks().map(({ readyState }) => readyState),
   ]).toEqual([[[true, 'audio/webm']], ['ended']]);
+});
 
-  await context.close();
+test('sending while recording writes down what you said first', async () => {
+  const onSubmit = vi.fn<(content: string) => void>();
 
-  Reflect.deleteProperty(navigator, 'standalone');
+  const written = Promise.withResolvers<Response>();
+
+  const { screen } = await renderRecorder(() => written.promise, onSubmit);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+
+  const send = screen.getByRole('button', { name: 'Send' });
+
+  await send.click();
+
+  await expect.element(send).toBeDisabled();
+
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  written.resolve(Response.json({ text: 'bar' }));
+
+  await expect.poll(() => onSubmit.mock.calls).toEqual([['foo bar']]);
+  await expect.element(send).toBeEnabled();
+});
+
+test('sending while recording keeps the draft when writing it down fails', async () => {
+  const onSubmit = vi.fn<(content: string) => void>();
+
+  const { screen } = await renderRecorder(
+    () => Response.json({ error: 'bar' }, { status: 502 }),
+    onSubmit
+  );
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+
+  const send = screen.getByRole('button', { name: 'Send' });
+
+  await send.click();
+
+  await expect.element(screen.getByText('bar')).toBeVisible();
+  await expect.element(send).toBeEnabled();
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
+
+  expect(onSubmit).not.toHaveBeenCalled();
 });

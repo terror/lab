@@ -1,7 +1,8 @@
 export type DictationState =
   | { kind: 'idle' }
   | { kind: 'listening' }
-  | { kind: 'writing' };
+  | { kind: 'writing' }
+  | { kind: 'written' };
 
 export const idle: DictationState = { kind: 'idle' };
 
