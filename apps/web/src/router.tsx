@@ -18,12 +18,12 @@ import { readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
 import { pageTransition } from '@/lib/feel/page-transition';
+import { lazyPage } from '@/lib/lazy-page';
 import { inPhoneApp, openPagesOnPhone } from '@/lib/native';
 import {
   Navigate,
   createRootRoute,
   createRoute,
-  lazyRouteComponent,
   createRouter,
   notFound,
   useLocation,
@@ -110,10 +110,7 @@ const newChatRoute = createRoute({
 });
 
 const libraryRoute = createRoute({
-  component: lazyRouteComponent(
-    () => import('@/components/library/library'),
-    'Library'
-  ),
+  component: lazyPage(() => import('@/components/library/library'), 'Library'),
   getParentRoute: () => chatRoute,
   loader: () => openLibrary(queryClient),
   path: '/library',
@@ -121,7 +118,7 @@ const libraryRoute = createRoute({
 });
 
 const scheduledRoute = createRoute({
-  component: lazyRouteComponent(
+  component: lazyPage(
     () => import('@/components/scheduled/scheduled'),
     'Scheduled'
   ),
@@ -134,7 +131,7 @@ const scheduledRoute = createRoute({
 });
 
 const projectsRoute = createRoute({
-  component: lazyRouteComponent(
+  component: lazyPage(
     () => import('@/components/projects/projects'),
     'Projects'
   ),
@@ -143,10 +140,7 @@ const projectsRoute = createRoute({
 });
 
 const projectRoute = createRoute({
-  component: lazyRouteComponent(
-    () => import('@/components/projects/project'),
-    'Project'
-  ),
+  component: lazyPage(() => import('@/components/projects/project'), 'Project'),
   getParentRoute: () => chatRoute,
   params: {
     parse: ({ projectId }) => ({ projectId: positiveId(projectId) }),
@@ -182,7 +176,7 @@ const conversationRoute = createRoute({
 });
 
 const appRoute = createRoute({
-  component: lazyRouteComponent(
+  component: lazyPage(
     () => import('@/components/artifacts/artifact-page'),
     'ArtifactPage'
   ),
@@ -201,7 +195,7 @@ const appRoute = createRoute({
 });
 
 const settingsRoute = createRoute({
-  component: lazyRouteComponent(
+  component: lazyPage(
     () => import('@/components/settings/settings'),
     'Settings'
   ),
