@@ -10,6 +10,7 @@ import { usePreference } from '@/lib/data/preferences';
 import { useOpenSettings } from '@/lib/location';
 import { onNative } from '@/lib/native';
 import { shortcutCommand } from '@/lib/shortcuts';
+import type { ShortcutCommand } from '@lab/protocol/preferences';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
   type ReactNode,
@@ -78,7 +79,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
         setOpen(false);
         openSettings();
       },
-    };
+    } satisfies Record<ShortcutCommand, () => void>;
 
     const onKeyDown = (event: KeyboardEvent) => {
       const run = commands[shortcutCommand(event, shortcuts) ?? ''];
