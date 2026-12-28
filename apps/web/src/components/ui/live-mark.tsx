@@ -2,6 +2,8 @@ import { markShapes } from '@/components/shared/lab-mark';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
+import { Outfit, type OutfitName } from './outfit';
+
 const sparkles = [
   { dx: -5, dy: -5, part: 'sparkle', size: 3, x: 5, y: 4 },
   { dx: 5, dy: -5, part: 'sparkle', size: 3, x: 24, y: 4 },
@@ -43,9 +45,11 @@ type LiveMarkState = (typeof liveMarkStates)[number];
 
 function LiveMark({
   className,
+  outfit,
   state = 'idle',
   ...props
 }: Omit<React.ComponentProps<'svg'>, 'children'> & {
+  outfit?: OutfitName;
   state?: LiveMarkState;
 }) {
   return (
@@ -107,6 +111,7 @@ function LiveMark({
           x='14'
           y='10'
         />
+        {outfit && <Outfit name={outfit} />}
         <rect
           className='fill-spark-blue'
           data-part='drip'

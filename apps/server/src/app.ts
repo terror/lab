@@ -31,6 +31,7 @@ import { errorResponse, errorResponses, tagByResource } from './http/openapi';
 import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
 import library from './library/routes';
 import memory from './memory/routes';
+import milestones from './milestones';
 import { defaultModel, listModels } from './models/models';
 import providers from './models/routes';
 import presence from './people/presence';
@@ -171,6 +172,7 @@ const api = new Hono()
   .route('/push', push)
   .route('/library', library)
   .route('/memory', memory)
+  .route('/milestones', milestones)
   .route('/schedules', schedules)
   .route('/search', search)
   .route('/skills', skills)

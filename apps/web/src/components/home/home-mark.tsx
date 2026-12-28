@@ -2,9 +2,11 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { onActivity } from '@/lib/activity';
 import { useUnreadChats } from '@/lib/data/conversations';
 import { useDraft } from '@/lib/data/drafts';
+import { useMilestone } from '@/lib/data/milestones';
 import { modelsQueryOptions } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { spring, useMaxFeatures } from '@/lib/feel/motion';
+import { outfitFor } from '@/lib/feel/outfits';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -134,11 +136,14 @@ function useDoze(enabled: boolean) {
 }
 
 export function HomeMark({ assemble }: { assemble: boolean }) {
+  const dressed = useMoment('home.dress').on;
   const idle = useMoment('home.idle').on;
   const playful = useMoment('home.toy').on;
   const fizz = useMoment('home.fizz');
   const unread = useUnreadChats();
   const [draft] = useDraft('new');
+  const milestone = useMilestone();
+  const [today] = useState(() => new Date());
 
   const waiting = unread.data?.waiting ?? [];
 
@@ -217,7 +222,11 @@ export function HomeMark({ assemble }: { assemble: boolean }) {
           className='flex origin-bottom'
           transition={spring.lively}
         >
-          <LiveMark className='size-10' state={toy ?? states[pose]} />
+          <LiveMark
+            className='size-10'
+            outfit={dressed ? outfitFor(today, milestone) : undefined}
+            state={toy ?? states[pose]}
+          />
         </m.span>
       </m.span>
     </LazyMotion>
