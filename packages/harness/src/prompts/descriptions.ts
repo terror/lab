@@ -17,6 +17,7 @@ import connectorList from './tools/connector_list.jinja' with { type: 'text' };
 import connectorRemove from './tools/connector_remove.jinja' with { type: 'text' };
 import connectorUpdate from './tools/connector_update.jinja' with { type: 'text' };
 import delegate from './tools/delegate.jinja' with { type: 'text' };
+import directions from './tools/directions.jinja' with { type: 'text' };
 import forget from './tools/forget.jinja' with { type: 'text' };
 import imageGenerate from './tools/image_generate.jinja' with { type: 'text' };
 import libraryRead from './tools/library_read.jinja' with { type: 'text' };
@@ -82,6 +83,7 @@ export const descriptions = {
   connectorRemove: fixed(connectorRemove),
   connectorUpdate: fixed(connectorUpdate),
   delegate: fixed(delegate),
+  directions: fixed(directions),
   forget: fixed(forget),
   imageGenerate: fixed(imageGenerate),
   libraryRead: template<{ length: number }>(libraryRead),

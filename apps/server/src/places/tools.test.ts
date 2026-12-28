@@ -113,6 +113,85 @@ test('the agent finds places and shows them on a map', async () => {
   });
 });
 
+test('the agent shows the way between places', async () => {
+  const headers = await signInAdmin();
+
+  const routes = [
+    {
+      geometry: {
+        coordinates: [Array.from({ length: 1_000 }, (_, index) => [index, 0])],
+      },
+      properties: {
+        distance: 1_200.4,
+        legs: [
+          {
+            steps: [
+              { distance: 1_200.4, instruction: { text: 'foo' } },
+              { distance: 0 },
+            ],
+          },
+        ],
+        time: 601,
+      },
+    },
+  ];
+
+  const requests = geoapify((request) =>
+    request.pathname === '/v1/routing'
+      ? Response.json({ features: routes.splice(0) })
+      : found(request)
+  );
+
+  await connectProvider(headers, 'geoapify');
+
+  const way = toolCall('directions', {
+    mode: 'walk',
+    places: ['961b6dd3', '3b64db95'],
+  });
+
+  script(
+    search({ category: 'catering.cafe', near: 'foo' }),
+    search({ query: 'foo' }),
+    way,
+    way,
+    fauxAssistantMessage('foo')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const [, , details] = (await toolDetails(headers, id)) as {
+    distance?: number;
+    duration?: number;
+    line?: number[][];
+    mode?: string;
+    places?: { name: string }[];
+  }[];
+
+  expect({
+    details: {
+      ...details,
+      line: [details?.line?.length, details?.line?.at(-1)],
+      places: details?.places?.map(({ name }) => name),
+    },
+    outputs: (await toolOutputs(headers, id)).slice(2),
+    request: decodeURIComponent(url(requests.mock.calls[3]?.[0] ?? '').href),
+  }).toEqual({
+    details: {
+      distance: 1_200.4,
+      duration: 601,
+      line: [501, [999, 0]],
+      mode: 'walk',
+      places: ['foo', 'baz'],
+    },
+    outputs: [
+      'The user sees this route on a map: 1200 m, about 11 minutes without traffic.\n\nfoo (1200 m)',
+      'Couldn’t find a way between those places.',
+    ],
+    request:
+      'https://api.geoapify.com/v1/routing?mode=walk&waypoints=1,2|3,4&apiKey=qux',
+  });
+});
+
 test('a place search that cannot run says why', async () => {
   const headers = await signInAdmin();
 
@@ -149,7 +228,7 @@ test('a place search that cannot run says why', async () => {
     "Maps aren't set up. The user can add a Geoapify key in Settings → Providers.",
     'Geoapify rejected the API key. The user can update it in Settings → Providers.',
     'Geoapify’s limit is used up for now. Try again later.',
-    'Place search failed (500).',
+    'Geoapify couldn’t answer (500).',
     'Couldn’t find “foo”. Try a fuller address.',
     'Give a query, or a category with near.',
     'No places found.',

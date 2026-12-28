@@ -1,4 +1,4 @@
-import type { ToolDetails } from '@lab/protocol/details';
+import type { ToolDetails, TravelMode } from '@lab/protocol/details';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
@@ -10,6 +10,8 @@ export const placeProviders = [{ id: 'geoapify', name: 'Geoapify' }];
 const GEOAPIFY_URL = 'https://api.geoapify.com';
 
 const RADIUS = 1_500;
+
+const LINE_POINTS = 500;
 
 const NOT_CONFIGURED =
   "Maps aren't set up. The user can add a Geoapify key in Settings → Providers.";
@@ -46,6 +48,30 @@ const geocodedSchema = z.object({ results: z.array(resultSchema) });
 
 const placesSchema = z.object({
   features: z.array(z.object({ properties: resultSchema })),
+});
+
+const routeSchema = z.object({
+  features: z.array(
+    z.object({
+      geometry: z.object({
+        coordinates: z.array(z.array(z.array(z.number()))),
+      }),
+      properties: z.object({
+        distance: z.number(),
+        legs: z.array(
+          z.object({
+            steps: z.array(
+              z.object({
+                distance: z.number(),
+                instruction: z.object({ text: z.string() }).optional(),
+              })
+            ),
+          })
+        ),
+        time: z.number(),
+      }),
+    })
+  ),
 });
 
 function placeId(id: string) {
@@ -107,7 +133,7 @@ async function geoapify(
   }
 
   if (!response.ok) {
-    throw new Error(`Place search failed (${response.status}).`);
+    throw new Error(`Geoapify couldn’t answer (${response.status}).`);
   }
 
   return response.json();
@@ -216,5 +242,51 @@ export async function searchPlaces(
     count: results.length,
     places: results.map(place),
     ...(around && { near: around.formatted }),
+  };
+}
+
+function thinned(line: readonly number[][]) {
+  const stride = Math.ceil(line.length / LINE_POINTS);
+
+  return line.filter(
+    (_, index) => index % stride === 0 || index === line.length - 1
+  );
+}
+
+export async function findRoute(
+  places: readonly Place[],
+  mode: TravelMode,
+  signal: AbortSignal | undefined
+) {
+  const { features } = routeSchema.parse(
+    await geoapify(
+      '/v1/routing',
+      {
+        mode,
+        waypoints: places
+          .map(({ latitude, longitude }) => `${latitude},${longitude}`)
+          .join('|'),
+      },
+      signal
+    )
+  );
+
+  const [route] = features;
+
+  if (!route) {
+    throw new Error('Couldn’t find a way between those places.');
+  }
+
+  const { geometry, properties } = route;
+
+  return {
+    distance: properties.distance,
+    duration: properties.time,
+    line: thinned(geometry.coordinates.flat()),
+    steps: properties.legs.flatMap(({ steps }) =>
+      steps.flatMap(({ distance, instruction }) =>
+        instruction ? [{ distance, text: instruction.text }] : []
+      )
+    ),
   };
 }
