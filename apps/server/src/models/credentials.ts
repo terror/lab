@@ -149,9 +149,7 @@ function unseal(providerId: string, sealed: string) {
     console.error(`Unable to decrypt the ${providerId} credential`);
   }
 
-  return (
-    opened && { credential: opened.value as Credential, stale: opened.stale }
-  );
+  return opened?.value as Credential | undefined;
 }
 
 const cache = new Map<string, Credential | undefined>();
@@ -166,16 +164,7 @@ async function read(providerId: string) {
     .from(table)
     .where(eq(table.providerId, providerId));
 
-  const opened = row && unseal(providerId, row.credential);
-
-  const credential = opened?.credential;
-
-  if (opened?.stale && credential) {
-    await db
-      .update(table)
-      .set({ credential: seal(credential, current, `provider:${providerId}`) })
-      .where(eq(table.providerId, providerId));
-  }
+  const credential = row && unseal(providerId, row.credential);
 
   cache.set(providerId, credential);
 
@@ -188,7 +177,7 @@ export const credentials: CredentialStore = {
     const rows = await db.select().from(table);
 
     return rows.flatMap(({ credential, providerId }) => {
-      const type = unseal(providerId, credential)?.credential.type;
+      const type = unseal(providerId, credential)?.type;
 
       return type ? [{ providerId, type }] : [];
     });
