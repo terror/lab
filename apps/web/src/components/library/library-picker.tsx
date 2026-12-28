@@ -1,4 +1,4 @@
-import { Tile } from '@/components/library/library-tile';
+import { Tile, TileSkeletons } from '@/components/library/library-tile';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   InputGroup,
   InputGroupAddon,
@@ -17,8 +18,11 @@ import {
 } from '@/components/ui/input-group';
 import { type LibraryItem, useLibrarySearch } from '@/lib/data/library';
 import { loadedItems } from '@/lib/data/paged-list';
+import { emptyCopy } from '@/lib/feel/voice';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
+
+const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4';
 
 type PickerProps = {
   attached: ReadonlySet<number>;
@@ -35,6 +39,21 @@ function describe(limit: number, full: boolean) {
   return limit === 1
     ? 'You can attach 1 more item.'
     : `You can attach ${limit} more items.`;
+}
+
+function PickerEmpty({ searched }: { searched: boolean }) {
+  if (searched) {
+    return (
+      <EmptyState {...emptyCopy('matches')} description='Try fewer words.' />
+    );
+  }
+
+  return (
+    <EmptyState
+      {...emptyCopy('library')}
+      description='Images and files from your chats collect here.'
+    />
+  );
 }
 
 function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
@@ -74,20 +93,17 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
         <InputGroupInput
           aria-label='Search library'
           onChange={(event) => setSearch(event.target.value)}
-          placeholder='Search your files'
+          placeholder='Search'
           value={search}
         />
       </InputGroup>
       <div className='-mx-1 max-h-112 min-h-48 overflow-y-auto p-1'>
+        {list.status === 'loading' && <TileSkeletons className={grid} />}
         {list.status === 'failed' && (
           <LoadError onRetry={list.retry} subject='your library' />
         )}
-        {empty && (
-          <p className='py-16 text-center text-sm text-muted-foreground'>
-            {query ? `No matches for “${query}”.` : 'Your library is empty.'}
-          </p>
-        )}
-        <div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
+        {empty && <PickerEmpty searched={query.length > 0} />}
+        <div className={grid}>
           {loadedItems(list).map((item) => {
             const chosen = selected.some(({ id }) => id === item.id);
 
