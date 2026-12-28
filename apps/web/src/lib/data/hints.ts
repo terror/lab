@@ -19,22 +19,20 @@ export const notes: Record<string, string> = {
 
 type Note = { id: string; retire: () => void };
 
-type Session = {
-  confirmed: boolean;
-  done: boolean;
-  note?: Note;
-  taught?: string;
-  left?: number;
-};
+type Session =
+  | { id: string; kind: 'claiming' }
+  | { id: string; kind: 'teaching'; left: number; note?: Note }
+  | { kind: 'open' }
+  | { kind: 'spent' };
 
-const untaught: Session = { confirmed: false, done: false };
+const untaught: Session = { kind: 'open' };
 
-let session = untaught;
+let session: Session = untaught;
 
 const listeners = new Set<() => void>();
 
-function update(change: Partial<Session>) {
-  session = { ...session, ...change };
+function enter(next: Session) {
+  session = next;
 
   for (const listener of listeners) {
     listener();
@@ -81,8 +79,24 @@ export function useLedger() {
   };
 }
 
+function claimed(id: string, fresh: boolean, seen: readonly string[]): Session {
+  if (fresh) {
+    return { id, kind: 'teaching', left: NOTE_MS };
+  }
+
+  return seen.includes(id) ? untaught : { kind: 'spent' };
+}
+
 async function claim(id: string, queryClient: QueryClient) {
-  update({ taught: id });
+  const claiming: Session = { id, kind: 'claiming' };
+
+  const settle = (next: Session) => {
+    if (session === claiming) {
+      enter(next);
+    }
+  };
+
+  enter(claiming);
 
   try {
     const { fresh, preferences } = await call(
@@ -91,15 +105,9 @@ async function claim(id: string, queryClient: QueryClient) {
 
     queryClient.setQueryData(preferencesQueryOptions.queryKey, preferences);
 
-    if (fresh) {
-      update({ confirmed: true });
-    } else if (preferences.hints.includes(id)) {
-      update({ taught: undefined });
-    } else {
-      update({ done: true });
-    }
+    settle(claimed(id, fresh, preferences.hints));
   } catch {
-    update({ done: true });
+    settle({ kind: 'spent' });
   }
 }
 
@@ -129,9 +137,13 @@ export function useSeen(id: string, when: boolean) {
   }, [fresh, id, queryClient]);
 }
 
+function about(current: Session, id: string) {
+  return 'id' in current && current.id === id ? current.kind : undefined;
+}
+
 function retireTaught(id: string) {
-  if (session.taught === id) {
-    update({ done: true });
+  if (about(session, id)) {
+    enter({ kind: 'spent' });
   }
 }
 
@@ -139,7 +151,7 @@ export function useHint(id: string, eligible: boolean) {
   const queryClient = useQueryClient();
   const allowed = useMoment('discovery.hint').on;
   const { loaded, seen } = useLedger();
-  const { confirmed, done, taught } = useSession();
+  const current = useSession();
   const visible = useVisible();
 
   const ready =
@@ -147,23 +159,23 @@ export function useHint(id: string, eligible: boolean) {
     loaded &&
     visible &&
     allowed &&
-    taught === undefined &&
+    current.kind === 'open' &&
     !seen.includes(id);
 
   useEffect(() => {
-    if (!ready || session.taught !== undefined) {
-      return;
+    if (ready && session.kind === 'open') {
+      void claim(id, queryClient);
     }
-
-    void claim(id, queryClient);
   }, [id, queryClient, ready]);
 
   const retire = useCallback(() => retireTaught(id), [id]);
 
+  const state = about(current, id);
+
   return {
-    pending: ready || (eligible && taught === id && !confirmed && !done),
+    pending: ready || (eligible && state === 'claiming'),
     retire,
-    show: eligible && taught === id && confirmed && !done && allowed,
+    show: eligible && state === 'teaching' && allowed,
   };
 }
 
@@ -174,11 +186,11 @@ export function useNote(id: string, eligible: boolean) {
   const shown = show && visible;
 
   useEffect(() => {
-    if (!shown) {
+    if (!shown || session.kind !== 'teaching') {
       return undefined;
     }
 
-    const left = session.left ?? NOTE_MS;
+    const { left } = session;
 
     if (left <= 0) {
       retire();
@@ -190,15 +202,15 @@ export function useNote(id: string, eligible: boolean) {
 
     const note = { id, retire };
 
-    update({ note });
+    enter({ ...session, note });
 
     const timer = setTimeout(retire, left);
 
     return () => {
       clearTimeout(timer);
 
-      if (session.note === note) {
-        update({ left: until - Date.now(), note: undefined });
+      if (session.kind === 'teaching' && session.note === note) {
+        enter({ id, kind: 'teaching', left: until - Date.now() });
       }
     };
   }, [id, retire, shown]);
@@ -207,5 +219,7 @@ export function useNote(id: string, eligible: boolean) {
 }
 
 export function useCurrentNote() {
-  return useSession().note;
+  const current = useSession();
+
+  return current.kind === 'teaching' ? current.note : undefined;
 }
