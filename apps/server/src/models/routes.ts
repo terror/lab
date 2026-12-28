@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requireAdmin, requireUser } from '../account/auth';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
-import { sandboxProviders } from '../sandbox/service';
+import { sandboxProviders } from '../sandbox/active-provider';
 import { searchProviders } from '../web/service';
 import { credentials } from './credentials';
 import { keyProviders } from './models';

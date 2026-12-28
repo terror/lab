@@ -9,6 +9,7 @@ import { requireUser } from '../account/auth';
 import { type BunServer, streamUser } from '../chats/event-streams';
 import { uuidParam, validator } from '../http/validator';
 import type { MacEvent } from '../schemas';
+import { MAX_SAVE_BYTES } from './files';
 import {
   type MacRequest,
   answerMac,
@@ -17,7 +18,6 @@ import {
   macReply,
   openMacLink,
 } from './mac';
-import { MAX_SAVE_BYTES } from './service';
 
 const HEARTBEAT_MS = 25_000;
 

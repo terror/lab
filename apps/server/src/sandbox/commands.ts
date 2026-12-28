@@ -1,0 +1,73 @@
+import { type Computer, type Where, computerFor } from './chat-computer';
+
+const OUTPUT_LIMIT = 4_000_000;
+
+export async function run(
+  computer: Computer,
+  command: string,
+  {
+    onOutput,
+    signal,
+    timeoutMs = 120_000,
+  }: {
+    onOutput?: (chunk: string) => void;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+  } = {}
+) {
+  const chunks: string[] = [];
+
+  let length = 0;
+
+  const { exitCode } = await computer.provider.run(computer, {
+    command,
+    cwd: computer.chat,
+    onOutput: (chunk) => {
+      if (length < OUTPUT_LIMIT) {
+        chunks.push(chunk.slice(0, OUTPUT_LIMIT - length));
+      }
+
+      length += chunk.length;
+      onOutput?.(chunk);
+    },
+    signal,
+    timeoutMs,
+  });
+
+  const output = chunks.join('');
+
+  return {
+    exitCode,
+    output:
+      length > OUTPUT_LIMIT
+        ? `${output}\n\n[Output cut at ${OUTPUT_LIMIT} characters.]`
+        : output,
+  };
+}
+
+export async function runCommand(
+  where: Where,
+  {
+    command,
+    onOutput,
+    signal,
+    timeoutMs,
+  }: {
+    command: string;
+    onOutput: (chunk: string) => void;
+    signal: AbortSignal | undefined;
+    timeoutMs: number;
+  }
+) {
+  const computer = await computerFor(where);
+
+  const started = Date.now();
+
+  const { exitCode, output } = await run(computer, command, {
+    onOutput,
+    signal,
+    timeoutMs,
+  });
+
+  return { durationMs: Date.now() - started, exitCode, output };
+}
