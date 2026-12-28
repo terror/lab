@@ -2,8 +2,8 @@ use {
   self::{
     base64::Base64, command::Command, computer_error::ComputerError, device::Device,
     display_path::DisplayPath, filesystem_error::FilesystemError, folder::Folder, job::Job,
-    jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu, progress::Progress,
-    progress_event::ProgressEvent, settings::Settings, updates::Updates,
+    jobs::Jobs, line_match::LineMatch, listing::Listing, menu::menu, notifications::Opened,
+    progress::Progress, progress_event::ProgressEvent, settings::Settings, updates::Updates,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -51,7 +51,7 @@ use {
       WINDOW_SUBMENU_ID,
     },
     utils::config::{BackgroundThrottlingPolicy, FrontendDist},
-    webview::{DownloadEvent, NewWindowResponse},
+    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent},
   },
   tauri_plugin_deep_link::DeepLinkExt,
   tauri_plugin_window_state::StateFlags,
@@ -158,6 +158,7 @@ fn main() {
         .build(),
     )
     .manage(Jobs::default())
+    .manage(Opened::default())
     .manage(Updates::default())
     .invoke_handler(tauri::generate_handler![
       computer::computer_cancel,
@@ -261,7 +262,15 @@ fn main() {
         .on_page_load({
           let loaded = loaded.clone();
 
-          move |_window, _payload| loaded.store(true, atomic::Ordering::Relaxed)
+          move |window, payload| {
+            loaded.store(true, atomic::Ordering::Relaxed);
+
+            if payload.event() == PageLoadEvent::Finished
+              && let Err(error) = notifications::deliver(&window)
+            {
+              eprintln!("error: failed to open a notification: {error}");
+            }
+          }
         })
         .build()?;
 
