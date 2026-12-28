@@ -10,6 +10,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { env } from '../env';
+import { agentSignIn } from '../mcp/sign-in';
 import { handoff } from './handoff';
 
 export function isAdmin({ email }: { email?: string | null }) {
@@ -147,7 +148,7 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [expo(), handoff()],
+  plugins: [agentSignIn(), expo(), handoff()],
   secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     google: {

@@ -1,6 +1,7 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
 import { loadMarkdown } from '@/components/shared/load-markdown';
+import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
 import { Root } from '@/components/shell/root';
@@ -227,6 +228,27 @@ const desktopRoute = createRoute({
   validateSearch: (search) => desktopSearchSchema.parse(search),
 });
 
+const connectSearchSchema = z.object({
+  request: z.string().optional().catch(undefined),
+});
+
+function ConnectPage() {
+  const { request } = connectRoute.useSearch();
+
+  return request ? (
+    <ConnectAgent request={request} />
+  ) : (
+    <Navigate replace to='/' />
+  );
+}
+
+const connectRoute = createRoute({
+  component: ConnectPage,
+  getParentRoute: () => rootRoute,
+  path: '/connect',
+  validateSearch: (search) => connectSearchSchema.parse(search),
+});
+
 const routeTree = rootRoute.addChildren([
   chatRoute.addChildren([
     newChatRoute,
@@ -237,6 +259,7 @@ const routeTree = rootRoute.addChildren([
     conversationRoute,
     appRoute,
   ]),
+  connectRoute,
   desktopRoute,
   settingsRoute,
 ]);

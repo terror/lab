@@ -379,6 +379,20 @@
       "when": 1798485373927,
       "tag": "0053_agent_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798488468191,
+      "tag": "0054_agent_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798488468556,
+      "tag": "0055_drop_agent_keys",
+      "breakpoints": true
     }
   ]
 }

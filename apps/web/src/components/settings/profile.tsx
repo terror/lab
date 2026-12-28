@@ -1,4 +1,4 @@
-import { AgentKey } from '@/components/settings/agent-key';
+import { Agents } from '@/components/settings/agents';
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
@@ -195,24 +195,26 @@ function Advanced() {
   const [developerMode, setDeveloperMode] = usePreference('developerMode');
 
   return (
-    <section className='flex flex-col gap-2'>
-      <SectionHeading>Advanced</SectionHeading>
-      <ul className='flex flex-col gap-0.5'>
-        <SettingRow
-          control={
-            <Switch
-              checked={developerMode}
-              id='developer-mode'
-              onCheckedChange={setDeveloperMode}
-            />
-          }
-          description='View and copy a trace of a chat from its menu, and connect a coding agent.'
-          htmlFor='developer-mode'
-          label='Developer mode'
-        />
-        {developerMode && <AgentKey />}
-      </ul>
-    </section>
+    <>
+      <section className='flex flex-col gap-2'>
+        <SectionHeading>Advanced</SectionHeading>
+        <ul className='flex flex-col gap-0.5'>
+          <SettingRow
+            control={
+              <Switch
+                checked={developerMode}
+                id='developer-mode'
+                onCheckedChange={setDeveloperMode}
+              />
+            }
+            description='View and copy a trace of a chat from its menu, and connect a coding agent.'
+            htmlFor='developer-mode'
+            label='Developer mode'
+          />
+        </ul>
+      </section>
+      {developerMode && <Agents />}
+    </>
   );
 }
 

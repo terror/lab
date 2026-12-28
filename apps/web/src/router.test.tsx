@@ -156,6 +156,27 @@ test('a project address without a number goes home', async () => {
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
 
+test('a coding agent’s request reaches its page unchanged', async () => {
+  const request = 'client_id=foo&exp=1&resource=http%3A%2F%2Fbar&sig=a%2Bb%3D';
+
+  const screen = await renderSignedIn();
+
+  void router.navigate({
+    href: `/connect?${new URLSearchParams({ request }).toString()}`,
+    viewTransition: false,
+  });
+
+  await expect
+    .element(
+      screen.getByRole('heading', { name: 'Connect a coding agent to Lab?' })
+    )
+    .toBeVisible();
+
+  expect(router.state.location.search).toEqual({ request });
+
+  await router.navigate({ to: '/', viewTransition: false });
+});
+
 async function openApp() {
   await page.viewport(1280, 800);
 

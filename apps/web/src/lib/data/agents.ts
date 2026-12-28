@@ -1,0 +1,70 @@
+import { notify } from '@/lib/feel/notify';
+import { queryOptions } from '@tanstack/react-query';
+import type { InferResponseType } from 'hono/client';
+import { z } from 'zod';
+
+import { authClient } from './auth';
+import { call, client } from './client';
+import { useRefreshMutation } from './mutations';
+
+const { agents } = client.mcp;
+
+export type Agent = InferResponseType<
+  typeof agents.$get,
+  200
+>['agents'][number];
+
+export const agentsQueryOptions = queryOptions({
+  queryKey: ['agents'],
+  queryFn: ({ signal }) => call(agents.$get(undefined, { init: { signal } })),
+});
+
+export function agentName(name: string | null | undefined) {
+  return name?.trim() || 'a coding agent';
+}
+
+export function useDisconnectAgent() {
+  return useRefreshMutation(
+    ({ id }: Agent) => call(agents[':id'].$delete({ param: { id } })),
+    {
+      onSuccess: (_, _queryClient, { name }) =>
+        notify(`${agentName(name)} disconnected.`),
+      set: agentsQueryOptions.queryKey,
+    }
+  );
+}
+
+const requesterSchema = z.object({ client_name: z.string().optional() });
+
+export function requesterQueryOptions(request: string) {
+  return queryOptions({
+    queryKey: ['agent-request', request],
+    queryFn: async ({ signal }) => {
+      const id = new URLSearchParams(request).get('client_id') ?? '';
+
+      const { data } = await authClient.$fetch('/oauth2/public-client', {
+        query: { client_id: id },
+        signal,
+      });
+
+      return agentName(requesterSchema.parse(data).client_name);
+    },
+  });
+}
+
+const answerSchema = z.object({ url: z.string() });
+
+export async function answerRequest(request: string, accept: boolean) {
+  const { data } = await authClient.$fetch('/oauth2/consent', {
+    body: { accept, oauth_query: request },
+    method: 'POST',
+  });
+
+  const answer = answerSchema.safeParse(data);
+
+  if (!answer.success) {
+    throw new Error('This sign-in expired. Try again from your coding agent.');
+  }
+
+  return answer.data.url;
+}

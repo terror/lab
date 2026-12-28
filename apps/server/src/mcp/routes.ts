@@ -5,8 +5,9 @@ import { Hono } from 'hono';
 
 import { type User, requireUser } from '../account/auth';
 import { env } from '../env';
-import { BODY_BYTES, limitBody } from '../http/validator';
-import { createKey, deleteKey, requireKey, savedKey } from './keys';
+import { found } from '../http/found';
+import { BODY_BYTES, keyParam, limitBody } from '../http/validator';
+import { disconnectAgent, listAgents, requireAgent } from './agents';
 import { tools } from './tools';
 
 async function respond(user: User, request: Request) {
@@ -30,18 +31,27 @@ async function respond(user: User, request: Request) {
 }
 
 const mcp = new Hono()
-  .get('/key', requireUser, async (c) =>
-    c.json({ key: await savedKey(c.get('user').id) })
+  .get('/agents', requireUser, async (c) =>
+    c.json({ agents: await listAgents(c.get('user').id) })
   )
-  .post('/key', requireUser, async (c) =>
-    c.json({ key: await createKey(c.get('user').id) }, 201)
-  )
-  .delete('/key', requireUser, async (c) => {
-    await deleteKey(c.get('user').id);
+  .delete('/agents/:id', requireUser, keyParam, async (c) => {
+    const { id } = c.get('user');
 
-    return c.json({ key: null });
+    found(
+      await disconnectAgent(id, c.req.valid('param').id),
+      'Agent not found'
+    );
+
+    return c.json({ agents: await listAgents(id) });
   })
-  .post('/', requireKey, limitBody(BODY_BYTES), (c) =>
+  .get('/connect', (c) => {
+    const request = new URL(c.req.url).search.slice(1);
+
+    return c.redirect(
+      `/connect?${new URLSearchParams({ request }).toString()}`
+    );
+  })
+  .post('/', requireAgent, limitBody(BODY_BYTES), (c) =>
     respond(c.get('user'), c.req.raw)
   )
   .all('/', (c) => c.body(null, 405, { allow: 'POST' }));
