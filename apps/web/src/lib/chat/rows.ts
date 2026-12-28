@@ -6,7 +6,7 @@ import {
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
-import { MESSAGE_KIND } from '@lab/protocol/schemas';
+import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
 
 import { entryBubble, scheduledTask, type UserBubble } from './bubbles';
 import { type Part, visible } from './parts';
@@ -104,7 +104,7 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
     return [{ key, kind: 'compaction' }];
   }
 
-  if (!userKinds.has(entry.kind)) {
+  if (!userKinds.has(entry.kind) || message?.content === CONTINUE_PROMPT) {
     return [];
   }
 

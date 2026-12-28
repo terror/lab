@@ -11,6 +11,7 @@ const table = schema.conversationMember;
 
 export const sharedExtensions = [
   'codemode',
+  'lab.answer',
   'lab.artifacts',
   'lab.artifact-apps',
   'lab.ask',

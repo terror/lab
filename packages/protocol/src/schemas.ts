@@ -36,6 +36,9 @@ export const documentTypes = {
 
 export const MESSAGE_KIND = 'lab.message';
 
+export const CONTINUE_PROMPT =
+  'Your last turn ended without an answer or a tool call. Carry on from where you left off, or if the work is done, answer now.';
+
 export const UNCHANGED_TOOL = 'schedule_unchanged' satisfies ToolName;
 
 export type RunEnding =

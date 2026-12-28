@@ -1,6 +1,7 @@
 import type { ConversationId, Extension } from '@earendil-works/pi-durable';
 import {
   type Grant,
+  answer,
   artifacts,
   ask,
   assistant,
@@ -64,6 +65,7 @@ const limitSpend = spend(blocked);
 
 export const grants: readonly Grant[] = [
   { extension: identity, tools: [] },
+  { extension: answer, tools: [] },
   { extension: compact, tools: [] },
   { extension: history, tools: ['chat_read', 'chat_search'] },
   { extension: library, tools: ['library_read', 'library_search'] },
@@ -85,6 +87,7 @@ async function granted(conversationId: ConversationId) {
 }
 
 export const extensions: readonly Extension[] = [
+  answer,
   artifacts,
   artifactApps,
   ask,

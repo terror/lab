@@ -571,7 +571,9 @@ test('subagents that fail are reported beside the ones that finish', async () =>
 
   expect([
     await outcome({ baz: reporting() }),
-    await outcome({ baz: () => fauxAssistantMessage('') }),
+    await outcome({
+      baz: () => fauxAssistantMessage('', { stopReason: 'length' }),
+    }),
   ]).toEqual([
     [[false, `${preface}\n\n## bar\n\n${stopped}\n\n## qux\n\nbaz report`]],
     [

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { failureEnding } from './failure';
+import { EMPTY_ANSWER, failureEnding } from './failure';
 
 function endings(...details: string[]) {
   return details.map((detail) =>
@@ -18,6 +18,7 @@ test('a model error says what went wrong when the provider does', () => {
       'OpenAI API error (401): {"message":"foo"}',
       '{"error":{"code":400,"message":"API key not valid."}}'
     ),
+    empty: endings(EMPTY_ANSWER),
     limit: endings('403: {"metadata":{"limit_source":"openrouter_key_limit"}}'),
     low: endings(
       '402: {"metadata":{"limit_source":"openrouter_credits"}}',
@@ -32,6 +33,7 @@ test('a model error says what went wrong when the provider does', () => {
   }).toEqual({
     busy: ['busy_provider', 'busy_provider'],
     key: ['rejected_key', 'rejected_key'],
+    empty: ['no_answer'],
     limit: ['provider_limit'],
     low: ['low_balance', 'low_balance'],
     missing: ['missing_model', 'missing_model'],
