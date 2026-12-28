@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
+import { failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
@@ -147,7 +148,7 @@ async function outcome(
     case 'unanswered':
       return {
         entryId: submission.entry ?? null,
-        reason: submission.reason,
+        reason: failureEnding(submission),
         status: 'failed',
       };
     case 'done': {

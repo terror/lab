@@ -123,7 +123,11 @@ export function Transcript({
         {failure !== undefined && failedReply === undefined && (
           <Message>
             <MessageContent className='gap-3 text-base'>
-              <RunFailure mark={mark} reason={failure} />
+              <RunFailure
+                mark={mark}
+                provider={model?.provider}
+                reason={failure}
+              />
               {onRetry && failure !== 'nothing_to_answer' && (
                 <MessageActions
                   latest

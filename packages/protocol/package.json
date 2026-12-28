@@ -7,6 +7,7 @@
     "./assert": "./src/assert.ts",
     "./cards": "./src/cards.ts",
     "./details": "./src/details.ts",
+    "./failure": "./src/failure.ts",
     "./lengths": "./src/lengths.ts",
     "./mentions": "./src/mentions.ts",
     "./plan": "./src/plan.ts",

@@ -1,6 +1,7 @@
 import { ToolConversation } from '@/components/tools';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
@@ -483,6 +484,43 @@ test('Retry spins on a stopped reply but leaves a failed one to its mended mark'
     'retry',
     'none',
   ]);
+});
+
+async function lowBalance(admin: boolean, provider: string) {
+  const client = new QueryClient();
+
+  client.setQueryData(['profile'], { admin });
+
+  const { screen } = await renderWithQuery(
+    <AssistantMessage
+      failure='low_balance'
+      model={{ id: 'foo', provider }}
+      parts={[]}
+      progress={new Map()}
+      results={new Map()}
+      streaming={false}
+    />,
+    client
+  );
+
+  const text = screen.getByRole('alert').element().textContent;
+
+  await screen.unmount();
+
+  return text;
+}
+
+test('only an admin low on OpenRouter credits is told where to add them', async () => {
+  stubPreferences();
+
+  const title =
+    'Couldn’t answer because the balance with the provider is too low';
+
+  expect([
+    await lowBalance(true, 'openrouter'),
+    await lowBalance(false, 'openrouter'),
+    await lowBalance(true, 'foo'),
+  ]).toEqual([`${title} · Add OpenRouter credits`, title, title]);
 });
 
 function thinkingSince(at: number) {
