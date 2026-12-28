@@ -1,9 +1,11 @@
 /// <reference path="./jinja.d.ts" />
+import type { AppProblems } from '@lab/app-kit/check';
 import { appClasses, appVariables } from '@lab/app-kit/kit';
 import { cardExample, cardSignatures } from '@lab/protocol/cards';
 import { STORE_KEY_LIMIT, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
 
 import type { NetworkMode } from '../network';
+import mcp from './agents/mcp.jinja' with { type: 'text' };
 import shared from './agents/shared.jinja' with { type: 'text' };
 import subagent from './agents/subagent.jinja' with { type: 'text' };
 import readingLog from './examples/reading-log.html' with { type: 'text' };
@@ -13,8 +15,10 @@ import compaction from './helpers/compaction.jinja' with { type: 'text' };
 import status from './helpers/status.jinja' with { type: 'text' };
 import tidy from './helpers/tidy.jinja' with { type: 'text' };
 import title from './helpers/title.jinja' with { type: 'text' };
+import appProblems from './notes/app_problems.jinja' with { type: 'text' };
 import reports from './notes/reports.jinja' with { type: 'text' };
 import restarted from './notes/restarted.jinja' with { type: 'text' };
+import webPage from './notes/web_page.jinja' with { type: 'text' };
 import artifactApps from './sections/artifact_apps.jinja' with { type: 'text' };
 import artifacts from './sections/artifacts.jinja' with { type: 'text' };
 import cards from './sections/cards.jinja' with { type: 'text' };
@@ -31,7 +35,7 @@ import sandbox from './sections/sandbox.jinja' with { type: 'text' };
 import schedule from './sections/schedule.jinja' with { type: 'text' };
 import skills from './sections/skills.jinja' with { type: 'text' };
 import web from './sections/web.jinja' with { type: 'text' };
-import { template } from './template';
+import { fixed, template } from './template';
 
 type Named = { id: number; name: string };
 
@@ -43,11 +47,10 @@ type Fact = {
   text: string;
 };
 
-function fixed(source: string) {
-  return template<Record<string, never>>(source)({});
-}
+export { descriptions } from './descriptions';
 
 export const templates = {
+  appProblems: template<AppProblems>(appProblems),
   artifactApps: template<{ keys: number; length: string }>(artifactApps)({
     keys: STORE_KEY_LIMIT,
     length: STORE_VALUE_LENGTH.toLocaleString('en-US'),
@@ -78,6 +81,7 @@ export const templates = {
   formatting: fixed(formatting),
   identity: fixed(identity),
   images: template<{ images: Named[]; searchable: boolean }>(images),
+  mcp: fixed(mcp),
   memory: template<{
     general: Fact[];
     instructions: string;
@@ -107,4 +111,5 @@ export const templates = {
   tidy: fixed(tidy),
   title: fixed(title),
   web: fixed(web),
+  webPage: template<{ text: string; title: string; url: string }>(webPage),
 };

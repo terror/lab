@@ -17,6 +17,7 @@ import {
   obj,
   opt,
   str,
+  descriptions,
 } from '@lab/harness';
 import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 import { and, asc, isNull } from 'drizzle-orm';
@@ -99,7 +100,7 @@ const isDate = (value: string) => z.iso.date().safeParse(value).success;
 
 const search = readTool({
   name: 'chat_search',
-  description: `Search the user's other chats for earlier discussions, or leave out query to list them newest first, up to ${LIST_LIMIT}, for example to summarize a week. Dates are days in the user's timezone. Returns chat ids to pass to chat_read. Only works when the user has turned on referencing other chats.`,
+  description: descriptions.chatSearch({ limit: LIST_LIMIT }),
   parameters: obj({
     after: opt(
       str({
@@ -161,7 +162,7 @@ const search = readTool({
 
 const read = readTool({
   name: 'chat_read',
-  description: `Read one of the user's other chats by id, ${HISTORY_READ_LENGTH} characters at a time; pass offset to continue. Only works when the user has turned on referencing other chats.`,
+  description: descriptions.chatRead({ length: HISTORY_READ_LENGTH }),
   parameters: obj({
     id: int({ minimum: 1 }),
     offset: opt(int({ minimum: 0 })),

@@ -17,6 +17,7 @@ import {
   opt,
   str,
   waitingTool,
+  descriptions,
 } from '@lab/harness';
 import {
   type Approval,
@@ -92,7 +93,7 @@ async function trashChat(conversationId: ConversationId, id: ConversationId) {
 const chatRename = labTool({
   name: 'chat_rename',
   trims: ['title'],
-  description: 'Rename a chat in the sidebar.',
+  description: descriptions.chatRename,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
@@ -115,7 +116,7 @@ const chatRename = labTool({
 
 const chatPin = labTool({
   name: 'chat_pin',
-  description: 'Pin a chat to the top of the sidebar, or unpin it.',
+  description: descriptions.chatPin,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
@@ -135,8 +136,7 @@ const chatPin = labTool({
 
 const chatDelete = labTool({
   name: 'chat_delete',
-  description:
-    'Move a chat to the Trash. The user can restore it from Settings → Trash or with trash_restore.',
+  description: descriptions.chatDelete,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: int({ description: 'The chat id.', minimum: 1 }),
@@ -150,7 +150,7 @@ const chatDelete = labTool({
 
 const trashList = readTool({
   name: 'trash_list',
-  description: 'List the chats and projects in the Trash.',
+  description: descriptions.trashList,
   parameters: obj({}),
   execute: async (_args, api, context) => {
     const items = await listTrash(await requireOwner(api.conversationId));
@@ -170,7 +170,7 @@ const trashList = readTool({
 
 const trashRestore = labTool({
   name: 'trash_restore',
-  description: 'Restore a chat or project from the Trash.',
+  description: descriptions.trashRestore,
   callers: ['model', 'tools'],
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api) => {
@@ -191,8 +191,7 @@ const trashRestore = labTool({
 
 const trashPurge = waitingTool({
   name: 'trash_purge',
-  description:
-    'Permanently delete a chat or project from the Trash. This cannot be undone, so the user must approve it.',
+  description: descriptions.trashPurge,
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api, context) => {
     const purged = await api.memo<Purged>('purged', context);

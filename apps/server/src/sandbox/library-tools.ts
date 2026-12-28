@@ -1,4 +1,14 @@
-import { int, obj, opt, str, caught, labTool, once, text } from '@lab/harness';
+import {
+  int,
+  obj,
+  opt,
+  str,
+  caught,
+  labTool,
+  once,
+  text,
+  descriptions,
+} from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing } from './approval';
@@ -7,8 +17,7 @@ import { at, computer, path } from './parameters';
 
 export const sandboxUpload = labTool({
   name: 'sandbox_upload',
-  description:
-    "Copy a file from the user's library onto the computer. Find library ids with library_search.",
+  description: descriptions.sandboxUpload,
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({
@@ -44,8 +53,7 @@ export const sandboxUpload = labTool({
 
 export const sandboxSave = labTool({
   name: 'sandbox_save',
-  description:
-    "Save a file from the computer to the user's library and show it in the chat. Use it for files the user should get, such as reports, images, or exports.",
+  description: descriptions.sandboxSave,
   callers: ['model'],
   parameters: obj({
     computer,

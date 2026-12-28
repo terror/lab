@@ -7,7 +7,11 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
-import { checkAppEdit, checkNewApp } from '@lab/app-kit/check';
+import {
+  type AppProblems,
+  checkAppEdit,
+  checkNewApp,
+} from '@lab/app-kit/check';
 import { APP_KIT } from '@lab/app-kit/kit';
 import { assertNever } from '@lab/protocol/assert';
 import {
@@ -19,7 +23,7 @@ import {
 } from '@lab/protocol/details';
 
 import { pages } from '../pages';
-import { templates } from '../prompts';
+import { descriptions, templates } from '../prompts';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, readTool } from './tool';
@@ -239,10 +243,13 @@ export async function changeArtifact(
   return changed;
 }
 
+function fixes(problems: AppProblems | undefined) {
+  return problems ? `\n\n${templates.appProblems(problems)}` : '';
+}
+
 const artifactCreate = labTool({
   name: 'artifact_create',
-  description:
-    'Show the user an interactive HTML artifact (an app, calculator, chart, game, visualization, or page) rendered live in the chat. Write one complete HTML document with inline CSS and JavaScript.',
+  description: descriptions.artifactCreate,
   callers: ['model'],
   parameters: obj({
     id: str({
@@ -296,7 +303,7 @@ const artifactCreate = labTool({
             version: 1,
           },
           output: text(
-            `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${checkNewApp(content)}`
+            `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${fixes(checkNewApp(content))}`
           ),
         };
       case 'exists':
@@ -353,8 +360,7 @@ export function applyEdits(
 
 const artifactUpdate = labTool({
   name: 'artifact_update',
-  description:
-    'Change an artifact you created and show the new version. Prefer small edits, each replacing text that appears exactly once; pass content only to rewrite the whole document.',
+  description: descriptions.artifactUpdate,
   callers: ['model'],
   parameters: obj({
     content: opt(
@@ -443,7 +449,7 @@ const artifactUpdate = labTool({
         ...(kit === undefined ? {} : { kit }),
       },
       output: text(
-        `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.${checkAppEdit(result.before, content)}`
+        `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.${fixes(checkAppEdit(result.before, content))}`
       ),
     };
   },
@@ -451,8 +457,7 @@ const artifactUpdate = labTool({
 
 const artifactRead = readTool({
   name: 'artifact_read',
-  description:
-    'Read the current HTML of an artifact in this chat, for example before editing one created earlier.',
+  description: descriptions.artifactRead,
   parameters: obj({
     id: artifactId,
     offset: opt(

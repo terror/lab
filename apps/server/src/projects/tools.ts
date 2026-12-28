@@ -19,6 +19,7 @@ import {
   waitingTool,
   whenApproved,
   templates,
+  descriptions,
 } from '@lab/harness';
 import {
   PROJECT_INSTRUCTIONS_LENGTH,
@@ -102,8 +103,7 @@ function updated(changed: Project | undefined) {
 
 const projectList = readTool({
   name: 'project_list',
-  description:
-    "List the user's projects. Projects group related chats in the sidebar.",
+  description: descriptions.projectList,
   parameters: obj({}),
   execute: async (_args, api) => {
     const projects = await listProjects(await requireOwner(api.conversationId));
@@ -121,8 +121,7 @@ const projectList = readTool({
 const projectCreate = labTool({
   name: 'project_create',
   trims: ['name'],
-  description:
-    'Create a new project. Use chat_move afterwards to put chats in it.',
+  description: descriptions.projectCreate,
   callers: ['model', 'tools'],
   parameters: obj({ name }),
   execute: async (args, api, context) => {
@@ -146,8 +145,7 @@ const projectCreate = labTool({
 const projectUpdate = waitingTool({
   name: 'project_update',
   trims: ['name'],
-  description:
-    'Rename a project or replace its instructions, which apply to every chat in it. Only the fields you pass change. The user approves new instructions first.',
+  description: descriptions.projectUpdate,
   parameters: obj({
     id: projectId,
     instructions: opt(
@@ -192,8 +190,7 @@ const projectUpdate = waitingTool({
 
 const projectDelete = labTool({
   name: 'project_delete',
-  description:
-    'Move a project and every chat in it to the Trash. The user can restore them from Settings → Trash.',
+  description: descriptions.projectDelete,
   callers: ['model', 'tools'],
   parameters: obj({ id: projectId }),
   execute: async (args, api) => {
@@ -210,8 +207,7 @@ const projectDelete = labTool({
 
 const chatMove = labTool({
   name: 'chat_move',
-  description:
-    'Move a chat into a project, or out of its project when project_id is omitted. Moves this chat unless chat_id is given.',
+  description: descriptions.chatMove,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(
@@ -248,7 +244,7 @@ const READ_LENGTH = 100_000;
 
 const projectFileRead = readTool({
   name: 'project_file_read',
-  description: `Read a file from this chat's project by id. Text is returned ${READ_LENGTH} characters at a time; pass offset to read further into long files.`,
+  description: descriptions.projectFileRead({ length: READ_LENGTH }),
   parameters: obj({
     id: int({ minimum: 1 }),
     length: opt(int({ maximum: READ_LENGTH, minimum: 1 })),

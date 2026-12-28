@@ -24,73 +24,55 @@ function syntaxError(code: string) {
   }
 }
 
-function broken(html: string) {
-  const errors = [...html.matchAll(scripts)].flatMap(
-    ([, code = '']) => syntaxError(code) ?? []
-  );
+export type AppProblems = {
+  colors: boolean;
+  dialogs: boolean;
+  errors: string[];
+  font: boolean;
+  icons: string[];
+  network: boolean;
+  storage: boolean;
+  tweaks: boolean;
+};
 
-  return [
-    ...errors.map((error) => `A script does not parse: ${error}.`),
-    ...(readTweaks(html) === undefined
-      ? ['The lab-tweaks list is not valid, so its controls do not show.']
-      : []),
-    ...(remote.test(html)
-      ? [
-          'It loads something from the network, which is blocked. Put it inline.',
-        ]
-      : []),
-    ...(/\b(?:local|session)Storage\b/.test(html)
-      ? ['It uses browser storage, which fails here. Use lab.store.']
-      : []),
-    ...(/(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(/.test(html)
-      ? ['It opens a browser dialog, which is blocked. Use a dialog element.']
-      : []),
-  ];
-}
-
-function offStyle(html: string) {
-  const unknown = [
-    ...new Set(
-      [...html.matchAll(/data-lucide=["']([a-z0-9-]+)["']/g)].flatMap(
-        ([, name = '']) => (icons.has(name) ? [] : [name])
-      )
+function broken(html: string): AppProblems {
+  return {
+    colors: false,
+    dialogs: /(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(/.test(html),
+    errors: [...html.matchAll(scripts)].flatMap(
+      ([, code = '']) => syntaxError(code) ?? []
     ),
-  ];
-
-  return [
-    ...(unknown.length > 0
-      ? [`These icons do not exist: ${unknown.join(', ')}.`]
-      : []),
-    ...((html.match(color)?.length ?? 0) >= HARD_COLORS
-      ? [
-          'It writes its own colors. Unless it is a game or the user asked for that look, use the theme variables, so it also works in dark mode.',
-        ]
-      : []),
-    ...(/\bfont-family:(?!\s*(?:inherit|var\(|system-ui|-apple-system|ui-|sans-serif|monospace))/i.test(
-      html
-    )
-      ? ['It sets a font. Leave the font out, unless the user asked for one.']
-      : []),
-  ];
+    font: false,
+    icons: [],
+    network: remote.test(html),
+    storage: /\b(?:local|session)Storage\b/.test(html),
+    tweaks: readTweaks(html) === undefined,
+  };
 }
 
-function report(problems: string[]) {
-  if (problems.length === 0) {
-    return '';
-  }
-
-  return [
-    '',
-    '',
-    'Fix these with one artifact_update, then carry on:',
-    ...problems.map((problem) => `- ${problem}`),
-  ].join('\n');
+function report(problems: AppProblems) {
+  return Object.values(problems).some((problem) =>
+    Array.isArray(problem) ? problem.length > 0 : problem
+  )
+    ? problems
+    : undefined;
 }
 
 export function checkNewApp(html: string) {
-  return report([...broken(html), ...offStyle(html)]);
+  const names = [...html.matchAll(/data-lucide=["']([a-z0-9-]+)["']/g)].map(
+    ([, name = '']) => name
+  );
+
+  return report({
+    ...broken(html),
+    colors: (html.match(color)?.length ?? 0) >= HARD_COLORS,
+    font: /\bfont-family:(?!\s*(?:inherit|var\(|system-ui|-apple-system|ui-|sans-serif|monospace))/i.test(
+      html
+    ),
+    icons: [...new Set(names)].filter((name) => !icons.has(name)),
+  });
 }
 
 export function checkAppEdit(before: string, html: string) {
-  return broken(before).length > 0 ? '' : report(broken(html));
+  return report(broken(before)) ? undefined : report(broken(html));
 }

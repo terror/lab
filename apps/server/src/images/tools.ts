@@ -14,6 +14,7 @@ import {
   once,
   text,
   templates,
+  descriptions,
 } from '@lab/harness';
 
 import { isShared, requireChat } from '../core/records';
@@ -40,8 +41,7 @@ async function sources(conversationId: ConversationId) {
 
 const imageGenerate = labTool({
   name: 'image_generate',
-  description:
-    "Create an image from a prompt, or edit images from the user's library by passing their ids. Saves the image to the library, shows it in the chat, and returns its library id.",
+  description: descriptions.imageGenerate,
   callers: ['model'],
   parameters: obj({
     images: opt(

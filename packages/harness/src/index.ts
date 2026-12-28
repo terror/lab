@@ -20,7 +20,7 @@ export {
   helperModels,
 } from './helper';
 export { pages } from './pages';
-export { templates } from './prompts';
+export { descriptions, templates } from './prompts';
 export { purgeConversations } from './purge';
 export { createRegistry } from '@earendil-works/pi-durable';
 

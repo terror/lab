@@ -9,6 +9,7 @@ import {
   text,
   userDocs,
   templates,
+  descriptions,
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -28,8 +29,7 @@ const KILLED_CODES = new Set([124, 137]);
 
 const sandboxExec = labTool({
   name: 'sandbox_exec',
-  description:
-    "Run a shell command on the user's computer, starting in the working directory. Returns the exit code and the command's output.",
+  description: descriptions.sandboxExec,
   callers: ['model'],
   replay: 'safe',
   parameters: obj({

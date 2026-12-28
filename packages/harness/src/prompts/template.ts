@@ -31,3 +31,7 @@ export function template<Values extends object>(
     return new Strict(environment).run(parsed).toString().trimEnd();
   };
 }
+
+export function fixed(source: string) {
+  return template<Record<string, never>>(source)({});
+}

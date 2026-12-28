@@ -14,7 +14,7 @@ import {
 import { arr, obj, str } from '@earendil-works/pi-schema';
 import type { ToolName } from '@lab/protocol/details';
 
-import { templates } from '../prompts';
+import { descriptions, templates } from '../prompts';
 import { errorMessage, failure, once, text } from './results';
 import { labTool } from './tool';
 
@@ -133,8 +133,7 @@ async function report(
 export function delegate(admit: Admit, granted: Granted) {
   const delegateTool = labTool({
     name: 'delegate',
-    description:
-      "Hand tasks to subagents that work in parallel and report back. Each subagent starts fresh: it sees only its prompt, not this conversation, and it cannot ask the user anything. It can search and read the web, the user's library files and other chats, and files on the user's computer, but it cannot run code or change anything. Use it for research or reading that splits into independent parts, or when the material would crowd this conversation and you only need the findings. You get back each subagent's final report.",
+    description: descriptions.delegate,
     callers: ['model'],
     replay: 'safe',
     parameters: obj({
