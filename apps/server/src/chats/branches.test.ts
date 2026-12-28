@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
@@ -157,6 +157,14 @@ test('an edited message is resent with its attachments in a branch', async () =>
 
   const original = await entries(headers, id);
 
+  const seen: Message[] = [];
+
+  script(({ messages: sent }) => {
+    seen.push(...sent);
+
+    return fauxAssistantMessage('foo');
+  });
+
   const edited = await branch(headers, id, {
     content: 'qux',
     entryId: original.findLast(({ kind }) => kind === 'lab.message')!.id,
@@ -174,20 +182,31 @@ test('an edited message is resent with its attachments in a branch', async () =>
     branch: messages(items),
     image: await image.text(),
     original: await entries(headers, id),
+    seen: seen.findLast(({ role }) => role === 'user')?.content,
   }).toEqual({
     branch: [
       [id, { files: [], text: 'foo' }, 'foo'],
       [
         edited,
-        { files: [{ name: 'foo.png', type: 'image' }, file], text: 'qux' },
+        {
+          files: [
+            { name: 'foo.png', type: 'image' },
+            { name: 'foo.txt', type: 'file' },
+          ],
+          text: 'qux',
+        },
         [
-          { text: 'qux\n\n<file name="foo.txt">\nbar\n</file>', type: 'text' },
+          { text: 'qux', type: 'text' },
           { data: '', mimeType: 'image/png', type: 'image' },
         ],
       ],
     ],
     image: 'foo',
     original,
+    seen: [
+      { text: 'qux\n\n<file name="foo.txt">\nbar\n</file>', type: 'text' },
+      { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
+    ],
   });
 });
 

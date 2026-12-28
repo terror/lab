@@ -11,8 +11,9 @@ import { readableChat } from './actions';
 import { newestEntry } from './branches';
 import { openingView, streamEvents } from './event-streams';
 import { flushHistory } from './history';
-import { imageAt, stripImages } from './images';
+import { imageAt } from './images';
 import { findMessages } from './message-search';
+import { stripEntry } from './strip';
 import { ownedSubagent } from './subagents';
 
 const imageParams = validator(
@@ -58,7 +59,7 @@ async function entryPage(
     BACKGROUND_CONTEXT
   );
 
-  return { items: page.items.map(stripImages), next: page.next };
+  return { items: page.items.map(stripEntry), next: page.next };
 }
 
 const transcript = new Hono()

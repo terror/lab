@@ -132,7 +132,7 @@ test('event streams close once their session ends or their chat is trashed', asy
   }).toEqual({ kept: false, signedOut: true, trashed: true });
 });
 
-test('a photo you send is not streamed back to you', async () => {
+test('files you send are not streamed back to you', async () => {
   const headers = await signIn();
 
   const id = await create(headers);
@@ -142,6 +142,7 @@ test('a photo you send is not streamed back to you', async () => {
   await call(headers, 'POST', `/conversations/${id}/messages`, {
     attachments: [
       { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+      { name: 'baz', text: 'quux', type: 'file' },
     ],
     content: 'bar',
   });
@@ -163,8 +164,9 @@ test('a photo you send is not streamed back to you', async () => {
     .split('\n')
     .find((line) => line.includes('"entries"') && line.includes('"image"'));
 
-  expect([entry?.includes('"data":""'), entry?.includes('Zm9v')]).toEqual([
-    true,
-    false,
-  ]);
+  expect(
+    ['"data":""', '"name":"baz"', 'Zm9v', 'quux'].map((part) =>
+      entry?.includes(part)
+    )
+  ).toEqual([true, true, false, false]);
 });
