@@ -32,6 +32,7 @@ import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { type MessageData, messageData } from './message-entry';
+import { settleModel } from './model';
 import { chatPeople } from './sharing';
 
 export const MESSAGE_LENGTH = 4_000_000;
@@ -323,6 +324,11 @@ export async function submitMessage(
   }
 
   await checkStorage(ownerId, attachmentBytes(draft.attachments));
+
+  if (asked) {
+    await settleModel(conversation);
+  }
+
   await selectConnectors(conversation, ownerId);
 
   const mentions = await mentionsIn(

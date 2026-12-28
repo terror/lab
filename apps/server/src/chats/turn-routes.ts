@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AgentDoc } from '@earendil-works/pi-durable';
 import { titleChat } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
@@ -13,7 +12,7 @@ import { toSubmissionId } from '../core/ids';
 import { registry } from '../core/registry';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { findModel, modelChange, models } from '../models/models';
+import { findModel, modelChange } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { ownedChat, readChat, readableChat } from './actions';
 import { answerAsk } from './asks';
@@ -29,6 +28,7 @@ import {
   stopAnswer,
   submitMessage,
 } from './messages';
+import { answeringModel } from './model';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
 
@@ -76,15 +76,8 @@ const turns = new Hono()
 
       const { steer, ...draft } = c.req.valid('json');
 
-      const agent = await harness().snapshot(
-        AgentDoc,
-        conversation.id,
-        BACKGROUND_CONTEXT
-      );
-
       checkAttachments(
-        agent?.model &&
-          models.getModel(agent.model.provider, agent.model.modelId),
+        await answeringModel(conversation.id),
         draft.attachments
       );
 

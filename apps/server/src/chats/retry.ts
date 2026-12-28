@@ -12,6 +12,7 @@ import { findModel, modelChange } from '../models/models';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
 import { firstQueuedAuthor } from './messages';
+import { replacementModel } from './model';
 import { requirePayer } from './payer';
 
 export async function retryAnswer(
@@ -37,7 +38,7 @@ export async function retryAnswer(
         await findModel(model.provider, model.id),
         model.thinkingLevel
       )
-    : {};
+    : ((await replacementModel(conversation.id)) ?? {});
 
   try {
     await conversation.commit(async (tx) => {

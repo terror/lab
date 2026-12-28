@@ -133,9 +133,12 @@ export const preferencesSchema = z.object({
 
 export const thinkingLevelSchema = z.enum(MODEL_THINKING_LEVELS);
 
-export const modelSchema = z.object({
+export const modelKeySchema = z.object({
   id: z.string().min(1),
   provider: z.string().min(1),
+});
+
+export const modelSchema = modelKeySchema.extend({
   thinkingLevel: thinkingLevelSchema.optional(),
 });
 

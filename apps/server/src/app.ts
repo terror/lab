@@ -152,7 +152,7 @@ const api = new Hono()
             }),
           }
         : null,
-      models: await listModels(),
+      ...(await listModels()),
     });
   })
   .route('/computer', computer)

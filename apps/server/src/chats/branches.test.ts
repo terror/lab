@@ -300,7 +300,7 @@ test('branches are refused like messages', async () => {
       model: { id: 'foo', provider: 'bar' },
     },
     400,
-    'Unknown model'
+    'This model isn’t available. Choose another one.'
   );
   await refused(
     await signIn(),

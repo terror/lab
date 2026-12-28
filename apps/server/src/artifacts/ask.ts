@@ -1,9 +1,8 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { completeHelper, helperModels } from '@lab/harness';
 import { HTTPException } from 'hono/http-exception';
 
-import { harness } from '../core/harness';
+import { answeringModel } from '../chats/model';
 import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 
@@ -19,15 +18,14 @@ export async function askModel(
   prompt: string,
   signal: AbortSignal
 ) {
-  const agent = await harness().snapshot(
-    AgentDoc,
-    conversationId,
-    BACKGROUND_CONTEXT
-  );
+  const model = await answeringModel(conversationId);
 
   const answer = await completeHelper(
     models,
-    helperModels(models, agent?.model),
+    helperModels(
+      models,
+      model && { modelId: model.id, provider: model.provider }
+    ),
     {
       input: prompt,
       maxTokens: ASK_TOKENS,
