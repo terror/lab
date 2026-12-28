@@ -43,15 +43,23 @@ function entriesRequest(
   });
 }
 
-function eventsUrl(id: number, agent: number | undefined) {
+function eventsUrl(
+  id: number,
+  agent: number | undefined,
+  from: number | undefined
+) {
+  const query = { from: from?.toString() };
+
   if (agent === undefined) {
     return client.conversations[':id'].events.$url({
       param: { id: String(id) },
+      query,
     });
   }
 
   return client.conversations[':id'].subagents[':agentId'].events.$url({
     param: { agentId: String(agent), id: String(id) },
+    query,
   });
 }
 
@@ -269,7 +277,7 @@ export function useConversation(id: number, agent?: number) {
     };
 
     return followEvents<ChatEvent>(
-      eventsUrl(id, agent),
+      () => eventsUrl(id, agent, kept.transcript.resume?.from),
       {
         ops: (data) => {
           if (base) {

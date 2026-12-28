@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  ConversationId,
+  EntryId,
+} from '@earendil-works/pi-durable';
 import { getBunServer } from '@hono/bun';
 import type { ChatEvent } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
@@ -83,9 +87,15 @@ export function streamEvents(
   conversation: Conversation,
   {
     chatId,
+    from,
     plans,
     userId,
-  }: { chatId: ConversationId; plans: boolean; userId: string }
+  }: {
+    chatId: ConversationId;
+    from?: EntryId;
+    plans: boolean;
+    userId: string;
+  }
 ) {
   getBunServer<BunServer>(c)?.timeout(c.req.raw, 0);
 
@@ -97,7 +107,7 @@ export function streamEvents(
     const send = (event: ChatEvent, data: string) =>
       stream.writeSSE({ data, event });
 
-    const watch = await conversation.watch(BACKGROUND_CONTEXT);
+    const watch = await conversation.watch(BACKGROUND_CONTEXT, { from });
 
     const plan = plans ? await watchPlan(conversation) : undefined;
 

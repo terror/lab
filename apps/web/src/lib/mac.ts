@@ -236,7 +236,7 @@ export function connectMac(device: string, onChange: () => void) {
     }
 
     link.unfollow = followEvents<MacEvent>(
-      client.computer.mac.requests.$url({ query: { device } }),
+      () => client.computer.mac.requests.$url({ query: { device } }),
       { ready: onChange, request: (data) => void onRequest(data) },
       () => {
         void cancelAll().catch(() => {});

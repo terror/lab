@@ -3,7 +3,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, jest, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, create, raw, settle } from '../../test/client';
+import { call, create, entries, raw, settle } from '../../test/client';
 import { script } from '../../test/models';
 import { auth } from '../account/auth';
 import { harness } from '../core/harness';
@@ -244,4 +244,30 @@ test('the system prompt stays on the server', async () => {
       .filter(({ kind }: { kind: string }) => kind === 'pi.system')
       .map(({ model }: { model: unknown }) => model)
   ).toEqual([[{ content: '', role: 'system', timestamp: expect.any(Number) }]]);
+});
+
+test('a stream opened from an entry starts with that entry and what follows it', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const [first, ...rest] = await entries(headers, id);
+
+  const response = await raw(
+    headers,
+    `/conversations/${id}/events?from=${rest[0]?.id}`
+  );
+
+  const reader = response.body?.getReader();
+
+  const opening = new TextDecoder().decode((await reader?.read())?.value);
+
+  await reader?.cancel();
+
+  expect(JSON.parse(opening.split('data: ')[1] ?? '')).toEqual({
+    before: first?.id,
+    conversation: expect.objectContaining({ id }),
+    docs: expect.any(Object),
+    entries: rest,
+  });
 });
