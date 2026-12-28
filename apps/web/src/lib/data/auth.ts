@@ -7,6 +7,10 @@ export const authClient = createAuthClient({
   fetchOptions: { customFetchImpl: (input, init) => window.fetch(input, init) },
 });
 
+export function watchSession() {
+  return authClient.$store.atoms.session?.listen(() => undefined);
+}
+
 export async function signOut(queryClient: QueryClient) {
   const result = await authClient.signOut().catch(() => undefined);
 

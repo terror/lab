@@ -5,7 +5,7 @@ import {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 const prefix = 'lab:';
 
@@ -46,8 +46,8 @@ function parse<T>(raw: string | null, schema: z.ZodType<T>, fallback: T) {
   }
 }
 
-function scoped(key: string) {
-  return `${prefix}${user}:${key}`;
+function scoped(key: string, id = user) {
+  return `${prefix}${id}:${key}`;
 }
 
 function getItem(key: string, area: Area = 'device') {
@@ -83,6 +83,18 @@ export function readStored<T>(
   area?: Area
 ) {
   return parse(getItem(key, area), schema, fallback);
+}
+
+export function readLastStored<T>(
+  key: string,
+  schema: z.ZodType<T>,
+  fallback: T
+) {
+  const { localStorage } = window;
+
+  const last = parse(localStorage.getItem(userKey), z.string(), '');
+
+  return parse(localStorage.getItem(scoped(key, last)), schema, fallback);
 }
 
 export function writeStored(

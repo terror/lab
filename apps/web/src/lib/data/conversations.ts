@@ -24,11 +24,13 @@ import { call, callIfFound, client } from './client';
 import { pagedList } from './paged-list';
 import { usePreference } from './preferences';
 
-type ConversationSort = z.infer<typeof sortSchema>;
+export type ConversationSort = z.infer<typeof sortSchema>;
 
 export const conversationsQueryKey = ['conversations'];
 
 const summaryKey = 'summary';
+
+export const OPENING_FRESH_MS = 5_000;
 
 export function refreshChatLists(queryClient: QueryClient) {
   return queryClient.invalidateQueries({
@@ -75,6 +77,7 @@ export function conversationsQueryOptions(
         ? previous
         : undefined,
     select: ({ pages }) => pages.flatMap(({ conversations }) => conversations),
+    staleTime: OPENING_FRESH_MS,
   });
 }
 
@@ -86,8 +89,6 @@ function loadSummary(id: number, signal: AbortSignal) {
     )
   );
 }
-
-export const OPENING_FRESH_MS = 5_000;
 
 export function conversationSummaryQueryOptions(id: number | undefined) {
   return queryOptions({
