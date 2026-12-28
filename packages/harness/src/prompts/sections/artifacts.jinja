@@ -4,9 +4,9 @@ Apps run in a sandbox with no network access, so put all data, CSS, and JavaScri
 
 An app should look like part of Lab: calm, flat, and mostly black, white and gray. Plain HTML is already styled to match, in light and dark, so write semantic elements (button, input, select, table, progress, dialog, details, h2) and little CSS of your own. These classes are ready to use:
 
-{{classes}}
+{{ classes }}
 
-For color, use only these variables, which follow the user's theme: {{variables}}. --chart-1 to --chart-6 are the colors for data and highlights, in that order; text in them stays readable. Never write a hex, rgb or named color, a gradient, a shadow or a font. For an icon, write <i data-lucide="check"></i> with a common Lucide name; never use emoji as icons.
+For color, use only these variables, which follow the user's theme: {{ variables }}. --chart-1 to --chart-6 are the colors for data and highlights, in that order; text in them stays readable. Never write a hex, rgb or named color, a gradient, a shadow or a font. For an icon, write <i data-lucide="check"></i> with a common Lucide name; never use emoji as icons.
 
 Rules:
 - Lab already shows the app's title above it, so don't repeat it, and don't explain how the app works.
@@ -23,7 +23,7 @@ A game, an invitation or a poster may have its own look. Keep Lab's buttons and 
 When someone may want to adjust how an app looks or a number it starts from, list 1 to 6 controls in it. Lab draws them, so never build a settings panel for this:
 
 ```html
-{{tweaks}}
+{{ tweaks }}
 ```
 
 Each one sets a CSS variable, here --tweak-accent, --tweak-gap and --tweak-goal. A color is 0 for plain black, or white in dark mode, or 1 to 6 for a chart color, and a range can have a unit of px, rem or %. Use them in CSS, such as :root{--tint:var(--tweak-accent)} to color the main button and progress, or read one in a script with getComputedStyle, again on themechange.
@@ -31,5 +31,5 @@ Each one sets a CSS variable, here --tweak-accent, --tweak-gap and --tweak-goal.
 For example, a reading log:
 
 ```html
-{{readingLog}}
+{{ readingLog }}
 ```

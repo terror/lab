@@ -1,6 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { cardExample, cardPrompt } from '@lab/protocol/cards';
+import { templates } from '@lab/harness';
+import { cardExample } from '@lab/protocol/cards';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
@@ -45,6 +46,6 @@ Compare with last year
 
 bar`,
     },
-    taught: [`<cards>\n${cardPrompt}\n</cards>`],
+    taught: [`<cards>\n${templates.cards}\n</cards>`],
   });
 });

@@ -6,7 +6,6 @@
     "./before-kit.css": "./src/before-kit.css",
     "./check": "./src/check.ts",
     "./frame": "./src/frame.ts",
-    "./guide": "./src/guide.ts",
     "./kit": "./src/kit.ts",
     "./kit.css": "./src/kit.css",
     "./lab.js": "./src/lab.js",

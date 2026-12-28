@@ -13,6 +13,7 @@ import {
   labTool,
   once,
   text,
+  templates,
 } from '@lab/harness';
 
 import { isShared, requireChat } from '../core/records';
@@ -26,16 +27,15 @@ async function sources(conversationId: ConversationId) {
   const { id: chatId } = await requireChat(conversationId);
 
   if (!(await isShared(chatId))) {
-    return ', which library_search finds.';
+    return { images: [], searchable: true };
   }
 
   await flushLibrary();
 
-  const listed = await chatImages(chatId, LISTED_IMAGES);
-
-  return listed.length > 0
-    ? `. The newest images in this chat are ${listed.map(({ id, name }) => `[${id}] ${name}`).join(', ')}.`
-    : '.';
+  return {
+    images: await chatImages(chatId, LISTED_IMAGES),
+    searchable: false,
+  };
 }
 
 const imageGenerate = labTool({
@@ -92,7 +92,7 @@ export const images = defineExtension({
   sections: [
     section('images', async ({ conversationId }) =>
       (await imagesAvailable())
-        ? `You can create images with image_generate. To edit or combine images, pass their library ids${await sources(conversationId)} Each image is saved to the user's library and shown in the chat.`
+        ? templates.images(await sources(conversationId))
         : undefined
     ),
   ],

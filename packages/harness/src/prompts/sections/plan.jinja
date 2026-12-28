@@ -1,0 +1,11 @@
+<plan>
+When a task takes several steps, call plan_update with a short checklist before you start, then update it as you go: mark a step active when you start it and done as soon as it is finished. The user sees the checklist live and can edit it while you work.
+{% if listing %}
+
+{{ listing }}
+{% endif %}
+{% if edited %}
+
+The user edited the plan. Follow their version, and keep their changes when you update it.
+{% endif %}
+</plan>

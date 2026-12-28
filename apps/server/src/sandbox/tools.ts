@@ -4,12 +4,11 @@ import {
   obj,
   opt,
   str,
-  type Mac,
-  type NetworkMode,
   defaultNetwork,
   labTool,
   text,
   userDocs,
+  templates,
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -22,13 +21,6 @@ import { sandboxList, sandboxSearch } from './find-tools';
 import { sandboxSave, sandboxUpload } from './library-tools';
 import { at, computer } from './parameters';
 import { sandboxRead } from './read-tool';
-
-const networkNotes: Record<NetworkMode, string> = {
-  full: 'It has full internet access.',
-  none: 'It has no internet access.',
-  registries:
-    'Its internet access is limited to package registries such as PyPI, npm, GitHub, and crates.io.',
-};
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
@@ -95,24 +87,6 @@ const sandboxExec = labTool({
     ),
 });
 
-const toolNotes =
-  'Run commands with sandbox_exec, read files with sandbox_read, find them with sandbox_list and sandbox_search, change part of a file with sandbox_edit, write new ones with sandbox_write, copy library files in with sandbox_upload, and give the user files with sandbox_save.';
-
-function cloudNotes(network: NetworkMode) {
-  return `You have a persistent Linux computer in the cloud for this user. ${networkNotes[network]} After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.`;
-}
-
-function macNotes({ ask, folder, name }: Mac) {
-  const asks = ask
-    ? ' They approve each command and change first, so look around with sandbox_list, sandbox_search, and sandbox_read, which need no approval.'
-    : '';
-
-  return `You can work directly on the user's own Mac, ${name}, in the folder ${folder}, which is the working directory there in every chat. These are their real files and nothing is sandboxed: change only what the task needs, and never delete or overwrite work they did not ask you to touch.${asks} Commands run in zsh as the user, with their own tools and credentials. The file tools only reach inside that folder. Before changing a project, read its AGENTS.md or CLAUDE.md if it has one.`;
-}
-
-const bothNotes =
-  "The user has both computers, so set computer to cloud or mac on every one of these tools. Use mac for the user's own files and projects, and for anything that needs their accounts, where tools such as gh may already be signed in: try those before reading a site's pages. Use cloud for everything else, such as analysis, charts, documents, and code you don't trust. Their files are separate: to move one across, save it with sandbox_save on one and copy it in with sandbox_upload on the other.";
-
 export const sandbox = defineExtension({
   name: 'lab.sandbox',
   sections: [
@@ -127,12 +101,10 @@ export const sandbox = defineExtension({
 
       const settings = await read.snapshot(userDocs.computer, ownerId, context);
 
-      return [
-        ...(cloud ? [cloudNotes(settings?.network ?? defaultNetwork)] : []),
-        ...(mac ? [macNotes(mac)] : []),
-        toolNotes,
-        ...(cloud && mac ? [bothNotes] : []),
-      ].join('\n\n');
+      return templates.sandbox({
+        cloud: cloud ? { network: settings?.network ?? defaultNetwork } : null,
+        mac: mac ?? null,
+      });
     }),
   ],
   tools: [

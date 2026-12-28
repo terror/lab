@@ -1,5 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { appGuide } from '@lab/app-kit/guide';
+import { templates } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -75,7 +75,9 @@ test('the prompt explains artifacts once', async () => {
 
   const [prompt = {}] = prompts;
 
-  expect(prompt.artifacts).toEqual(`<artifacts>\n${appGuide}\n</artifacts>`);
+  expect(prompt.artifacts).toEqual(
+    `<artifacts>\n${templates.artifacts}\n</artifacts>`
+  );
 });
 
 test('a retried reply starts from the artifacts it had before it', async () => {
@@ -364,7 +366,7 @@ test('an edit that breaks an app is sent back once', async () => {
 });
 
 test('the example app has nothing to fix', async () => {
-  const example = /```html\n([^]*?)\n```/.exec(appGuide)?.[1] ?? '';
+  const example = /```html\n([^]*?)\n```/.exec(templates.artifacts)?.[1] ?? '';
 
   expect(await problems(example)).toEqual([[]]);
 });

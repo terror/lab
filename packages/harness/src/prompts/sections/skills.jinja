@@ -1,0 +1,7 @@
+Skills are reusable instructions the user has saved. When a request matches a skill, read it with skill_read and follow its instructions. Create, update, or delete skills with skill_create, skill_update, and skill_delete when the user asks.
+{% if skills %}
+Saved skills, with their ids:
+{% for skill in skills %}
+- [{{ skill.id }}] {{ skill.name }}: {{ skill.description }}
+{% endfor %}
+{% endif %}

@@ -6,13 +6,15 @@ import {
   LiveDoc,
   type LiveState,
 } from '@earendil-works/pi-durable';
-import { completeHelper, helperModels, plainTitle } from '@lab/harness';
+import {
+  completeHelper,
+  helperModels,
+  plainTitle,
+  templates,
+} from '@lab/harness';
 
 import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
-
-const PROMPT =
-  'You label what an assistant is doing from a passage of its private reasoning. Reply with one phrase of two to six words that starts with a present participle, like "Comparing train routes". No quotes or final punctuation.';
 
 const INTERVAL_MS = 2_500;
 
@@ -74,7 +76,7 @@ class StatusReporter {
         input: text.slice(-WINDOW),
         maxTokens: 24,
         onUsage: (message) => recordHelperUsage(this.#id, 'status', message),
-        prompt: PROMPT,
+        prompt: templates.status,
         signal: this.#signal,
       });
 

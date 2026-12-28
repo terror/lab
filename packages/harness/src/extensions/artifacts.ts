@@ -8,7 +8,6 @@ import {
 } from '@earendil-works/pi-durable';
 import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
 import { checkAppEdit, checkNewApp } from '@lab/app-kit/check';
-import { appGuide } from '@lab/app-kit/guide';
 import { APP_KIT } from '@lab/app-kit/kit';
 import { assertNever } from '@lab/protocol/assert';
 import {
@@ -20,6 +19,7 @@ import {
 } from '@lab/protocol/details';
 
 import { pages } from '../pages';
+import { templates } from '../prompts';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, readTool } from './tool';
@@ -483,6 +483,6 @@ const artifactRead = readTool({
 
 export const artifacts = defineExtension({
   name: 'lab.artifacts',
-  sections: [section('artifacts', () => appGuide)],
+  sections: [section('artifacts', () => templates.artifacts)],
   tools: [artifactCreate, artifactRead, artifactUpdate],
 });

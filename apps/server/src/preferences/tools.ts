@@ -10,6 +10,7 @@ import {
   str,
   text,
   userDocs,
+  templates,
 } from '@lab/harness';
 import {
   CHAT_SORTS,
@@ -139,7 +140,7 @@ export const preferences = defineExtension({
         )),
       };
 
-      return `The user's settings: ${describe(current)}. Change them with preferences_update when the user asks.`;
+      return templates.preferences({ settings: describe(current) });
     }),
   ],
   tools: [preferencesUpdate],
