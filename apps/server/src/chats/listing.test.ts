@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import {
   call,
+  chat,
   create,
   idle,
   listed,
@@ -147,6 +148,33 @@ test('conversations can be listed by title', async () => {
     },
     status: 200,
   });
+});
+
+test('running chats are listed for their owner and the people in them', async () => {
+  const [owner, member, outsider] = [
+    await signIn(),
+    await signIn(),
+    await signIn(),
+  ];
+
+  const { body } = await call(member, 'GET', '/auth/get-session');
+
+  const id = await chat(owner, { content: 'foo', people: [body.user.id] });
+
+  const active = async (headers: Headers) => {
+    await pretendRunning(id);
+
+    return (await call(headers, 'GET', '/conversations/active')).body.chats;
+  };
+
+  const running = [{ id, title: 'foo', waiting: false }];
+
+  expect({
+    idle: (await call(owner, 'GET', '/conversations/active')).body.chats,
+    member: await active(member),
+    outsider: await active(outsider),
+    owner: await active(owner),
+  }).toEqual({ idle: [], member: running, outsider: [], owner: running });
 });
 
 test('running conversations are marked in the list', async () => {

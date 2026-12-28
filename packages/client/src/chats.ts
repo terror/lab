@@ -37,6 +37,49 @@ export function chatActivity(
   return unread && !selected ? 'unread' : 'idle';
 }
 
+type Active = { id: number; title: string | null; waiting: boolean };
+
+type Marks = {
+  id: number;
+  running: boolean;
+  unread: boolean;
+  waiting: boolean;
+};
+
+export const ACTIVE_CHATS_MS = 2_000;
+
+export const IDLE_CHATS_MS = 30_000;
+
+export function markActive<T extends Marks>(
+  chats: readonly T[],
+  active: readonly Active[] | undefined
+) {
+  const waiting = new Map(active?.map((chat) => [chat.id, chat.waiting]));
+
+  return chats.map((chat) => {
+    const asks = waiting.get(chat.id);
+
+    if (asks !== undefined) {
+      return { ...chat, running: true, unread: false, waiting: asks };
+    }
+
+    return active && chat.waiting ? { ...chat, waiting: false } : chat;
+  });
+}
+
+export function hasStaleRun(
+  chats: readonly Marks[],
+  active: readonly Active[] | undefined
+) {
+  const ids = new Set(active?.map(({ id }) => id));
+
+  return chats.some(({ id, running }) => running && !ids.has(id));
+}
+
+export function activeKey(active: readonly Active[] | undefined) {
+  return active?.map(({ id, title }) => `${id}:${title}`).join('\n');
+}
+
 export function conversationTitle(title: string | null | undefined) {
   return title ?? 'Untitled chat';
 }

@@ -1,3 +1,10 @@
+import {
+  ACTIVE_CHATS_MS,
+  IDLE_CHATS_MS,
+  activeKey,
+  hasStaleRun,
+  markActive,
+} from '@lab/client/chats';
 import { PROJECT_NAME_LENGTH } from '@lab/protocol/lengths';
 import {
   useInfiniteQuery,
@@ -7,6 +14,7 @@ import {
 } from '@tanstack/react-query';
 import { useIsFocused, useRouter } from 'expo-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Alert } from 'react-native';
 
 import { call, client } from './client';
@@ -23,16 +31,45 @@ type Preferences = InferResponseType<
 
 export type Chat = ChatPage['conversations'][number];
 
-const RUNNING_INTERVAL = 2_000;
-
 const chatsKey = ['conversations'];
 
 const preferencesKey = ['preferences'];
 
 const projectsKey = ['projects'];
 
-function pollWhileRunning(chats: Chat[] | undefined) {
-  return chats?.some(({ running }) => running) ? RUNNING_INTERVAL : false;
+function useActiveChats(queryKey: readonly string[]) {
+  const queryClient = useQueryClient();
+
+  const { data } = useQuery({
+    queryKey: [...chatsKey, 'active'],
+    queryFn: async ({ signal }) =>
+      (
+        await call(
+          client.conversations.active.$get(undefined, { init: { signal } })
+        )
+      ).chats,
+    refetchInterval: ({ state }) =>
+      state.data?.length ? ACTIVE_CHATS_MS : IDLE_CHATS_MS,
+    subscribed: useIsFocused(),
+  });
+
+  const key = activeKey(data);
+
+  const seen = useRef(key);
+
+  const refresh = useEffectEvent(() =>
+    queryClient.invalidateQueries({ exact: true, queryKey })
+  );
+
+  useEffect(() => {
+    if (seen.current !== undefined && seen.current !== key) {
+      void refresh();
+    }
+
+    seen.current = key;
+  }, [key]);
+
+  return data;
 }
 
 export function usePreferences() {
@@ -74,8 +111,12 @@ export function useChats(
 ) {
   const subscribed = useIsFocused();
 
+  const queryKey = [...chatsKey, filter, sort];
+
+  const active = useActiveChats(queryKey);
+
   return useInfiniteQuery({
-    queryKey: [...chatsKey, filter, sort],
+    queryKey,
     queryFn: ({ pageParam, signal }) =>
       call(
         client.conversations.$get(
@@ -86,10 +127,15 @@ export function useChats(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: ({ next }) => next ?? undefined,
     refetchInterval: ({ state }) =>
-      pollWhileRunning(
-        state.data?.pages.flatMap(({ conversations }) => conversations)
+      hasStaleRun(
+        state.data?.pages.flatMap(({ conversations }) => conversations) ?? [],
+        active
+      ) && ACTIVE_CHATS_MS,
+    select: ({ pages }) =>
+      markActive(
+        pages.flatMap(({ conversations }) => conversations),
+        active
       ),
-    select: ({ pages }) => pages.flatMap(({ conversations }) => conversations),
     subscribed,
   });
 }
@@ -97,15 +143,21 @@ export function useChats(
 export function useSharedChats() {
   const subscribed = useIsFocused();
 
+  const queryKey = [...chatsKey, 'shared'];
+
+  const active = useActiveChats(queryKey);
+
   return useQuery({
-    queryKey: [...chatsKey, 'shared'],
+    queryKey,
     queryFn: async ({ signal }) =>
       (
         await call(
           client.conversations.shared.$get(undefined, { init: { signal } })
         )
       ).chats.map((chat) => ({ ...chat, pinned: false, projectId: null })),
-    refetchInterval: ({ state }) => pollWhileRunning(state.data) || 30_000,
+    refetchInterval: ({ state }) =>
+      hasStaleRun(state.data ?? [], active) ? ACTIVE_CHATS_MS : IDLE_CHATS_MS,
+    select: (chats) => markActive(chats, active),
     subscribed,
   });
 }

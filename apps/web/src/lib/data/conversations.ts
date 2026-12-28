@@ -1,3 +1,10 @@
+import {
+  ACTIVE_CHATS_MS,
+  IDLE_CHATS_MS,
+  activeKey,
+  hasStaleRun,
+  markActive,
+} from '@lab/client/chats';
 import type { sortSchema } from '@lab/protocol/schemas';
 import {
   hashKey,
@@ -7,8 +14,10 @@ import {
   skipToken,
   useInfiniteQuery,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { z } from 'zod';
 
 import { call, callIfFound, client } from './client';
@@ -65,13 +74,6 @@ export function conversationsQueryOptions(
       query && hashKey([query.queryKey[1]]) === hashKey([scope])
         ? previous
         : undefined,
-    refetchInterval: ({ state }) => {
-      const running = state.data?.pages.some(({ conversations }) =>
-        conversations.some((conversation) => conversation.running)
-      );
-
-      return running ? 2_000 : false;
-    },
     select: ({ pages }) => pages.flatMap(({ conversations }) => conversations),
   });
 }
@@ -121,10 +123,56 @@ export function useUnreadChats() {
   return useQuery(unreadChatsQueryOptions);
 }
 
+const activeChatsQueryOptions = queryOptions({
+  queryKey: [...conversationsQueryKey, 'active'],
+  queryFn: ({ signal }) =>
+    call(client.conversations.active.$get(undefined, { init: { signal } })),
+  refetchInterval: ({ state }) =>
+    state.data?.chats?.length ? ACTIVE_CHATS_MS : IDLE_CHATS_MS,
+});
+
+export function useActiveChats(refresh: () => unknown) {
+  const { data } = useQuery(activeChatsQueryOptions);
+
+  const key = activeKey(data?.chats);
+  const seen = useRef(key);
+  const onChange = useEffectEvent(refresh);
+
+  useEffect(() => {
+    if (seen.current !== undefined && seen.current !== key) {
+      onChange();
+    }
+
+    seen.current = key;
+  }, [key]);
+
+  return data?.chats;
+}
+
 export function useConversations(scope = recent) {
   const [sort] = usePreference('chatSort');
+  const queryClient = useQueryClient();
 
-  return pagedList(useInfiniteQuery(conversationsQueryOptions(scope, sort)));
+  const options = conversationsQueryOptions(scope, sort);
+
+  const active = useActiveChats(() =>
+    queryClient.invalidateQueries({ exact: true, queryKey: options.queryKey })
+  );
+
+  const list = pagedList(
+    useInfiniteQuery({
+      ...options,
+      refetchInterval: ({ state }) =>
+        hasStaleRun(
+          state.data?.pages.flatMap(({ conversations }) => conversations) ?? [],
+          active
+        ) && ACTIVE_CHATS_MS,
+    })
+  );
+
+  return list.status === 'ready'
+    ? { ...list, items: markActive(list.items, active) }
+    : list;
 }
 
 export type ListedChat = InferResponseType<
@@ -134,10 +182,7 @@ export type ListedChat = InferResponseType<
 
 export function useLatestChats() {
   return pagedList(
-    useInfiniteQuery({
-      ...conversationsQueryOptions(everything, 'activity'),
-      refetchInterval: false,
-    })
+    useInfiniteQuery(conversationsQueryOptions(everything, 'activity'))
   );
 }
 
