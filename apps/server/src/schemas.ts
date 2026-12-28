@@ -14,6 +14,8 @@ import {
 
 import { assertNever } from './assert';
 
+export type ChatEvent = 'ops' | 'plan' | 'status' | 'value';
+
 export {
   PLAN_LIMIT,
   PLAN_STATUSES,
