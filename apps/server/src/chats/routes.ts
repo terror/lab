@@ -24,7 +24,12 @@ import {
 } from './actions';
 import { running } from './activity';
 import { chatForks } from './forks';
-import { listConversations, listSchema, listShared } from './listing';
+import {
+  listActive,
+  listConversations,
+  listSchema,
+  listShared,
+} from './listing';
 import {
   DRAFT_BYTES,
   draftSchema,
@@ -89,6 +94,9 @@ const conversations = new Hono()
   .use(requireUser)
   .get('/', listQuery, async (c) =>
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
+  )
+  .get('/active', async (c) =>
+    c.json({ chats: await listActive(c.get('user').id) })
   )
   .get('/unread', async (c) => c.json(await listUnread(c.get('user'))))
   .get('/people', async (c) => {

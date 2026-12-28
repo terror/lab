@@ -1,10 +1,21 @@
 import { schema } from '@lab/db';
 import { sortSchema } from '@lab/protocol/schemas';
-import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
+import { ownsOrFollows } from '../core/records';
 import { flushProjections } from '../pipelines/projections';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
@@ -103,6 +114,36 @@ export async function listConversations(
     })),
     next: next ?? null,
   };
+}
+
+export async function listActive(userId: string) {
+  const ids = [...(await running())];
+
+  if (ids.length === 0) {
+    return [];
+  }
+
+  await flushProjections();
+
+  const table = schema.conversation;
+
+  const rows = await db
+    .select({ id: table.id, ownerId: table.ownerId, title: table.title })
+    .from(table)
+    .where(
+      and(
+        inArray(table.id, ids),
+        isNull(table.deletedAt),
+        ownsOrFollows(userId)
+      )
+    )
+    .orderBy(table.id);
+
+  const asking = await waiting(
+    rows.filter(({ ownerId }) => ownerId === userId).map(({ id }) => id)
+  );
+
+  return rows.map(({ id, title }) => ({ id, title, waiting: asking.has(id) }));
 }
 
 const SHARED_LIMIT = 100;

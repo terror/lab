@@ -50,12 +50,13 @@ async function untilWaiting(headers: Headers) {
 }
 
 async function lists(headers: Headers) {
-  const [list, unread] = await Promise.all([
+  const [active, list, unread] = await Promise.all([
+    call(headers, 'GET', '/conversations/active'),
     call(headers, 'GET', '/conversations'),
     call(headers, 'GET', '/conversations/unread'),
   ]);
 
-  return { list: list.body, unread: unread.body };
+  return { active: active.body, list: list.body, unread: unread.body };
 }
 
 test('a chat is listed as waiting while its question is unanswered', async () => {
@@ -88,6 +89,7 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
   expect({ answered: settled.body.conversations, waiting }).toEqual({
     answered: [listed(body.id)],
     waiting: {
+      active: { chats: [{ id: body.id, title: 'foo', waiting: true }] },
       list: {
         conversations: [
           listed(body.id, { running: true, unread: false, waiting: true }),

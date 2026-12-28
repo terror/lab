@@ -1,8 +1,14 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import {
+  ACTIVE_CHATS_MS,
+  IDLE_CHATS_MS,
+  hasStaleRun,
+  markActive,
+} from '@lab/client/chats';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { conversationsQueryKey, useActiveChats } from './conversations';
 import { useRefreshMutation } from './mutations';
 
 export type ChatPerson = InferResponseType<
@@ -25,12 +31,23 @@ const sharedChatsQueryOptions = queryOptions({
   queryKey: [...conversationsQueryKey, 'shared'],
   queryFn: ({ signal }) =>
     call(client.conversations.shared.$get(undefined, { init: { signal } })),
-  refetchInterval: ({ state }) =>
-    state.data?.chats?.some(({ running }) => running) ? 2_000 : 30_000,
 });
 
 export function useSharedChats() {
-  return useQuery(sharedChatsQueryOptions);
+  const queryClient = useQueryClient();
+
+  const active = useActiveChats(() =>
+    queryClient.invalidateQueries(sharedChatsQueryOptions)
+  );
+
+  return useQuery({
+    ...sharedChatsQueryOptions,
+    refetchInterval: ({ state }) =>
+      hasStaleRun(state.data?.chats ?? [], active)
+        ? ACTIVE_CHATS_MS
+        : IDLE_CHATS_MS,
+    select: ({ chats }) => ({ chats: markActive(chats ?? [], active) }),
+  });
 }
 
 export function useChatPeopleUpdate(id: number) {
