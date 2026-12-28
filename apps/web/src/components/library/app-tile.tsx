@@ -1,12 +1,9 @@
 import { AppMenu } from '@/components/artifacts/app-menu';
 import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { Sigil } from '@/components/ui/sigil';
-import {
-  appSeed,
-  artifactCalls,
-  previewCalls,
-  useArtifact,
-} from '@/lib/data/artifacts';
+import { artifactCalls, previewCalls } from '@/lib/data/artifact-calls';
+import { appSeed } from '@/lib/data/artifact-ids';
+import { useArtifact } from '@/lib/data/artifacts';
 import { type LibraryApp, useLibraryImages } from '@/lib/data/library';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';

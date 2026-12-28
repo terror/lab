@@ -1,6 +1,6 @@
 import '@/index.css';
 import { Button } from '@/components/ui/button';
-import { useDraft } from '@/lib/data/conversations';
+import { useDraft } from '@/lib/data/drafts';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { expect, test, vi } from 'vitest';

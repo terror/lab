@@ -2,7 +2,7 @@ import { requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
-import { artifactCalls, useArtifactActivity } from './artifacts';
+import { artifactCalls, useArtifactActivity } from './artifact-calls';
 
 test('artifact calls reach the store one at a time and ask only on a gesture', async () => {
   const pending: (() => void)[] = [];

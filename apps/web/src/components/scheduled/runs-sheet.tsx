@@ -19,7 +19,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { appendDraft, conversationsQueryKey } from '@/lib/data/conversations';
+import { conversationsQueryKey } from '@/lib/data/conversations';
+import { appendDraft } from '@/lib/data/drafts';
 import { useRefreshMutation } from '@/lib/data/mutations';
 import { pagedList } from '@/lib/data/paged-list';
 import {

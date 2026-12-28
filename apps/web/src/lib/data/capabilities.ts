@@ -14,7 +14,7 @@ import {
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
-import { writeDraft } from './conversations';
+import { writeDraft } from './drafts';
 import { useHint, useLedger } from './hints';
 import { useShortcutKeys } from './shortcuts';
 

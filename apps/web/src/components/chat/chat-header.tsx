@@ -12,7 +12,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import { useChatTitle, useConversationSummary } from '@/lib/data/conversations';
+import { useChatTitle } from '@/lib/data/chat-title';
+import { useConversationSummary } from '@/lib/data/conversations';
 import { useProject } from '@/lib/data/projects';
 import type { ChatPerson } from '@/lib/data/sharing';
 import { cn } from '@/lib/utils';

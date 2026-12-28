@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
-import { useNewTitle } from '@/lib/data/conversations';
+import { useNewTitle } from '@/lib/data/chat-title';
 import { useHandoff } from '@/lib/feel/handoff';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';

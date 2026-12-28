@@ -2,39 +2,27 @@ import { BudgetPanel } from '@/components/settings/budget';
 import { LoadError } from '@/components/shared/load-error';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListRow } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type Usage, usageQueryOptions, usageRange } from '@/lib/data/usage';
+import { usageQueryOptions, usageRange } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
-import { fade, spring } from '@/lib/feel/motion';
-import { calendarDate, formatSpend, spendFormat } from '@/lib/format';
+import { compactFormat, spendFormat } from '@/lib/format';
 import { usePersistentState } from '@/lib/storage';
-import { cn } from '@/lib/utils';
-import { conversationTitle } from '@lab/client/chats';
 import { type Format } from '@number-flow/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
+
+import { SpendChart } from './spend-chart';
+import { Chats, Models } from './usage-breakdown';
 
 const ranges = [
   { label: '7 days', value: '7' },
   { label: '30 days', value: '30' },
   { label: '90 days', value: '90' },
 ];
-
-const compactFormat = {
-  maximumFractionDigits: 1,
-  notation: 'compact',
-} as const satisfies Format;
-
-const compact = new Intl.NumberFormat('en-US', compactFormat);
-
-type Day = Usage['daily'][number];
 
 function Stat({
   format,
@@ -54,251 +42,6 @@ function Stat({
         value={value}
       />
     </Card>
-  );
-}
-
-function Caption({ day, daily }: { day: Day | undefined; daily: Day[] }) {
-  const max = Math.max(0, ...daily.map(({ cost }) => cost));
-  const peak = daily.find(({ cost }) => cost === max);
-
-  if (day) {
-    return (
-      <m.span
-        animate={{ opacity: 1 }}
-        className='tabular-nums'
-        initial={{ opacity: 0 }}
-        transition={fade.fast}
-      >
-        {calendarDate(day.date)} · {formatSpend(day.cost)} ·{' '}
-        {compact.format(day.tokens)} tokens
-      </m.span>
-    );
-  }
-
-  if (!peak || max === 0) {
-    return null;
-  }
-
-  return (
-    <m.span
-      animate={{ opacity: 1 }}
-      className='text-muted-foreground tabular-nums'
-      initial={{ opacity: 0 }}
-      transition={fade.fast}
-    >
-      Most on {calendarDate(peak.date)} · {formatSpend(max)}
-    </m.span>
-  );
-}
-
-function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
-  const label = useId();
-  const bars = useRef<HTMLDivElement>(null);
-
-  const [pointed, setPointed] = useState<string>();
-  const [focused, setFocused] = useState<string>();
-  const [stop, setStop] = useState<string>();
-
-  const shown = pointed ?? focused;
-  const day = daily.find(({ date }) => date === shown);
-
-  const max = Math.max(0, ...daily.map(({ cost }) => cost));
-
-  const first = daily[0];
-  const last = daily.at(-1);
-
-  const reachable = daily.some(({ date }) => date === stop) ? stop : last?.date;
-
-  useEffect(() => {
-    if (pointed === undefined) {
-      return undefined;
-    }
-
-    const away = (event: PointerEvent) => {
-      if (
-        !(event.target instanceof Node) ||
-        !bars.current?.contains(event.target)
-      ) {
-        setPointed(undefined);
-      }
-    };
-
-    document.addEventListener('pointerdown', away);
-
-    return () => document.removeEventListener('pointerdown', away);
-  }, [pointed]);
-
-  const dateAt = (event: React.PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-
-    const index = Math.floor(
-      ((event.clientX - box.left) / box.width) * daily.length
-    );
-
-    return daily[Math.min(Math.max(index, 0), daily.length - 1)]?.date;
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-
-    const targets: Record<string, number> = {
-      ArrowLeft: Math.max(index - 1, 0),
-      ArrowRight: Math.min(index + 1, daily.length - 1),
-      End: daily.length - 1,
-      Home: 0,
-    };
-
-    const target = targets[event.key];
-
-    if (target === undefined) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const bar = bars.current?.children[target];
-
-    if (bar instanceof HTMLElement) {
-      bar.focus();
-    }
-  };
-
-  return (
-    <figure aria-labelledby={label} className='flex flex-col gap-3'>
-      <figcaption className='flex flex-col gap-x-4 text-sm sm:flex-row sm:items-baseline sm:justify-between'>
-        <span className='font-medium text-muted-foreground' id={label}>
-          Daily spend
-        </span>
-        <span className='min-w-0 truncate'>
-          <AnimatePresence initial={false} mode='wait'>
-            <Caption key={day?.date ?? 'peak'} day={day} daily={daily} />
-          </AnimatePresence>
-        </span>
-      </figcaption>
-      <div
-        ref={bars}
-        className='flex h-40 touch-pan-y items-end gap-0.5 border-b'
-        onPointerCancel={() => setPointed(undefined)}
-        onPointerDown={(event) => {
-          if (event.pointerType === 'touch') {
-            const date = dateAt(event);
-
-            setPointed((current) => (current === date ? undefined : date));
-          }
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== 'touch') {
-            setPointed(undefined);
-          }
-        }}
-        onPointerMove={(event) => {
-          if (event.pointerType !== 'touch' || event.buttons > 0) {
-            setPointed(dateAt(event));
-          }
-        }}
-      >
-        {daily.map((entry, index) => (
-          <button
-            key={entry.date}
-            aria-label={`${calendarDate(entry.date)}: ${formatSpend(entry.cost)}, ${compact.format(entry.tokens)} tokens`}
-            className='group flex h-full min-w-0 flex-1 items-end focus-ring-inset'
-            data-active={entry.date === shown || undefined}
-            onBlur={() =>
-              setFocused((current) =>
-                current === entry.date ? undefined : current
-              )
-            }
-            onFocus={(event) => {
-              setStop(entry.date);
-
-              if (event.currentTarget.matches(':focus-visible')) {
-                setFocused(entry.date);
-              }
-            }}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            tabIndex={entry.date === reachable ? 0 : -1}
-            type='button'
-          >
-            <m.span
-              animate={{ scaleY: 1 }}
-              className={cn(
-                'min-h-0.5 w-full origin-bottom rounded-t-sm transition-colors',
-                entry.cost > 0
-                  ? 'bg-foreground/50 group-data-active:bg-foreground'
-                  : 'bg-foreground/10 group-data-active:bg-foreground/25'
-              )}
-              initial={rise && { scaleY: 0 }}
-              style={{
-                height: max > 0 ? `${(entry.cost / max) * 100}%` : 0,
-              }}
-              transition={spring.glide}
-            />
-          </button>
-        ))}
-      </div>
-      {first && last && (
-        <div className='flex justify-between text-xs text-muted-foreground tabular-nums'>
-          <span>{calendarDate(first.date)}</span>
-          <span>{calendarDate(last.date)}</span>
-        </div>
-      )}
-    </figure>
-  );
-}
-
-function Models({ models }: { models: Usage['models'] }) {
-  return (
-    <section className='flex flex-col gap-2'>
-      <SectionHeading>By model</SectionHeading>
-      <table className='w-full text-sm'>
-        <thead className='text-xs text-muted-foreground'>
-          <tr>
-            <th className='py-2 text-left font-normal'>Model</th>
-            <th className='py-2 text-right font-normal'>Responses</th>
-            <th className='py-2 text-right font-normal'>Tokens</th>
-            <th className='py-2 text-right font-normal'>Spend</th>
-          </tr>
-        </thead>
-        <tbody className='tabular-nums'>
-          {models.map((model) => (
-            <tr key={`${model.provider}:${model.model}`} className='border-t'>
-              <td className='py-2 pr-4'>
-                <span className='block truncate'>{model.name}</span>
-              </td>
-              <td className='py-2 text-right'>{model.responses}</td>
-              <td className='py-2 text-right'>
-                {compact.format(model.input + model.output)}
-              </td>
-              <td className='py-2 text-right'>{formatSpend(model.cost)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function Chats({ conversations }: { conversations: Usage['conversations'] }) {
-  return (
-    <section className='flex flex-col gap-2'>
-      <SectionHeading>Most expensive chats</SectionHeading>
-      <ul className='flex flex-col gap-0.5'>
-        {conversations.map(({ cost, id, title }) => (
-          <ListRow key={id} asChild>
-            <Link params={{ id }} to='/c/$id'>
-              <span className='min-w-0 flex-1 truncate'>
-                {conversationTitle(title)}
-              </span>
-              <span className='shrink-0 text-muted-foreground tabular-nums'>
-                {formatSpend(cost)}
-              </span>
-            </Link>
-          </ListRow>
-        ))}
-      </ul>
-    </section>
   );
 }
 

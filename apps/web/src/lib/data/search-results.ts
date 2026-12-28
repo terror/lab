@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 
-import { appSeed } from './artifacts';
+import { appSeed } from './artifact-ids';
 import { useProjects } from './projects';
 import { type Segment, useWorkspaceSearch } from './search';
 import { settingsIcons, useSettingsSections } from './settings';

@@ -1,5 +1,6 @@
 import { Toaster } from '@/components/ui/sonner';
-import { artifactCalls, usePins } from '@/lib/data/artifacts';
+import { usePins } from '@/lib/data/app-pins';
+import { artifactCalls } from '@/lib/data/artifact-calls';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import {
   renderHookWithQuery,

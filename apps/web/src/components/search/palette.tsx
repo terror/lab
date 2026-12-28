@@ -7,9 +7,10 @@ import {
 } from '@/components/ui/command';
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
-import { addToDraft, useDraft, useStartChat } from '@/lib/data/conversations';
+import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import { type Row, useResultGroups } from '@/lib/data/search-results';
+import { useStartChat } from '@/lib/data/start-chat';
 import { notify } from '@/lib/feel/notify';
 import { useOnline } from '@/lib/online';
 import {

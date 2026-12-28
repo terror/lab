@@ -1,4 +1,4 @@
-import { artifactIdParam } from '@/lib/data/artifacts';
+import { artifactIdParam } from '@/lib/data/artifact-ids';
 import {
   fetchedPaths,
   renderWithQuery,

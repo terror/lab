@@ -20,9 +20,16 @@ const preciseFormat = {
   minimumFractionDigits: 4,
 } as const satisfies Intl.NumberFormatOptions;
 
+export const compactFormat = {
+  maximumFractionDigits: 1,
+  notation: 'compact',
+} as const satisfies Intl.NumberFormatOptions;
+
 const currency = new Intl.NumberFormat('en-US', currencyFormat);
 
 const precise = new Intl.NumberFormat('en-US', preciseFormat);
+
+const compact = new Intl.NumberFormat('en-US', compactFormat);
 
 const sizeUnits = ['B', 'KB', 'MB', 'GB'] as const;
 
@@ -66,6 +73,14 @@ export function formatSpend(value: number) {
     : currency.format(value);
 }
 
+export function formatCompact(value: number) {
+  return compact.format(value);
+}
+
 export function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+export function withinSentence(label: string) {
+  return label.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase());
 }

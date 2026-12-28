@@ -1,6 +1,6 @@
 import { imageSource } from '@/lib/data/attachments';
+import type { Fork } from '@/lib/data/branches';
 import { client } from '@/lib/data/client';
-import type { Fork } from '@/lib/data/conversations';
 import type { ModelKey } from '@/lib/data/models';
 import {
   CompactionEntry,

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/message';
 import { splitQuotes } from '@/lib/chat/quotes';
 import type { BubbleFile, UserBubble, Versions } from '@/lib/chat/transcript';
-import { useUnsentEdit } from '@/lib/data/conversations';
+import { useUnsentEdit } from '@/lib/data/branches';
 import { uploadUrl } from '@/lib/data/uploads';
 import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
