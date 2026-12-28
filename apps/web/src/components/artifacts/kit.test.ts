@@ -78,17 +78,13 @@ async function loadFrame(html: string) {
 
   frame.srcdoc = framed(html, { dark: false, fill: true, kit: APP_KIT });
 
+  frame.style.pointerEvents = 'none';
+
   document.body.append(frame);
 
   onTestFinished(() => frame.remove());
 
   await loaded;
-
-  await Promise.all(
-    (frame.contentDocument?.getAnimations() ?? []).map(
-      ({ finished }) => finished
-    )
-  );
 
   return frame;
 }
