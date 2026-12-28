@@ -82,7 +82,7 @@
 }
 
 @media (pointer: coarse) {
-  :where(input, select, textarea) {
+  :where(input, select, textarea, [data-slot='draft-marks']) {
     font-size: max(1rem, 16px);
   }
 }
