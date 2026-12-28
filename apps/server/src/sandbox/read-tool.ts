@@ -145,7 +145,7 @@ export const sandboxRead = readTool({
           return {
             details: {
               end: shown.end,
-              passage: file.text.slice(shown.start, shown.start + 600),
+              passage: shown.passage,
               path: args.path,
               start: shown.start,
               total: shown.total,

@@ -134,7 +134,7 @@ const webFetch = readTool({
         details: {
           domain: domain(fetched.url),
           end: shown.end,
-          passage: fetched.text.slice(shown.start, shown.start + 600),
+          passage: shown.passage,
           start: shown.start,
           title: fetched.title,
           total: shown.total,
