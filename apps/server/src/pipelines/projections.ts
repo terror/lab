@@ -103,7 +103,7 @@ const projections = [
 export async function project(id: ConversationId) {
   const columns = await Promise.all(projections.map(({ read }) => read(id)));
 
-  const values = Object.assign({}, ...columns);
+  const values = columns.reduce((all, column) => ({ ...all, ...column }), {});
 
   if (Object.keys(values).length === 0) {
     return;

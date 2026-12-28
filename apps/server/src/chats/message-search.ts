@@ -17,6 +17,7 @@ import {
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, ownsOrFollows } from '../core/records';
+import { queryRows } from '../core/rows';
 import { storable } from '../core/text';
 import { ancestors, lineage, within } from './lineage';
 
@@ -223,7 +224,7 @@ export async function searchMessages(
 
   const options = `MaxWords=24, MinWords=8, ${MARKS}`;
 
-  const rows = await db.execute<{
+  const rows = await queryRows<{
     entry_id: number;
     id: number;
     project_id: number | null;
@@ -264,10 +265,10 @@ export async function searchMessages(
     order by best.score desc
   `);
 
-  return [...rows].map((row) => ({
-    entryId: Number(row.entry_id),
-    id: toConversationId(Number(row.id)),
-    projectId: row.project_id === null ? null : Number(row.project_id),
+  return rows.map((row) => ({
+    entryId: row.entry_id,
+    id: toConversationId(row.id),
+    projectId: row.project_id,
     snippet: segments(row.snippet),
     title: row.title,
     updatedAt: new Date(`${row.updated_at}+0000`).toISOString(),

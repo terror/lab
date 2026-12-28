@@ -5,8 +5,8 @@ import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { requirePayer } from '../chats/payer';
-import { db } from '../core/db';
 import { requireOwner } from '../core/records';
+import { queryRows } from '../core/rows';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
@@ -148,7 +148,7 @@ function decode(url: string | undefined) {
 }
 
 async function reserveLibraryId() {
-  const [reserved] = await db.execute<{ id: number }>(
+  const [reserved] = await queryRows<{ id: number }>(
     sql`select nextval(pg_get_serial_sequence(${getTableName(schema.libraryItem)}, 'id'))::int as id`
   );
 

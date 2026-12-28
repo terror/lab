@@ -120,6 +120,11 @@
     "tailwindcss/no-unknown-classes": "error",
     "tailwindcss/no-unnecessary-arbitrary-value": "error",
     "typescript/no-deprecated": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
     "typescript/no-unsafe-type-assertion": "off",
     "typescript/switch-exhaustiveness-check": "error"
   },
@@ -128,6 +133,23 @@
       "files": ["{apps,packages}/**/*.test.{ts,tsx}"],
       "rules": {
         "lab/paired-tests": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.{cjs,js,mjs}",
+        "**/*.stories.tsx",
+        "**/*.test.{ts,tsx}",
+        "apps/*/test/**",
+        "apps/web/.storybook/**",
+        "apps/web/src/test/**"
+      ],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
       }
     },
     {

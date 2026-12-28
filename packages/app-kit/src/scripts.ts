@@ -7,12 +7,11 @@ import { callScript } from './template';
 
 const shapes: Record<string, unknown> = nodes;
 
-const drawn = Object.fromEntries([
-  ...appIcons.map((name) => [name, shapes[name]]),
-  ...Object.entries(renamedAppIcons).map(([before, name]) => [
-    before,
-    shapes[name],
-  ]),
+const drawn = Object.fromEntries<unknown>([
+  ...appIcons.map((name) => [name, shapes[name]] as const),
+  ...Object.entries(renamedAppIcons).map(
+    ([before, name]) => [before, shapes[name]] as const
+  ),
 ]);
 
 export const chartTheme = callScript([theme], 'startChartTheme');
