@@ -1,3 +1,4 @@
+import { PresenceBeat } from '@/lib/data/presence';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { person } from '@/test/people';
 import { expect, test } from 'vitest';
@@ -58,5 +59,43 @@ test('someone can be removed, brought back, or deleted right away', async () => 
     ['PATCH', '/api/people/foo', '{"removed":false}'],
     ['PATCH', '/api/people/foo', '{"removed":true}'],
     ['DELETE', '/api/people/foo', undefined],
+  ]);
+});
+
+test('people show whether they’re around, unless they’re suspended', async () => {
+  const people = [
+    person,
+    { ...person, id: 'foo', name: 'Foo' },
+    { ...person, id: 'bar', name: 'Bar' },
+    { ...person, id: 'qux', name: 'Qux', suspended: true },
+  ];
+
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/presence'
+        ? { people: { baz: 'online', foo: 'away' } }
+        : { invites: [], people, removed: [] }
+    )
+  );
+
+  const { screen } = await renderWithQuery(
+    <>
+      <PresenceBeat />
+      <People />
+    </>
+  );
+
+  await expect.element(screen.getByText('Online')).toBeVisible();
+
+  expect(
+    [...screen.container.querySelectorAll('li')].map((row) => [
+      row.querySelector<HTMLElement>('[data-slot=dot]')?.dataset.tone,
+      row.querySelector('span > span > span + span')?.textContent,
+    ])
+  ).toEqual([
+    ['online', 'Online'],
+    ['away', 'Away'],
+    ['off', 'Offline'],
+    [undefined, undefined],
   ]);
 });

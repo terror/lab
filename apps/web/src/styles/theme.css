@@ -101,6 +101,8 @@
   --color-status-attention-wash: var(--status-attention-wash);
   --color-status-attention-ink: var(--status-attention-ink);
   --color-status-attention: var(--status-attention);
+  --color-presence-online: var(--chart-3);
+  --color-presence-away: var(--spark-yellow);
   --color-person-1: var(--chart-3);
   --color-person-2: var(--chart-4);
   --color-person-3: var(--chart-6);

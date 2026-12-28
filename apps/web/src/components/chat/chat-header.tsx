@@ -16,6 +16,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
+import { usePresence } from '@/lib/data/presence';
 import { useProject } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
@@ -57,6 +58,8 @@ function PeopleButton({
   onClick: (() => void) | undefined;
   people: Speaker[];
 }) {
+  const presenceOf = usePresence();
+
   return (
     <Button
       aria-label='People in this chat'
@@ -70,6 +73,7 @@ function PeopleButton({
           <UserAvatar
             key={person.id}
             className='size-6'
+            presence={presenceOf(person.id)}
             tone={person.tone?.wash}
             user={person}
           />

@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Options } from '@/components/shared/options';
+import { PresenceLabel } from '@/components/shared/presence-label';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -10,6 +11,7 @@ import {
   setSuspended,
   usePeopleUpdate,
 } from '@/lib/data/people';
+import { usePresence } from '@/lib/data/presence';
 import { cn } from '@/lib/utils';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { useState } from 'react';
@@ -26,6 +28,10 @@ function standing({ admin, suspended }: Person) {
 
 export function PersonRow({ person }: { person: Person }) {
   const { admin, email, id, limit, name, spent, suspended } = person;
+
+  const presenceOf = usePresence();
+
+  const presence = suspended ? undefined : presenceOf(id);
 
   const update = usePeopleUpdate(setSuspended);
   const remove = usePeopleUpdate(setRemoved);
@@ -71,15 +77,18 @@ export function PersonRow({ person }: { person: Person }) {
         }
         className={cn(admin && 'pr-8.5 hover:bg-transparent')}
       >
-        <UserAvatar user={person} />
+        <UserAvatar presence={presence} user={person} />
         <span className='flex min-w-0 flex-1 flex-col'>
-          <span
-            className={cn(
-              'truncate font-medium',
-              suspended && 'text-muted-foreground'
-            )}
-          >
-            {name}
+          <span className='flex min-w-0 items-baseline gap-2'>
+            <span
+              className={cn(
+                'truncate font-medium',
+                suspended && 'text-muted-foreground'
+              )}
+            >
+              {name}
+            </span>
+            <PresenceLabel presence={presence} />
           </span>
           <span className='truncate text-muted-foreground'>
             {standing(person)}
