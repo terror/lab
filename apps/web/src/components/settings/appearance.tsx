@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { usePreference } from '@/lib/data/preferences';
 import { fonts, themes } from '@/lib/feel/appearance';
 import { hasFont } from '@/lib/feel/fonts';
+import { useTheme } from '@/lib/feel/theme';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { fontSchema } from '@lab/protocol/schemas';
 import { type SubmitEvent, useState } from 'react';
@@ -169,7 +170,7 @@ function FontSizeSetting() {
 }
 
 export function Appearance() {
-  const [theme, setTheme] = usePreference('theme');
+  const [theme, setTheme] = useTheme();
   const [lineNumbers, setLineNumbers] = usePreference('lineNumbers');
 
   return (

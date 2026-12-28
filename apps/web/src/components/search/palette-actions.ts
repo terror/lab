@@ -1,7 +1,7 @@
-import { usePreference } from '@/lib/data/preferences';
 import type { Row } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { useDark } from '@/lib/feel/dark';
+import { useTheme } from '@/lib/feel/theme';
 import { FolderPlus, Moon, Plus, Sun } from 'lucide-react';
 
 export function useActions({
@@ -14,7 +14,7 @@ export function useActions({
   onNewProject: () => void;
 }): (Row & { words: string[] })[] {
   const shortcutKeys = useShortcutKeys();
-  const [, setTheme] = usePreference('theme');
+  const [, setTheme] = useTheme();
 
   const dark = useDark();
 
