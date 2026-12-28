@@ -1,5 +1,4 @@
 import {
-  computerQueryKey,
   computerQueryOptions,
   deviceQueryKey,
   useDevice,
@@ -26,7 +25,7 @@ export function MacLink() {
 
     return connectMac(
       shared,
-      () => void queryClient.invalidateQueries({ queryKey: computerQueryKey })
+      () => void queryClient.invalidateQueries(computerQueryOptions)
     );
   }, [linked, queryClient, shared]);
 

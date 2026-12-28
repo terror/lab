@@ -10,7 +10,7 @@ import {
   sent,
   stubFetch,
 } from '@/test/helpers';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, test } from 'vitest';
 
@@ -21,9 +21,14 @@ import { useStartChat } from './start-chat';
 test('a slow load does not overwrite what was just saved', async () => {
   const load = Promise.withResolvers<string>();
 
+  const options = queryOptions({
+    queryKey: ['foo'],
+    queryFn: () => load.promise,
+  });
+
   const { result } = await renderHookWithQuery(() => ({
-    query: useQuery({ queryKey: ['foo'], queryFn: () => load.promise }),
-    save: useRefreshMutation(async () => 'bar', { set: ['foo'] }),
+    query: useQuery(options),
+    save: useRefreshMutation(async () => 'bar', { set: options.queryKey }),
   }));
 
   await result.current.save.mutateAsync();

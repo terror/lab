@@ -13,10 +13,8 @@ export type ComputerStatus = InferResponseType<
 
 type Change = InferRequestType<typeof client.computer.$patch>['json'];
 
-export const computerQueryKey = ['computer'];
-
 export const computerQueryOptions = queryOptions({
-  queryKey: computerQueryKey,
+  queryKey: ['computer'],
   queryFn: ({ signal }) =>
     call(client.computer.$get(undefined, { init: { signal } })),
 });
@@ -45,7 +43,9 @@ function changeComputer(json: Change) {
 }
 
 export function useComputerChange() {
-  return useRefreshMutation(changeComputer, { set: computerQueryKey });
+  return useRefreshMutation(changeComputer, {
+    set: computerQueryOptions.queryKey,
+  });
 }
 
 export function useChooseFolder() {
@@ -69,9 +69,12 @@ export function useChooseFolder() {
     {
       onSuccess: async (chosen, queryClient) => {
         if (chosen) {
-          await queryClient.cancelQueries({ queryKey: computerQueryKey });
+          await queryClient.cancelQueries(computerQueryOptions);
 
-          queryClient.setQueryData(computerQueryKey, chosen.status);
+          queryClient.setQueryData(
+            computerQueryOptions.queryKey,
+            chosen.status
+          );
           queryClient.setQueryData(deviceQueryKey, chosen.device);
         }
       },
@@ -87,6 +90,6 @@ export function useComputerAction(action: 'reset' | 'stop') {
           ? client.computer.stop.$post()
           : client.computer.$delete()
       ),
-    { invalidate: [computerQueryKey] }
+    { invalidate: [computerQueryOptions.queryKey] }
   );
 }
