@@ -19,6 +19,7 @@ test('preferences are shared by the settings and the agent', async () => {
   ];
 
   const patched = await call(headers, 'PATCH', '/preferences', {
+    developerMode: true,
     shortcuts: { search: 'CmdOrCtrl+Shift+KeyJ' },
     theme: 'light',
   });
@@ -59,6 +60,7 @@ test('preferences are shared by the settings and the agent', async () => {
       preferences: {
         chatSort: 'title',
         codeFont: 'Foo Mono',
+        developerMode: true,
         font: 'serif',
         fontSize: 18,
         hints: ['foo'],
@@ -71,6 +73,7 @@ test('preferences are shared by the settings and the agent', async () => {
       preferences: {
         chatSort: 'activity',
         codeFont: 'system',
+        developerMode: false,
         font: 'inter',
         fontSize: 16,
         hints: [],
@@ -88,6 +91,7 @@ test('preferences are shared by the settings and the agent', async () => {
       preferences: {
         chatSort: 'activity',
         codeFont: 'system',
+        developerMode: true,
         font: 'inter',
         fontSize: 16,
         hints: ['foo'],
@@ -116,6 +120,7 @@ test('saved preferences gain new settings and lose removed ones', async () => {
     preferences: {
       chatSort: 'activity',
       codeFont: 'system',
+      developerMode: false,
       font: 'inter',
       fontSize: 16,
       hints: [],

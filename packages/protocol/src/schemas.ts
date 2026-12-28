@@ -122,6 +122,7 @@ export const fontSchema = z.string().trim().regex(FONT_NAME);
 export const preferencesSchema = z.object({
   chatSort: sortSchema,
   codeFont: fontSchema,
+  developerMode: z.boolean(),
   font: fontSchema,
   fontSize: z.number().int().min(FONT_SIZE.min).max(FONT_SIZE.max),
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),

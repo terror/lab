@@ -21,6 +21,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  ScrollText,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -95,6 +96,7 @@ export function ChatMenuItems({
   onPeople,
   onPin,
   onRename,
+  onTrace,
   parts,
   pinned,
   projectId,
@@ -105,6 +107,7 @@ export function ChatMenuItems({
   onPeople?: () => void;
   onPin: () => void;
   onRename: () => void;
+  onTrace?: () => void;
   parts: MenuParts;
   pinned: boolean;
   projectId: number | null;
@@ -142,6 +145,12 @@ export function ChatMenuItems({
       </Item>
       {people}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
+      {onTrace && (
+        <Item onSelect={onTrace}>
+          <ScrollText aria-hidden='true' />
+          View trace
+        </Item>
+      )}
       <Item onSelect={onDelete} variant='destructive'>
         <Trash2 aria-hidden='true' />
         Delete

@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { signOut, useUser } from '@/lib/data/auth';
 import {
@@ -21,6 +22,7 @@ import {
   updateMemory,
   useMemoryUpdate,
 } from '@/lib/data/memory';
+import { usePreference } from '@/lib/data/preferences';
 import {
   deleteAccount,
   exportUrl,
@@ -188,6 +190,30 @@ function Picture() {
   );
 }
 
+function Advanced() {
+  const [developerMode, setDeveloperMode] = usePreference('developerMode');
+
+  return (
+    <section className='flex flex-col gap-2'>
+      <SectionHeading>Advanced</SectionHeading>
+      <ul className='flex flex-col gap-0.5'>
+        <SettingRow
+          control={
+            <Switch
+              checked={developerMode}
+              id='developer-mode'
+              onCheckedChange={setDeveloperMode}
+            />
+          }
+          description='View and copy a trace of a chat from its menu.'
+          htmlFor='developer-mode'
+          label='Developer mode'
+        />
+      </ul>
+    </section>
+  );
+}
+
 export function YourData() {
   const admin = useAdmin();
   const queryClient = useQueryClient();
@@ -300,6 +326,7 @@ export function Profile() {
         )}
         {memory.data && <Instructions saved={memory.data.instructions} />}
       </div>
+      <Advanced />
       <YourData />
     </>
   );

@@ -41,6 +41,7 @@ type Settings = Required<Static<typeof settings>>;
 export type Setting = keyof Settings;
 
 export type Preferences = Settings & {
+  developerMode: boolean;
   hints: string[];
   shortcuts: Shortcuts;
 };
@@ -48,6 +49,7 @@ export type Preferences = Settings & {
 export const defaultPreferences: Preferences = {
   chatSort: 'activity',
   codeFont: 'system',
+  developerMode: false,
   font: 'inter',
   fontSize: FONT_SIZE.default,
   hints: [],

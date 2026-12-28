@@ -7,7 +7,7 @@ import { toEntryId } from '../core/ids';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
-import { readableChat } from './actions';
+import { ownedChat, readableChat } from './actions';
 import { newestEntry } from './branches';
 import { openingView, streamEvents } from './event-streams';
 import { flushHistory } from './history';
@@ -15,6 +15,7 @@ import { imageAt } from './images';
 import { findMessages } from './message-search';
 import { stripEntry } from './strip';
 import { ownedSubagent } from './subagents';
+import { traceChat } from './trace';
 
 const imageParams = validator(
   'param',
@@ -68,6 +69,9 @@ const transcript = new Hono()
   )
   .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
     c.json(await entryPage(c.var.conversation, c.req.valid('query')))
+  )
+  .get('/:id/trace', idParam, ownedChat, async (c) =>
+    c.json({ steps: await traceChat(c.var.conversation) })
   )
   .get('/:id/matches', idParam, readableChat, findQuery, async (c) => {
     await flushHistory();
