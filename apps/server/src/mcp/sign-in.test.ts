@@ -46,7 +46,8 @@ async function asked(redirect: string) {
 
 test('access goes only to your own device or an agent known to hand it back', async () => {
   expect({
-    app: await asked('foo://bar/callback'),
+    app: await asked('cursor://anysphere.cursor-mcp/oauth/callback'),
+    browser: await asked('googlechromes://foo.com/callback'),
     cursor: await asked('https://www.cursor.com/agents/mcp/oauth/callback'),
     lookalike: await asked('https://www.cursor.com/foo'),
     local: await asked('http://127.0.0.1:1234/callback'),
@@ -54,6 +55,7 @@ test('access goes only to your own device or an agent known to hand it back', as
     website: await asked('https://foo.com/callback'),
   }).toEqual({
     app: '/api/mcp/connect',
+    browser: '/api/auth/error',
     cursor: '/api/mcp/connect',
     lookalike: '/api/auth/error',
     local: '/api/mcp/connect',
