@@ -1,13 +1,9 @@
 import { useSharedMenu } from '@/components/chat/shared-menu';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { UserAvatar } from '@/components/sidebar/account-menu';
-import {
-  ChatMenuItems,
-  RenameInput,
-  dropdownParts,
-  useChatActions,
-  useRenaming,
-} from '@/components/sidebar/chat-actions';
+import { useChatActions } from '@/components/sidebar/chat-actions';
+import { ChatMenuItems, dropdownParts } from '@/components/sidebar/chat-menu';
+import { RenameInput, useRenaming } from '@/components/sidebar/chat-rename';
 import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {

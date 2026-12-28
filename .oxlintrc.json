@@ -234,8 +234,11 @@
         "apps/web/src/components/composer/model-options.tsx",
         "apps/web/src/components/composer/model-sheet.tsx",
         "apps/web/src/components/projects/project-menu.tsx",
-        "apps/web/src/components/sidebar/sidebar-sections.tsx",
-        "apps/web/src/components/sidebar/sidebar.tsx",
+        "apps/web/src/components/sidebar/projects-section.tsx",
+        "apps/web/src/components/sidebar/rail-button.tsx",
+        "apps/web/src/components/sidebar/sidebar-panel.tsx",
+        "apps/web/src/components/sidebar/sidebar-rail.tsx",
+        "apps/web/src/components/sidebar/sidebar-section.tsx",
         "apps/web/src/components/tools/previews.tsx",
         "apps/web/src/components/settings/usage.tsx"
       ],

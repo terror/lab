@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
-import { RenameInput } from './chat-actions';
+import { RenameInput } from './chat-rename';
 
 test('the enter that ends a composition does not rename the chat', async () => {
   const submit = vi.fn();
