@@ -58,6 +58,7 @@ export function StartComposer({
       onModelChange={setModel}
       onSubmit={(content) => void send(start, content)}
       placeholder={placeholder}
+      shared={people !== undefined}
       submitting={start.isPending || behind.isPending}
     />
   );

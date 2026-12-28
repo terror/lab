@@ -86,6 +86,48 @@ test('a message left behind by a failed run can be sent', async () => {
     .toContain('/api/conversations/1/retry');
 });
 
+test('what others write shows as sent, and what they ask can’t be canceled', async () => {
+  const { screen } = await openChat([user, reply]);
+
+  const data = { author: { id: 'baz', name: 'qux' } };
+
+  FakeEventSource.current?.emit('ops', [
+    [
+      's',
+      ['docs', 'pi.inbox'],
+      {
+        items: [
+          {
+            entry: { data: { ...data, text: 'one' }, kind: 'lab.message' },
+            id: 4,
+            mode: 'write',
+          },
+          {
+            content: 'two',
+            entry: { data: { ...data, text: 'two' }, kind: 'lab.message' },
+            id: 5,
+            mode: 'followUp',
+          },
+        ],
+      },
+    ],
+  ]);
+
+  await expect.element(screen.getByText('two')).toBeVisible();
+
+  expect({
+    cancel: screen
+      .getByRole('button', { name: 'Cancel queued message' })
+      .query(),
+    others: [
+      ...screen.container.querySelectorAll('[data-slot=message]'),
+    ].flatMap(({ textContent }) =>
+      textContent.includes('qux') ? [textContent] : []
+    ),
+    queued: screen.getByText('Queued').elements().length,
+  }).toEqual({ cancel: null, others: ['Qquxone', 'Qquxtwo'], queued: 1 });
+});
+
 test('a queued message can only be canceled once', async () => {
   const { screen } = await openChat([user, reply]);
 

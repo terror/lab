@@ -19,6 +19,12 @@ export async function signOut(queryClient: QueryClient) {
 
 export type User = typeof authClient.$Infer.Session.user;
 
+export function useUserId() {
+  const user = authClient.useSession().data?.user;
+
+  return user?.id;
+}
+
 export function useUser(): User {
   const user = authClient.useSession().data?.user;
 

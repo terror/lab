@@ -32,6 +32,7 @@ import { useMediaQuery } from '@/lib/media';
 import { usePhoneShare } from '@/lib/native';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
+import { asksLab } from '@lab/protocol/mentions';
 import {
   useState,
   type Dispatch,
@@ -55,7 +56,18 @@ const noCommandContext: CommandContext = {
 const deferred = {
   answer: { hint: 'Answer Lab’s question', label: 'Answer' },
   queue: { hint: 'Send after this answer', label: 'Queue' },
+  say: { hint: 'Send to everyone here', label: 'Send' },
 };
+
+const sharedPlaceholder = 'Write a message, or @Lab to ask Lab…';
+
+function deferral(answering: boolean, asking: boolean) {
+  if (answering) {
+    return deferred.answer;
+  }
+
+  return asking ? deferred.queue : deferred.say;
+}
 
 export function Composer({
   answering = false,
@@ -72,7 +84,8 @@ export function Composer({
   onSteer,
   onStop,
   onSubmit,
-  placeholder = 'Ask anything…',
+  shared = false,
+  placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
   running,
   submitting,
@@ -95,6 +108,7 @@ export function Composer({
   placeholder?: string;
   quotes?: string[];
   running?: boolean;
+  shared?: boolean;
   submitting?: boolean;
   tips?: boolean;
 }) {
@@ -125,9 +139,11 @@ export function Composer({
 
   const drafting = running === true && !empty;
 
-  const steering = drafting && onSteer !== undefined && !answering;
+  const asking = !shared || asksLab(content);
 
-  const { hint, label } = deferred[answering ? 'answer' : 'queue'];
+  const steering = drafting && onSteer !== undefined && asking && !answering;
+
+  const { hint, label } = deferral(answering, asking);
 
   const stoppable = running === true && onStop !== undefined;
 

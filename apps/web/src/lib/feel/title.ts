@@ -8,6 +8,7 @@ import { SIDE, sigil } from './sigil';
 const signals = {
   done: { color: '#f1be58', prefix: 'Done · ' },
   failed: { color: '#f09082', prefix: 'Didn’t finish · ' },
+  message: { color: '#f1be58', prefix: 'New message · ' },
   needsYou: { color: '#f09082', prefix: 'Needs you · ' },
 };
 
@@ -17,6 +18,7 @@ const ICON = '/favicon.svg';
 
 function arrived({
   finished,
+  messages,
   needsYou,
   waiting,
 }: NonNullable<ReturnType<typeof useAway>>): Signal | undefined {
@@ -30,6 +32,10 @@ function arrived({
 
   if (finished.length > 0) {
     return 'done';
+  }
+
+  if (messages.length > 0) {
+    return 'message';
   }
 
   return waiting ? 'needsYou' : undefined;

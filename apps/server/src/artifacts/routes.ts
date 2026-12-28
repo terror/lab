@@ -155,11 +155,12 @@ const artifacts = new Hono()
     readableChat,
     artifact,
     async (c) => {
-      const { conversation, ownerId } = c.var;
+      const { conversation, ownerId, shared } = c.var;
 
       const { id: userId } = c.get('user');
 
       const outside =
+        shared ||
         ownerId !== userId ||
         (await readOutside(conversation.id, BACKGROUND_CONTEXT));
 

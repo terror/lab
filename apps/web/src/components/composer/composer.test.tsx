@@ -92,6 +92,37 @@ test('a draft that waits during a run can be steered or queued, and the run stop
   });
 });
 
+async function sharedButtons(draft: string) {
+  const { screen } = await renderWithQuery(
+    composer({
+      draft,
+      onSteer: vi.fn(),
+      onStop: vi.fn(),
+      running: true,
+      shared: true,
+    })
+  );
+
+  const shown = [...screen.container.querySelectorAll('button')].map(
+    (button) => button.getAttribute('aria-label') ?? button.textContent
+  );
+
+  await screen.unmount();
+
+  return shown;
+}
+
+test('a draft that doesn’t ask Lab sends right away in a shared chat', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  expect([await sharedButtons('foo'), await sharedButtons('@Lab foo')]).toEqual(
+    [
+      ['Add photos and files', 'Send', 'Stop'],
+      ['Add photos and files', 'Steer', 'Queue', 'Stop'],
+    ]
+  );
+});
+
 test('slash commands run from the composer', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 202 }));
 

@@ -2,6 +2,7 @@ import type { Versions } from '@/components/chat/versions';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { UserAvatar } from '@/components/sidebar/account-menu';
 import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
@@ -14,9 +15,11 @@ import {
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
 import { useUnsentEdit } from '@/lib/data/branches';
+import type { ChatPerson } from '@/lib/data/sharing';
 import { uploadUrl } from '@/lib/data/uploads';
 import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
+import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import {
@@ -158,11 +161,13 @@ export function UserMessage({
   bubble,
   entryId,
   onEdit,
+  speaker,
   versions,
 }: {
   bubble: UserBubble;
   entryId?: number;
   onEdit?: (content: string) => void;
+  speaker?: ChatPerson;
   versions?: ReactNode;
 }) {
   const [edit, setEdit] = useUnsentEdit(useContext(ToolConversation), entryId);
@@ -181,11 +186,21 @@ export function UserMessage({
     }
   }, []);
 
+  const align = speaker ? 'start' : 'end';
+
+  const attached = cn('flex flex-wrap gap-2', !speaker && 'justify-end');
+
   return (
-    <Message align='end'>
+    <Message align={align}>
+      {speaker && <UserAvatar user={speaker} />}
       <MessageContent>
+        {speaker && (
+          <p className='text-xs font-medium text-muted-foreground'>
+            {speaker.name}
+          </p>
+        )}
         {(bubble.images?.length ?? 0) > 0 && (
-          <div className='flex flex-wrap justify-end gap-2'>
+          <div className={attached}>
             {bubble.images?.map((source, index) => (
               <ImageCard
                 key={index}
@@ -197,9 +212,9 @@ export function UserMessage({
           </div>
         )}
         {(bubble.files?.length ?? 0) > 0 && (
-          <div className='flex flex-wrap justify-end gap-2'>
-            {bubble.files?.map((attached, index) => (
-              <AttachedFile key={index} {...attached} />
+          <div className={attached}>
+            {bubble.files?.map((file, index) => (
+              <AttachedFile key={index} {...file} />
             ))}
           </div>
         )}
@@ -216,7 +231,7 @@ export function UserMessage({
           />
         )}
         {!editing && bubble.text && (
-          <Bubble align='end'>
+          <Bubble align={align}>
             <BubbleContent className='flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap'>
               {quotes.map((quote, index) => (
                 <blockquote
@@ -258,17 +273,24 @@ export function QueuedMessage({
   bubble,
   onCancel,
   onSend,
+  speaker,
   stalled = false,
 }: {
   bubble: UserBubble;
   onCancel?: () => void;
   onSend?: () => void;
+  speaker?: ChatPerson;
   stalled?: boolean;
 }) {
   return (
-    <div className='flex flex-col items-end gap-1'>
+    <div
+      className={cn(
+        'flex flex-col gap-1',
+        speaker ? 'items-start' : 'items-end'
+      )}
+    >
       <div className='w-full opacity-60'>
-        <UserMessage bubble={bubble} />
+        <UserMessage bubble={bubble} speaker={speaker} />
       </div>
       <div className='flex items-center gap-1 text-xs text-muted-foreground'>
         {stalled ? 'Not sent' : 'Queued'}

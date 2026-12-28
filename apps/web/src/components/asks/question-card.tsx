@@ -2,11 +2,10 @@ import { Answered } from '@/components/asks/answered';
 import { NeedsYou } from '@/components/asks/needs-you';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ReadOnly } from '@/lib/chat/read-only';
 import { useAnswer } from '@/lib/data/chat-requests';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
 import { Check } from 'lucide-react';
-import { type SubmitEvent, useContext, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 export function QuestionOptions({
   disabled,
@@ -35,7 +34,7 @@ export function QuestionOptions({
 }
 
 export function QuestionCard({
-  active: asking,
+  active,
   answer,
   callId,
   conversationId,
@@ -50,8 +49,6 @@ export function QuestionCard({
   question: string;
 }) {
   const [other, setOther] = useState('');
-
-  const active = !useContext(ReadOnly) && asking;
 
   const send = useAnswer(conversationId, callId);
 

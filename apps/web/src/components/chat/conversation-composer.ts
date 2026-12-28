@@ -10,6 +10,7 @@ import {
 } from '@/lib/data/models';
 import { focusAtEnd } from '@/lib/focus';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
+import { LAB_MENTION, asksLab } from '@lab/protocol/mentions';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import { useCallback, useEffect } from 'react';
@@ -17,7 +18,8 @@ import { useCallback, useEffect } from 'react';
 export function useConversationComposer(
   id: number,
   question: string | undefined,
-  onSend: () => void
+  onSend: () => void,
+  shared: boolean
 ) {
   const { scrollToEnd } = useMessageScroller();
   const { composer, send } = useChatComposer(id);
@@ -67,6 +69,7 @@ export function useConversationComposer(
 
   const answering =
     question !== undefined &&
+    (!shared || asksLab(composer.draft)) &&
     attachments.length === 0 &&
     withQuotes(quotes, composer.draft.trim()).length <= ANSWER_LENGTH;
 
@@ -74,9 +77,14 @@ export function useConversationComposer(
     (content: string) => {
       onSend();
       scrollToEnd({ behavior: 'smooth' });
-      send({ attachments: [], content, quotes: [], steer: false });
+      send({
+        attachments: [],
+        content: shared ? `${LAB_MENTION} ${content}` : content,
+        quotes: [],
+        steer: false,
+      });
     },
-    [onSend, scrollToEnd, send]
+    [onSend, scrollToEnd, send, shared]
   );
 
   return {

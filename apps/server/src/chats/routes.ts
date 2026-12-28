@@ -133,7 +133,11 @@ const conversations = new Hono()
 
     const id = await createChat(user.id, {
       change: modelChange(chosen.model, thinkingLevel ?? chosen.thinkingLevel),
-      draft: { attachments, content: text },
+      draft: {
+        attachments,
+        author: people && { id: user.id, name: user.name },
+        content: text,
+      },
       people,
       projectId,
     });

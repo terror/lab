@@ -60,8 +60,9 @@ function Followers({ people }: { people: string[] }) {
 
   return (
     <p className='max-w-md text-sm text-balance text-muted-foreground'>
-      {names.format(chosen.map(({ name }) => name))} can read this chat as it
-      happens. Lab won’t use your memories, files, or connectors in it.
+      {names.format(chosen.map(({ name }) => name))} can read and write in this
+      chat. Lab answers when someone writes @Lab, and won’t use your memories,
+      files, or connectors in it.
     </p>
   );
 }

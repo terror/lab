@@ -32,6 +32,7 @@ const chat = {
 
 const working = {
   chats: [],
+  messages: [],
   runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
   waiting: [],
 };
@@ -81,15 +82,21 @@ test('the tab marks a chat that finished or needs you while it was hidden', asyn
   const finished = { ...working, chats: [chat] };
   const waiting = { ...working, waiting: [{ id: 2, title: 'baz' }] };
 
-  await arrive(working, { chats: [chat], runs: [], waiting: [] }, [
+  await arrive(working, { ...working, chats: [chat], runs: [] }, [
     'Done · foo',
     mark('#f1be58'),
   ]);
 
   await arrive(
     working,
-    { chats: [{ ...chat, failure: 'faulted' }, chat], runs: [], waiting: [] },
+    { ...working, chats: [{ ...chat, failure: 'faulted' }, chat], runs: [] },
     ['Didn’t finish · foo', mark('#f09082')]
+  );
+
+  await arrive(
+    working,
+    { ...working, messages: [{ id: 1, sentAt: chat.finishedAt }] },
+    ['New message · foo', mark('#f1be58')]
   );
 
   await arrive(working, waiting, ['Needs you · foo', mark('#f09082')]);

@@ -117,11 +117,13 @@ async function libraryRows(
         return [];
       }
 
+      const authorId = messageData(entry)?.author?.id ?? ownerId;
+
       return [
         ...items(entry, ownerId).map((row) => ({
           ...row,
           uploadId:
-            row.uploadId && uploads.get(row.uploadId) === row.ownerId
+            row.uploadId && uploads.get(row.uploadId) === authorId
               ? row.uploadId
               : null,
         })),

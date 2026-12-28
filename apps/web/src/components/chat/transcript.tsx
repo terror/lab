@@ -32,7 +32,14 @@ type RowProps = ComponentProps<typeof TranscriptRow>;
 
 type RowExtras = Pick<
   RowProps,
-  'hop' | 'latest' | 'onBranch' | 'plan' | 'retrying' | 'slip' | 'versions'
+  | 'hop'
+  | 'latest'
+  | 'onBranch'
+  | 'plan'
+  | 'retrying'
+  | 'slip'
+  | 'speaker'
+  | 'versions'
 >;
 
 export function Transcript({

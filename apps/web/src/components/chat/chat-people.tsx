@@ -91,8 +91,8 @@ function PeopleForm({
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
-          The people you choose can read all of it as it happens. Only you can
-          write.
+          The people you choose can read and write in it. Lab answers when
+          someone writes @Lab.
         </DialogDescription>
       </DialogHeader>
       {people.isPending && <ListSkeleton />}
@@ -208,7 +208,8 @@ function PeopleList({
       <DialogHeader>
         <DialogTitle>People in this chat</DialogTitle>
         <DialogDescription>
-          Everyone here can read all of it as it happens.
+          Everyone here can read and write in it. Lab answers when someone
+          writes @Lab.
         </DialogDescription>
       </DialogHeader>
       <ul className='-mx-3 flex max-h-80 flex-col gap-0.5 overflow-y-auto'>

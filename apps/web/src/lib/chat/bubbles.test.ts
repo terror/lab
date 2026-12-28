@@ -37,6 +37,7 @@ test('queued messages show what was typed and attached, not the prompt', () => {
         images: ['data:image/png;base64,cXV4'],
         text: 'foo',
       },
+      said: false,
       submission: 7,
     },
   ]);

@@ -1,6 +1,8 @@
 import { imageSource } from '@/lib/data/attachment-images';
 import { client } from '@/lib/data/client';
+import type { ChatPerson } from '@/lib/data/sharing';
 import type { EntryRecord, InboxState } from '@earendil-works/pi-durable';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 import { contentText } from './parts';
@@ -8,6 +10,8 @@ import { contentText } from './parts';
 export type BubbleFile = { name: string; uploadId?: string };
 
 export type UserBubble = {
+  asked?: boolean;
+  author?: ChatPerson;
   files?: BubbleFile[];
   id: string;
   images?: string[];
@@ -21,6 +25,8 @@ const imagePartSchema = z.object({
 });
 
 const messageDataSchema = z.object({
+  asked: z.boolean().optional(),
+  author: z.object({ id: z.string(), name: z.string() }).optional(),
   files: z
     .array(
       z.object({
@@ -33,6 +39,8 @@ const messageDataSchema = z.object({
   scheduled: z.object({ task: z.number() }).optional().catch(undefined),
   text: z.string().optional(),
 });
+
+const modelSchema = z.array(z.object({ content: z.unknown() }));
 
 function imageParts(content: unknown) {
   if (!Array.isArray(content)) {
@@ -76,7 +84,14 @@ function messageBubble(
     .filter(({ type }) => type === 'file')
     .map(({ name, uploadId }) => ({ name, uploadId }));
 
-  return { files, id, images, text: message?.text ?? contentText(content) };
+  return {
+    asked: message?.asked,
+    author: message?.author && { ...message.author, image: null },
+    files,
+    id,
+    images,
+    text: message?.text ?? contentText(content),
+  };
 }
 
 export function entryBubble(chatId: number, id: string, entry: EntryRecord) {
@@ -96,17 +111,23 @@ export function scheduledTask(data: unknown) {
 
 export function queuedMessages(inbox: InboxState | undefined) {
   return (inbox?.items ?? []).flatMap((item) => {
-    if (item.mode === 'write') {
+    const said = item.mode === 'write';
+
+    if (said && item.entry.kind !== MESSAGE_KIND) {
       return [];
     }
+
+    const content = said
+      ? modelSchema.safeParse(item.entry.model).data?.[0]?.content
+      : item.content;
 
     const bubble = messageBubble(
       `queued-${item.id}`,
       item.entry?.data,
-      item.content,
-      imageParts(item.content).map(imageSource)
+      said ? '' : item.content,
+      imageParts(content).map(imageSource)
     );
 
-    return [{ bubble, submission: Number(item.id) }];
+    return [{ bubble, said, submission: Number(item.id) }];
   });
 }

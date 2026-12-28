@@ -25,6 +25,14 @@ type Finished = {
   title: string | null;
 };
 
+type Said = {
+  from: string;
+  id: number;
+  preview: string;
+  sentAt: string;
+  title: string | null;
+};
+
 type Ask = { callId: string } & (
   | { action: string; kind: 'approval' }
   | { kind: 'question'; question: string }
@@ -37,6 +45,10 @@ export function finishedKey({
   id,
 }: Pick<Finished, 'finishedAt' | 'id'>) {
   return `${id} ${finishedAt}`;
+}
+
+export function saidKey({ id, sentAt }: Pick<Said, 'id' | 'sentAt'>) {
+  return `${id} ${sentAt}`;
 }
 
 export function waitingKey({ ask, id }: Pick<Waiting, 'ask' | 'id'>) {
@@ -53,9 +65,11 @@ function wanted(ask: Ask | null) {
 
 export function alertsFor({
   finished,
+  messages,
   needsYou,
 }: {
   finished: readonly Finished[];
+  messages: readonly Said[];
   needsYou: readonly Waiting[];
 }) {
   return [
@@ -64,6 +78,12 @@ export function alertsFor({
       id: chat.id,
       key: waitingKey(chat),
       title: `Needs you · ${conversationTitle(chat.title)}`,
+    })),
+    ...messages.map((chat) => ({
+      body: chat.preview,
+      id: chat.id,
+      key: saidKey(chat),
+      title: `${chat.from} · ${conversationTitle(chat.title)}`,
     })),
     ...finished.map((chat) => ({
       body: chat.failure ? runEndingTitles[chat.failure] : chat.preview,

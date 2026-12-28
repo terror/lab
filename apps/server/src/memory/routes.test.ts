@@ -8,6 +8,7 @@ import { signIn, signInAdmin } from '../../test/auth';
 import {
   answer,
   answered,
+  artifactChat,
   call,
   chat,
   create,
@@ -359,15 +360,20 @@ test('a copied app counts as outside content unless it is your own', async () =>
     fauxAssistantMessage('qux')
   );
 
-  const shared = await chat(owner, { content: 'foo', people: [user.id] });
+  const shared = await chat(owner, { content: '@Lab foo', people: [user.id] });
 
-  const own = await copyAndSave(owner, shared);
+  const own = await copyAndSave(owner, await artifactChat(owner));
 
   await settle(own);
 
   const { memories } = (await call(owner, 'GET', '/memory')).body;
 
   expect(memories.map(({ text }: { text: string }) => text)).toEqual(['foo']);
+
+  const ours = await copyAndSave(owner, shared);
+
+  await answer(owner, ours, 'bar', 'denied');
+  await settle(ours);
 
   const theirs = await copyAndSave(member, shared);
 
@@ -380,9 +386,10 @@ test('a copied app counts as outside content unless it is your own', async () =>
   await settle(again);
 
   expect([
+    (await toolOutputs(owner, ours)).at(-1),
     (await toolOutputs(member, theirs)).at(-1),
     (await toolOutputs(member, again)).at(-1),
-  ]).toEqual([DECLINED, DECLINED]);
+  ]).toEqual([DECLINED, DECLINED, DECLINED]);
 });
 
 test('a memory links to the chat it came from until the chat is deleted', async () => {

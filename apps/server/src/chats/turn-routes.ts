@@ -25,6 +25,7 @@ import {
   emptyMessage,
   nonEmpty,
   checkAttachments,
+  checkWithdraw,
   stopAnswer,
   submitMessage,
 } from './messages';
@@ -68,7 +69,7 @@ const turns = new Hono()
     '/:id/messages',
     rateLimit('messages'),
     idParam,
-    ownedChat,
+    readableChat,
     message,
     async (c) => {
       const { conversation } = c.var;
@@ -87,9 +88,11 @@ const turns = new Hono()
         draft.attachments
       );
 
+      const { id, name } = c.get('user');
+
       const submission = await submitMessage(
         conversation,
-        draft,
+        { ...draft, author: c.var.shared ? { id, name } : undefined },
         steer ? 'steer' : 'followUp'
       );
 
@@ -123,7 +126,7 @@ const turns = new Hono()
     '/:id/retry',
     rateLimit('messages'),
     idParam,
-    ownedChat,
+    readableChat,
     retrying,
     async (c) => {
       await retryAnswer(
@@ -138,11 +141,13 @@ const turns = new Hono()
   .delete(
     '/:id/submissions/:submissionId',
     submissionParams,
-    ownedChat,
+    readableChat,
     async (c) => {
       const { submissionId } = c.req.valid('param');
 
       const { conversation } = c.var;
+
+      await checkWithdraw(c.get('user').id, conversation.id, submissionId);
 
       const result = await harness().abortSubmission(
         submissionId,
@@ -163,7 +168,7 @@ const turns = new Hono()
       }
     }
   )
-  .put('/:id/model', idParam, ownedChat, modelSelection, async (c) => {
+  .put('/:id/model', idParam, readableChat, modelSelection, async (c) => {
     const { conversation } = c.var;
 
     const { id, provider, thinkingLevel } = c.req.valid('json');
@@ -179,13 +184,14 @@ const turns = new Hono()
     '/:id/answers',
     rateLimit('messages'),
     idParam,
-    ownedChat,
+    readableChat,
     answering,
     async (c) => {
       await answerAsk(
-        c.get('user').id,
+        c.get('user'),
         c.var.conversation,
-        c.req.valid('json')
+        c.req.valid('json'),
+        c.var
       );
 
       return c.body(null, 204);
@@ -216,10 +222,10 @@ const turns = new Hono()
 
     return c.body(null, 204);
   })
-  .post('/:id/abort', idParam, ownedChat, async (c) => {
+  .post('/:id/abort', idParam, readableChat, async (c) => {
     const { conversation } = c.var;
 
-    const withdrawn = await stopAnswer(conversation);
+    const withdrawn = await stopAnswer(c.get('user').id, conversation);
 
     await titleChat(conversation, registry, BACKGROUND_CONTEXT);
 

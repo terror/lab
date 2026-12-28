@@ -11,6 +11,7 @@ import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { SelectionMenu } from '@/components/chat/selection-menu';
+import { useSpeakers } from '@/components/chat/speakers';
 import {
   ChatSplit,
   SubagentPane,
@@ -168,11 +169,21 @@ function ConversationView({
 
   const agent = agentState(view);
 
+  const shared = Boolean(summary.data?.shared);
+
+  const speakerOf = useSpeakers(id);
+
   const { onBranch, retried, versions } = useVersions(id, committed, running);
 
-  const commandContext = useCommandContext(id, committed);
+  const commandContext = useCommandContext(reader ? undefined : id, committed);
 
   const anchor = committed.findLast(({ kind }) => kind === 'user');
+
+  const ask = committed.findLast(
+    (row) => row.kind === 'user' && row.bubble.asked !== false
+  );
+
+  const asker = ask?.kind === 'user' ? !speakerOf(ask.bubble.author) : !reader;
 
   const arrived = useArrivals(
     rows.map(({ key }) => key),
@@ -193,7 +204,8 @@ function ConversationView({
   const { choose, quote, ...composer } = useConversationComposer(
     id,
     busy ? questionOf(ledger, progress, results) : undefined,
-    find.close
+    find.close,
+    shared
   );
 
   const shownPlan = useMemo(
@@ -223,7 +235,7 @@ function ConversationView({
     !running && idle && [...versions.values()].some(({ index }) => index > 0)
   );
 
-  useRunEnd(id, view !== undefined, running);
+  useRunEnd(id, view !== undefined, running, shared ? anchor?.key : undefined);
 
   const { mark, onRetry, slip } = useRunRetry(id, running, failure);
 
@@ -273,7 +285,7 @@ function ConversationView({
           <OpenApp value={appOpener}>
             <ComposerDrop>
               {header}
-              {!reader && <SelectionMenu onQuote={quote} />}
+              <SelectionMenu onQuote={quote} />
               <div className='relative flex min-h-0 flex-1 flex-col'>
                 {find.open && (
                   <FindBar
@@ -293,7 +305,7 @@ function ConversationView({
                       className='mx-auto max-w-3xl px-6 py-8'
                       spacerClassName={cn(!running && 'hidden!')}
                     >
-                      <Choose value={reader ? undefined : choose}>
+                      <Choose value={choose}>
                         <AskCard value={card}>
                           <RunHead value={head}>
                             <Transcript
@@ -309,6 +321,10 @@ function ConversationView({
                                   row.entryId !== undefined &&
                                   row.entryId === retried,
                                 slip: row === failedReply && slip,
+                                speaker:
+                                  row.kind === 'user'
+                                    ? speakerOf(row.bubble.author)
+                                    : undefined,
                                 versions: versions.get(row),
                               })}
                               id={id}
@@ -325,7 +341,7 @@ function ConversationView({
                               })}
                               mark={mark}
                               model={chosen}
-                              onRetry={reader ? undefined : onRetry}
+                              onRetry={asker ? onRetry : undefined}
                               transcript={transcript}
                             >
                               {view === undefined && <LoadingMessages />}
@@ -333,7 +349,7 @@ function ConversationView({
                                 id={id}
                                 inbox={inboxState(view)}
                                 onSend={onRetry}
-                                reader={reader}
+                                speakerOf={speakerOf}
                                 stalled={stalled}
                               />
                             </Transcript>
@@ -352,21 +368,17 @@ function ConversationView({
                   place='chat'
                 >
                   {dock}
-                  {reader ? (
-                    <p className='py-3 text-center text-sm text-muted-foreground'>
-                      {summary.data?.shared?.owner?.name ?? 'Someone else'}{' '}
-                      started this chat, so only they can write in it.
-                    </p>
-                  ) : (
-                    <Composer
-                      {...composer}
-                      commandContext={commandContext}
-                      model={chosen}
-                      onModelChange={view && composer.onModelChange}
-                      running={running}
-                      tips
-                    />
-                  )}
+                  <Composer
+                    {...composer}
+                    commandContext={commandContext}
+                    model={chosen}
+                    onModelChange={
+                      view && !reader ? composer.onModelChange : undefined
+                    }
+                    running={running}
+                    shared={shared}
+                    tips={!shared}
+                  />
                 </ComposerDock>
               </div>
             </ComposerDrop>

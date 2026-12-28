@@ -1,7 +1,7 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
-import { requireOwner } from '../core/records';
+import { requirePayer } from '../chats/payer';
 import { apiKey } from '../models/credentials';
 import { recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -106,7 +106,7 @@ async function exa(
     throw new Error(NOT_CONFIGURED);
   }
 
-  await checkSpend(await requireOwner(conversationId));
+  await checkSpend(await requirePayer(conversationId));
 
   const response = await fetch(`${EXA_URL}${path}`, {
     body: JSON.stringify(body),

@@ -8,6 +8,7 @@
     "./cards": "./src/cards.ts",
     "./details": "./src/details.ts",
     "./lengths": "./src/lengths.ts",
+    "./mentions": "./src/mentions.ts",
     "./plan": "./src/plan.ts",
     "./preferences": "./src/preferences.ts",
     "./schemas": "./src/schemas.ts"
