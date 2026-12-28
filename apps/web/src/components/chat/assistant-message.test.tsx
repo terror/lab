@@ -329,6 +329,23 @@ test('a finished turn’s mark plays the hop it is handed and otherwise rests', 
   expect([rest, mark()]).toEqual(['idle', 'proud']);
 });
 
+test('a running turn’s mark shows the kind of work it is doing', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(turn([]));
+
+  const mark = () =>
+    screen.container
+      .querySelector('[data-slot=live-mark]')
+      ?.getAttribute('data-state');
+
+  const searching = mark();
+
+  await screen.rerender(reply(true));
+
+  expect([searching, mark()]).toEqual(['searching', 'writing']);
+});
+
 function approval(decision?: 'approved') {
   return (
     <AssistantMessage

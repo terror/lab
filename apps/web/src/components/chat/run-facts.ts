@@ -6,7 +6,7 @@ import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { plural } from '@/lib/format';
-import { awaitsUser } from '@lab/protocol/details';
+import { awaitsUser, type ToolName } from '@lab/protocol/details';
 
 export type Backoff = { at: number; error: string };
 
@@ -100,6 +100,35 @@ export function currentCall(
     open.find(({ id, name }) => awaitsUser(name, progress.get(id)?.details)) ??
     open.at(-1)
   );
+}
+
+const work = {
+  artifact_create: 'writing',
+  artifact_read: 'searching',
+  artifact_update: 'writing',
+  chat_read: 'searching',
+  chat_search: 'searching',
+  codemode: 'running',
+  image_generate: 'painting',
+  library_read: 'searching',
+  library_search: 'searching',
+  project_file_read: 'searching',
+  sandbox_edit: 'writing',
+  sandbox_exec: 'running',
+  sandbox_list: 'searching',
+  sandbox_read: 'searching',
+  sandbox_search: 'searching',
+  sandbox_write: 'writing',
+  web_fetch: 'searching',
+  web_search: 'searching',
+} as const satisfies Partial<Record<ToolName, string>>;
+
+const works = new Map<string, (typeof work)[keyof typeof work]>(
+  Object.entries(work)
+);
+
+export function workOf(call: Call | undefined) {
+  return (call && works.get(call.name)) ?? 'thinking';
 }
 
 export function questionOf(

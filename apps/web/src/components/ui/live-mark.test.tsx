@@ -68,8 +68,24 @@ test('each state of the mark runs its own animation and idle runs none', async (
       'live-mark-slosh-blue',
       'live-mark-slosh-yellow',
     ],
+    painting: [
+      'live-mark-paint-blue',
+      'live-mark-paint-coral',
+      'live-mark-paint-yellow',
+    ],
     proud: ['live-mark-hop-big', 'live-mark-lid', 'live-mark-sparkle'],
     recover: ['live-mark-assemble', 'live-mark-mend'],
+    running: [
+      'live-mark-bubble',
+      'live-mark-rattle',
+      'live-mark-slosh-blue',
+      'live-mark-slosh-yellow',
+    ],
+    searching: [
+      'live-mark-look',
+      'live-mark-slosh-blue',
+      'live-mark-slosh-yellow',
+    ],
     thinking: [
       'live-mark-bubble',
       'live-mark-slosh-blue',
@@ -77,6 +93,7 @@ test('each state of the mark runs its own animation and idle runs none', async (
     ],
     waiting: ['live-mark-ping-bob', 'live-mark-ping-in'],
     wake: ['live-mark-wake'],
+    writing: ['live-mark-drip', 'live-mark-slosh-yellow'],
   });
 });
 
@@ -133,12 +150,16 @@ test('under reduced motion the mark only fades and dims, and the dot holds still
       gulp: [],
       handoff: ['live-mark-hide', 'live-mark-show'],
       held: [],
+      painting: ['live-mark-dim'],
       pondering: [],
       proud: [],
       recover: [],
+      running: ['live-mark-dim'],
+      searching: ['live-mark-dim'],
       thinking: ['live-mark-dim'],
       waiting: [],
       wake: [],
+      writing: [],
     },
     pose: [
       'matrix(0.990268, -0.139173, 0.139173, 0.990268, -2, 1)',
