@@ -49,6 +49,24 @@ test('a delegate call lists its subagents, shows why one failed and opens their 
   ]);
 });
 
+test('a delegate call shows a row for each task, even one it can’t read', async () => {
+  const { screen } = await renderWithQuery(
+    toolRenderer('delegate').inline?.({
+      ...view,
+      active: true,
+      args: { tasks: [{ title: 'foo' }, null, { title: {} }] },
+      details: undefined,
+    } satisfies ToolView)
+  );
+
+  expect(
+    screen
+      .getByRole('listitem')
+      .elements()
+      .map((row) => row.textContent)
+  ).toEqual(['fooRunning', 'Running', 'Running']);
+});
+
 function lanes(status: 'done' | 'failed' | 'running') {
   return toolRenderer('delegate').inline?.({
     ...view,
