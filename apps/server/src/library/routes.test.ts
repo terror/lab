@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { branch, call, chat, entries, raw, upload } from '../../test/client';
+import { png } from '../../test/computer';
 import { db } from '../core/db';
 import { libraryPipeline } from './items';
 
@@ -247,6 +248,39 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
       404,
     ],
     upload: { id: mine.body.id, mimeType: 'application/pdf', thumbnail: true },
+  });
+});
+
+test('images have a small preview and keep their original', async () => {
+  const headers = await signIn();
+
+  const data = await new Bun.Image(png).resize(1536, 1024).png().toBase64();
+
+  await chat(headers, {
+    attachments: [
+      { data, mimeType: 'image/png', name: 'foo.png', type: 'image' },
+    ],
+    content: 'bar',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+  });
+
+  const { body } = await call(headers, 'GET', '/library');
+
+  const [item] = body.items;
+
+  const [preview, original] = await Promise.all([
+    raw(headers, `/library/${item.id}/thumbnail`),
+    raw(headers, `/library/${item.id}`),
+  ]);
+
+  expect({
+    cache: preview.headers.get('cache-control'),
+    original: Buffer.from(await original.arrayBuffer()).toString('base64'),
+    size: await new Bun.Image(await preview.arrayBuffer()).metadata(),
+  }).toEqual({
+    cache: 'private, max-age=31536000, immutable',
+    original: data,
+    size: { format: 'webp', height: 512, width: 768 },
   });
 });
 

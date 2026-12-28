@@ -5,6 +5,8 @@ import { DEFAULT_IMAGE_LIMITS } from '@earendil-works/pi-durable/tools';
 
 const MAX_PIXELS = 50_000_000;
 
+const PREVIEW_SIDE = 512;
+
 const processor = createNodePhotonImages();
 
 const pictureTypes: Partial<Record<Bun.Image.Format, string>> = {
@@ -13,6 +15,8 @@ const pictureTypes: Partial<Record<Bun.Image.Format, string>> = {
   png: 'image/png',
   webp: 'image/webp',
 };
+
+const animatedTypes = new Set(['image/apng', 'image/gif']);
 
 function isAnimatedPng(content: Uint8Array) {
   const bytes = Buffer.from(content);
@@ -31,11 +35,42 @@ export async function readPicture(content: Uint8Array) {
     }
 
     return {
+      height,
       large: width * height > MAX_PIXELS,
       type: format === 'png' && isAnimatedPng(content) ? 'image/apng' : type,
+      width,
     };
   } catch {
     return undefined;
+  }
+}
+
+export async function previewPicture(content: Uint8Array, type: string) {
+  const original = { content, type };
+
+  const picture = await readPicture(content);
+
+  if (!picture || picture.large || animatedTypes.has(picture.type)) {
+    return original;
+  }
+
+  const { height, width } = picture;
+
+  const longest = Math.round(
+    (PREVIEW_SIDE * Math.max(height, width)) / Math.min(height, width)
+  );
+
+  try {
+    const preview = await new Bun.Image(content)
+      .resize(longest, longest, { fit: 'inside', withoutEnlargement: true })
+      .webp()
+      .bytes();
+
+    return preview.byteLength < content.byteLength
+      ? { content: preview, type: 'image/webp' }
+      : original;
+  } catch {
+    return original;
   }
 }
 

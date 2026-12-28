@@ -42,6 +42,29 @@ test('pdfs with a thumbnail show their first page', async () => {
   ]).toEqual(['/api/library/7/thumbnail', undefined, undefined]);
 });
 
+test('images show their small preview', async () => {
+  const screen = await render(
+    <Tile
+      item={{
+        conversation: { id: 1, title: 'foo' },
+        createdAt: '2026-01-01T00:00:00.000Z',
+        id: 7,
+        kind: 'image',
+        mimeType: 'image/png',
+        name: 'foo.png',
+        preview: null,
+        size: 3,
+        upload: null,
+      }}
+      onOpen={() => undefined}
+    />
+  );
+
+  expect(screen.container.querySelector('img')?.src).toBe(
+    `${window.location.origin}/api/library/7/thumbnail`
+  );
+});
+
 test('buttons name themselves with the text they show', async () => {
   const { screen } = await renderWithQuery(
     <Tile

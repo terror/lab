@@ -17,6 +17,7 @@ import {
   libraryItemUrl,
   libraryOriginalUrl,
   libraryTextQueryOptions,
+  libraryThumbnailUrl,
 } from '@/lib/data/library';
 import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
@@ -27,7 +28,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 function FilePreview({ item }: { item: LibraryItem }) {
   const text = useQuery(libraryTextQueryOptions(item.id));
@@ -55,6 +56,27 @@ function FilePreview({ item }: { item: LibraryItem }) {
   );
 }
 
+function ImagePreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
+  const [loaded, setLoaded] = useState(false);
+
+  const url = libraryItemUrl(item.id);
+
+  return (
+    <div className='flex justify-center rounded-xl bg-muted'>
+      <m.img
+        alt={item.name}
+        className='max-h-128 rounded-xl object-contain'
+        layoutId={grow ? `library-${item.id}` : undefined}
+        src={loaded ? url : libraryThumbnailUrl(item.id)}
+        transition={spring.glide}
+      />
+      {!loaded && (
+        <img alt='' hidden onLoad={() => setLoaded(true)} src={url} />
+      )}
+    </div>
+  );
+}
+
 function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
   switch (item.kind) {
     case 'file':
@@ -64,17 +86,7 @@ function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
         <FilePreview item={item} />
       );
     case 'image':
-      return (
-        <div className='flex justify-center rounded-xl bg-muted'>
-          <m.img
-            alt={item.name}
-            className='max-h-128 rounded-xl object-contain'
-            layoutId={grow ? `library-${item.id}` : undefined}
-            src={libraryItemUrl(item.id)}
-            transition={spring.glide}
-          />
-        </div>
-      );
+      return <ImagePreview key={item.id} grow={grow} item={item} />;
     default:
       return assertNever(item.kind);
   }

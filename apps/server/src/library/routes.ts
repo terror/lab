@@ -16,6 +16,7 @@ import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
+import { previewPicture } from '../sandbox/pictures';
 import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
@@ -41,6 +42,15 @@ async function thumbnailFor(id: number, userId: string) {
     .where(and(eq(table.id, id), openItem(userId)));
 
   return row?.thumbnail;
+}
+
+async function imageFor(id: number, userId: string) {
+  const [row] = await db
+    .select({ content: table.content, mimeType: table.mimeType })
+    .from(table)
+    .where(and(eq(table.id, id), eq(table.kind, 'image'), openItem(userId)));
+
+  return row;
 }
 
 const listing = validator(
@@ -195,8 +205,24 @@ const library = new Hono()
     );
   })
   .get('/:id/thumbnail', idParam, async (c) => {
+    const user = c.get('user');
+
+    const { id } = c.req.valid('param');
+
+    const image = await imageFor(id, user.id);
+
+    if (image) {
+      const preview = await previewPicture(image.content, image.mimeType);
+
+      return c.body(
+        new Uint8Array(preview.content),
+        200,
+        fileHeaders(preview.type)
+      );
+    }
+
     const thumbnail = found(
-      await thumbnailFor(c.req.valid('param').id, c.get('user').id),
+      await thumbnailFor(id, user.id),
       'Thumbnail not found'
     );
 

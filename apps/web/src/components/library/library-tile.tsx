@@ -1,9 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  type LibraryItem,
-  libraryItemUrl,
-  libraryThumbnailUrl,
-} from '@/lib/data/library';
+import { type LibraryItem, libraryThumbnailUrl } from '@/lib/data/library';
 import { spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
@@ -77,7 +73,7 @@ function TileContent({
               className='size-full object-cover transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'
               decoding='async'
               loading='lazy'
-              src={libraryItemUrl(item.id)}
+              src={libraryThumbnailUrl(item.id)}
             />
           </m.span>
           <span className='absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/60 px-3 pt-6 pb-2 text-left text-xs font-medium text-white hover-reveal group-hover:opacity-100 group-has-focus-visible:opacity-100'>
