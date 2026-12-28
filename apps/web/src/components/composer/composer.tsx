@@ -152,7 +152,10 @@ export function Composer({
   });
 
   const blocked =
-    empty || submitting === true || intake.reading || dictation.holding;
+    empty ||
+    submitting === true ||
+    intake.reading.length > 0 ||
+    dictation.holding;
 
   const ready = () => {
     if (blocked) {
@@ -264,6 +267,7 @@ export function Composer({
         <AttachmentPreviews
           attachments={attachments}
           onAttachmentsChange={onAttachmentsChange}
+          reading={intake.reading}
         />
         <div className='relative flex flex-col'>
           <TextareaAutosize

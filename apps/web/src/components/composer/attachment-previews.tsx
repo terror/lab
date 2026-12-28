@@ -1,7 +1,10 @@
+import type { Reading } from '@/components/composer/attachment-intake';
 import { DocumentThumbnail } from '@/components/files/document-card';
 import { IconButton } from '@/components/ui/icon-button';
+import { ReadingFlask } from '@/components/ui/reading-flask';
 import { imageSource } from '@/lib/data/attachment-images';
 import type { Attachment } from '@/lib/data/attachments';
+import type { ReadProgress } from '@/lib/pdf';
 import { assertNever } from '@lab/protocol/assert';
 import { FileText, X } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -66,14 +69,46 @@ function AttachmentPreview({
   );
 }
 
+function readingStatus(progress: ReadProgress | undefined) {
+  if (!progress) {
+    return 'Reading…';
+  }
+
+  return progress.done < progress.total
+    ? `Page ${progress.done} of ${progress.total}`
+    : 'Finishing…';
+}
+
+function ReadingPreview({ reading: { name, progress } }: { reading: Reading }) {
+  const status = readingStatus(progress);
+
+  return (
+    <div className='flex h-16 max-w-56 items-center gap-3 overflow-hidden rounded-xl border px-3 text-sm'>
+      <ReadingFlask
+        label={`Reading ${name}`}
+        value={progress && progress.done / progress.total}
+        valueText={status}
+      />
+      <span aria-hidden='true' className='flex min-w-0 flex-col'>
+        <span className='truncate'>{name}</span>
+        <span className='truncate text-xs text-muted-foreground tabular-nums'>
+          {status}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 export function AttachmentPreviews({
   attachments,
   onAttachmentsChange,
+  reading,
 }: {
   attachments: Attachment[];
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
+  reading: Reading[];
 }) {
-  if (attachments.length === 0) {
+  if (attachments.length === 0 && reading.length === 0) {
     return null;
   }
 
@@ -89,6 +124,9 @@ export function AttachmentPreviews({
             )
           }
         />
+      ))}
+      {reading.map((file) => (
+        <ReadingPreview key={file.id} reading={file} />
       ))}
     </div>
   );

@@ -1,3 +1,4 @@
+import type { ReadProgress } from '@/lib/pdf';
 import { useUnsent } from '@/lib/storage';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
@@ -32,7 +33,8 @@ function shortenName(file: File) {
 
 export async function readAttachment(
   original: File,
-  limit: TextLimit
+  limit: TextLimit,
+  onProgress?: (progress: ReadProgress) => void
 ): Promise<Attachment[]> {
   const file = shortenName(original);
 
@@ -41,7 +43,7 @@ export async function readAttachment(
   }
 
   if (isPdf(file)) {
-    return readPdf(file, limit);
+    return readPdf(file, limit, onProgress);
   }
 
   await checkOldOffice(file);
@@ -87,7 +89,8 @@ async function fetchItem(url: string, name: string) {
 
 async function readOriginal(
   { id, name, upload }: LibraryItem,
-  limit: TextLimit
+  limit: TextLimit,
+  onProgress?: (progress: ReadProgress) => void
 ) {
   const response = await fetchItem(libraryOriginalUrl(id), name);
 
@@ -95,7 +98,8 @@ async function readOriginal(
     new File([await response.blob()], name, {
       type: upload?.mimeType ?? undefined,
     }),
-    limit
+    limit,
+    onProgress
   );
 
   return attachments.map((attachment) => ({ ...attachment, libraryId: id }));
@@ -103,7 +107,8 @@ async function readOriginal(
 
 export async function readLibraryItem(
   item: LibraryItem,
-  limit: TextLimit
+  limit: TextLimit,
+  onProgress?: (progress: ReadProgress) => void
 ): Promise<Attachment[]> {
   const response = await fetchItem(libraryItemUrl(item.id), item.name);
 
@@ -112,7 +117,7 @@ export async function readLibraryItem(
       const text = await response.text();
 
       if (isBinary(item, text)) {
-        return readOriginal(item, limit);
+        return readOriginal(item, limit, onProgress);
       }
 
       checkText(item.name, text, limit);

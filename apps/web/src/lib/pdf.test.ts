@@ -1,7 +1,7 @@
 import { chinesePdf, scannedPdf, textPdf } from '@/test/files';
 import { expect, test } from 'vitest';
 
-import { readPdf } from './pdf';
+import { type ReadProgress, readPdf } from './pdf';
 
 test('text and a first-page thumbnail are read from a PDF', async () => {
   const { text, thumbnail } = await readPdf(textPdf(['foo', 'bar']), 1);
@@ -10,6 +10,31 @@ test('text and a first-page thumbnail are read from a PDF', async () => {
     text: 'foo\nbar',
     thumbnail: 'image/png',
   });
+});
+
+async function readLong(limit: number) {
+  const progress: ReadProgress[] = [];
+
+  const { text } = await readPdf(textPdf(['foo'], 33), 0, limit, (next) =>
+    progress.push(next)
+  );
+
+  return { progress, text };
+}
+
+test('a long PDF is read a few pages at a time until it has too much text', async () => {
+  const first = { done: 32, total: 33 };
+
+  expect([await readLong(1_000), await readLong(3)]).toEqual([
+    {
+      progress: [first, { done: 33, total: 33 }],
+      text: Array.from({ length: 33 }, () => 'foo').join('\n\n'),
+    },
+    {
+      progress: [first],
+      text: Array.from({ length: 32 }, () => 'foo').join('\n\n'),
+    },
+  ]);
 });
 
 test('text in a Chinese font is read from a PDF', async () => {
