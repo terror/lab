@@ -6,12 +6,33 @@ export const pages = Object.entries(pageTitles).map(([href, label]) => ({
   label,
 }));
 
+const mapsPaths = new Map([
+  ['maps.apple.com', '/'],
+  ['waze.com', '/ul'],
+  ['www.google.com', '/maps/'],
+  ['www.waze.com', '/ul'],
+]);
+
+function opensMaps({ hostname, pathname, protocol }: URL) {
+  const path = mapsPaths.get(hostname);
+
+  return (
+    protocol === 'https:' && path !== undefined && pathname.startsWith(path)
+  );
+}
+
 export function linkOpener(url: string) {
   if (!URL.canParse(url)) {
     return undefined;
   }
 
-  const { protocol } = new URL(url);
+  const parsed = new URL(url);
+
+  if (opensMaps(parsed)) {
+    return 'system';
+  }
+
+  const { protocol } = parsed;
 
   if (protocol === 'http:' || protocol === 'https:') {
     return 'browser';
