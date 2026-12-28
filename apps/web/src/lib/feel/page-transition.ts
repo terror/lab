@@ -1,5 +1,3 @@
-import { inPhoneApp } from '@/lib/native';
-
 type Place = { pathname: string; search: { section?: string } };
 
 function startsChat(paths: string[]) {
@@ -36,7 +34,6 @@ export function transitionTypes({
 
 export function pageTransition() {
   return (
-    !inPhoneApp() &&
     CSS.supports('selector(:active-view-transition-type(page))') && {
       types: transitionTypes,
     }

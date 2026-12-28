@@ -11,7 +11,7 @@ import {
 import { uploadUrl } from '@/lib/data/uploads';
 import { emptyCopy } from '@/lib/feel/voice';
 import { formatBytes } from '@/lib/format';
-import { sharesDownloads } from '@/lib/native';
+import { inHomeScreenApp } from '@/lib/native';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -66,7 +66,7 @@ function FileRow({
         summary
       ) : (
         <a
-          download={sharesDownloads() ? name : undefined}
+          download={inHomeScreenApp() ? name : undefined}
           href={uploadUrl(uploadId)}
           rel='noreferrer'
           target='_blank'

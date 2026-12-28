@@ -1,8 +1,7 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
-import { expo } from '@better-auth/expo';
 import { schema } from '@lab/db';
 import { betterAuth } from 'better-auth';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
@@ -99,8 +98,6 @@ export const clearSiteData = ['clear-site-data', '"cache"'] as const;
 
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-const openedDirectly = new Set([null, 'none']);
-
 function fromElsewhere(request: Request) {
   if (safeMethods.has(request.method)) {
     return false;
@@ -137,18 +134,8 @@ export const auth = betterAuth({
         ctx.setHeader(...clearSiteData);
       }
     }),
-    before: createAuthMiddleware(async (ctx) => {
-      if (
-        ctx.path === '/expo-authorization-proxy' &&
-        !openedDirectly.has(ctx.headers?.get('sec-fetch-site') ?? null)
-      ) {
-        throw new APIError('FORBIDDEN', {
-          message: 'Open sign-in from the Lab app.',
-        });
-      }
-    }),
   },
-  plugins: [agentSignIn(), expo(), handoff()],
+  plugins: [agentSignIn(), handoff()],
   secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     google: {
@@ -156,7 +143,6 @@ export const auth = betterAuth({
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
   },
-  trustedOrigins: ['com.scalzulli.lab://'],
   user: {
     validateUserInfo: async ({ user }) => {
       const current = await access(user);

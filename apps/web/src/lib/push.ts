@@ -1,12 +1,9 @@
 import { call, client } from './data/client';
-import { inDesktopApp, inPhoneApp } from './native';
+import { inDesktopApp } from './native';
 
 export function usesPush() {
   return (
-    navigator.maxTouchPoints > 0 &&
-    'PushManager' in window &&
-    !inDesktopApp() &&
-    !inPhoneApp()
+    navigator.maxTouchPoints > 0 && 'PushManager' in window && !inDesktopApp()
   );
 }
 

@@ -20,7 +20,6 @@ import {
   useSettingsGroups,
 } from '@/lib/data/settings';
 import { useDocumentTitle } from '@/lib/feel/title';
-import { inPhoneApp, usePhoneTitle } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import { type SettingsSection, settingsLabels } from '@lab/client/settings';
 import {
@@ -204,10 +203,6 @@ export function Settings() {
 
   const Panel = panels[current];
 
-  const phone = inPhoneApp();
-
-  usePhoneTitle(section ? settingsLabels[section] : 'Settings');
-
   const scroller = useRef<HTMLDivElement>(null);
 
   const openAtTop = useCallback((opened: HTMLDivElement | null) => {
@@ -218,11 +213,9 @@ export function Settings() {
 
   return (
     <div className='@container fill-visible flex view-screen flex-col bg-background pt-safe px-safe'>
-      {!phone && (
-        <header className='view-header flex shrink-0 items-center bg-background px-2 py-2'>
-          <BackToChat />
-        </header>
-      )}
+      <header className='view-header flex shrink-0 items-center bg-background px-2 py-2'>
+        <BackToChat />
+      </header>
       <div className='min-h-0 flex-1 overflow-y-auto' ref={scroller}>
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
           <SettingsNav current={current} groups={groups} />
@@ -233,7 +226,7 @@ export function Settings() {
           >
             {!section && <SettingsList groups={groups} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
-              {!phone && <BackToSettings />}
+              <BackToSettings />
               <Panel />
             </Page>
           </div>

@@ -1,12 +1,11 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { LabMark } from '@/components/shared/lab-mark';
 import { GoogleLogo } from '@/components/shell/google-logo';
-import { PageLoadError } from '@/components/shell/page-load-error';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/data/auth';
-import { acceptHandoff, askBrowser, signInFromPhone } from '@/lib/data/handoff';
-import { inDesktopApp, inPhoneApp, onNative } from '@/lib/native';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
+import { inDesktopApp, onNative } from '@/lib/native';
+import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
 
 const errors = new Map([
@@ -121,21 +120,6 @@ function DesktopSignIn() {
   );
 }
 
-function PhoneSignIn() {
-  const signIn = useQuery({
-    gcTime: 0,
-    queryFn: signInFromPhone,
-    queryKey: ['phone-sign-in'],
-    retry: false,
-  });
-
-  return signIn.isError && <PageLoadError onRetry={() => signIn.refetch()} />;
-}
-
 export function SignIn() {
-  if (inPhoneApp()) {
-    return <PhoneSignIn />;
-  }
-
   return inDesktopApp() ? <DesktopSignIn /> : <BrowserSignIn />;
 }

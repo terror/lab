@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-import { inDesktopApp, inPhoneApp } from './native';
+import { inDesktopApp } from './native';
 
 const messageSchema = z.object({ chat: z.number() });
 
 export async function installServiceWorker(openChat: (id: number) => void) {
-  if (!('serviceWorker' in navigator) || inDesktopApp() || inPhoneApp()) {
+  if (!('serviceWorker' in navigator) || inDesktopApp()) {
     return;
   }
 

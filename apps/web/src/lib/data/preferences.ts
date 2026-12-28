@@ -1,4 +1,3 @@
-import { tellPhone } from '@/lib/native';
 import { currentShortcuts } from '@/lib/shortcuts';
 import { readLastStored, readStored, writeStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
@@ -39,7 +38,7 @@ export function lastPreferences() {
 export function useStoredPreferences() {
   const queryClient = useQueryClient();
 
-  const { data, isPlaceholderData } = useQuery({
+  const { data } = useQuery({
     ...preferencesQueryOptions,
     refetchOnWindowFocus: ({ queryKey }) =>
       queryClient.isMutating({ mutationKey: queryKey }) === 0
@@ -52,14 +51,6 @@ export function useStoredPreferences() {
       writeStored(CACHE, data);
     }
   }, [data]);
-
-  const theme = isPlaceholderData ? undefined : data?.theme;
-
-  useEffect(() => {
-    if (theme) {
-      tellPhone({ theme, type: 'theme' });
-    }
-  }, [theme]);
 
   const shortcuts = data?.shortcuts;
 

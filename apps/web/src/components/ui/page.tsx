@@ -1,4 +1,3 @@
-import { inPhoneApp } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
@@ -26,12 +25,6 @@ function PageHeader({
   description?: React.ReactNode;
   title: React.ReactNode;
 }) {
-  const phone = inPhoneApp();
-
-  if (phone && !actions && !description) {
-    return <h1 className='sr-only'>{title}</h1>;
-  }
-
   return (
     <div
       data-slot='page-header'
@@ -39,13 +32,7 @@ function PageHeader({
       {...props}
     >
       <div className='flex min-w-0 flex-col gap-1'>
-        <h1
-          className={
-            phone ? 'sr-only' : 'text-2xl font-semibold tracking-tight'
-          }
-        >
-          {title}
-        </h1>
+        <h1 className='text-2xl font-semibold tracking-tight'>{title}</h1>
         {description && (
           <p className='text-sm text-muted-foreground'>{description}</p>
         )}
