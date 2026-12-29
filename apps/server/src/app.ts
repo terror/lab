@@ -43,6 +43,7 @@ import push from './push/routes';
 import computer from './sandbox/routes';
 import schedules from './schedules/routes';
 import search from './search/routes';
+import send from './send/routes';
 import { site } from './site';
 import skills from './skills/routes';
 import trash from './trash/routes';
@@ -171,6 +172,7 @@ const api = new Hono()
   .route('/milestones', milestones)
   .route('/schedules', schedules)
   .route('/search', search)
+  .route('/send', send)
   .route('/skills', skills)
   .route('/trash', trash)
   .route('/uploads', uploads)

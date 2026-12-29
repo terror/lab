@@ -31,9 +31,11 @@ function CopyIcon({ copied, still }: { copied: boolean; still: boolean }) {
 }
 
 export function CopyAction({
+  label = 'Copy',
   size,
   text,
 }: {
+  label?: string;
   size?: ComponentProps<typeof IconButton>['size'];
   text: string;
 }) {
@@ -54,7 +56,7 @@ export function CopyAction({
     <>
       <IconButton
         className={cn(copied && 'text-foreground')}
-        label={copied ? 'Copied' : 'Copy'}
+        label={copied ? 'Copied' : label}
         onClick={() => {
           void copyText(text)
             .then(() => setCopied(true))

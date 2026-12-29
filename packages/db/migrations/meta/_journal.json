@@ -498,6 +498,13 @@
       "when": 1798580709536,
       "tag": "0070_home_spots",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798583058170,
+      "tag": "0071_send_key",
+      "breakpoints": true
     }
   ]
 }

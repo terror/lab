@@ -1,4 +1,5 @@
 import { Agents } from '@/components/settings/agents';
+import { SendFromIphone } from '@/components/settings/send-from-iphone';
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { LoadError } from '@/components/shared/load-error';
@@ -442,6 +443,7 @@ export function Profile() {
         {memory.data && <Instructions saved={memory.data.instructions} />}
       </div>
       <Advanced />
+      <SendFromIphone />
       <YourData />
     </>
   );

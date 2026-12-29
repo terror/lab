@@ -31,6 +31,7 @@ import { profileQueryOptions, useAdmin } from './profile';
 import { providersQueryOptions } from './providers';
 import { readySoon } from './ready';
 import { matches, matchesWords } from './search';
+import { sendKeyQueryOptions } from './send-key';
 import { skillsQueryOptions } from './skills';
 import { trashQueryOptions } from './trash';
 import {
@@ -111,6 +112,9 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'queue',
     'developer mode',
     'coding agents',
+    'iphone',
+    'send to lab',
+    'share sheet',
   ],
   providers: ['api keys', 'models'],
   shortcuts: ['keyboard', 'hotkeys'],
@@ -182,6 +186,7 @@ const sectionQueries: Partial<
   ],
   profile: (queryClient) => [
     queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),
+    queryClient.query({ ...sendKeyQueryOptions, staleTime: 'static' }),
   ],
   providers: (queryClient) => [
     queryClient.query({ ...providersQueryOptions, staleTime: 'static' }),

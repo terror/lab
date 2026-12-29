@@ -27,6 +27,7 @@ type Unexported =
   | 'oauthClient'
   | 'oauthConsent'
   | 'oauthRefreshToken'
+  | 'sendKey'
   | 'session'
   | 'toolUse';
 

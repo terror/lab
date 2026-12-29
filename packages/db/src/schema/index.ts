@@ -10,6 +10,7 @@ export * from './projects';
 export * from './providers';
 export * from './push';
 export * from './schedules';
+export * from './send';
 export * from './uploads';
 export * from './usage';
 export * from './workspace';

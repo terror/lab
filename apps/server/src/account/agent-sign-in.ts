@@ -32,6 +32,10 @@ export function digest(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+export function bearerToken(headers: Headers) {
+  return /^Bearer (\S+)$/i.exec(headers.get('authorization') ?? '')?.[1];
+}
+
 export function askFirst(request: Request) {
   const url = new URL(request.url);
 

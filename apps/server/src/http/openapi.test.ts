@@ -59,6 +59,7 @@ test('the api is described with openapi', async () => {
       'Push',
       'Schedules',
       'Search',
+      'Send',
       'Skills',
       'Trash',
       'Uploads',

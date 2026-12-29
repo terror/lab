@@ -3,7 +3,7 @@ import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
-import { challenge, digest } from '../account/agent-sign-in';
+import { bearerToken, challenge, digest } from '../account/agent-sign-in';
 import { requireAccess } from '../account/auth';
 import { db } from '../core/db';
 import type { Caller } from './tool';
@@ -109,8 +109,7 @@ async function tokenCaller(token: string): Promise<Caller | undefined> {
 
 export const requireAgent = createMiddleware<{ Variables: { caller: Caller } }>(
   async (c, next) => {
-    const [, token] =
-      /^Bearer (\S+)$/i.exec(c.req.header('authorization') ?? '') ?? [];
+    const token = bearerToken(c.req.raw.headers);
 
     const caller = token === undefined ? undefined : await tokenCaller(token);
 
