@@ -12,10 +12,17 @@ import { registry } from './core/registry';
 import { report } from './core/report';
 import { env } from './env';
 import { extensions } from './extensions';
+import { endStreams } from './http/live-stream';
 import { models } from './models/models';
 import { flushAll } from './pipelines';
 
 const FLUSH_MS = 2_000;
+
+const REQUESTS_MS = 3_000;
+
+const JOBS_MS = 2_000;
+
+const CLOSE_MS = 5_000;
 
 export async function purgeDeleted(path: string) {
   const deleted = await db
@@ -62,6 +69,31 @@ export async function exitOnFailure(
 
     exit(1);
   }
+}
+
+function atMost(ms: number, work: Promise<unknown>) {
+  return Promise.race([work, Bun.sleep(ms)]);
+}
+
+type Listener = { stop: (force?: boolean) => Promise<void> };
+
+async function finishRequests(server: Listener) {
+  const finished = server.stop();
+
+  endStreams();
+
+  await atMost(REQUESTS_MS, finished);
+
+  void server.stop(true);
+}
+
+export async function shutDown(
+  server: Listener,
+  jobs: readonly (() => Promise<void>)[]
+) {
+  await finishRequests(server);
+  await atMost(JOBS_MS, Promise.all(jobs.map((stop) => stop())));
+  await atMost(CLOSE_MS, closeLabHarness());
 }
 
 export async function closeLabHarness() {

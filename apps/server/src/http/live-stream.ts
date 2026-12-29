@@ -4,6 +4,10 @@ import { type SSEStreamingApi, streamSSE } from 'hono/streaming';
 
 const HEARTBEAT_MS = 25_000;
 
+const RETRY_MS = 1_000;
+
+const open = new Map<AbortController, SSEStreamingApi>();
+
 export type BunServer = {
   timeout(request: Request, seconds: number): void;
 };
@@ -13,6 +17,13 @@ export function onAbort(signal: AbortSignal, run: () => void) {
     run();
   } else {
     signal.addEventListener('abort', run, { once: true });
+  }
+}
+
+export function endStreams() {
+  for (const [closed, stream] of open) {
+    void stream.write(`retry: ${RETRY_MS}\n\n`);
+    closed.abort();
   }
 }
 
@@ -37,6 +48,10 @@ export function liveStream(
 
   return streamSSE(c, async (stream) => {
     stream.onAbort(() => closed.abort());
+
+    open.set(closed, stream);
+
+    onAbort(closed.signal, () => open.delete(closed));
 
     const beat = async () => {
       if (await allowed(c.req.raw.headers).catch(() => false)) {

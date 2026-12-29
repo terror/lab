@@ -13,10 +13,16 @@ import { DatabaseSync } from 'node:sqlite';
 import { signIn } from '../test/auth';
 import { create } from '../test/client';
 import { script, toolCall } from '../test/models';
+import app from './app';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { models } from './models/models';
-import { closeLabHarness, exitOnFailure, purgeDeleted } from './runtime';
+import {
+  closeLabHarness,
+  exitOnFailure,
+  purgeDeleted,
+  shutDown,
+} from './runtime';
 import { recordHelperUsage } from './usage/helpers';
 
 const queries = [
@@ -225,4 +231,70 @@ test('the server exits when the chat engine fails, but not when it closes', asyn
   );
 
   expect(codes).toEqual([1]);
+});
+
+test('a request in flight at shutdown is answered before anything closes', async () => {
+  const order: string[] = [];
+
+  spyOn(harness(), 'close').mockImplementation(async () => {
+    order.push('chats closed');
+  });
+
+  spyOn(db.$client, 'close').mockImplementation(async () => {
+    order.push('database closed');
+  });
+
+  const started = Promise.withResolvers<void>();
+
+  const server = Bun.serve({
+    fetch: async () => {
+      started.resolve();
+
+      await Bun.sleep(100);
+
+      order.push('answered');
+
+      return new Response('foo');
+    },
+    port: 0,
+  });
+
+  const response = fetch(server.url);
+
+  await started.promise;
+
+  await shutDown(server, [
+    async () => {
+      order.push('jobs stopped');
+    },
+  ]);
+
+  expect([await (await response).text(), order]).toEqual([
+    'foo',
+    ['answered', 'jobs stopped', 'chats closed', 'database closed'],
+  ]);
+});
+
+test('an open chat doesn’t hold up a shutdown, and its stream ends cleanly', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  spyOn(harness(), 'close').mockResolvedValue(undefined);
+
+  spyOn(db.$client, 'close').mockResolvedValue(undefined);
+
+  const server = Bun.serve({ fetch: app.fetch, port: 0 });
+
+  const response = await fetch(
+    new URL(`/api/conversations/${id}/events`, server.url),
+    { headers }
+  );
+
+  const ended = await Promise.race([
+    Promise.all([response.text(), shutDown(server, [])]).then(([text]) => text),
+    Bun.sleep(1_000),
+  ]);
+
+  expect(ended).toEndWith('\n\nretry: 1000\n\n');
 });
