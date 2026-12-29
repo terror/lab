@@ -158,7 +158,8 @@ function Run({
     }
   };
 
-  const bodyClass = 'min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-8';
+  const bodyClass =
+    'min-h-0 flex-1 animate-in overflow-y-auto px-3 pt-2 pb-8 duration-base fade-in slide-in-from-bottom-1';
 
   return (
     <>
