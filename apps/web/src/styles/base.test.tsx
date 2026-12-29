@@ -178,3 +178,20 @@ test('padding grows to clear the home indicator and shrinks above the keyboard',
 
   expect(padding()).toBe('8px');
 });
+
+test('holding the interface by touch doesn’t select it, but messages can be selected', async () => {
+  await emulateTouch();
+
+  const screen = await render(
+    <>
+      <header>foo</header>
+      <p>bar</p>
+    </>
+  );
+
+  const selectable = ['foo', 'bar'].map(
+    (text) => getComputedStyle(screen.getByText(text).element()).userSelect
+  );
+
+  expect(selectable).toEqual(['none', 'auto']);
+});
