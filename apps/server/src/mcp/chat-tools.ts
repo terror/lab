@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { descriptions, titleChat } from '@lab/harness';
+import { QuestionsDoc, descriptions, titleChat } from '@lab/harness';
 import { asksUser } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
@@ -100,12 +100,18 @@ async function asksIn(id: ConversationId) {
 }
 
 async function busy(id: ConversationId) {
-  const { activity } = await chatState(id);
+  const [{ activity, calls }, questions] = await Promise.all([
+    chatState(id),
+    harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT),
+  ]);
 
-  return (
-    activity === 'running' ||
-    (activity !== 'asking' && (await running()).has(id))
-  );
+  if (activity === 'asking') {
+    return calls.some(
+      (call) => asksUser(call) && questions?.answers[call.callId] !== undefined
+    );
+  }
+
+  return activity === 'running' || (await running()).has(id);
 }
 
 async function waitFor(id: ConversationId) {

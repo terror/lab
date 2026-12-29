@@ -1,11 +1,12 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
 import { call, chat, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import * as activity from '../chats/activity';
 import { toConversationId } from '../core/ids';
 
 type Run = Awaited<ReturnType<typeof agent>>;
@@ -219,6 +220,35 @@ test('an agent answers questions but not approvals', async () => {
       isError: true,
       text: `Only the user can answer this, at ${address}`,
     },
+  });
+});
+
+test('an agent does not see a question again once it has answered', async () => {
+  const run = await agent(await signIn(), { changes: true });
+
+  script(
+    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }, 'one'),
+    fauxAssistantMessage('qux')
+  );
+
+  const { id } = await start(run);
+
+  await run('chat_wait', { chat: id });
+
+  const asking = await activity.chatState(id);
+
+  await run('chat_answer', { answer: 'bar', call: 'one', chat: id });
+
+  await settle(id);
+
+  spyOn(activity, 'chatState')
+    .mockResolvedValueOnce(asking)
+    .mockResolvedValueOnce(asking)
+    .mockResolvedValueOnce(asking);
+
+  expect(await run('chat_wait', { chat: id })).toEqual({
+    isError: false,
+    text: 'qux',
   });
 });
 
