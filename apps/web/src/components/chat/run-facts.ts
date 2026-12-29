@@ -58,13 +58,17 @@ export function currentCall(
 type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
 
 const work: Record<ToolName, Work> = {
+  artifact_copy: 'writing',
   artifact_create: 'writing',
   artifact_home: 'thinking',
   artifact_list: 'searching',
   artifact_read: 'searching',
+  artifact_rename: 'thinking',
+  artifact_restore: 'writing',
   artifact_state_read: 'thinking',
   artifact_state_update: 'writing',
   artifact_update: 'writing',
+  artifact_versions: 'searching',
   ask_user: 'thinking',
   chat_delete: 'thinking',
   chat_move: 'thinking',

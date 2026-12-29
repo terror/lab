@@ -17,7 +17,7 @@ import { isShared } from '../core/records';
 import { modelChange, requireDefaultModel } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
-import { OUTSIDE_CALL_ID } from '../transcript/outside';
+import { OUTSIDE_CALL_ID, readOutside } from '../transcript/outside';
 
 const free = {
   cacheRead: 0,
@@ -190,17 +190,27 @@ export async function startAppChat(
 
 export async function copyArtifact(
   userId: string,
+  {
+    id: from,
+    ownerId,
+    shared,
+  }: { id: ConversationId; ownerId: string; shared: boolean },
   id: string,
-  artifact: Artifact,
-  outside: boolean
+  artifact: Artifact
 ) {
+  const joint = shared || ownerId !== userId;
+
+  const content = joint
+    ? await withChatImages(artifact.content, from)
+    : artifact.content;
+
   const conversationId = await startAppChat(
     userId,
     id,
-    { ...artifact, version: 1 },
+    { ...artifact, content, version: 1 },
     {
       at: Date.now(),
-      outside,
+      outside: joint || (await readOutside(from, BACKGROUND_CONTEXT)),
       reply: 'Here’s your own copy. What would you like to change?',
       request: `Make my own copy of the app “${artifact.title}”.`,
     }

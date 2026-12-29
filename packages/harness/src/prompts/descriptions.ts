@@ -1,12 +1,16 @@
 import saving from './notes/saving.jinja' with { type: 'text' };
 import { fixed, template } from './template';
+import artifactCopy from './tools/artifact_copy.jinja' with { type: 'text' };
 import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' };
 import artifactHome from './tools/artifact_home.jinja' with { type: 'text' };
 import artifactList from './tools/artifact_list.jinja' with { type: 'text' };
 import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
+import artifactRename from './tools/artifact_rename.jinja' with { type: 'text' };
+import artifactRestore from './tools/artifact_restore.jinja' with { type: 'text' };
 import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
 import artifactStateUpdate from './tools/artifact_state_update.jinja' with { type: 'text' };
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
+import artifactVersions from './tools/artifact_versions.jinja' with { type: 'text' };
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
 import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
 import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
@@ -79,13 +83,17 @@ function guarded(source: string) {
 }
 
 export const descriptions = {
+  artifactCopy: fixed(artifactCopy),
   artifactCreate: fixed(artifactCreate),
   artifactHome: fixed(artifactHome),
   artifactList: fixed(artifactList),
   artifactRead: fixed(artifactRead),
+  artifactRename: fixed(artifactRename),
+  artifactRestore: fixed(artifactRestore),
   artifactStateRead: fixed(artifactStateRead),
   artifactStateUpdate: fixed(artifactStateUpdate),
   artifactUpdate: fixed(artifactUpdate),
+  artifactVersions: fixed(artifactVersions),
   askUser: fixed(askUser),
   chatAnswer: fixed(chatAnswer),
   chatDelete: fixed(chatDelete),

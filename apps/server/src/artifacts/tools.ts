@@ -1,9 +1,4 @@
-import type { Context } from '@earendil-works/chord/context';
-import {
-  type ToolExecutionApi,
-  defineExtension,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
   applyEdits,
   artifactEdits,
@@ -12,10 +7,8 @@ import {
   obj,
   opt,
   str,
-  ArtifactsDoc,
   artifactId,
   failure,
-  int,
   listing,
   readTool,
   text,
@@ -29,41 +22,14 @@ import {
 } from '@lab/protocol/lengths';
 
 import { db } from '../core/db';
-import { harness } from '../core/harness';
-import { toConversationId } from '../core/ids';
 import { requirePayer } from '../transcript/payer';
+import { chatParameter, findArtifact } from './find-app';
 import { addToHome, onHome, removeFromHome } from './home';
-import { appChat, reachableApps } from './reach';
+import { copy, rename, restore, versions } from './manage-tools';
+import { reachableApps } from './reach';
 import { changeValue, readValues } from './state';
 
 const LIST_LIMIT = 50;
-
-const chatParameter = opt(
-  int({
-    description:
-      'The chat the artifact is in, from artifact_list. Defaults to this chat.',
-    minimum: 1,
-  })
-);
-
-async function findArtifact(
-  api: ToolExecutionApi,
-  context: Context,
-  { chat, id }: { chat?: number; id: string }
-) {
-  const place = await appChat(
-    api.conversationId,
-    id,
-    chat === undefined ? undefined : toConversationId(chat)
-  );
-
-  const doc =
-    place && (await harness().snapshot(ArtifactsDoc, place.id, context));
-
-  const artifact = doc?.artifacts[id];
-
-  return place && artifact && { ...place, title: artifact.title };
-}
 
 type ArtifactValue = { key: string; value: string };
 
@@ -276,7 +242,7 @@ const home = labTool({
 export const apps = defineExtension({
   name: 'lab.apps',
   sections: [section('apps', () => templates.apps)],
-  tools: [home, list],
+  tools: [copy, home, list, rename, restore, versions],
 });
 
 export const artifactApps = defineExtension({
