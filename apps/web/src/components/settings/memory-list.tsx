@@ -1,248 +1,105 @@
-import { DialogForm } from '@/components/shared/dialog-form';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
-import { ListRow } from '@/components/ui/list-row';
-import { Textarea } from '@/components/ui/textarea';
+import { ListRow, ListRowButton } from '@/components/ui/list-row';
 import {
   type SavedMemory,
-  addMemory,
-  editMemory,
+  changedAt,
   useForgetMemory,
-  useMemoryUpdate,
 } from '@/lib/data/memory';
-import { useFormDraft } from '@/lib/form-draft';
-import { conversationTitle } from '@lab/protocol/chats';
-import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
-import { Link } from '@tanstack/react-router';
+import { shortDate } from '@/lib/format';
 import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { z } from 'zod';
 
-const draftSchema = z
-  .object({ details: z.string(), text: z.string() })
-  .optional();
+import type { Editing } from './memory-dialog';
 
-const blank = { details: '', text: '' };
+export type EditMemory = (editing: Editing) => void;
 
-type Editing = { kind: 'edit'; memory: SavedMemory } | { kind: 'new' };
-
-const copy = {
-  edit: { action: 'Save', title: 'Edit memory' },
-  new: { action: 'Add', title: 'Add memory' },
-};
-
-function MemoryForm({
-  editing,
-  onClose,
-}: {
-  editing: Editing;
-  onClose: () => void;
-}) {
-  const { discard, setValue, settle, value } = useFormDraft(
-    `memory:${editing.kind === 'edit' ? editing.memory.id : 'new'}`,
-    draftSchema,
-    editing.kind === 'edit'
-      ? { details: editing.memory.details ?? '', text: editing.memory.text }
-      : blank,
-    editing.kind === 'edit'
-  );
-
-  const { details, text } = value;
-
-  const save = useMemoryUpdate((memory: typeof blank) => {
-    const json = { details: memory.details.trim(), text: memory.text.trim() };
-
-    return editing.kind === 'edit'
-      ? editMemory({ ...json, id: editing.memory.id })
-      : addMemory(json);
-  }, settle);
-
-  const { action, title } = copy[editing.kind];
-
-  const project = editing.kind === 'edit' ? editing.memory.project : null;
-
-  const onCancel = () => {
-    discard();
-    onClose();
-  };
-
-  const onSubmit = () => {
-    save.mutate(value, { onSuccess: onClose });
-  };
+export function rowAfter(element: HTMLElement) {
+  const row = element.closest('li');
 
   return (
-    <DialogForm
-      action={action}
-      description={
-        project
-          ? `Lab keeps this in mind in every chat in ${project.name}.`
-          : 'Lab keeps this in mind in every chat.'
-      }
-      label={title}
-      onCancel={onCancel}
-      onSubmit={onSubmit}
-      ready={Boolean(text.trim()) && !save.isPending}
-      title={title}
-    >
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor='memory-text'>Memory</FieldLabel>
-          <Textarea
-            className='min-h-24'
-            id='memory-text'
-            maxLength={MEMORY_LENGTH}
-            onChange={(event) =>
-              setValue({ details, text: event.target.value })
-            }
-            value={text}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor='memory-details'>Details</FieldLabel>
-          <Textarea
-            className='max-h-80 min-h-24'
-            id='memory-details'
-            maxLength={MEMORY_DETAILS_LENGTH}
-            onChange={(event) =>
-              setValue({ details: event.target.value, text })
-            }
-            placeholder='Longer notes Lab opens only when they help.'
-            value={details}
-          />
-        </Field>
-      </FieldGroup>
-    </DialogForm>
-  );
+    row?.nextElementSibling ?? row?.previousElementSibling
+  )?.querySelector('button');
 }
 
-export function MemoryDialog({
-  editing,
-  onClose,
-}: {
-  editing: Editing | undefined;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={!!editing}>
-      <DialogContent className='sm:max-w-md'>
-        {editing && <MemoryForm editing={editing} onClose={onClose} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const placeClass = 'text-foreground underline-offset-4 hover:underline';
-
-function MemoryPlaces({
-  chat,
-  project,
-}: Pick<SavedMemory, 'chat' | 'project'>) {
-  if (!chat && !project) {
-    return null;
-  }
-
-  return (
-    <span className='truncate text-muted-foreground'>
-      {project && (
-        <>
-          Only in{' '}
-          <Link
-            className={placeClass}
-            params={{ projectId: project.id }}
-            to='/projects/$projectId'
-          >
-            {project.name}
-          </Link>
-        </>
-      )}
-      {chat && project && ' · '}
-      {chat && (
-        <>
-          From{' '}
-          <Link className={placeClass} params={{ id: chat.id }} to='/c/$id'>
-            {conversationTitle(chat.title)}
-          </Link>
-        </>
-      )}
-    </span>
-  );
-}
-
-function MemoryRow({
-  inProject,
+export function MemoryRow({
   memory,
+  notes = [],
   onEdit,
 }: {
-  inProject: boolean;
   memory: SavedMemory;
-  onEdit: () => void;
+  notes?: readonly string[];
+  onEdit: EditMemory;
 }) {
-  const { chat, details, project, stale, text } = memory;
+  const { stale, text } = memory;
 
   const forget = useForgetMemory();
 
   return (
     <ListRow
+      asChild
       actions={
-        <>
-          <Button
-            aria-label={`Edit ${text}`}
-            onClick={onEdit}
-            size='sm'
-            variant='quiet'
-          >
-            Edit
-          </Button>
-          <IconButton
-            disabled={forget.isPending}
-            label={`Forget ${text}`}
-            onClick={() => forget.mutate(memory)}
-            size='icon-sm'
-            tip='Forget'
-          >
-            <Trash2 aria-hidden='true' />
-          </IconButton>
-        </>
+        <IconButton
+          className='absolute -top-3.5 right-0 pointer-coarse:hidden'
+          disabled={forget.isPending}
+          label={`Forget ${text}`}
+          onClick={({ currentTarget }) => {
+            rowAfter(currentTarget)?.focus();
+            forget.mutate(memory);
+          }}
+          size='icon-sm'
+          tip='Forget'
+        >
+          <Trash2 aria-hidden='true' />
+        </IconButton>
       }
     >
-      <span className='flex min-w-0 flex-1 flex-col'>
-        <span>{text}</span>
-        {details && (
-          <span className='truncate text-muted-foreground'>{details}</span>
-        )}
-        {stale && (
-          <span className='text-muted-foreground'>May be out of date</span>
-        )}
-        <MemoryPlaces chat={chat} project={inProject ? null : project} />
-      </span>
+      <ListRowButton
+        aria-haspopup='dialog'
+        onClick={({ currentTarget }) =>
+          onEdit({ kind: 'edit', memory, next: rowAfter(currentTarget) })
+        }
+      >
+        <span className='flex min-w-0 flex-1 items-start gap-3'>
+          <span className='flex min-w-0 flex-1 flex-col'>
+            <span className='line-clamp-2 wrap-anywhere'>{text}</span>
+            {[...(stale ? ['May be out of date'] : []), ...notes].map(
+              (note) => (
+                <span
+                  key={note}
+                  className='line-clamp-2 wrap-anywhere text-muted-foreground'
+                >
+                  {note}
+                </span>
+              )
+            )}
+          </span>
+          <span className='shrink-0 text-muted-foreground tabular-nums transition-opacity pointer-fine:group-hover/list-row:opacity-0 pointer-fine:group-has-focus-visible/list-row:opacity-0'>
+            {shortDate(changedAt(memory))}
+          </span>
+        </span>
+      </ListRowButton>
     </ListRow>
   );
 }
 
 export function MemoryList({
-  inProject = false,
   memories,
+  notesOf,
+  onEdit,
 }: {
-  inProject?: boolean;
   memories: readonly SavedMemory[];
+  notesOf?: (memory: SavedMemory) => readonly string[];
+  onEdit: EditMemory;
 }) {
-  const [editing, setEditing] = useState<Editing>();
-
   return (
-    <>
-      <ul className='flex flex-col gap-0.5'>
-        {memories.map((memory) => (
-          <MemoryRow
-            key={memory.id}
-            inProject={inProject}
-            memory={memory}
-            onEdit={() => setEditing({ kind: 'edit', memory })}
-          />
-        ))}
-      </ul>
-      <MemoryDialog editing={editing} onClose={() => setEditing(undefined)} />
-    </>
+    <ul className='flex flex-col gap-0.5'>
+      {memories.map((memory) => (
+        <MemoryRow
+          key={memory.id}
+          memory={memory}
+          notes={notesOf?.(memory)}
+          onEdit={onEdit}
+        />
+      ))}
+    </ul>
   );
 }

@@ -9,6 +9,7 @@ import type { ReactNode, SubmitEvent } from 'react';
 
 export function DialogForm({
   action,
+  aside,
   cancel = 'Cancel',
   children,
   description,
@@ -19,6 +20,7 @@ export function DialogForm({
   title,
 }: {
   action: string;
+  aside?: ReactNode;
   cancel?: string;
   children: ReactNode;
   description: string;
@@ -41,6 +43,7 @@ export function DialogForm({
       </DialogHeader>
       {children}
       <DialogFooter>
+        {aside && <div className='mr-auto'>{aside}</div>}
         <Button onClick={onCancel} type='button' variant='ghost'>
           {cancel}
         </Button>

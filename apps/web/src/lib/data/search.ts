@@ -37,9 +37,13 @@ export function matchesWords(phrases: readonly string[], query: string) {
   );
 }
 
-export function previewRows<T>(rows: T[], expanded: boolean) {
+export function previewRows<T>(
+  rows: T[],
+  expanded: boolean,
+  preview = PREVIEW
+) {
   const shown =
-    !expanded && rows.length > PREVIEW + 1 ? rows.slice(0, PREVIEW) : rows;
+    !expanded && rows.length > preview + 1 ? rows.slice(0, preview) : rows;
 
   return { hidden: rows.length - shown.length, rows: shown };
 }

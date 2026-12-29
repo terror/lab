@@ -48,7 +48,7 @@ export function dayTime(value: number | string, now = new Date()) {
   return { day: days === 1 ? 'yesterday' : shortDate(date, now), time };
 }
 
-export function period(value: string, now: Date) {
+export function period(value: number | string, now: Date) {
   const date = new Date(value);
 
   const days = calendarDays(date, now);

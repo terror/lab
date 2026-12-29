@@ -85,6 +85,10 @@ function ListRow({
   );
 }
 
+function ListRowButton(props: React.ComponentProps<'button'>) {
+  return <button data-slot='list-row-button' type='button' {...props} />;
+}
+
 function ListSkeleton({ className, ...props }: React.ComponentProps<'ul'>) {
   return (
     <ul
@@ -106,4 +110,4 @@ function ListSkeleton({ className, ...props }: React.ComponentProps<'ul'>) {
   );
 }
 
-export { ListRow, ListSkeleton };
+export { ListRow, ListRowButton, ListSkeleton };

@@ -1,19 +1,19 @@
-import { MemoryDialog, MemoryList } from '@/components/settings/memory-list';
-import { MemoryMerges } from '@/components/settings/memory-merges';
+import { MemoryBrowser } from '@/components/settings/memory-browser';
+import {
+  type Editing,
+  MemoryDialog,
+} from '@/components/settings/memory-dialog';
 import { SettingRow } from '@/components/settings/setting-row';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
-import { SectionHeading } from '@/components/ui/section-heading';
 import { Switch } from '@/components/ui/switch';
 import {
   memoryQueryOptions,
   updateMemory,
   useMemoryUpdate,
 } from '@/lib/data/memory';
-import { emptyCopy } from '@/lib/feel/voice';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -21,16 +21,15 @@ import { useState } from 'react';
 export function Memory() {
   const memory = useQuery(memoryQueryOptions);
 
-  const [adding, setAdding] = useState(false);
-
-  const emptyState = emptyCopy('memory');
+  const [added, setAdded] = useState(0);
+  const [editing, setEditing] = useState<Editing>();
 
   const update = useMemoryUpdate((referenceChats: boolean) =>
     updateMemory({ referenceChats })
   );
 
   const add = (
-    <Button onClick={() => setAdding(true)} size='sm'>
+    <Button onClick={() => setEditing({ kind: 'new' })} size='sm'>
       <Plus aria-hidden='true' />
       Add memory
     </Button>
@@ -64,19 +63,13 @@ export function Memory() {
               label='Reference other chats'
             />
           </ul>
-          <section className='flex flex-col gap-2'>
-            <SectionHeading>Memories</SectionHeading>
-            {memory.data.memories.length === 0 && (
-              <EmptyState {...emptyState} />
-            )}
-            <MemoryMerges merges={memory.data.merges} />
-            <MemoryList memories={memory.data.memories} />
-          </section>
+          <MemoryBrowser key={added} onEdit={setEditing} state={memory.data} />
         </>
       )}
       <MemoryDialog
-        editing={adding ? { kind: 'new' } : undefined}
-        onClose={() => setAdding(false)}
+        editing={editing}
+        onAdded={() => setAdded((count) => count + 1)}
+        onClose={() => setEditing(undefined)}
       />
     </>
   );

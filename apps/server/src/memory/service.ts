@@ -125,14 +125,38 @@ export function removeMemory(state: MemoryState, id: string) {
 
   const removed = index < 0 ? undefined : state.memories.splice(index, 1)[0];
 
-  const merge =
-    state.tidied?.merges.findIndex((entry) => entry.id === id) ?? -1;
+  const merges = state.tidied?.merges ?? [];
 
-  if (merge >= 0) {
-    state.tidied?.merges.splice(merge, 1);
+  const merge = merges.findIndex((entry) => entry.id === id);
+
+  const merged = merge < 0 ? undefined : merges.splice(merge, 1)[0];
+
+  return (
+    removed && {
+      memory: { ...removed },
+      ...(merged && { from: merged.from.map((memory) => ({ ...memory })) }),
+    }
+  );
+}
+
+export function restoreMemory(
+  state: MemoryState,
+  { from, memory }: { from?: Memory[]; memory: Memory }
+) {
+  if (state.memories.some(({ id }) => id === memory.id)) {
+    return true;
   }
 
-  return removed && { ...removed };
+  if (!addMemory(state, memory)) {
+    return false;
+  }
+
+  if (from) {
+    state.tidied ??= { at: 0, merges: [] };
+    state.tidied.merges.push({ from, id: memory.id });
+  }
+
+  return true;
 }
 
 export type TidyPlan = {
