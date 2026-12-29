@@ -41,7 +41,7 @@ export const Inset = meta.story({
   args: { variant: 'inset' },
   render: (args) => (
     <Card {...args} className='w-72 text-sm text-muted-foreground'>
-      <p>Worked for 9s · 2 steps</p>
+      <p>Worked for 9s</p>
       <p className='flex items-center gap-2'>
         <Globe aria-hidden='true' className='size-4' />
         Searched the web

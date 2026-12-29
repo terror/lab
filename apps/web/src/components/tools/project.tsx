@@ -102,7 +102,6 @@ export const projectRenderers = {
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: fileTitle('Reading a project file', 'Read'),
-    yields: 'source',
   },
   project_list: {
     icon: Folder,
