@@ -4,8 +4,8 @@ import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
+import { credentials } from '../core/credentials';
 import { db } from '../core/db';
-import { credentials } from './credentials';
 
 async function groq(headers: Headers) {
   const { body } = await call(headers, 'GET', '/providers');

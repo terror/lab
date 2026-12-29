@@ -2,9 +2,9 @@ import { schema } from '@lab/db';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { apiKey } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { apiKey } from '../models/credentials';
 import { charge } from '../usage/helpers';
 
 const URL = 'https://ai-gateway.vercel.sh/v4/ai/transcription-model';

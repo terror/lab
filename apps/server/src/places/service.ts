@@ -3,7 +3,7 @@ import type { Position } from '@lab/protocol/schemas';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
-import { apiKey } from '../models/credentials';
+import { apiKey } from '../core/credentials';
 import type { Category } from './categories';
 
 export const placeProviders = [{ id: 'geoapify', name: 'Geoapify' }];

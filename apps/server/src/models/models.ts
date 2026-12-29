@@ -9,9 +9,9 @@ import type { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
+import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { env } from '../env';
-import { credentials } from './credentials';
 import { modelMaker, plainName } from './maker';
 
 export const models = builtinModels({

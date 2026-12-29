@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
-const layers = ['env', 'core', 'account', 'http'];
+const layers = ['env', 'core', 'account', 'http', 'models'];
 
 const server = '/apps/server/src/';
 

@@ -1,6 +1,6 @@
+import { credentials } from '../core/credentials';
 import { policy } from '../core/policy';
 import { env } from '../env';
-import { credentials } from '../models/credentials';
 import type { SandboxProvider } from './provider';
 import { vercel } from './vercel';
 

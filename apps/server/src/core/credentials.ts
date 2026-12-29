@@ -8,9 +8,9 @@ import {
   randomBytes,
 } from 'node:crypto';
 
-import { db } from '../core/db';
-import { takeTurns } from '../core/turns';
 import { env } from '../env';
+import { db } from './db';
+import { takeTurns } from './turns';
 
 const table = schema.providerCredential;
 

@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createCipheriv, randomBytes } from 'node:crypto';
 
-import { db } from '../core/db';
 import { env } from '../env';
 import {
   credentials,
@@ -13,6 +12,7 @@ import {
   seal,
   unsealWith,
 } from './credentials';
+import { db } from './db';
 
 test('credentials sealed with an older key open as stale', () => {
   const [foo, bar, baz] = ['foo', 'bar', 'baz'].map((secret) =>
