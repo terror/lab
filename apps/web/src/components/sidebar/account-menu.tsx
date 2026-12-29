@@ -1,5 +1,3 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,62 +5,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { type User, signOut } from '@/lib/data/auth';
-import type { Presence } from '@/lib/data/presence';
-import { cn } from '@/lib/utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, LogOut, Settings } from 'lucide-react';
 import type { ComponentProps } from 'react';
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
-}
-
-const presenceTones = {
-  away: 'away',
-  offline: 'off',
-  online: 'online',
-} as const;
-
-export function UserAvatar({
-  className,
-  presence,
-  tone,
-  user,
-}: {
-  className?: string;
-  presence?: Presence;
-  tone?: string;
-  user: Pick<User, 'image' | 'name'>;
-}) {
-  const letters = initials(user.name);
-
-  return (
-    <Avatar className={cn('bg-background', className)}>
-      {user.image && (
-        <AvatarImage alt='' referrerPolicy='no-referrer' src={user.image} />
-      )}
-      <AvatarFallback className={cn(tone && 'font-medium', tone)}>
-        {tone ? letters.charAt(0) : letters}
-      </AvatarFallback>
-      {presence && (
-        <Dot
-          className={cn(
-            'absolute right-0 bottom-0 z-1 ring-2 ring-background',
-            presence === 'offline' && 'bg-background'
-          )}
-          tone={presenceTones[presence]}
-        />
-      )}
-    </Avatar>
-  );
-}
 
 function Identity({ user }: { user: User }) {
   return (

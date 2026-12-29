@@ -1,6 +1,5 @@
 import { DialogForm } from '@/components/shared/dialog-form';
 import { Options } from '@/components/shared/options';
-import { UserAvatar } from '@/components/sidebar/account-menu';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
   Field,
@@ -10,6 +9,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/list-row';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { copyText } from '@/lib/clipboard';
 import { fieldMessage } from '@/lib/data/client';
 import {

@@ -2,7 +2,6 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { DialogForm } from '@/components/shared/dialog-form';
 import { LoadError } from '@/components/shared/load-error';
 import { PresenceLabel } from '@/components/shared/presence-label';
-import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import {
   conversationsQueryKey,
   useConversationSummary,
