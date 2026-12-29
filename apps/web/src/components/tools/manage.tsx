@@ -80,6 +80,13 @@ export const manageRenderers = {
     preview: chatPreview('Renamed', true),
     title: ({ active }) => (active ? 'Renaming a chat' : 'Renamed a chat'),
   },
+  trash_empty: {
+    icon: Trash2,
+    preview: ({ details }) =>
+      details?.items && <PreviewList items={details.items.map(trashItem)} />,
+    title: ({ active }) =>
+      active ? 'Emptying the Trash' : 'Emptied the Trash',
+  },
   trash_list: {
     icon: Trash2,
     preview: ({ details }) =>

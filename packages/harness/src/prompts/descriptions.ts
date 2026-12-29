@@ -75,6 +75,7 @@ import toolOutputRead from './tools/tool_output_read.jinja' with { type: 'text' 
 import traceFailures from './tools/trace_failures.jinja' with { type: 'text' };
 import traceRead from './tools/trace_read.jinja' with { type: 'text' };
 import traceStep from './tools/trace_step.jinja' with { type: 'text' };
+import trashEmpty from './tools/trash_empty.jinja' with { type: 'text' };
 import trashList from './tools/trash_list.jinja' with { type: 'text' };
 import trashPurge from './tools/trash_purge.jinja' with { type: 'text' };
 import trashRestore from './tools/trash_restore.jinja' with { type: 'text' };
@@ -161,6 +162,7 @@ export const descriptions = {
   traceFailures: template<{ chats: number }>(traceFailures),
   traceRead: template<{ steps: number }>(traceRead),
   traceStep: template<{ length: number }>(traceStep),
+  trashEmpty: fixed(trashEmpty),
   trashList: fixed(trashList),
   trashPurge: fixed(trashPurge),
   trashRestore: fixed(trashRestore),

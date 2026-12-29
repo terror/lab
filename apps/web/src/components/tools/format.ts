@@ -79,6 +79,7 @@ const bases: Record<string, string> = {
   Delegating: 'delegate',
   Deleting: 'delete',
   Editing: 'edit',
+  Emptying: 'empty',
   Finding: 'find',
   Forgetting: 'forget',
   Listing: 'list',

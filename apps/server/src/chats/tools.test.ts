@@ -7,12 +7,15 @@ import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import {
+  answer,
   answered,
   call,
   chat,
   create,
+  settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
@@ -157,5 +160,74 @@ test('a purge that finished before a restart reports it again', async () => {
   ).toEqual({
     details: { approval, item },
     output: [{ text: 'Permanently deleted conversation 1.', type: 'text' }],
+  });
+});
+
+function emptyTrash() {
+  script(toolCall('trash_empty', {}, 'qux'), fauxAssistantMessage('bar'));
+}
+
+test('emptying the trash deletes only what was in it when you were asked', async () => {
+  const headers = await signIn();
+
+  const trash = async () => {
+    const id = await create(headers);
+
+    await call(headers, 'DELETE', `/conversations/${id}`);
+
+    return id;
+  };
+
+  const items = async () => (await call(headers, 'GET', '/trash')).body.items;
+
+  await trash();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'bar' });
+
+  await call(headers, 'DELETE', `/projects/${body.project.id}`);
+
+  const listed = await items();
+
+  emptyTrash();
+
+  const denied = await answered(headers, [['qux', 'denied']]);
+
+  const kept = await items();
+
+  emptyTrash();
+
+  const { body: asked } = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+  });
+
+  await untilAsked(headers, asked.id, 'qux');
+
+  const later = await trash();
+
+  await answer(headers, asked.id, 'qux', 'approved');
+  await settle(asked.id);
+
+  const approval = {
+    action: 'Empty the Trash',
+    summary: [
+      '“bar” and “foo”',
+      '2 items will be permanently deleted, with everything in the deleted projects. Any apps they made stay in your Library.',
+    ],
+  };
+
+  expect({
+    approved: await toolDetails(headers, asked.id),
+    denied: await toolDetails(headers, denied),
+    kept,
+    left: (await items()).map(({ id }: { id: number }) => id),
+    outputs: await toolOutputs(headers, asked.id),
+  }).toEqual({
+    approved: [
+      { approval: { ...approval, decision: 'approved' }, items: listed },
+    ],
+    denied: [{ approval: { ...approval, decision: 'denied' } }],
+    kept: listed,
+    left: [later],
+    outputs: ['Permanently deleted “bar” and “foo”.'],
   });
 });

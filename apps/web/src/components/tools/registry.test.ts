@@ -291,6 +291,7 @@ test('a tool the user declined says what it didn’t do', () => {
     declined('skill_create'),
     declined('skill_delete'),
     declined('skill_update'),
+    declined('trash_empty'),
     declined('trash_purge'),
     declined('web_fetch'),
   ]).toEqual([
@@ -314,6 +315,7 @@ test('a tool the user declined says what it didn’t do', () => {
     'Didn’t save a skill',
     'Didn’t delete a skill',
     'Didn’t change a skill',
+    'Didn’t empty the Trash',
     'Didn’t delete forever',
     'Didn’t open a page',
   ]);
