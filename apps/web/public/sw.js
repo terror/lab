@@ -21,7 +21,10 @@ async function open(request) {
 }
 
 async function openChat(id) {
-  const [page] = await self.clients.matchAll({ type: 'window' });
+  const [page] = await self.clients.matchAll({
+    includeUncontrolled: true,
+    type: 'window',
+  });
 
   if (!page) {
     await self.clients.openWindow(`/c/${id}`);
