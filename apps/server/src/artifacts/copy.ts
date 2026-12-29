@@ -8,9 +8,9 @@ import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
-import { eq } from 'drizzle-orm';
 
 import { readChat, startChat } from '../chats/actions';
+import { lineage, within } from '../chats/lineage';
 import type { MessageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -30,7 +30,7 @@ export async function withChatImages(content: string, chatId: ConversationId) {
   const items = await db
     .select({ id: schema.libraryItem.id })
     .from(schema.libraryItem)
-    .where(eq(schema.libraryItem.conversationId, chatId));
+    .where(within(await lineage(chatId), schema.libraryItem));
 
   const shown = new Set(items.map(({ id }) => id));
 

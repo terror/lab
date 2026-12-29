@@ -4,7 +4,7 @@ import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
-import { shownIn } from '../chats/lineage';
+import { lineage, shownIn, within } from '../chats/lineage';
 import { db } from '../core/db';
 import { chatOf, contains, isShared } from '../core/records';
 import { words } from '../core/text';
@@ -45,7 +45,7 @@ export async function readLibrary(
       and(
         eq(table.id, id),
         eq(table.ownerId, chat.ownerId),
-        shared ? eq(table.conversationId, chat.id) : undefined
+        shared ? within(await lineage(chat.id), table) : undefined
       )
     );
 
@@ -72,12 +72,15 @@ export async function readLibrary(
   }
 }
 
-export function chatImages(conversationId: ConversationId, limit: number) {
+export async function chatImages(
+  conversationId: ConversationId,
+  limit: number
+) {
   return db
     .select({ id: table.id, name: table.name })
     .from(table)
     .where(
-      and(eq(table.conversationId, conversationId), eq(table.kind, 'image'))
+      and(within(await lineage(conversationId), table), eq(table.kind, 'image'))
     )
     .orderBy(desc(table.createdAt), desc(table.id))
     .limit(limit);

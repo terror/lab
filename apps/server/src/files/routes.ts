@@ -6,8 +6,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { openItem } from '../chats/lineage';
 import { db } from '../core/db';
-import { openItem } from '../core/records';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
