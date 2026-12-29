@@ -2,14 +2,16 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import {
+  answered,
   artifactChat,
   call,
   chat,
   settle,
+  toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { person } from '../../test/people';
+import { person, status } from '../../test/people';
 
 async function using(
   headers: Headers,
@@ -115,7 +117,9 @@ test('Lab can copy an app someone shared, but not change it or see its versions'
     toolCall('artifact_rename', { ...app, title: 'Foo' }),
     toolCall('artifact_restore', { ...app, version: 1 }),
     toolCall('artifact_versions', app),
-    toolCall('artifact_copy', { id: 'bar' })
+    toolCall('artifact_copy', { id: 'bar' }),
+    toolCall('artifact_delete', app),
+    toolCall('artifact_share', { ...app, people: ['foo'], shared: true })
   );
 
   expect([copied?.replace(/\d+/, '1'), ...refused]).toEqual([
@@ -124,5 +128,111 @@ test('Lab can copy an app someone shared, but not change it or see its versions'
     `"Baz" is someone else's, so only they can change it.`,
     `The versions of "Baz" can't be opened.`,
     'No artifact has the id "bar".',
+    `"Baz" is someone else's, so only they can change it.`,
+    `"Baz" is someone else's, so only they can change it.`,
   ]);
+});
+
+test('Lab shares an app and deletes it only once its owner approves', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await artifactChat(owner.headers);
+
+  await settle(id);
+
+  const app = { chat: id, id: 'bar' };
+
+  const ask = async (name: string, args: object, value: string) => {
+    script(
+      toolCall(name, { ...app, ...args }, 'qux'),
+      fauxAssistantMessage('done')
+    );
+
+    const asked = await answered(owner.headers, [['qux', value]]);
+
+    return {
+      details: (await toolDetails(owner.headers, asked))[0],
+      output: (await toolOutputs(owner.headers, asked))[0],
+      status: await status(
+        member.headers,
+        'GET',
+        `/conversations/${id}/artifacts/bar`
+      ),
+    };
+  };
+
+  const people = [member.name.toUpperCase()];
+
+  const summary = [
+    'They can use the app and change what’s saved in it. They get your changes to it too, but can’t see its chat.',
+  ];
+
+  const action = `Share “Baz” with ${member.name}`;
+
+  const gone = [
+    'Everything saved in it will be permanently deleted too, for everyone who uses it.',
+  ];
+
+  expect([
+    await ask('artifact_share', { people, shared: true }, 'denied'),
+    await ask('artifact_share', { people, shared: true }, 'approved'),
+    await ask('artifact_share', { people, shared: false }, 'approved'),
+    await ask('artifact_delete', {}, 'denied'),
+    await ask('artifact_delete', {}, 'approved'),
+  ]).toEqual([
+    {
+      details: { approval: { action, decision: 'denied', summary } },
+      output: 'The user declined to change who it is shared with.',
+      status: 404,
+    },
+    {
+      details: {
+        approval: { action, decision: 'approved', summary },
+        app: { id: 'bar', people: [member.name], title: 'Baz' },
+      },
+      output: `"Baz" (bar) is shared with ${member.name}.`,
+      status: 200,
+    },
+    {
+      details: {
+        approval: {
+          action: `Stop sharing “Baz” with ${member.name}`,
+          decision: 'approved',
+          summary: [
+            'They lose the app, unless its chat is shared with them too. What they saved in it stays.',
+          ],
+        },
+        app: { id: 'bar', people: [], title: 'Baz' },
+      },
+      output: '"Baz" (bar) is not shared with anyone.',
+      status: 404,
+    },
+    {
+      details: {
+        approval: {
+          action: 'Delete “Baz” forever',
+          decision: 'denied',
+          summary: gone,
+        },
+      },
+      output: 'The user declined to delete it.',
+      status: 404,
+    },
+    {
+      details: {
+        approval: {
+          action: 'Delete “Baz” forever',
+          decision: 'approved',
+          summary: gone,
+        },
+        app: { id: 'bar', title: 'Baz' },
+      },
+      output: 'Permanently deleted "Baz" (bar).',
+      status: 404,
+    },
+  ]);
+
+  expect(
+    await status(owner.headers, 'GET', `/conversations/${id}/artifacts/bar`)
+  ).toBe(404);
 });
