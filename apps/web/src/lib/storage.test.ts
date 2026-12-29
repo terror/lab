@@ -1,14 +1,18 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 import { z } from 'zod';
 
 import {
   clearStored,
+  keepStored,
   readStored,
+  removeStored,
   setStorageUser,
   useUnsent,
   writeStored,
 } from './storage';
+
+const readBar = () => readStored('bar', z.string(), '');
 
 test('one user never reads what another user kept in this browser', () => {
   setStorageUser('foo');
@@ -76,4 +80,27 @@ test('a borrowed storage user is handed back', () => {
     readStored('baz', z.string(), ''),
     window.localStorage.getItem('lab:bar:baz'),
   ]).toEqual(['', '"qux"']);
+});
+
+test('what doesn’t fit in storage is kept until it does or is removed', () => {
+  setStorageUser('foo');
+  keepStored('bar', 'baz');
+
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('foo', 'QuotaExceededError');
+  });
+
+  keepStored('bar', 'qux');
+
+  const kept = readBar();
+
+  removeStored('bar');
+
+  const removed = readBar();
+
+  keepStored('bar', 'quux');
+  full.mockRestore();
+  keepStored('bar', 'corge');
+
+  expect([kept, removed, readBar()]).toEqual(['qux', '', 'corge']);
 });

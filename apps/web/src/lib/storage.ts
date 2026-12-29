@@ -24,6 +24,8 @@ const listeners = new Set<() => void>();
 
 const unsent = new Map<string, unknown>();
 
+const unstored = new Map<string, string>();
+
 function subscribeStorage(listener: () => void) {
   listeners.add(listener);
   window.addEventListener('storage', listener);
@@ -51,7 +53,14 @@ function scoped(key: string, id = user) {
 }
 
 function getItem(key: string, area: Area = 'device') {
-  return user === undefined ? null : areas[area]().getItem(scoped(key));
+  if (user === undefined) {
+    return null;
+  }
+
+  const place = scoped(key);
+  const kept = area === 'device' ? unstored.get(place) : undefined;
+
+  return kept ?? areas[area]().getItem(place);
 }
 
 export function setStorageUser(id: string) {
@@ -110,8 +119,22 @@ export function writeStored(
   notify();
 }
 
+export function keepStored(key: string, value: unknown) {
+  const place = scoped(key);
+
+  unstored.delete(place);
+
+  try {
+    writeStored(key, value);
+  } catch {
+    unstored.set(place, JSON.stringify(value));
+    notify();
+  }
+}
+
 export function clearStored() {
   unsent.clear();
+  unstored.clear();
 
   for (const area of Object.values(areas)) {
     const storage = area();
@@ -127,7 +150,10 @@ export function clearStored() {
 }
 
 export function removeStored(key: string) {
-  window.localStorage.removeItem(scoped(key));
+  const place = scoped(key);
+
+  unstored.delete(place);
+  window.localStorage.removeItem(place);
   notify();
 }
 
@@ -148,7 +174,7 @@ export function usePersistentState<T>(
       if (next === fallback) {
         removeStored(key);
       } else {
-        writeStored(key, next);
+        keepStored(key, next);
       }
     },
     [fallback, key]

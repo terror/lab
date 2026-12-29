@@ -1,8 +1,8 @@
 import {
+  keepStored,
   readStored,
   removeStored,
   usePersistentState,
-  writeStored,
 } from '@/lib/storage';
 import { type SetStateAction, useCallback } from 'react';
 import { z } from 'zod';
@@ -26,7 +26,7 @@ export function settleDraft(id: DraftId, sent: string) {
 }
 
 export function writeDraft(id: DraftId, text: string) {
-  writeStored(draftKey(id), text);
+  keepStored(draftKey(id), text);
 }
 
 export function useDraft(id: DraftId) {
