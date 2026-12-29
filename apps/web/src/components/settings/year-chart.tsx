@@ -1,7 +1,7 @@
 import { type Day, usageYear } from '@/lib/data/usage-year';
 import { calendarDate, formatCompact } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 
 import { usePointed } from './use-pointed';
 
@@ -129,9 +129,7 @@ export function YearChart({ daily }: { daily: Day[] }) {
   const label = useId();
   const chart = useRef<HTMLDivElement>(null);
 
-  const { pointed, pointer } = usePointed(chart);
-  const [focused, setFocused] = useState<string>();
-  const [stop, setStop] = useState<string>();
+  const { day, dayProps, pointer } = usePointed(chart, daily);
 
   const { cells, keyed, sentence, used } = usageYear(daily);
 
@@ -139,18 +137,11 @@ export function YearChart({ daily }: { daily: Day[] }) {
     return null;
   }
 
-  const shown = pointed ?? focused;
-  const day = daily.find(({ date }) => date === shown);
-
   const peak = daily.reduce((most, entry) =>
     entry.tokens > most.tokens ? entry : most
   );
 
   const caption = described(day ?? peak);
-
-  const reachable = daily.some(({ date }) => date === stop)
-    ? stop
-    : daily.at(-1)?.date;
 
   const weeks = (cells.at(-1)?.week ?? 0) + 1;
 
@@ -223,27 +214,14 @@ export function YearChart({ daily }: { daily: Day[] }) {
                   key={cell.date}
                   aria-label={`${date}: ${tokens}`}
                   className='flex aspect-square p-px focus-ring-inset data-active:z-10 data-active:outline-2 data-active:outline-foreground'
-                  data-active={cell.date === shown || undefined}
                   data-date={cell.date}
-                  onBlur={() =>
-                    setFocused((current) =>
-                      current === cell.date ? undefined : current
-                    )
-                  }
-                  onFocus={(event) => {
-                    setStop(cell.date);
-
-                    if (event.currentTarget.matches(':focus-visible')) {
-                      setFocused(cell.date);
-                    }
-                  }}
                   onKeyDown={(event) => onKeyDown(event, cell.date)}
                   style={{
                     gridColumn: cell.week - half.start + 2,
                     gridRow: cell.row + 2,
                   }}
-                  tabIndex={cell.date === reachable ? 0 : -1}
                   type='button'
+                  {...dayProps(cell.date)}
                 >
                   <Swatch level={cell.level} />
                 </button>

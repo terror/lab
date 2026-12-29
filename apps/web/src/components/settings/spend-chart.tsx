@@ -3,7 +3,7 @@ import { fade, spring } from '@/lib/feel/motion';
 import { calendarDate, formatCompact, formatSpend } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, m } from 'motion/react';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 
 import { usePointed } from './use-pointed';
 
@@ -47,19 +47,12 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
   const label = useId();
   const bars = useRef<HTMLDivElement>(null);
 
-  const { pointed, pointer } = usePointed(bars);
-  const [focused, setFocused] = useState<string>();
-  const [stop, setStop] = useState<string>();
-
-  const shown = pointed ?? focused;
-  const day = daily.find(({ date }) => date === shown);
+  const { day, dayProps, pointer } = usePointed(bars, daily);
 
   const max = Math.max(0, ...daily.map(({ cost }) => cost));
 
   const first = daily[0];
   const last = daily.at(-1);
-
-  const reachable = daily.some(({ date }) => date === stop) ? stop : last?.date;
 
   const dateAt = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -120,22 +113,9 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
             key={entry.date}
             aria-label={`${calendarDate(entry.date)}: ${formatSpend(entry.cost)}, ${formatCompact(entry.tokens)} tokens`}
             className='group flex h-full min-w-0 flex-1 items-end focus-ring-inset'
-            data-active={entry.date === shown || undefined}
-            onBlur={() =>
-              setFocused((current) =>
-                current === entry.date ? undefined : current
-              )
-            }
-            onFocus={(event) => {
-              setStop(entry.date);
-
-              if (event.currentTarget.matches(':focus-visible')) {
-                setFocused(entry.date);
-              }
-            }}
             onKeyDown={(event) => onKeyDown(event, index)}
-            tabIndex={entry.date === reachable ? 0 : -1}
             type='button'
+            {...dayProps(entry.date)}
           >
             <m.span
               animate={{ scaleY: 1 }}
