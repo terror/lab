@@ -4,6 +4,7 @@ import {
   SharedStartComposer,
   StartComposer,
 } from '@/components/composer/start-composer';
+import { HomeApps } from '@/components/home/home-apps';
 import { HomeMark } from '@/components/home/home-mark';
 import { Samples } from '@/components/shared/samples';
 import { HomeFrame } from '@/components/ui/home-frame';
@@ -13,6 +14,7 @@ import {
   useSampleSupport,
 } from '@/lib/data/capabilities';
 import { useDraft } from '@/lib/data/drafts';
+import { useHomeApps } from '@/lib/data/home-apps';
 import { usePreference } from '@/lib/data/preferences';
 import { homeSamples } from '@/lib/data/samples';
 import { useWorkspacePeople } from '@/lib/data/sharing';
@@ -118,6 +120,7 @@ export function NewChat({
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
   const { data: support } = useSampleSupport(!people);
+  const apps = useHomeApps(!people).data?.apps ?? [];
 
   const touch = useMediaQuery('(pointer: coarse)');
 
@@ -186,13 +189,18 @@ export function NewChat({
         }
         below={
           !people &&
-          support?.fresh && (
-            <Samples
-              draft='new'
-              leaving={starting}
-              onPick={focusNewChat}
-              samples={homeSamples(support.ready)}
-            />
+          (apps.length > 0 || support?.fresh) && (
+            <div className='flex flex-col gap-5'>
+              {apps.length > 0 && <HomeApps apps={apps} leaving={starting} />}
+              {support?.fresh && (
+                <Samples
+                  draft='new'
+                  leaving={starting}
+                  onPick={focusNewChat}
+                  samples={homeSamples(support.ready)}
+                />
+              )}
+            </div>
           )
         }
         overScene={scene !== undefined}

@@ -70,6 +70,7 @@ function settle() {
 }
 
 async function renderHome({
+  apps = [],
   capabilities = { tried: {} },
   chats = [],
   people,
@@ -77,6 +78,7 @@ async function renderHome({
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
 }: {
+  apps?: object[];
   capabilities?: object;
   chats?: object[];
   people?: string[];
@@ -92,6 +94,7 @@ async function renderHome({
   const responses: Record<string, unknown> = {
     '/api/capabilities': capabilities,
     '/api/conversations': { conversations: chats, next: null },
+    '/api/conversations/home': { apps },
     '/api/conversations/people': {
       people: [{ id: 'bar', image: null, name: 'bar' }],
     },
@@ -190,6 +193,16 @@ test('the first home visit of a new day in the same tab is a first visit', async
   }
 
   expect(states).toEqual(['assemble', 'assemble']);
+});
+
+test('apps kept on home open from it', async () => {
+  const { screen } = await renderHome({
+    apps: [{ artifactId: 'bar', conversationId: 1, title: 'foo' }],
+  });
+
+  await expect
+    .element(screen.getByRole('link', { name: 'foo' }))
+    .toHaveAttribute('href', '/apps/1/bar');
 });
 
 test('the greeting stays the same throughout a session', async () => {

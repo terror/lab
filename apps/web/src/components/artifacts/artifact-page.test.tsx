@@ -241,7 +241,7 @@ test('someone an app is shared with can use it or leave it', async () => {
     links,
   }).toEqual({
     buttons: ['Options for baz'],
-    items: ['Make your own', 'Download', 'Leave app'],
+    items: ['Add to home', 'Make your own', 'Download', 'Leave app'],
     links: [],
   });
 });
@@ -521,7 +521,7 @@ test('an earlier version that can’t load says so', async () => {
         .elements()
         .map(({ textContent }) => textContent)
     )
-    .toEqual(['Share', 'Rename', 'Make your own']);
+    .toEqual(['Share', 'Add to home', 'Rename', 'Make your own']);
 });
 
 test('versions that can’t load are retried from their menu', async () => {

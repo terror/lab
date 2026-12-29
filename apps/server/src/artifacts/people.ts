@@ -10,6 +10,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains, follows, notTrashed } from '../core/records';
 import { appPipeline, listApps } from './apps';
+import { addToHome } from './home';
 
 const app = schema.app;
 
@@ -52,12 +53,20 @@ export async function setAppPeople(
       .returning({ userId: table.userId });
 
     if (people.length > 0) {
-      await tx
+      const added = await tx
         .insert(table)
         .values(
           people.map((userId) => ({ artifactId, conversationId: id, userId }))
         )
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ userId: table.userId });
+
+      await addToHome(
+        tx,
+        added.map(({ userId }) => userId),
+        id,
+        artifactId
+      );
     }
 
     return rows;

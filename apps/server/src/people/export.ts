@@ -76,6 +76,20 @@ async function ownedRows(ownerId: string) {
         )
       )
       .orderBy(asc(schema.app.updatedAt)),
+    appHome: await db
+      .select({
+        addedAt: schema.appHome.addedAt,
+        artifactId: schema.appHome.artifactId,
+        conversationId: schema.appHome.conversationId,
+      })
+      .from(schema.appHome)
+      .where(
+        and(
+          eq(schema.appHome.userId, ownerId),
+          not(purged(schema.appHome.conversationId))
+        )
+      )
+      .orderBy(asc(schema.appHome.addedAt)),
     appMember: await db
       .select({
         artifactId: schema.appMember.artifactId,
@@ -248,6 +262,7 @@ export async function exportAccount(user: {
 }) {
   const {
     app: apps,
+    appHome: home,
     appMember: shared,
     artifactPin: pins,
     artifactState: state,
@@ -270,7 +285,7 @@ export async function exportAccount(user: {
 
   return {
     account: { createdAt: user.createdAt, email: user.email, name: user.name },
-    artifacts: { apps, pins, shared, state },
+    artifacts: { apps, home, pins, shared, state },
     chats: conversations.map((chat) => ({
       ...chat,
       messages: (byChat.get(chat.id) ?? []).map(
