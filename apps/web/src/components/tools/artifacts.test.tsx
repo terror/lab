@@ -1,6 +1,7 @@
 import { toolRenderer } from '@/components/tools';
 import { OpenApp } from '@/components/tools/artifact-card';
-import { ToolConversation, type ToolView } from '@/components/tools/types';
+import { type ToolView } from '@/components/tools/types';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { renderWithQuery } from '@/test/helpers';
 import { expect, test } from 'vitest';
 

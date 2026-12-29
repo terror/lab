@@ -1,4 +1,4 @@
-import { ToolHistory } from '@/components/tools';
+import { ToolHistory } from '@/lib/chat/tool-history';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';

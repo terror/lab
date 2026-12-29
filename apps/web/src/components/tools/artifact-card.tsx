@@ -17,6 +17,7 @@ import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { artifactCalls } from '@/lib/data/artifact-calls';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
@@ -36,7 +37,6 @@ import {
 } from 'react';
 
 import { PreviewCode } from './previews';
-import { ToolConversation } from './types';
 
 export type Shown = {
   html: string;

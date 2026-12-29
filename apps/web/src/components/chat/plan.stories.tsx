@@ -1,4 +1,4 @@
-import { ToolConversation } from '@/components/tools';
+import { ToolConversation } from '@/lib/chat/tool-history';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';

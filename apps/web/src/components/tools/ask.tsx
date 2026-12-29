@@ -1,9 +1,10 @@
 import { QuestionCard } from '@/components/asks/question-card';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { MessageCircleQuestion } from 'lucide-react';
 import { useContext } from 'react';
 
 import { text } from './format';
-import { ToolConversation, type ToolRenderers, type TypedView } from './types';
+import { type ToolRenderers, type TypedView } from './types';
 
 function AskUser({ active, args, callId, details }: TypedView<'ask_user'>) {
   const conversationId = useContext(ToolConversation);

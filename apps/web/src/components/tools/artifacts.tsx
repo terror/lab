@@ -1,3 +1,4 @@
+import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
 import { appWriters, readDetails } from '@lab/protocol/details';
 import { LayoutTemplate } from 'lucide-react';
@@ -5,12 +6,7 @@ import { LayoutTemplate } from 'lucide-react';
 import { Building, Live, type Shown, Superseded } from './artifact-card';
 import { namedTitle, text } from './format';
 import { PreviewList } from './previews';
-import {
-  type ToolRecord,
-  type ToolRenderers,
-  type ToolView,
-  type TypedView,
-} from './types';
+import { type ToolRenderers, type ToolView, type TypedView } from './types';
 
 function shown({
   args,

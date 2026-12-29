@@ -1,5 +1,5 @@
+import { ToolConversation } from '@/lib/chat/tool-history';
 import '@/index.css';
-import { ToolConversation } from '@/components/tools';
 import { confetti } from '@/lib/feel/confetti';
 import {
   emulateTouch,

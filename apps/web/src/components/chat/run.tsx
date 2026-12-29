@@ -15,7 +15,7 @@ import {
   ToolStep,
   toolView,
 } from '@/components/chat/tool-steps';
-import { stepTitle, ToolBody, ToolHistory } from '@/components/tools';
+import { stepTitle, ToolBody } from '@/components/tools';
 import { text } from '@/components/tools/format';
 import { Dot } from '@/components/ui/dot';
 import { LiveMark } from '@/components/ui/live-mark';
@@ -40,6 +40,7 @@ import { type Clock, presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import { useSteady } from '@/lib/chat/steady';
+import { ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';

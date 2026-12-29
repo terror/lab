@@ -1,4 +1,4 @@
-import { ToolConversation } from '@/components/tools';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
