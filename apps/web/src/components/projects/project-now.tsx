@@ -1,7 +1,8 @@
 import { Ask, RunRow, UnreadRow } from '@/components/asks/chat-now';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { chatActivity } from '@/lib/data/chats';
 import { useUnreadChats } from '@/lib/data/conversations';
-import { chatActivity, conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 
 export function useProjectNow(projectId: number) {

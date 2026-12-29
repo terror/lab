@@ -1,10 +1,3 @@
-import {
-  ACTIVE_CHATS_MS,
-  IDLE_CHATS_MS,
-  activeKey,
-  hasStaleRun,
-  markActive,
-} from '@lab/client/chats';
 import type { sortSchema } from '@lab/protocol/schemas';
 import {
   hashKey,
@@ -20,6 +13,13 @@ import type { InferResponseType } from 'hono/client';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { z } from 'zod';
 
+import {
+  ACTIVE_CHATS_MS,
+  IDLE_CHATS_MS,
+  activeKey,
+  hasStaleRun,
+  markActive,
+} from './chats';
 import { call, callIfFound, client } from './client';
 import { pagedList } from './paged-list';
 import { usePreference } from './preferences';

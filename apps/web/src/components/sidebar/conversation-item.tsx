@@ -25,15 +25,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
 import { useNewTitle } from '@/lib/data/chat-title';
+import { activityLabels, chatActivity } from '@/lib/data/chats';
 import { useHandoff } from '@/lib/feel/handoff';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
-import {
-  activityLabels,
-  chatActivity,
-  conversationTitle,
-} from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import {

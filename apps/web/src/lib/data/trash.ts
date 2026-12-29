@@ -1,4 +1,4 @@
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import {
   queryOptions,
   useMutation,

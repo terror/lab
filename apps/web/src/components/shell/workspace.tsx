@@ -27,7 +27,7 @@ import { useMediaQuery } from '@/lib/media';
 import { pages } from '@/lib/pages';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 import { PanelLeft, Search, SquarePen } from 'lucide-react';
 import { useState } from 'react';

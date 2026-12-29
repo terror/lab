@@ -4,8 +4,10 @@
   "type": "module",
   "exports": {
     "./activity": "./src/activity.ts",
+    "./alerts": "./src/alerts.ts",
     "./assert": "./src/assert.ts",
     "./cards": "./src/cards.ts",
+    "./chats": "./src/chats.ts",
     "./details": "./src/details.ts",
     "./failure": "./src/failure.ts",
     "./images": "./src/images.ts",

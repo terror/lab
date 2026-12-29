@@ -1,6 +1,6 @@
 import { plural } from '@/lib/format';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
-import { runEndingTitles } from '@lab/client/alerts';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { createAtom, useSelector } from '@tanstack/react-store';
 import { useId, useLayoutEffect, useRef } from 'react';

@@ -1,17 +1,8 @@
+import { plural } from '@/lib/format';
 import { useOpenSettings } from '@/lib/location';
 import { type PagePath, pages } from '@/lib/pages';
-import {
-  type ResultTarget,
-  type SearchScope,
-  matches,
-  resultRows,
-} from '@lab/client/search';
-import {
-  type SettingsSection,
-  settingMatches,
-  settingsLabels,
-} from '@lab/client/settings';
-import { assertNever } from '@lab/protocol/assert';
+import { ago, untilRun } from '@/lib/time';
+import { conversationTitle } from '@lab/protocol/chats';
 import type { ShortcutCommand } from '@lab/protocol/preferences';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -27,8 +18,20 @@ import { useMemo } from 'react';
 
 import { appSeed } from './artifact-ids';
 import { useProjects } from './projects';
-import { type Segment, useWorkspaceSearch } from './search';
-import { settingsIcons, useSettingsSections } from './settings';
+import {
+  type SearchResults,
+  type SearchScope,
+  type Segment,
+  matches,
+  useWorkspaceSearch,
+} from './search';
+import {
+  type SettingsSection,
+  settingMatches,
+  settingsIcons,
+  settingsLabels,
+  useSettingsSections,
+} from './settings';
 import { useShortcutKeys } from './shortcuts';
 
 type Destination = {
@@ -118,23 +121,6 @@ export function useGo(onDone: () => void) {
   );
 }
 
-function openTarget(target: ResultTarget, go: ReturnType<typeof useGo>) {
-  switch (target.kind) {
-    case 'app':
-      return go.app(target.conversationId, target.artifactId);
-    case 'chat':
-      return go.chat(target.id, target.found);
-    case 'file':
-      return go.file(target.id, target.name);
-    case 'project':
-      return go.project(target.id);
-    case 'scheduled':
-      return go.route('/scheduled');
-    default:
-      return assertNever(target);
-  }
-}
-
 export function destinationRow(
   { icon, key, section, shortcut, title, to }: Destination,
   go: ReturnType<typeof useGo>,
@@ -161,6 +147,69 @@ export function useProjectNames() {
   );
 }
 
+export function resultRows(
+  query: string,
+  {
+    go,
+    projectNames,
+    results,
+  }: {
+    go: ReturnType<typeof useGo>;
+    projectNames: Map<number, string>;
+    results: SearchResults | undefined;
+  }
+): Record<'apps' | 'chats' | 'files' | 'projects' | 'scheduled', Row[]> {
+  return {
+    apps: (results?.apps ?? []).map(
+      ({ artifactId, conversationId, title, updatedAt }) => ({
+        icon: appSeed(conversationId, artifactId),
+        key: `app-${conversationId}-${artifactId}`,
+        meta: ago(updatedAt),
+        onSelect: () => go.app(conversationId, artifactId),
+        title,
+      })
+    ),
+    chats: (results?.chats ?? []).map(
+      ({ entryId, id, projectId, snippet, title, updatedAt }) => ({
+        chip: projectId === null ? undefined : projectNames.get(projectId),
+        icon: MessageSquare,
+        key: `chat-${id}`,
+        meta: ago(updatedAt),
+        onSelect: () =>
+          go.chat(id, entryId === null ? undefined : { at: entryId, q: query }),
+        snippet,
+        title: conversationTitle(title),
+      })
+    ),
+    files: (results?.files ?? []).map(({ createdAt, id, name }) => ({
+      icon: File,
+      key: `file-${id}`,
+      meta: ago(createdAt),
+      onSelect: () => go.file(id, name),
+      title: name,
+    })),
+    projects: (results?.projects ?? []).map(({ chats, id, name }) => ({
+      icon: Folder,
+      key: `project-${id}`,
+      meta: plural(chats, 'chat'),
+      onSelect: () => go.project(id),
+      title: name,
+    })),
+    scheduled: (results?.schedules ?? []).map(
+      ({ conversationId, description, enabled, id, nextRunAt, title }) => ({
+        icon: Clock,
+        key: `scheduled-${id}`,
+        meta: enabled && nextRunAt ? untilRun(nextRunAt) : description,
+        onSelect: () =>
+          conversationId === null
+            ? go.route('/scheduled')
+            : go.chat(conversationId),
+        title,
+      })
+    ),
+  };
+}
+
 const instantScopes = new Set<SearchScope>(['pages', 'settings']);
 
 export function useResultGroups(query: string, onDone: () => void) {
@@ -172,25 +221,9 @@ export function useResultGroups(query: string, onDone: () => void) {
 
   const data = query ? results.data : undefined;
 
-  const groups = useMemo<Record<Exclude<SearchScope, 'actions'>, Row[]>>(() => {
-    const rows = resultRows(query, { projectNames, results: data });
-
-    const opening =
-      (icon: LucideIcon) =>
-      ({ target, ...row }: (typeof rows.chats)[number]): Row => ({
-        ...row,
-        icon,
-        onSelect: () => openTarget(target, go),
-      });
-
-    return {
-      apps: rows.apps.map(({ target, ...row }) => ({
-        ...row,
-        icon: appSeed(target.conversationId, target.artifactId),
-        onSelect: () => openTarget(target, go),
-      })),
-      chats: rows.chats.map(opening(MessageSquare)),
-      files: rows.files.map(opening(File)),
+  const groups = useMemo<Record<Exclude<SearchScope, 'actions'>, Row[]>>(
+    () => ({
+      ...resultRows(query, { go, projectNames, results: data }),
       pages: destinations
         .filter(
           ({ section, title }) =>
@@ -198,8 +231,6 @@ export function useResultGroups(query: string, onDone: () => void) {
             (section !== undefined && settingMatches(section, query))
         )
         .map((destination) => destinationRow(destination, go, shortcutKeys)),
-      projects: rows.projects.map(opening(Folder)),
-      scheduled: rows.scheduled.map(opening(Clock)),
       settings: sections
         .filter(
           (id) =>
@@ -213,8 +244,9 @@ export function useResultGroups(query: string, onDone: () => void) {
           onSelect: () => go.settings(id),
           title: settingsLabels[id],
         })),
-    };
-  }, [data, go, projectNames, query, sections, shortcutKeys]);
+    }),
+    [data, go, projectNames, query, sections, shortcutKeys]
+  );
 
   const pending = results.isPending || results.isPlaceholderData;
 

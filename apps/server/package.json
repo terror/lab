@@ -21,7 +21,6 @@
     "@earendil-works/pi-durable": "1.5.2",
     "@hono/bun": "^1.0.1",
     "@lab/app-kit": "workspace:*",
-    "@lab/client": "workspace:*",
     "@lab/db": "workspace:*",
     "@lab/harness": "workspace:*",
     "@lab/protocol": "workspace:*",

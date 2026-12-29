@@ -1,5 +1,5 @@
 import { TaskClock } from '@/components/ui/task-clock';
-import { untilRun } from '@lab/client/time';
+import { untilRun } from '@/lib/time';
 import type { ToolDetails } from '@lab/protocol/details';
 import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';

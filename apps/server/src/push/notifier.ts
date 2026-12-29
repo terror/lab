@@ -1,5 +1,5 @@
-import { alertsFor } from '@lab/client/alerts';
 import { schema } from '@lab/db';
+import { alertsFor } from '@lab/protocol/alerts';
 import { and, eq, getTableColumns, gt } from 'drizzle-orm';
 
 import type { User } from '../account/auth';

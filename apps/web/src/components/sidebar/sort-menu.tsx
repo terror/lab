@@ -6,8 +6,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { chatSorts } from '@/lib/data/chats';
 import { usePreference } from '@/lib/data/preferences';
-import { chatSorts } from '@lab/client/chats';
 import { ArrowDownUp } from 'lucide-react';
 
 import { HeaderButton } from './sidebar-section';

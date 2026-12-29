@@ -19,9 +19,9 @@ import {
   settingsSearchSchema,
   useSettingsGroups,
 } from '@/lib/data/settings';
+import { type SettingsSection, settingsLabels } from '@/lib/data/settings';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { cn } from '@/lib/utils';
-import { type SettingsSection, settingsLabels } from '@lab/client/settings';
 import {
   Link,
   useLocation,

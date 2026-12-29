@@ -46,7 +46,6 @@
   },
   "devDependencies": {
     "@lab/app-kit": "workspace:*",
-    "@lab/client": "workspace:*",
     "@lab/protocol": "workspace:*",
     "@lab/server": "workspace:*",
     "@storybook/addon-a11y": "10.6.7",

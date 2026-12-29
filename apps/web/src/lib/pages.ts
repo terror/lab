@@ -1,4 +1,3 @@
-import { pageTitles } from '@lab/client/pages';
 import type { RegisteredRouter } from '@tanstack/react-router';
 import { Clock, Folder, LibraryBig, type LucideIcon } from 'lucide-react';
 
@@ -10,21 +9,21 @@ type StaticPath = Exclude<
 export const pages = {
   '/scheduled': {
     icon: Clock,
-    title: pageTitles['/scheduled'],
+    title: 'Scheduled',
     to: '/scheduled',
   },
   '/library': {
     icon: LibraryBig,
-    title: pageTitles['/library'],
+    title: 'Library',
     to: '/library',
   },
   '/projects': {
     icon: Folder,
-    title: pageTitles['/projects'],
+    title: 'Projects',
     to: '/projects',
   },
 } as const satisfies {
-  [Path in StaticPath | keyof typeof pageTitles]: {
+  [Path in StaticPath]: {
     icon: LucideIcon;
     title: string;
     to: Path;

@@ -1,4 +1,7 @@
 import type { Preferences } from '@lab/protocol/preferences';
+import type { InferResponseType } from 'hono/client';
+
+import type { client } from './client';
 
 type Activity = 'idle' | 'running' | 'unread' | 'waiting';
 
@@ -18,12 +21,21 @@ export const chatSorts = [
   value: Preferences['chatSort'];
 }[];
 
+type Marks = Pick<
+  InferResponseType<
+    typeof client.conversations.$get,
+    200
+  >['conversations'][number],
+  'id' | 'running' | 'unread' | 'waiting'
+>;
+
+type Active = InferResponseType<
+  typeof client.conversations.active.$get,
+  200
+>['chats'][number];
+
 export function chatActivity(
-  {
-    running,
-    unread,
-    waiting,
-  }: { running: boolean; unread: boolean; waiting: boolean },
+  { running, unread, waiting }: Omit<Marks, 'id'>,
   selected = false
 ): Activity {
   if (waiting) {
@@ -36,15 +48,6 @@ export function chatActivity(
 
   return unread && !selected ? 'unread' : 'idle';
 }
-
-type Active = { id: number; title: string | null; waiting: boolean };
-
-type Marks = {
-  id: number;
-  running: boolean;
-  unread: boolean;
-  waiting: boolean;
-};
 
 export const ACTIVE_CHATS_MS = 2_000;
 
@@ -78,8 +81,4 @@ export function hasStaleRun(
 
 export function activeKey(active: readonly Active[] | undefined) {
   return active?.map(({ id, title }) => `${id}:${title}`).join('\n');
-}
-
-export function conversationTitle(title: string | null | undefined) {
-  return title ?? 'Untitled chat';
 }

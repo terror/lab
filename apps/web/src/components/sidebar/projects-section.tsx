@@ -16,6 +16,7 @@ import {
   rowAction,
   useRowPresence,
 } from '@/components/sidebar/sidebar-row';
+import { activityLabels } from '@/lib/data/chats';
 import {
   useConversationSummary,
   useConversations,
@@ -23,7 +24,6 @@ import {
 import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { usePath, usePathId } from '@/lib/location';
 import { cn } from '@/lib/utils';
-import { activityLabels } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';

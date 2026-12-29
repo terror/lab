@@ -30,7 +30,7 @@ import { restoreFromTrash, trashedQueryKeys } from '@/lib/data/trash';
 import { plural } from '@/lib/format';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { runEndingTitles } from '@lab/client/alerts';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';

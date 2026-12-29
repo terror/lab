@@ -1,6 +1,6 @@
 import { startPush, usesPush } from '@/lib/push';
 import { usePersistentState } from '@/lib/storage';
-import { alertsFor } from '@lab/client/alerts';
+import { alertsFor } from '@lab/protocol/alerts';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';

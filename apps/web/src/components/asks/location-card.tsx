@@ -3,7 +3,7 @@ import { NeedsYou } from '@/components/asks/needs-you';
 import { Button } from '@/components/ui/button';
 import { useAnswer } from '@/lib/data/chat-requests';
 import { currentPosition } from '@/lib/position';
-import { LOCATION_QUESTION } from '@lab/client/alerts';
+import { LOCATION_QUESTION } from '@lab/protocol/alerts';
 import { DENIED } from '@lab/protocol/details';
 import { useMutation } from '@tanstack/react-query';
 import { MapPin, X } from 'lucide-react';

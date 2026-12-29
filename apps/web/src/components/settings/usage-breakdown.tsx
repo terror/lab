@@ -2,7 +2,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
 import type { Usage } from '@/lib/data/usage';
 import { formatCompact, formatSpend } from '@/lib/format';
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 
 export function Models({ models }: { models: Usage['models'] }) {

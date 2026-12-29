@@ -19,7 +19,7 @@ import { useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';
 import { useProject } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Ellipsis } from 'lucide-react';
 import { useRef } from 'react';
