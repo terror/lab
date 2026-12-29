@@ -191,3 +191,33 @@ test('command output past four million characters is cut', async () => {
     `${text.slice(0, 100_000)}\n\n[Showing characters 0–100000 of ${text.length}. Call tool_output_read with call_id "bar" and offset 100000 to read more.]`,
   ]);
 });
+
+test('the oldest long output is forgotten once a chat stores ten million characters', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput('a'.repeat(4_000_000));
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    ...['foo', 'bar', 'baz'].map((id) =>
+      toolCall('sandbox_exec', { command: 'foo' }, id)
+    ),
+    ...['foo', 'bar'].map((id) =>
+      toolCall('tool_output_read', { call_id: id, offset: 4_000_010 })
+    ),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect((await toolOutputs(headers, id)).slice(3)).toEqual([
+    'No stored output has that call id.',
+    'aaa\n\n[End of output at character 4000013.]',
+  ]);
+});
