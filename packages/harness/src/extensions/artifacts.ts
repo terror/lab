@@ -6,7 +6,7 @@ import {
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
-import { arr, int, obj, opt, str } from '@earendil-works/pi-schema';
+import { arr, compile, int, obj, opt, str } from '@earendil-works/pi-schema';
 import {
   type AppProblems,
   checkAppEdit,
@@ -60,6 +60,8 @@ type AppChange = {
 };
 
 export const AppEntry = defineEntry<AppChange>('lab.app');
+
+const authored = compile(obj({ content: str() }, { open: true }));
 
 type Rewind = {
   artifacts: Record<string, Artifact>;
@@ -123,13 +125,10 @@ function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
   switch (message.role) {
     case 'assistant': {
       const calls = message.content.flatMap((part) =>
-        part.type === 'toolCall' && part.name === 'artifact_create'
-          ? [
-              [
-                part.id,
-                (part.arguments as { content: string }).content,
-              ] as const,
-            ]
+        part.type === 'toolCall' &&
+        part.name === 'artifact_create' &&
+        authored.check(part.arguments)
+          ? [[part.id, part.arguments.content] as const]
           : []
       );
 

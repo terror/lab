@@ -456,3 +456,24 @@ test('what a branch shows stays findable until the last branch is trashed', asyn
     },
   ]);
 });
+
+test('a chat whose model sent a broken app can still be retried', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('artifact_create', JSON.parse('null')),
+    fauxAssistantMessage('foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'bar' });
+
+  const retried = await branch(headers, id, {
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'retry',
+  });
+
+  expect((await entries(headers, retried)).at(-1)?.model?.[0]?.content).toEqual(
+    [{ text: 'baz', type: 'text' }]
+  );
+});

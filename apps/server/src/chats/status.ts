@@ -1,10 +1,6 @@
-import {
-  AgentDoc,
-  type AgentState,
-  type ConversationId,
-  type ConversationView,
-  LiveDoc,
-  type LiveState,
+import type {
+  ConversationId,
+  ConversationView,
 } from '@earendil-works/pi-durable';
 import {
   completeHelper,
@@ -12,6 +8,7 @@ import {
   plainTitle,
   templates,
 } from '@lab/harness';
+import { agentState, liveState } from '@lab/protocol/activity';
 
 import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
@@ -23,9 +20,7 @@ const MIN_GROWTH = 160;
 const WINDOW = 1_500;
 
 function thinking(view: ConversationView) {
-  const live = view.docs[LiveDoc.definition.kind] as LiveState | undefined;
-
-  return (live?.generation?.message?.content ?? [])
+  return (liveState(view)?.generation?.message?.content ?? [])
     .map((part) => (part.type === 'thinking' ? part.thinking : ''))
     .join('');
 }
@@ -49,9 +44,7 @@ class StatusReporter {
   async report(view: ConversationView) {
     const text = thinking(view);
 
-    const agent = view.docs[AgentDoc.definition.kind] as AgentState | undefined;
-
-    const [model] = helperModels(models, agent?.model);
+    const [model] = helperModels(models, agentState(view)?.model);
 
     if (text.length < this.#summarized) {
       this.#summarized = 0;
