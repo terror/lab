@@ -15,6 +15,7 @@ const buckets = {
   dictation: 10,
   messages: 30,
   uploads: 30,
+  weather: 60,
 };
 
 const hits = new Map<string, number[]>();

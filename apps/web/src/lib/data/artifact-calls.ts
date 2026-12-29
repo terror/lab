@@ -17,6 +17,12 @@ function method<T>(
 
 const keyed = z.object({ key: z.string() });
 
+const forecast = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  units: z.enum(['imperial', 'metric']).default('metric'),
+});
+
 type Activity = { asking: number; saved: number };
 
 const idle: Activity = { asking: 0, saved: 0 };
@@ -55,7 +61,9 @@ export function useSaves(
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
   return async (name: string, args: unknown, active: boolean) =>
-    name === 'store.get' ? calls(name, args, active) : undefined;
+    name === 'store.get' || name === 'weather'
+      ? calls(name, args, active)
+      : undefined;
 }
 
 export function artifactCalls(
@@ -154,6 +162,21 @@ export function artifactCalls(
               })
             )
           )
+      ),
+    ],
+    [
+      'weather',
+      method(forecast, ({ latitude, longitude, units }) =>
+        call(
+          artifact.weather.$get({
+            param,
+            query: {
+              latitude: String(latitude),
+              longitude: String(longitude),
+              units,
+            },
+          })
+        )
       ),
     ],
   ]);
