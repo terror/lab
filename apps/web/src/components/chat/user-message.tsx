@@ -1,4 +1,3 @@
-import { type Speaker, useSpeakersIn } from '@/components/chat/speakers';
 import type { Versions } from '@/components/chat/versions';
 import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
@@ -18,6 +17,7 @@ import {
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
+import { type Speaker, useSpeakersIn } from '@/lib/chat/speakers';
 import { useUnsentEdit } from '@/lib/data/branches';
 import { uploadUrl } from '@/lib/data/uploads';
 import { focusAtEnd } from '@/lib/focus';

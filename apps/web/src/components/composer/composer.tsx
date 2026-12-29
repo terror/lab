@@ -1,4 +1,3 @@
-import type { Speaker } from '@/components/chat/speakers';
 import { AttachMenu } from '@/components/composer/attach-menu';
 import {
   attachmentLimitMessage,
@@ -33,6 +32,7 @@ import { NoModels } from '@/components/composer/no-models';
 import { MarginNote } from '@/components/ui/margin-note';
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
+import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
 import { notes, useCurrentNote } from '@/lib/data/hints';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
