@@ -21,7 +21,7 @@ import { useProject } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Ellipsis, Pin, UserPlus } from 'lucide-react';
+import { ChevronRight, Ellipsis } from 'lucide-react';
 import { useRef } from 'react';
 
 function ProjectCrumb({ id }: { id: number }) {
@@ -118,7 +118,6 @@ function useChatHeader(id: number) {
     options,
     people,
     projectId,
-    reader,
     renaming,
     shared,
     trace,
@@ -221,15 +220,11 @@ export function MobileChatHeader({ id }: { id: number }) {
 export function ChatHeader({ id }: { id: number }) {
   const header = useChatHeader(id);
 
-  const { actions, people, projectId, reader, renaming, shared } = header;
-
-  const { pinned } = actions.menu;
+  const { people, projectId, renaming, shared } = header;
 
   const known = useChatTitle(id);
 
   const title = conversationTitle(known);
-
-  const pin = pinned ? 'Unpin' : 'Pin';
 
   return (
     <header className='hidden h-12 shrink-0 items-center gap-1 px-3 md:flex'>
@@ -246,30 +241,9 @@ export function ChatHeader({ id }: { id: number }) {
           {known !== undefined && title}
         </h1>
       )}
-      {!reader && (
-        <IconButton
-          aria-pressed={pinned}
-          label={pin}
-          onClick={actions.menu.onPin}
-          size='icon-sm'
-        >
-          <Pin aria-hidden='true' className={cn(pinned && 'fill-current')} />
-        </IconButton>
-      )}
       <ChatOptions align='start' header={header} size='icon-sm' title={title} />
       {people && (
         <PeopleButton onClick={shared.onPeople} people={speakersIn(people)} />
-      )}
-      {shared.items.onShare && (
-        <Button
-          className='ml-auto'
-          onClick={shared.items.onShare}
-          size='sm'
-          variant='ghost'
-        >
-          <UserPlus aria-hidden='true' />
-          Share
-        </Button>
       )}
       {shared.dialogs}
       {header.trace.sheet}

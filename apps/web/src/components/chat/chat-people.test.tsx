@@ -113,7 +113,6 @@ test('someone added to a shared chat can write in it but not manage it', async (
     .toBeInTheDocument();
 
   expect(screen.getByRole('button', { name: 'Model' }).query()).toBeNull();
-  expect(screen.getByRole('button', { name: 'Pin' }).query()).toBeNull();
 
   await screen.getByRole('button', { name: 'Options for qux' }).click();
 
@@ -190,7 +189,8 @@ test('the owner chooses who is in a shared chat in a dialog that fades out whole
 test('the owner of a private chat shares it with the people chosen', async () => {
   const { router, screen, sent } = await open(true, null);
 
-  await screen.getByRole('button', { name: 'Share' }).click();
+  await screen.getByRole('button', { name: 'Options for qux' }).click();
+  await screen.getByRole('menuitem', { name: 'Share' }).click();
 
   const share = screen.getByRole('dialog').getByRole('button', {
     name: 'Share',
