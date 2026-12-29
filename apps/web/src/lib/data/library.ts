@@ -151,6 +151,10 @@ export function useLibrarySearch(kind: LibraryKind | undefined, initial = '') {
     query,
     search,
     setSearch,
+    settled:
+      library.isSuccess &&
+      library.fetchStatus === 'idle' &&
+      !library.isPlaceholderData,
   };
 }
 

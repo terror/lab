@@ -1,5 +1,5 @@
 import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { Library } from './library';
 
@@ -42,23 +42,61 @@ test('apps are shelved first and can be shown on their own', async () => {
   expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
 });
 
+function libraryFile(id: number, name: string) {
+  return {
+    conversation: { id: 1, title: 'foo' },
+    createdAt: new Date(0).toISOString(),
+    id,
+    kind: 'file',
+    name,
+    size: 1,
+    upload: null,
+  };
+}
+
+test('a link opens its file on any page, or the library when it is gone', async () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      disconnect = vi.fn();
+      observe = vi.fn();
+    }
+  );
+
+  stubFetch(({ pathname, searchParams }) => {
+    if (pathname === '/api/library/2') {
+      return new Response('baz');
+    }
+
+    return Response.json(
+      searchParams.has('cursor')
+        ? { apps: [], items: [libraryFile(2, 'bar')], next: null }
+        : { apps: [], items: [libraryFile(3, 'qux')], next: 'foo' }
+    );
+  });
+
+  const found = await renderWithRouter(Library, { path: '/library?item=2' });
+
+  await expect
+    .element(found.screen.getByRole('dialog', { name: 'bar' }))
+    .toBeVisible();
+
+  await found.screen.unmount();
+
+  const { router } = await renderWithRouter(Library, {
+    path: '/library?item=4',
+  });
+
+  await expect.poll(() => router.state.location.href).toBe('/library');
+});
+
 test('the filter, search and open file are kept in the address', async () => {
   const fetch = stubFetch(({ pathname }) =>
     pathname === '/api/library/2'
       ? new Response('baz')
       : Response.json({
           apps: [],
-          items: [
-            {
-              conversation: { id: 1, title: 'foo' },
-              createdAt: new Date(0).toISOString(),
-              id: 2,
-              kind: 'file',
-              name: 'bar',
-              size: 1,
-              upload: null,
-            },
-          ],
+          items: [libraryFile(2, 'bar')],
           next: null,
         })
   );
