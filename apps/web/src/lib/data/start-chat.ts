@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
 import type { Attachment } from './attachments';
+import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { conversationsQueryKey, refreshChatLists } from './conversations';
 import type { ModelChoice } from './models';
@@ -18,18 +19,25 @@ async function createConversation(
     projectId,
   }: { computer?: ComputerPlace; people?: string[]; projectId?: number }
 ) {
-  const { id } = await call(
-    client.conversations.$post({
-      json: {
-        attachments,
-        computer,
-        content,
-        model: model && { id: model.id, provider: model.provider },
-        people,
-        projectId,
-        thinkingLevel: model?.thinkingLevel,
-      },
-    })
+  const start = {
+    computer,
+    content,
+    model: model && { id: model.id, provider: model.provider },
+    people,
+    projectId,
+    thinkingLevel: model?.thinkingLevel,
+  };
+
+  const { id } = await sendOnce(
+    JSON.stringify(start),
+    content,
+    attachments,
+    (requestId) =>
+      call(
+        client.conversations.$post({
+          json: { ...start, attachments, requestId },
+        })
+      )
   );
 
   return id;

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
+import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 
@@ -31,11 +32,17 @@ export function useBranch(id: number) {
 
   return useMutation({
     mutationFn: async (json: BranchRequest) => {
-      const branch = await call(
-        client.conversations[':id'].branches.$post({
-          json,
-          param: { id: String(id) },
-        })
+      const branch = await sendOnce(
+        `branch:${id}`,
+        JSON.stringify(json),
+        [],
+        (requestId) =>
+          call(
+            client.conversations[':id'].branches.$post({
+              json: { ...json, requestId },
+              param: { id: String(id) },
+            })
+          )
       );
 
       return branch.id;

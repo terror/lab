@@ -2,7 +2,13 @@ import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
-import { renderWithRouter, requestUrl, sent, stubFetch } from '@/test/helpers';
+import {
+  renderWithRouter,
+  requestUrl,
+  sent,
+  stubFetch,
+  stubRequestId,
+} from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { expect, onTestFinished, test } from 'vitest';
@@ -251,6 +257,8 @@ test('asking Lab right after typing asks about the whole query and keeps it if t
 
   const { screen } = await openSearch(queryClient);
 
+  const requestId = stubRequestId();
+
   const input = screen
     .getByRole('combobox', { name: 'Search Lab' })
     .element() as HTMLInputElement;
@@ -273,7 +281,7 @@ test('asking Lab right after typing asks about the whole query and keeps it if t
     [
       'POST',
       '/api/conversations',
-      JSON.stringify({ attachments: [], content: 'foo' }),
+      JSON.stringify({ content: 'foo', attachments: [], requestId }),
     ],
   ]);
 

@@ -31,6 +31,7 @@ export const conversation = pgTable(
     sharedAt: timestamp('shared_at'),
     agent: text('agent'),
     computer: text('computer', { enum: ['cloud', 'mac'] }),
+    requestId: text('request_id'),
   },
   (table) => [
     check(
@@ -52,6 +53,10 @@ export const conversation = pgTable(
     index('conversation_ownerId_lastMessageAt_idx').on(
       table.ownerId,
       table.lastMessageAt
+    ),
+    index('conversation_ownerId_requestId_idx').on(
+      table.ownerId,
+      table.requestId
     ),
   ]
 );

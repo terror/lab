@@ -2,6 +2,7 @@ import {
   FakeEventSource,
   renderWithRouter,
   requestUrl,
+  sent,
   stubFetch,
 } from '@/test/helpers';
 import '@/index.css';
@@ -93,7 +94,7 @@ async function branched(
         ? [JSON.parse(init.body)]
         : []
     )
-  ).toEqual([body]);
+  ).toEqual([{ ...body, requestId: expect.any(String) }]);
 
   await screen.unmount();
 }
@@ -239,4 +240,31 @@ test('an unfinished edit waits for you to come back and goes once it is sent', a
   await expect
     .element(third.screen.getByRole('button', { name: 'Edit' }))
     .toBeVisible();
+});
+
+test('a branch is the same request until it arrives', async () => {
+  const statuses = [500, 201];
+
+  const { fetch, router, screen } = await open([], async () =>
+    Response.json({ id: 2 }, { status: statuses.shift() })
+  );
+
+  const requests = () =>
+    sent(fetch, 'POST').flatMap(([, path, body]) =>
+      path === '/api/conversations/1/branches' && typeof body === 'string'
+        ? [JSON.parse(body).requestId]
+        : []
+    );
+
+  const retry = screen.getByRole('button', { name: 'Retry' });
+
+  await retry.click();
+  await expect.poll(() => requests().length).toBe(1);
+  await retry.click();
+  await expect.poll(() => router.state.location.pathname).toBe('/c/2');
+
+  const [first, ...rest] = requests();
+
+  expect(first).toEqual(expect.any(String));
+  expect(rest).toEqual([first]);
 });

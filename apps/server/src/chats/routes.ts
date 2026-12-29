@@ -23,6 +23,7 @@ import {
   pinChat,
   readableChat,
   renameChat,
+  startOnce,
 } from './actions';
 import { running } from './activity';
 import { chatForks } from './forks';
@@ -67,6 +68,7 @@ const creation = validator(
         .optional(),
       people: peopleSchema.min(1).optional(),
       projectId: z.number().int().positive().optional(),
+      requestId: z.uuid().optional(),
       thinkingLevel: thinkingLevelSchema.optional(),
     })
     .refine(nonEmpty, emptyMessage)
@@ -124,6 +126,7 @@ const conversations = new Hono()
       model,
       people,
       projectId,
+      requestId,
       thinkingLevel,
     } = c.req.valid('json');
 
@@ -137,17 +140,22 @@ const conversations = new Hono()
       await checkPeople(user.id, people);
     }
 
-    const id = await createChat(user.id, {
-      change: modelChange(chosen.model, thinkingLevel ?? chosen.thinkingLevel),
-      computer,
-      draft: {
-        attachments,
-        author: people && { id: user.id, name: user.name },
-        content: text,
-      },
-      people,
-      projectId,
-    });
+    const id = await startOnce(user.id, requestId, () =>
+      createChat(user.id, {
+        change: modelChange(
+          chosen.model,
+          thinkingLevel ?? chosen.thinkingLevel
+        ),
+        computer,
+        draft: {
+          attachments,
+          author: people && { id: user.id, name: user.name },
+          content: text,
+        },
+        people,
+        projectId,
+      })
+    );
 
     return c.json({ id }, 201);
   })
