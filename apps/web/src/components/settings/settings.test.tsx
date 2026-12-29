@@ -5,6 +5,7 @@ import {
   renderWithRouter,
   sent,
   stubFetch,
+  swipe,
 } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
@@ -187,6 +188,47 @@ test('back from a section opened in the list returns to the list, and back to ch
   await screen.getByRole('link', { name: 'Back to chat' }).click();
 
   await expect.poll(() => router.state.location.href).toBe('/library');
+});
+
+test('swiping right in the home-screen app goes back to the list', async ({
+  onTestFinished,
+}) => {
+  await page.viewport(414, 896);
+  await emulateTouch();
+
+  navigator.standalone = true;
+
+  onTestFinished(() => {
+    delete navigator.standalone;
+  });
+
+  stubFetch(() => Response.json({ admin: false }));
+
+  const { router, screen } = await renderWithRouter(Settings, {
+    path: '/settings?section=appearance',
+  });
+
+  const heading = screen.getByRole('heading', { level: 1, name: 'Appearance' });
+
+  await expect.element(heading).toBeVisible();
+
+  const { finish } = swipe(heading.element(), [
+    [0, 100, 0],
+    [300, 100, 500],
+  ]);
+
+  await expect
+    .poll(() => screen.container.querySelector('[inert] nav') !== null)
+    .toBe(true);
+
+  finish(1000);
+
+  await expect
+    .poll(() => [
+      router.state.location.href,
+      screen.container.querySelector('[inert] nav'),
+    ])
+    .toEqual(['/settings', null]);
 });
 
 test('on a wide screen Settings opens on Profile beside the nav', async () => {
