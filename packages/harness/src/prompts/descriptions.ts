@@ -1,6 +1,7 @@
 import saving from './notes/saving.jinja' with { type: 'text' };
 import { fixed, template } from './template';
 import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' };
+import artifactList from './tools/artifact_list.jinja' with { type: 'text' };
 import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
 import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
 import artifactStateUpdate from './tools/artifact_state_update.jinja' with { type: 'text' };
@@ -77,6 +78,7 @@ function guarded(source: string) {
 
 export const descriptions = {
   artifactCreate: fixed(artifactCreate),
+  artifactList: fixed(artifactList),
   artifactRead: fixed(artifactRead),
   artifactStateRead: fixed(artifactStateRead),
   artifactStateUpdate: fixed(artifactStateUpdate),
