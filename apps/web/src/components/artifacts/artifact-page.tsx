@@ -1,3 +1,4 @@
+import { ComposerDrop } from '@/components/composer/composer-drop';
 import { useParams } from '@tanstack/react-router';
 
 import { AppView } from './app-view';
@@ -8,10 +9,12 @@ export function ArtifactPage() {
   });
 
   return (
-    <AppView
-      key={`${conversationId}:${artifactId}`}
-      artifactId={artifactId}
-      conversationId={conversationId}
-    />
+    <ComposerDrop>
+      <AppView
+        key={`${conversationId}:${artifactId}`}
+        artifactId={artifactId}
+        conversationId={conversationId}
+      />
+    </ComposerDrop>
   );
 }

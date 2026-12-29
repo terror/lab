@@ -1,5 +1,6 @@
 import { artifactIdParam } from '@/lib/data/artifact-ids';
 import {
+  drag,
   fetchedPaths,
   renderWithQuery,
   requestUrl,
@@ -311,6 +312,20 @@ test('stopping a change puts queued messages back in the composer', async () => 
   await expect
     .element(screen.getByRole('textbox', { name: 'Message' }))
     .toHaveValue('foo');
+});
+
+test('files dropped on an app are attached to the change you ask for', async () => {
+  const { rendered } = renderPage('bar', 1, false);
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Change app' }).click();
+
+  drag('drop', screen.getByRole('heading').element(), 'foo.txt');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove foo.txt' }))
+    .toBeVisible();
 });
 
 test('an earlier version of an app is previewed and restored', async () => {
