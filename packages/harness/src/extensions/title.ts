@@ -4,6 +4,8 @@ import {
   type Conversation,
   GenerationTask,
   type RegistryReader,
+  type TaskId,
+  type Tx,
   defineExtension,
   defineTask,
   hook,
@@ -33,16 +35,53 @@ export function plainTitle(value: string) {
 }
 
 export const TitleDoc = conversationDoc<{
-  requested: boolean;
+  task?: TaskId;
   title: string | null;
-}>('lab.title', () => ({ requested: false, title: null }));
+}>('lab.title', () => ({ title: null }));
+
+async function unfinished(tx: Tx, id: TaskId | undefined) {
+  const task = id === undefined ? undefined : await tx.task(id);
+
+  return task && task.state.status !== 'terminal' ? task.id : undefined;
+}
 
 function generateTitle(onHelperUsage: HelperUsage) {
-  return defineTask<Record<string, never>, { phase: 'generate' }, null>({
+  return defineTask<
+    Record<string, never>,
+    { phase: 'claim' } | { phase: 'generate' },
+    null
+  >({
     name: TITLE_TASK,
     version: 1,
-    initial: () => ({ phase: 'generate' }),
+    initial: () => ({ phase: 'claim' }),
     phases: {
+      claim: async (_task, runtime, context) => {
+        await runtime.commit(async (tx) => {
+          const doc = await tx.doc(TitleDoc, runtime.conversationId);
+
+          if (doc.title) {
+            return {
+              status: 'terminal',
+              outcome: { status: 'completed', result: null },
+            };
+          }
+
+          const writer = await unfinished(tx, doc.task);
+
+          if (writer !== undefined && writer !== runtime.taskId) {
+            return {
+              status: 'waiting',
+              checkpoint: { phase: 'claim' },
+              on: [writer],
+              policy: 'allSettled',
+            };
+          }
+
+          doc.task = runtime.taskId;
+
+          return { status: 'running', checkpoint: { phase: 'generate' } };
+        }, context);
+      },
       generate: async (_task, runtime, context) => {
         const finish = (value: string) =>
           runtime.commit(async (tx) => {
@@ -148,10 +187,8 @@ export async function titleChat(
   await conversation.commit(async (tx) => {
     const doc = await tx.doc(TitleDoc, conversation.id);
 
-    if (!doc.title && !doc.requested) {
-      doc.requested = true;
-
-      await tx.createTask(
+    if (!doc.title && (await unfinished(tx, doc.task)) === undefined) {
+      doc.task = await tx.createTask(
         task,
         {},
         { background: true, ownership: { kind: 'conversation' } }

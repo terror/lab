@@ -1,4 +1,8 @@
-import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
+import {
+  type AssistantMessage,
+  contentText,
+  fauxAssistantMessage,
+} from '@earendil-works/pi-ai';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
@@ -149,6 +153,44 @@ test('stopping a chat over and over asks for one title', async () => {
   await idle(body.id);
 
   expect(helper).toHaveBeenCalledTimes(1);
+});
+
+test('a title is asked for again only when the first try failed', async () => {
+  const headers = await signIn();
+
+  const attempt = async (first: AssistantMessage) => {
+    const helper = spyOn(models, 'completeSimple').mockImplementationOnce(
+      async () => {
+        await Bun.sleep(100);
+
+        return first;
+      }
+    );
+
+    helper.mockClear();
+
+    const id = await chat(headers, {
+      content: 'foo',
+      model: {
+        id: 'anthropic/claude-haiku-5.5',
+        provider: 'vercel-ai-gateway',
+      },
+    });
+
+    const { title } = (await call(headers, 'GET', `/conversations/${id}`)).body;
+
+    return [helper.mock.calls.length, title];
+  };
+
+  expect([
+    await attempt(fauxAssistantMessage('bar')),
+    await attempt(
+      fauxAssistantMessage('', { errorMessage: 'bar', stopReason: 'error' })
+    ),
+  ]).toEqual([
+    [1, 'bar'],
+    [2, 'foo'],
+  ]);
 });
 
 function plain(value: string, expected: string) {
