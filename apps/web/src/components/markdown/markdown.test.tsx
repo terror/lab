@@ -119,6 +119,22 @@ test('streamed words fade in', async () => {
     .toEqual(['sd-fadeIn', 'sd-fadeIn']);
 });
 
+test('no word waits long to fade in', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming>{'foo '.repeat(500)}</Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('[data-sd-animate]')]
+        .map((word) => getComputedStyle(word).animationDelay)
+        .at(-1)
+    )
+    .toBe('0.4s');
+});
+
 test('only new words animate as a reply grows', async () => {
   stubPreferences();
 

@@ -111,6 +111,14 @@
   }
 }
 
+[data-sd-animate] {
+  animation-delay: min(var(--sd-delay, 0ms), 400ms);
+}
+
+[data-sd-animate-marker]::marker {
+  animation-delay: min(var(--sd-marker-delay, 0ms), 400ms);
+}
+
 [data-sd-animate][style*='--sd-duration:0ms'],
 [data-sd-animate][style*='--sd-duration: 0ms'] {
   animation: none;
