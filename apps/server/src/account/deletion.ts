@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { retireUserDocs } from '@lab/harness';
 import { eq } from 'drizzle-orm';
@@ -15,6 +16,21 @@ async function ownedChats(client: Reader, ownerId: string) {
     .where(eq(schema.conversation.ownerId, ownerId));
 }
 
+async function stopChats(ids: readonly ConversationId[]) {
+  for (const id of ids) {
+    await (
+      await harness().conversation(id, BACKGROUND_CONTEXT)
+    )?.abort(BACKGROUND_CONTEXT);
+  }
+}
+
+function retireDocs(ownerId: string) {
+  return harness().commit(
+    (tx) => retireUserDocs(tx, ownerId),
+    BACKGROUND_CONTEXT
+  );
+}
+
 export async function deleteAccount(
   ownerId: string,
   forget?: (tx: Transaction) => Promise<void>
@@ -27,11 +43,7 @@ export async function deleteAccount(
       .where(eq(schema.connector.ownerId, ownerId)),
   ]);
 
-  for (const { id } of conversations) {
-    await (
-      await harness().conversation(id, BACKGROUND_CONTEXT)
-    )?.abort(BACKGROUND_CONTEXT);
-  }
+  await stopChats(conversations.map(({ id }) => id));
 
   await destroyComputer(ownerId);
 
@@ -39,30 +51,33 @@ export async function deleteAccount(
     await removeConnector(id);
   }
 
-  await harness().commit(
-    (tx) => retireUserDocs(tx, ownerId),
-    BACKGROUND_CONTEXT
-  );
+  await retireDocs(ownerId);
 
-  await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
     await lockOwner(tx, ownerId);
 
-    const deleted = await ownedChats(tx, ownerId);
+    const owned = await ownedChats(tx, ownerId);
 
     await tx
       .update(schema.conversationDeletion)
       .set({ ownerId: null })
       .where(eq(schema.conversationDeletion.ownerId, ownerId));
 
-    if (deleted.length > 0) {
+    if (owned.length > 0) {
       await tx
         .insert(schema.conversationDeletion)
-        .values(deleted.map(({ id }) => ({ id, ownerId: null })))
+        .values(owned.map(({ id }) => ({ id, ownerId: null })))
         .onConflictDoNothing();
     }
 
     await tx.delete(schema.user).where(eq(schema.user.id, ownerId));
 
     await forget?.(tx);
+
+    return owned.map(({ id }) => id);
   });
+
+  await stopChats(deleted);
+
+  await retireDocs(ownerId);
 }
