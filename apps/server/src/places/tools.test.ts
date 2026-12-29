@@ -241,7 +241,7 @@ test('the agent looks around where the user says they are', async () => {
     outputs: [
       'The user would rather not share their location.',
       'The user answered: quux',
-      'The user is here, to within 13 m: [e96f71a6] baz',
+      'The user is here, to within 13 m: [e96f71a6] baz (5.00, 6.00)',
       '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
     ],
     requests: [

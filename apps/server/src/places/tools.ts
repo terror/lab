@@ -294,7 +294,7 @@ const locationAsk = waitingTool({
       return {
         details: { place: here },
         output: text(
-          `The user is here, to within ${Math.ceil(position.accuracy)} m: [${here.id}] ${here.address}`
+          `The user is here, to within ${Math.ceil(position.accuracy)} m: [${here.id}] ${here.address} (${position.latitude.toFixed(2)}, ${position.longitude.toFixed(2)})`
         ),
       };
     }),
