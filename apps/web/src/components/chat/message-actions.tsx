@@ -7,12 +7,15 @@ import { withoutCitations } from '@/lib/chat/citations';
 import { ViewRun } from '@/lib/chat/view-run';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
+import { usePhone } from '@/lib/media';
+import { canShare, shareText } from '@/lib/share';
 import { cn } from '@/lib/utils';
 import {
   GitFork,
   MessageSquarePlus,
   RotateCcw,
   ScrollText,
+  Share,
   Shuffle,
   Square,
   TextQuote,
@@ -156,6 +159,7 @@ export function MessageActions({
   text: string;
   versions: ReactNode;
 }) {
+  const phone = usePhone();
   const viewRun = use(ViewRun);
 
   return (
@@ -168,6 +172,11 @@ export function MessageActions({
         )}
       >
         {text && <CopyAction text={text} />}
+        {text && phone && canShare && (
+          <IconButton label='Share' onClick={() => shareText(text)}>
+            <Share aria-hidden='true' className='size-4' />
+          </IconButton>
+        )}
         {text && 'speechSynthesis' in window && <SpeakAction text={text} />}
         {onRetry && (
           <RetryActions model={model} onRetry={onRetry} spin={spin} />
