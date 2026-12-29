@@ -169,11 +169,16 @@ export function serveStalledMcp(stalled: () => void) {
 
 type Tokens = { access_token: string; refresh_token: string };
 
-type Protection = { down: boolean; issued: Tokens[]; slash: string };
+type Protection = {
+  down: boolean;
+  issued: Tokens[];
+  refusing: boolean;
+  slash: string;
+};
 
 async function protectedMcp(
   request: Request,
-  { down, issued, slash }: Protection
+  { down, issued, refusing, slash }: Protection
 ) {
   const { origin, pathname } = new URL(request.url);
 
@@ -205,6 +210,10 @@ async function protectedMcp(
     '/token': async () => {
       if (down) {
         return new Response(null, { status: 503 });
+      }
+
+      if (refusing) {
+        return Response.json({ error: 'invalid_client' }, { status: 400 });
       }
 
       const refresh = new URLSearchParams(await request.text()).get(
@@ -247,7 +256,12 @@ async function protectedMcp(
 }
 
 export function serveProtectedMcp(slash = '') {
-  const state: Protection = { down: false, issued: [], slash };
+  const state: Protection = {
+    down: false,
+    issued: [],
+    refusing: false,
+    slash,
+  };
 
   return {
     expire: () => {
@@ -259,6 +273,9 @@ export function serveProtectedMcp(slash = '') {
     },
     setDown: (down: boolean) => {
       state.down = down;
+    },
+    setRefusing: (refusing: boolean) => {
+      state.refusing = refusing;
     },
     ...serve((request) => protectedMcp(request, state)),
   };

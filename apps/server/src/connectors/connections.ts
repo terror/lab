@@ -8,7 +8,6 @@ import {
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolChoice } from '@lab/protocol/connectors';
-import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
   StreamableHTTPClientTransport,
@@ -21,13 +20,14 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
-import { connectorAuth, connectorFetch, connectorKey } from './auth';
+import { connectorFetch, connectorKey, renewalAuth } from './auth';
 import {
   connectorClient,
   dropped,
   listTools,
   opened,
   resultText,
+  signInRefused,
   withoutListening,
 } from './client';
 import { connectorSlug, connectorsExtensionName } from './names';
@@ -59,6 +59,8 @@ type Entry = { ownerId: string } & (
 );
 
 const retried = new Set<Entry['kind']>(['error', 'refreshFailed']);
+
+const FIRST_RETRY_MS = 20_000;
 
 const RETRY_MS = 5 * 60_000;
 
@@ -178,7 +180,7 @@ async function connect({
 }: Row): Promise<Entry> {
   const client = connectorClient();
 
-  const authProvider = connectorAuth({ id, url });
+  const authProvider = renewalAuth({ id, url });
 
   const key = await connectorKey(id);
 
@@ -235,7 +237,7 @@ async function connect({
       return { kind: 'signedOut', ownerId };
     }
 
-    if (error instanceof UnauthorizedError) {
+    if (signInRefused(error)) {
       const tokens = await authProvider.tokens();
 
       return {
@@ -361,10 +363,15 @@ export function connectorState(id: number): ConnectorState {
   }
 }
 
+function retry() {
+  void retryConnectors().catch(report);
+}
+
 export async function startConnectors(limit: number) {
   const rows = await db.select().from(schema.connector);
 
-  setInterval(() => void retryConnectors().catch(report), RETRY_MS);
+  setTimeout(retry, FIRST_RETRY_MS);
+  setInterval(retry, RETRY_MS);
 
   await Promise.race([
     Promise.all(rows.map((row) => refreshConnector(row).catch(report))),

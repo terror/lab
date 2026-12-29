@@ -6,6 +6,10 @@ import {
   StreamableHTTPClientTransport,
   StreamableHTTPError,
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {
+  InvalidClientError,
+  UnauthorizedClientError,
+} from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 import type { Fetch } from '../core/addresses';
@@ -153,9 +157,17 @@ export async function opened(
 
 const rejections = new Set<number | undefined>([400, 401, 404]);
 
-export function dropped(error: unknown) {
+export function signInRefused(error: unknown) {
   return (
     error instanceof UnauthorizedError ||
+    error instanceof InvalidClientError ||
+    error instanceof UnauthorizedClientError
+  );
+}
+
+export function dropped(error: unknown) {
+  return (
+    signInRefused(error) ||
     (error instanceof StreamableHTTPError && rejections.has(error.code))
   );
 }

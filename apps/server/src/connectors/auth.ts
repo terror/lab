@@ -1,7 +1,9 @@
 import { schema } from '@lab/db';
+import { errorMessage } from '@lab/harness';
 import {
   type OAuthClientProvider,
   discoverOAuthServerInfo,
+  parseErrorResponse,
 } from '@modelcontextprotocol/sdk/client/auth.js';
 import {
   OAuthClientInformationFullSchema,
@@ -173,8 +175,20 @@ export async function finishAuthorization(connectorId: number) {
   await save(connectorId, { nonce: undefined, verifier: undefined });
 }
 
-async function sendRefresh(key: string, send: () => Promise<Response>) {
+async function sendRefresh(
+  connectorId: number,
+  key: string,
+  send: () => Promise<Response>
+) {
   const forget = () => refreshes.delete(key);
+
+  const failed = (reason: string) => {
+    forget();
+
+    console.error(
+      `Connector ${connectorId} couldn’t renew its sign-in: ${reason}`
+    );
+  };
 
   try {
     const response = await send();
@@ -184,12 +198,14 @@ async function sendRefresh(key: string, send: () => Promise<Response>) {
     if (response.ok) {
       setTimeout(forget, SHARED_REFRESH_MS).unref();
     } else {
-      forget();
+      const { errorCode } = await parseErrorResponse(body);
+
+      failed(`${response.status} ${errorCode}`);
     }
 
     return { body, headers: response.headers, status: response.status };
   } catch (error) {
-    forget();
+    failed(errorMessage(error));
 
     throw error;
   }
@@ -215,7 +231,7 @@ export async function connectorFetch({
     const key = `${id}:${token}`;
 
     const refresh =
-      refreshes.get(key) ?? sendRefresh(key, () => fetch(url, init));
+      refreshes.get(key) ?? sendRefresh(id, key, () => fetch(url, init));
 
     refreshes.set(key, refresh);
 
@@ -291,5 +307,18 @@ export function connectorAuth(
     },
     tokens: async () =>
       OAuthTokensSchema.safeParse((await load(connectorId)).tokens).data,
+  };
+}
+
+export function renewalAuth(connector: Target): OAuthClientProvider {
+  const provider = connectorAuth(connector);
+
+  return {
+    ...provider,
+    invalidateCredentials: async (scope) => {
+      if (scope !== 'all') {
+        await provider.invalidateCredentials?.(scope);
+      }
+    },
   };
 }
