@@ -29,6 +29,7 @@ import {
   submitMessage,
 } from './messages';
 import { answeringModel } from './model';
+import { requirePayer } from './payer';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
 
@@ -201,9 +202,9 @@ const turns = new Hono()
     idParam,
     ownedChat,
     async (c) => {
-      await checkSpend(c.get('user').id);
-
       const { conversation } = c.var;
+
+      await checkSpend(await requirePayer(conversation.id));
 
       await conversation.compact(undefined, BACKGROUND_CONTEXT);
 
