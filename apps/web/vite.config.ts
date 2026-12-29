@@ -68,5 +68,6 @@ export default defineConfig(({ mode }) => {
         '/frame': `http://${hostname}:${port}`,
       },
     },
+    worker: { format: 'es' },
   };
 });
