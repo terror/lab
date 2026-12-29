@@ -1,6 +1,3 @@
-import { imageTypes } from '@lab/protocol/schemas';
-import { z } from 'zod';
-
 import { limitResponses, publicFetch } from '../core/addresses';
 import { readPicture } from '../sandbox/pictures';
 
@@ -70,11 +67,5 @@ export async function downloadPicture(
     throw new Error(`The image at ${url} is too large to show.`);
   }
 
-  const { type } = picture;
-
-  return {
-    content,
-    mimeType: z.enum(imageTypes).catch('image/png').parse(type),
-    type,
-  };
+  return { content, mimeType: picture.mimeType, type: picture.type };
 }

@@ -13,7 +13,7 @@ import { codemodeRenderers } from './codemode';
 import { connectorRenderers } from './connectors';
 import { delegateRenderers } from './delegate';
 import { declinedTitle, failedTitle } from './format';
-import { imageRenderers } from './images';
+import { connectorImages, imageRenderers } from './images';
 import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
 import { memoryRenderers } from './memory';
@@ -91,6 +91,7 @@ function fallback(name: string): FallbackRenderer {
   if (connector && tool) {
     return {
       icon: Cable,
+      inline: connectorImages,
       title: ({ active }) =>
         `${active ? 'Using' : 'Used'} ${tool} from ${connector}`,
     };

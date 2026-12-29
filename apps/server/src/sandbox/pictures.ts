@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { createNodePhotonImages } from '@earendil-works/pi-durable/images/node';
 import { DEFAULT_IMAGE_LIMITS } from '@earendil-works/pi-durable/tools';
+import type { ImageType } from '@lab/protocol/schemas';
 
 import { takeTurns } from '../core/turns';
 
@@ -13,7 +14,7 @@ const inTurn = takeTurns(2);
 
 const processor = createNodePhotonImages();
 
-const pictureTypes: Partial<Record<Bun.Image.Format, string>> = {
+const pictureTypes: Partial<Record<Bun.Image.Format, ImageType>> = {
   gif: 'image/gif',
   jpeg: 'image/jpeg',
   png: 'image/png',
@@ -41,6 +42,7 @@ export async function readPicture(content: Uint8Array) {
     return {
       height,
       large: width * height > MAX_PIXELS,
+      mimeType: type,
       type: format === 'png' && isAnimatedPng(content) ? 'image/apng' : type,
       width,
     };

@@ -44,6 +44,8 @@ export const imageTypes = [
   'image/webp',
 ] as const;
 
+export type ImageType = (typeof imageTypes)[number];
+
 export const documentTypes = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pdf: 'application/pdf',

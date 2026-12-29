@@ -403,8 +403,20 @@ export function readDetails<Name extends ToolName>(name: Name, value: unknown) {
   return read(known[name], value);
 }
 
-export function readSavedFile(name: string, value: unknown) {
-  return isToolName(name) ? read(saved, value) : undefined;
+const shown = details({ images: arr(savedFile) });
+
+export function readConnectorImages(value: unknown) {
+  return read(shown, value)?.images ?? [];
+}
+
+export function readSavedFiles(name: string, value: unknown) {
+  if (!isToolName(name)) {
+    return readConnectorImages(value);
+  }
+
+  const file = read(saved, value);
+
+  return file ? [file] : [];
 }
 
 const approved = details({ approval });
