@@ -40,7 +40,7 @@ function PersonOption({
   const id = useId();
 
   return (
-    <ListRow asChild className='mx-0'>
+    <ListRow asChild className='mx-0 pr-1.5'>
       <label htmlFor={id}>
         <PersonName person={person} presence={presence} />
         <Checkbox

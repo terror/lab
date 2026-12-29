@@ -47,7 +47,7 @@ export function Chats({
       <SectionHeading>Most expensive chats</SectionHeading>
       <ul className='flex flex-col gap-0.5'>
         {conversations.map(({ cost, id, title }) => (
-          <ListRow key={id} asChild>
+          <ListRow key={id} asChild className='pr-1.5'>
             <Link params={{ id }} to='/c/$id'>
               <span className='min-w-0 flex-1 truncate'>
                 {conversationTitle(title)}
