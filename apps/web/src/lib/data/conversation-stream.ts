@@ -206,6 +206,7 @@ export async function openConversation(
     await queryClient.query({
       queryFn: ({ signal }) => loadView(id, kept, signal),
       queryKey: ['opening', id],
+      retry: false,
       staleTime: OPENING_FRESH_MS,
     });
 

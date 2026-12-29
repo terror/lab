@@ -89,8 +89,12 @@ const chatRoute = createRoute({
   id: 'chat',
   loader: async () => {
     await Promise.allSettled([
-      queryClient.query({ ...modelsQueryOptions, staleTime: 'static' }),
-      queryClient.query(projectsQueryOptions),
+      queryClient.query({
+        ...modelsQueryOptions,
+        retry: false,
+        staleTime: 'static',
+      }),
+      queryClient.query({ ...projectsQueryOptions, retry: false }),
       loadSidebar(),
     ]);
 
