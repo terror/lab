@@ -189,14 +189,14 @@ const conversations = new Hono()
   .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
     const { conversation, shared } = c.var;
 
-    const { id, name } = c.get('user');
+    const { id } = c.get('user');
 
     const { people } = c.req.valid('json');
 
     if (shared) {
       await setPeople(id, conversation.id, people);
     } else {
-      await shareChat({ id, name }, conversation, people);
+      await shareChat(id, conversation, people);
     }
 
     return c.body(null, 204);

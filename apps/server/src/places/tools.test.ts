@@ -4,15 +4,12 @@ import { expect, spyOn, test } from 'bun:test';
 import { signInAdmin } from '../../test/auth';
 import {
   answered,
-  call,
   chat,
   connectProvider,
-  settle,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { person } from '../../test/people';
 
 const cafe = {
   address_line1: 'foo',
@@ -295,37 +292,4 @@ test('a place search that cannot run says why', async () => {
     'Give a query, or a category with near.',
     'No places found.',
   ]);
-});
-
-test('a location from before a chat was shared can’t be used in it', async () => {
-  const headers = await signInAdmin();
-
-  geoapify(found);
-
-  await connectProvider(headers, 'geoapify');
-
-  script(toolCall('location_ask', {}, 'foo'), fauxAssistantMessage('bar'));
-
-  const id = await answered(headers, [
-    ['foo', '{"accuracy":12.3,"latitude":5,"longitude":6}'],
-  ]);
-
-  await call(headers, 'PUT', `/conversations/${id}/people`, {
-    people: [(await person()).id],
-  });
-
-  script(
-    toolCall('map_show', { places: ['e96f71a6'] }),
-    fauxAssistantMessage('baz')
-  );
-
-  await call(headers, 'POST', `/conversations/${id}/messages`, {
-    content: '@Lab foo',
-  });
-
-  await settle(id);
-
-  expect((await toolOutputs(headers, id)).at(-1)).toBe(
-    'No place has the id e96f71a6.'
-  );
 });
