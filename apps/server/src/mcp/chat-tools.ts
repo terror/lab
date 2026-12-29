@@ -2,7 +2,6 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { descriptions, titleChat } from '@lab/harness';
-import { asksUser } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
@@ -94,9 +93,9 @@ function address(id: ConversationId) {
 }
 
 async function asksIn(id: ConversationId) {
-  const { calls } = await chatState(id);
+  const { unanswered } = await chatState(id);
 
-  return calls.filter(asksUser).flatMap((call) => ask(call) ?? []);
+  return unanswered.flatMap((call) => ask(call) ?? []);
 }
 
 async function busy(id: ConversationId) {

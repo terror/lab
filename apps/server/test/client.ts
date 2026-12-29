@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import type { ToolName } from '@lab/protocol/details';
 import { expect, onTestFinished, spyOn } from 'bun:test';
 
 import app from '../src/app';
@@ -9,6 +10,7 @@ import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
 import { conversationOwner } from '../src/core/records';
+import { extensions } from '../src/extensions';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
@@ -226,6 +228,30 @@ export async function pretendRunning(id: ConversationId) {
       } as (typeof inspection.tasks)[number],
     ],
   });
+}
+
+export function holdTool(name: ToolName) {
+  const released = Promise.withResolvers<void>();
+
+  const tool = extensions
+    .flatMap(({ tools = [] }) => tools)
+    .find((registered) => registered.name === name);
+
+  if (!tool) {
+    throw new Error(`No tool ${name}`);
+  }
+
+  const execute = tool.execute.bind(tool);
+
+  spyOn(tool, 'execute').mockImplementation(async (...args) => {
+    const result = await execute(...args);
+
+    await released.promise;
+
+    return result;
+  });
+
+  return released.resolve;
 }
 
 export function hangingFetch() {

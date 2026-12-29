@@ -25,6 +25,7 @@ import {
   answer,
   answered,
   call,
+  holdTool,
   listed,
   pendingToolCall,
   settle,
@@ -62,6 +63,8 @@ async function lists(headers: Headers) {
 test('a chat is listed as waiting while its question is unanswered', async () => {
   const headers = await signIn();
 
+  const release = holdTool('ask_user');
+
   script(
     toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }),
     fauxAssistantMessage('qux')
@@ -82,12 +85,29 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
     callId,
   });
 
+  const { active, list, unread } = await lists(headers);
+
+  release();
+
   await settle(body.id);
 
   const settled = await call(headers, 'GET', '/conversations');
 
-  expect({ answered: settled.body.conversations, waiting }).toEqual({
-    answered: [listed(body.id)],
+  expect({
+    answered: {
+      active: active.chats,
+      list: list.conversations,
+      waiting: unread.waiting,
+    },
+    settled: settled.body.conversations,
+    waiting,
+  }).toEqual({
+    answered: {
+      active: [{ id: body.id, title: 'foo', waiting: false }],
+      list: [listed(body.id, { running: true, unread: false })],
+      waiting: [],
+    },
+    settled: [listed(body.id)],
     waiting: {
       active: { chats: [{ id: body.id, title: 'foo', waiting: true }] },
       list: {

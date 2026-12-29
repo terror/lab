@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import { call, chat, holdTool, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { toConversationId } from '../core/ids';
@@ -148,6 +148,8 @@ test('an agent answers questions but not approvals', async () => {
 
   const run = await agent(headers, { changes: true });
 
+  const release = holdTool('ask_user');
+
   script(
     toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }, 'one'),
     toolCall('schedule_create', schedule, 'two'),
@@ -172,7 +174,13 @@ test('an agent answers questions but not approvals', async () => {
 
   const answered = await reply('one', 'bar');
 
-  const approval = await asked();
+  const next = asked();
+
+  await Promise.race([next, Bun.sleep(100)]);
+
+  release();
+
+  const approval = await next;
 
   const refused = await reply('two', 'approved');
 
