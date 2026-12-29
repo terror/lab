@@ -1,9 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { DialogForm } from '@/components/shared/dialog-form';
-import { LoadError } from '@/components/shared/load-error';
-import { PresenceLabel } from '@/components/shared/presence-label';
+import { PeopleForm, PersonName } from '@/components/shared/people-form';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -12,70 +9,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
-import { UserAvatar } from '@/components/ui/user-avatar';
+import { ListRow } from '@/components/ui/list-row';
 import {
   conversationsQueryKey,
   useConversationSummary,
 } from '@/lib/data/conversations';
-import { type Presence, usePresence } from '@/lib/data/presence';
+import { usePresence } from '@/lib/data/presence';
 import {
   type ChatPerson,
   leaveChat,
   useChatPeopleUpdate,
-  useWorkspacePeople,
 } from '@/lib/data/sharing';
 import { notify } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useId, useRef, useState } from 'react';
-
-function PersonName({
-  person,
-  presence,
-}: {
-  person: ChatPerson;
-  presence?: Presence;
-}) {
-  return (
-    <>
-      <UserAvatar presence={presence} user={person} />
-      <span className='flex min-w-0 flex-1 items-baseline gap-2'>
-        <span className='truncate font-medium'>{person.name}</span>
-        <PresenceLabel presence={presence} />
-      </span>
-    </>
-  );
-}
-
-function PersonOption({
-  checked,
-  onChange,
-  person,
-  presence,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  person: ChatPerson;
-  presence?: Presence;
-}) {
-  const id = useId();
-
-  return (
-    <ListRow asChild className='mx-0'>
-      <label htmlFor={id}>
-        <PersonName person={person} presence={presence} />
-        <Checkbox
-          aria-label={person.name}
-          checked={checked}
-          id={id}
-          onCheckedChange={(value) => onChange(value === true)}
-        />
-      </label>
-    </ListRow>
-  );
-}
+import { useRef } from 'react';
 
 const joining =
   'The people you choose can read and write in it. Lab answers when someone writes @Lab.';
@@ -98,64 +47,6 @@ const copy = {
     title: 'Share this chat',
   },
 };
-
-function PeopleForm({
-  initial,
-  kind,
-  onClose,
-  onSubmit,
-  pending = false,
-}: {
-  initial: string[];
-  kind: keyof typeof copy;
-  onClose: () => void;
-  onSubmit: (people: string[]) => void;
-  pending?: boolean;
-}) {
-  const people = useWorkspacePeople();
-
-  const presenceOf = usePresence();
-
-  const [chosen, setChosen] = useState(initial);
-
-  const { action, description, title } = copy[kind];
-
-  return (
-    <DialogForm
-      action={action}
-      description={description}
-      label={title}
-      onCancel={onClose}
-      onSubmit={() => onSubmit(chosen)}
-      ready={!pending && (kind === 'edit' || chosen.length > 0)}
-      title={title}
-    >
-      {people.isPending && <ListSkeleton />}
-      {people.isLoadingError && (
-        <LoadError onRetry={() => people.refetch()} subject='people' />
-      )}
-      {people.data && (
-        <ul className='-mx-3 flex max-h-80 flex-col gap-0.5 overflow-y-auto'>
-          {people.data.people.map((person) => (
-            <PersonOption
-              key={person.id}
-              checked={chosen.includes(person.id)}
-              onChange={(checked) =>
-                setChosen(
-                  checked
-                    ? [...chosen, person.id]
-                    : chosen.filter((id) => id !== person.id)
-                )
-              }
-              person={person}
-              presence={presenceOf(person.id)}
-            />
-          ))}
-        </ul>
-      )}
-    </DialogForm>
-  );
-}
 
 export function NewSharedChat({
   onClose,
@@ -182,8 +73,8 @@ export function NewSharedChat({
         }}
       >
         <PeopleForm
+          copy={copy.new}
           initial={[]}
-          kind='new'
           onClose={onClose}
           onSubmit={(people) => {
             continued.current = true;
@@ -212,10 +103,11 @@ function UpdatePeople({
 
   return (
     <PeopleForm
+      copy={copy[kind]}
       initial={initial}
-      kind={kind}
       onClose={onClose}
       onSubmit={(people) => update.mutate(people, { onSuccess: onClose })}
+      optional={kind === 'edit'}
       pending={update.isPending}
     />
   );

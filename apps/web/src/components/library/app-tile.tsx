@@ -34,13 +34,17 @@ function useReached(element: Element | null) {
 }
 
 function AppCover({
-  app: { artifactId, conversationId, title },
+  app: { artifactId, conversationId, guest, title },
 }: {
   app: LibraryApp;
 }) {
   const artifact = useArtifact(conversationId, artifactId).data;
 
-  const html = useLibraryImages(artifact?.content ?? '', conversationId);
+  const html = useLibraryImages(
+    artifact?.content ?? '',
+    conversationId,
+    guest ? artifactId : undefined
+  );
 
   const onCall = useMemo(
     () => previewCalls(artifactCalls(conversationId, artifactId)),
@@ -72,7 +76,7 @@ function AppCover({
 }
 
 export function AppTile({ app }: { app: LibraryApp }) {
-  const { artifactId, conversationId, title } = app;
+  const { artifactId, conversationId, from, guest, title } = app;
 
   const [tile, setTile] = useState<HTMLElement | null>(null);
   const reached = useReached(tile);
@@ -92,14 +96,18 @@ export function AppTile({ app }: { app: LibraryApp }) {
           />
           {reached && <AppCover app={app} />}
         </span>
-        <span className='flex h-10 shrink-0 items-center pr-10 pl-3 text-sm font-medium'>
-          <span className='truncate'>{title}</span>
+        <span className='flex h-10 shrink-0 items-center gap-2 pr-10 pl-3 text-sm'>
+          <span className='truncate font-medium'>{title}</span>
+          {from && (
+            <span className='truncate text-muted-foreground'>{from}</span>
+          )}
         </span>
       </Link>
       <AppMenu
         app={app}
         className='absolute right-1.5 bottom-1 hover-reveal group-focus-within:opacity-100 group-hover:opacity-100'
-        owned
+        guest={guest}
+        owned={!from}
         size='icon-sm'
       />
     </div>

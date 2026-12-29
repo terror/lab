@@ -150,6 +150,47 @@ export async function canOpen(userId: string, id: ConversationId) {
   return (await db.$count(schema.conversation, openChat(userId, id))) > 0;
 }
 
+function sharesApp(userId: string, artifactId: string | undefined) {
+  const member = schema.appMember;
+
+  return exists(
+    db
+      .select({ id: member.userId })
+      .from(member)
+      .where(
+        and(
+          eq(member.conversationId, schema.conversation.id),
+          eq(member.userId, userId),
+          artifactId === undefined
+            ? undefined
+            : eq(member.artifactId, artifactId)
+        )
+      )
+  );
+}
+
+export function openApp(
+  userId: string,
+  id: ConversationId,
+  artifactId?: string
+) {
+  return and(
+    eq(schema.conversation.id, id),
+    notTrashed,
+    or(ownsOrFollows(userId), sharesApp(userId, artifactId))
+  );
+}
+
+export async function canOpenApp(
+  userId: string,
+  id: ConversationId,
+  artifactId?: string
+) {
+  return (
+    (await db.$count(schema.conversation, openApp(userId, id, artifactId))) > 0
+  );
+}
+
 export async function sharedSince(id: ConversationId) {
   const [row] = await db
     .select({ sharedAt: schema.conversation.sharedAt })

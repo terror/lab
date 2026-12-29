@@ -184,8 +184,20 @@ test('an earlier version of an app opens and comes back as the newest', async ()
     first: { content: '<p>foo</p>', kit: 1, title: 'Baz', version: 1 },
     listed: ['Baz'],
     missing: { error: 'Version not found' },
-    now: { content: '<p>foo</p>', kit: 1, title: 'Baz', version: 3 },
-    second: { content: '<p>qux</p>', kit: 1, title: 'Bob', version: 2 },
+    now: {
+      content: '<p>foo</p>',
+      guest: false,
+      kit: 1,
+      title: 'Baz',
+      version: 3,
+    },
+    second: {
+      content: '<p>qux</p>',
+      guest: false,
+      kit: 1,
+      title: 'Bob',
+      version: 2,
+    },
     status: 204,
     versions: [
       [3, 'Baz'],
@@ -244,8 +256,20 @@ test('an app is renamed without a new version and copied without its data', asyn
       [copy.id, 'Foo'],
       [id, 'Foo'],
     ],
-    copy: { content: '<p>qux</p>', kit: 1, title: 'Foo', version: 2 },
-    original: { content: '<p>foo</p>', kit: 1, title: 'Foo', version: 1 },
+    copy: {
+      content: '<p>qux</p>',
+      guest: false,
+      kit: 1,
+      title: 'Foo',
+      version: 2,
+    },
+    original: {
+      content: '<p>foo</p>',
+      guest: false,
+      kit: 1,
+      title: 'Foo',
+      version: 1,
+    },
     saved: { value: null },
     versions: 1,
   });
@@ -343,6 +367,7 @@ test('an app’s own controls are changed within what they allow', async () => {
 
   expect((await call(headers, 'GET', path)).body).toEqual({
     content: tweakable(5),
+    guest: false,
     kit: 1,
     title: 'Baz',
     version: 2,

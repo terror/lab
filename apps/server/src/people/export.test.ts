@@ -137,7 +137,7 @@ test('exports keep trashed projects and leave out chats deleted forever', async 
       .sharedChats,
     titles: body.chats.map(({ title }: { title: string | null }) => title),
   }).toEqual({
-    artifacts: { apps: [], pins: [], state: [] },
+    artifacts: { apps: [], pins: [], shared: [], state: [] },
     projects: [['baz', true]],
     sharedChats: [],
     titles: [null, 'foo'],

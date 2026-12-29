@@ -174,11 +174,27 @@ export function libraryTextQueryOptions(id: number) {
   });
 }
 
-function libraryImageQueryOptions(id: number, chat: number | undefined) {
+function appImageUrl(image: number, chat: number, artifactId: string) {
+  return client.conversations[':id'].artifacts[':artifactId'].images[
+    ':image'
+  ].$url({ param: { artifactId, id: String(chat), image: String(image) } })
+    .href;
+}
+
+function libraryImageQueryOptions(
+  id: number,
+  chat: number | undefined,
+  guestApp: string | undefined
+) {
+  const url =
+    chat === undefined || guestApp === undefined
+      ? libraryItemUrl(id, false, chat)
+      : appImageUrl(id, chat, guestApp);
+
   return queryOptions({
-    queryKey: ['library-image', id, chat],
+    queryKey: ['library-image', url],
     queryFn: async ({ signal }) => {
-      const response = await fetch(libraryItemUrl(id, false, chat), { signal });
+      const response = await fetch(url, { signal });
 
       const type = response.headers.get('content-type');
 
@@ -193,7 +209,11 @@ function libraryImageQueryOptions(id: number, chat: number | undefined) {
   });
 }
 
-export function useLibraryImages(html: string, chat: number | undefined) {
+export function useLibraryImages(
+  html: string,
+  chat: number | undefined,
+  guestApp?: string
+) {
   const ids = [
     ...new Set(
       Array.from(html.matchAll(LIBRARY_IMAGE), ([, id]) => Number(id))
@@ -201,7 +221,7 @@ export function useLibraryImages(html: string, chat: number | undefined) {
   ];
 
   const images = useQueries({
-    queries: ids.map((id) => libraryImageQueryOptions(id, chat)),
+    queries: ids.map((id) => libraryImageQueryOptions(id, chat, guestApp)),
   });
 
   if (images.some(({ isPending }) => isPending)) {

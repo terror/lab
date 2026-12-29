@@ -954,6 +954,16 @@ test('search finds a shared chat only for the people in it', async () => {
     found: [
       {
         ...nothing,
+        apps: [
+          {
+            artifactId: 'bar',
+            conversationId: id,
+            from: owner.name,
+            guest: false,
+            title: 'foo',
+            updatedAt: expect.any(String),
+          },
+        ],
         chats: [
           [
             id,

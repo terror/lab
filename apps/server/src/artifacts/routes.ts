@@ -19,15 +19,19 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { ownedChat, readableChat } from '../chats/actions';
+import { ownedChat, readableApp, readableChat } from '../chats/actions';
+import { sharing } from '../chats/sharing';
 import { harness } from '../core/harness';
+import { canOpen } from '../core/records';
+import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
-import { copyArtifact, withChatImages } from './copy';
+import { appImage, copyArtifact, withChatImages } from './copy';
+import { appPeople, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
@@ -50,6 +54,15 @@ const versionParams = validator(
     artifactId: z.string().regex(artifactIds),
     id: positiveId,
     version: positiveId,
+  })
+);
+
+const imageParams = validator(
+  'param',
+  z.object({
+    artifactId: z.string().regex(artifactIds),
+    id: positiveId,
+    image: positiveId,
   })
 );
 
@@ -115,10 +128,65 @@ function versionsOf(conversation: Conversation, artifactId: string) {
 
 const artifacts = new Hono()
   .use(requireUser)
-  .get('/:artifactId', artifactParams, readableChat, artifact, async (c) => {
+  .get('/:artifactId', artifactParams, readableApp, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 
-    return c.json({ content, kit, title, version });
+    const guest = !(await canOpen(c.get('user').id, c.var.conversation.id));
+
+    return c.json({ content, guest, kit, title, version });
+  })
+  .get(
+    '/:artifactId/images/:image',
+    imageParams,
+    readableApp,
+    artifact,
+    async (c) => {
+      const { content, mimeType } = found(
+        await appImage(
+          c.var.ownerId,
+          c.var.conversation.id,
+          c.var.artifact.content,
+          c.req.valid('param').image
+        ),
+        'Image not found'
+      );
+
+      return c.body(new Uint8Array(content), 200, fileHeaders(mimeType));
+    }
+  )
+  .get('/:artifactId/people', artifactParams, ownedChat, artifact, async (c) =>
+    c.json({
+      people: await appPeople(
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      ),
+    })
+  )
+  .put(
+    '/:artifactId/people',
+    artifactParams,
+    ownedChat,
+    artifact,
+    sharing,
+    async (c) => {
+      await setAppPeople(
+        c.get('user').id,
+        c.var.conversation.id,
+        c.req.valid('param').artifactId,
+        c.req.valid('json').people
+      );
+
+      return c.body(null, 204);
+    }
+  )
+  .post('/:artifactId/leave', artifactParams, readableApp, async (c) => {
+    await leaveApp(
+      c.get('user').id,
+      c.var.conversation.id,
+      c.req.valid('param').artifactId
+    );
+
+    return c.body(null, 204);
   })
   .patch(
     '/:artifactId',
@@ -161,7 +229,7 @@ const artifacts = new Hono()
     '/:artifactId/copy',
     rateLimit('messages'),
     artifactParams,
-    readableChat,
+    readableApp,
     artifact,
     async (c) => {
       const { conversation, ownerId, shared } = c.var;
@@ -299,7 +367,7 @@ const artifacts = new Hono()
   .get(
     '/:artifactId/state',
     artifactParams,
-    readableChat,
+    readableApp,
     artifact,
     stateKey,
     async (c) => {
@@ -317,7 +385,7 @@ const artifacts = new Hono()
   .put(
     '/:artifactId/state',
     artifactParams,
-    readableChat,
+    readableApp,
     artifact,
     stateKey,
     stateValue,
@@ -335,7 +403,7 @@ const artifacts = new Hono()
   .patch(
     '/:artifactId/state',
     artifactParams,
-    readableChat,
+    readableApp,
     artifact,
     stateKey,
     stateSwap,
@@ -352,7 +420,7 @@ const artifacts = new Hono()
   .delete(
     '/:artifactId/state',
     artifactParams,
-    readableChat,
+    readableApp,
     artifact,
     stateKey,
     async (c) => {
@@ -390,7 +458,7 @@ const artifacts = new Hono()
 
 export const appEvents = new Hono()
   .use(requireUser)
-  .get('/', idParam, readableChat, (c) =>
+  .get('/', idParam, readableApp, (c) =>
     streamSaves(c, c.var.conversation.id, c.get('user').id)
   );
 
