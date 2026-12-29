@@ -80,8 +80,11 @@ const outside: Record<ToolName, boolean> = {
 };
 
 function isOutside(entry: EntryRecord) {
+  const sent = messageData(entry);
+
   return (
-    (messageData(entry)?.files.length ?? 0) > 0 ||
+    sent?.agent !== undefined ||
+    (sent?.files.length ?? 0) > 0 ||
     (entry.model ?? []).some(
       (message) =>
         message.role === 'toolResult' &&

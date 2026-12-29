@@ -29,6 +29,7 @@ export const conversation = pgTable(
     parentId: integer('parent_id').$type<ConversationId>(),
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
     sharedAt: timestamp('shared_at'),
+    agent: text('agent'),
   },
   (table) => [
     check(

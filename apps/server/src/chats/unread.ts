@@ -197,6 +197,7 @@ export async function listUnread(user: User) {
       .where(
         and(
           owned,
+          isNull(table.agent),
           isNull(table.sharedAt),
           unreadColumn,
           or(
@@ -221,6 +222,7 @@ export async function listUnread(user: User) {
       .limit(LIMIT),
     db
       .select({
+        agent: table.agent,
         id: table.id,
         ownerId: table.ownerId,
         projectId: table.projectId,
@@ -255,9 +257,15 @@ export async function listUnread(user: User) {
   const asks = ({ id }: { id: ConversationId }) =>
     states.get(id)?.activity === 'asking';
 
-  const asking = active.filter(asks);
+  const asking = active.filter(asks).flatMap(({ agent, ...chat }) => {
+    const wanted = states.get(chat.id)?.calls.filter(asksUser).map(ask).at(0);
 
-  const going = active.filter((chat) => !asks(chat));
+    return agent !== null && wanted?.kind === 'question'
+      ? []
+      : [{ ...chat, ask: wanted ?? null }];
+  });
+
+  const going = active.filter((chat) => !asks(chat) && chat.agent === null);
 
   const finished = [
     ...rows.filter(({ id }) => !busy.has(id)),
@@ -336,11 +344,6 @@ export async function listUnread(user: User) {
         states.get(id)?.calls.findLast(({ status }) => status === 'running')
           ?.name ?? null,
     })),
-    waiting: asking.map(({ id, projectId, title }) => ({
-      ask: states.get(id)?.calls.filter(asksUser).map(ask).at(0) ?? null,
-      id,
-      projectId,
-      title,
-    })),
+    waiting: asking,
   };
 }

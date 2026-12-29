@@ -1,7 +1,7 @@
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
-import { speakersIn, useChosen, useSpeakers } from './speakers';
+import { bubbleSpeaker, speakersIn, useChosen, useSpeakers } from './speakers';
 
 const foo = { id: 'foo', image: 'qux', name: 'foo' };
 const bar = { id: 'bar', image: null, name: 'bar' };
@@ -34,6 +34,14 @@ test('messages from others name who wrote them, and older ones came from the own
       undefined,
       baz,
     ]);
+});
+
+test('messages from a coding agent name it', () => {
+  expect(
+    [{ agent: 'foo' }, { author: bar }].map((bubble) =>
+      bubbleSpeaker(bubble, (author) => author)
+    )
+  ).toEqual([{ id: 'agent', image: null, name: 'foo' }, bar]);
 });
 
 test('people go by first name unless someone else here has it too', () => {

@@ -1,4 +1,4 @@
-import type { SpeakerOf } from '@/components/chat/speakers';
+import { type SpeakerOf, bubbleSpeaker } from '@/components/chat/speakers';
 import { QueuedMessage, UserMessage } from '@/components/chat/user-message';
 import { queuedMessages } from '@/lib/chat/bubbles';
 import { cancelSubmission } from '@/lib/data/chat-requests';
@@ -48,7 +48,7 @@ export function QueuedMessages({
             : () => cancel.mutate(submission)
         }
         onSend={speaker || message !== first ? undefined : () => onSend()}
-        speaker={speaker}
+        speaker={bubbleSpeaker(bubble, speakerOf)}
         stalled={stalled}
       />
     );

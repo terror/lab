@@ -47,7 +47,13 @@ async function readTranscript(
   const [chat] = await db
     .select({ title: schema.conversation.title })
     .from(schema.conversation)
-    .where(and(liveChat(ownerId, id), isNull(schema.conversation.sharedAt)));
+    .where(
+      and(
+        liveChat(ownerId, id),
+        isNull(schema.conversation.agent),
+        isNull(schema.conversation.sharedAt)
+      )
+    );
 
   if (!chat) {
     return undefined;
@@ -75,6 +81,7 @@ export async function searchChats(
   const chat = await requireChat(conversationId);
 
   return findChats(chat.ownerId, query, {
+    agents: false,
     exclude: chat.id,
     limit: (query ? SEARCH_LIMIT : LIST_LIMIT) + 1,
     period,

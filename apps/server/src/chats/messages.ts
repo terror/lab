@@ -308,7 +308,8 @@ async function mentionsIn(
 
 export async function submitMessage(
   conversation: Conversation,
-  draft: Authored & Pick<MessageData, 'scheduled'> & { requestId?: string },
+  draft: Authored &
+    Pick<MessageData, 'agent' | 'scheduled'> & { requestId?: string },
   whenBusy: 'followUp' | 'steer' = 'followUp'
 ) {
   if (draft.content.length > MESSAGE_LENGTH) {
@@ -345,6 +346,7 @@ export async function submitMessage(
   const entry = {
     kind: MESSAGE_KIND,
     data: {
+      ...(draft.agent && { agent: draft.agent }),
       ...(author && { asked, author }),
       files: draft.attachments.map(entryFile),
       ...(mentions.length > 0 && { mentions }),

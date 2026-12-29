@@ -10,6 +10,7 @@ import { contentText } from './parts';
 export type BubbleFile = { name: string; uploadId?: string };
 
 export type UserBubble = {
+  agent?: string;
   asked?: boolean;
   author?: ChatPerson;
   files?: BubbleFile[];
@@ -25,6 +26,7 @@ const imagePartSchema = z.object({
 });
 
 const messageDataSchema = z.object({
+  agent: z.string().optional(),
   asked: z.boolean().optional(),
   author: z.object({ id: z.string(), name: z.string() }).optional(),
   files: z
@@ -85,6 +87,7 @@ function messageBubble(
     .map(({ name, uploadId }) => ({ name, uploadId }));
 
   return {
+    agent: message?.agent,
     asked: message?.asked,
     author: message?.author && { ...message.author, image: null },
     files,

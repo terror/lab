@@ -32,7 +32,15 @@ export const listSchema = z.object({
 });
 
 const filters = {
-  all: () => isNull(schema.conversation.deletedAt),
+  all: () =>
+    and(
+      or(
+        isNull(schema.conversation.agent),
+        isNotNull(schema.conversation.pinnedAt),
+        isNotNull(schema.conversation.projectId)
+      ),
+      isNull(schema.conversation.deletedAt)
+    ),
   pinned: () =>
     and(
       isNotNull(schema.conversation.pinnedAt),
@@ -40,6 +48,7 @@ const filters = {
     ),
   recent: () =>
     and(
+      isNull(schema.conversation.agent),
       isNull(schema.conversation.pinnedAt),
       isNull(schema.conversation.projectId),
       isNull(schema.conversation.sharedAt),
