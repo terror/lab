@@ -15,6 +15,7 @@ import { arr, obj, str } from '@earendil-works/pi-schema';
 import type { ToolName } from '@lab/protocol/details';
 
 import { descriptions, templates } from '../prompts';
+import { TOOL_ERRORS } from './errors';
 import { errorMessage, failure, once, text } from './results';
 import { labTool } from './tool';
 
@@ -57,7 +58,10 @@ async function create(tx: Tx, taskId: TaskId, granted: readonly Grant[]) {
 
   Object.assign(await tx.doc(AgentDoc, id), {
     ...subagent,
-    extensions: granted.map(({ extension }) => extension.name),
+    extensions: [
+      ...granted.map(({ extension }) => extension.name),
+      TOOL_ERRORS,
+    ],
     tools: granted.flatMap(({ tools }) => tools),
   } satisfies AgentState);
 
