@@ -113,6 +113,14 @@
 
 #root {
   --visible-height: initial;
+  pointer-events: auto;
+}
+
+body[style*='pointer-events: none'] > #root::after {
+  position: fixed;
+  z-index: 49;
+  inset: 0;
+  content: '';
 }
 
 [data-keyboard='open'] {

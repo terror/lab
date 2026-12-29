@@ -214,3 +214,31 @@ test('padding in a bottom sheet leaves out what the sheet already adds', async (
 
   await expect.poll(padding).toBe('0px');
 });
+
+test('the page behind a menu keeps its styles but can’t be pressed', async () => {
+  const screen = await render(<Button className='fixed inset-0'>foo</Button>, {
+    container: document.body.appendChild(
+      Object.assign(document.createElement('div'), { id: 'root' })
+    ),
+  });
+
+  const button = screen.getByRole('button').element();
+
+  const page = () => ({
+    pointerEvents: getComputedStyle(button).pointerEvents,
+    pressed: document.elementFromPoint(9, 9),
+  });
+
+  const open = page();
+
+  document.body.style.pointerEvents = 'none';
+
+  onTestFinished(() => {
+    document.body.style.pointerEvents = '';
+  });
+
+  expect({ behind: page(), open }).toEqual({
+    behind: { pointerEvents: 'auto', pressed: screen.container },
+    open: { pointerEvents: 'auto', pressed: button },
+  });
+});
