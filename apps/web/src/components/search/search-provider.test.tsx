@@ -15,7 +15,13 @@ afterEach(() => {
 
 async function openLab(shortcuts: Shortcuts = {}, children?: ReactNode) {
   stubFetch(() =>
-    Response.json({ conversations: [], models: [], pins: [], projects: [] })
+    Response.json({
+      conversations: [],
+      models: [],
+      pins: [],
+      preferences: defaultPreferences,
+      projects: [],
+    })
   );
 
   const client = new QueryClient();

@@ -12,10 +12,11 @@ import {
 } from '@/test/helpers';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
+import { createQueryClient } from './query-client';
 import { useStartChat } from './start-chat';
 
 test('a slow load does not overwrite what was just saved', async () => {
@@ -38,6 +39,44 @@ test('a slow load does not overwrite what was just saved', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(result.current.query.data).toBe('bar');
+});
+
+test('changes to the same list are saved in order', async () => {
+  const first = Promise.withResolvers<string[]>();
+
+  const save = vi
+    .fn<(value: string) => Promise<string[]>>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(['foo', 'bar']);
+
+  const options = queryOptions({
+    initialData: [],
+    queryFn: () => Promise.resolve<string[]>([]),
+    queryKey: ['foo'],
+    staleTime: Infinity,
+  });
+
+  const queryClient = createQueryClient();
+
+  const { result } = await renderHookWithQuery(
+    () => [
+      useRefreshMutation(save, { set: options.queryKey }),
+      useRefreshMutation(save, { set: options.queryKey }),
+    ],
+    queryClient
+  );
+
+  const [foo, bar] = result.current;
+
+  const saved = Promise.all([foo?.mutateAsync('foo'), bar?.mutateAsync('bar')]);
+
+  await expect.poll(() => save.mock.calls.length).toBe(1);
+
+  first.resolve(['foo']);
+
+  await saved;
+
+  expect(queryClient.getQueryData(options.queryKey)).toEqual(['foo', 'bar']);
 });
 
 function Save() {
