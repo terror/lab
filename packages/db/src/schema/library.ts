@@ -40,5 +40,6 @@ export const libraryItem = pgTable(
       table.ownerId,
       table.createdAt
     ),
+    index('library_item_uploadId_idx').on(table.uploadId),
   ]
 );
