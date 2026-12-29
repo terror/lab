@@ -2,6 +2,8 @@ export type Point = { x: number; y: number };
 
 export type Size = { height: number; width: number };
 
+export type Frame = Size & { edge?: number; top?: number };
+
 export type View = Point & { scale: number };
 
 const EDGE = 16;
@@ -12,14 +14,16 @@ const MAX_HEIGHT = 480;
 
 const MAX_SCALE = 4;
 
-function room({ height, width }: Size) {
+function room({ edge = EDGE, height, top = TOP, width }: Frame) {
   return {
-    height: Math.max(1, height - TOP - EDGE),
-    width: Math.max(1, width - 2 * EDGE),
+    edge,
+    height: Math.max(1, height - top - edge),
+    top,
+    width: Math.max(1, width - 2 * edge),
   };
 }
 
-function fitScale(content: Size, frame: Size) {
+function fitScale(content: Size, frame: Frame) {
   const { height, width } = room(frame);
 
   return Math.min(1, width / content.width, height / content.height);
@@ -31,21 +35,21 @@ function place(offset: number, content: number, start: number, space: number) {
     : Math.min(start, Math.max(offset, start + space - content));
 }
 
-export function settle(view: View, content: Size, frame: Size): View {
+export function settle(view: View, content: Size, frame: Frame): View {
   const smallest = fitScale(content, frame);
 
   const scale = Math.min(MAX_SCALE, Math.max(smallest, view.scale));
 
-  const { height, width } = room(frame);
+  const { edge, height, top, width } = room(frame);
 
   return {
     scale,
-    x: place(view.x, content.width * scale, EDGE, width),
-    y: place(view.y, content.height * scale, TOP, height),
+    x: place(view.x, content.width * scale, edge, width),
+    y: place(view.y, content.height * scale, top, height),
   };
 }
 
-export function fit(content: Size, frame: Size) {
+export function fit(content: Size, frame: Frame) {
   return settle({ scale: 0, x: 0, y: 0 }, content, frame);
 }
 

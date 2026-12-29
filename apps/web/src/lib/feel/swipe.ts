@@ -86,12 +86,14 @@ export function watchSwipe(
     onEnd,
     onMove,
     onStart,
+    reach = Infinity,
     size,
   }: {
     direction: Direction;
     onEnd: (completed: boolean) => void;
     onMove: (progress: number) => void;
     onStart?: () => void;
+    reach?: number;
     size: () => number;
   }
 ) {
@@ -193,7 +195,7 @@ export function watchSwipe(
     const flicked =
       event.timeStamp - at < REST_MS && Math.abs(velocity) > FLICK;
 
-    onEnd(flicked ? velocity > 0 : distance > size() / 2);
+    onEnd(flicked ? velocity > 0 : distance > Math.min(size() / 2, reach));
   };
 
   element.addEventListener('touchstart', start, { passive: true, signal });

@@ -71,6 +71,7 @@ function useSize(ref: React.RefObject<HTMLElement | null>) {
 
 function PanZoom({
   actions,
+  bare = false,
   children,
   className,
   content,
@@ -78,6 +79,7 @@ function PanZoom({
   label,
 }: {
   actions?: React.ReactNode;
+  bare?: boolean;
   children: React.ReactNode;
   className?: string;
   content: Size;
@@ -94,10 +96,12 @@ function PanZoom({
   const width = measured?.width ?? 0;
   const height = fill ? (measured?.height ?? 0) : fittedHeight(content, width);
 
-  const frame = { height, width };
+  const frame = { height, width, ...(bare && { edge: 0, top: 0 }) };
   const home = fit(content, frame);
   const view = moved ? settle(moved, content, frame) : home;
   const zoomed = view.scale > home.scale;
+  const resting = bare ? 'pan-x pan-y' : 'pan-y';
+  const touchAction = zoomed || (fill && !bare) ? 'none' : resting;
 
   const change = (next: (view: View) => View, animate = false) => {
     setAnimated(animate);
@@ -184,11 +188,19 @@ function PanZoom({
       scale = pinch.scale;
     };
 
+    const hold = (event: TouchEvent) => {
+      if (event.touches.length > 1 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+
+    element.addEventListener('touchmove', hold, { passive: false });
     element.addEventListener('wheel', wheel, { passive: false });
     element.addEventListener('gesturestart', start);
     element.addEventListener('gesturechange', gesture);
 
     return () => {
+      element.removeEventListener('touchmove', hold);
       element.removeEventListener('wheel', wheel);
       element.removeEventListener('gesturestart', start);
       element.removeEventListener('gesturechange', gesture);
@@ -293,7 +305,7 @@ function PanZoom({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         role='group'
-        style={{ touchAction: fill || zoomed ? 'none' : 'pan-y' }}
+        style={{ touchAction }}
         tabIndex={0}
       >
         <div
@@ -314,6 +326,7 @@ function PanZoom({
       <div
         className={cn(
           'absolute top-2 right-2 flex items-center gap-0.5 rounded-control bg-popover',
+          bare && 'hidden',
           !fill &&
             'hover-reveal group-focus-within/pan-zoom:opacity-100 group-hover/pan-zoom:opacity-100'
         )}

@@ -64,7 +64,12 @@ export function release(
   );
 }
 
-export function watchSwipeAway(parts: Parts, side: Side, onClose: () => void) {
+export function watchSwipeAway(
+  parts: Parts,
+  side: Side,
+  onClose: () => void,
+  reach?: number
+) {
   const stops = [parts.content.current, parts.overlay.current]
     .filter((element) => element !== null)
     .map((element) =>
@@ -78,6 +83,7 @@ export function watchSwipeAway(parts: Parts, side: Side, onClose: () => void) {
           }
         },
         onMove: (progress) => pull(parts, side, progress),
+        reach,
         size: () => sizeOf(parts, side),
       })
     );

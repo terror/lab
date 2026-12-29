@@ -1,4 +1,5 @@
 import { PdfPages } from '@/components/files/pdf-pages';
+import { PictureScreen } from '@/components/files/picture-screen';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/lib/data/library';
 import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
+import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
 import { conversationTitle } from '@lab/protocol/chats';
@@ -118,6 +120,28 @@ function ArrowKeys({
   return null;
 }
 
+function ItemDetails({
+  item,
+  onClose,
+}: {
+  item: LibraryItem;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      {shortDate(item.createdAt)} · {formatBytes(item.size)} · From{' '}
+      <Link
+        className='text-foreground underline-offset-4 hover:underline'
+        onClick={onClose}
+        params={{ id: item.conversation.id }}
+        to='/c/$id'
+      >
+        {conversationTitle(item.conversation.title)}
+      </Link>
+    </>
+  );
+}
+
 export function Viewer({
   grow,
   hasMore,
@@ -135,12 +159,43 @@ export function Viewer({
   onLoadMore: () => Promise<LibraryItem[]>;
   onOpen: (id: number) => void;
 }) {
+  const phone = usePhone();
+
   const index = items.findIndex((candidate) => candidate.id === id);
 
   const item = items[index];
 
   if (!item) {
     return null;
+  }
+
+  if (phone && item.kind === 'image') {
+    const images = items.filter(({ kind }) => kind === 'image');
+
+    return (
+      <PictureScreen
+        initial={images.indexOf(item)}
+        onClose={onClose}
+        onShow={(at) => {
+          const shown = images[at];
+
+          if (shown && shown.id !== id) {
+            onOpen(shown.id);
+          }
+
+          if (hasMore && at === images.length - 1) {
+            void onLoadMore();
+          }
+        }}
+        pictures={images.map((image) => ({
+          details: <ItemDetails item={image} onClose={onClose} />,
+          download: libraryItemUrl(image.id, true),
+          name: image.name,
+          src: libraryItemUrl(image.id),
+          thumbnail: libraryThumbnailUrl(image.id),
+        }))}
+      />
+    );
   }
 
   const before = items[index - 1];
@@ -183,15 +238,7 @@ export function Viewer({
         <DialogHeader>
           <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
           <DialogDescription>
-            {shortDate(item.createdAt)} · {formatBytes(item.size)} · From{' '}
-            <Link
-              className='text-foreground underline-offset-4 hover:underline'
-              onClick={onClose}
-              params={{ id: item.conversation.id }}
-              to='/c/$id'
-            >
-              {conversationTitle(item.conversation.title)}
-            </Link>
+            <ItemDetails item={item} onClose={onClose} />
           </DialogDescription>
         </DialogHeader>
         <ItemPreview grow={grow} item={item} />

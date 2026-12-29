@@ -11,9 +11,12 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMoment } from '@/lib/feel/moment';
+import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
+
+import { type Picture, PictureScreen } from './picture-screen';
 
 const box =
   'relative block max-w-full self-start overflow-hidden rounded-card ring-1 ring-foreground/10';
@@ -23,9 +26,18 @@ type Source = { frame: string; src?: string } | { frame?: string; src: string };
 export function ImageCard({
   className,
   frame,
+  index = 0,
   name,
+  pictures,
   src,
-}: Source & { className?: string; name: string }) {
+}: Source & {
+  className?: string;
+  index?: number;
+  name: string;
+  pictures?: readonly Picture[];
+}) {
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<'failed' | 'loaded' | 'loading'>(
     'loading'
   );
@@ -49,7 +61,7 @@ export function ImageCard({
   }
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger aria-label={`Open ${name}`} className={frameClass}>
         {skeleton}
         <img
@@ -65,28 +77,37 @@ export function ImageCard({
           src={src}
         />
       </DialogTrigger>
-      <DialogContent className='sm:max-w-4xl'>
-        <DialogHeader>
-          <DialogTitle className='truncate pr-8'>{name}</DialogTitle>
-          <DialogDescription className='sr-only'>
-            Full size view of the image
-          </DialogDescription>
-        </DialogHeader>
-        <img
-          alt={name}
-          className='mx-auto max-w-full rounded-card object-contain'
-          src={src}
-          style={{ maxHeight: '75dvh' }}
+      {open && phone && (
+        <PictureScreen
+          initial={index}
+          onClose={() => setOpen(false)}
+          pictures={pictures ?? [{ name, src }]}
         />
-        <DialogFooter>
-          <Button asChild>
-            <a download={name} href={src}>
-              <Download aria-hidden='true' />
-              Download
-            </a>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      )}
+      {!phone && (
+        <DialogContent className='sm:max-w-4xl'>
+          <DialogHeader>
+            <DialogTitle className='truncate pr-8'>{name}</DialogTitle>
+            <DialogDescription className='sr-only'>
+              Full size view of the image
+            </DialogDescription>
+          </DialogHeader>
+          <img
+            alt={name}
+            className='mx-auto max-w-full rounded-card object-contain'
+            src={src}
+            style={{ maxHeight: '75dvh' }}
+          />
+          <DialogFooter>
+            <Button asChild>
+              <a download={name} href={src}>
+                <Download aria-hidden='true' />
+                Download
+              </a>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }
