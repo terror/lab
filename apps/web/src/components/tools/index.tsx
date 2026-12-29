@@ -6,13 +6,7 @@ import { FooterButton, PreviewPassage, Raw } from './previews';
 import { toolRenderer } from './registry';
 import { type ToolView } from './types';
 
-export {
-  type CallStatus,
-  type ToolRecord,
-  type ToolView,
-  ToolConversation,
-  ToolHistory,
-} from './types';
+export { type CallStatus, type ToolView } from './types';
 export { stepTitle, toolRenderer } from './registry';
 
 export function ToolBody(props: ToolView & { name: string }) {

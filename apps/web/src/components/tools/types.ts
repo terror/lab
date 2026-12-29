@@ -1,19 +1,10 @@
+import type { ToolRecord } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import type { ToolDetails, ToolName } from '@lab/protocol/details';
 import { type LucideIcon } from 'lucide-react';
-import { createContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export type CallStatus = ToolResult['status'] | 'running';
-
-export type ToolRecord = {
-  args: Record<string, unknown>;
-  details: unknown;
-  name: string;
-};
-
-export const ToolHistory = createContext<readonly ToolRecord[]>([]);
-
-export const ToolConversation = createContext<number | undefined>(undefined);
 
 export type ToolView = {
   active: boolean;

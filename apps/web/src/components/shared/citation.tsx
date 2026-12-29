@@ -1,10 +1,10 @@
-import { ToolHistory, type ToolRecord } from '@/components/tools/types';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cited, samePage } from '@/lib/chat/citations';
+import { ToolHistory, type ToolRecord } from '@/lib/chat/tool-history';
 import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
 import { type ComponentProps, useContext } from 'react';

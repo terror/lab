@@ -4,9 +4,6 @@ import {
   type CallStatus,
   stepTitle,
   ToolBody,
-  ToolConversation,
-  ToolHistory,
-  type ToolRecord,
   toolRenderer,
   type ToolView,
 } from '@/components/tools';
@@ -23,6 +20,11 @@ import {
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
+import {
+  ToolConversation,
+  ToolHistory,
+  type ToolRecord,
+} from '@/lib/chat/tool-history';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/protocol/details';

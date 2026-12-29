@@ -1,8 +1,8 @@
 import { Plan } from '@/components/chat/plan';
-import { ToolConversation } from '@/components/tools';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { useChatComposer } from '@/lib/chat/chat-composer';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import {
   renderHookWithQuery,
   renderWithQuery,

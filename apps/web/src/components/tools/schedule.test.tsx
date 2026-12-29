@@ -1,5 +1,6 @@
 import { ToolCards } from '@/components/chat/tool-steps';
-import { ToolConversation, toolRenderer } from '@/components/tools';
+import { toolRenderer } from '@/components/tools';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { renderWithRouter } from '@/test/helpers';
 import { expect, test } from 'vitest';
 

@@ -1,4 +1,4 @@
-import { ToolConversation } from '@/components/tools';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { useEffect, useState } from 'react';
 import { expect } from 'storybook/test';
 

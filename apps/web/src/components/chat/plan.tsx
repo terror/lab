@@ -1,9 +1,9 @@
-import { ToolConversation } from '@/components/tools';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dot } from '@/components/ui/dot';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressCount } from '@/components/ui/progress-count';
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
