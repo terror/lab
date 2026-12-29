@@ -41,5 +41,6 @@ export const projectFile = pgTable(
   (table) => [
     index('project_file_projectId_idx').on(table.projectId),
     index('project_file_ownerId_idx').on(table.ownerId),
+    index('project_file_uploadId_idx').on(table.uploadId),
   ]
 );

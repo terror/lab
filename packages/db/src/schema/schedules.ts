@@ -35,6 +35,7 @@ export const scheduledTask = pgTable(
   (table) => [
     index('scheduled_task_ownerId_idx').on(table.ownerId),
     index('scheduled_task_nextRunAt_idx').on(table.nextRunAt),
+    index('scheduled_task_conversationId_idx').on(table.conversationId),
   ]
 );
 
