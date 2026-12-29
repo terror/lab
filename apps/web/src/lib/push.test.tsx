@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 test('a phone is subscribed while notifications are on', async () => {
-  const unsubscribe = vi.fn();
+  const unsubscribe = vi.fn().mockRejectedValueOnce(new Error('foo'));
 
   const subscription = {
     endpoint: 'foo',
@@ -42,6 +42,11 @@ test('a phone is subscribed while notifications are on', async () => {
   await control.click();
 
   await expect.poll(() => unsubscribe.mock.calls.length).toBe(1);
+  await expect.element(control).toBeChecked();
+
+  await control.click();
+
+  await expect.element(control).not.toBeChecked();
 
   expect([subscribe.mock.calls, fetch.mock.calls[1]?.[1]?.body]).toEqual([
     [[{ applicationServerKey: 'qux', userVisibleOnly: true }]],
