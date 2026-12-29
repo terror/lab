@@ -1,7 +1,7 @@
 import { AgentChanges } from '@/components/settings/agent-changes';
-import { LabMark } from '@/components/shared/lab-mark';
 import { PageLoadError } from '@/components/shell/page-load-error';
 import { Button } from '@/components/ui/button';
+import { LabMark } from '@/components/ui/lab-mark';
 import { answerRequest, requesterQueryOptions } from '@/lib/data/agents';
 import { signOut, useUser } from '@/lib/data/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

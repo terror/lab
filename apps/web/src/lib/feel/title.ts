@@ -1,4 +1,4 @@
-import { markShapes } from '@/components/shared/lab-mark';
+import { markShapes } from '@/components/ui/lab-mark';
 import { useEffect } from 'react';
 
 import { useAway } from './away';
