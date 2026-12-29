@@ -46,21 +46,28 @@ async function strip(task: object) {
 
   await expect.element(link).toHaveAttribute('href', '/scheduled');
 
-  const text = link.element().textContent;
+  const text = [
+    link.element().parentElement?.previousElementSibling?.textContent,
+    link.element().textContent,
+  ];
 
   await screen.unmount();
 
   return text;
 }
 
-test('an approved schedule says when it runs next', async () => {
+test('an approved schedule says when it runs and what is next', async () => {
   const now = Date.now();
 
   expect([
     await strip({ nextRunAt: new Date(now + 2.4 * 3_600_000).toISOString() }),
     await strip({ nextRunAt: new Date(now - 3_600_000).toISOString() }),
     await strip({ enabled: false }),
-  ]).toEqual(['Next run in 2 hours', 'baz', 'Paused']);
+  ]).toEqual([
+    ['baz', 'Next run in 2 hours'],
+    ['baz', 'Scheduled'],
+    ['baz', 'Paused'],
+  ]);
 });
 
 test('a deleted schedule does not say when it runs next', async () => {

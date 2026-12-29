@@ -1,3 +1,4 @@
+import type { ApprovedAnswer } from '@/components/asks/approval-card';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import type { ToolDetails, ToolName } from '@lab/protocol/details';
@@ -23,7 +24,7 @@ type Render<View> = (view: View) => ReactNode;
 
 type ToolLabel<View> = {
   actions?: ReactNode;
-  approved?: (view: View, live: boolean) => ReactNode;
+  approved?: (view: View, live: boolean) => ApprovedAnswer | undefined;
   declined?: string;
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
