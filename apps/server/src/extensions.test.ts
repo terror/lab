@@ -6,7 +6,8 @@ import { expect, test } from 'bun:test';
 import { signIn } from '../test/auth';
 import { call, chat, ran, toolDetails } from '../test/client';
 import { script, toolCall } from '../test/models';
-import { extensions } from './extensions';
+import { sharedExtensions } from './chats/sharing';
+import { extensions, grants } from './extensions';
 
 test('the agent can run code that calls other tools', async () => {
   const headers = await signIn();
@@ -131,6 +132,53 @@ test('the web app has a preview for every tool the model can call', () => {
     .toSorted();
 
   expect(callable).toEqual([...toolNames].toSorted());
+});
+
+test('shared chats and subagents go without only these extensions', () => {
+  const installed = new Set(extensions.map(({ name }) => name).toSorted());
+
+  const shared = new Set<string>(sharedExtensions);
+
+  const granted = new Set(grants.map(({ extension }) => extension.name));
+
+  expect({
+    shared: [...installed.difference(shared)],
+    subagents: [...installed.difference(granted)],
+  }).toEqual({
+    shared: [
+      'lab.chats',
+      'lab.connectors',
+      'lab.history',
+      'lab.library',
+      'lab.location',
+      'lab.memory',
+      'lab.preferences',
+      'lab.project',
+      'lab.sandbox',
+      'lab.schedule',
+      'lab.skills',
+    ],
+    subagents: [
+      'codemode',
+      'lab.artifact-apps',
+      'lab.artifacts',
+      'lab.ask',
+      'lab.cards',
+      'lab.chats',
+      'lab.connectors',
+      'lab.delegate',
+      'lab.images',
+      'lab.location',
+      'lab.memory',
+      'lab.places',
+      'lab.plan',
+      'lab.preferences',
+      'lab.project',
+      'lab.schedule',
+      'lab.skills',
+      'lab.title',
+    ],
+  });
 });
 
 test('tools trim the text they save and reject blank text', async () => {
