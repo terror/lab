@@ -152,7 +152,7 @@ export async function requireDefaultModel() {
   return chosen;
 }
 
-async function saveWorkspace(
+export async function saveWorkspace(
   values: Partial<typeof schema.workspace.$inferInsert>
 ) {
   await db

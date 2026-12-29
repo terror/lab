@@ -2,14 +2,17 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { imageTypes } from '@lab/protocol/schemas';
 import { getTableName, sql } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
 import { requireOwner } from '../core/records';
+import { report } from '../core/report';
 import { queryRows } from '../core/rows';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
+import { saveWorkspace, workspaceSettings } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -54,6 +57,8 @@ const catalogSchema = z.object({
   data: z.array(
     z.object({
       id: z.string(),
+      modalities: z.object({ output: z.array(z.string()) }),
+      name: z.string(),
       pricing: z
         .object({
           image: z.coerce.number().optional(),
@@ -64,12 +69,15 @@ const catalogSchema = z.object({
             .optional(),
         })
         .optional(),
+      released: z.number().default(0),
+      type: z.string(),
     })
   ),
 });
 
 async function complete(
   key: string,
+  model: string,
   prompt: string,
   sources: string[],
   signal: AbortSignal | undefined
@@ -89,7 +97,7 @@ async function complete(
         },
       ],
       modalities: ['text', 'image'],
-      model: env.LAB_IMAGE_MODEL,
+      model,
     }),
     headers: {
       authorization: `Bearer ${key}`,
@@ -121,22 +129,25 @@ async function complete(
   return completionSchema.parse(await response.json());
 }
 
-async function catalogPrice(model: string) {
+async function catalog() {
   const response = await fetch(`${GATEWAY_URL}/models`, {
     signal: AbortSignal.timeout(10_000),
   });
 
-  const pricing = catalogSchema
-    .parse(await response.json())
-    .data.find(({ id }) => id === model)?.pricing;
+  const { data } = catalogSchema.parse(await response.json());
 
-  return (
-    pricing?.image ??
-    pricing?.image_dimension_quality_pricing?.find(
-      ({ size }) => size === 'default'
-    )?.cost ??
-    0
-  );
+  return data.map(({ pricing, ...model }) => ({
+    ...model,
+    price:
+      pricing?.image ??
+      pricing?.image_dimension_quality_pricing?.find(
+        ({ size }) => size === 'default'
+      )?.cost,
+  }));
+}
+
+async function catalogPrice(model: string) {
+  return (await catalog()).find(({ id }) => id === model)?.price ?? 0;
 }
 
 function decode(url: string | undefined) {
@@ -173,6 +184,52 @@ export async function imagesAvailable() {
   return (await apiKey(PROVIDER)) !== undefined;
 }
 
+async function imageModel() {
+  const saved = await workspaceSettings();
+
+  return saved?.imageModel ?? env.LAB_IMAGE_MODEL;
+}
+
+async function offeredModels() {
+  if (!(await imagesAvailable())) {
+    return [];
+  }
+
+  const models = await catalog().catch((error: unknown) => {
+    report(error);
+
+    throw new HTTPException(502, { message: 'Unable to load image models' });
+  });
+
+  return models
+    .filter(
+      ({ modalities, price, type }) =>
+        type === 'language' &&
+        modalities.output.includes('image') &&
+        price !== undefined
+    )
+    .toSorted((a, b) => b.released - a.released)
+    .map(({ id, name, price }) => ({ id, name, price }));
+}
+
+export async function imageModelChoices() {
+  const [chosen, models] = await Promise.all([imageModel(), offeredModels()]);
+
+  return { chosen, models };
+}
+
+export async function setImageModel(id: string) {
+  const models = await offeredModels();
+
+  if (!models.some((model) => model.id === id)) {
+    throw new HTTPException(400, {
+      message: 'This model isn’t available. Choose another one.',
+    });
+  }
+
+  await saveWorkspace({ imageModel: id });
+}
+
 export async function generateImage(
   conversationId: ConversationId,
   { images, name, prompt }: { images: number[]; name: string; prompt: string },
@@ -193,15 +250,22 @@ export async function generateImage(
     images.map((id) => source(conversationId, id))
   );
 
-  const { choices, usage } = await complete(key, prompt, sources, signal);
+  const model = await imageModel();
+
+  const { choices, usage } = await complete(
+    key,
+    model,
+    prompt,
+    sources,
+    signal
+  );
 
   const message = choices[0]?.message;
 
   const returned = message?.images ?? [];
 
   const cost =
-    usage?.cost ??
-    (await catalogPrice(env.LAB_IMAGE_MODEL).catch(() => 0)) * returned.length;
+    usage?.cost ?? (await catalogPrice(model).catch(() => 0)) * returned.length;
 
   await recordUsage(
     conversationId,
@@ -209,7 +273,7 @@ export async function generateImage(
       cost,
       input: usage?.prompt_tokens,
       kind: 'image',
-      model: env.LAB_IMAGE_MODEL,
+      model,
       output: usage?.completion_tokens,
       provider: PROVIDER,
     })

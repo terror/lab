@@ -26,6 +26,7 @@ test('the admin picks the model new chats start with', async () => {
         default: { id: current?.id, provider: current?.provider },
         models: [first, second],
       },
+      '/api/workspace/image-models': { chosen: 'foo', models: [] },
       '/api/workspace/models': { allowed: null, models: [], used: [] },
     };
 

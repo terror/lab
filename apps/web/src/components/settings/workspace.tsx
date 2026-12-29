@@ -1,5 +1,6 @@
 import { ModelPicker } from '@/components/composer/model-picker';
 import { AllowedModels } from '@/components/settings/allowed-models';
+import { ImageModel } from '@/components/settings/image-model';
 import { People } from '@/components/settings/people';
 import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
@@ -33,6 +34,7 @@ export function Workspace() {
           label='Default model'
         />
         <AllowedModels />
+        <ImageModel />
       </ul>
       <People />
     </>

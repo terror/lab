@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -17,6 +17,10 @@ import {
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
+
+afterEach(async () => {
+  await db.delete(schema.workspace);
+});
 
 function image(usage?: object) {
   return Response.json({
@@ -41,16 +45,28 @@ function url(input: string | Request | URL) {
   return new URL(input instanceof Request ? input.url : input);
 }
 
+function listedModel(id: string, overrides: object = {}) {
+  return {
+    id,
+    modalities: { output: ['text', 'image'] },
+    name: id,
+    pricing: {
+      image_dimension_quality_pricing: [{ cost: '0.5', size: 'default' }],
+    },
+    type: 'language',
+    ...overrides,
+  };
+}
+
 async function respond(input: string | Request | URL, replies: Response[]) {
   if (url(input).pathname === '/v1/models') {
     return Response.json({
       data: [
-        {
-          id: env.LAB_IMAGE_MODEL,
-          pricing: {
-            image_dimension_quality_pricing: [{ cost: '0.5', size: 'default' }],
-          },
-        },
+        listedModel(env.LAB_IMAGE_MODEL),
+        listedModel('foo', { released: 1 }),
+        listedModel('bar', { type: 'image' }),
+        listedModel('baz', { modalities: { output: ['text'] } }),
+        listedModel('qux', { pricing: {} }),
       ],
     });
   }
@@ -229,6 +245,86 @@ test('the agent creates and edits images that land in the library', async () => 
         provider: 'vercel-ai-gateway',
       },
     ],
+  });
+});
+
+async function save(by: Headers, id: string) {
+  return (await call(by, 'PUT', '/workspace/image-model', { id })).status;
+}
+
+test('images are made with the model the admin chose', async () => {
+  const admin = await signInAdmin();
+  const headers = await signIn();
+
+  const choices = () => call(admin, 'GET', '/workspace/image-models');
+
+  const gateway = stubGateway(image());
+
+  const missing = await choices();
+
+  await connectProvider(admin, 'vercel-ai-gateway');
+
+  const before = await choices();
+
+  const statuses = [
+    await save(headers, 'foo'),
+    await save(admin, 'bar'),
+    await save(admin, 'foo'),
+  ];
+
+  const after = await choices();
+
+  script(generate(), fauxAssistantMessage('baz'));
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const requested = gateway.mock.calls.flatMap(([input, init]) =>
+    url(input).pathname === '/v1/chat/completions' &&
+    typeof init?.body === 'string'
+      ? [JSON.parse(init.body).model]
+      : []
+  );
+
+  const [used] = await db
+    .select({ cost: schema.usageEvent.cost, model: schema.usageEvent.model })
+    .from(schema.usageEvent)
+    .where(
+      and(
+        eq(schema.usageEvent.conversationId, id),
+        eq(schema.usageEvent.kind, 'image')
+      )
+    );
+
+  gateway.mockImplementation(
+    Object.assign(async () => new Response('foo', { status: 500 }), {
+      preconnect: fetch.preconnect,
+    })
+  );
+
+  const models = [
+    { id: 'foo', name: 'foo', price: 0.5 },
+    { id: env.LAB_IMAGE_MODEL, name: env.LAB_IMAGE_MODEL, price: 0.5 },
+  ];
+
+  expect({
+    after,
+    before,
+    broken: await choices(),
+    missing,
+    requested,
+    statuses,
+    used,
+  }).toEqual({
+    after: { body: { chosen: 'foo', models }, status: 200 },
+    before: { body: { chosen: env.LAB_IMAGE_MODEL, models }, status: 200 },
+    broken: { body: { error: 'Unable to load image models' }, status: 502 },
+    missing: {
+      body: { chosen: env.LAB_IMAGE_MODEL, models: [] },
+      status: 200,
+    },
+    requested: ['foo'],
+    statuses: [403, 400, 204],
+    used: { cost: 0.5, model: 'foo' },
   });
 });
 
