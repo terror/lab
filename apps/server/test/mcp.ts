@@ -177,12 +177,14 @@ async function protectedMcp(
         issuer: origin,
         registration_endpoint: `${origin}/register`,
         response_types_supported: ['code'],
+        scopes_supported: ['foo', 'offline_access'],
         token_endpoint: `${origin}/token`,
       }),
     '/.well-known/oauth-protected-resource/mcp': () =>
       Response.json({
         authorization_servers: [`${origin}${slash}`],
         resource: `${origin}/mcp`,
+        scopes_supported: ['foo'],
       }),
     '/register': async () =>
       Response.json(
