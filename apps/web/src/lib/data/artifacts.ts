@@ -1,5 +1,5 @@
 import type { TweakValues } from '@lab/app-kit/tweaks';
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 
 import { call, callIfFound, client } from './client';
 import { conversationsQueryKey } from './conversations';
@@ -28,6 +28,30 @@ export function useArtifact(
       state.data?.chat === false ? CHATLESS_APP_MS : false,
     retry: false,
   });
+}
+
+export function refreshArtifact(
+  queryClient: QueryClient,
+  conversationId: number | undefined,
+  artifactId: string
+) {
+  return queryClient.invalidateQueries({
+    exact: true,
+    queryKey: artifactKey(conversationId, artifactId),
+  });
+}
+
+export async function reportTrial(
+  conversationId: number,
+  artifactId: string,
+  json: { blank: boolean; errors: readonly string[]; version: number }
+) {
+  await call(
+    client.conversations[':id'].artifacts[':artifactId'].trial.$post({
+      json: { ...json, errors: [...json.errors] },
+      param: { artifactId, id: String(conversationId) },
+    })
+  ).catch(() => undefined);
 }
 
 function artifactKey(

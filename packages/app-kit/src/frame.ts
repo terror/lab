@@ -7,10 +7,13 @@ import lab from './lab.js' with { type: 'text' };
 import store from './store.js' with { type: 'text' };
 import { callScript, fillTemplate, scriptElement } from './template';
 
+const APP_SETTLED_MS = 700;
+
 const runScript = callScript([runner], 'startRunner', {
   bridge: scriptElement(
     callScript([lab, store, bridge], 'startBridge', {
       messageLength: APP_MESSAGE_LENGTH,
+      settledMs: APP_SETTLED_MS,
     })
   ),
   errorLength: APP_ERROR_LENGTH,

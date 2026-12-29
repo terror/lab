@@ -2,7 +2,13 @@ import { toolRenderer } from '@/components/tools';
 import { OpenApp } from '@/components/tools/artifact-card';
 import { type ToolView } from '@/components/tools/types';
 import { ToolConversation } from '@/lib/chat/tool-history';
-import { renderWithQuery, renderWithRouter, stubFetch } from '@/test/helpers';
+import {
+  captureFrame,
+  renderWithQuery,
+  renderWithRouter,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 function card(active: boolean, history: ToolView['history'] = []) {
@@ -152,4 +158,48 @@ test('a deleted app leaves a note in its chat', async () => {
   await expect
     .poll(() => screen.container.textContent)
     .toBe('baz was deleted.');
+});
+
+const trial = (active: boolean) => (
+  <ToolConversation value={7}>
+    {toolRenderer('artifact_create').inline?.({
+      active,
+      args: { content: 'foo', id: 'bar', title: 'baz' },
+      callId: 'quux',
+      details: { id: 'bar', title: 'baz', version: 1 },
+      history: [],
+      output: '',
+    })}
+  </ToolConversation>
+);
+
+test('an app reports how it ran while Lab waits for it, and only then', async () => {
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+  const ports = captureFrame();
+
+  for (const active of [true, false]) {
+    const { screen } = await renderWithRouter(() => trial(active));
+
+    await expect.poll(() => ports).toHaveLength(1);
+
+    const [port] = ports.splice(0);
+
+    port?.postMessage({ message: 'corge', type: 'error' });
+
+    await expect.element(screen.getByText('corge')).toBeVisible();
+
+    port?.postMessage({ blank: false, type: 'settled' });
+
+    await expect
+      .poll(() => sent(fetch, 'POST'))
+      .toEqual([
+        [
+          'POST',
+          '/api/conversations/7/artifacts/bar/trial',
+          JSON.stringify({ blank: false, errors: ['corge'], version: 1 }),
+        ],
+      ]);
+
+    await screen.unmount();
+  }
 });

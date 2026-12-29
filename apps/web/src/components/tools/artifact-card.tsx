@@ -1,4 +1,8 @@
-import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
+import {
+  AppErrors,
+  useAppErrors,
+  useAppTrial,
+} from '@/components/artifacts/app-errors';
 import type { Shown } from '@/components/artifacts/app-view';
 import {
   AppProjectSubmenu,
@@ -21,11 +25,12 @@ import { ReadOnly } from '@/lib/chat/read-only';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
 import { appSeed } from '@/lib/data/artifact-ids';
-import { useArtifact } from '@/lib/data/artifacts';
+import { refreshArtifact, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
 import { APP_KIT } from '@lab/app-kit/kit';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AppWindow, Code, Download, Eye } from 'lucide-react';
 import {
@@ -279,7 +284,15 @@ function OpenButton({
   );
 }
 
-function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
+function Preview({
+  artifact,
+  callId,
+  trying,
+}: {
+  artifact: Shown;
+  callId: string;
+  trying: boolean;
+}) {
   const [arrival] = useState(() => built.has(callId));
   const develop = useMoment('apps.develop').on;
   const glide = useMoment('apps.glide').on;
@@ -289,6 +302,7 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
   const download = useDownloadApp();
 
   const conversationId = useContext(ToolConversation);
+  const onSettled = useAppTrial(conversationId, artifact, errors, trying);
   const opener = useContext(OpenApp);
   const [, setDraft] = useDraft(conversationId ?? 'new');
   const readOnly = useContext(ReadOnly);
@@ -398,6 +412,7 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
                 onCall={onCall}
                 onError={onError}
                 onSend={onSend}
+                onSettled={onSettled}
                 onWatch={onWatch}
                 place={place}
                 title={title}
@@ -414,17 +429,28 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
 export function Live({
   artifact: made,
   callId,
+  trying,
 }: {
   artifact: Shown;
   callId: string;
+  trying: boolean;
 }) {
   const artifact = useCurrent(made);
   const conversationId = useContext(ToolConversation);
   const opener = useContext(OpenApp);
+  const queryClient = useQueryClient();
+
+  const beside = opener?.shown === made.id;
 
   useEffect(() => {
     built.delete(callId);
   }, [callId]);
+
+  useEffect(() => {
+    if (trying && beside) {
+      void refreshArtifact(queryClient, conversationId, made.id);
+    }
+  }, [beside, conversationId, made.id, queryClient, trying]);
 
   if (!artifact) {
     return (
@@ -432,9 +458,9 @@ export function Live({
     );
   }
 
-  return conversationId !== undefined && opener?.shown === artifact.id ? (
+  return conversationId !== undefined && beside ? (
     <Beside artifact={artifact} place={appSeed(conversationId, artifact.id)} />
   ) : (
-    <Preview artifact={artifact} callId={callId} />
+    <Preview artifact={artifact} callId={callId} trying={trying} />
   );
 }

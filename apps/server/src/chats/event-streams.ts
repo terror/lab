@@ -18,6 +18,22 @@ const LIMIT = 20;
 
 const open = new Map<string, Set<AbortController>>();
 
+const viewers = new Map<ConversationId, number>();
+
+export function isWatched(id: ConversationId) {
+  return viewers.has(id);
+}
+
+function countViewer(id: ConversationId, change: -1 | 1) {
+  const count = (viewers.get(id) ?? 0) + change;
+
+  if (count > 0) {
+    viewers.set(id, count);
+  } else {
+    viewers.delete(id);
+  }
+}
+
 export function openStream(userId: string) {
   const streams = open.get(userId) ?? new Set<AbortController>();
 
@@ -120,6 +136,10 @@ export function streamEvents(
       if (signal.aborted) {
         return;
       }
+
+      countViewer(conversation.id, 1);
+
+      onAbort(signal, () => countViewer(conversation.id, -1));
 
       await send('value', stripView(watch.value));
 

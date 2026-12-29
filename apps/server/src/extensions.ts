@@ -2,7 +2,7 @@ import type { ConversationId, Extension } from '@earendil-works/pi-durable';
 import {
   type Grant,
   answer,
-  artifacts,
+  appTools,
   ask,
   assistant,
   codemode,
@@ -16,6 +16,7 @@ import {
 import { HTTPException } from 'hono/http-exception';
 
 import { apps, artifactApps } from './artifacts/tools';
+import { tryApp } from './artifacts/trial';
 import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
 import { sharedExtensions } from './chats/sharing';
@@ -90,7 +91,7 @@ async function granted(conversationId: ConversationId) {
 export const extensions: readonly Extension[] = [
   answer,
   apps,
-  artifacts,
+  appTools(tryApp),
   artifactApps,
   ask,
   identity,

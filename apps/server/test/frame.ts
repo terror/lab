@@ -166,6 +166,7 @@ export async function bridge(
     addEventListener: (type: string, listener: Listener) =>
       type === 'message' && listeners.push(listener),
     document: { documentElement: {} },
+    HTMLCanvasElement: { prototype: {} },
     parent,
     ResizeObserver: class {
       observe() {}

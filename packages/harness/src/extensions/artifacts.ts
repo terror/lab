@@ -277,78 +277,117 @@ export async function deleteArtifact(
   });
 }
 
-function fixes(problems: AppProblems | undefined) {
-  return problems ? `\n\n${templates.appProblems(problems)}` : '';
+export type AppTrial = {
+  blank: boolean;
+  errors: readonly string[];
+  tries: number;
+};
+
+export type TryApp = (
+  app: { artifactId: string; conversationId: ConversationId; version: number },
+  signal: AbortSignal | undefined
+) => Promise<AppTrial | undefined>;
+
+const APP_REPAIRS = 2;
+
+async function review(
+  tryApp: TryApp,
+  problems: AppProblems | undefined,
+  app: Parameters<TryApp>[0],
+  signal: AbortSignal | undefined
+) {
+  if (problems) {
+    return `\n\n${templates.appProblems(problems)}`;
+  }
+
+  const trial = await tryApp(app, signal);
+
+  return trial
+    ? `\n\n${templates.appTrial({ ...trial, stop: trial.tries > APP_REPAIRS })}`
+    : '';
 }
 
-const artifactCreate = labTool({
-  name: 'artifact_create',
-  description: descriptions.artifactCreate,
-  callers: ['model'],
-  parameters: obj({
-    id: str({
-      description:
-        'A short id for the artifact, lowercase letters, digits, and dashes, unique in this chat.',
-      ...slug,
+const artifactCreate = (tryApp: TryApp) =>
+  labTool({
+    name: 'artifact_create',
+    description: descriptions.artifactCreate,
+    callers: ['model'],
+    parameters: obj({
+      id: str({
+        description:
+          'A short id for the artifact, lowercase letters, digits, and dashes, unique in this chat.',
+        ...slug,
+      }),
+      title: str({
+        description: 'A short title shown above the artifact.',
+        maxLength: ARTIFACT_TITLE_LENGTH,
+        minLength: 1,
+      }),
+      content: str({
+        description:
+          'The complete HTML document, with all CSS and JavaScript inline.',
+        maxLength: ARTIFACT_LENGTH,
+        minLength: 1,
+      }),
     }),
-    title: str({
-      description: 'A short title shown above the artifact.',
-      maxLength: ARTIFACT_TITLE_LENGTH,
-      minLength: 1,
-    }),
-    content: str({
-      description:
-        'The complete HTML document, with all CSS and JavaScript inline.',
-      maxLength: ARTIFACT_LENGTH,
-      minLength: 1,
-    }),
-  }),
-  execute: async ({ content, id, title }, api, context) => {
-    const result = await api.commit(async (tx) => {
-      const doc = await tx.doc(ArtifactsDoc, api.conversationId);
+    execute: async ({ content, id, title }, api, context) => {
+      const result = await api.commit(async (tx) => {
+        const doc = await tx.doc(ArtifactsDoc, api.conversationId);
 
-      if (doc.artifacts[id]) {
-        return 'exists';
-      }
+        if (doc.artifacts[id]) {
+          return 'exists';
+        }
 
-      if (Object.keys(doc.artifacts).length >= ARTIFACT_LIMIT) {
-        return 'full';
-      }
+        if (Object.keys(doc.artifacts).length >= ARTIFACT_LIMIT) {
+          return 'full';
+        }
 
-      doc.artifacts[id] = {
-        content,
-        kind: 'html',
-        kit: APP_KIT,
-        title,
-        version: 1,
-      };
+        doc.artifacts[id] = {
+          content,
+          kind: 'html',
+          kit: APP_KIT,
+          title,
+          version: 1,
+        };
 
-      return 'created';
-    }, context);
+        return 'created';
+      }, context);
 
-    switch (result) {
-      case 'created':
-        return {
-          details: {
+      switch (result) {
+        case 'created': {
+          const details = {
             id,
             kit: APP_KIT,
             size: content.length,
             title,
             version: 1,
-          },
-          output: text(
-            `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${fixes(checkNewApp(content))}`
-          ),
-        };
-      case 'exists':
-        return failure(`An artifact with the id "${id}" already exists.`);
-      case 'full':
-        return failure(`This chat already has ${ARTIFACT_LIMIT} artifacts.`);
-      default:
-        return assertNever(result);
-    }
-  },
-});
+          };
+
+          await api.details(details, context);
+
+          const notes = await review(
+            tryApp,
+            checkNewApp(content),
+            { artifactId: id, conversationId: api.conversationId, version: 1 },
+            context.abortSignal
+          );
+
+          return {
+            details,
+            output: text(
+              `Showed the artifact "${title}" (${id}, version 1, ${content.length} characters) to the user.${notes}`
+            ),
+          };
+        }
+        case 'exists':
+          return failure(`An artifact with the id "${id}" already exists.`);
+        case 'full':
+          return failure(`This chat already has ${ARTIFACT_LIMIT} artifacts.`);
+        default:
+          return assertNever(result);
+      }
+    },
+  });
 
 export const artifactId = str({
   description: 'The artifact id.',
@@ -407,86 +446,98 @@ export const artifactEdits = arr(
   { maxItems: 50, minItems: 1 }
 );
 
-const artifactUpdate = labTool({
-  name: 'artifact_update',
-  description: descriptions.artifactUpdate,
-  callers: ['model'],
-  parameters: obj({
-    content: opt(
-      str({
-        description: 'The complete new HTML document.',
-        maxLength: ARTIFACT_LENGTH,
-        minLength: 1,
-      })
-    ),
-    edits: opt(artifactEdits),
-    id: artifactId,
-    title: opt(
-      str({
-        description: 'A new title.',
-        maxLength: ARTIFACT_TITLE_LENGTH,
-        minLength: 1,
-      })
-    ),
-  }),
-  execute: async (args, api, context) => {
-    if ((args.content === undefined) === (args.edits === undefined)) {
-      return failure('Pass either edits or content.');
-    }
-
-    const result = await api.commit(async (tx) => {
-      const doc = await tx.doc(ArtifactsDoc, api.conversationId);
-
-      const current = doc.artifacts[args.id];
-
-      if (!current) {
-        return { error: `No artifact has the id "${args.id}".` };
+const artifactUpdate = (tryApp: TryApp) =>
+  labTool({
+    name: 'artifact_update',
+    description: descriptions.artifactUpdate,
+    callers: ['model'],
+    parameters: obj({
+      content: opt(
+        str({
+          description: 'The complete new HTML document.',
+          maxLength: ARTIFACT_LENGTH,
+          minLength: 1,
+        })
+      ),
+      edits: opt(artifactEdits),
+      id: artifactId,
+      title: opt(
+        str({
+          description: 'A new title.',
+          maxLength: ARTIFACT_TITLE_LENGTH,
+          minLength: 1,
+        })
+      ),
+    }),
+    execute: async (args, api, context) => {
+      if ((args.content === undefined) === (args.edits === undefined)) {
+        return failure('Pass either edits or content.');
       }
 
-      const next = args.edits
-        ? applyEdits(current.content, args.edits)
-        : { content: args.content ?? current.content };
+      const result = await api.commit(async (tx) => {
+        const doc = await tx.doc(ArtifactsDoc, api.conversationId);
 
-      if ('error' in next || next.content.length > ARTIFACT_LENGTH) {
-        return 'error' in next
-          ? next
-          : { error: 'The updated artifact is too long.' };
+        const current = doc.artifacts[args.id];
+
+        if (!current) {
+          return { error: `No artifact has the id "${args.id}".` };
+        }
+
+        const next = args.edits
+          ? applyEdits(current.content, args.edits)
+          : { content: args.content ?? current.content };
+
+        if ('error' in next || next.content.length > ARTIFACT_LENGTH) {
+          return 'error' in next
+            ? next
+            : { error: 'The updated artifact is too long.' };
+        }
+
+        const updated = {
+          ...current,
+          ...(args.content === undefined ? {} : { kit: APP_KIT }),
+          content: next.content,
+          title: args.title ?? current.title,
+          version: current.version + 1,
+        };
+
+        doc.artifacts[args.id] = updated;
+
+        return { artifact: updated, before: current.content };
+      }, context);
+
+      if ('error' in result) {
+        return failure(result.error);
       }
 
-      const updated = {
-        ...current,
-        ...(args.content === undefined ? {} : { kit: APP_KIT }),
-        content: next.content,
-        title: args.title ?? current.title,
-        version: current.version + 1,
-      };
+      const { content, kit, title, version } = result.artifact;
 
-      doc.artifacts[args.id] = updated;
-
-      return { artifact: updated, before: current.content };
-    }, context);
-
-    if ('error' in result) {
-      return failure(result.error);
-    }
-
-    const { content, kit, title, version } = result.artifact;
-
-    return {
-      details: {
+      const details = {
         content,
         id: args.id,
         size: content.length,
         title,
         version,
         ...(kit === undefined ? {} : { kit }),
-      },
-      output: text(
-        `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.${fixes(checkAppEdit(result.before, content))}`
-      ),
-    };
-  },
-});
+      };
+
+      await api.details(details, context);
+
+      const notes = await review(
+        tryApp,
+        checkAppEdit(result.before, content),
+        { artifactId: args.id, conversationId: api.conversationId, version },
+        context.abortSignal
+      );
+
+      return {
+        details,
+        output: text(
+          `Updated the artifact "${title}" (${args.id}) to version ${version}, ${content.length} characters.${notes}`
+        ),
+      };
+    },
+  });
 
 const artifactRead = readTool({
   name: 'artifact_read',
@@ -519,8 +570,10 @@ const artifactRead = readTool({
   },
 });
 
-export const artifacts = defineExtension({
-  name: 'lab.artifacts',
-  sections: [section('artifacts', () => templates.artifacts)],
-  tools: [artifactCreate, artifactRead, artifactUpdate],
-});
+export function appTools(tryApp: TryApp) {
+  return defineExtension({
+    name: 'lab.artifacts',
+    sections: [section('artifacts', () => templates.artifacts)],
+    tools: [artifactCreate(tryApp), artifactRead, artifactUpdate(tryApp)],
+  });
+}

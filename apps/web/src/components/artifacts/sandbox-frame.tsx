@@ -35,6 +35,7 @@ const messageSchema = z.discriminatedUnion('type', [
     method: z.string().max(100),
     type: z.literal('call'),
   }),
+  z.object({ blank: z.boolean(), type: z.literal('settled') }),
   z.object({ type: z.literal('watch') }),
 ]);
 
@@ -90,6 +91,7 @@ export function SandboxFrame({
   onCall,
   onError,
   onSend,
+  onSettled,
   onWatch,
   place,
   preview = false,
@@ -107,6 +109,7 @@ export function SandboxFrame({
   onCall?: FrameCall;
   onError?: (message: string) => void;
   onSend?: (text: string) => void;
+  onSettled?: (blank: boolean) => void;
   onWatch?: (onSaved: (key?: string) => void) => () => void;
   place?: string;
   preview?: boolean;
@@ -130,6 +133,7 @@ export function SandboxFrame({
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
+  const settled = useRef(onSettled);
 
   const [height, setHeight] = useState(
     () => from ?? keptHeight(place) ?? MIN_HEIGHT
@@ -147,7 +151,8 @@ export function SandboxFrame({
     handle.current = onCall;
     report.current = onError;
     sendText.current = onSend;
-  }, [onCall, onError, onSend]);
+    settled.current = onSettled;
+  }, [onCall, onError, onSend, onSettled]);
 
   useEffect(() => {
     latest.current = { ...latest.current, fill, html, kit, scripts };
@@ -231,6 +236,9 @@ export function SandboxFrame({
             sendText.current?.(message.text);
           }
 
+          break;
+        case 'settled':
+          settled.current?.(message.blank);
           break;
         case 'shown':
           advance(['waiting'], 'drawn');
