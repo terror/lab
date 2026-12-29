@@ -62,7 +62,7 @@ export function SharedSection({
             {chats.map((chat) => (
               <ConversationItem
                 key={chat.id}
-                conversation={{ ...chat, pinned: false, projectId: null }}
+                conversation={chat}
                 onSelect={onSelect}
                 selected={chat.id === selected}
               />
