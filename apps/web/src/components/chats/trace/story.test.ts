@@ -120,6 +120,18 @@ test('a run is told as a verdict and what Lab did', () => {
     error: told(
       stepsOf([broken('foo', 'Exit code 1\n\nbar\nerror: baz\nqux')], reply)
     ),
+    harness: told(
+      stepsOf(
+        [
+          {
+            failed: true,
+            name: 'foo',
+            text: '<harness>\n[error] bar\n</harness>',
+          },
+        ],
+        reply
+      )
+    ),
     many: told(
       stepsOf([run('foo'), broken('bar'), broken('baz'), run('qux')], reply)
     ),
@@ -160,6 +172,7 @@ test('a run is told as a verdict and what Lab did', () => {
     declined: [['Replied in 6s', 'Didn’t run foo', 'Edited bar']],
     empty: [['Ended without a reply']],
     error: [['Replied in 4s', 'Ran foo', '- baz']],
+    harness: [['Replied in 4s', 'Couldn’t run foo', '- bar']],
     many: [['Replied in 10s', 'Ran foo and 3 more', '- 2 failed']],
     quiet: [['Found nothing new']],
     searches: [['Replied in 6s', 'Searched the web for “foo” and 1 more']],
