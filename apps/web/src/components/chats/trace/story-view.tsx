@@ -21,7 +21,7 @@ function NoteRow({
     <Button
       className={cn(
         rowClass,
-        'min-h-0 pt-0.5',
+        'mb-1.5 min-h-0 py-0.5',
         red
           ? 'text-destructive hover:text-destructive'
           : 'text-muted-foreground hover:text-muted-foreground'
@@ -64,7 +64,7 @@ function LineRow({
         className={cn(
           rowClass,
           'group/line aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
-          note && 'min-h-0 pb-0.5'
+          note && 'mt-1.5 min-h-0 py-0.5'
         )}
         onClick={press(step)}
         variant='ghost'
