@@ -230,6 +230,64 @@ test('a computer only downloads, and reaches an approved site while its command 
   });
 });
 
+test('connections to an approved site are cut only once no command is running', async () => {
+  const calls: string[] = [];
+
+  const [started, finished] = [
+    Promise.withResolvers<void>(),
+    Promise.withResolvers<void>(),
+  ];
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    runCommand: async ({ args, cmd }: { args: string[]; cmd: string }) => {
+      if (args.at(-1)?.endsWith('\nfoo')) {
+        started.resolve();
+
+        await finished.promise;
+      }
+
+      calls.push(cmd);
+
+      return { exitCode: 0 };
+    },
+    update: async () => undefined,
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { value: new Date(Date.now() + 600_000) },
+    keepLastSnapshots: { value: { count: 1 } },
+  });
+
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+  const run = (command: string, sites: string[]) =>
+    provider.run(
+      { name: 'garply', networkMode: async () => 'ask' },
+      {
+        command,
+        cwd: 'bar',
+        onOutput: () => {},
+        signal: undefined,
+        sites,
+        timeoutMs: 1_000,
+      }
+    );
+
+  const downloading = run('foo', []);
+
+  await started.promise;
+
+  await run('bar', ['foo.com']);
+
+  finished.resolve();
+
+  await downloading;
+
+  expect(calls).toEqual(['timeout', 'timeout', 'ss']);
+});
+
 test('a stopped computer started to delete files stops again once, unless something uses it', async () => {
   const { ms } = settling;
 
