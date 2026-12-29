@@ -1,7 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { asksUser } from '@lab/protocol/activity';
 import {
   and,
   between,
@@ -262,7 +261,7 @@ export async function listUnread(user: User) {
     states.get(id)?.activity === 'asking';
 
   const asking = active.filter(asks).flatMap(({ agent, ...chat }) => {
-    const wanted = states.get(chat.id)?.calls.filter(asksUser).map(ask).at(0);
+    const wanted = states.get(chat.id)?.unanswered.map(ask).at(0);
 
     return agent !== null && wanted?.kind === 'question'
       ? []

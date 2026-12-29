@@ -4,7 +4,13 @@ import {
   InboxDoc,
   LiveDoc,
 } from '@earendil-works/pi-durable';
-import { chatActivity, hasQueued, liveCalls } from '@lab/protocol/activity';
+import { QuestionsDoc } from '@lab/harness';
+import {
+  asksUser,
+  chatActivity,
+  hasQueued,
+  liveCalls,
+} from '@lab/protocol/activity';
 
 import { harness } from '../core/harness';
 
@@ -19,15 +25,27 @@ export async function running() {
 }
 
 export async function chatState(id: ConversationId) {
-  const [live, inbox] = await Promise.all([
+  const [live, inbox, questions] = await Promise.all([
     harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT),
     harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT),
+    harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT),
   ]);
 
+  const activity = chatActivity(live, inbox);
+
+  const calls = liveCalls(live);
+
+  const unanswered = calls.filter(
+    (call) => asksUser(call) && questions?.answers[call.callId] === undefined
+  );
+
+  const answered = activity === 'asking' && unanswered.length === 0;
+
   return {
-    activity: chatActivity(live, inbox),
-    calls: liveCalls(live),
+    activity: answered ? 'running' : activity,
+    calls,
     queued: hasQueued(inbox),
+    unanswered,
   };
 }
 
