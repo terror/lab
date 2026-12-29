@@ -62,7 +62,7 @@ function useSource(href: string) {
   return undefined;
 }
 
-function Citation({ href, site }: { href: string; site: string }) {
+export function Citation({ href, site }: { href: string; site: string }) {
   const source = useSource(href);
 
   const link = (

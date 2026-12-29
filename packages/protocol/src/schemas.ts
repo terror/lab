@@ -17,6 +17,7 @@ import {
   CHAT_SORTS,
   FONT_NAME,
   FONT_SIZE,
+  type Flag,
   type Preferences,
   type ShortcutCommand,
   THEMES,
@@ -135,12 +136,17 @@ const shortcutsSchema = z
   } satisfies Record<ShortcutCommand, z.ZodType<string>>)
   .partial();
 
+const flagsSchema = z
+  .object({ words: z.boolean() } satisfies Record<Flag, z.ZodType<boolean>>)
+  .partial();
+
 export const fontSchema = z.string().trim().regex(FONT_NAME);
 
 export const preferencesSchema = z.object({
   chatSort: sortSchema,
   codeFont: fontSchema,
   developerMode: z.boolean(),
+  flags: flagsSchema,
   font: fontSchema,
   fontSize: z.number().int().min(FONT_SIZE.min).max(FONT_SIZE.max),
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),

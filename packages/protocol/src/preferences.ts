@@ -24,6 +24,12 @@ export type ShortcutCommand = (typeof SHORTCUT_COMMANDS)[number];
 
 export type Shortcuts = Partial<Record<ShortcutCommand, string>>;
 
+export const FLAGS = ['words'] as const;
+
+export type Flag = (typeof FLAGS)[number];
+
+export type Flags = Partial<Record<Flag, boolean>>;
+
 export const settings = obj(
   {
     chatSort: opt(oneOf(CHAT_SORTS)),
@@ -42,6 +48,7 @@ export type Setting = keyof Settings;
 
 export type Preferences = Settings & {
   developerMode: boolean;
+  flags: Flags;
   hints: string[];
   scene: string;
   shortcuts: Shortcuts;
@@ -51,6 +58,7 @@ export const defaultPreferences: Preferences = {
   chatSort: 'activity',
   codeFont: 'system',
   developerMode: false,
+  flags: {},
   font: 'inter',
   fontSize: FONT_SIZE.default,
   hints: [],

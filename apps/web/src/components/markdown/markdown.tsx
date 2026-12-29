@@ -1,9 +1,11 @@
+import { useFlag } from '@/lib/data/flags';
 import { usePreference } from '@/lib/data/preferences';
 import { useMoment } from '@/lib/feel/moment';
 import { Suspense, use, useEffect, useRef, useState } from 'react';
 import type { StreamdownProps } from 'streamdown';
 
 import { loadMarkdown } from './load-markdown';
+import { Words } from './words';
 
 const linkSafety = { enabled: false };
 
@@ -13,7 +15,18 @@ const scrollable = [
     '[data-streamdown=table-wrapper] > div:has(> [data-streamdown=table])',
     'Table',
   ],
+  ['[data-markdown=code-block] pre', 'Code'],
+  ['[data-markdown=table]', 'Table'],
 ] as const;
+
+function openInNewTab(root: HTMLElement) {
+  for (const link of root.querySelectorAll(
+    'a[data-markdown=a][href^=http]:not([target])'
+  )) {
+    link.setAttribute('rel', 'noreferrer');
+    link.setAttribute('target', '_blank');
+  }
+}
 
 function labelScrollers(root: HTMLElement) {
   for (const [selector, label] of scrollable) {
@@ -21,13 +34,22 @@ function labelScrollers(root: HTMLElement) {
       `${selector}:not([tabindex])`
     )) {
       scroller.setAttribute('aria-label', label);
-      scroller.setAttribute('role', 'group');
+
+      if (!(scroller instanceof HTMLTableElement)) {
+        scroller.setAttribute('role', 'group');
+      }
+
       scroller.setAttribute('tabindex', '0');
     }
   }
 }
 
-function useScrollers() {
+function prepare(root: HTMLElement) {
+  labelScrollers(root);
+  openInNewTab(root);
+}
+
+function usePrepared() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,11 +59,15 @@ function useScrollers() {
       return undefined;
     }
 
-    labelScrollers(root);
+    prepare(root);
 
-    const observer = new MutationObserver(() => labelScrollers(root));
+    const observer = new MutationObserver(() => prepare(root));
 
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, {
+      attributeFilter: ['tabindex', 'target'],
+      childList: true,
+      subtree: true,
+    });
 
     return () => observer.disconnect();
   }, []);
@@ -74,24 +100,35 @@ export function Markdown({
   const [lineNumbers] = usePreference('lineNumbers');
   const [streamed] = useState(streaming);
   const caret = useMoment('chat.caret').on;
-  const scrollers = useScrollers();
+  const prepared = usePrepared();
+  const [words] = useFlag('words');
+
+  const shared = {
+    'data-streaming': streamed && caret ? streaming : undefined,
+    lineNumbers,
+  };
 
   return (
-    <div className='contents' ref={scrollers}>
+    <div className='contents' ref={prepared}>
       <Suspense
         fallback={<div className='whitespace-pre-wrap'>{children}</div>}
       >
-        <Streamdown
-          animated={
-            streaming && { animation: 'fadeIn', duration: 240, sep: 'word' }
-          }
-          data-streaming={streamed && caret ? streaming : undefined}
-          isAnimating={streaming}
-          lineNumbers={lineNumbers}
-          parseIncompleteMarkdown={streaming}
-        >
-          {children}
-        </Streamdown>
+        {words ? (
+          <Words streaming={streaming} {...shared}>
+            {children}
+          </Words>
+        ) : (
+          <Streamdown
+            animated={
+              streaming && { animation: 'fadeIn', duration: 240, sep: 'word' }
+            }
+            isAnimating={streaming}
+            parseIncompleteMarkdown={streaming}
+            {...shared}
+          >
+            {children}
+          </Streamdown>
+        )}
       </Suspense>
     </div>
   );

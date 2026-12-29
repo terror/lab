@@ -137,7 +137,13 @@
 }
 
 [data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
-[data-streaming] > :is(ul, ol):last-child > li:last-child::after {
+[data-streaming]
+  > :is(ul, ol):last-child
+  > li:last-child:not(:has(> p:last-child))::after,
+[data-streaming]
+  > :is(ul, ol):last-child
+  > li:last-child
+  > p:last-child::after {
   display: inline-block;
   margin-inline-start: 0.26em;
   border-radius: 2px;
