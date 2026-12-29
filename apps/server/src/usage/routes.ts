@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
+import { ownsOrFollows } from '../core/records';
 import { queryRows } from '../core/rows';
 import { readUserDoc } from '../core/user-docs';
 import { validator } from '../http/validator';
@@ -161,7 +162,8 @@ const usage = new Hono()
         schema.conversation,
         and(
           eq(schema.conversation.id, table.conversationId),
-          isNull(schema.conversation.deletedAt)
+          isNull(schema.conversation.deletedAt),
+          ownsOrFollows(user.id)
         )
       )
       .where(scope)
