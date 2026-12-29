@@ -1,6 +1,6 @@
 import { openSignIn } from '@/lib/data/connectors';
 import { connector } from '@/test/connectors';
-import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Connectors } from './connectors';
@@ -10,14 +10,14 @@ vi.mock('@/lib/data/connectors', async (importOriginal) => ({
   openSignIn: vi.fn(),
 }));
 
-test('a connector is added by its URL and lists its tools', async () => {
+test('a connector is added by its URL and counts its tools', async () => {
   const fetch = stubFetch((_, init) =>
     Response.json({
       connectors: init?.method === 'POST' ? [connector] : [],
     })
   );
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByRole('button', { name: 'Add by URL' }).click();
@@ -25,9 +25,7 @@ test('a connector is added by its URL and lists its tools', async () => {
   await screen.getByLabelText('URL').fill('https://foo.com/mcp');
   await screen.getByRole('button', { name: 'Add' }).click();
 
-  await screen.getByText('2 tools').click();
-
-  await expect.element(screen.getByText('quux')).toBeVisible();
+  await expect.element(screen.getByText('2 tools')).toBeVisible();
 
   const [, init] = fetch.mock.calls.at(-1) ?? [];
 
@@ -46,7 +44,7 @@ test('picking a service adds it and goes straight to its sign-in, once', async (
     Response.json({ connectors: init?.method === 'POST' ? [added] : [] })
   );
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByText('Notion').click();
@@ -75,7 +73,7 @@ test('picking a service adds it and goes straight to its sign-in, once', async (
 test('searching finds services that are not shown yet', async () => {
   stubFetch(() => Response.json({ connectors: [] }));
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
 
@@ -93,7 +91,7 @@ test('searching finds services that are not shown yet', async () => {
 test('a service that uses an API key opens the form filled in', async () => {
   const fetch = stubFetch(() => Response.json({ connectors: [] }));
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByLabelText('Search services').fill('render');
@@ -124,7 +122,7 @@ test('a service that uses an API key opens the form filled in', async () => {
 test('going back from a service that uses an API key clears the form', async () => {
   stubFetch(() => Response.json({ connectors: [] }));
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByLabelText('Search services').fill('render');
@@ -144,7 +142,7 @@ test('services the server has a client for are offered', async () => {
     )
   );
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
 

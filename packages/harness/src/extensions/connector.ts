@@ -5,6 +5,7 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
+import type { SavedToolChoice, ToolChoice } from '@lab/protocol/connectors';
 
 import { templates } from '../prompts';
 import { requestApproval, whenApproved } from './host-input';
@@ -26,6 +27,7 @@ export type Connector = {
     args: Record<string, unknown>,
     signal: AbortSignal | undefined
   ) => Promise<ConnectorResult>;
+  choices: Readonly<Record<string, SavedToolChoice>>;
   name: string;
   slug: string;
   tools: readonly ConnectorTool[];
@@ -33,6 +35,23 @@ export type Connector = {
 };
 
 const TOOL_NAME_LENGTH = 64;
+
+export function toolChoice(
+  { choices, trustReadOnly }: Pick<Connector, 'choices' | 'trustReadOnly'>,
+  { name, readOnly }: Pick<ConnectorTool, 'name' | 'readOnly'>
+): ToolChoice {
+  const saved = Object.hasOwn(choices, name) ? choices[name] : undefined;
+
+  if (saved === undefined) {
+    return trustReadOnly && readOnly ? 'allow' : 'ask';
+  }
+
+  if (saved === 'allowReads') {
+    return readOnly ? 'allow' : 'ask';
+  }
+
+  return saved;
+}
 
 export function connectorToolName(slug: string, tool: string) {
   return `mcp__${slug}__${tool.replace(/[^\w-]/g, '_')}`.slice(
@@ -77,20 +96,32 @@ function namedTools(slug: string, tools: readonly ConnectorTool[]) {
   });
 }
 
-function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
+function connectorParts(connector: Connector) {
+  const { call, name, slug, tools } = connector;
+
   const prefix = connectorToolName(slug, '');
+
+  const usable = namedTools(slug, tools)
+    .map(([toolName, tool]) => ({
+      choice: toolChoice(connector, tool),
+      tool,
+      toolName,
+    }))
+    .filter(({ choice }) => choice !== 'off');
 
   return {
     sections: [
       section(`connector-${slug}`, () =>
-        templates.connector({ count: tools.length, name, prefix })
+        templates.connector({ count: usable.length, name, prefix })
       ),
     ],
-    tools: namedTools(slug, tools).map(([toolName, tool]) => {
-      const trusted = trustReadOnly && tool.readOnly;
+    tools: usable.map(({ choice, tool, toolName }) => {
+      const allowed = choice === 'allow';
+
+      const repeatable = allowed && tool.readOnly;
 
       return defineTool({
-        callers: trusted ? undefined : ['model'],
+        callers: repeatable ? undefined : ['model'],
         deferred: true,
         description: tool.description,
         name: toolName,
@@ -102,7 +133,7 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
           const run = () =>
             caught(async () => {
               const result = await once(api, 'result', context, async () => {
-                if (!trusted) {
+                if (!repeatable) {
                   await begin(api, context);
                 }
 
@@ -112,7 +143,7 @@ function connectorParts({ call, name, slug, tools, trustReadOnly }: Connector) {
               return { isError: result.isError, output: text(result.text) };
             });
 
-          if (trusted) {
+          if (allowed) {
             return run();
           }
 

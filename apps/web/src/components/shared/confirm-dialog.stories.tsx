@@ -29,10 +29,10 @@ export const Destructive = meta.story({
 
 export const Default = meta.story({
   args: {
-    action: 'Trust',
+    action: 'Stop asking',
     description:
-      'Lab will use the tools Linear marks as read-only without asking you first.',
-    title: 'Trust Linear’s read-only tools?',
+      'Lab will use the tools Linear marks as read-only without asking you first, including new ones.',
+    title: 'Stop asking before Linear’s read-only tools?',
     variant: 'default',
   },
 });

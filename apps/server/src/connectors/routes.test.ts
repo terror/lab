@@ -46,8 +46,13 @@ test('connectors list the tools of their server', async () => {
           name: 'Foo',
           status: 'connected',
           tools: [
-            { description: 'bar', name: 'read', readOnly: true },
-            { description: 'baz', name: 'write', readOnly: false },
+            { choice: 'ask', description: 'bar', name: 'read', readOnly: true },
+            {
+              choice: 'ask',
+              description: 'baz',
+              name: 'write',
+              readOnly: false,
+            },
           ],
           trustReadOnly: false,
           url,
@@ -264,8 +269,8 @@ test('a connector the user trusts runs its read-only tools without asking, also 
   const trusted = await call(
     headers,
     'PUT',
-    `/connectors/${added.connectors[0].id}/trust`,
-    { readOnly: true }
+    `/connectors/${added.connectors[0].id}/tools`,
+    { choices: {}, trustReadOnly: true }
   );
 
   script(
@@ -308,6 +313,46 @@ test('a connector the user trusts runs its read-only tools without asking, also 
   );
 });
 
+test('each tool of a connector can be allowed or turned off', async () => {
+  const headers = await signInAdmin();
+
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const path = `/connectors/${added.connectors[0].id}/tools`;
+
+  await call(headers, 'PUT', path, { choices: { read: 'off' } });
+
+  const { body: chosen } = await call(headers, 'PUT', path, {
+    choices: { write: 'allow' },
+  });
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'qux' }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect({
+    choices: chosen.connectors[0].tools.map(
+      ({ choice }: { choice: string }) => choice
+    ),
+    outputs: await toolOutputs(headers, id),
+    unknown: await call(headers, 'PUT', path, { choices: { bar: 'off' } }),
+  }).toEqual({
+    choices: ['off', 'allow'],
+    outputs: [
+      'Loaded 1 tool. They are available from your next call:\n- mcp__foo__write: baz',
+      'wrote qux',
+    ],
+    unknown: { body: { error: 'Tool not found' }, status: 404 },
+  });
+});
+
 test('the end of a long connector result can be read', async () => {
   const headers = await signInAdmin();
 
@@ -316,8 +361,8 @@ test('the end of a long connector result can be read', async () => {
     url: mcp(),
   });
 
-  await call(headers, 'PUT', `/connectors/${added.connectors[0].id}/trust`, {
-    readOnly: true,
+  await call(headers, 'PUT', `/connectors/${added.connectors[0].id}/tools`, {
+    choices: { read: 'allow' },
   });
 
   script(
@@ -719,7 +764,9 @@ test('calls that need a new token at the same time share it', async () => {
 
   const id = await signInConnector(headers, server.url);
 
-  await call(headers, 'PUT', `/connectors/${id}/trust`, { readOnly: true });
+  await call(headers, 'PUT', `/connectors/${id}/tools`, {
+    choices: { read: 'allow' },
+  });
 
   server.expire();
 

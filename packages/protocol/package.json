@@ -8,6 +8,7 @@
     "./assert": "./src/assert.ts",
     "./cards": "./src/cards.ts",
     "./chats": "./src/chats.ts",
+    "./connectors": "./src/connectors.ts",
     "./details": "./src/details.ts",
     "./failure": "./src/failure.ts",
     "./images": "./src/images.ts",

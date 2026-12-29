@@ -4,8 +4,10 @@ import {
   connectorsExtension,
   errorMessage,
   installExtension,
+  toolChoice,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
+import type { ToolChoice } from '@lab/protocol/connectors';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
@@ -36,7 +38,12 @@ type Row = typeof schema.connector.$inferSelect;
 export type ConnectorState =
   | {
       kind: 'connected';
-      tools: { description: string; name: string; readOnly: boolean }[];
+      tools: {
+        choice: ToolChoice;
+        description: string;
+        name: string;
+        readOnly: boolean;
+      }[];
     }
   | { kind: 'connecting' }
   | { kind: 'error'; message: string }
@@ -79,11 +86,17 @@ async function locked(id: number, task: () => Promise<void>) {
   }
 }
 
+function usable(connector: Connector) {
+  return connector.tools.some((tool) => toolChoice(connector, tool) !== 'off');
+}
+
 function syncOwner(ownerId: string) {
   const connected = [...entries]
     .toSorted(([left], [right]) => left - right)
     .flatMap(([, entry]) =>
-      entry.ownerId === ownerId && entry.kind === 'connected'
+      entry.ownerId === ownerId &&
+      entry.kind === 'connected' &&
+      usable(entry.connector)
         ? [entry.connector]
         : []
     );
@@ -159,6 +172,7 @@ async function connect({
   name,
   ownerId,
   slug,
+  toolChoices,
   trustReadOnly,
   url,
 }: Row): Promise<Entry> {
@@ -204,6 +218,7 @@ async function connect({
             text: resultText(result),
           };
         },
+        choices: toolChoices,
         name,
         slug: connectorSlug({ name, slug }),
         tools,
@@ -278,6 +293,7 @@ export function relabelConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
     if (row && entry?.kind === 'connected') {
       entry.connector = {
         ...entry.connector,
+        choices: row.toolChoices,
         name: row.name,
         slug: connectorSlug(row),
         trustReadOnly: row.trustReadOnly,
@@ -325,10 +341,11 @@ export function connectorState(id: number): ConnectorState {
     case 'connected':
       return {
         kind: 'connected',
-        tools: entry.connector.tools.map(({ description, name, readOnly }) => ({
-          description,
-          name,
-          readOnly,
+        tools: entry.connector.tools.map((tool) => ({
+          choice: toolChoice(entry.connector, tool),
+          description: tool.description,
+          name: tool.name,
+          readOnly: tool.readOnly,
         })),
       };
     case 'error':

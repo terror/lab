@@ -6,8 +6,8 @@ export const connector = {
   name: 'foo',
   status: 'connected',
   tools: [
-    { description: 'baz', name: 'bar', readOnly: true },
-    { description: 'qux', name: 'quux', readOnly: false },
+    { choice: 'ask', description: 'baz', name: 'bar', readOnly: true },
+    { choice: 'ask', description: 'qux', name: 'quux', readOnly: false },
   ],
   trustReadOnly: false,
   url: 'https://foo.com/mcp',

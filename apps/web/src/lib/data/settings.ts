@@ -133,6 +133,7 @@ export function useSettingsSections() {
 }
 
 export const settingsSearchSchema = z.object({
+  connector: z.number().int().optional().catch(undefined),
   error: z.string().optional().catch(undefined),
   section: z.enum(settingsSections).optional().catch(undefined),
 });

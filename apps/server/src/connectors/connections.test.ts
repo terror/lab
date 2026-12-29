@@ -140,8 +140,8 @@ test('connector tools get five minutes to answer', async () => {
     url: mcp(),
   });
 
-  await call(headers, 'PUT', `/connectors/${body.connectors[0].id}/trust`, {
-    readOnly: true,
+  await call(headers, 'PUT', `/connectors/${body.connectors[0].id}/tools`, {
+    choices: { read: 'allow' },
   });
 
   const callTool = spyOn(Client.prototype, 'callTool');
@@ -218,7 +218,7 @@ test('a connector is tried again after the database fails', async () => {
   ]);
 });
 
-test('renaming or trusting a connector keeps its connection', async () => {
+test('renaming a connector or choosing its tools keeps its connection', async () => {
   const headers = await signInAdmin();
 
   const { body } = await call(headers, 'POST', '/connectors', {
@@ -232,8 +232,8 @@ test('renaming or trusting a connector keeps its connection', async () => {
 
   await call(headers, 'PATCH', path, { name: 'Bar' });
 
-  const trusted = await call(headers, 'PUT', `${path}/trust`, {
-    readOnly: true,
+  const trusted = await call(headers, 'PUT', `${path}/tools`, {
+    choices: { read: 'allow' },
   });
 
   script(
@@ -250,7 +250,21 @@ test('renaming or trusting a connector keeps its connection', async () => {
     output: (await toolOutputs(headers, id)).at(-1),
   }).toEqual({
     closed: 0,
-    connectors: [{ ...body.connectors[0], name: 'Bar', trustReadOnly: true }],
+    connectors: [
+      {
+        ...body.connectors[0],
+        name: 'Bar',
+        tools: [
+          { choice: 'allow', description: 'bar', name: 'read', readOnly: true },
+          {
+            choice: 'ask',
+            description: 'baz',
+            name: 'write',
+            readOnly: false,
+          },
+        ],
+      },
+    ],
     output: 'read qux',
   });
 });
