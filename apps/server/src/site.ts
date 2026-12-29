@@ -10,7 +10,7 @@ export function site(root: string) {
         c.header('cache-control', 'public, max-age=31536000, immutable');
       }
     })
-    .get('*', serveStatic({ root }))
+    .get('*', serveStatic({ precompressed: true, root }))
     .get('/assets/*', (c) => c.notFound())
-    .get('*', serveStatic({ root, path: 'index.html' }));
+    .get('*', serveStatic({ path: 'index.html', precompressed: true, root }));
 }
