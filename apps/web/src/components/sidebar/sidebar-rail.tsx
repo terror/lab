@@ -134,7 +134,7 @@ export function SidebarRail({
   const path = usePath();
 
   return (
-    <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar pb-safe-3 text-sidebar-foreground'>
+    <aside className='flex h-full w-14 flex-col items-center gap-2 pb-safe-3 text-sidebar-foreground'>
       <div className='-mb-1.5 flex h-12 shrink-0 items-center'>
         <RailMark onToggle={onToggle} selected={selected} />
       </div>
