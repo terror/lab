@@ -79,24 +79,33 @@ function placeId(id: string) {
   return createHash('sha256').update(id).digest('hex').slice(0, 8);
 }
 
-function place({
-  address_line1: title,
-  address_line2: address,
-  distance,
-  formatted,
-  lat,
-  lon,
-  name,
-  opening_hours: hours,
-  place_id: id,
-  website,
-}: Result): Place {
+function areaOf({ place_id: id, result_type: type }: Result) {
+  return type !== undefined && areas.has(type) ? id : undefined;
+}
+
+function place(result: Result): Place {
+  const {
+    address_line1: title,
+    address_line2: address,
+    distance,
+    formatted,
+    lat,
+    lon,
+    name,
+    opening_hours: hours,
+    place_id: id,
+    website,
+  } = result;
+
+  const area = areaOf(result);
+
   return {
     address: address ?? formatted,
     id: placeId(id),
     latitude: lat,
     longitude: lon,
     name: name ?? title ?? formatted,
+    ...(area !== undefined && { area }),
     ...(distance !== undefined && { distance }),
     ...(hours !== undefined && { hours }),
     ...(website !== undefined && { website }),
@@ -151,7 +160,7 @@ async function geocode(
       '/v1/geocode/search',
       {
         bias: around
-          ? `proximity:${around.lon},${around.lat}`
+          ? `proximity:${around.longitude},${around.latitude}`
           : 'countrycode:none',
         format: 'json',
         limit: String(limit),
@@ -170,10 +179,7 @@ async function nearby(
   { limit, radius }: { limit: number; radius?: number },
   signal: AbortSignal | undefined
 ) {
-  const point = `${around.lon},${around.lat}`;
-
-  const whole =
-    radius === undefined && areas.has(around.result_type ?? 'unknown');
+  const point = `${around.longitude},${around.latitude}`;
 
   const { features } = placesSchema.parse(
     await geoapify(
@@ -181,9 +187,10 @@ async function nearby(
       {
         bias: `proximity:${point}`,
         categories: category,
-        filter: whole
-          ? `place:${around.place_id}`
-          : `circle:${point},${radius ?? RADIUS}`,
+        filter:
+          radius === undefined && around.kind === 'area'
+            ? `place:${around.placeId}`
+            : `circle:${point},${radius ?? RADIUS}`,
         limit: String(limit),
       },
       signal
@@ -205,12 +212,20 @@ export type PlaceQuery = {
   radius?: number;
 };
 
-type Around = Pick<Result, 'formatted' | 'lat' | 'lon' | 'place_id'> & {
-  result_type?: string;
-};
+type Around = Pick<Place, 'address' | 'latitude' | 'longitude'> &
+  ({ kind: 'area'; placeId: string } | { kind: 'point' });
 
-function aroundPlace({ address, id, latitude, longitude }: Place): Around {
-  return { formatted: address, lat: latitude, lon: longitude, place_id: id };
+function aroundPlace({
+  address,
+  area,
+  latitude,
+  longitude,
+}: Omit<Place, 'id' | 'name'>): Around {
+  const center = { address, latitude, longitude };
+
+  return area === undefined
+    ? { ...center, kind: 'point' }
+    : { ...center, kind: 'area', placeId: area };
 }
 
 export async function placeAt(
@@ -241,13 +256,18 @@ export async function placeAt(
 }
 
 async function locate(near: string, signal: AbortSignal | undefined) {
-  const [around] = await geocode(near, 1, undefined, signal);
+  const [found] = await geocode(near, 1, undefined, signal);
 
-  if (!around) {
+  if (!found) {
     throw new Error(`Couldn’t find “${near}”. Try a fuller address.`);
   }
 
-  return around;
+  return aroundPlace({
+    address: found.formatted,
+    area: areaOf(found),
+    latitude: found.lat,
+    longitude: found.lon,
+  });
 }
 
 async function find(
@@ -290,7 +310,7 @@ export async function searchPlaces(
   return {
     count: results.length,
     places: results.map(place),
-    ...(around && { near: around.formatted }),
+    ...(around && { near: around.address }),
   };
 }
 

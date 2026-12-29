@@ -95,6 +95,7 @@ const passage = {
 
 const place = record({
   address: str(),
+  area: opt(str()),
   distance: opt(num()),
   here: opt(bool()),
   hours: opt(str()),

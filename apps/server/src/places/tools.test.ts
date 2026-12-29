@@ -84,6 +84,7 @@ test('the agent finds places and shows them on a map', async () => {
       radius: 500,
     }),
     toolCall('place_search', { near: 'qux', query: 'quux' }),
+    toolCall('place_search', { category: 'catering.cafe', near: '3b64db95' }),
     toolCall('map_show', { places: ['961b6dd3', '961b6dd3'] }),
     toolCall('map_show', { places: ['corge'] }),
     fauxAssistantMessage('foo')
@@ -92,7 +93,7 @@ test('the agent finds places and shows them on a map', async () => {
   const id = await chat(headers, { content: 'foo' });
 
   expect({
-    details: (await toolDetails(headers, id))[3],
+    details: (await toolDetails(headers, id))[4],
     outputs: await toolOutputs(headers, id),
     requests: requests.mock.calls.map(([input]) =>
       decodeURIComponent(url(input).href)
@@ -103,6 +104,7 @@ test('the agent finds places and shows them on a map', async () => {
       '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
       '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
       '[3b64db95] baz · baz · hours unknown\n\n[Near baz]',
+      '[961b6dd3] foo · bar · 12 m away · hours: Mo-Su 8:00-22:00 · https://foo.example\n\n[Near baz]',
       'The user sees a map with these places:\n1. foo',
       'No place has the id corge.',
     ],
@@ -113,6 +115,7 @@ test('the agent finds places and shows them on a map', async () => {
       'https://api.geoapify.com/v2/places?bias=proximity:4,3&categories=catering.cafe&filter=circle:4,3,500&limit=8&apiKey=qux',
       'https://api.geoapify.com/v1/geocode/search?bias=countrycode:none&format=json&limit=1&text=qux&apiKey=qux',
       'https://api.geoapify.com/v1/geocode/search?bias=proximity:4,3&format=json&limit=8&text=quux&apiKey=qux',
+      'https://api.geoapify.com/v2/places?bias=proximity:4,3&categories=catering.cafe&filter=place:bb&limit=8&apiKey=qux',
     ],
   });
 });
