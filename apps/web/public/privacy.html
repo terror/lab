@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Privacy · Lab</title>
+    <link rel="icon" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #ffffff;
+        --foreground: #0a0a0a;
+        --muted: #737373;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0a0a0a;
+          --foreground: #fafafa;
+          --muted: #a1a1a1;
+        }
+      }
+      body {
+        box-sizing: border-box;
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem;
+        background: var(--background);
+        color: var(--foreground);
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      h2 {
+        margin: 2rem 0 0.25rem;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      a {
+        color: var(--foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Privacy</h1>
+    <p>
+      Lab is a private, invite-only assistant run by one person for their
+      family.
+    </p>
+    <h2>What Lab stores</h2>
+    <p>
+      Your name, email and picture from Google, your chats, files and memories,
+      and the sign-ins for services you connect. Connector sign-ins are
+      encrypted.
+    </p>
+    <h2>Gmail</h2>
+    <p>
+      If you connect it, Lab reads, drafts, sends and organizes mail to do what
+      you ask. Emails it reads become part of that chat, so anyone you share the
+      chat with may see them.
+    </p>
+    <h2>Who else handles your data</h2>
+    <p>
+      The AI providers that answer your messages, the companies that host Lab
+      and run its tools, and Sentry for error reports. Lab doesn’t sell your
+      data, show ads or use your data to train AI models.
+    </p>
+    <h2>Google data</h2>
+    <p>
+      Lab’s use of information received from Google APIs follows the
+      <a
+        href="https://developers.google.com/terms/api-services-user-data-policy"
+        >Google API Services User Data Policy</a
+      >, including the Limited Use requirements.
+    </p>
+    <h2>Your choices</h2>
+    <p>
+      You can delete chats, and you can remove Lab’s access at any time in your
+      <a href="https://myaccount.google.com/connections">Google Account</a>.
+      Questions or requests?
+      <a href="https://github.com/terror/lab/issues">Open an issue</a>, without
+      including anything private.
+    </p>
+  </body>
+</html>
