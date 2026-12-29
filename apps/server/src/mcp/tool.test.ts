@@ -5,16 +5,19 @@ import { expect, spyOn, test } from 'bun:test';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import type { User } from '../account/auth';
-import { readOnlyTool } from './tool';
+import { type Caller, readOnlyTool } from './tool';
 
-const user: User = {
-  createdAt: new Date(0),
-  email: 'foo@example.com',
-  emailVerified: true,
-  id: 'foo',
-  name: 'foo',
-  updatedAt: new Date(0),
+const caller: Caller = {
+  agent: 'foo',
+  changes: false,
+  user: {
+    createdAt: new Date(0),
+    email: 'foo@example.com',
+    emailVerified: true,
+    id: 'foo',
+    name: 'foo',
+    updatedAt: new Date(0),
+  },
 };
 
 test('a tool says what failed only when the message is meant for people', async () => {
@@ -34,7 +37,7 @@ test('a tool says what failed only when the message is meant for people', async 
     run: async (_, { error }) => {
       throw errors[error];
     },
-  })(server, user);
+  })(server, caller);
 
   const client = new Client({ name: 'foo', version: '1.0.0' });
 

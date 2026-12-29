@@ -1,3 +1,4 @@
+import { AgentChanges } from '@/components/settings/agent-changes';
 import { AgentSetup } from '@/components/settings/agent-setup';
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -8,6 +9,7 @@ import {
   type Agent,
   agentName,
   agentsQueryOptions,
+  useAllowChanges,
   useDisconnectAgent,
 } from '@/lib/data/agents';
 import { shortDate } from '@/lib/format';
@@ -16,6 +18,7 @@ import { useState } from 'react';
 
 function AgentRow({ agent }: { agent: Agent }) {
   const [confirming, setConfirming] = useState(false);
+  const allow = useAllowChanges();
   const disconnect = useDisconnectAgent();
 
   const name = agentName(agent.name);
@@ -36,6 +39,12 @@ function AgentRow({ agent }: { agent: Agent }) {
         }
         description={`Last used ${shortDate(agent.usedAt ?? agent.connectedAt)}`}
         label={name}
+      />
+      <AgentChanges
+        checked={agent.changes}
+        disabled={allow.isPending}
+        id={`changes-${agent.id}`}
+        onCheckedChange={(changes) => allow.mutate({ changes, id: agent.id })}
       />
       <ConfirmDialog
         action='Disconnect'

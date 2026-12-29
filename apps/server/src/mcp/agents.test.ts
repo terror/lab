@@ -1,23 +1,30 @@
+import { schema } from '@lab/db';
 import { expect, setSystemTime, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { connect } from '../../test/agent';
 import { signIn } from '../../test/auth';
 import { call } from '../../test/client';
 import app from '../app';
+import { db } from '../core/db';
 import { env } from '../env';
 
 const HOUR = 60 * 60_000;
 
 async function ping(token: string) {
-  const response = await app.request('/api/mcp', {
-    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'ping' }),
-    headers: {
-      accept: 'application/json, text/event-stream',
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json',
+  const response = await app.request(
+    '/api/mcp',
+    {
+      body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'ping' }),
+      headers: {
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+      },
+      method: 'POST',
     },
-    method: 'POST',
-  });
+    { timeout: () => undefined }
+  );
 
   return {
     challenge: response.headers.get('www-authenticate'),
@@ -60,7 +67,7 @@ test('agents are listed until they are disconnected', async () => {
     left: ['baz'],
     names: ['bar', 'baz'],
     second: { challenge: null, status: 200 },
-    shape: ['connectedAt', 'id', 'name', 'usedAt'],
+    shape: ['changes', 'connectedAt', 'id', 'name', 'usedAt'],
   });
 });
 
@@ -86,6 +93,16 @@ test('an agent stays signed in after its token expires and you sign out', async 
     expired: refused,
     renewed: { challenge: null, status: 200 },
   });
+});
+
+test('a token stops working once its agent is no longer approved', async () => {
+  const { saved } = await connect(await signIn());
+
+  await db
+    .delete(schema.oauthConsent)
+    .where(eq(schema.oauthConsent.clientId, saved.client?.client_id ?? ''));
+
+  expect(await ping(saved.tokens?.access_token ?? '')).toEqual(refused);
 });
 
 test('an agent that names no resource connects', async () => {

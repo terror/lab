@@ -3,9 +3,10 @@ import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
-import { type User, requireAccess } from '../account/auth';
+import { requireAccess } from '../account/auth';
 import { db } from '../core/db';
 import { challenge, digest } from './sign-in';
+import type { Caller } from './tool';
 
 const {
   oauthAccessToken: access,
@@ -14,11 +15,14 @@ const {
   oauthRefreshToken: refresh,
 } = schema;
 
+const NAME_LENGTH = 100;
+
 export async function listAgents(userId: string) {
   return db
     .select({
+      changes: consent.changes,
       connectedAt: consent.createdAt,
-      id: consent.id,
+      id: consent.clientId,
       name: client.name,
       usedAt: max(access.createdAt),
     })
@@ -36,61 +40,89 @@ export async function listAgents(userId: string) {
     .orderBy(desc(consent.createdAt), consent.id);
 }
 
+export async function allowChanges(
+  userId: string,
+  id: string,
+  changes: boolean
+) {
+  const rows = await db
+    .update(consent)
+    .set({ changes })
+    .where(and(eq(consent.clientId, id), eq(consent.userId, userId)))
+    .returning({ id: consent.id });
+
+  return rows.length > 0;
+}
+
 export function disconnectAgent(userId: string, id: string) {
   return db.transaction(async (tx) => {
-    const [removed] = await tx
+    const removed = await tx
       .delete(consent)
-      .where(and(eq(consent.id, id), eq(consent.userId, userId)))
-      .returning({ clientId: consent.clientId });
+      .where(and(eq(consent.clientId, id), eq(consent.userId, userId)))
+      .returning({ id: consent.id });
 
-    if (!removed) {
+    if (removed.length === 0) {
       return false;
     }
 
     for (const table of [access, refresh]) {
       await tx
         .delete(table)
-        .where(
-          and(eq(table.clientId, removed.clientId), eq(table.userId, userId))
-        );
+        .where(and(eq(table.clientId, id), eq(table.userId, userId)));
     }
 
     return true;
   });
 }
 
-async function tokenOwner(token: string) {
+async function tokenCaller(token: string): Promise<Caller | undefined> {
   const [row] = await db
-    .select({ user: schema.user })
+    .select({ changes: consent.changes, name: client.name, user: schema.user })
     .from(access)
     .innerJoin(schema.user, eq(schema.user.id, access.userId))
+    .innerJoin(client, eq(client.clientId, access.clientId))
+    .innerJoin(
+      consent,
+      and(
+        eq(consent.clientId, access.clientId),
+        eq(consent.userId, access.userId)
+      )
+    )
     .where(
       and(
         eq(access.token, digest(token)),
         gt(access.expiresAt, new Date()),
         isNull(access.revoked)
       )
-    );
+    )
+    .orderBy(consent.changes)
+    .limit(1);
 
-  return row?.user;
+  return (
+    row && {
+      agent: row.name?.trim().slice(0, NAME_LENGTH) || 'A coding agent',
+      changes: row.changes,
+      user: row.user,
+    }
+  );
 }
 
-export const requireAgent = createMiddleware<{ Variables: { user: User } }>(
+export const requireAgent = createMiddleware<{ Variables: { caller: Caller } }>(
   async (c, next) => {
     const [, token] =
       /^Bearer (\S+)$/i.exec(c.req.header('authorization') ?? '') ?? [];
 
-    const user = token === undefined ? undefined : await tokenOwner(token);
+    const caller = token === undefined ? undefined : await tokenCaller(token);
 
-    if (!user) {
+    if (!caller) {
       c.header('WWW-Authenticate', challenge);
 
       throw new HTTPException(401, { message: 'Sign in to use Lab' });
     }
 
-    await requireAccess(user);
+    await requireAccess(caller.user);
 
-    c.set('user', user);
+    c.set('caller', caller);
 
     await next();
   }
