@@ -8,7 +8,7 @@ async fn allow(
 ) -> ComputerResult<Folder> {
   let folder = folder(app)?;
 
-  if Settings::load(&config_dir(app)?)?.trusted {
+  if Settings::load(&config_dir(app)?)?.sharing.trusted() {
     return Ok(folder);
   }
 
@@ -36,9 +36,11 @@ pub(crate) async fn computer_ask(
       .ask("ask", &window, Prompt::trust(&folder(&app)?.root))
       .await?;
 
+  let Settings { id, sharing } = Settings::load(&config)?;
+
   let settings = Settings {
-    trusted,
-    ..Settings::load(&config)?
+    id,
+    sharing: sharing.trust(trusted),
   };
 
   settings.save(&config)?;
@@ -64,10 +66,10 @@ pub(crate) async fn computer_choose(
 ) -> ComputerResult<Option<Device>> {
   let config = config_dir(&app)?;
 
-  let settings = Settings::load(&config)?;
+  let Settings { id, sharing } = Settings::load(&config)?;
 
-  let start = match &settings.folder {
-    Some(folder) => folder.clone(),
+  let start = match sharing.folder() {
+    Some(folder) => folder.into(),
     None => home_dir(&app)?,
   };
 
@@ -83,7 +85,10 @@ pub(crate) async fn computer_choose(
 
   let folder = filesystem::canonicalize(&decode_path(chosen.path().into())?)?;
 
-  let settings = settings.share(folder);
+  let settings = Settings {
+    id,
+    sharing: sharing.share(folder),
+  };
 
   settings.save(&config)?;
 
@@ -103,10 +108,11 @@ pub(crate) async fn computer_leave(
 ) -> ComputerResult {
   let config = config_dir(&app)?;
 
+  let Settings { id, sharing } = Settings::load(&config)?;
+
   Settings {
-    on: false,
-    trusted: false,
-    ..Settings::load(&config)?
+    id,
+    sharing: sharing.leave(),
   }
   .save(&config)?;
 
@@ -201,11 +207,13 @@ fn decode_path(path: PathBuf) -> ComputerResult<Utf8PathBuf> {
 }
 
 fn folder(app: &AppHandle) -> ComputerResult<Folder> {
+  let Sharing::On { folder: root, .. } = Settings::load(&config_dir(app)?)?.sharing else {
+    return Err(computer_error::Off.build());
+  };
+
   Ok(Folder {
     home: home_dir(app)?,
-    root: Settings::load(&config_dir(app)?)?
-      .shared_folder()
-      .context(computer_error::Off)?,
+    root,
   })
 }
 
