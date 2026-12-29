@@ -180,7 +180,11 @@ test('stopping an answer returns the messages it withdrew even if naming the cha
     .mockImplementationOnce(commit)
     .mockRejectedValueOnce(error);
 
-  spyOn(harness(), 'conversation').mockResolvedValueOnce(conversation);
+  const open = harness().conversation.bind(harness());
+
+  spyOn(harness(), 'conversation').mockImplementation(async (id, context) =>
+    id === conversation.id ? conversation : open(id, context)
+  );
 
   expect(
     await call(headers, 'POST', `/conversations/${body.id}/abort`)
