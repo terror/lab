@@ -139,7 +139,8 @@ function Name() {
     >
       <Input
         aria-describedby={description}
-        autoComplete='name'
+        autoComplete='off'
+        data-1p-ignore
         id='name'
         maxLength={PERSON_NAME_LENGTH}
         onChange={(event) => setDraft(event.target.value)}
