@@ -5,6 +5,7 @@ import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
 import { call, chat, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
 import { toConversationId } from '../core/ids';
 
 type Run = Awaited<ReturnType<typeof agent>>;
@@ -86,6 +87,25 @@ test('an agent can’t use chats people started', async () => {
     refused,
     { isError: true, text: 'Chat not found' },
   ]);
+});
+
+test('an agent loses its chat once people share it', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const run = await agent(owner.headers, { changes: true });
+
+  const { id } = await start(run);
+
+  await settle(id);
+
+  await call(owner.headers, 'PUT', `/conversations/${id}/people`, {
+    people: [member.id],
+  });
+
+  expect(await run('chat_wait', { chat: id })).toEqual({
+    isError: true,
+    text: 'Chat not found',
+  });
 });
 
 test('an agent’s chat can’t touch your memories or other chats, even from a script', async () => {

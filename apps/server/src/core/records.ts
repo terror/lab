@@ -148,13 +148,17 @@ export function openItem(userId: string) {
   );
 }
 
-export async function isShared(id: ConversationId) {
+export async function sharedSince(id: ConversationId) {
   const [row] = await db
     .select({ sharedAt: schema.conversation.sharedAt })
     .from(schema.conversation)
     .where(eq(schema.conversation.id, id));
 
-  return Boolean(row?.sharedAt);
+  return row?.sharedAt ?? undefined;
+}
+
+export async function isShared(id: ConversationId) {
+  return (await sharedSince(id)) !== undefined;
 }
 
 export function contains(column: AnyPgColumn, search: string) {

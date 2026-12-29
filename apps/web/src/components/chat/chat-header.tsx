@@ -21,7 +21,7 @@ import { useProject } from '@/lib/data/projects';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/client/chats';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Ellipsis, Pin } from 'lucide-react';
+import { ChevronRight, Ellipsis, Pin, UserPlus } from 'lucide-react';
 import { useRef } from 'react';
 
 function ProjectCrumb({ id }: { id: number }) {
@@ -105,7 +105,11 @@ function useChatHeader(id: number) {
 
   const reader = summary.data?.owned === false;
 
-  const shared = useSharedMenu({ id, owned: !reader, shared: Boolean(people) });
+  const shared = useSharedMenu({
+    id,
+    owned: summary.data?.owned === true,
+    shared: Boolean(people),
+  });
 
   const trace = useTraceMenu({ id, owned: !reader });
 
@@ -255,6 +259,17 @@ export function ChatHeader({ id }: { id: number }) {
       <ChatOptions align='start' header={header} size='icon-sm' title={title} />
       {people && (
         <PeopleButton onClick={shared.onPeople} people={speakersIn(people)} />
+      )}
+      {shared.items.onShare && (
+        <Button
+          className='ml-auto'
+          onClick={shared.items.onShare}
+          size='sm'
+          variant='ghost'
+        >
+          <UserPlus aria-hidden='true' />
+          Share
+        </Button>
       )}
       {shared.dialogs}
       {header.trace.sheet}

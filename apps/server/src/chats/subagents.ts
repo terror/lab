@@ -6,9 +6,28 @@ import { HTTPException } from 'hono/http-exception';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { lineage } from './lineage';
+import { isPrivate } from './private';
+
+async function startedPrivate(
+  subagent: Conversation,
+  hiddenBefore: Date | undefined
+) {
+  const { items } = await subagent.entries(
+    { order: 'ascending' },
+    1,
+    undefined,
+    BACKGROUND_CONTEXT
+  );
+
+  return items.some((entry) => isPrivate(entry, hiddenBefore));
+}
 
 export const ownedSubagent = createMiddleware<{
-  Variables: { conversation: Conversation; subagent: Conversation };
+  Variables: {
+    conversation: Conversation;
+    hiddenBefore: Date | undefined;
+    subagent: Conversation;
+  };
 }>(async (c, next) => {
   const id = toConversationId(Number(c.req.param('agentId')));
 
@@ -28,7 +47,7 @@ export const ownedSubagent = createMiddleware<{
   const subagent =
     started && (await harness().conversation(id, BACKGROUND_CONTEXT));
 
-  if (!subagent) {
+  if (!subagent || (await startedPrivate(subagent, c.get('hiddenBefore')))) {
     throw new HTTPException(404, { message: 'Subagent not found' });
   }
 

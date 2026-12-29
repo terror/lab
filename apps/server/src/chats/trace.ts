@@ -12,7 +12,7 @@ import { readDetails } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { messageData } from './message-entry';
+import { HANDOFF_KIND, messageData } from './message-entry';
 
 const PAGE = 100;
 
@@ -115,6 +115,7 @@ function answerFacts({
 
 const userTitles = new Map([
   [CompactionEntry.kind, 'Compaction'],
+  [HANDOFF_KIND, 'Shared'],
   [ResetEntry.kind, 'Reset'],
 ]);
 
@@ -190,7 +191,9 @@ export function traceStep(entry: EntryRecord, agent: string | null) {
 
 export type TraceStep = ReturnType<typeof traceStep>;
 
-async function allEntries(conversation: Conversation): Promise<EntryRecord[]> {
+export async function allEntries(
+  conversation: Conversation
+): Promise<EntryRecord[]> {
   return (
     await Array.fromAsync(
       pages((cursor) =>

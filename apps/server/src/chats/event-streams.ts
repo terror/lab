@@ -65,10 +65,13 @@ async function watching(headers: Headers, id: ConversationId) {
   return user !== undefined && (await canOpen(user.id, id));
 }
 
-export async function openingView(conversation: Conversation) {
+export async function openingView(
+  conversation: Conversation,
+  hiddenBefore: Date | undefined
+) {
   const watch = await conversation.watch(BACKGROUND_CONTEXT);
 
-  const view = stripView(watch.value);
+  const view = stripView(watch.value, hiddenBefore);
 
   await watch.stop();
 
@@ -83,11 +86,13 @@ export function streamEvents(
   {
     chatId,
     from,
+    hiddenBefore,
     plans,
     userId,
   }: {
     chatId: ConversationId;
     from?: EntryId;
+    hiddenBefore: Date | undefined;
     plans: boolean;
     userId: string;
   }
@@ -118,16 +123,19 @@ export function streamEvents(
         return;
       }
 
-      await send('value', JSON.stringify(stripView(watch.value)));
+      await send('value', JSON.stringify(stripView(watch.value, hiddenBefore)));
 
       watch.start(async (call) => {
         if (call.kind === 'value') {
           const replaced = call.ops.some(([kind]) => kind === 'r');
 
           if (replaced) {
-            await send('value', JSON.stringify(stripView(call.value)));
+            await send(
+              'value',
+              JSON.stringify(stripView(call.value, hiddenBefore))
+            );
           } else {
-            await send('ops', stripOps(call.ops));
+            await send('ops', stripOps(call.ops, hiddenBefore));
           }
 
           void status.report(call.value);

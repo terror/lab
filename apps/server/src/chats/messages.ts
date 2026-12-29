@@ -72,11 +72,11 @@ function escape(value: string) {
     .replaceAll('>', '&gt;');
 }
 
-function signed(name: string, text: string) {
+export function signed(name: string, text: string) {
   return `<message from="${escape(name)}">\n${text.replace(/<(?=\/?message\b)/gi, '&lt;')}\n</message>`;
 }
 
-function prompt({ attachments, author, content }: Authored) {
+export function prompt({ attachments, author, content }: Authored) {
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
     .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);

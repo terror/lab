@@ -8,7 +8,13 @@ import type {
 } from '@earendil-works/pi-durable';
 import { docKinds, inboxState } from '@lab/protocol/activity';
 
-import { type MessageData, messageData, queuedEntry } from './message-entry';
+import {
+  HANDOFF_KIND,
+  type MessageData,
+  messageData,
+  queuedEntry,
+} from './message-entry';
+import { withoutPrivate } from './private';
 
 type Part = { data?: string; text?: string; type: string };
 
@@ -35,11 +41,23 @@ function attachedText(entry: Parameters<typeof messageData>[0]) {
     : undefined;
 }
 
-export function stripEntry(entry: EntryRecord): EntryRecord {
+export function stripEntry(
+  stored: EntryRecord,
+  hiddenBefore: Date | undefined
+): EntryRecord {
+  const entry = withoutPrivate(stored, hiddenBefore);
+
   const message = entry.model?.[0];
 
   if (!message) {
     return entry;
+  }
+
+  if (entry.kind === HANDOFF_KIND) {
+    return {
+      ...entry,
+      model: [{ content: '', role: 'user', timestamp: message.timestamp }],
+    };
   }
 
   if (message.role === 'system') {
@@ -119,7 +137,10 @@ function stripInbox({ items }: InboxState) {
   return { items: items.map(stripQueued) };
 }
 
-export function stripView(view: ConversationView): ConversationView {
+export function stripView(
+  view: ConversationView,
+  hiddenBefore: Date | undefined
+): ConversationView {
   const inbox = inboxState(view);
 
   return {
@@ -128,13 +149,13 @@ export function stripView(view: ConversationView): ConversationView {
       ...view.docs,
       ...(inbox && { [docKinds.inbox]: stripInbox(inbox) }),
     },
-    entries: view.entries.map(stripEntry),
+    entries: view.entries.map((entry) => stripEntry(entry, hiddenBefore)),
   };
 }
 
 const INBOX = `docs/${docKinds.inbox}`;
 
-function stripOp(op: Op) {
+function stripOp(op: Op, hiddenBefore: Date | undefined) {
   if (op[0] === 's' && op[1].join('/') === INBOX) {
     const [kind, path, inbox] = op;
 
@@ -154,7 +175,9 @@ function stripOp(op: Op) {
         path,
         start,
         removed,
-        (added as unknown as EntryRecord[]).map(stripEntry),
+        (added as unknown as EntryRecord[]).map((entry) =>
+          stripEntry(entry, hiddenBefore)
+        ),
       ];
     case `${INBOX}/items`:
       return [
@@ -169,6 +192,6 @@ function stripOp(op: Op) {
   }
 }
 
-export function stripOps(ops: readonly Op[]) {
-  return JSON.stringify(ops.map(stripOp));
+export function stripOps(ops: readonly Op[], hiddenBefore: Date | undefined) {
+  return JSON.stringify(ops.map((op) => stripOp(op, hiddenBefore)));
 }
