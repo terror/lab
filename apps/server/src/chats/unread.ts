@@ -123,34 +123,36 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
         return {};
       }
 
-      if (latest.author.id === userId) {
-        return !latest.author.asked || busy.has(row.id)
-          ? {}
-          : {
-              answered: {
-                ...row,
-                projectId: owner.id === userId ? row.projectId : null,
-              },
-            };
-      }
-
       const readAt = owner.id === userId ? ownerReadAt : memberReadAt;
 
-      const mention = messages.find(
-        ({ mentioned, sentAt }) => mentioned && (!readAt || sentAt > readAt)
-      );
+      const fresh = messages.filter(({ sentAt }) => !readAt || sentAt > readAt);
+
+      const asked = fresh.find(({ author }) => author.asked);
+
+      const mention = fresh.find(({ mentioned }) => mentioned);
+
+      const written =
+        latest.author.id === userId
+          ? []
+          : [...new Set([latest, mention ?? latest])];
 
       return {
-        messages: [...new Set([latest, mention ?? latest])].map(
-          ({ author, mentioned, sentAt, text }) => ({
-            from: author.name,
-            id: row.id,
-            mentioned,
-            preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
-            sentAt: sentAt.toISOString(),
-            title: row.title,
-          })
-        ),
+        answered:
+          asked?.author.id === userId && !busy.has(row.id)
+            ? {
+                ...row,
+                finishedAt: asked.sentAt,
+                projectId: owner.id === userId ? row.projectId : null,
+              }
+            : undefined,
+        messages: written.map(({ author, mentioned, sentAt, text }) => ({
+          from: author.name,
+          id: row.id,
+          mentioned,
+          preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
+          sentAt: sentAt.toISOString(),
+          title: row.title,
+        })),
       };
     })
   );
