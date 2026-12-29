@@ -78,14 +78,14 @@ async function remember(
     .where(and(eq(table.endpoint, endpoint), eq(table.sessionId, sessionId)));
 }
 
-async function send(subscription: Subscription, due: Alerts) {
+async function send(subscription: Subscription, due: Alerts, badge: number) {
   const told = [...(subscription.told ?? [])];
 
   const failed = new Array<string>();
 
   for (const alert of due.filter(({ key }) => !told.includes(key))) {
     try {
-      await sendPush(subscription, alert);
+      await sendPush(subscription, { ...alert, badge });
 
       told.push(alert.key);
 
@@ -141,10 +141,12 @@ async function tell(id: string, rows: readonly Subscriber[]) {
     untold(news.due, rows).map((alert) => sumUp(alert, news, id))
   );
 
+  const badge = new Set(alerts.map((alert) => alert.id)).size;
+
   const failed = await Promise.all(
     rows.map(async ({ subscription }) => {
       if (subscription.told) {
-        return send(subscription, due);
+        return send(subscription, due, badge);
       }
 
       await remember(

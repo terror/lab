@@ -11,9 +11,10 @@ import { useStoredPreferences } from '@/lib/data/preferences';
 import { PresenceBeat } from '@/lib/data/presence';
 import { queryClient } from '@/lib/data/query-client';
 import { Alerts } from '@/lib/feel/alerts';
+import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
-import { inDesktopApp } from '@/lib/native';
+import { inDesktopApp, inHomeScreenApp } from '@/lib/native';
 import { Outlet } from '@tanstack/react-router';
 import { useState } from 'react';
 
@@ -56,6 +57,7 @@ function SignedIn({ userId }: { userId: string }) {
       <PresenceBeat />
       {inDesktopApp() && <MacLink />}
       {inDesktopApp() && <MenuBar />}
+      {inHomeScreenApp() && <Badge />}
     </SearchProvider>
   );
 }

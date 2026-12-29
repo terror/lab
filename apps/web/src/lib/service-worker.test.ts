@@ -59,6 +59,8 @@ test('a page that can’t be reached shows the offline page', async () => {
 test('a pushed alert opens its chat in a window that is already open', async () => {
   await installWorker();
 
+  const setAppBadge = vi.spyOn(navigator, 'setAppBadge').mockResolvedValue();
+
   const showNotification = vi.fn();
 
   const openWindow = vi.fn();
@@ -76,7 +78,7 @@ test('a pushed alert opens its chat in a window that is already open', async () 
   vi.stubGlobal('clients', { matchAll, openWindow });
 
   await dispatch('push', {
-    data: { json: () => ({ body: 'foo', id: 1, title: 'bar' }) },
+    data: { json: () => ({ badge: 2, body: 'foo', id: 1, title: 'bar' }) },
   });
 
   const notification = { close: vi.fn(), data: 1 };
@@ -85,10 +87,12 @@ test('a pushed alert opens its chat in a window that is already open', async () 
   await dispatch('notificationclick', { notification });
 
   expect([
+    setAppBadge.mock.calls,
     showNotification.mock.calls,
     page.postMessage.mock.calls,
     openWindow.mock.calls,
   ]).toEqual([
+    [[2]],
     [['bar', { body: 'foo', data: 1, icon: '/icon-192.png', tag: 'lab-1' }]],
     [[{ chat: 1 }, []]],
     [['/c/1']],
