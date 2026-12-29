@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { expect, jest, spyOn, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -23,10 +23,13 @@ test('deleted chats keep their owner for late usage', async () => {
   expect(await owners([id])).toEqual(new Map([[id, row?.ownerId ?? '']]));
 });
 
-test('a periodic job runs one at a time, survives a failure, and finishes before it stops', async () => {
+test('a periodic job skips a turn while it runs, survives a failure, and finishes before it stops', async () => {
   spyOn(console, 'error').mockImplementation(() => undefined);
 
-  const held = Promise.withResolvers<void>();
+  const [started, held] = [
+    Promise.withResolvers<void>(),
+    Promise.withResolvers<void>(),
+  ];
 
   const order: string[] = [];
 
@@ -35,15 +38,14 @@ test('a periodic job runs one at a time, survives a failure, and finishes before
       throw new Error('foo');
     },
     async () => {
+      started.resolve();
+
       await held.promise;
     },
-    async () => undefined,
   ].entries();
 
-  jest.useFakeTimers();
-
   const stop = every(
-    10,
+    1,
     async () => {
       const [index, run] = runs.next().value ?? [];
 
@@ -56,26 +58,17 @@ test('a periodic job runs one at a time, survives a failure, and finishes before
     { immediately: true }
   );
 
-  jest.advanceTimersByTime(20);
+  await started.promise;
+
+  await Bun.sleep(20);
 
   const stopped = stop().then(() => order.push('stopped'));
-
-  jest.advanceTimersByTime(10);
-
-  jest.useRealTimers();
 
   held.resolve();
 
   await stopped;
 
-  expect(order).toEqual([
-    '0 started',
-    '1 started',
-    '1 finished',
-    '2 started',
-    '2 finished',
-    'stopped',
-  ]);
+  expect(order).toEqual(['0 started', '1 started', '1 finished', 'stopped']);
 });
 
 test('a flush waits only for work queued before it', async () => {

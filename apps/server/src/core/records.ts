@@ -34,9 +34,15 @@ export function every(
   task: () => Promise<void>,
   { immediately = false } = {}
 ) {
-  const queue = serial();
+  let current: Promise<void> | undefined;
 
-  const run = () => queue.run(task);
+  const run = () => {
+    current ??= task()
+      .catch(report)
+      .finally(() => {
+        current = undefined;
+      });
+  };
 
   const timer = setInterval(run, ms);
 
@@ -44,10 +50,10 @@ export function every(
     run();
   }
 
-  return () => {
+  return async () => {
     clearInterval(timer);
 
-    return queue.flush();
+    await current;
   };
 }
 
