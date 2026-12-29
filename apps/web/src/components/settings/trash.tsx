@@ -9,11 +9,11 @@ import { ListRow, ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import {
   type TrashItem,
-  deleteForever,
   emptyTrash,
   restoreFromTrash,
   trashKinds,
   trashQueryOptions,
+  useDeleteForever,
   useTrashAction,
 } from '@/lib/data/trash';
 import { useMoment } from '@/lib/feel/moment';
@@ -45,7 +45,7 @@ function TrashRow({
   const [confirming, setConfirming] = useState(false);
 
   const restore = useTrashAction(restoreFromTrash);
-  const remove = useTrashAction(deleteForever);
+  const remove = useDeleteForever();
 
   const present = useIsPresent();
   const emptying = usePresenceData() === true;

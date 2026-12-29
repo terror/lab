@@ -66,7 +66,7 @@ function clearDrafts({ chats }: { chats: number[] }) {
   }
 }
 
-export async function deleteForever(item: TrashRef) {
+async function deleteForever(item: TrashRef) {
   clearDrafts(await call(client.trash[':kind'][':id'].$delete(param(item))));
 }
 
@@ -82,6 +82,24 @@ export const trashedQueryKeys = [
 
 export function useTrashAction<T>(mutationFn: (value: T) => Promise<void>) {
   return useRefreshMutation(mutationFn, { invalidate: trashedQueryKeys });
+}
+
+export function useDeleteForever() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteForever,
+    onMutate: async ({ id, kind }: TrashRef) => {
+      const { queryKey } = trashQueryOptions;
+
+      await queryClient.cancelQueries({ queryKey });
+
+      queryClient.setQueryData(queryKey, (items) =>
+        items?.filter((item) => item.id !== id || item.kind !== kind)
+      );
+    },
+    onSettled: () => invalidateAll(queryClient, trashedQueryKeys),
+  });
 }
 
 export function useUndoTrash() {

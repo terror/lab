@@ -81,7 +81,7 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
   await expect.element(screen.getByText('foo')).not.toBeInTheDocument();
 });
 
-test('deleting a project forever turns off Restore and clears the drafts of its chats', async () => {
+test('a project deleted forever leaves at once and comes back if that fails', async () => {
   const deleted = Promise.withResolvers<Response>();
 
   stubFetch(({ pathname }) =>
@@ -99,8 +99,6 @@ test('deleting a project forever turns off Restore and clears the drafts of its 
       : deleted.promise
   );
 
-  window.localStorage.setItem('lab:foo:draft:8', '"bar"');
-
   const { screen } = await renderWithQuery(<Trash />);
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
@@ -115,15 +113,13 @@ test('deleting a project forever turns off Restore and clears the drafts of its 
     .getByRole('button', { name: 'Delete forever' })
     .click();
 
+  await expect.element(screen.getByText('Nothing to throw out')).toBeVisible();
+
+  deleted.resolve(new Response(null, { status: 500 }));
+
   await expect
     .element(screen.getByRole('button', { name: 'Restore foo' }))
-    .toBeDisabled();
-
-  deleted.resolve(Response.json({ chats: [8] }));
-
-  await expect
-    .poll(() => window.localStorage.getItem('lab:foo:draft:8'))
-    .toBe(null);
+    .toBeEnabled();
 });
 
 test('the trash loads again after a failed load', async () => {

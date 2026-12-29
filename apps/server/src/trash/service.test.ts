@@ -80,7 +80,7 @@ test('deleted conversations go to the trash until purged', async () => {
   });
 });
 
-test('a chat or project can’t be restored while it is deleted forever', async () => {
+test('a chat or project leaves the trash and can’t be restored while it is deleted forever', async () => {
   const headers = await signIn();
 
   const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
@@ -98,9 +98,15 @@ test('a chat or project can’t be restored while it is deleted forever', async 
 
   const restored = new Array<unknown>();
 
+  const listings = new Array<unknown>();
+
   useSandboxProvider({
     ...memoryProvider(),
     remove: async () => {
+      const { body: trash } = await call(headers, 'GET', '/trash');
+
+      listings.push(trash.items.map((item: { id: number }) => item.id));
+
       restored.push(
         await call(headers, 'POST', `/trash/${pending.shift()}/restore`)
       );
@@ -121,11 +127,13 @@ test('a chat or project can’t be restored while it is deleted forever', async 
 
   expect({
     chats: chats.map(({ status }) => status),
+    listings,
     projects: listed.projects,
     purged,
     restored,
   }).toEqual({
     chats: [404, 404],
+    listings: [[project], []],
     projects: [],
     purged: [
       { body: { chats: [id] }, status: 200 },
