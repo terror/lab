@@ -12,7 +12,7 @@ import { schema } from '@lab/db';
 import { ArtifactsDoc, forgetResults, templates } from '@lab/harness';
 import { chatActivity } from '@lab/protocol/activity';
 import { attachmentTextLimit } from '@lab/protocol/schemas';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
@@ -21,7 +21,7 @@ import { acceptsImages } from '../models/models';
 import { HANDOFF_KIND, type MessageData, messageData } from './message-entry';
 import { entryAttachments, prompt, signed } from './messages';
 import { answeringModel } from './model';
-import { addPeople, checkPeople, sharedAgent } from './sharing';
+import { addPeople, checkPeople, setPeople, sharedAgent } from './sharing';
 import { allEntries } from './trace';
 
 type Author = NonNullable<MessageData['author']>;
@@ -125,29 +125,42 @@ export async function shareChat(
 
   const entry = await handoff(conversation, owner);
 
-  await conversation.commit(async (tx) => {
-    const live = await tx.doc(LiveDoc, id);
-    const inbox = await tx.doc(InboxDoc, id);
+  const shared = await db.transaction(async (tx) => {
+    const table = schema.conversation;
 
-    if (chatActivity(live, inbox) !== 'idle') {
-      throw new HTTPException(409, {
-        message: 'Lab has to finish answering before you can share this chat',
-      });
-    }
-
-    await configure(tx, id, sharedAgent);
-    await forgetResults(tx, id);
-    await conversation.submit(tx, { entry, type: 'write' });
-  }, BACKGROUND_CONTEXT);
-
-  await db.transaction(async (tx) => {
     const sharedAt = new Date();
 
-    await tx
-      .update(schema.conversation)
+    const rows = await tx
+      .update(table)
       .set({ lastMessageAt: sharedAt, readAt: sharedAt, sharedAt })
-      .where(eq(schema.conversation.id, id));
+      .where(and(eq(table.id, id), isNull(table.sharedAt)))
+      .returning({ id: table.id });
+
+    if (rows.length === 0) {
+      return false;
+    }
 
     await addPeople(tx, id, people);
+
+    await conversation.commit(async (change) => {
+      const live = await change.doc(LiveDoc, id);
+      const inbox = await change.doc(InboxDoc, id);
+
+      if (chatActivity(live, inbox) !== 'idle') {
+        throw new HTTPException(409, {
+          message: 'Lab has to finish answering before you can share this chat',
+        });
+      }
+
+      await configure(change, id, sharedAgent);
+      await forgetResults(change, id);
+      await conversation.submit(change, { entry, type: 'write' });
+    }, BACKGROUND_CONTEXT);
+
+    return true;
   });
+
+  if (!shared) {
+    await setPeople(owner.id, id, people);
+  }
 }

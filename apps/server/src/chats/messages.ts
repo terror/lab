@@ -10,6 +10,7 @@ import {
   type InboxState,
   type SubmissionId,
   type UserInput,
+  configure,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
@@ -270,23 +271,20 @@ export async function selectConnectors(
 ) {
   const name = connectorsExtensionName(ownerId);
 
-  const stored = (
-    await harness().snapshot(AgentDoc, conversation.id, BACKGROUND_CONTEXT)
-  )?.extensions;
+  await conversation.commit(async (tx) => {
+    const stored = (await tx.doc(AgentDoc, conversation.id)).extensions;
 
-  if (Array.isArray(stored) || stored?.add?.includes(name)) {
-    return;
-  }
+    if (Array.isArray(stored) || stored?.add?.includes(name)) {
+      return;
+    }
 
-  await conversation.configure(
-    {
+    await configure(tx, conversation.id, {
       extensions: {
         add: [...(stored?.add ?? []), name].map((added) => ({ name: added })),
         remove: (stored?.remove ?? []).map((removed) => ({ name: removed })),
       },
-    },
-    BACKGROUND_CONTEXT
-  );
+    });
+  }, BACKGROUND_CONTEXT);
 }
 
 async function mentionsIn(
