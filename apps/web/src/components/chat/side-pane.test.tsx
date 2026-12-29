@@ -1,0 +1,216 @@
+import {
+  FakeEventSource,
+  drag,
+  renderWithRouter,
+  sent,
+  stubFetch,
+  stubRequestId,
+} from '@/test/helpers';
+import { useState } from 'react';
+import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import '@/index.css';
+
+import { Conversation } from './conversation';
+
+function message(id: number, role: 'assistant' | 'user', text: string) {
+  return {
+    conversationId: 1,
+    id,
+    kind: `pi.${role}`,
+    model: [{ content: [{ text, type: 'text' }], role, timestamp: 0 }],
+  };
+}
+
+const main = [message(1, 'user', 'foo'), message(3, 'assistant', 'bar baz')];
+
+const aside = [
+  ...main,
+  message(5, 'user', '> baz\n\nqux'),
+  message(7, 'assistant', 'quux'),
+];
+
+const origin = { after: 3, chat: { id: 1, title: 'foo' }, kind: 'side' };
+
+async function show(id: number, entries: unknown[]) {
+  await expect
+    .poll(() => String(FakeEventSource.current?.url))
+    .toBe(`${window.location.origin}/api/conversations/${id}/events`);
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id },
+    docs: {},
+    entries,
+  });
+}
+
+function Chat({ id }: { id: number }) {
+  const [side, setSide] = useState<number>();
+
+  return (
+    <Conversation
+      id={id}
+      onSide={(next) => setTimeout(() => setSide(next), 50)}
+      side={side}
+    />
+  );
+}
+
+async function open(id: number, entries: unknown[], sides: object[] = []) {
+  await page.viewport(1200, 800);
+
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const fetch = stubFetch(async ({ pathname }, init) => {
+    if (pathname === '/api/conversations/2') {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+
+    if (init?.method === 'POST') {
+      return Response.json({ id: 2 });
+    }
+
+    if (init?.method === 'PATCH') {
+      return new Response(null, { status: 204 });
+    }
+
+    const replies: Record<string, object> = {
+      '/api/conversations/1': { forks: [], id: 1, sides },
+      '/api/conversations/2': { forks: [], id: 2, origin, sides: [] },
+      '/api/conversations/2/view': {
+        view: { conversation: { id: 2 }, docs: {}, entries: [] },
+      },
+      '/api/conversations/4': { forks: [], id: 4, origin, sides: [] },
+    };
+
+    return Response.json(replies[pathname] ?? { default: null, models: [] });
+  });
+
+  const { router, screen } = await renderWithRouter(() => <Chat id={id} />);
+
+  await show(id, entries);
+
+  return { fetch, router, screen };
+}
+
+test('a side chat starts beside the chat with what it is about', async () => {
+  const requestId = stubRequestId();
+
+  const { fetch, screen } = await open(1, main);
+
+  await expect.element(screen.getByText('bar baz')).toBeVisible();
+
+  const text = screen.getByText('bar baz').element().firstChild!;
+
+  window.getSelection()?.setBaseAndExtent(text, 4, text, 7);
+
+  const start = screen
+    .getByRole('toolbar', { name: 'Selected text' })
+    .getByRole('button', { name: 'Side chat' });
+
+  await expect.element(start).toBeInTheDocument();
+
+  start.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+  const pane = screen.getByRole('region', { name: 'Side chat' });
+
+  await expect.element(pane.getByLabelText('Quotes')).toHaveTextContent('baz');
+
+  expect(CSS.highlights.get('quoted')?.size).toBe(1);
+
+  drag('drop', pane.element().querySelector('header')!, 'corge.txt');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove corge.txt' }))
+    .toBeVisible();
+
+  await pane.getByRole('button', { name: 'Remove corge.txt' }).click();
+
+  await pane.getByRole('textbox', { name: 'Message' }).fill('qux');
+
+  const beside = vi.fn();
+
+  const observer = new MutationObserver(() =>
+    beside(document.querySelector('[aria-label="Side chat"]') !== null)
+  );
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  await pane.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .element(pane.getByLabelText('Side chat transcript'))
+    .toBeVisible();
+
+  observer.disconnect();
+
+  expect(beside).not.toHaveBeenCalledWith(false);
+
+  await show(2, aside);
+
+  await expect.element(pane.getByText('quux')).toBeVisible();
+
+  expect(pane.getByText('bar baz').elements()).toEqual([]);
+
+  expect(
+    sent(fetch, 'POST').find(
+      ([, path]) => path === '/api/conversations/1/branches'
+    )
+  ).toEqual([
+    'POST',
+    '/api/conversations/1/branches',
+    JSON.stringify({
+      attachments: [],
+      content: '> baz\n\nqux',
+      entryId: 3,
+      kind: 'side',
+      requestId,
+    }),
+  ]);
+});
+
+test('side chats stay under their answer and can move out of it', async () => {
+  const { fetch, router, screen } = await open(1, main, [
+    { after: 3, id: 2, title: 'qux' },
+    { after: 3, id: 4, title: 'corge' },
+  ]);
+
+  await screen
+    .getByRole('list', { name: 'Side chats' })
+    .getByRole('button', { name: 'qux' })
+    .click();
+
+  const pane = screen.getByRole('region', { name: 'Side chat' });
+
+  await expect.element(pane.getByText('1 of 2')).toBeVisible();
+
+  await show(2, aside);
+
+  await pane.getByRole('button', { name: 'Quote in main chat' }).click();
+
+  await expect
+    .element(screen.getByRole('list', { name: 'Quotes' }))
+    .toHaveTextContent('quux');
+
+  await pane.getByRole('button', { name: 'Next side chat' }).click();
+  await expect.element(pane.getByText('2 of 2')).toBeVisible();
+  await pane.getByRole('button', { name: 'Next side chat' }).click();
+  await expect.element(pane.getByText('1 of 2')).toBeVisible();
+  await pane.getByRole('button', { name: 'Open as its own chat' }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/2');
+
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/conversations/2', '{"aside":false}'],
+  ]);
+});
+
+test('a side chat as its own chat shows only what was said in it', async () => {
+  const { screen } = await open(2, aside);
+
+  await expect.element(screen.getByText('quux')).toBeVisible();
+
+  const text = screen.getByLabelText('Transcript').element().textContent;
+
+  expect(text).toMatch(/^Side chat of foobazqux/);
+});

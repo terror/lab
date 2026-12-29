@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useMediaQuery } from '@/lib/media';
-import { TextQuote } from 'lucide-react';
+import { MessageSquarePlus, TextQuote } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -76,9 +76,13 @@ function useSelected() {
 }
 
 export function SelectionMenu({
+  chat = 'main',
   onQuote,
+  sideOf,
 }: {
+  chat?: 'main' | 'side';
   onQuote: (text: string) => void;
+  sideOf?: (root: Element) => ((text: string) => void) | undefined;
 }) {
   const [selected, dismiss] = useSelected();
   const touch = useMediaQuery('(pointer: coarse)');
@@ -98,13 +102,28 @@ export function SelectionMenu({
     return null;
   }
 
+  const place =
+    selected.root.closest<HTMLElement>('[data-chat]')?.dataset.chat ?? 'main';
+
+  if (place !== chat) {
+    return null;
+  }
+
+  const onSide = sideOf?.(selected.root);
+
+  const pick = (action: (text: string) => void) => {
+    window.getSelection()?.removeAllRanges();
+    dismiss();
+    action(selected.text);
+  };
+
   return (
     <Popover.Root onOpenChange={dismiss} open>
       <Popover.Anchor virtualRef={anchor} />
       <Popover.Portal>
         <Popover.Content
           aria-label='Selected text'
-          className='z-50 animate-in rounded-menu bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-base ease-out fade-in-0 zoom-in-95'
+          className='z-50 flex animate-in rounded-menu bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-base ease-out fade-in-0 zoom-in-95'
           collisionPadding={8}
           hideWhenDetached
           onCloseAutoFocus={(event) => event.preventDefault()}
@@ -116,11 +135,7 @@ export function SelectionMenu({
           updatePositionStrategy='always'
         >
           <Button
-            onClick={() => {
-              window.getSelection()?.removeAllRanges();
-              dismiss();
-              onQuote(selected.text);
-            }}
+            onClick={() => pick(onQuote)}
             size='sm'
             type='button'
             variant='ghost'
@@ -128,6 +143,17 @@ export function SelectionMenu({
             <TextQuote aria-hidden='true' />
             Quote
           </Button>
+          {onSide && (
+            <Button
+              onClick={() => pick(onSide)}
+              size='sm'
+              type='button'
+              variant='ghost'
+            >
+              <MessageSquarePlus aria-hidden='true' />
+              Side chat
+            </Button>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

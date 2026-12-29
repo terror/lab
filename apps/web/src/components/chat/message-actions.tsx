@@ -1,5 +1,6 @@
 import { ModelPicker } from '@/components/composer/model-picker';
 import { CopyAction } from '@/components/shared/copy-action';
+import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
 import { withoutCitations } from '@/lib/chat/citations';
@@ -9,10 +10,12 @@ import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import {
   GitFork,
+  MessageSquarePlus,
   RotateCcw,
   ScrollText,
   Shuffle,
   Square,
+  TextQuote,
   Volume2,
 } from 'lucide-react';
 import { type ReactNode, use, useEffect, useRef, useState } from 'react';
@@ -135,7 +138,9 @@ export function MessageActions({
   latest,
   model,
   onFork,
+  onQuote,
   onRetry,
+  onSide,
   spin,
   text,
   versions,
@@ -144,7 +149,9 @@ export function MessageActions({
   latest: boolean;
   model: ModelChoice | undefined;
   onFork?: () => void;
+  onQuote?: (text: string) => void;
   onRetry: Retry | undefined;
+  onSide?: (text: string) => void;
   spin: boolean;
   text: string;
   versions: ReactNode;
@@ -165,6 +172,11 @@ export function MessageActions({
         {onRetry && (
           <RetryActions model={model} onRetry={onRetry} spin={spin} />
         )}
+        {text && onSide && (
+          <IconButton label='Side chat' onClick={() => onSide(text)}>
+            <MessageSquarePlus aria-hidden='true' className='size-4' />
+          </IconButton>
+        )}
         {onFork && (
           <IconButton label='Fork from here' onClick={onFork}>
             <GitFork aria-hidden='true' className='size-4' />
@@ -174,6 +186,12 @@ export function MessageActions({
           <IconButton label='View trace' onClick={() => viewRun(entryId)}>
             <ScrollText aria-hidden='true' className='size-4' />
           </IconButton>
+        )}
+        {text && onQuote && (
+          <Button onClick={() => onQuote(text)} size='sm' variant='ghost'>
+            <TextQuote aria-hidden='true' />
+            Quote in main chat
+          </Button>
         )}
       </div>
     </MessageFooter>

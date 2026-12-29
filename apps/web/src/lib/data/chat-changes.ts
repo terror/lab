@@ -14,6 +14,7 @@ import { trashedQueryKeys, useUndoTrash } from './trash';
 async function updateConversation(
   id: number,
   json: {
+    aside?: false;
     computer?: ComputerPlace;
     pinned?: boolean;
     projectId?: number | null;
@@ -102,6 +103,24 @@ export function useMoveChat(id: number, onListed: () => void) {
   });
 
   return move;
+}
+
+export function useKeepChat(id: number) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const currentPath = useCurrentPath();
+
+  return useMutation({
+    mutationFn: () => updateConversation(id, { aside: false }),
+    onMutate: currentPath,
+    onSuccess: async (_data, _variables, from) => {
+      if (currentPath() === from) {
+        await navigate({ params: { id }, to: '/c/$id' });
+      }
+
+      await invalidateAll(queryClient, [conversationsQueryKey]);
+    },
+  });
 }
 
 export function useDeleteChat(id: number) {

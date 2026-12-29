@@ -88,6 +88,7 @@ test('conversations can be fetched', async () => {
     projectId: null,
     running: false,
     shared: null,
+    sides: [],
     title: 'foo',
   };
 

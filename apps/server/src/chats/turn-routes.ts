@@ -21,7 +21,6 @@ import { answerAsk } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {
   DRAFT_BYTES,
-  MESSAGE_BYTES,
   draftSchema,
   emptyMessage,
   nonEmpty,
@@ -72,8 +71,13 @@ const retrying = validator('json', z.object({ model: modelSchema.optional() }));
 
 const branching = validator(
   'json',
-  branchSchema.and(z.object({ requestId: z.uuid().optional() })),
-  MESSAGE_BYTES
+  branchSchema
+    .and(z.object({ requestId: z.uuid().optional() }))
+    .refine(
+      (request) => request.kind !== 'side' || nonEmpty(request),
+      emptyMessage
+    ),
+  DRAFT_BYTES
 );
 
 const turns = new Hono()

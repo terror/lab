@@ -1,3 +1,4 @@
+import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
@@ -17,6 +18,29 @@ type Reply = Extract<Row, { kind: 'assistant' }>;
 type SavedReply = Extract<Reply, { state: 'saved' }>;
 
 const replyCache = new WeakMap<SavedReply, WeakMap<SavedReply, SavedReply>>();
+
+export function answerEnd(reply: SavedReply): number {
+  return reply.rounds.at(-1)?.entryId ?? reply.entryId;
+}
+
+export function itemsAfter(items: readonly TranscriptItem[], after: number) {
+  const reached = items.some(
+    (item) => item.kind === 'entry' && item.entry.id <= after
+  );
+
+  return items.filter((item) => {
+    switch (item.kind) {
+      case 'earlier':
+        return !reached;
+      case 'entry':
+        return item.entry.id > after;
+      case 'gap':
+        return item.upTo > after;
+      default:
+        return assertNever(item);
+    }
+  });
+}
 
 function savedReply(row: Row | undefined) {
   return row?.kind === 'assistant' && row.state === 'saved' ? row : undefined;

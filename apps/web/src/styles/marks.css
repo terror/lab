@@ -1137,6 +1137,10 @@
     backwards;
 }
 
+::highlight(quoted) {
+  background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
 ::highlight(found) {
   background-color: color-mix(in oklab, var(--foreground) 20%, transparent);
 }

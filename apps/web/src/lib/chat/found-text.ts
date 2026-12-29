@@ -99,7 +99,10 @@ export function entryRanges(
 
 const marks = ['found', 'found-current'] as const;
 
-export function markRanges(name: (typeof marks)[number], ranges: Range[]) {
+export function markRanges(
+  name: 'quoted' | (typeof marks)[number],
+  ranges: Range[]
+) {
   if ('highlights' in CSS) {
     CSS.highlights.set(name, new Highlight(...ranges));
   }

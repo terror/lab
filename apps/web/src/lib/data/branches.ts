@@ -4,9 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
+import type { Attachment } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
+import { openConversation } from './conversation-stream';
 import { conversationsQueryKey } from './conversations';
+import { settleDraft } from './drafts';
+import type { ModelChoice } from './models';
 
 type Summary = InferResponseType<
   (typeof client.conversations)[':id']['$get'],
@@ -16,6 +20,8 @@ type Summary = InferResponseType<
 export type Fork = Summary['forks'][number];
 
 export type Origin = NonNullable<Summary['origin']>;
+
+export type Side = Summary['sides'][number];
 
 export type BranchRequest = InferRequestType<
   (typeof client.conversations)[':id']['branches']['$post']
@@ -66,6 +72,53 @@ export function useBranch(id: number) {
       }
 
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+    },
+  });
+}
+export function useStartSide(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      after,
+      attachments,
+      content,
+      model,
+    }: {
+      after: number;
+      attachments: Attachment[];
+      content: string;
+      model: ModelChoice | undefined;
+      text: string;
+    }) => {
+      const side = await sendOnce(
+        `side:${after}`,
+        content,
+        attachments,
+        (requestId) =>
+          call(
+            client.conversations[':id'].branches.$post({
+              json: {
+                attachments,
+                content,
+                entryId: after,
+                kind: 'side',
+                model,
+                requestId,
+              },
+              param: { id: String(id) },
+            })
+          )
+      );
+
+      await openConversation(queryClient, side.id);
+
+      return side.id;
+    },
+    onSuccess: (_, { after, text }) => {
+      settleDraft(`side:${after}`, text);
+
+      return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
     },
   });
 }

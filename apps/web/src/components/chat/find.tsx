@@ -45,14 +45,12 @@ function arrivedAt({ at, q }: Arrival): Find {
 
 const SETTLE_FRAMES = 10;
 
-const noEntries: readonly number[] = [];
-
 const noWords: readonly string[] = [];
 
 export function useFind({
   arrival,
   id,
-  transcript: { items, keyed, loading, loadTo },
+  transcript: { after, items, keyed, loading, loadTo },
   viewport,
 }: {
   arrival: Arrival | undefined;
@@ -87,7 +85,10 @@ export function useFind({
 
   const found = searching ? matches.data : undefined;
 
-  const entries = found?.entries ?? noEntries;
+  const entries = useMemo<readonly number[]>(
+    () => (found?.entries ?? []).filter((entry) => entry > after),
+    [after, found?.entries]
+  );
 
   const current = jump?.at;
 
