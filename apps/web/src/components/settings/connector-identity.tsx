@@ -20,7 +20,8 @@ const statuses: Record<
   error: { label: ({ error }) => error ?? 'Couldn’t connect', tone: 'failed' },
   off: { label: () => 'Off', tone: 'off' },
   unauthorized: {
-    label: () => 'Sign in to use this connector',
+    label: ({ hasKey }) =>
+      hasKey ? 'This API key doesn’t work' : 'Sign in to use this connector',
     tone: 'attention',
   },
 };

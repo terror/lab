@@ -1,6 +1,9 @@
 import { schema } from '@lab/db';
 import { errorMessage } from '@lab/harness';
-import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
+import {
+  CONNECTOR_KEY_LENGTH,
+  CONNECTOR_NAME_LENGTH,
+} from '@lab/protocol/lengths';
 import { and, asc, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -10,6 +13,7 @@ import { type Transaction, db, lockOwner } from '../core/db';
 import { policy } from '../core/policy';
 import { found } from '../http/found';
 import { plainText } from '../http/validator';
+import { saveKey, sealedKey } from './auth';
 import {
   connectorState,
   refreshConnector,
@@ -20,7 +24,17 @@ import { connectorSlug, nameSlug } from './names';
 
 const table = schema.connector;
 
+const authTable = schema.connectorAuth;
+
+export const connectorKeyField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(CONNECTOR_KEY_LENGTH)
+  .regex(/^[!-~]+$/, 'API keys can’t have spaces or special characters');
+
 export const connectorFields = z.object({
+  apiKey: connectorKeyField.optional(),
   name: plainText.trim().min(1).max(CONNECTOR_NAME_LENGTH),
   url: z.url({
     error: 'Enter a full URL, like https://example.com/mcp',
@@ -30,18 +44,22 @@ export const connectorFields = z.object({
 
 export async function listConnectors(ownerId: string) {
   const rows = await db
-    .select()
+    .select({ auth: authTable.state, connector: table })
     .from(table)
+    .leftJoin(authTable, eq(authTable.connectorId, table.id))
     .where(eq(table.ownerId, ownerId))
     .orderBy(asc(table.createdAt));
 
   return {
-    connectors: rows.map(({ enabled, id, name, trustReadOnly, url }) => {
+    connectors: rows.map(({ auth, connector }) => {
+      const { enabled, id, name, trustReadOnly, url } = connector;
+
       const state = connectorState(id);
 
       return {
         enabled,
         error: state.kind === 'error' ? state.message : null,
+        hasKey: sealedKey(id, auth) !== undefined,
         id,
         name,
         status: state.kind,
@@ -153,10 +171,9 @@ export const connectorChange = connectorFields
     'Nothing to change'
   );
 
-export async function checkConnector(
-  owner: Owner,
-  input: { name: string; url: string }
-) {
+type ConnectorInput = { apiKey?: string; name: string; url: string };
+
+export async function checkConnector(owner: Owner, input: ConnectorInput) {
   const fields = valid(connectorFields, input);
 
   await checkUrl(owner, fields.url);
@@ -164,11 +181,8 @@ export async function checkConnector(
   return fields;
 }
 
-export async function addConnector(
-  owner: Owner,
-  input: { name: string; url: string }
-) {
-  const { name, url } = await checkConnector(owner, input);
+export async function addConnector(owner: Owner, input: ConnectorInput) {
+  const { apiKey, name, url } = await checkConnector(owner, input);
 
   const [connector] = await db.transaction(async (tx) => {
     const { others } = await claimName(tx, owner.id, name);
@@ -179,6 +193,10 @@ export async function addConnector(
       .returning({ id: table.id });
 
     const { id } = found(created, 'Connector not found');
+
+    if (apiKey) {
+      await saveKey(id, apiKey, tx);
+    }
 
     return tx
       .update(table)
@@ -223,6 +241,18 @@ export async function updateConnector(
   } else {
     await refreshConnector(row);
   }
+}
+
+export async function changeConnectorKey(
+  owner: Owner,
+  id: number,
+  apiKey: string
+) {
+  const connector = await existing(owner.id, id);
+
+  await saveKey(id, apiKey);
+
+  await refreshConnector(connector);
 }
 
 export async function trustConnector(

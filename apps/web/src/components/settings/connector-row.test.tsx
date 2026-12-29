@@ -36,6 +36,30 @@ test('a connector that needs sign-in links to signing in', async () => {
     .toHaveAttribute('href', '/api/connectors/1/authorize');
 });
 
+test('a connector whose API key does not work can get a new one', async () => {
+  const fetch = stubFetch(() =>
+    Response.json({
+      connectors: [
+        { ...connector, hasKey: true, status: 'unauthorized', tools: [] },
+      ],
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await expect
+    .element(screen.getByText('This API key doesn’t work'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Change API key' }).click();
+  await screen.getByLabelText('API key').fill('foo');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'PUT'))
+    .toEqual([['PUT', '/api/connectors/1/key', '{"apiKey":"foo"}']]);
+});
+
 test('deleting a connector asks first', async () => {
   const fetch = stubFetch(() => Response.json({ connectors: [connector] }));
 

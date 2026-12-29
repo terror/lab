@@ -20,8 +20,10 @@ import {
 import { refreshConnector } from './connections';
 import {
   addConnector,
+  changeConnectorKey,
   connectorChange,
   connectorFields,
+  connectorKeyField,
   deleteConnector,
   existing,
   listConnectors,
@@ -43,6 +45,8 @@ const callback = validator(
 );
 
 const change = validator('json', connectorChange);
+
+const key = validator('json', z.object({ apiKey: connectorKeyField }));
 
 const trust = validator('json', z.object({ readOnly: z.boolean() }));
 
@@ -88,6 +92,17 @@ const connectors = new Hono()
     const user = c.get('user');
 
     await updateConnector(user, c.req.valid('param').id, c.req.valid('json'));
+
+    return c.json(await listConnectors(user.id));
+  })
+  .put('/:id/key', rateLimit('connectors'), idParam, key, async (c) => {
+    const user = c.get('user');
+
+    await changeConnectorKey(
+      user,
+      c.req.valid('param').id,
+      c.req.valid('json').apiKey
+    );
 
     return c.json(await listConnectors(user.id));
   })

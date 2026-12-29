@@ -16,7 +16,7 @@ import {
   toolOutputs,
 } from '../../test/client';
 import { clearConnectors, mcp, track } from '../../test/connectors';
-import { serveMcp, serveProtectedMcp } from '../../test/mcp';
+import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
@@ -41,6 +41,7 @@ test('connectors list the tools of their server', async () => {
         {
           enabled: true,
           error: null,
+          hasKey: false,
           id: body.connectors[0].id,
           name: 'Foo',
           status: 'connected',
@@ -108,6 +109,49 @@ test('a connector needs a full URL', async () => {
     await call(headers, 'POST', '/connectors', { name: 'Foo', url: 'foo' })
   ).toEqual({
     body: { error: 'Enter a full URL, like https://example.com/mcp' },
+    status: 400,
+  });
+});
+
+test('a connector with an API key that doesn’t work connects once it is changed', async () => {
+  const headers = await signInAdmin();
+
+  const { url } = track(serveKeyedMcp('foo'));
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    apiKey: 'bar',
+    name: 'Foo',
+    url,
+  });
+
+  const [added] = body.connectors;
+
+  const changed = await call(headers, 'PUT', `/connectors/${added.id}/key`, {
+    apiKey: ' foo ',
+  });
+
+  expect(
+    [added, changed.body.connectors[0]].map(({ hasKey, status }) => [
+      hasKey,
+      status,
+    ])
+  ).toEqual([
+    [true, 'unauthorized'],
+    [true, 'connected'],
+  ]);
+});
+
+test('an API key can’t have spaces', async () => {
+  const headers = await signInAdmin();
+
+  expect(
+    await call(headers, 'POST', '/connectors', {
+      apiKey: 'foo bar',
+      name: 'Foo',
+      url: mcp(),
+    })
+  ).toEqual({
+    body: { error: 'API keys can’t have spaces or special characters' },
     status: 400,
   });
 });

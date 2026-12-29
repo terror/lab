@@ -63,7 +63,10 @@ const states: Record<
   connecting: () => 'connecting',
   error: ({ error }) => `failed to connect: ${error ?? 'unknown error'}`,
   off: () => 'turned off',
-  unauthorized: () => 'needs the user to sign in from Settings → Connectors',
+  unauthorized: ({ hasKey }) =>
+    hasKey
+      ? 'needs the user to change its API key in Settings → Connectors'
+      : 'needs the user to sign in from Settings → Connectors',
 };
 
 function line(connector: ConnectorSummary) {

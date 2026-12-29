@@ -74,6 +74,14 @@ export function serveMcp(tools: readonly string[] = [], waiting?: () => void) {
   return serve((request) => handleMcp(request, tools, waiting));
 }
 
+export function serveKeyedMcp(key: string) {
+  return serve(async (request) =>
+    request.headers.get('authorization') === `Bearer ${key}`
+      ? handleMcp(request)
+      : new Response(null, { status: 401 })
+  );
+}
+
 async function endlessMcp(request: Request) {
   const mcp = new McpServer(
     { name: 'foo', version: '1.0.0' },
