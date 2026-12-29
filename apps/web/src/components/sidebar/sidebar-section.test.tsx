@@ -1,3 +1,5 @@
+import '@/index.css';
+import { emulateTouch } from '@/test/helpers';
 import { renderSidebar } from '@/test/sidebar';
 import { expect, test } from 'vitest';
 
@@ -20,4 +22,18 @@ test('hiding a section folds its list away', async () => {
   await show.click();
 
   await expect.element(projects).toBeVisible();
+});
+
+test('the buttons beside a section’s name are bigger by touch', async () => {
+  await emulateTouch();
+
+  const { screen } = await renderSidebar();
+
+  const button = screen.getByRole('button', { name: 'New project' });
+
+  await expect.element(button).toBeVisible();
+
+  const { height, width } = button.element().getBoundingClientRect();
+
+  expect([width, height]).toEqual([36, 36]);
 });

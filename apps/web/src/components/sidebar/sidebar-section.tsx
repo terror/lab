@@ -22,7 +22,7 @@ export function HeaderButton({
         <button
           aria-label={label}
           className={cn(
-            'flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground',
+            'hit-area relative flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground pointer-coarse:size-9',
             className
           )}
           type='button'
@@ -64,7 +64,7 @@ export function SidebarSection({
   return (
     <div className='flex flex-col gap-1'>
       {header && (
-        <div className='sticky top-0 z-10 flex items-center gap-1 bg-sidebar px-2'>
+        <div className='sticky top-0 z-10 flex items-center gap-1 bg-sidebar px-2 pointer-coarse:gap-0 pointer-coarse:pr-0'>
           <h2 className='text-xs font-medium text-muted-foreground'>{title}</h2>
           {collapsible && (
             <HeaderButton
