@@ -8,7 +8,10 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {
+  StreamableHTTPClientTransport,
+  StreamableHTTPError,
+} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
@@ -16,7 +19,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
-import { connectorAuth, connectorFetch } from './auth';
+import { connectorAuth, connectorFetch, connectorKey } from './auth';
 import {
   connectorClient,
   dropped,
@@ -163,13 +166,17 @@ async function connect({
 
   const authProvider = connectorAuth({ id, url });
 
+  const key = await connectorKey(id);
+
   try {
-    if (connectorService(url) && !(await authProvider.tokens())) {
+    if (!key && connectorService(url) && !(await authProvider.tokens())) {
       return { kind: 'signedOut', ownerId };
     }
 
     const transport = new StreamableHTTPClientTransport(new URL(url), {
-      authProvider,
+      ...(key
+        ? { requestInit: { headers: { authorization: `Bearer ${key}` } } }
+        : { authProvider }),
       fetch: withoutListening(await connectorFetch({ id, ownerId })),
     });
 
@@ -207,6 +214,10 @@ async function connect({
     };
   } catch (error) {
     await client.close().catch(() => undefined);
+
+    if (key && error instanceof StreamableHTTPError && error.code === 401) {
+      return { kind: 'signedOut', ownerId };
+    }
 
     if (error instanceof UnauthorizedError) {
       const tokens = await authProvider.tokens();

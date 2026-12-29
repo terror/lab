@@ -1,6 +1,7 @@
 export const connector = {
   enabled: true,
   error: null,
+  hasKey: false,
   id: 1,
   name: 'foo',
   status: 'connected',

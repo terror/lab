@@ -1,6 +1,7 @@
 import airtable from '@/assets/logos/airtable.svg';
 import gmail from '@/assets/logos/gmail.svg';
 import linear from '@/assets/logos/linear.svg';
+import render from '@/assets/logos/render.svg';
 import sentry from '@/assets/logos/sentry.svg';
 import todoist from '@/assets/logos/todoist.svg';
 import { Sigil } from '@/components/ui/sigil';
@@ -29,6 +30,7 @@ const logos: [string, string][] = [
   ['linear.app', linear],
   ['notion.com', notion],
   ['railway.com', railway],
+  ['render.com', render],
   ['sentry.dev', sentry],
   ['tavily.com', tavily],
   ['todoist.net', todoist],

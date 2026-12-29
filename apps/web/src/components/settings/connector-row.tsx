@@ -26,6 +26,7 @@ import { ChevronRight, Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 
 import { Identity } from './connector-identity';
+import { KeyDialog } from './connector-key';
 
 function Tools({ tools }: Pick<Connector, 'tools'>) {
   return (
@@ -54,10 +55,12 @@ function Tools({ tools }: Pick<Connector, 'tools'>) {
 
 function Remedy({
   connector,
+  onChangeKey,
   onReconnect,
   reconnecting,
 }: {
   connector: Connector;
+  onChangeKey: () => void;
   onReconnect: () => void;
   reconnecting: boolean;
 }) {
@@ -79,7 +82,16 @@ function Remedy({
         </Button>
       );
     case 'unauthorized':
-      return (
+      return connector.hasKey ? (
+        <Button
+          className='max-sm:ml-12 max-sm:self-start'
+          onClick={onChangeKey}
+          size='sm'
+          variant='outline'
+        >
+          Change API key
+        </Button>
+      ) : (
         <Button
           asChild
           className='max-sm:ml-12 max-sm:self-start'
@@ -100,6 +112,7 @@ export function ConnectorRow({ connector }: { connector: Connector }) {
   const remove = useConnectorsUpdate(deleteConnector);
   const trust = useConnectorsUpdate(trustConnector);
 
+  const [changingKey, setChangingKey] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [open, setOpen] = useState(false);
   const [trusting, setTrusting] = useState(false);
@@ -142,6 +155,7 @@ export function ConnectorRow({ connector }: { connector: Connector }) {
             )}
             <Remedy
               connector={connector}
+              onChangeKey={() => setChangingKey(true)}
               onReconnect={() => reconnect.mutate(connector.id)}
               reconnecting={reconnect.isPending}
             />
@@ -165,6 +179,11 @@ export function ConnectorRow({ connector }: { connector: Connector }) {
                 >
                   Reconnect
                 </DropdownMenuItem>
+                {connector.hasKey && (
+                  <DropdownMenuItem onSelect={() => setChangingKey(true)}>
+                    Change API key
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuCheckboxItem
                   checked={connector.trustReadOnly}
                   disabled={trust.isPending}
@@ -193,11 +212,16 @@ export function ConnectorRow({ connector }: { connector: Connector }) {
         </div>
         <ConfirmDialog
           action='Delete'
-          description={`Lab will disconnect from ${connector.name} and forget its sign-in. This can’t be undone.`}
+          description={`Lab will disconnect from ${connector.name} and forget its ${connector.hasKey ? 'API key' : 'sign-in'}. This can’t be undone.`}
           onConfirm={() => remove.mutate(connector.id)}
           onOpenChange={setConfirming}
           open={confirming}
           title={`Delete ${connector.name}?`}
+        />
+        <KeyDialog
+          connector={connector}
+          onOpenChange={setChangingKey}
+          open={changingKey}
         />
         <ConfirmDialog
           action='Trust'

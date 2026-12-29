@@ -34,6 +34,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 
+import { KeyField } from './connector-key';
+
 const SHOWN = 4;
 
 const openServices = [
@@ -79,6 +81,19 @@ const openServices = [
   },
 ];
 
+const keyServices = [
+  {
+    about: 'Deploys and logs',
+    keysUrl: 'https://dashboard.render.com/u/settings',
+    name: 'Render',
+    url: 'https://mcp.render.com/mcp',
+  },
+];
+
+function keyService(url: string) {
+  return keyServices.find((service) => service.url === url);
+}
+
 const nameStatuses = [409];
 
 const urlStatuses = [400];
@@ -110,20 +125,27 @@ function ByUrl({
     create.mutate(fields, { onSuccess: onClose });
   };
 
+  const [service] = useState(() => keyService(fields.url));
+
   return (
     <DialogForm
       action={create.isPending ? 'Connecting…' : 'Add'}
       cancel='Back'
-      description='Connect a remote MCP server by its URL. If it needs you to sign in, Lab will ask after you add it.'
+      description={
+        service
+          ? 'Connect with an API key. Lab can do whatever the key allows.'
+          : 'Connect a remote MCP server by its URL. If it needs you to sign in, Lab will ask after you add it.'
+      }
       label='Connector'
       onCancel={onBack}
       onSubmit={onSubmit}
       ready={
         Boolean(fields.name.trim()) &&
         Boolean(fields.url.trim()) &&
+        (!service || Boolean(fields.apiKey?.trim())) &&
         !create.isPending
       }
-      title='Add by URL'
+      title={service ? `Add ${service.name}` : 'Add by URL'}
     >
       <FieldGroup>
         <Field>
@@ -151,6 +173,25 @@ function ByUrl({
           />
           <FieldError>{fieldMessage(create.error, urlStatuses)}</FieldError>
         </Field>
+        <KeyField
+          focus={service !== undefined}
+          onChange={edit('apiKey')}
+          placeholder={
+            service ? `Paste your ${service.name} API key` : 'Optional'
+          }
+          value={fields.apiKey ?? ''}
+        >
+          {service && (
+            <>
+              Create one in your{' '}
+              <a href={service.keysUrl} rel='noreferrer' target='_blank'>
+                {service.name} settings
+              </a>
+              .{' '}
+            </>
+          )}
+          Stored encrypted and only sent to this connector.
+        </KeyField>
       </FieldGroup>
     </DialogForm>
   );
@@ -175,10 +216,12 @@ function Services({
   connectors,
   onByUrl,
   onClose,
+  onKey,
 }: {
   connectors: readonly Connector[];
   onByUrl: () => void;
   onClose: () => void;
+  onKey: (service: ConnectorFields) => void;
 }) {
   const create = useConnectorsUpdate(createConnector);
 
@@ -189,7 +232,11 @@ function Services({
 
   const [owned] = useState(() => new Set(connectors.map(({ url }) => url)));
 
-  const all = [...(configured.data?.services ?? []), ...openServices];
+  const all = [
+    ...(configured.data?.services ?? []),
+    ...openServices,
+    ...keyServices,
+  ];
 
   const services = [
     ...all.filter(({ url }) => !owned.has(url)),
@@ -254,7 +301,9 @@ function Services({
                   <Button
                     className='h-auto w-full justify-start gap-3 rounded-card p-3 text-left font-normal'
                     disabled={added || create.isPending}
-                    onClick={() => add({ name, url })}
+                    onClick={() =>
+                      (keyService(url) ? onKey : add)({ name, url })
+                    }
                     variant='outline'
                   >
                     <ConnectorLogo host={new URL(url).host} />
@@ -318,7 +367,13 @@ export function AddConnector({
       <ByUrl
         fields={fields}
         onAdded={onAdded}
-        onBack={() => setByUrl(false)}
+        onBack={() => {
+          setByUrl(false);
+
+          if (keyService(fields.url)) {
+            onChange(blankConnector);
+          }
+        }}
         onChange={onChange}
         onClose={onClose}
       />
@@ -330,6 +385,10 @@ export function AddConnector({
       connectors={connectors}
       onByUrl={() => setByUrl(true)}
       onClose={onClose}
+      onKey={(service) => {
+        onChange(service);
+        setByUrl(true);
+      }}
     />
   );
 }

@@ -8,7 +8,9 @@ type ConnectorsState = InferResponseType<typeof client.connectors.$get, 200>;
 
 export type Connector = ConnectorsState['connectors'][number];
 
-export type ConnectorFields = Pick<Connector, 'name' | 'url'>;
+export type ConnectorFields = Pick<Connector, 'name' | 'url'> & {
+  apiKey?: string;
+};
 
 export const connectorsQueryOptions = queryOptions({
   queryKey: ['connectors'],
@@ -26,8 +28,27 @@ export const connectorServicesQueryOptions = queryOptions({
     call(client.connectors.services.$get(undefined, { init: { signal } })),
 });
 
-export function createConnector(json: ConnectorFields) {
-  return call(client.connectors.$post({ json }));
+export function createConnector({ apiKey, name, url }: ConnectorFields) {
+  return call(
+    client.connectors.$post({
+      json: { apiKey: apiKey?.trim() || undefined, name, url },
+    })
+  );
+}
+
+export function changeConnectorKey({
+  apiKey,
+  id,
+}: {
+  apiKey: string;
+  id: number;
+}) {
+  return call(
+    client.connectors[':id'].key.$put({
+      json: { apiKey },
+      param: { id: String(id) },
+    })
+  );
 }
 
 export function authorizeUrl(id: number) {

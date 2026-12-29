@@ -1,6 +1,6 @@
 import { openSignIn } from '@/lib/data/connectors';
 import { connector } from '@/test/connectors';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Connectors } from './connectors';
@@ -88,6 +88,51 @@ test('searching finds services that are not shown yet', async () => {
   await search.fill('foo');
 
   await expect.element(screen.getByText('No matches')).toBeVisible();
+});
+
+test('a service that uses an API key opens the form filled in', async () => {
+  const fetch = stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByLabelText('Search services').fill('render');
+  await screen.getByText('Deploys and logs').click();
+
+  const add = screen.getByRole('button', { name: 'Add' });
+
+  await expect.element(add).toBeDisabled();
+
+  const key = screen.getByLabelText('API key');
+
+  await expect.element(key).toHaveFocus();
+
+  await key.fill(' foo ');
+  await add.click();
+
+  await expect
+    .poll(() => sent(fetch, 'POST'))
+    .toEqual([
+      [
+        'POST',
+        '/api/connectors',
+        '{"apiKey":"foo","name":"Render","url":"https://mcp.render.com/mcp"}',
+      ],
+    ]);
+});
+
+test('going back from a service that uses an API key clears the form', async () => {
+  stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByLabelText('Search services').fill('render');
+  await screen.getByText('Deploys and logs').click();
+  await screen.getByRole('button', { name: 'Back' }).click();
+  await screen.getByRole('button', { name: 'Add by URL' }).click();
+
+  await expect.element(screen.getByLabelText('Name')).toHaveValue('');
 });
 
 test('services the server has a client for are offered', async () => {

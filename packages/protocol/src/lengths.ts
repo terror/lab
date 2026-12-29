@@ -8,6 +8,8 @@ export const ATTACHMENT_NAME_LENGTH = 200;
 
 export const CHAT_TITLE_LENGTH = 200;
 
+export const CONNECTOR_KEY_LENGTH = 2_000;
+
 export const CONNECTOR_NAME_LENGTH = 64;
 
 export const DICTATION_BYTES = 10_000_000;

@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import type { Fetch } from '../core/addresses';
-import { db } from '../core/db';
+import { type Transaction, db } from '../core/db';
 import { policy } from '../core/policy';
 import { env } from '../env';
 import { openSecret, sealSecret } from '../models/credentials';
@@ -26,6 +26,7 @@ const SHARED_REFRESH_MS = 10_000;
 const refreshes = new Map<string, ReturnType<typeof sendRefresh>>();
 
 const stateSchema = z.object({
+  apiKey: z.string().optional(),
   client: z.unknown().optional(),
   nonce: z.string().optional(),
   tokens: z.unknown().optional(),
@@ -73,8 +74,12 @@ async function load(connectorId: number): Promise<AuthState> {
   return opened(connectorId, row);
 }
 
-async function save(connectorId: number, change: AuthState) {
-  await db.transaction(async (tx) => {
+async function save(
+  connectorId: number,
+  change: AuthState,
+  within: Transaction | typeof db = db
+) {
+  await within.transaction(async (tx) => {
     const [row] = await tx
       .select({ state: table.state })
       .from(table)
@@ -93,6 +98,22 @@ async function save(connectorId: number, change: AuthState) {
       .values({ connectorId, state })
       .onConflictDoUpdate({ set: { state }, target: table.connectorId });
   });
+}
+
+export function sealedKey(connectorId: number, state: string | null) {
+  return state === null ? undefined : opened(connectorId, { state }).apiKey;
+}
+
+export async function connectorKey(connectorId: number) {
+  return (await load(connectorId)).apiKey;
+}
+
+export function saveKey(
+  connectorId: number,
+  apiKey: string,
+  within?: Transaction
+) {
+  return save(connectorId, { apiKey }, within);
 }
 
 function client(value: unknown) {
