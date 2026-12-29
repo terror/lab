@@ -122,6 +122,18 @@ test('the frame runner names its content after the frame Lab shows it in', async
   expect(frame.names()).toEqual(['baz', 'bar']);
 });
 
+test('the frame runner renames its content without rendering again', async () => {
+  const frame = await runner();
+
+  frame.render('foo', false, 'bar');
+  frame.rename('baz');
+
+  expect({ names: frame.names(), posted: frame.posted }).toEqual({
+    names: ['baz', 'baz'],
+    posted: [{ type: 'ready' }, { type: 'shown' }],
+  });
+});
+
 test('frame content reaches Lab only through messages to its runner', async () => {
   const { lab, posted, reply } = await bridge();
 

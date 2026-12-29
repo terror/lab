@@ -79,6 +79,16 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
 
         if (
           message &&
+          message.type === 'title' &&
+          typeof message.title === 'string'
+        ) {
+          frames.forEach((frame) => {
+            frame.title = message.title;
+          });
+        }
+
+        if (
+          message &&
           message.type === 'theme' &&
           typeof message.theme === 'string'
         ) {

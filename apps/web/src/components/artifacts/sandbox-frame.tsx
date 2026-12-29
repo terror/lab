@@ -146,9 +146,14 @@ export function SandboxFrame({
   }, [onCall, onError, onSend]);
 
   useEffect(() => {
-    latest.current = { ...latest.current, fill, html, kit, scripts, title };
+    latest.current = { ...latest.current, fill, html, kit, scripts };
     port.current?.postMessage(renderMessage(latest.current));
-  }, [fill, html, kit, scripts, title]);
+  }, [fill, html, kit, scripts]);
+
+  useEffect(() => {
+    latest.current = { ...latest.current, title };
+    port.current?.postMessage({ title, type: 'title' });
+  }, [title]);
 
   useEffect(() => {
     latest.current = { ...latest.current, dark, tweaks };
