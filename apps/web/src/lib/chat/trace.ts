@@ -1,4 +1,5 @@
 import type { TraceStep } from '@/lib/data/trace';
+import { DENIED, readApproval, readError } from '@lab/protocol/details';
 import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 
 type Detail = TraceStep['detail'];
@@ -23,7 +24,6 @@ export type TraceAction = {
   repeated: boolean;
   start: number;
   step: TraceStep;
-  stopped: boolean;
   tool?: ToolStep;
 };
 
@@ -132,7 +132,6 @@ function actionsOf(steps: readonly TraceStep[], agents: Agents): TraceAction[] {
       repeated: step.detail.kind === 'system' && step !== prompt,
       start,
       step,
-      stopped: false,
     };
 
     if (!isModel(step)) {
@@ -178,17 +177,6 @@ function actionsOf(steps: readonly TraceStep[], agents: Agents): TraceAction[] {
   return actions;
 }
 
-function markStopped(actions: readonly TraceAction[]): TraceAction[] {
-  return actions.map((action, index) => ({
-    ...action,
-    agents: action.agents.map((agent) => ({
-      ...agent,
-      actions: markStopped(agent.actions),
-    })),
-    stopped: action.failed && index === actions.length - 1,
-  }));
-}
-
 export function traceTurns(steps: readonly TraceStep[]): TraceTurn[] {
   const agents = Map.groupBy(
     steps.filter(({ agent }) => agent !== null),
@@ -221,7 +209,7 @@ export function traceTurns(steps: readonly TraceStep[]): TraceTurn[] {
 
     return [
       {
-        actions: markStopped(inside),
+        actions: inside,
         key: `turn:${first.id}`,
         message: isTurn(first) ? first : undefined,
         start:
@@ -236,30 +224,25 @@ export function runTurns(turns: readonly TraceTurn[], entryId: number) {
   return turns.filter(({ steps }) => steps.some(({ id }) => id === entryId));
 }
 
+export function outcomeOf({ failed, tool }: TraceAction) {
+  const details = tool?.detail.details;
+
+  if (readApproval(details)?.decision === DENIED) {
+    return 'declined';
+  }
+
+  if (!tool || readError(details)?.kind === 'aborted') {
+    return 'stopped';
+  }
+
+  return failed ? 'failed' : 'done';
+}
+
 export function spanOf(
   actions: readonly TraceAction[],
   from = Math.min(...actions.map(({ start }) => start))
 ) {
   return { end: Math.max(from, ...actions.map(({ end }) => end)), start: from };
-}
-
-export function segmentsOf({ end, leads, model, tool }: TraceAction) {
-  const thought =
-    leads && model?.at
-      ? [
-          {
-            end: Date.parse(model.at) + model.detail.durationMs,
-            kind: 'model' as const,
-            start: Date.parse(model.at),
-          },
-        ]
-      : [];
-
-  const ran = tool?.detail.durationMs
-    ? [{ end, kind: 'tool' as const, start: end - tool.detail.durationMs }]
-    : [];
-
-  return [...thought, ...ran];
 }
 
 export function costOf(steps: readonly TraceStep[]) {
@@ -314,89 +297,6 @@ export function placeOf(turns: readonly TraceTurn[], key: string) {
   }
 
   return undefined;
-}
-
-const FOLDED = 4;
-
-function together(first: TraceAction | undefined, second: TraceAction) {
-  const plain = [first, second].every(
-    (action) =>
-      action?.call &&
-      !action.failed &&
-      !action.missed &&
-      action.agents.length === 0
-  );
-
-  return (
-    plain &&
-    first?.model === second.model &&
-    first?.call?.name === second.call?.name
-  );
-}
-
-export function foldRuns(actions: readonly TraceAction[]) {
-  const runs: TraceAction[][] = [];
-
-  for (const action of actions) {
-    const run = runs.at(-1);
-
-    if (run && together(run[0], action)) {
-      run.push(action);
-    } else {
-      runs.push([action]);
-    }
-  }
-
-  return runs.flatMap((run) =>
-    run.length < FOLDED ? run.map((action) => [action]) : [run]
-  );
-}
-
-export function runKey(run: readonly TraceAction[]) {
-  return `run:${run[0]?.key}`;
-}
-
-export function pathTo(turns: readonly TraceTurn[], key: string) {
-  const place = placeOf(turns, key);
-
-  if (!place) {
-    return [];
-  }
-
-  const run = foldRuns(place.lane).find(
-    (actions) =>
-      actions.length > 1 && actions.some((action) => action.key === key)
-  );
-
-  return [
-    place.turn.key,
-    ...place.agents.map((agent) => agent.key),
-    ...(run ? [runKey(run)] : []),
-  ];
-}
-
-export function openingAction(turns: readonly TraceTurn[]) {
-  const actions = turns.flatMap((turn) => everyAction(turn.actions));
-
-  return (
-    actions.find(({ stopped }) => stopped) ??
-    actions.find(({ failed }) => failed) ??
-    turns.at(-1)?.actions.at(-1) ??
-    actions.at(-1)
-  );
-}
-
-export function failureGroups(turns: readonly TraceTurn[]) {
-  const failed = turns
-    .flatMap((turn) => everyAction(turn.actions))
-    .filter((action) => action.failed)
-    .toSorted((first, second) => first.end - second.end);
-
-  return [
-    ...Map.groupBy(failed, (action) =>
-      errorOf(action).replaceAll(/https?:\/\/\S+/g, '')
-    ).values(),
-  ];
 }
 
 export function contextOf(steps: readonly TraceStep[], model: ModelStep) {

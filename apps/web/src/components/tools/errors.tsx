@@ -1,3 +1,4 @@
+import { capitalized } from '@/lib/format';
 import type {
   ToolError,
   ToolErrorKind,
@@ -52,10 +53,6 @@ function located({ keyword, message, path }: ToolIssue) {
     items,
     state: states[keyword] ?? `invalid (${message})`,
   };
-}
-
-function capitalized(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function singular(name: string) {

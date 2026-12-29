@@ -513,11 +513,13 @@ test('a reply opens the trace of its own run', async () => {
   const replies: Record<string, object> = {
     '/api/conversations/1': { forks: [], id: 1, owned: true },
     '/api/conversations/1/trace': {
+      ending: null,
+      running: false,
       steps: [
         trace.message(1),
-        trace.model(2),
+        trace.model(2, [], { text: 'bar' }),
         trace.message(3),
-        trace.model(4),
+        trace.model(6, [], { text: 'bar' }),
       ],
     },
     '/api/preferences': {
@@ -536,18 +538,12 @@ test('a reply opens the trace of its own run', async () => {
   FakeEventSource.current?.emit('value', {
     conversation: { id: 1 },
     docs: { 'pi.live': {} },
-    entries: [user, reply, { ...user, id: 3 }, { ...reply, id: 4 }],
+    entries: [user, reply, { ...user, id: 3 }, { ...reply, id: 6 }],
   });
 
   await screen.getByRole('button', { name: 'View trace' }).last().click();
 
   await expect
-    .element(screen.getByText('1 turn · 2 steps · 1.5s · $1.00'))
-    .toBeVisible();
-
-  await screen.getByRole('button', { name: 'Show whole chat' }).click();
-
-  await expect
-    .element(screen.getByText('2 turns · 4 steps · 3.0s · $2.00'))
+    .element(screen.getByRole('heading', { name: 'Replied in 4s' }))
     .toBeVisible();
 });

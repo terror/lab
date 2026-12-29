@@ -4,10 +4,9 @@ import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import {
-  actionNote,
   actionTitle,
   actionWhen,
-  searchTrace,
+  mentions,
   stepText,
   took,
   traceText,
@@ -47,19 +46,31 @@ function copied(key: string) {
 }
 
 test('steps are named for what they did', () => {
-  expect(
-    actionsOf(turns).map((action) => [actionTitle(action), actionNote(action)])
-  ).toEqual([
-    ['System prompt', '3 characters'],
-    ['Ran foo', 'thought'],
-    ['Got its task', 'foo'],
-    ['No reply', 'broken'],
-    ['System prompt changed', '3 characters'],
-    ['Replied', 'reply'],
-    ['Couldn’t run foo', 'broken'],
-    ['Compaction', 'foo'],
-    ['Running foo', ''],
-    ['Asked to finish answering', CONTINUE_PROMPT],
+  expect(actionsOf(turns).map(actionTitle)).toEqual([
+    'System prompt',
+    'Ran foo',
+    'Got its task',
+    'No reply',
+    'System prompt changed',
+    'Replied',
+    'Couldn’t run foo',
+    'Compaction',
+    'Running foo',
+    'Asked to finish answering',
+  ]);
+});
+
+function found(query: string) {
+  return actionsOf(turns)
+    .filter((action) => mentions(action, query))
+    .map(({ key }) => key);
+}
+
+test('a step is found by its text or its subagent', () => {
+  expect([found(' BAZ '), found('compaction'), found('nothing')]).toEqual([
+    ['4', '5'],
+    ['12'],
+    [],
   ]);
 });
 
@@ -106,20 +117,6 @@ test('a copied trace is split by request and subagent', () => {
       'reply',
     ].join('\n\n')
   );
-});
-
-test('searching keeps the way down to each match', () => {
-  expect([
-    searchTrace(turns, ' '),
-    searchTrace(turns, 'Subagent'),
-    searchTrace(turns, 'BAZ'),
-    searchTrace(turns, 'compaction'),
-  ]).toEqual([
-    undefined,
-    new Set(),
-    new Set(['turn:1', '3:bar', 'agent:9', '4', '5']),
-    new Set(['turn:9', '12']),
-  ]);
 });
 
 test('time is shown in the unit that suits it', () => {

@@ -7,11 +7,11 @@ import { harness } from '../core/harness';
 
 const deliberate: readonly (RunEnding | undefined)[] = ['aborted', 'reset'];
 
-export async function chatFailure(id: ConversationId) {
+export async function chatEnding(id: ConversationId) {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   if (!conversation) {
-    return null;
+    return undefined;
   }
 
   const [live, { items }] = await Promise.all([
@@ -19,9 +19,13 @@ export async function chatFailure(id: ConversationId) {
     conversation.entries({}, 1, undefined, BACKGROUND_CONTEXT),
   ]);
 
-  const ending = live?.runFailure
+  return live?.runFailure
     ? failureEnding(live.runFailure)
     : messageEnding(items[0]?.model?.at(-1));
+}
+
+export async function chatFailure(id: ConversationId) {
+  const ending = await chatEnding(id);
 
   return deliberate.includes(ending) ? null : (ending ?? null);
 }

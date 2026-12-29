@@ -1,186 +1,272 @@
 import { Button } from '@/components/ui/button';
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   type TraceTurn,
-  costOf,
   everyAction,
-  openingAction,
-  pathTo,
   runTurns,
-  spanOf,
   traceTurns,
 } from '@/lib/chat/trace';
-import type { TraceStep } from '@/lib/data/trace';
-import { formatSpend, plural } from '@/lib/format';
-import { useMediaQuery } from '@/lib/media';
+import type { Trace } from '@/lib/data/trace';
+import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Copy, Search } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { ChevronDown, ChevronLeft, Copy } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
+import { AllSteps } from './all-steps';
 import { copyWith } from './copy';
-import { FailureList } from './failure-list';
-import { StepPane } from './step-pane';
-import { searchTrace, took, traceText } from './text';
-import { TraceHeader } from './trace-header';
-import { TurnList } from './turn-list';
+import { StepView } from './step-view';
+import { openingTurn, statusOf, verdictOf } from './story';
+import { StoryView } from './story-view';
+import { stepText, traceText, turnTitle } from './text';
 
-function summary(turns: readonly TraceTurn[]) {
-  const steps = turns.flatMap((turn) => turn.steps);
+type Page = { step?: string };
 
-  const worked = turns
-    .map(({ actions, start }) => spanOf(actions, start))
-    .reduce((total, { end, start }) => total + end - start, 0);
+function RunPicker({
+  id,
+  onPick,
+  trace,
+  turn,
+  turns,
+}: {
+  id: number;
+  onPick: (key: string) => void;
+  trace: Trace;
+  turn: TraceTurn;
+  turns: readonly TraceTurn[];
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          className='min-w-0 shrink px-3 font-normal text-muted-foreground pointer-coarse:min-h-11'
+          size='sm'
+          variant='ghost'
+        >
+          <span className='truncate'>{turnTitle(turn)}</span>
+          <ChevronDown aria-hidden='true' />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className='w-90 max-w-full'>
+        <DropdownMenuRadioGroup onValueChange={onPick} value={turn.key}>
+          {turns.toReversed().map((each) => {
+            const { red, text } = verdictOf(each, statusOf(turns, each, trace));
 
-  return [
-    plural(turns.length, 'turn'),
-    plural(steps.length, 'step'),
-    took(worked),
-    formatSpend(costOf(steps)),
-  ].join(' · ');
+            return (
+              <DropdownMenuRadioItem key={each.key} value={each.key}>
+                <span className='min-w-0'>
+                  <span className='block truncate'>{turnTitle(each)}</span>
+                  <span
+                    className={cn(
+                      'block truncate text-xs text-muted-foreground',
+                      red && 'text-destructive'
+                    )}
+                  >
+                    {text}
+                  </span>
+                </span>
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => copyWith('Trace copied.', traceText(id, turns))}
+        >
+          <Copy aria-hidden='true' />
+          Copy the whole trace
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
-function useTraceState(steps: readonly TraceStep[], run: number | undefined) {
-  const all = useMemo(() => traceTurns(steps), [steps]);
+function usePages() {
+  const [pages, setPages] = useState<readonly Page[]>([]);
 
-  const [whole, setWhole] = useState(run === undefined);
-
-  const own = useMemo(
-    () => (run === undefined ? [] : runTurns(all, run)),
-    [all, run]
-  );
-
-  const scoped = !whole && own.length > 0;
-
-  const turns = scoped ? own : all;
-
-  const [first] = useState(() => openingAction(turns)?.key);
-
-  const [selected, setSelected] = useState(first);
-
-  const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set(first === undefined ? [] : pathTo(turns, first))
-  );
-
-  const [reading, setReading] = useState(false);
+  const from = useRef<Element[]>([]);
 
   return {
-    action: turns
-      .flatMap((turn) => everyAction(turn.actions))
-      .find(({ key }) => key === selected),
-    all,
-    onBack: () => setReading(false),
-    onSelect: (key: string) => {
-      setSelected(key);
-      setOpen((current) => new Set([...current, ...pathTo(turns, key)]));
-      setReading(true);
+    onBack: () => {
+      flushSync(() => setPages(pages.slice(0, -1)));
+
+      const element = from.current.pop();
+
+      if (element instanceof HTMLElement) {
+        element.focus();
+      }
     },
-    onToggle: (key: string) =>
-      setOpen((current) => current.symmetricDifference(new Set([key]))),
-    onWhole: scoped ? () => setWhole(true) : undefined,
-    open,
-    reading,
-    selected,
-    turns,
+    onOpen: (page: Page) => {
+      if (document.activeElement) {
+        from.current.push(document.activeElement);
+      }
+
+      setPages([...pages, page]);
+    },
+    pages,
   };
+}
+
+function Run({
+  id,
+  onPick,
+  trace,
+  turn,
+  turns,
+}: {
+  id: number;
+  onPick: (key: string) => void;
+  trace: Trace;
+  turn: TraceTurn;
+  turns: readonly TraceTurn[];
+}) {
+  const { onBack, onOpen, pages } = usePages();
+
+  const back = useRef<HTMLButtonElement>(null);
+
+  const actions = everyAction(turn.actions);
+
+  const steps = `All ${plural(actions.length, 'step')}`;
+
+  const actionOf = ({ step }: Page) => actions.find(({ key }) => key === step);
+
+  const open = (page: Page) => {
+    flushSync(() => onOpen(page));
+
+    back.current?.focus();
+  };
+
+  const onStep = (step: string) => open({ step });
+
+  const page = pages.at(-1);
+
+  const onCopy = () => {
+    const action = page && actionOf(page);
+
+    if (action) {
+      copyWith('Step copied.', stepText(turns, action));
+    } else {
+      copyWith('Trace copied.', traceText(id, [turn]));
+    }
+  };
+
+  const bodyClass = 'min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-8';
+
+  return (
+    <>
+      <div className='flex h-13 shrink-0 items-center gap-1 pr-12 pl-3'>
+        {page ? (
+          <>
+            <Button
+              className='text-muted-foreground pointer-coarse:min-h-11'
+              onClick={onBack}
+              ref={back}
+              size='sm'
+              variant='ghost'
+            >
+              <ChevronLeft aria-hidden='true' />
+              Back
+            </Button>
+            <Button
+              className='ml-auto text-muted-foreground pointer-coarse:min-h-11'
+              onClick={onCopy}
+              size='sm'
+              variant='ghost'
+            >
+              Copy
+            </Button>
+          </>
+        ) : (
+          <RunPicker
+            id={id}
+            onPick={onPick}
+            trace={trace}
+            turn={turn}
+            turns={turns}
+          />
+        )}
+      </div>
+      <div className={bodyClass} hidden={page !== undefined}>
+        <StoryView
+          onAll={() => open({})}
+          onStep={onStep}
+          status={statusOf(turns, turn, trace)}
+          steps={steps}
+          turn={turn}
+        />
+      </div>
+      {pages.map((each, index) => {
+        const action = actionOf(each);
+
+        return (
+          <div
+            className={bodyClass}
+            hidden={each !== page}
+            key={`${index}:${each.step}`}
+          >
+            {action ? (
+              <StepView
+                action={action}
+                onStep={onStep}
+                steps={trace.steps}
+                turns={turns}
+              />
+            ) : (
+              <AllSteps onStep={onStep} title={steps} turn={turn} />
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
 }
 
 export function TraceView({
   id,
   run,
-  steps,
+  trace,
 }: {
   id: number;
   run?: number;
-  steps: readonly TraceStep[];
+  trace: Trace;
 }) {
-  const {
-    action,
-    all,
-    onBack,
-    onSelect,
-    onToggle,
-    onWhole,
-    open,
-    reading,
-    selected,
-    turns,
-  } = useTraceState(steps, run);
+  const turns = useMemo(
+    () =>
+      traceTurns(trace.steps).filter(
+        ({ actions, message }) =>
+          message !== undefined || actions.some(({ model }) => model)
+      ),
+    [trace.steps]
+  );
 
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const [picked, setPicked] = useState(() => {
+    const [own] = run === undefined ? [] : runTurns(turns, run);
 
-  const [query, setQuery] = useState('');
+    return (own ?? openingTurn(turns, trace))?.key;
+  });
 
-  const wanted = useDeferredValue(query);
+  const turn = turns.find(({ key }) => key === picked) ?? turns.at(-1);
 
-  const found = useMemo(() => searchTrace(turns, wanted), [turns, wanted]);
-
-  const listed = wide || !reading;
+  if (!turn) {
+    return <p className='p-6 text-muted-foreground'>Nothing has run yet.</p>;
+  }
 
   return (
-    <>
-      <TraceHeader
-        summary={summary(turns)}
-        title={onWhole && 'Trace of this run'}
-      >
-        {onWhole && (
-          <Button onClick={onWhole} size='sm' variant='quiet'>
-            Show whole chat
-          </Button>
-        )}
-        <InputGroup className='h-7 lg:w-56'>
-          <InputGroupAddon>
-            <Search aria-hidden='true' className='size-3.5' />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label='Find in this trace'
-            onChange={(event) => {
-              setQuery(event.target.value);
-              onBack();
-            }}
-            placeholder='Find in this trace'
-            value={query}
-          />
-        </InputGroup>
-        <Button
-          onClick={() => copyWith('Trace copied.', traceText(id, turns))}
-          size='sm'
-          variant='outline'
-        >
-          <Copy aria-hidden='true' />
-          <span className='max-lg:sr-only'>Copy trace</span>
-        </Button>
-      </TraceHeader>
-      <div className='flex min-h-0 flex-1'>
-        {listed && (
-          <div
-            className={cn(
-              'flex min-w-0 flex-col',
-              wide ? 'w-7/12 border-r' : 'w-full'
-            )}
-          >
-            <FailureList onSelect={onSelect} turns={turns} />
-            <TurnList
-              list={{ found, onSelect, onToggle, open, selected }}
-              turns={turns}
-            />
-          </div>
-        )}
-        {action && (wide || reading) && (
-          <StepPane
-            action={action}
-            key={action.key}
-            onBack={wide ? undefined : onBack}
-            onSelect={onSelect}
-            shown={turns}
-            steps={steps}
-            turns={all}
-          />
-        )}
-      </div>
-    </>
+    <Run
+      id={id}
+      key={turn.key}
+      onPick={setPicked}
+      trace={trace}
+      turn={turn}
+      turns={turns}
+    />
   );
 }

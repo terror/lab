@@ -9,9 +9,9 @@ const steps = [
   message(1),
   model(2, ['foo'], { thinking: 'qux' }),
   tool(3, 'foo', { failed: true, text: 'broken' }),
-  model(4, [], { text: 'reply' }),
+  model(4, [], { error: 'qux', stopReason: 'error' }, { failed: true }),
   step(5, { kind: 'message' }, { text: 'bob' }),
-  model(6),
+  model(6, [], { text: 'reply' }),
 ];
 
 async function openMenu(developerMode: boolean, owned = true) {
@@ -29,7 +29,7 @@ async function openMenu(developerMode: boolean, owned = true) {
           title: 'foo',
         });
       case '/api/conversations/1/trace':
-        return Response.json({ steps });
+        return Response.json({ ending: null, running: false, steps });
       case '/api/preferences':
         return Response.json({ preferences: { developerMode } });
       default:
@@ -87,54 +87,60 @@ async function openTrace(width: number) {
   return screen;
 }
 
-test('a trace opens on its failure beside the steps', async () => {
+test('a trace tells the story, then opens the step that failed', async () => {
   const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
   const screen = await openTrace(1280);
 
   await expect
-    .element(screen.getByRole('heading', { name: 'What went wrong' }))
+    .element(
+      screen.getByRole('heading', {
+        name: 'Couldn’t get an answer from the model',
+      })
+    )
     .toBeVisible();
 
-  await expect
-    .element(screen.getByText('2 turns · 6 steps · 5.0s · $3.00'))
-    .toBeVisible();
-
-  await screen.getByRole('button', { name: 'Next step' }).click();
-
-  await expect
-    .element(screen.getByRole('heading', { name: 'Replied' }).first())
-    .toBeVisible();
-
-  await screen.getByRole('button', { name: 'Copy trace' }).click();
-
-  await expect.element(screen.getByText('Trace copied.')).toBeVisible();
-
-  expect(copied).toHaveBeenCalledOnce();
-
-  await screen
-    .getByRole('textbox', { name: 'Find in this trace' })
-    .fill('nothing');
-
-  await expect
-    .element(screen.getByText('No step mentions that.'))
-    .toBeVisible();
-});
-
-test('on a narrow screen a step opens as its own page', async () => {
-  const screen = await openTrace(390);
-
-  const failure = screen.getByRole('button', { name: /Carried on/ });
+  const failure = screen.getByRole('button', { name: 'broken' });
 
   await failure.click();
 
   await expect
-    .element(screen.getByRole('heading', { name: 'What went wrong' }))
+    .element(screen.getByRole('heading', { name: 'Couldn’t run foo' }))
     .toBeVisible();
 
   await expect.element(failure).not.toBeInTheDocument();
 
-  await screen.getByRole('button', { name: 'Back to all steps' }).click();
+  await screen.getByRole('button', { name: 'Copy' }).click();
 
-  await expect.element(failure).toBeVisible();
+  await expect.element(screen.getByText('Step copied.')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Back' }).click();
+
+  await expect.element(failure).toHaveFocus();
+
+  await screen.getByRole('button', { name: 'All 2 steps' }).click();
+
+  await screen.getByRole('textbox', { name: 'Find a step' }).fill('nothing');
+
+  await expect
+    .element(screen.getByText('No step mentions that.'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Copy' }).click();
+
+  await expect.element(screen.getByText('Trace copied.')).toBeVisible();
+
+  expect(copied).toHaveBeenCalledTimes(2);
+});
+
+test('another request is picked from the top of the trace', async () => {
+  const screen = await openTrace(390);
+
+  await screen.getByRole('button', { name: 'foo', exact: true }).click();
+
+  await screen.getByRole('menuitemradio', { name: /^bob/ }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Replied in 2s' }))
+    .toBeVisible();
 });

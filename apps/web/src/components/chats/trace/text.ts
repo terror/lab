@@ -1,17 +1,18 @@
-import { stepTitle } from '@/components/tools';
+import { type CallStatus, stepTitle } from '@/components/tools';
 import {
   type TraceAction,
   type TraceAgent,
   type TraceTurn,
   errorOf,
   isNudge,
+  outcomeOf,
   placeOf,
 } from '@/lib/chat/trace';
 import type { TraceStep } from '@/lib/data/trace';
+import { plural } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { assertNever } from '@lab/protocol/assert';
-
-const NOTE = 200;
+import { readDetails } from '@lab/protocol/details';
 
 const count = new Intl.NumberFormat('en-US');
 
@@ -35,30 +36,53 @@ export function took(milliseconds: number) {
     : duration(milliseconds);
 }
 
-function callStatus({ failed, tool }: TraceAction) {
-  if (!tool) {
-    return 'stopped';
+function fileName(value: unknown) {
+  return typeof value === 'string' ? value.split('/').at(-1) : value;
+}
+
+export function callTitle(
+  { agents, call, tool }: TraceAction,
+  status: CallStatus
+) {
+  if (!call) {
+    return '';
   }
 
-  return failed ? 'failed' : 'done';
+  const { args, id, name } = call;
+
+  const details = tool?.detail.details;
+
+  if (name === 'delegate') {
+    const { subagents = agents } = readDetails(name, details) ?? {};
+
+    return plural(subagents.length, 'subagent');
+  }
+
+  const exited =
+    name === 'sandbox_exec' &&
+    readDetails(name, details)?.exitCode !== undefined;
+
+  return stepTitle(
+    name,
+    {
+      active: false,
+      args: 'path' in args ? { ...args, path: fileName(args.path) } : args,
+      callId: id,
+      details,
+      history: [],
+      output: tool?.text ?? '',
+    },
+    exited ? 'done' : status
+  );
 }
 
 export function actionTitle(action: TraceAction) {
-  const { call, failed, model, repeated, step, tool } = action;
+  const { call, failed, model, repeated, step } = action;
 
   if (call) {
-    return stepTitle(
-      call.name,
-      {
-        active: false,
-        args: call.args,
-        callId: call.id,
-        details: tool?.detail.details,
-        history: [],
-        output: tool?.text ?? '',
-      },
-      callStatus(action)
-    );
+    const outcome = outcomeOf(action);
+
+    return callTitle(action, outcome === 'declined' ? 'done' : outcome);
   }
 
   if (model) {
@@ -79,28 +103,6 @@ export function actionTitle(action: TraceAction) {
     default:
       return assertNever(step.detail);
   }
-}
-
-export function actionNote(action: TraceAction) {
-  const { failed, leads, model, step } = action;
-
-  if (failed) {
-    return errorOf(action).slice(0, NOTE);
-  }
-
-  if (step.detail.kind === 'system') {
-    return counted(step.text.length, 'character');
-  }
-
-  if (!model) {
-    return step.text.slice(0, NOTE);
-  }
-
-  const { calls, text, thinking } = model.detail;
-
-  const note = calls.length > 0 ? thinking || text : text;
-
-  return leads ? note.slice(0, NOTE) : '';
 }
 
 export function actionWhen({ model, start, step }: TraceAction) {
@@ -194,48 +196,9 @@ export function stepText(turns: readonly TraceTurn[], action: TraceAction) {
     .join('\n\n');
 }
 
-export function searchTrace(turns: readonly TraceTurn[], query: string) {
-  const wanted = query.trim().toLowerCase();
-
-  if (!wanted) {
-    return undefined;
-  }
-
-  const found = new Set<string>();
-
-  const visit = (
-    actions: readonly TraceAction[],
-    above: readonly string[],
-    about: string
-  ) => {
-    for (const action of actions) {
-      const text = [about, actionText(action), action.missed && 'cache miss']
-        .join('\n')
-        .toLowerCase();
-
-      if (text.includes(wanted)) {
-        for (const key of [...above, action.key]) {
-          found.add(key);
-        }
-      }
-
-      for (const agent of action.agents) {
-        visit(
-          agent.actions,
-          [...above, action.key, agent.key],
-          `${about}\n${agent.title}`
-        );
-      }
-    }
-  };
-
-  for (const turn of turns) {
-    if (turnTitle(turn).toLowerCase().includes(wanted)) {
-      found.add(turn.key);
-    }
-
-    visit(turn.actions, [turn.key], turnTitle(turn));
-  }
-
-  return found;
+export function mentions(action: TraceAction, query: string) {
+  return [action.step.agent?.title, actionText(action)]
+    .join('\n')
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
 }
