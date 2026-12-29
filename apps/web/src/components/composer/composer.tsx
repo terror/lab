@@ -29,6 +29,7 @@ import {
 import { ModelPicker } from '@/components/composer/model-picker';
 import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
+import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import { MarginNote } from '@/components/ui/margin-note';
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
@@ -53,7 +54,6 @@ import {
   type SetStateAction,
   type SubmitEvent,
 } from 'react';
-import TextareaAutosize from 'react-textarea-autosize';
 
 type Delivery = 'background' | 'steer' | 'submit';
 
@@ -313,7 +313,7 @@ export function Composer({
         />
         <div className='relative flex flex-col'>
           {shared && <DraftMarks people={people} ref={marks} text={draft} />}
-          <TextareaAutosize
+          <AutosizeTextarea
             {...commands.textbox}
             {...mentions.textbox}
             aria-label='Message'

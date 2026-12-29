@@ -3,6 +3,7 @@ import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -35,7 +36,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import TextareaAutosize from 'react-textarea-autosize';
 
 function EditMessage({
   focus,
@@ -84,7 +84,7 @@ function EditMessage({
         send();
       }}
     >
-      <TextareaAutosize
+      <AutosizeTextarea
         aria-label='Message'
         className='resize-none bg-transparent px-1 text-base leading-snug outline-none'
         maxRows={12}
