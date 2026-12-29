@@ -194,6 +194,22 @@ test('a subagent says its messages are loading', async () => {
   await expect.element(pane.getByText('Loading messages')).toBeInTheDocument();
 });
 
+test('a subagent moves to a sheet when its chat has no room beside it', async () => {
+  const { pane, screen } = await open(1280);
+
+  await expect.element(pane.getByText('Brief from Lab')).toBeVisible();
+
+  const beside = page.getByRole('dialog').query();
+
+  screen.container.style.width = '700px';
+
+  await expect
+    .element(page.getByRole('dialog').getByText('Brief from Lab'))
+    .toBeVisible();
+
+  expect(beside).toBe(null);
+});
+
 test('on a phone a subagent opens in a sheet that Escape closes', async () => {
   const { onAgent } = await open(414);
 

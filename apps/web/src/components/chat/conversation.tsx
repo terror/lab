@@ -5,6 +5,7 @@ import { useCommandContext } from '@/components/chat/command-context';
 import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
 import { originNote } from '@/components/chat/origin-note';
+import { usePaneRoom } from '@/components/chat/pane-room';
 import { QueuedMessages } from '@/components/chat/queued-messages';
 import { RunHead } from '@/components/chat/run';
 import { useRunDock } from '@/components/chat/run-dock';
@@ -275,7 +276,10 @@ function ConversationView({
 
   const shownPlan = useShownPlan(plan, running && !reader);
 
+  const room = usePaneRoom();
+
   const sideChat = useSidePane({
+    beside: room.beside,
     id,
     model: chosen,
     onQuote: quote,
@@ -334,6 +338,7 @@ function ConversationView({
               subagentPane ? () => onSubagent(undefined) : sideChat.close
             }
             pane={subagentPane || sideChat.pane}
+            room={room}
           >
             <OpenSide value={sideChat.opener}>
               <OpenApp value={appOpener}>
