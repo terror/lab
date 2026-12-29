@@ -169,6 +169,23 @@ test('a side chat starts beside the chat with what it is about', async () => {
   ]);
 });
 
+test('a side chat from an answer’s menu is ready to type in', async () => {
+  const { screen } = await open(1, main);
+
+  await screen.getByRole('button', { name: 'More' }).click();
+  await screen.getByRole('menuitem', { name: 'Side chat' }).click();
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+
+  await expect
+    .element(
+      screen
+        .getByRole('region', { name: 'Side chat' })
+        .getByRole('textbox', { name: 'Message' })
+    )
+    .toHaveFocus();
+});
+
 test('side chats stay under their answer and can move out of it', async () => {
   const { fetch, router, screen } = await open(1, main, [
     { after: 3, id: 2, title: 'qux' },

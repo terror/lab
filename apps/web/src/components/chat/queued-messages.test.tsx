@@ -79,7 +79,7 @@ test('a message left behind by a failed run can be sent', async () => {
   await expect
     .element(transcript)
     .toHaveTextContent(
-      'foobarCouldn’t answer because this model isn’t available · the partial answer is keptfooNot sentSend'
+      'foobarCouldn’t answer because this model isn’t available · the partial answer is keptRetryfooNot sentSend'
     );
 
   await transcript.getByRole('button', { name: 'Send' }).click();
