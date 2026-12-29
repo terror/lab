@@ -46,21 +46,41 @@ function swapped(steps: readonly PlanStep[], index: number, other: number) {
   return steps.with(index, neighbor).with(other, step);
 }
 
+type Edit = { index: number; step: PlanStep; text: string };
+
+function withEdited(steps: readonly PlanStep[], edit: Edit | undefined) {
+  return !edit || steps.some(({ text }) => text === edit.step.text)
+    ? steps
+    : steps.toSpliced(edit.index, 0, edit.step);
+}
+
+function editedIndex(steps: readonly PlanStep[], { index, step }: Edit) {
+  return steps[index]?.text === step.text
+    ? index
+    : steps.findIndex(({ text }) => text === step.text);
+}
+
 function StepText({
+  draft,
   label,
   onDone,
   text,
 }: {
+  draft: string;
   label: string;
   onDone: (text: string) => void;
   text: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
 
+  const [resumed] = useState(draft !== text);
+
   useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
+    if (!resumed) {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }, [resumed]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) {
@@ -81,7 +101,7 @@ function StepText({
     <input
       aria-label={label}
       className={cn(field, '-ml-1.5')}
-      defaultValue={text}
+      defaultValue={draft}
       maxLength={STEP_LENGTH}
       onBlur={(event) => onDone(event.currentTarget.value.trim())}
       onKeyDown={onKeyDown}
@@ -91,35 +111,33 @@ function StepText({
 }
 
 function Step({
+  draft,
   editable,
   first,
   last,
   onChange,
+  onDone,
+  onEdit,
   onMove,
   onRemove,
   step,
 }: {
+  draft: string | undefined;
   editable: boolean;
   first: boolean;
   last: boolean;
   onChange: (step: PlanStep) => void;
+  onDone: (text: string) => void;
+  onEdit: () => void;
   onMove: (offset: number) => void;
   onRemove: () => void;
   step: PlanStep;
 }) {
-  const [editing, setEditing] = useState(false);
-
   const id = useId();
 
+  const editing = draft !== undefined;
+
   const done = step.status === 'done';
-
-  const finish = (text: string) => {
-    setEditing(false);
-
-    if (text && text !== step.text) {
-      onChange({ ...step, text });
-    }
-  };
 
   return (
     <li className='group/step flex min-h-8 items-center gap-2.5 text-sm pointer-coarse:min-h-11'>
@@ -142,8 +160,9 @@ function Step({
       </span>
       {editing ? (
         <StepText
+          draft={draft}
           label={`Edit “${step.text}”`}
-          onDone={finish}
+          onDone={onDone}
           text={step.text}
         />
       ) : (
@@ -166,7 +185,7 @@ function Step({
         <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100 pointer-coarse:gap-5'>
           <IconButton
             label={`Edit “${step.text}”`}
-            onClick={() => setEditing(true)}
+            onClick={onEdit}
             size='icon-xs'
             tip='Edit'
           >
@@ -240,7 +259,7 @@ function AddStep({
   );
 }
 
-type Pending = { base: readonly PlanStep[]; steps: PlanStep[] };
+type Pending = { from: readonly PlanStep[]; steps: PlanStep[] };
 
 export function Plan({
   editable,
@@ -251,29 +270,51 @@ export function Plan({
 }) {
   const conversationId = useContext(ToolConversation);
 
+  const [edit, setEdit] = useState<Edit>();
   const [pending, setPending] = useState<Pending>();
 
+  if (edit && !editable) {
+    setEdit(undefined);
+  }
+
   const save = useMutation({
-    mutationFn: (next: PlanStep[]) => editPlan(conversationId ?? 0, next),
+    mutationFn: (next: { base: PlanStep[]; steps: PlanStep[] }) =>
+      editPlan(conversationId ?? 0, next),
     onError: (_, failed) =>
       setPending((current) =>
-        current?.steps === failed ? undefined : current
+        current?.steps === failed.steps ? undefined : current
       ),
     onSuccess: (_, saved) =>
       setPending((current) =>
-        current?.steps === saved ? { base: steps, steps: saved } : current
+        current?.steps === saved.steps
+          ? { from: steps, steps: saved.steps }
+          : current
       ),
     scope: { id: `plan:${conversationId}` },
   });
 
   const shown =
-    pending && (save.isPending || pending.base === steps)
+    pending && (save.isPending || pending.from === steps)
       ? pending.steps
       : steps;
 
   const change = (next: PlanStep[], onError?: () => void) => {
-    setPending({ base: steps, steps: next });
-    save.mutate(next, { onError });
+    setPending({ from: steps, steps: next });
+    save.mutate({ base: [...shown], steps: next }, { onError });
+  };
+
+  const rows = withEdited(shown, edit);
+
+  const editing = edit && editedIndex(rows, edit);
+
+  const finish = (index: number, step: PlanStep, text: string) => {
+    setEdit(undefined);
+
+    if (text && text !== step.text) {
+      change(rows.with(index, { ...step, text }), () =>
+        setEdit((current) => current ?? { index, step, text })
+      );
+    }
   };
 
   const heading = useId();
@@ -290,7 +331,7 @@ export function Plan({
     when: complete,
   });
 
-  const stepKeys = keys(shown);
+  const stepKeys = keys(rows);
 
   return (
     <section aria-labelledby={heading}>
@@ -302,15 +343,18 @@ export function Plan({
           <ProgressCount done={done} ref={count} total={shown.length} />
         </div>
         <ol className='flex flex-col'>
-          {shown.map((step, index) => (
+          {rows.map((step, index) => (
             <Step
               key={stepKeys[index]}
+              draft={index === editing ? edit?.text : undefined}
               editable={editable}
               first={index === 0}
-              last={index === shown.length - 1}
-              onChange={(next) => change(shown.with(index, next))}
-              onMove={(offset) => change(swapped(shown, index, index + offset))}
-              onRemove={() => change(shown.toSpliced(index, 1))}
+              last={index === rows.length - 1}
+              onChange={(next) => change(rows.with(index, next))}
+              onDone={(text) => finish(index, step, text)}
+              onEdit={() => setEdit({ index, step, text: step.text })}
+              onMove={(offset) => change(swapped(rows, index, index + offset))}
+              onRemove={() => change(rows.toSpliced(index, 1))}
               step={step}
             />
           ))}

@@ -116,15 +116,29 @@ export async function rewindPlan(tx: Tx, conversationId: ConversationId) {
   );
 }
 
+function sameSteps(steps: readonly PlanStep[], others: readonly PlanStep[]) {
+  return (
+    steps.length === others.length &&
+    steps.every(
+      ({ status, text: step }, index) =>
+        status === others[index]?.status && step === others[index].text
+    )
+  );
+}
+
 export async function editPlan(
   tx: Tx,
   conversationId: ConversationId,
-  steps: PlanStep[]
-) {
+  { base, steps }: { base: PlanStep[]; steps: PlanStep[] }
+): Promise<'missing' | 'saved' | 'stale'> {
   const doc = await tx.doc(PlanDoc, conversationId);
 
   if (doc.callId === null) {
-    return false;
+    return 'missing';
+  }
+
+  if (!sameSteps(doc.steps, base)) {
+    return 'stale';
   }
 
   const undone =
@@ -134,7 +148,7 @@ export async function editPlan(
   doc.author = undone ? 'agent' : 'user';
   doc.steps = steps;
 
-  return true;
+  return 'saved';
 }
 
 const planUpdate = labTool({
