@@ -16,7 +16,7 @@ export type ChatPerson = InferResponseType<
   200
 >['people'][number];
 
-const chatPeopleQueryOptions = queryOptions({
+export const chatPeopleQueryOptions = queryOptions({
   queryKey: ['chat-people'],
   queryFn: ({ signal }) =>
     call(client.conversations.people.$get(undefined, { init: { signal } })),
@@ -27,7 +27,7 @@ export function useWorkspacePeople() {
   return useQuery(chatPeopleQueryOptions);
 }
 
-const sharedChatsQueryOptions = queryOptions({
+export const sharedChatsQueryOptions = queryOptions({
   queryKey: [...conversationsQueryKey, 'shared'],
   queryFn: ({ signal }) =>
     call(client.conversations.shared.$get(undefined, { init: { signal } })),
