@@ -157,13 +157,25 @@ test('the end of a list and what is below it move with the keyboard', async () =
 
   watchKeyboard();
 
+  const container = document.createElement('div');
+
+  container.id = 'root';
+  document.body.append(container);
+  document.body.style.minHeight = '0';
+
+  onTestFinished(() => {
+    container.remove();
+    document.body.style.removeProperty('min-height');
+  });
+
   const screen = await render(
     <div className='fill-visible flex flex-col'>
       <div className='min-h-0 flex-1 overflow-y-auto' data-keeps-end=''>
         <div className='h-500' data-lifts='' data-testid='foo' />
       </div>
       <textarea aria-label='bar' className='h-20 shrink-0' data-lifts='' />
-    </div>
+    </div>,
+    { container }
   );
 
   const field = screen.getByLabelText('bar').element() as HTMLElement;
@@ -188,6 +200,15 @@ test('the end of a list and what is below it move with the keyboard', async () =
   expect(bottoms()).toEqual([full - 80, full]);
 
   await expect.poll(bottoms).toEqual([220, 300]);
+
+  const heights = () =>
+    [document.documentElement, content].map((element) =>
+      getComputedStyle(element).getPropertyValue('--visible-height')
+    );
+
+  await expect.poll(heights).toEqual(['300px', '']);
+
+  expect(bottoms()).toEqual([220, 300]);
 
   field.blur();
 
