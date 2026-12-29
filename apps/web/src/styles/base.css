@@ -146,6 +146,9 @@
   html,
   body {
     height: 100%;
+    @media (display-mode: standalone) {
+      overscroll-behavior-y: none;
+    }
   }
   body {
     @apply bg-background text-foreground;
