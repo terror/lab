@@ -112,8 +112,12 @@ test('the backfill retries a row that failed for another reason', async () => {
   });
 });
 
-test('a new row that could not be saved is tried again', async () => {
+test('a new row that could not be saved is tried again, at once and then later', async () => {
   const headers = await signIn();
+
+  spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const saved = Promise.withResolvers<number[]>();
 
   const attempts: number[][] = [];
 
@@ -126,10 +130,16 @@ test('a new row that could not be saved is tried again', async () => {
         entryId: id,
       })),
     store: async (rows) => {
-      attempts.push(rows.map(({ entryId }) => entryId));
+      const ids = rows.map(({ entryId }) => entryId);
 
-      if (attempts.length === 1) {
+      attempts.push(ids);
+
+      if (attempts.length <= 2) {
         throw new Error('foo');
+      }
+
+      if (ids[0] === attempts[0]?.[0]) {
+        saved.resolve(ids);
       }
     },
   });
@@ -142,5 +152,8 @@ test('a new row that could not be saved is tried again', async () => {
 
   expect(attempts[0]).not.toHaveLength(0);
 
-  expect(attempts[1]).toEqual(attempts[0] ?? []);
+  expect([attempts[1], await saved.promise]).toEqual([
+    attempts[0],
+    attempts[0],
+  ]);
 });
