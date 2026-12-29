@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -143,7 +143,7 @@ test('attachments must fit the model context window', async () => {
   });
 });
 
-test('stopping an answer returns the messages it withdrew', async () => {
+test('stopping an answer returns the messages it withdrew even if naming the chat fails', async () => {
   const headers = await signIn();
 
   script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
@@ -161,9 +161,32 @@ test('stopping an answer returns the messages it withdrew', async () => {
 
   await call(headers, 'POST', `/conversations/${body.id}/messages`, draft);
 
+  const conversation = await harness().conversation(
+    body.id,
+    BACKGROUND_CONTEXT
+  );
+
+  if (!conversation) {
+    throw new Error('missing conversation');
+  }
+
+  const logged = spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const error = new Error('foo');
+
+  const commit = conversation.commit.bind(conversation);
+
+  spyOn(conversation, 'commit')
+    .mockImplementationOnce(commit)
+    .mockRejectedValueOnce(error);
+
+  spyOn(harness(), 'conversation').mockResolvedValueOnce(conversation);
+
   expect(
     await call(headers, 'POST', `/conversations/${body.id}/abort`)
   ).toEqual({ body: { withdrawn: [draft] }, status: 200 });
+
+  expect(logged.mock.calls).toEqual([[error]]);
 });
 
 test('a chat shared while a message is sent keeps only the shared tools', async () => {

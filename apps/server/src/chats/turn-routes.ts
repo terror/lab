@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
 import { registry } from '../core/registry';
+import { report } from '../core/report';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { findModel, modelChange } from '../models/models';
@@ -227,7 +228,7 @@ const turns = new Hono()
 
     const withdrawn = await stopAnswer(c.get('user').id, conversation);
 
-    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+    await titleChat(conversation, registry, BACKGROUND_CONTEXT).catch(report);
 
     return c.json({ withdrawn });
   });
