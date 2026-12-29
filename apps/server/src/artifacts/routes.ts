@@ -33,6 +33,7 @@ import { sharing } from '../chats/sharing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
+import { report } from '../core/report';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -48,6 +49,7 @@ import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
 import { reportTrial } from './trial';
+import { readWeather, weatherQuery } from './weather';
 
 const artifactIds = new RegExp(
   `^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`
@@ -512,17 +514,35 @@ const artifacts = new Hono()
     }
   )
   .post('/:artifactId/trial', artifactParams, readableChat, trying, (c) => {
-    const { version, ...report } = c.req.valid('json');
+    const { version, ...trial } = c.req.valid('json');
 
     reportTrial(
       c.var.conversation.id,
       c.req.valid('param').artifactId,
       version,
-      report
+      trial
     );
 
     return c.body(null, 204);
   })
+  .get(
+    '/:artifactId/weather',
+    rateLimit('weather'),
+    artifactParams,
+    readableApp,
+    validator('query', weatherQuery),
+    async (c) => {
+      try {
+        return c.json(await readWeather(c.req.valid('query')));
+      } catch (error) {
+        report(error);
+
+        throw new HTTPException(502, {
+          message: 'The forecast couldn’t be loaded.',
+        });
+      }
+    }
+  )
   .post(
     '/:artifactId/ask',
     rateLimit('asks'),

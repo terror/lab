@@ -2,7 +2,11 @@ import { requestUrl, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
-import { artifactCalls, useArtifactActivity } from './artifact-calls';
+import {
+  artifactCalls,
+  previewCalls,
+  useArtifactActivity,
+} from './artifact-calls';
 
 test('artifact calls reach the store one at a time and ask only on a gesture', async () => {
   const pending: (() => void)[] = [];
@@ -110,4 +114,26 @@ test('an app can’t ask Lab for someone reading a shared chat', async () => {
   );
 
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test('a preview can read the weather but not save', async () => {
+  const fetch = stubFetch(() => Response.json({ foo: 'bar' }));
+
+  const calls = previewCalls(artifactCalls(1, 'foo'));
+
+  expect([
+    await calls('weather', { latitude: 1, longitude: 2 }, false),
+    await calls('store.set', { key: 'bar', value: '1' }, false),
+    fetch.mock.calls.map(([input]) => {
+      const { pathname, search } = requestUrl(input);
+
+      return pathname + search;
+    }),
+  ]).toEqual([
+    { foo: 'bar' },
+    undefined,
+    [
+      '/api/conversations/1/artifacts/foo/weather?latitude=1&longitude=2&units=metric',
+    ],
+  ]);
 });

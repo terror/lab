@@ -4,5 +4,6 @@ function createLab(call, send, store, messageLength) {
     send: (text) =>
       send({ type: 'send', text: String(text).slice(0, messageLength) }),
     store,
+    weather: (options) => call('weather', options),
   };
 }
