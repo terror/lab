@@ -3,16 +3,21 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { delegate, openHarness, purgeConversations } from '@lab/harness';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+import { and, eq } from 'drizzle-orm';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { script, toolCall } from '../../test/models';
-import { models } from '../models/models';
-import { db } from './db';
-import { purgeDeleted } from './runtime';
+import { signIn } from '../test/auth';
+import { create } from '../test/client';
+import { script, toolCall } from '../test/models';
+import { db } from './core/db';
+import { harness } from './core/harness';
+import { models } from './models/models';
+import { closeLabHarness, exitOnFailure, purgeDeleted } from './runtime';
+import { recordHelperUsage } from './usage/helpers';
 
 const queries = [
   'select id from conversations order by id',
@@ -36,8 +41,8 @@ function stored(path: string) {
   }
 }
 
-async function converse(harness: Awaited<ReturnType<typeof openHarness>>) {
-  const conversation = await harness.createConversation(
+async function converse(opened: Awaited<ReturnType<typeof openHarness>>) {
+  const conversation = await opened.createConversation(
     { ownership: { kind: 'ownerless' } },
     BACKGROUND_CONTEXT
   );
@@ -91,7 +96,7 @@ test('deleted conversations are purged from storage', async () => {
 test('subagents are purged with the chat that started them', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
-  const harness = await openHarness({
+  const opened = await openHarness({
     models,
     extensions: [
       delegate(
@@ -108,7 +113,7 @@ test('subagents are purged with the chat that started them', async () => {
     fauxAssistantMessage('qux')
   );
 
-  const conversation = await harness.createConversation(
+  const conversation = await opened.createConversation(
     {
       agent: {
         model: {
@@ -128,7 +133,7 @@ test('subagents are purged with the chat that started them', async () => {
 
   await conversation.waitForIdle(BACKGROUND_CONTEXT);
 
-  await harness.close(BACKGROUND_CONTEXT);
+  await opened.close(BACKGROUND_CONTEXT);
 
   expect([purgeConversations(path, [conversation.id]), stored(path)]).toEqual([
     [conversation.id, expect.any(Number)],
@@ -139,16 +144,16 @@ test('subagents are purged with the chat that started them', async () => {
 test('fork parents and missing stores are handled by the purge', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
-  const harness = await openHarness({
+  const opened = await openHarness({
     models,
     extensions: [],
     path,
   });
 
-  const root = await converse(harness);
+  const root = await converse(opened);
 
   const fork = async (parent: ConversationId) => {
-    const conversation = await harness.conversation(parent, BACKGROUND_CONTEXT);
+    const conversation = await opened.conversation(parent, BACKGROUND_CONTEXT);
 
     const { items } = await conversation!.entries(
       { order: 'descending' },
@@ -171,11 +176,53 @@ test('fork parents and missing stores are handled by the purge', async () => {
   const child = await fork(root);
   const grandchild = await fork(child);
 
-  await harness.close(BACKGROUND_CONTEXT);
+  await opened.close(BACKGROUND_CONTEXT);
 
   expect([
     purgeConversations(path, [root, child]),
     stored(path)[0],
     purgeConversations(join(tmpdir(), 'missing', 'lab.sqlite'), [root]),
   ]).toEqual([[], [root, child, grandchild], [root]]);
+});
+
+test('shutting down saves queued usage before the database closes', async () => {
+  const id = await create(await signIn());
+
+  const table = schema.usageEvent;
+
+  const saved = Promise.withResolvers<{ model: string }[]>();
+
+  spyOn(harness(), 'close').mockResolvedValue(undefined);
+
+  spyOn(db.$client, 'close').mockImplementation(async () => {
+    saved.resolve(
+      await db
+        .select({ model: table.model })
+        .from(table)
+        .where(and(eq(table.conversationId, id), eq(table.kind, 'artifact')))
+    );
+  });
+
+  recordHelperUsage(id, 'artifact', {
+    ...fauxAssistantMessage('foo'),
+    model: 'bar',
+  });
+
+  await closeLabHarness();
+
+  expect(await saved.promise).toEqual([{ model: 'bar' }]);
+});
+
+test('the server exits when the chat engine fails, but not when it closes', async () => {
+  const codes: number[] = [];
+
+  const exit = (code: number) => codes.push(code);
+
+  await exitOnFailure(Promise.resolve({ kind: 'closed' }), exit);
+  await exitOnFailure(
+    Promise.resolve({ error: new Error('foo'), kind: 'failed' }),
+    exit
+  );
+
+  expect(codes).toEqual([1]);
 });

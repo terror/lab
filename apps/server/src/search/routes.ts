@@ -11,7 +11,7 @@ import { contains, ownsOrFollows } from '../core/records';
 import { words } from '../core/text';
 import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
-import { flushAll } from '../pipelines/pipelines';
+import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 
 const LIMIT = 50;

@@ -9,7 +9,7 @@ import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
 import { conversationOwner } from '../src/core/records';
-import { flushAll } from '../src/pipelines/pipelines';
+import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
 export async function call(

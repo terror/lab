@@ -5,15 +5,15 @@ import { openHarness, purgeConversations } from '@lab/harness';
 import * as Sentry from '@sentry/bun';
 import { inArray } from 'drizzle-orm';
 
-import { env } from '../env';
-import { extensions } from '../extensions';
-import { models } from '../models/models';
-import { flushAll } from '../pipelines/pipelines';
-import { db } from './db';
-import { harness, installHarness } from './harness';
-import { toConversationId } from './ids';
-import { registry } from './registry';
-import { report } from './report';
+import { db } from './core/db';
+import { harness, installHarness } from './core/harness';
+import { toConversationId } from './core/ids';
+import { registry } from './core/registry';
+import { report } from './core/report';
+import { env } from './env';
+import { extensions } from './extensions';
+import { models } from './models/models';
+import { flushAll } from './pipelines';
 
 const FLUSH_MS = 2_000;
 

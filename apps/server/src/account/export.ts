@@ -7,7 +7,7 @@ import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { flushAll } from '../pipelines/pipelines';
+import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 import { purged } from '../trash/chats';
 

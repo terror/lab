@@ -3,13 +3,13 @@ import { schema } from '@lab/db';
 import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { isAdmin } from '../account/auth';
 import { closeStreams } from '../chats/event-streams';
 import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
+import { isAdmin } from '../core/standing';
 import { found } from '../http/found';
 import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
