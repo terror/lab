@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 async function installWorker() {
   const script = document.createElement('script');
@@ -17,18 +17,51 @@ async function installWorker() {
   script.remove();
 }
 
-function open(destination: string) {
+function send(
+  path: string,
+  { client = 'foo', ...request }: Record<string, string> = {}
+) {
   const respondWith = vi.fn<(response: Promise<Response>) => void>();
+  const waitUntil = vi.fn<(work: Promise<void>) => void>();
 
   window.dispatchEvent(
     Object.assign(new Event('fetch'), {
-      request: { destination, mode: 'navigate' },
+      clientId: client,
+      request: {
+        cache: 'default',
+        method: 'GET',
+        mode: 'cors',
+        url: new URL(path, window.location.origin).href,
+        ...request,
+      },
       respondWith,
+      resultingClientId: client,
+      waitUntil,
     })
   );
 
   return respondWith.mock.calls[0]?.[0];
 }
+
+const page = { destination: 'document', mode: 'navigate' };
+
+async function text(response?: Promise<Response>) {
+  return (await response)?.clone().text();
+}
+
+async function keptPaths() {
+  const cache = await caches.open('data');
+
+  return (await cache.keys()).map(({ url }) => new URL(url).pathname);
+}
+
+beforeEach(async () => {
+  await installWorker();
+
+  for (const name of await caches.keys()) {
+    await caches.delete(name);
+  }
+});
 
 async function dispatch(type: string, fields: object) {
   const waitUntil = vi.fn<(work: Promise<void>) => void>();
@@ -38,39 +71,123 @@ async function dispatch(type: string, fields: object) {
   await waitUntil.mock.calls[0]?.[0];
 }
 
-test('a page that can’t be reached shows the offline page', async () => {
-  await installWorker();
+test('a page that can’t be reached shows the last one, or the offline page', async () => {
+  const offline = await caches.open('offline');
 
-  const page = new Response('foo');
-
-  vi.spyOn(caches, 'match').mockResolvedValue(page);
+  await offline.put('/offline.html', new Response('foo'));
 
   const fetch = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError());
 
-  expect([await open('document'), open('iframe')]).toEqual([page, undefined]);
+  expect([
+    await text(send('/', page)),
+    send('/', { ...page, destination: 'iframe' }),
+  ]).toEqual(['foo', undefined]);
 
-  const online = new Response('bar');
+  fetch.mockResolvedValue(new Response('bar'));
 
-  fetch.mockResolvedValue(online);
+  expect(await text(send('/', page))).toBe('bar');
 
-  expect(await open('document')).toBe(online);
+  await expect
+    .poll(async () => (await caches.open('shell')).match('/'))
+    .toBeDefined();
+
+  fetch.mockRejectedValue(new TypeError());
+
+  expect(await text(send('/c/1', page))).toBe('bar');
+});
+
+test('a slow opening shows what was kept, then catches up', async () => {
+  const data = await caches.open('data');
+
+  await data.put('/api/projects', new Response('foo'));
+
+  const postMessage = vi.fn();
+
+  vi.stubGlobal('clients', { get: async () => ({ postMessage }) });
+
+  const slow = Promise.withResolvers<Response>();
+
+  vi.spyOn(window, 'fetch')
+    .mockResolvedValueOnce(new Response('shell'))
+    .mockReturnValue(slow.promise);
+
+  await send('/', { ...page, client: 'bar' });
+
+  expect(await text(send('/api/projects', { client: 'bar' }))).toBe('foo');
+  expect(postMessage).not.toHaveBeenCalled();
+
+  slow.resolve(new Response('baz'));
+
+  await expect
+    .poll(() => postMessage.mock.calls)
+    .toEqual([[{ fresh: true }, []]]);
+
+  expect(await (await data.match('/api/projects'))?.text()).toBe('baz');
+});
+
+test('signing out or in as someone else removes what was kept', async () => {
+  const fetch = vi.spyOn(window, 'fetch');
+
+  const session = async (id?: string) => {
+    fetch.mockResolvedValueOnce(Response.json(id ? { user: { id } } : null));
+
+    await send('/api/auth/get-session');
+  };
+
+  const keep = async () => {
+    fetch.mockResolvedValueOnce(new Response('foo'));
+
+    await send('/api/projects');
+
+    await expect.poll(keptPaths).toContain('/api/projects');
+  };
+
+  await session('foo');
+  await keep();
+  await session('bar');
+  await expect.poll(keptPaths).toEqual(['/api/auth/get-session']);
+
+  await keep();
+  await session();
+  await expect.poll(keptPaths).toEqual([]);
+
+  await keep();
+
+  fetch.mockResolvedValueOnce(new Response());
+
+  await send('/api/auth/sign-out', { method: 'POST' });
+
+  expect(await keptPaths()).toEqual([]);
+});
+
+test('an asset is loaded once', async () => {
+  const fetch = vi
+    .spyOn(window, 'fetch')
+    .mockResolvedValue(new Response('foo'));
+
+  await send('/assets/foo.js');
+
+  await expect
+    .poll(async () => (await caches.open('assets')).match('/assets/foo.js'))
+    .toBeDefined();
+
+  expect(await text(send('/assets/foo.js'))).toBe('foo');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test('a pushed alert opens its chat in a window that is already open', async () => {
-  await installWorker();
-
   const setAppBadge = vi.spyOn(navigator, 'setAppBadge').mockResolvedValue();
 
   const showNotification = vi.fn();
 
   const openWindow = vi.fn();
 
-  const page = { focus: vi.fn(), postMessage: vi.fn() };
+  const client = { focus: vi.fn(), postMessage: vi.fn() };
 
   const matchAll = vi
     .fn<(options: ClientQueryOptions) => Promise<object[]>>()
     .mockImplementationOnce(async ({ includeUncontrolled }) =>
-      includeUncontrolled ? [page] : []
+      includeUncontrolled ? [client] : []
     )
     .mockResolvedValue([]);
 
@@ -89,7 +206,7 @@ test('a pushed alert opens its chat in a window that is already open', async () 
   expect([
     setAppBadge.mock.calls,
     showNotification.mock.calls,
-    page.postMessage.mock.calls,
+    client.postMessage.mock.calls,
     openWindow.mock.calls,
   ]).toEqual([
     [[2]],

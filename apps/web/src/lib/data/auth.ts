@@ -11,6 +11,10 @@ export function watchSession() {
   return authClient.$store.atoms.session?.listen(() => undefined);
 }
 
+export function refreshSession() {
+  authClient.$store.notify('$sessionSignal');
+}
+
 export async function signOut(queryClient: QueryClient) {
   const result = await authClient.signOut().catch(() => undefined);
 

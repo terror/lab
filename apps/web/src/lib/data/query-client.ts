@@ -27,6 +27,7 @@ export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        networkMode: 'offlineFirst',
         retry: (failures, error) => failures < RETRIES && !permanent(error),
       },
     },
