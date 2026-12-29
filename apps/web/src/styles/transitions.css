@@ -46,6 +46,14 @@
   }
 }
 
+:root:active-view-transition-type(cover) {
+  view-transition-name: root;
+
+  .view-page {
+    view-transition-name: none;
+  }
+}
+
 ::view-transition {
   pointer-events: none;
 }
@@ -55,8 +63,19 @@
 }
 
 ::view-transition-old(page),
+::view-transition-old(root),
 ::view-transition-old(screen) {
   animation: view-leave var(--motion-base) var(--ease-out) both;
+}
+
+::view-transition-old(root) {
+  mix-blend-mode: normal;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 :root:active-view-transition-type(chat)::view-transition-old(page) {

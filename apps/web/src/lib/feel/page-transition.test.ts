@@ -12,15 +12,18 @@ function place(path: string) {
   };
 }
 
-function types(from: string | undefined, to: string) {
+function types(from: string | undefined, to: string, covered = false) {
   const fromLocation = from === undefined ? undefined : place(from);
   const toLocation = place(to);
 
-  return transitionTypes({
-    fromLocation,
-    pathChanged: fromLocation?.pathname !== toLocation.pathname,
-    toLocation,
-  });
+  return transitionTypes(
+    {
+      fromLocation,
+      pathChanged: fromLocation?.pathname !== toLocation.pathname,
+      toLocation,
+    },
+    covered
+  );
 }
 
 function page() {
@@ -42,6 +45,9 @@ test('each move between pages gets one kind of transition', () => {
     types('/settings', '/library'),
     types('/settings?section=foo', '/settings?section=foo'),
     types('/settings?section=foo', '/settings?section=bar'),
+    types('/c/1', '/c/2', true),
+    types('/c/1', '/settings', true),
+    types('/settings?section=foo', '/settings?section=bar', true),
   ]).toEqual([
     false,
     false,
@@ -52,6 +58,9 @@ test('each move between pages gets one kind of transition', () => {
     ['screen'],
     false,
     ['page'],
+    false,
+    ['cover'],
+    false,
   ]);
 });
 
