@@ -1,6 +1,6 @@
 import '@/index.css';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { emulateTouch } from '@/test/helpers';
+import { emulateTouch, swipe } from '@/test/helpers';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -73,4 +73,42 @@ test('leaving on a phone puts the keyboard away', async () => {
   document.dispatchEvent(new Event('visibilitychange'));
 
   await expect.element(field).not.toHaveFocus();
+});
+
+test('dragging the page down puts the keyboard away', async () => {
+  document.documentElement.dataset.keyboard = 'open';
+
+  onTestFinished(() => {
+    delete document.documentElement.dataset.keyboard;
+  });
+
+  watchKeyboard();
+
+  const screen = await render(
+    <>
+      <p>foo</p>
+      <textarea aria-label='bar' />
+    </>
+  );
+
+  const field = screen.getByLabelText('bar');
+  const page = screen.getByText('foo').element();
+
+  const focusedAfter = (target: Element, x: number, y: number) => {
+    (field.element() as HTMLElement).focus();
+
+    swipe(target, [
+      [100, 100, 0],
+      [100 + x, 100 + y, 10],
+    ]).finish(20);
+
+    return document.activeElement === field.element();
+  };
+
+  expect({
+    across: focusedAfter(page, 60, 50),
+    down: focusedAfter(page, 0, 50),
+    inField: focusedAfter(field.element(), 0, 50),
+    up: focusedAfter(page, 0, -50),
+  }).toEqual({ across: true, down: false, inField: true, up: true });
 });
