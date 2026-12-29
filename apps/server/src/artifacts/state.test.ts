@@ -15,6 +15,7 @@ import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
+import { changeValue } from './state';
 
 test('artifact state is saved for its owner and read by the agent', async () => {
   const headers = await signIn();
@@ -61,9 +62,86 @@ test('artifact state is saved for its owner and read by the agent', async () => 
     missing: { body: { error: 'App not found' }, status: 404 },
     other: { body: { error: 'Conversation not found' }, status: 404 },
     prompt:
-      '<artifact_apps>\nArtifacts can save data on the server that survives reloads; use it instead of localStorage, which artifacts cannot use. Several people and screens can have an artifact open at once, so draw saved data in lab.store.watch(key, (value) => …), which runs with the saved JSON value or null when the artifact opens and again on every change, here or on another screen. Change it with await lab.store.update(key, (value) => next), which runs your function on the newest value, so nobody loses what they added; the function can run more than once, so only work out the new value in it. Give the items of a list an id, and keep what one person is looking at, such as a tab or a filter, in a variable instead. await lab.store.get(key) reads a value once, await lab.store.set(key, value) replaces it, and await lab.store.delete(key) removes it, with up to 100 keys of up to 100,000 characters each per artifact. Use artifact_state_read to see what an artifact saved, for example to answer questions about what the user tracked in it. From a click handler, await lab.ask(prompt) sends a prompt to a fast model in the background and returns its text reply; that model sees only the prompt, not the chat, and each call costs the user money, so use it for things the user asks for, like a hint, feedback, or generated content.\n</artifact_apps>',
+      '<artifact_apps>\nArtifacts can save data on the server that survives reloads; use it instead of localStorage, which artifacts cannot use. Several people and screens can have an artifact open at once, so draw saved data in lab.store.watch(key, (value) => …), which runs with the saved JSON value or null when the artifact opens and again on every change, here or on another screen. Change it with await lab.store.update(key, (value) => next), which runs your function on the newest value, so nobody loses what they added; the function can run more than once, so only work out the new value in it. Give the items of a list an id, and keep what one person is looking at, such as a tab or a filter, in a variable instead. await lab.store.get(key) reads a value once, await lab.store.set(key, value) replaces it, and await lab.store.delete(key) removes it, with up to 100 keys of up to 100,000 characters each per artifact. Use artifact_state_read to see what an artifact saved, for example to answer questions about what the user tracked in it, and artifact_state_update to change that for them, such as adding an item to a list. From a click handler, await lab.ask(prompt) sends a prompt to a fast model in the background and returns its text reply; that model sees only the prompt, not the chat, and each call costs the user money, so use it for things the user asks for, like a hint, feedback, or generated content.\n</artifact_apps>',
     saved: { body: { value: '2' }, status: 200 },
   });
+});
+
+function change(args: object) {
+  return toolCall('artifact_state_update', { id: 'bar', key: 'foo', ...args });
+}
+
+test('Lab changes what an artifact saved', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const state = `/conversations/${id}/artifacts/bar/state?key=foo`;
+
+  await call(headers, 'PUT', state, { value: '["foo"]' });
+
+  const edits = [{ new: '"foo","bar"', old: '"foo"' }];
+
+  script(
+    change({ edits }),
+    change({ edits: [{ new: '', old: ']' }] }),
+    change({ edits: [{ new: '', old: 'baz' }] }),
+    change({ edits, key: 'qux' }),
+    change({ key: 'qux', value: '1' }),
+    change({ value: 'x' }),
+    change({ edits, value: '1' }),
+    change({ edits, id: 'qux' }),
+    fauxAssistantMessage('done')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
+
+  await settle(id);
+
+  expect({
+    agent: (await toolOutputs(headers, id)).slice(1),
+    saved: (await call(headers, 'GET', state)).body,
+  }).toEqual({
+    agent: [
+      'Changed "foo" in "Baz" (bar).',
+      'The new value is not valid JSON.',
+      'Edit 1 must match exactly once, but its old text matches 0 times.',
+      '"Baz" has nothing saved under "qux".',
+      'Changed "qux" in "Baz" (bar).',
+      'The new value is not valid JSON.',
+      'Pass either edits or value.',
+      'No artifact has the id "qux".',
+    ],
+    saved: { value: '["foo","bar"]' },
+  });
+});
+
+test('a change to artifact state starts again from what someone else just saved', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const ownerId = (await conversationOwner(id)) ?? '';
+
+  const people = { ownerId, userId: ownerId };
+
+  const changes = ['bar', 'baz', 'qux'].map((item) =>
+    changeValue(people, id, 'bar', 'foo', (value) => ({
+      value: `${value ?? ''} ${item}`,
+    }))
+  );
+
+  await Promise.all(changes);
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/artifacts/bar/state?key=foo`
+  );
+
+  expect(body.value.split(' ').toSorted()).toEqual(['', 'bar', 'baz', 'qux']);
 });
 
 test('artifact state stops at its key, length, and storage limits', async () => {

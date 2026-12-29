@@ -3,6 +3,7 @@ import { fixed, template } from './template';
 import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' };
 import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
 import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
+import artifactStateUpdate from './tools/artifact_state_update.jinja' with { type: 'text' };
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
 import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
@@ -78,6 +79,7 @@ export const descriptions = {
   artifactCreate: fixed(artifactCreate),
   artifactRead: fixed(artifactRead),
   artifactStateRead: fixed(artifactStateRead),
+  artifactStateUpdate: fixed(artifactStateUpdate),
   artifactUpdate: fixed(artifactUpdate),
   askUser: fixed(askUser),
   chatAnswer: fixed(chatAnswer),

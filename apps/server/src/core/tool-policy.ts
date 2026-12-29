@@ -7,6 +7,7 @@ export const toolPolicy: Record<
   artifact_create: { outside: false, withheld: false },
   artifact_read: { outside: true, withheld: false },
   artifact_state_read: { outside: true, withheld: false },
+  artifact_state_update: { outside: false, withheld: false },
   artifact_update: { outside: false, withheld: false },
   ask_user: { outside: false, withheld: false },
   chat_delete: { outside: false, withheld: true },

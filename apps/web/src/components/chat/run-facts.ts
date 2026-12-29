@@ -61,6 +61,7 @@ const work: Record<ToolName, Work> = {
   artifact_create: 'writing',
   artifact_read: 'searching',
   artifact_state_read: 'thinking',
+  artifact_state_update: 'writing',
   artifact_update: 'writing',
   ask_user: 'thinking',
   chat_delete: 'thinking',

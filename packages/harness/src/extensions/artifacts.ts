@@ -357,6 +357,21 @@ export function applyEdits(
   );
 }
 
+export const artifactEdits = arr(
+  obj({
+    new: str({
+      description: 'The replacement text.',
+      maxLength: ARTIFACT_LENGTH,
+    }),
+    old: str({
+      description: 'Text that appears exactly once in the current version.',
+      maxLength: ARTIFACT_LENGTH,
+      minLength: 1,
+    }),
+  }),
+  { maxItems: 50, minItems: 1 }
+);
+
 const artifactUpdate = labTool({
   name: 'artifact_update',
   description: descriptions.artifactUpdate,
@@ -369,23 +384,7 @@ const artifactUpdate = labTool({
         minLength: 1,
       })
     ),
-    edits: opt(
-      arr(
-        obj({
-          new: str({
-            description: 'The replacement text.',
-            maxLength: ARTIFACT_LENGTH,
-          }),
-          old: str({
-            description:
-              'Text that appears exactly once in the current version.',
-            maxLength: ARTIFACT_LENGTH,
-            minLength: 1,
-          }),
-        }),
-        { maxItems: 50, minItems: 1 }
-      )
-    ),
+    edits: opt(artifactEdits),
     id: artifactId,
     title: opt(
       str({

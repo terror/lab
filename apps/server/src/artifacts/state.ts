@@ -105,6 +105,35 @@ export async function saveValue(
   return result;
 }
 
+export async function changeValue(
+  people: { ownerId: string; userId: string },
+  conversationId: ConversationId,
+  artifactId: string,
+  key: string,
+  change: (value: string | null) => { error: string } | { value: string }
+) {
+  for (;;) {
+    const base = await readValue(conversationId, artifactId, key);
+
+    const next = change(base);
+
+    if ('error' in next) {
+      return next;
+    }
+
+    const { saved: done, value } = await saveValue(
+      people,
+      conversationId,
+      artifactId,
+      { base, key, value: next.value }
+    );
+
+    if (done) {
+      return { value };
+    }
+  }
+}
+
 export async function copyValues(
   ownerId: string,
   from: ConversationId,

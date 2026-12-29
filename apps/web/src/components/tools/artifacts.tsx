@@ -120,6 +120,11 @@ export const artifactRenderers = {
       details && appPreview(details.title, plural(details.keys, 'saved value')),
     title: artifactTitle('Reading saved data', 'Read saved data from'),
   },
+  artifact_state_update: {
+    icon: LayoutTemplate,
+    preview: ({ details }) => details && appPreview(details.title, details.key),
+    title: artifactTitle('Changing saved data', 'Changed saved data in'),
+  },
   artifact_update: {
     icon: LayoutTemplate,
     inline: artifactCard,
