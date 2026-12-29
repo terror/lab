@@ -1,7 +1,7 @@
 import type { Row } from '@/lib/chat/rows';
+import type { SpeakerOf } from '@/lib/chat/speakers';
 import { expect, test } from 'vitest';
 
-import type { SpeakerOf } from './speakers';
 import { voicesOf } from './voices';
 
 const foo = { id: 'foo', image: null, name: 'foo' };

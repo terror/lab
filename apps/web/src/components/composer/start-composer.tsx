@@ -1,5 +1,5 @@
-import { type Speaker, useChosen } from '@/components/chat/speakers';
 import { Composer } from '@/components/composer/composer';
+import { type Speaker, useChosen } from '@/lib/chat/speakers';
 import { useUnsentAttachments } from '@/lib/data/attachments';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';

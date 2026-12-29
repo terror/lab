@@ -1,4 +1,4 @@
-import type { Speaker } from '@/components/chat/speakers';
+import type { Speaker } from '@/lib/chat/speakers';
 import { cn } from '@/lib/utils';
 import { splitMentions } from '@lab/protocol/mentions';
 import type { Ref } from 'react';

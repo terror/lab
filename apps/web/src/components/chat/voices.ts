@@ -1,5 +1,5 @@
-import type { Speaker, SpeakerOf } from '@/components/chat/speakers';
 import type { Row } from '@/lib/chat/rows';
+import type { Speaker, SpeakerOf } from '@/lib/chat/speakers';
 
 const GROUP_MS = 5 * 60_000;
 

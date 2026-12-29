@@ -4,7 +4,6 @@ import {
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
 import type { Backoff } from '@/components/chat/run-facts';
-import type { Speaker } from '@/components/chat/speakers';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import type { Versions } from '@/components/chat/versions';
 import type { Voice } from '@/components/chat/voices';
@@ -13,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Clock } from '@/lib/chat/presence';
 import type { Row } from '@/lib/chat/rows';
+import type { Speaker } from '@/lib/chat/speakers';
 import {
   ownResults,
   type Progress,

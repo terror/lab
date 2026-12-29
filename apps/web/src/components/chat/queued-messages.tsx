@@ -1,6 +1,6 @@
-import { type SpeakerOf, bubbleSpeaker } from '@/components/chat/speakers';
 import { QueuedMessage, UserMessage } from '@/components/chat/user-message';
 import { queuedMessages } from '@/lib/chat/bubbles';
+import { type SpeakerOf, bubbleSpeaker } from '@/lib/chat/speakers';
 import { cancelSubmission } from '@/lib/data/chat-requests';
 import type { InboxState } from '@earendil-works/pi-durable';
 import { useMutation } from '@tanstack/react-query';

@@ -12,11 +12,6 @@ import { questionOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import {
-  bubbleSpeaker,
-  useOthers,
-  useSpeakers,
-} from '@/components/chat/speakers';
-import {
   ChatSplit,
   SubagentPane,
   lanesOf,
@@ -44,6 +39,7 @@ import { Choose } from '@/lib/chat/choose';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
+import { bubbleSpeaker, useOthers, useSpeakers } from '@/lib/chat/speakers';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
