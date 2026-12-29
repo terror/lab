@@ -64,6 +64,8 @@ Object.assign(process.env, {
   DATABASE_URL: url.href,
   GITHUB_CLIENT_ID: 'foo',
   GITHUB_CLIENT_SECRET: 'foo',
+  GMAIL_CLIENT_ID: 'foo',
+  GMAIL_CLIENT_SECRET: 'foo',
   GOOGLE_CLIENT_ID: 'foo',
   GOOGLE_CLIENT_SECRET: 'foo',
   LAB_ADMIN_EMAIL: 'foo@example.com',

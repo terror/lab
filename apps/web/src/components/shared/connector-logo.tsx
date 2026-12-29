@@ -1,4 +1,5 @@
 import airtable from '@/assets/logos/airtable.svg';
+import gmail from '@/assets/logos/gmail.svg';
 import linear from '@/assets/logos/linear.svg';
 import sentry from '@/assets/logos/sentry.svg';
 import todoist from '@/assets/logos/todoist.svg';
@@ -23,6 +24,7 @@ const logos: [string, string][] = [
   ['figma.com', figma],
   ['github.com', github],
   ['githubcopilot.com', github],
+  ['gmailmcp.googleapis.com', gmail],
   ['huggingface.co', huggingface],
   ['linear.app', linear],
   ['notion.com', notion],
