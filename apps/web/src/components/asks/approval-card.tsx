@@ -28,7 +28,7 @@ export function ApprovalCard({
   approval: Approval;
   approved?: ReactNode;
   callId: string;
-  conversationId: number | undefined;
+  conversationId: number;
 }) {
   const active = !useContext(ReadOnly) && asking;
 
@@ -49,7 +49,7 @@ export function ApprovalCard({
     </>
   );
 
-  const locked = !active || send.isPending || conversationId === undefined;
+  const locked = !active || send.isPending;
 
   return (
     <Answered

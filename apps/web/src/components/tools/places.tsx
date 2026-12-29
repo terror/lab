@@ -17,6 +17,10 @@ function around(value: unknown) {
 function AskLocation({ active, callId, details }: TypedView<'location_ask'>) {
   const conversationId = useContext(ToolConversation);
 
+  if (conversationId === undefined) {
+    return null;
+  }
+
   return (
     <LocationCard
       active={active}

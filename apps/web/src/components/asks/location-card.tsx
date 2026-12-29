@@ -30,7 +30,7 @@ export function LocationCard({
   active: boolean;
   answer: string | undefined;
   callId: string;
-  conversationId: number | undefined;
+  conversationId: number;
 }) {
   const send = useAnswer(conversationId, callId);
 
@@ -46,11 +46,7 @@ export function LocationCard({
   const outcome = answer ?? (declined ? DENIED : shared);
 
   const locked =
-    !active ||
-    outcome !== undefined ||
-    share.isPending ||
-    send.isPending ||
-    conversationId === undefined;
+    !active || outcome !== undefined || share.isPending || send.isPending;
 
   return (
     <Answered

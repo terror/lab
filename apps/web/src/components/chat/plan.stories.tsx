@@ -1,3 +1,5 @@
+import { ToolConversation } from '@/components/tools';
+
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
 import { useTicks } from '../../../.storybook/ticks';
@@ -11,7 +13,14 @@ const texts = [
 
 const meta = preview.meta({
   component: Plan,
-  decorators: [themes],
+  decorators: [
+    (Story) => (
+      <ToolConversation value={1}>
+        <Story />
+      </ToolConversation>
+    ),
+    themes,
+  ],
   parameters: {
     a11y: { config: { rules: [{ enabled: false, id: 'landmark-unique' }] } },
     docs: {

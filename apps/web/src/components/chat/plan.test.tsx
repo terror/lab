@@ -92,20 +92,24 @@ test('an edit stays while the one before it is still saving', async () => {
   const fetch = stubFetch(() => held.promise);
 
   const { screen } = await renderWithQuery(
-    <Plan
-      editable
-      steps={[
-        { status: 'pending', text: 'foo' },
-        { status: 'pending', text: 'bar' },
-      ]}
-    />
+    <ToolConversation value={7}>
+      <Plan
+        editable
+        steps={[
+          { status: 'pending', text: 'foo' },
+          { status: 'pending', text: 'bar' },
+        ]}
+      />
+    </ToolConversation>
   );
 
   await screen.getByRole('button', { name: 'Remove “foo”' }).click();
   await screen.getByRole('button', { name: 'Remove “bar”' }).click();
 
   await screen.rerender(
-    <Plan editable steps={[{ status: 'pending', text: 'bar' }]} />
+    <ToolConversation value={7}>
+      <Plan editable steps={[{ status: 'pending', text: 'bar' }]} />
+    </ToolConversation>
   );
 
   expect({
@@ -254,13 +258,15 @@ test('a touch on the edge of a move button moves instead of removing', async () 
 
 function plan(status: 'active' | 'done') {
   return (
-    <Plan
-      editable
-      steps={[
-        { status: 'done', text: 'foo' },
-        { status, text: 'bar' },
-      ]}
-    />
+    <ToolConversation value={7}>
+      <Plan
+        editable
+        steps={[
+          { status: 'done', text: 'foo' },
+          { status, text: 'bar' },
+        ]}
+      />
+    </ToolConversation>
   );
 }
 

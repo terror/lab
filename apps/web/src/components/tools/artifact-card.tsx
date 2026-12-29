@@ -1,8 +1,8 @@
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
 import {
   AppProjectSubmenu,
+  MarkSeen,
   useAppStatus,
-  useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
 import { keptHeight } from '@/components/artifacts/frame-height';
@@ -294,8 +294,6 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
   const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
 
-  useSeenVersion(conversationId, artifact.id);
-
   const onCall = useMemo(
     () =>
       conversationId === undefined
@@ -319,6 +317,9 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
 
   return (
     <section aria-label={title} className='relative'>
+      {conversationId !== undefined && (
+        <MarkSeen artifactId={artifact.id} conversationId={conversationId} />
+      )}
       <Peek className='right-4' rise={peek} shown={asking} />
       <Card className='gap-0 overflow-hidden p-0' variant='inset'>
         <header className='flex items-center gap-2 px-4 py-2'>

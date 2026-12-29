@@ -1,5 +1,5 @@
 import { ToolCards } from '@/components/chat/tool-steps';
-import { toolRenderer } from '@/components/tools';
+import { ToolConversation, toolRenderer } from '@/components/tools';
 import { renderWithRouter } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
@@ -19,24 +19,26 @@ const stored = {
 
 async function strip(task: object) {
   const { screen } = await renderWithRouter(() => (
-    <ToolCards
-      call={{
-        arguments: {},
-        id: 'foo',
-        name: 'schedule_create',
-        type: 'toolCall',
-      }}
-      progress={undefined}
-      result={{
-        details: {
-          approval: { action: 'bar', decision: 'approved', summary: [] },
-          task: { ...stored, ...task },
-        },
-        output: '',
-        status: 'done',
-      }}
-      working={false}
-    />
+    <ToolConversation value={1}>
+      <ToolCards
+        call={{
+          arguments: {},
+          id: 'foo',
+          name: 'schedule_create',
+          type: 'toolCall',
+        }}
+        progress={undefined}
+        result={{
+          details: {
+            approval: { action: 'bar', decision: 'approved', summary: [] },
+            task: { ...stored, ...task },
+          },
+          output: '',
+          status: 'done',
+        }}
+        working={false}
+      />
+    </ToolConversation>
   ));
 
   const link = screen.getByRole('link');

@@ -261,15 +261,21 @@ function AddStep({
 
 type Pending = { from: readonly PlanStep[]; steps: PlanStep[] };
 
-export function Plan({
-  editable,
-  steps,
-}: {
-  editable: boolean;
-  steps: readonly PlanStep[];
-}) {
+type PlanProps = { editable: boolean; steps: readonly PlanStep[] };
+
+export function Plan(props: PlanProps) {
   const conversationId = useContext(ToolConversation);
 
+  return conversationId === undefined ? null : (
+    <ChatPlan {...props} conversationId={conversationId} />
+  );
+}
+
+function ChatPlan({
+  conversationId,
+  editable,
+  steps,
+}: PlanProps & { conversationId: number }) {
   const [edit, setEdit] = useState<Edit>();
   const [pending, setPending] = useState<Pending>();
 
@@ -279,7 +285,7 @@ export function Plan({
 
   const save = useMutation({
     mutationFn: (next: { base: PlanStep[]; steps: PlanStep[] }) =>
-      editPlan(conversationId ?? 0, next),
+      editPlan(conversationId, next),
     onError: (_, failed) =>
       setPending((current) =>
         current?.steps === failed.steps ? undefined : current
@@ -327,7 +333,7 @@ export function Plan({
 
   useMoment('plan.complete', {
     anchor: count,
-    subject: conversationId ?? 0,
+    subject: conversationId,
     when: complete,
   });
 
