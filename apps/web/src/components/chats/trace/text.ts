@@ -4,6 +4,7 @@ import {
   type TraceAgent,
   type TraceTurn,
   errorOf,
+  isNudge,
   placeOf,
 } from '@/lib/chat/trace';
 import type { TraceStep } from '@/lib/data/trace';
@@ -68,7 +69,7 @@ export function actionTitle(action: TraceAction) {
 
   switch (step.detail.kind) {
     case 'message':
-      return 'Got its task';
+      return isNudge(step) ? 'Asked to finish answering' : 'Got its task';
     case 'system':
       return repeated ? 'System prompt changed' : 'System prompt';
     case 'marker':

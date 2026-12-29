@@ -7,6 +7,8 @@ import {
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
+import * as trace from '@/test/trace';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -494,4 +496,51 @@ test('Lab can be asked about a message that didn’t ask it', async () => {
         }),
       ],
     ]);
+});
+
+test('a reply opens the trace of its own run', async () => {
+  await page.viewport(1280, 800);
+
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const replies: Record<string, object> = {
+    '/api/conversations/1': { forks: [], id: 1, owned: true },
+    '/api/conversations/1/trace': {
+      steps: [
+        trace.message(1),
+        trace.model(2),
+        trace.message(3),
+        trace.model(4),
+      ],
+    },
+    '/api/preferences': {
+      preferences: { ...defaultPreferences, developerMode: true },
+    },
+  };
+
+  stubFetch(({ pathname }) =>
+    Response.json(replies[pathname] ?? { default: null, models: [] })
+  );
+
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 1 },
+    docs: { 'pi.live': {} },
+    entries: [user, reply, { ...user, id: 3 }, { ...reply, id: 4 }],
+  });
+
+  await screen.getByRole('button', { name: 'View trace' }).last().click();
+
+  await expect
+    .element(screen.getByText('1 turn · 2 steps · 1.5s · $1.00'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Show whole chat' }).click();
+
+  await expect
+    .element(screen.getByText('2 turns · 4 steps · 3.0s · $2.00'))
+    .toBeVisible();
 });

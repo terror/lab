@@ -1,5 +1,6 @@
 import { type TraceTurn, everyAction, traceTurns } from '@/lib/chat/trace';
 import { agent, message, model, step, tool } from '@/test/trace';
+import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import {
@@ -26,6 +27,7 @@ const turns = traceTurns([
   tool(11, 'qux', { failed: true, text: 'broken' }),
   step(12, { kind: 'marker' }, { title: 'Compaction' }),
   model(13, ['bob']),
+  step(14, { kind: 'message' }, { text: CONTINUE_PROMPT }),
 ]);
 
 function actionsOf(all: readonly TraceTurn[]) {
@@ -57,6 +59,7 @@ test('steps are named for what they did', () => {
     ['Couldn’t run foo', 'broken'],
     ['Compaction', 'foo'],
     ['Running foo', ''],
+    ['Asked to finish answering', CONTINUE_PROMPT],
   ]);
 });
 

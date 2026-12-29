@@ -10,6 +10,7 @@ import {
   everyAction,
   openingAction,
   pathTo,
+  runTurns,
   spanOf,
   traceTurns,
 } from '@/lib/chat/trace';
@@ -27,7 +28,9 @@ import { searchTrace, took, traceText } from './text';
 import { TraceHeader } from './trace-header';
 import { TurnList } from './turn-list';
 
-function summary(steps: readonly TraceStep[], turns: readonly TraceTurn[]) {
+function summary(turns: readonly TraceTurn[]) {
+  const steps = turns.flatMap((turn) => turn.steps);
+
   const worked = turns
     .map(({ actions, start }) => spanOf(actions, start))
     .reduce((total, { end, start }) => total + end - start, 0);
@@ -40,8 +43,19 @@ function summary(steps: readonly TraceStep[], turns: readonly TraceTurn[]) {
   ].join(' · ');
 }
 
-function useTraceState(steps: readonly TraceStep[]) {
-  const turns = useMemo(() => traceTurns(steps), [steps]);
+function useTraceState(steps: readonly TraceStep[], run: number | undefined) {
+  const all = useMemo(() => traceTurns(steps), [steps]);
+
+  const [whole, setWhole] = useState(run === undefined);
+
+  const own = useMemo(
+    () => (run === undefined ? [] : runTurns(all, run)),
+    [all, run]
+  );
+
+  const scoped = !whole && own.length > 0;
+
+  const turns = scoped ? own : all;
 
   const [first] = useState(() => openingAction(turns)?.key);
 
@@ -57,6 +71,7 @@ function useTraceState(steps: readonly TraceStep[]) {
     action: turns
       .flatMap((turn) => everyAction(turn.actions))
       .find(({ key }) => key === selected),
+    all,
     onBack: () => setReading(false),
     onSelect: (key: string) => {
       setSelected(key);
@@ -65,6 +80,7 @@ function useTraceState(steps: readonly TraceStep[]) {
     },
     onToggle: (key: string) =>
       setOpen((current) => current.symmetricDifference(new Set([key]))),
+    onWhole: scoped ? () => setWhole(true) : undefined,
     open,
     reading,
     selected,
@@ -74,13 +90,25 @@ function useTraceState(steps: readonly TraceStep[]) {
 
 export function TraceView({
   id,
+  run,
   steps,
 }: {
   id: number;
+  run?: number;
   steps: readonly TraceStep[];
 }) {
-  const { action, onBack, onSelect, onToggle, open, reading, selected, turns } =
-    useTraceState(steps);
+  const {
+    action,
+    all,
+    onBack,
+    onSelect,
+    onToggle,
+    onWhole,
+    open,
+    reading,
+    selected,
+    turns,
+  } = useTraceState(steps, run);
 
   const wide = useMediaQuery('(min-width: 1024px)');
 
@@ -94,7 +122,15 @@ export function TraceView({
 
   return (
     <>
-      <TraceHeader summary={summary(steps, turns)}>
+      <TraceHeader
+        summary={summary(turns)}
+        title={onWhole && 'Trace of this run'}
+      >
+        {onWhole && (
+          <Button onClick={onWhole} size='sm' variant='quiet'>
+            Show whole chat
+          </Button>
+        )}
         <InputGroup className='h-7 lg:w-56'>
           <InputGroupAddon>
             <Search aria-hidden='true' className='size-3.5' />
@@ -115,7 +151,7 @@ export function TraceView({
           variant='outline'
         >
           <Copy aria-hidden='true' />
-          Copy trace
+          <span className='max-lg:sr-only'>Copy trace</span>
         </Button>
       </TraceHeader>
       <div className='flex min-h-0 flex-1'>
@@ -139,8 +175,9 @@ export function TraceView({
             key={action.key}
             onBack={wide ? undefined : onBack}
             onSelect={onSelect}
+            shown={turns}
             steps={steps}
-            turns={turns}
+            turns={all}
           />
         )}
       </div>
