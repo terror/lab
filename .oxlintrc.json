@@ -120,6 +120,7 @@
     "tailwindcss/no-unknown-classes": "error",
     "tailwindcss/no-unnecessary-arbitrary-value": "error",
     "typescript/no-deprecated": "error",
+    "typescript/no-non-null-assertion": "error",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",
     "typescript/no-unsafe-call": "error",
@@ -146,6 +147,7 @@
         "apps/web/src/test/**"
       ],
       "rules": {
+        "typescript/no-non-null-assertion": "off",
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
@@ -264,7 +266,6 @@
       "files": [
         "apps/web/src/components/sidebar/account-menu.tsx",
         "apps/web/src/components/asks/approval-card.tsx",
-        "apps/web/src/components/composer/command-menu.tsx",
         "apps/web/src/components/composer/attach-menu.tsx",
         "apps/web/src/components/sidebar/conversation-item.tsx",
         "apps/web/src/components/files/document-card.tsx",
