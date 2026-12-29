@@ -132,6 +132,13 @@
   },
   "overrides": [
     {
+      "files": ["apps/server/src/**/*.ts"],
+      "excludeFiles": ["**/*.test.ts"],
+      "rules": {
+        "lab/layers": "error"
+      }
+    },
+    {
       "files": ["{apps,packages}/**/*.test.{ts,tsx}"],
       "rules": {
         "lab/paired-tests": "error"

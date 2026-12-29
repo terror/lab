@@ -2,8 +2,8 @@ import { schema } from '@lab/db';
 import { eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
-import { standing } from '../account/auth';
 import { db } from '../core/db';
+import { standing } from '../core/standing';
 
 export async function roster(...order: AnyPgColumn[]) {
   const users = await db

@@ -8,12 +8,13 @@ import { z } from 'zod';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { isAdmin } from '../core/standing';
 import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, plainText, validator } from '../http/validator';
 import { leave } from '../people/access';
 import { eraseSelf } from '../people/removal';
-import { clearSiteData, isAdmin, requireUser } from './auth';
+import { clearSiteData, requireUser } from './auth';
 import { exportAccount } from './export';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;

@@ -1,7 +1,8 @@
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
-import { type User, isAdmin } from '../account/auth';
+import type { User } from '../account/auth';
+import { isAdmin } from '../core/standing';
 
 const MINUTE = 60_000;
 

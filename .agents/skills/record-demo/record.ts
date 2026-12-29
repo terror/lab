@@ -258,8 +258,8 @@ async function serve(port) {
   const restart = async () => {
     const { BACKGROUND_CONTEXT } = await load('@earendil-works/chord/context');
     const { harness } = await source('src/core/harness.ts');
-    const { openLabHarness } = await source('src/core/runtime.ts');
-    const { startPipelines } = await source('src/pipelines/pipelines.ts');
+    const { openLabHarness } = await source('src/runtime.ts');
+    const { startPipelines } = await source('src/pipelines.ts');
 
     await offline();
     await harness().close(BACKGROUND_CONTEXT);

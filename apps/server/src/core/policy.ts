@@ -1,10 +1,10 @@
 import { schema } from '@lab/db';
 import { eq, sql } from 'drizzle-orm';
 
-import { isAdmin, standing } from '../account/auth';
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { type Reader, db } from './db';
+import { isAdmin, standing } from './standing';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
