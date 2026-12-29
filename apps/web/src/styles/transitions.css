@@ -32,6 +32,9 @@
   .view-page {
     --view-rise: 0.375rem;
   }
+}
+
+:root:active-view-transition-type(chat, page) {
   .view-header {
     view-transition-name: header;
   }

@@ -17,6 +17,10 @@ async function renderWorkspace(style?: CSSProperties) {
       });
     }
 
+    if (pathname === '/api/conversations/1/view') {
+      return new Promise<Response>(() => undefined);
+    }
+
     if (pathname.startsWith('/api/preferences')) {
       return Response.json({ fresh: false, preferences: defaultPreferences });
     }
@@ -182,4 +186,26 @@ test('a sidebar left collapsed opens as wide as it was before Lab was reloaded',
   await expect
     .poll(() => Math.abs((width() ?? 0) - chosen))
     .toBeLessThanOrEqual(1);
+});
+
+test('the phone header keeps its title until the next chat is ready', async () => {
+  await page.viewport(414, 800);
+
+  const screen = await renderWorkspace();
+
+  await router.navigate({ to: '/scheduled', viewTransition: false });
+
+  const title = () => screen.getByRole('banner').element().textContent;
+
+  await expect.poll(title).toBe('Scheduled');
+
+  void router.navigate({
+    params: { id: 1 },
+    to: '/c/$id',
+    viewTransition: false,
+  });
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/1');
+
+  expect(title()).toBe('Scheduled');
 });
