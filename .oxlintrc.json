@@ -167,7 +167,9 @@
       "rules": {
         "eslint/no-unused-vars": [
           "error",
-          { "varsIgnorePattern": "^(createLab|createStore|start[A-Z]\\w*)$" }
+          {
+            "varsIgnorePattern": "^(createLab|createPicker|createStore|start[A-Z]\\w*)$"
+          }
         ]
       }
     },

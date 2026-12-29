@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react';
 
 export function AppComposer({
   conversationId,
+  pointed,
   running,
   shared,
   title,
 }: {
   conversationId: number;
+  pointed: number;
   running: boolean;
   shared: boolean;
   title: string;
@@ -25,10 +27,10 @@ export function AppComposer({
   const [blank] = useState(draft === '');
 
   useEffect(() => {
-    if (blank) {
+    if (blank || pointed > 0) {
       inputRef.current?.focus();
     }
-  }, [blank, inputRef]);
+  }, [blank, inputRef, pointed]);
 
   return (
     <div className='mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pb-safe-4'>

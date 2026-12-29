@@ -8,9 +8,24 @@ export function withQuotes(quotes: readonly string[], text: string) {
     .join('\n\n');
 }
 
+const partCode = /(?<=^Part of the app “.*)\n```html\n[^]*\n```$/;
+
+export function partQuote(
+  app: string,
+  { html, label, path }: { html: string; label: string; path: string }
+) {
+  return [
+    `Part of the app “${app}”: ${label}`,
+    '```html',
+    `<!-- ${path} -->`,
+    html,
+    '```',
+  ].join('\n');
+}
+
 export function quotePreview(quote: string) {
   return (
-    plain(quote)
+    plain(quote.replace(partCode, ''))
       .replace(/\n\s*\n/g, '\n')
       .trim() || quote
   );

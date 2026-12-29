@@ -63,6 +63,25 @@ test('the frame runner relays a send only during user activation in its content'
   ]);
 });
 
+test('the frame runner relays a picked part once, and only while someone is picking', async () => {
+  const frame = await runner();
+
+  const part = { html: 'foo', label: 'bar', path: 'baz' };
+
+  frame.render('foo', true);
+  frame.navigator.userActivation.isActive = true;
+  frame.pick(part);
+  frame.picking(true);
+  frame.pick({ ...part, html: 1 });
+  frame.pick(part);
+  frame.pick(part);
+
+  expect({ posted: frame.posted, received: frame.received() }).toEqual({
+    posted: [{ type: 'ready' }, { type: 'shown' }, { ...part, type: 'picked' }],
+    received: [{ on: true, type: 'picking' }],
+  });
+});
+
 test('the frame runner relays calls and returns each reply to the frame that called', async () => {
   const frame = await runner();
 

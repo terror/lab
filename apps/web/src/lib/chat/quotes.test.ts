@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { quotePreview, splitQuotes, withQuotes } from './quotes';
+import { partQuote, quotePreview, splitQuotes, withQuotes } from './quotes';
 
 test('quotes go ahead of the message and come back out of it', () => {
   const message = { quotes: ['foo\n\n> bar', 'baz'], text: 'bob' };
@@ -27,4 +27,13 @@ test('a quote is previewed without its formatting or blank lines', () => {
       quotePreview
     )
   ).toEqual(['foo\nbar baz\nbob', '***']);
+});
+
+test('a quoted part of an app is previewed without its code', () => {
+  const quote = partQuote('foo', { html: '<b>', label: '“bar”', path: 'baz' });
+
+  expect([quote, quotePreview(quote)]).toEqual([
+    'Part of the app “foo”: “bar”\n```html\n<!-- baz -->\n<b>\n```',
+    'Part of the app “foo”: “bar”',
+  ]);
 });

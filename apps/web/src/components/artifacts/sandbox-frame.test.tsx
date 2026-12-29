@@ -2,6 +2,7 @@ import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
 import bridge from '@lab/app-kit/bridge.js?raw';
 import lab from '@lab/app-kit/lab.js?raw';
+import picker from '@lab/app-kit/picker.js?raw';
 import runner from '@lab/app-kit/runner.js?raw';
 import store from '@lab/app-kit/store.js?raw';
 import { callScript, scriptElement } from '@lab/app-kit/template';
@@ -236,7 +237,7 @@ function settled(html: string) {
     });
   });
 
-  frame.srcdoc = `<script>${lab}${store}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
+  frame.srcdoc = `<script>${lab}${store}${picker}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
   document.body.append(frame);
 
   return blank;
@@ -269,7 +270,7 @@ test('a version that breaks as it loads leaves the last one that worked in place
 
   const run = callScript([runner], 'startRunner', {
     bridge: scriptElement(
-      callScript([lab, store, bridge], 'startBridge', {
+      callScript([lab, store, picker, bridge], 'startBridge', {
         messageLength: 1,
         settledMs: 0,
       })
@@ -332,4 +333,70 @@ test('a version that breaks as it loads leaves the last one that worked in place
     ['shown', 'settled'],
     [error, 'shown', 'settled'],
   ]);
+});
+
+test('pointing at a part of an app picks it without using it', async () => {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const picked = vi.fn<(part: unknown) => void>();
+  const used = vi.fn<() => void>();
+
+  frame.srcdoc = `<script>${picker}</script><main class='bar baz'><button id='qux'><svg><path></path></svg> foo  bar </button><canvas></canvas></main>`;
+
+  const opened = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  document.body.append(frame);
+
+  await opened;
+
+  const content = frame.contentWindow as Window & {
+    createPicker: (
+      pick: (part: unknown) => void,
+      length: number
+    ) => (on: boolean) => void;
+  };
+
+  const setPicking = content.createPicker(picked, 5);
+
+  const button = content.document.querySelector('button');
+
+  button?.addEventListener('click', used);
+  button?.click();
+
+  for (const selector of ['button', 'canvas']) {
+    setPicking(true);
+
+    content.document.querySelector<HTMLElement>(selector)?.click();
+  }
+
+  button?.click();
+
+  expect({
+    left: content.document.documentElement.children.length,
+    picked: picked.mock.calls,
+    used: used.mock.calls.length,
+  }).toEqual({
+    left: 2,
+    picked: [
+      [
+        {
+          html: '<button id="qux"><svg></svg> foo bar </button>',
+          label: '“foo b…”',
+          path: 'main.bar.baz > button#qux',
+        },
+      ],
+      [
+        {
+          html: '<canvas></canvas>',
+          label: 'a chart',
+          path: 'main.bar.baz > canvas',
+        },
+      ],
+    ],
+    used: 2,
+  });
 });

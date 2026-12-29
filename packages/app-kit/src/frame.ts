@@ -1,7 +1,13 @@
-import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
+import {
+  APP_ERROR_LENGTH,
+  APP_MESSAGE_LENGTH,
+  APP_PART_LABEL_LENGTH,
+  APP_PART_LENGTH,
+} from '@lab/protocol/lengths';
 
 import bridge from './frame/bridge.js' with { type: 'text' };
 import page from './frame/page.html' with { type: 'text' };
+import picker from './frame/picker.js' with { type: 'text' };
 import runner from './frame/runner.js' with { type: 'text' };
 import lab from './lab.js' with { type: 'text' };
 import store from './store.js' with { type: 'text' };
@@ -11,13 +17,15 @@ const APP_SETTLED_MS = 700;
 
 const runScript = callScript([runner], 'startRunner', {
   bridge: scriptElement(
-    callScript([lab, store, bridge], 'startBridge', {
+    callScript([lab, store, picker, bridge], 'startBridge', {
+      labelLength: APP_PART_LABEL_LENGTH,
       messageLength: APP_MESSAGE_LENGTH,
       settledMs: APP_SETTLED_MS,
     })
   ),
   errorLength: APP_ERROR_LENGTH,
   messageLength: APP_MESSAGE_LENGTH,
+  partLength: APP_PART_LENGTH,
   prefetch: '<meta http-equiv="x-dns-prefetch-control" content="off">',
 });
 
