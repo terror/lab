@@ -46,7 +46,11 @@ export function ComposerDock({
   }, [origin, reduced]);
 
   return (
-    <div ref={dock} className={className}>
+    <div
+      ref={dock}
+      className={className}
+      data-lifts={place === 'chat' ? '' : undefined}
+    >
       <div ref={glider}>{children}</div>
     </div>
   );

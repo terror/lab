@@ -141,3 +141,55 @@ test('the keyboard is noticed when the page shrinks with it', async () => {
 
   expect([resize(300), resize(full)]).toEqual(['open', undefined]);
 });
+
+test('the end of a list and what is below it move with the keyboard', async () => {
+  await emulateTouch();
+
+  const full = document.documentElement.clientHeight;
+
+  const viewport = Object.assign(new EventTarget(), {
+    height: full,
+    offsetTop: 0,
+    scale: 1,
+  });
+
+  vi.stubGlobal('visualViewport', viewport);
+
+  watchKeyboard();
+
+  const screen = await render(
+    <div className='fill-visible flex flex-col'>
+      <div className='min-h-0 flex-1 overflow-y-auto' data-keeps-end=''>
+        <div className='h-500' data-lifts='' data-testid='foo' />
+      </div>
+      <textarea aria-label='bar' className='h-20 shrink-0' data-lifts='' />
+    </div>
+  );
+
+  const field = screen.getByLabelText('bar').element() as HTMLElement;
+  const content = screen.getByTestId('foo').element();
+
+  content.parentElement?.scrollTo(0, 2_000);
+
+  const bottoms = () =>
+    [content, field].map((element) =>
+      Math.round(element.getBoundingClientRect().bottom)
+    );
+
+  field.focus();
+
+  expect(field.style.opacity).toBe('0');
+
+  await expect.poll(() => field.style.opacity).toBe('');
+
+  viewport.height = 300;
+  viewport.dispatchEvent(new Event('resize'));
+
+  expect(bottoms()).toEqual([full - 80, full]);
+
+  await expect.poll(bottoms).toEqual([220, 300]);
+
+  field.blur();
+
+  await expect.poll(bottoms).toEqual([full - 80, full]);
+});

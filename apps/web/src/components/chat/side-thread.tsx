@@ -71,7 +71,7 @@ function SideMessages({
         thread={thread}
         viewport={viewport}
       />
-      <div className='relative px-4 pb-safe-4'>
+      <div className='relative px-4 pb-safe-4' data-lifts=''>
         {thread.dock}
         <Composer {...thread.composer} />
       </div>
