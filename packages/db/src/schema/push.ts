@@ -11,6 +11,7 @@ export const pushSubscription = pgTable(
       .references(() => session.id, { onDelete: 'cascade' }),
     auth: text('auth').notNull(),
     p256dh: text('p256dh').notNull(),
+    told: text('told').array(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('push_subscription_sessionId_idx').on(table.sessionId)]

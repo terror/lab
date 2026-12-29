@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { createECDH, randomBytes } from 'node:crypto';
 
 import { signIn } from '../../test/auth';
@@ -91,6 +91,84 @@ test('subscribed devices hear once about chats that stay unread', async () => {
   await notify();
 
   expect([sent, await subscriptions()]).toEqual([[endpoint, endpoint], 0]);
+});
+
+test('an alert that could not be sent is sent again', async () => {
+  Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
+
+  spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const headers = await signIn();
+
+  await call(headers, 'PUT', '/push', subscription());
+
+  await notify();
+
+  const statuses = [500, 201];
+
+  const sent = pushes(() => statuses.shift() ?? 201);
+
+  await create(headers);
+
+  await notify();
+  await notify();
+  await notify();
+
+  expect(sent).toEqual([endpoint]);
+
+  setSystemTime(Date.now() + 5_000);
+
+  await notify();
+  await notify();
+
+  expect(sent).toEqual([endpoint, endpoint]);
+});
+
+test('an alert raised just before a restart is sent after it', async () => {
+  Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
+
+  const headers = await signIn();
+
+  await create(headers);
+
+  await call(headers, 'PUT', '/push', subscription());
+
+  await notify();
+
+  await create(headers);
+
+  const sent = pushes(() => 201);
+
+  const path = './notifier?restarted';
+
+  const restarted: { notify: typeof notify } = await import(path);
+
+  await restarted.notify();
+  await restarted.notify();
+  await restarted.notify();
+
+  expect(sent).toEqual([endpoint]);
+});
+
+test('a device someone else signs in on starts afresh', async () => {
+  Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
+
+  const [foo, bar] = [await signIn(), await signIn()];
+
+  await create(bar);
+
+  await call(foo, 'PUT', '/push', subscription());
+
+  await notify();
+
+  await call(bar, 'PUT', '/push', subscription());
+
+  const sent = pushes(() => 201);
+
+  await notify();
+  await notify();
+
+  expect(sent).toEqual([]);
 });
 
 test('signing out forgets the device', async () => {

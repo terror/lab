@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -34,7 +35,13 @@ const push = new Hono()
     await db
       .insert(table)
       .values({ ...values, endpoint })
-      .onConflictDoUpdate({ set: values, target: table.endpoint });
+      .onConflictDoUpdate({
+        set: {
+          ...values,
+          told: sql`case when ${table.sessionId} = excluded.session_id then ${table.told} end`,
+        },
+        target: table.endpoint,
+      });
 
     return c.body(null, 204);
   });
