@@ -36,21 +36,16 @@ function share(owner: Person, id: number, people: Person[]) {
   });
 }
 
-async function located(id: ConversationId) {
-  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+const place = {
+  address: 'secret',
+  id: 'foo',
+  latitude: 0,
+  longitude: 0,
+  name: 'secret',
+};
 
-  const details: JsonObject = {
-    places: [
-      {
-        address: 'secret',
-        here: true,
-        id: 'foo',
-        latitude: 0,
-        longitude: 0,
-        name: 'secret',
-      },
-    ],
-  };
+async function mapped(id: ConversationId, places: JsonObject[]) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.commit(async (tx) => {
     await tx.appendEntry(AssistantEntry, id, {
@@ -64,7 +59,7 @@ async function located(id: ConversationId) {
       model: [
         {
           content: [{ text: 'secret', type: 'text' }],
-          details,
+          details: { places },
           isError: false,
           role: 'toolResult',
           timestamp: 0,
@@ -100,7 +95,7 @@ test('sharing a private chat keeps what Lab looked up, thought and remembered pr
     content: 'foo',
   });
 
-  await located(id);
+  await mapped(id, [{ ...place, here: true }]);
 
   const [delegated = { id: 0 }] = (
     await toolDetails(owner.headers, id)
@@ -181,6 +176,21 @@ test('sharing a private chat keeps what Lab looked up, thought and remembered pr
     subagent: [200, 404],
     told: { chats: [], messages: [[owner.name, 'foo']] },
   });
+});
+
+test('a map from before a chat is shared doesn’t say how far its places are', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  await mapped(id, [{ ...place, distance: 1 }]);
+  await share(owner, id, [member]);
+
+  expect(
+    await Promise.all(
+      [owner, member].map(({ headers }) => toolDetails(headers, id))
+    )
+  ).toEqual([[{ places: [{ ...place, distance: 1 }] }], [{ places: [place] }]]);
 });
 
 test('a chat is shared with someone, once Lab is done answering', async () => {

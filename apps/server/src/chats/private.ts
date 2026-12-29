@@ -49,6 +49,22 @@ function isShownResult(message: Result) {
   );
 }
 
+function withoutDistances(message: Result): Result {
+  const details = readDetails('map_show', message.details);
+
+  if (!details) {
+    return message;
+  }
+
+  const places = details.places.map((place) =>
+    Object.fromEntries(
+      Object.entries(place).filter(([key]) => key !== 'distance')
+    )
+  );
+
+  return { ...message, details: { ...details, places } };
+}
+
 export function isPrivate(entry: EntryRecord, hiddenBefore: Date | undefined) {
   const message = entry.model?.[0];
 
@@ -71,7 +87,7 @@ function shownMessage(entry: EntryRecord, message: Message): Message {
       const { isError, toolCallId, toolName } = message;
 
       return isShownResult(message)
-        ? message
+        ? withoutDistances(message)
         : { content: [], isError, role, timestamp, toolCallId, toolName };
     }
     case 'user':
