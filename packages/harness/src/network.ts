@@ -1,5 +1,9 @@
-export const networkModes = ['full', 'registries', 'none'] as const;
+export const networkModes = ['ask', 'any', 'none'] as const;
 
 export type NetworkMode = (typeof networkModes)[number];
 
-export const defaultNetwork: NetworkMode = 'full';
+export const defaultNetwork: NetworkMode = 'ask';
+
+export function networkOf(saved: string | undefined): NetworkMode {
+  return networkModes.find((mode) => mode === saved) ?? defaultNetwork;
+}
