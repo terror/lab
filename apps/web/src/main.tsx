@@ -10,7 +10,7 @@ import './index.css';
 import { AppUpdates } from './components/shell/app-updates';
 import { Toaster } from './components/ui/sonner';
 import { TooltipProvider } from './components/ui/tooltip';
-import { watchSession } from './lib/data/auth';
+import { refreshSession, watchSession } from './lib/data/auth';
 import { installDesktopDownloads } from './lib/desktop-downloads';
 import { installDesktopNotifications } from './lib/desktop-notifications';
 import { watchKeyboard } from './lib/keyboard';
@@ -49,7 +49,11 @@ if (inHomeScreenApp()) {
   installPhoneDownloads();
 }
 
-void installServiceWorker(openChat);
+void installServiceWorker(openChat, () => {
+  refreshSession();
+
+  void queryClient.invalidateQueries();
+});
 
 createRoot(root, {
   onCaughtError: reportReactError,

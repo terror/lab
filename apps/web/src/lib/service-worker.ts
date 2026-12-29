@@ -2,15 +2,27 @@ import { z } from 'zod';
 
 import { inDesktopApp } from './native';
 
-const messageSchema = z.object({ chat: z.number() });
+const messageSchema = z.union([
+  z.object({ chat: z.number() }),
+  z.object({ fresh: z.literal(true) }),
+]);
 
-export async function installServiceWorker(openChat: (id: number) => void) {
+export async function installServiceWorker(
+  openChat: (id: number) => void,
+  refresh: () => void
+) {
   if (!('serviceWorker' in navigator) || inDesktopApp()) {
     return;
   }
 
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
-    openChat(messageSchema.parse(data).chat);
+    const message = messageSchema.parse(data);
+
+    if ('chat' in message) {
+      openChat(message.chat);
+    } else {
+      refresh();
+    }
   });
 
   await navigator.serviceWorker.register('/sw.js');
