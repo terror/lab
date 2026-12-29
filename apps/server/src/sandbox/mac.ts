@@ -9,6 +9,8 @@ const ANSWER_MS = 60_000;
 
 const EXIT_MS = 10_000;
 
+const SLOWEST_BYTES_PER_MS = 200;
+
 export const patience = { ms: 10_000 };
 
 export const macReply = z.union([
@@ -240,6 +242,10 @@ async function ask(
   }
 }
 
+function transferMs(bytes: number) {
+  return ANSWER_MS + bytes / SLOWEST_BYTES_PER_MS;
+}
+
 function unexpected(): never {
   throw new Error("The user's Mac gave an answer Lab didn't expect.");
 }
@@ -254,7 +260,12 @@ export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
       listing(await ask(ownerId, mac, { kind: 'list', limit, path })),
     provider: {
       read: async (_computer, path, limit) => {
-        const result = await ask(ownerId, mac, { kind: 'read', limit, path });
+        const result = await ask(
+          ownerId,
+          mac,
+          { kind: 'read', limit, path },
+          { timeoutMs: transferMs(limit) }
+        );
 
         if ('missing' in result) {
           return undefined;
@@ -289,7 +300,7 @@ export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
             kind: 'write',
             path,
           },
-          change
+          { ...change, timeoutMs: transferMs(content.byteLength) }
         );
 
         if (!('done' in result)) {
