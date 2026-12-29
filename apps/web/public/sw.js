@@ -6,7 +6,7 @@ const SIGN_OUT = '/api/auth/sign-out';
 
 const OPENING_MS = 10_000;
 
-const SLOW_MS = 1_000;
+const SLOW_MS = 300;
 
 const limits = { assets: 400, data: 100, shell: 1 };
 
