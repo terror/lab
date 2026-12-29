@@ -9,17 +9,21 @@ import { queryClient } from './query-client';
 
 async function loadChatSort() {
   const { chatSort } = await queryClient
-    .query({ ...preferencesQueryOptions, staleTime: 'static' })
+    .query({ ...preferencesQueryOptions, retry: false, staleTime: 'static' })
     .catch(lastPreferences);
 
   return chatSort;
 }
 
 function loadLists(sort: ConversationSort) {
-  return Promise.allSettled([
-    queryClient.infiniteQuery(conversationsQueryOptions(recent, sort)),
-    queryClient.infiniteQuery(conversationsQueryOptions(pinned, sort)),
-  ]);
+  return Promise.allSettled(
+    [recent, pinned].map((scope) =>
+      queryClient.infiniteQuery({
+        ...conversationsQueryOptions(scope, sort),
+        retry: false,
+      })
+    )
+  );
 }
 
 export async function loadSidebar() {
