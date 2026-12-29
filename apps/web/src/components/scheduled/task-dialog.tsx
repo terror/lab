@@ -162,7 +162,6 @@ function TaskForm({
           <Field>
             <FieldTitle>Computer</FieldTitle>
             <Pills
-              className='-mx-1'
               label='Computer'
               onValueChange={(next) => edit({ computer: next })}
               options={placeOptions}
@@ -178,7 +177,6 @@ function TaskForm({
         <Field>
           <FieldTitle>Tell me</FieldTitle>
           <Pills
-            className='-mx-1'
             label='Tell me'
             onValueChange={(next) => edit({ quiet: next === 'changes' })}
             options={tellOptions}
