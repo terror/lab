@@ -57,10 +57,10 @@ test('a theme switch restyles a frame without rendering its app again', async ()
   document.documentElement.classList.remove('dark');
 });
 
-test('frames pass their title to the content they show', async () => {
+test('a new title renames a frame without rendering its app again', async () => {
   const ports = captureFrame();
 
-  await render(<SandboxFrame html='foo' title='bar' />);
+  const screen = await render(<SandboxFrame html='foo' title='bar' />);
 
   await expect.poll(() => ports.length).toBe(1);
 
@@ -68,11 +68,22 @@ test('frames pass their title to the content they show', async () => {
 
   const [port] = ports;
 
-  port?.addEventListener('message', ({ data }) => titles.push(data.title));
+  port?.addEventListener('message', ({ data }) =>
+    titles.push([data.type, data.title])
+  );
   port?.start();
   port?.postMessage({ type: 'ready' });
 
-  await expect.poll(() => titles).toEqual(['bar']);
+  await expect.poll(() => titles).toEqual([['render', 'bar']]);
+
+  await screen.rerender(<SandboxFrame html='foo' title='baz' />);
+
+  await expect
+    .poll(() => titles)
+    .toEqual([
+      ['render', 'bar'],
+      ['title', 'baz'],
+    ]);
 });
 
 test('calls from the frame get the handler’s answer or its error', async () => {

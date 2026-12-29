@@ -111,6 +111,9 @@ export async function runner() {
     navigator,
     posted,
     received: () => rendered.received,
+    rename(title: string) {
+      receive({ title, type: 'title' });
+    },
     render(html: string, scripts: boolean, title?: string) {
       receive({ html, scripts, title, type: 'render' });
       return rendered.html;
