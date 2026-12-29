@@ -115,6 +115,7 @@ const work: Record<ToolName, Work> = {
   schedule_create: 'thinking',
   schedule_delete: 'thinking',
   schedule_list: 'thinking',
+  schedule_run: 'thinking',
   schedule_unchanged: 'thinking',
   schedule_update: 'thinking',
   skill_create: 'thinking',

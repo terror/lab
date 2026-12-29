@@ -14,11 +14,13 @@ import { every } from '../core/records';
 import { report } from '../core/report';
 import { modelChange, requireDefaultModel } from '../models/models';
 import { moveRun, runRequest, skipRun, startRun } from './runs';
-import { transitionTask } from './service';
+import { toTask, transitionTask } from './service';
 
 const table = schema.scheduledTask;
 
 type Row = typeof table.$inferSelect;
+
+type Run = { due?: boolean; key?: number | string };
 
 const POLL_MS = 30_000;
 
@@ -96,10 +98,11 @@ function reasonFor(error: unknown) {
     : 'Something went wrong';
 }
 
-export async function runTask(row: Row, dueAt?: Date) {
-  const due = dueAt !== undefined;
-
-  const requestId = runRequest(row.id, dueAt?.getTime() ?? crypto.randomUUID());
+export async function runTask(
+  row: Row,
+  { due = false, key = crypto.randomUUID() }: Run = {}
+) {
+  const requestId = runRequest(row.id, key);
 
   const { id } = await startRun(row, { due, requestId });
 
@@ -112,9 +115,29 @@ export async function runTask(row: Row, dueAt?: Date) {
   }
 }
 
+export async function runNow(ownerId: string, id: number, key: string) {
+  const owned = and(eq(table.id, id), eq(table.ownerId, ownerId));
+
+  const [row] = await db.select().from(table).where(owned);
+
+  if (!row) {
+    return undefined;
+  }
+
+  await runTask(row, { key });
+
+  const [updated] = await db
+    .update(table)
+    .set({ lastError: null, lastRunAt: new Date() })
+    .where(owned)
+    .returning();
+
+  return updated && toTask(updated);
+}
+
 async function attempt(row: Row, dueAt: Date) {
   try {
-    await runTask(row, dueAt);
+    await runTask(row, { due: true, key: dueAt.getTime() });
 
     return null;
   } catch (error) {
