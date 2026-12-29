@@ -73,16 +73,15 @@ test('a connector added after its dialog closed is not offered again', async () 
 test('a connector sign-in that failed says why, once', async () => {
   stubFetch(() => Response.json({ connectors: [connector] }));
 
-  const { href } = window.location;
-
-  window.history.replaceState(null, '', '?error=expired');
-
-  const { screen } = await renderWithRouter(() => (
-    <>
-      <Connectors />
-      <Toaster />
-    </>
-  ));
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <>
+        <Connectors />
+        <Toaster />
+      </>
+    ),
+    { path: '/?error=expired&foo=bar' }
+  );
 
   await expect
     .element(
@@ -92,7 +91,5 @@ test('a connector sign-in that failed says why, once', async () => {
     )
     .toBeVisible();
 
-  expect(window.location.search).toBe('');
-
-  window.history.replaceState(null, '', href);
+  expect(router.history.location.href).toBe('/?foo=bar');
 });
