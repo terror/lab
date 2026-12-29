@@ -2,10 +2,46 @@ import { usePreference } from '@/lib/data/preferences';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { useEffect, useSyncExternalStore } from 'react';
 
+const PHONE_BODY = 17;
+
+function phoneScale() {
+  if (!CSS.supports('-webkit-touch-callout', 'none')) {
+    return 1;
+  }
+
+  const probe = document.createElement('span');
+
+  probe.style.font = '-apple-system-body';
+
+  document.documentElement.append(probe);
+
+  const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+
+  probe.remove();
+
+  return size / PHONE_BODY;
+}
+
+function subscribeReturn(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange);
+
+  return () => document.removeEventListener('visibilitychange', onChange);
+}
+
+export function rootSize(fontSize: number, scale: number) {
+  const size = Math.min(
+    Math.max(fontSize * scale, FONT_SIZE.min),
+    FONT_SIZE.max
+  );
+
+  return `${(size / FONT_SIZE.default) * 100}%`;
+}
+
 export function useFonts() {
   const [font] = usePreference('font');
   const [codeFont] = usePreference('codeFont');
   const [fontSize] = usePreference('fontSize');
+  const scale = useSyncExternalStore(subscribeReturn, phoneScale);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -14,8 +50,8 @@ export function useFonts() {
     root.dataset.codeFont = codeFont;
     root.style.setProperty('--font-chosen', JSON.stringify(font));
     root.style.setProperty('--font-code-chosen', JSON.stringify(codeFont));
-    root.style.fontSize = `${(fontSize / FONT_SIZE.default) * 100}%`;
-  }, [codeFont, font, fontSize]);
+    root.style.fontSize = rootSize(fontSize, scale);
+  }, [codeFont, font, fontSize, scale]);
 }
 
 function subscribeText(onChange: () => void) {

@@ -3,7 +3,7 @@ import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test } from 'vitest';
 
-import { useFonts } from './fonts';
+import { rootSize, useFonts } from './fonts';
 
 test('the page starts in Inter', async () => {
   stubFetch(() => Response.json({ preferences: defaultPreferences }));
@@ -56,4 +56,12 @@ test('saved fonts and size apply to the whole page', async () => {
   document.documentElement.removeAttribute('style');
   delete document.documentElement.dataset.font;
   delete document.documentElement.dataset.codeFont;
+});
+
+test('text follows the size set on the phone, within what Lab can lay out', () => {
+  expect([rootSize(16, 1), rootSize(16, 1.25), rootSize(16, 3)]).toEqual([
+    '100%',
+    '125%',
+    '150%',
+  ]);
 });

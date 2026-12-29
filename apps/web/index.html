@@ -37,7 +37,15 @@
         root.dataset.codeFont = codeFont;
         root.style.setProperty('--font-chosen', JSON.stringify(font));
         root.style.setProperty('--font-code-chosen', JSON.stringify(codeFont));
-        root.style.fontSize = `${(fontSize / 16) * 100}%`;
+        const probe = document.createElement('span');
+        probe.style.font = '-apple-system-body';
+        root.append(probe);
+        const scale = CSS.supports('-webkit-touch-callout', 'none')
+          ? parseFloat(getComputedStyle(probe).fontSize) / 17
+          : 1;
+        probe.remove();
+        const size = Math.min(Math.max(fontSize * scale, 12), 24);
+        root.style.fontSize = `${(size / 16) * 100}%`;
       } catch {}
     </script>
   </head>
