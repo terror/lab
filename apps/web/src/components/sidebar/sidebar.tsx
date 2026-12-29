@@ -35,7 +35,7 @@ export function Sidebar({
       <m.div
         key={rail ? 'rail' : 'full'}
         animate={{ opacity: 1 }}
-        className='h-full'
+        className='h-full bg-sidebar'
         exit={{ opacity: 0 }}
         initial={{ opacity: 0 }}
         transition={fade.fast}
