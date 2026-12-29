@@ -10,12 +10,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('presence grows from the mark alone to a note that the run can be left', () => {
+test('presence grows from the mark alone to a summary', () => {
   expect(
-    [0, 1_999, 2_000, 9_999, 10_000, 59_999, 60_000].map(
+    [0, 1_999, 2_000, 9_999, 10_000].map(
       (elapsed) => presenceFor(elapsed, thinking).band
     )
-  ).toEqual(['mark', 'mark', 'verb', 'verb', 'summary', 'summary', 'leave']);
+  ).toEqual(['mark', 'mark', 'verb', 'verb', 'summary']);
 });
 
 test('the pose says whether Lab waits, writes, works or ponders', () => {
@@ -71,7 +71,7 @@ test('a run’s clock ticks its presence along and leaves out time spent waiting
 
   const seen = [result.current];
 
-  for (const wait of [2_000, 2_000, 6_000, 10_000, 40_000]) {
+  for (const wait of [2_000, 2_000, 6_000, 10_000]) {
     await act(() => vi.advanceTimersByTimeAsync(wait));
 
     seen.push(result.current);
@@ -101,7 +101,6 @@ test('a run’s clock ticks its presence along and leaves out time spent waiting
       slow: true,
       stall: 1,
     },
-    { band: 'leave', elapsed: 60_000, pose: 'pondering', slow: true, stall: 1 },
   ]);
 });
 

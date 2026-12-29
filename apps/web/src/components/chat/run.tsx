@@ -225,11 +225,9 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
   const { band, elapsed, label, mark, paused, pose, slow, stall, tick, verb } =
     useLive(run);
 
-  const timed = (band === 'summary' || band === 'leave') && !paused;
+  const timed = band === 'summary' && !paused;
 
   const stalled = slow && !paused;
-
-  const leave = band === 'leave' && !paused;
 
   const steps = timed && calls.length > 0;
 
@@ -248,7 +246,6 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
       )}
       {timed && <RunLineTime>{duration(elapsed)}</RunLineTime>}
       {wait && <span className='shrink-0 tabular-nums'>{wait}</span>}
-      {leave && <RunLineNote>You can leave this</RunLineNote>}
       {stalled && (
         <RunLineNote className='shrink-10000'>
           still on it, the model is slow right now

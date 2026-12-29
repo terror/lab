@@ -40,7 +40,7 @@ function DockLive({ onJump, ...run }: Live & { onJump: () => void }) {
     tick,
   } = useLive(run);
 
-  const timed = (band === 'summary' || band === 'leave') && !paused;
+  const timed = band === 'summary' && !paused;
 
   if (asking) {
     return (

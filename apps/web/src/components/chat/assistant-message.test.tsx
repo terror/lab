@@ -533,7 +533,7 @@ function thinkingSince(at: number) {
   );
 }
 
-test('a run’s line starts as the mark alone, then counts, sums up, stalls and says it can be left', async ({
+test('a run’s line starts as the mark alone, then counts, sums up and stalls', async ({
   onTestFinished,
 }) => {
   vi.useFakeTimers({ toFake: ['Date', 'clearTimeout', 'setTimeout'] });
@@ -583,9 +583,9 @@ test('a run’s line starts as the mark alone, then counts, sums up, stalls and 
     [
       'pondering',
       'true',
-      'Thinking·1m 0s·You can leave this·still on it, the model is slow right nowThinking',
+      'Thinking·1m 0s·still on it, the model is slow right nowThinking',
     ],
-    ['pondering', null, 'Thinking·1m 0s·You can leave thisThinking'],
+    ['pondering', null, 'Thinking·1m 0sThinking'],
   ]);
 
   expect(
