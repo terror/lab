@@ -6,7 +6,12 @@ import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { plural } from '@/lib/format';
-import { awaitsUser, type ToolName } from '@lab/protocol/details';
+import {
+  type ToolName,
+  asksQuestion,
+  awaitsUser,
+  isToolName,
+} from '@lab/protocol/details';
 
 export type Backoff = { at: number; error: string };
 
@@ -102,35 +107,72 @@ export function currentCall(
   );
 }
 
-const work = {
+type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
+
+const work: Record<ToolName, Work> = {
   artifact_create: 'writing',
   artifact_read: 'searching',
+  artifact_state_read: 'thinking',
   artifact_update: 'writing',
+  ask_user: 'thinking',
+  chat_delete: 'thinking',
+  chat_move: 'thinking',
+  chat_pin: 'thinking',
   chat_read: 'searching',
+  chat_rename: 'thinking',
   chat_search: 'searching',
   codemode: 'running',
+  computer_move: 'thinking',
+  connector_add: 'thinking',
+  connector_list: 'thinking',
+  connector_remove: 'thinking',
+  connector_update: 'thinking',
+  delegate: 'thinking',
   directions: 'searching',
+  forget: 'thinking',
   image_generate: 'painting',
   library_read: 'searching',
   library_search: 'searching',
+  location_ask: 'thinking',
+  map_show: 'thinking',
+  memory_read: 'thinking',
+  memory_update: 'thinking',
   place_search: 'searching',
+  plan_update: 'thinking',
+  preferences_update: 'thinking',
+  project_create: 'thinking',
+  project_delete: 'thinking',
   project_file_read: 'searching',
+  project_list: 'thinking',
+  project_update: 'thinking',
+  remember: 'thinking',
   sandbox_edit: 'writing',
   sandbox_exec: 'running',
   sandbox_list: 'searching',
   sandbox_read: 'searching',
+  sandbox_save: 'thinking',
   sandbox_search: 'searching',
+  sandbox_upload: 'thinking',
   sandbox_write: 'writing',
+  schedule_create: 'thinking',
+  schedule_delete: 'thinking',
+  schedule_list: 'thinking',
+  schedule_unchanged: 'thinking',
+  schedule_update: 'thinking',
+  skill_create: 'thinking',
+  skill_delete: 'thinking',
+  skill_read: 'thinking',
+  skill_update: 'thinking',
+  tool_output_read: 'thinking',
+  trash_list: 'thinking',
+  trash_purge: 'thinking',
+  trash_restore: 'thinking',
   web_fetch: 'searching',
   web_search: 'searching',
-} as const satisfies Partial<Record<ToolName, string>>;
+};
 
-const works = new Map<string, (typeof work)[keyof typeof work]>(
-  Object.entries(work)
-);
-
-export function workOf(call: Call | undefined) {
-  return (call && works.get(call.name)) ?? 'thinking';
+export function workOf(call: Call | undefined): Work {
+  return call && isToolName(call.name) ? work[call.name] : 'thinking';
 }
 
 export function questionOf(
@@ -140,9 +182,7 @@ export function questionOf(
 ) {
   const current = currentCall(callsOf(steps), progress, results);
 
-  return current?.name === 'ask_user' || current?.name === 'location_ask'
-    ? current.id
-    : undefined;
+  return current && asksQuestion(current.name) ? current.id : undefined;
 }
 
 export function updatesApp(

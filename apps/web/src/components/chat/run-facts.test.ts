@@ -1,7 +1,7 @@
 import type { ToolResult } from '@/lib/chat/tool-results';
 import { expect, test } from 'vitest';
 
-import { currentCall, facts, updatesApp } from './run-facts';
+import { currentCall, facts, updatesApp, workOf } from './run-facts';
 
 test('a receipt counts apps apart from files', () => {
   const calls = ['artifact_create', 'image_generate'].map((name) => ({
@@ -51,4 +51,20 @@ test('an app is being updated until its call has a result', () => {
     updatesApp('baz', steps, new Map()),
     updatesApp('foo', steps, results),
   ]).toEqual([true, false, false]);
+});
+
+test('the mark shows what Lab’s own tools do and thinking for the rest', () => {
+  const calls = ['foo', 'forget', 'web_search'].map((name) => ({
+    arguments: {},
+    id: name,
+    name,
+    type: 'toolCall' as const,
+  }));
+
+  expect([undefined, ...calls].map(workOf)).toEqual([
+    'thinking',
+    'thinking',
+    'thinking',
+    'searching',
+  ]);
 });
