@@ -136,24 +136,6 @@ export async function canOpen(userId: string, id: ConversationId) {
   return (await db.$count(schema.conversation, openChat(userId, id))) > 0;
 }
 
-export function openItem(userId: string) {
-  return or(
-    eq(schema.libraryItem.ownerId, userId),
-    exists(
-      db
-        .select({ id: schema.conversation.id })
-        .from(schema.conversation)
-        .where(
-          and(
-            eq(schema.conversation.id, schema.libraryItem.conversationId),
-            isNull(schema.conversation.deletedAt),
-            follows(userId)
-          )
-        )
-    )
-  );
-}
-
 export async function sharedSince(id: ConversationId) {
   const [row] = await db
     .select({ sharedAt: schema.conversation.sharedAt })

@@ -5,11 +5,13 @@ import {
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
 import {
+  branch,
   call,
   chat,
   create,
@@ -23,11 +25,12 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, news, person, say, status } from '../../test/people';
+import { withChatImages } from '../artifacts/copy';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { env } from '../env';
 import { extensions } from '../extensions';
-import { readLibrary } from '../library/service';
+import { chatImages, readLibrary } from '../library/service';
 import { sharedExtensions } from './sharing';
 
 type Request = [method: string, path: string, body?: unknown];
@@ -97,6 +100,10 @@ async function searched({ headers }: Person, query: string) {
       }) => [id, projectId, snippet]
     ),
   };
+}
+
+function statuses({ headers }: Person, paths: string[]) {
+  return Promise.all(paths.map((path) => status(headers, 'GET', path)));
 }
 
 async function itemIn(id: ConversationId) {
@@ -265,6 +272,78 @@ test('Lab can only open files from the shared chat itself', async () => {
     await readLibrary(id, await itemIn(hidden)),
     (await readLibrary(id, await itemIn(id)))?.name,
   ]).toEqual([undefined, 'foo']);
+});
+
+test('a shared branch opens files from before it split off, but none from after', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const uploads = [
+    (await upload(owner.headers)).body.id,
+    (await upload(owner.headers)).body.id,
+  ];
+
+  const [before, after] = uploads.map((uploadId) => ({
+    attachments: [...image.attachments, attachment(uploadId)],
+  }));
+
+  const id = await chat(owner.headers, { ...image, ...before, content: 'foo' });
+
+  await say(owner, id, 'bar');
+  await say(owner, id, 'baz', after);
+  await settle(id);
+
+  const messages = (await entries(owner.headers, id)).filter(
+    ({ kind }) => kind === MESSAGE_KIND
+  );
+
+  const branched = await branch(owner.headers, id, {
+    content: 'qux',
+    entryId: messages[1]?.id,
+    kind: 'edit',
+  });
+
+  await call(owner.headers, 'PUT', `/conversations/${branched}/people`, {
+    people: [member.id],
+  });
+
+  const items = (
+    await db
+      .select({ id: schema.libraryItem.id })
+      .from(schema.libraryItem)
+      .where(eq(schema.libraryItem.conversationId, id))
+      .orderBy(schema.libraryItem.entryId, schema.libraryItem.position)
+  ).map((item) => item.id);
+
+  const inChat = items.map((item) => `/library/${item}?chat=${branched}`);
+
+  expect({
+    app: await withChatImages(
+      items.map((item) => `lab-image:${item}`).join(' '),
+      branched
+    ),
+    images: await chatImages(branched, 10),
+    items: await statuses(
+      member,
+      items.map((item) => `/library/${item}`)
+    ),
+    member: await statuses(member, inChat),
+    owner: await statuses(owner, inChat),
+    read: (
+      await Promise.all(items.map((item) => readLibrary(branched, item)))
+    ).map((item) => item?.name),
+    uploads: await statuses(
+      member,
+      uploads.map((uploadId) => `/uploads/${uploadId}`)
+    ),
+  }).toEqual({
+    app: `lab-image:${items[0]} lab-image:${items[1]} lab-image:0 lab-image:0`,
+    images: items.slice(0, 1).map((item) => ({ id: item, name: 'foo' })),
+    items: [200, 200, 404, 404],
+    member: [200, 200, 404, 404],
+    owner: [200, 200, 404, 404],
+    read: ['foo', 'foo.pdf', undefined, undefined],
+    uploads: [200, 404],
+  });
 });
 
 test('an app in a shared chat can only show images from that chat', async () => {

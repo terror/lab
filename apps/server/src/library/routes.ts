@@ -8,10 +8,10 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
-import { shownIn } from '../chats/lineage';
+import { lineage, openItem, shownIn, within } from '../chats/lineage';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { contains, isShared, openItem } from '../core/records';
+import { contains, isShared } from '../core/records';
 import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
@@ -252,7 +252,7 @@ const library = new Hono()
           eq(table.id, id),
           openItem(user.id),
           confined
-            ? eq(table.conversationId, toConversationId(chat))
+            ? within(await lineage(toConversationId(chat)), table)
             : undefined
         )
       );
