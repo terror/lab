@@ -40,7 +40,7 @@ async function header(
     }
 
     if (url.pathname.startsWith('/api/memory')) {
-      return Response.json({ memories: [memory] });
+      return Response.json({ forgotten: { memory }, memories: [memory] });
     }
 
     return Response.json({
@@ -235,11 +235,7 @@ test('a forgotten memory can be undone while its sheet stays open', async () => 
 
   await expect.poll(writes).toEqual([
     ['DELETE', '/api/memory/a', undefined],
-    [
-      'POST',
-      '/api/memory',
-      JSON.stringify({ details: 'baz', projectId: 7, text: 'bar' }),
-    ],
+    ['POST', '/api/memory/restore', JSON.stringify({ memory })],
   ]);
 
   await expect

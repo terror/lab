@@ -3,6 +3,7 @@ import {
   INSTRUCTIONS_LENGTH,
   MEMORY_DETAILS_LENGTH,
   MEMORY_LENGTH,
+  MEMORY_LIMIT,
 } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -21,6 +22,7 @@ import {
   listMemories,
   listMerges,
   removeMemory,
+  restoreMemory,
   undoMerges,
 } from './service';
 
@@ -58,6 +60,26 @@ const addition = validator(
 );
 
 const content = validator('json', z.object({ details, text: fact }));
+
+const record = z.object({
+  apart: z.boolean().optional(),
+  chatId: positiveId.optional(),
+  createdAt: z.number(),
+  details,
+  id: z.string().min(1).max(36),
+  projectId: positiveId.optional(),
+  stale: z.boolean().optional(),
+  text: fact,
+  updatedAt: z.number().optional(),
+});
+
+const restoration = validator(
+  'json',
+  z.object({
+    from: z.array(record).max(MEMORY_LIMIT).optional(),
+    memory: record,
+  })
+);
 
 const memory = new Hono()
   .use(requireUser)
@@ -105,6 +127,28 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id), 201);
   })
+  .post('/restore', restoration, async (c) => {
+    const fields = c.req.valid('json');
+
+    if (fields.memory.projectId !== undefined) {
+      found(
+        await findProject(c.get('user').id, fields.memory.projectId),
+        'Project not found'
+      );
+    }
+
+    const restored = await changeUserDoc(
+      userDocs.memory,
+      c.get('user').id,
+      (doc) => restoreMemory(doc, fields)
+    );
+
+    if (!restored) {
+      throw new HTTPException(400, { message: 'Memory is full' });
+    }
+
+    return c.json(await read(c.get('user').id));
+  })
   .post('/merges/undo', async (c) => {
     await changeUserDoc(userDocs.memory, c.get('user').id, (doc) =>
       undoMerges(doc, Date.now())
@@ -138,15 +182,14 @@ const memory = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = c.req.valid('param');
 
-    const removed = await changeUserDoc(
-      userDocs.memory,
-      c.get('user').id,
-      (doc) => removeMemory(doc, id)
+    const forgotten = found(
+      await changeUserDoc(userDocs.memory, c.get('user').id, (doc) =>
+        removeMemory(doc, id)
+      ),
+      'Memory not found'
     );
 
-    found(removed, 'Memory not found');
-
-    return c.json(await read(c.get('user').id));
+    return c.json({ ...(await read(c.get('user').id)), forgotten });
   });
 
 export default memory;

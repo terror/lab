@@ -42,6 +42,9 @@ test('memories and instructions can be managed', async () => {
     {
       body: {
         instructions: 'foo',
+        forgotten: {
+          memory: { createdAt: entry.createdAt, id: entry.id, text: 'bar' },
+        },
         memories: [],
         merges: [],
         referenceChats: false,
@@ -52,6 +55,45 @@ test('memories and instructions can be managed', async () => {
   ]);
 
   await call(headers, 'PATCH', '/memory', { instructions: '' });
+});
+
+test('a forgotten memory is restored as it was', async () => {
+  const headers = await signIn();
+
+  const entry = {
+    createdAt: 1,
+    id: 'foo',
+    stale: true,
+    text: 'foo',
+    updatedAt: 2,
+  };
+
+  const restore = (body: object) =>
+    call(headers, 'POST', '/memory/restore', body);
+
+  const restored = await restore({
+    from: [
+      { createdAt: 1, id: 'bar', text: 'bar' },
+      { createdAt: 2, id: 'baz', text: 'baz' },
+    ],
+    memory: entry,
+  });
+
+  const { forgotten } = (await call(headers, 'DELETE', '/memory/foo')).body;
+
+  expect([
+    await restore(forgotten),
+    await restore({ memory: { ...entry, projectId: 2_000_000_000 } }),
+  ]).toEqual([restored, { body: { error: 'Project not found' }, status: 404 }]);
+
+  expect(restored.body).toEqual({
+    instructions: '',
+    memories: [{ ...entry, chat: null, project: null }],
+    merges: [{ from: ['bar', 'baz'], id: 'foo', text: 'foo' }],
+    referenceChats: false,
+  });
+
+  await call(headers, 'DELETE', '/memory/foo');
 });
 
 test('a memory can be edited', async () => {

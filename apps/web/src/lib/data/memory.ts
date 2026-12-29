@@ -10,17 +10,33 @@ export type MemoryState = InferResponseType<typeof client.memory.$get, 200>;
 
 export type SavedMemory = MemoryState['memories'][number];
 
+type Forgotten = InferResponseType<
+  (typeof client.memory)[':id']['$delete'],
+  200
+>['forgotten'];
+
 export const memoryQueryOptions = queryOptions({
   queryKey: ['memory'],
   queryFn: ({ signal }) =>
     call(client.memory.$get(undefined, { init: { signal } })),
 });
 
+export function changedAt({
+  createdAt,
+  updatedAt,
+}: Pick<SavedMemory, 'createdAt' | 'updatedAt'>) {
+  return updatedAt ?? createdAt;
+}
+
+export function newestFirst(memories: readonly SavedMemory[]) {
+  return memories.toSorted((a, b) => changedAt(b) - changedAt(a));
+}
+
 export function useProjectMemories(projectId: number) {
   return useQuery({
     ...memoryQueryOptions,
     select: ({ memories }) =>
-      memories.filter(({ project }) => project?.id === projectId),
+      newestFirst(memories.filter(({ project }) => project?.id === projectId)),
   });
 }
 
@@ -31,12 +47,7 @@ export function updateMemory(json: {
   return call(client.memory.$patch({ json }));
 }
 
-export function addMemory(json: {
-  chatId?: number;
-  details?: string;
-  projectId?: number;
-  text: string;
-}) {
+export function addMemory(json: { details?: string; text: string }) {
   return call(client.memory.$post({ json }));
 }
 
@@ -71,23 +82,17 @@ export function useMemoryUpdate<T>(
 }
 
 export function useForgetMemory() {
-  const restore = useMemoryUpdate(addMemory);
-
-  return useRefreshMutation(
-    ({ id }: SavedMemory) =>
-      call(client.memory[':id'].$delete({ param: { id } })),
-    {
-      invalidate: [projectsQueryOptions.queryKey],
-      onSuccess: (_, _queryClient, { chat, details, project, text }) =>
-        undoToast('Memory forgotten.', () =>
-          restore.mutate({
-            chatId: chat?.id,
-            details,
-            projectId: project?.id,
-            text,
-          })
-        ),
-      set: memoryQueryOptions.queryKey,
-    }
+  const restore = useMemoryUpdate((json: Forgotten) =>
+    call(client.memory.restore.$post({ json }))
   );
+
+  return useMemoryUpdate(async ({ id }: SavedMemory) => {
+    const { forgotten, ...state } = await call(
+      client.memory[':id'].$delete({ param: { id } })
+    );
+
+    undoToast('Memory forgotten.', () => restore.mutate(forgotten));
+
+    return state;
+  });
 }

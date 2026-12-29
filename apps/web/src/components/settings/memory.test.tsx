@@ -58,7 +58,7 @@ test('a memory is edited from a dialog', async () => {
 
   const { screen } = await renderWithQuery(<Memory />);
 
-  await screen.getByRole('button', { name: 'Edit foo' }).click();
+  await screen.getByText('foo').click();
 
   const input = screen.getByRole('textbox', { name: 'Memory' });
 
@@ -98,7 +98,7 @@ test('a half-finished edit gives way to a newer version of the memory', async ()
 
   const { client, screen } = await renderWithQuery(<Memory />);
 
-  const open = screen.getByRole('button', { name: 'Edit foo' });
+  const open = screen.getByText('foo');
   const input = screen.getByRole('textbox', { name: 'Details' });
 
   await open.click();
@@ -127,8 +127,11 @@ test('a deleted memory comes back with Undo', async () => {
     text: 'foo',
   };
 
+  const forgotten = { memory: { createdAt: 0, id: 'bar', text: 'foo' } };
+
   const fetch = stubFetch((_, init) =>
     Response.json({
+      ...(init?.method === 'DELETE' && { forgotten }),
       instructions: '',
       memories: init?.method === 'DELETE' ? [] : [memory],
       merges: [],
@@ -143,6 +146,8 @@ test('a deleted memory comes back with Undo', async () => {
     </>
   ));
 
+  await screen.getByText('foo').click();
+
   await expect
     .element(screen.getByRole('link', { name: 'baz' }))
     .toHaveAttribute('href', '/c/7');
@@ -151,48 +156,162 @@ test('a deleted memory comes back with Undo', async () => {
     .element(screen.getByRole('link', { name: 'qux' }))
     .toHaveAttribute('href', '/projects/8');
 
-  await screen.getByRole('button', { name: 'Forget foo' }).click();
+  await screen.getByRole('button', { name: 'Forget', exact: true }).click();
   await screen.getByRole('button', { name: 'Undo' }).click();
 
   await expect
     .poll(() => sent(fetch, 'DELETE', 'POST'))
     .toEqual([
       ['DELETE', '/api/memory/bar', undefined],
-      [
-        'POST',
-        '/api/memory',
-        JSON.stringify({ chatId: 7, projectId: 8, text: 'foo' }),
-      ],
+      ['POST', '/api/memory/restore', JSON.stringify(forgotten)],
     ]);
 });
 
-test('merged memories can be undone or kept', async () => {
+test('forgetting a memory moves the focus to its neighbor', async () => {
+  let memories = ['foo', 'bar', 'baz'].map((text, index) => ({
+    createdAt: -index,
+    id: text,
+    text,
+  }));
+
+  stubFetch(({ pathname }, init) => {
+    if (init?.method === 'DELETE') {
+      memories = memories.filter(({ id }) => !pathname.endsWith(id));
+    }
+
+    return Response.json({
+      forgotten: {},
+      instructions: '',
+      memories,
+      merges: [],
+      referenceChats: false,
+    });
+  });
+
+  const { screen } = await renderWithQuery(<Memory />);
+
+  await screen.getByRole('button', { name: 'Forget foo' }).click();
+
+  await expect.element(screen.getByText('foo')).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole('button', { name: /^bar/ }))
+    .toHaveFocus();
+
+  await screen.getByText('bar').click();
+  await screen.getByRole('button', { name: 'Forget', exact: true }).click();
+
+  await expect.element(screen.getByText('bar')).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole('button', { name: /^baz/ }))
+    .toHaveFocus();
+});
+
+test('merged and outdated memories are looked over from one line', async () => {
   const fetch = stubFetch((_, init) =>
     Response.json({
       instructions: '',
-      memories: [{ createdAt: 0, id: 'foo', stale: true, text: 'foo' }],
+      memories: [
+        { createdAt: 0, id: 'foo', text: 'foo' },
+        { createdAt: 0, details: 'baz', id: 'bar', stale: true, text: 'bar' },
+      ],
       merges:
         init?.method === 'DELETE'
           ? []
-          : [{ from: ['bar', 'baz'], id: 'foo', text: 'qux' }],
+          : [{ from: ['qux', 'quux'], id: 'foo', text: 'foo' }],
       referenceChats: false,
     })
   );
 
   const { screen } = await renderWithQuery(<Memory />);
 
-  await expect.element(screen.getByText('From “bar” and “baz”')).toBeVisible();
-  await expect.element(screen.getByText('May be out of date')).toBeVisible();
+  await screen
+    .getByRole('button', {
+      name: /^Lab merged 2 memories into 1.*1 may be out of date$/,
+    })
+    .click();
 
-  await screen.getByRole('button', { name: 'Undo' }).click();
-  await screen.getByRole('button', { name: 'Keep' }).click();
+  await expect.element(screen.getByText('“qux”')).toBeVisible();
 
-  await expect
-    .element(screen.getByText('Lab merged some memories'))
-    .not.toBeInTheDocument();
+  await screen.getByRole('button', { name: 'Keep bar' }).click();
+  await screen.getByRole('button', { name: 'Undo all merges' }).click();
+  await screen.getByRole('button', { name: 'Keep all merges' }).click();
 
-  expect(sent(fetch, 'POST', 'DELETE')).toEqual([
+  await expect.element(screen.getByText('“qux”')).not.toBeInTheDocument();
+
+  expect(sent(fetch, 'PATCH', 'POST', 'DELETE')).toEqual([
+    [
+      'PATCH',
+      '/api/memory/bar',
+      JSON.stringify({ details: 'baz', text: 'bar' }),
+    ],
     ['POST', '/api/memory/merges/undo', undefined],
     ['DELETE', '/api/memory/merges', undefined],
   ]);
+});
+
+function names(name: string, count: number) {
+  return Array.from({ length: count }, (_, index) => `${name} ${index}`);
+}
+
+test('a long list is previewed, opened in full and searched', async () => {
+  const project = { id: 7, name: 'Foo' };
+
+  const memories = [
+    ...Array.from({ length: 8 }, (_, index) => ({
+      createdAt: -index,
+      id: `every-${index}`,
+      text: `bar ${index}`,
+    })),
+    ...Array.from({ length: 5 }, (_, index) => ({
+      createdAt: -index,
+      id: `project-${index}`,
+      project,
+      text: `baz ${index}`,
+    })),
+  ];
+
+  stubFetch((_, init) =>
+    Response.json({
+      instructions: '',
+      memories:
+        init?.method === 'POST'
+          ? [...memories, { createdAt: 1, id: 'qux', text: 'qux' }]
+          : memories,
+      merges: [],
+      referenceChats: false,
+    })
+  );
+
+  const { screen } = await renderWithQuery(<Memory />);
+
+  const rows = () =>
+    screen
+      .getByRole('button', { name: /^Forget / })
+      .elements()
+      .map((row) => row.getAttribute('aria-label')?.replace('Forget ', ''));
+
+  await expect.poll(rows).toEqual([...names('bar', 6), ...names('baz', 3)]);
+
+  await screen.getByRole('button', { name: 'Show all in Every chat' }).click();
+
+  await expect.poll(rows).toEqual(names('bar', 8));
+
+  await screen.getByRole('button', { name: 'All', exact: true }).click();
+  await screen.getByRole('button', { name: 'Show all in Foo' }).click();
+
+  await expect.poll(rows).toEqual(names('baz', 5));
+
+  await screen.getByRole('textbox', { name: 'Search memories' }).fill('foo 4');
+
+  await expect.poll(rows).toEqual(['baz 4']);
+
+  await screen.getByRole('button', { name: 'Add memory' }).click();
+  await screen
+    .getByRole('textbox', { name: 'Memory', exact: true })
+    .fill('qux');
+  await screen.getByRole('button', { name: 'Add', exact: true }).click();
+
+  await expect
+    .poll(rows)
+    .toEqual(['qux', ...names('bar', 5), ...names('baz', 3)]);
 });
