@@ -98,7 +98,9 @@ export async function requestApproval(
 export async function whenApproved<T extends JsonObject>(
   asked: Promise<{ approval: Approval | undefined; approved: boolean }>,
   declined: string,
-  run: () => Promise<FailureResult | ToolExecutionResult<T>>
+  run: (
+    approval: Approval | undefined
+  ) => Promise<FailureResult | ToolExecutionResult<T>>
 ): Promise<
   ToolExecutionResult<
     { approval?: Approval } | FailureDetails | (T & { approval?: Approval })
@@ -110,7 +112,7 @@ export async function whenApproved<T extends JsonObject>(
     return { details: { approval }, output: text(declined) };
   }
 
-  const result = await run();
+  const result = await run(approval);
 
   return { ...result, details: { ...result.details, approval } };
 }

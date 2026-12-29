@@ -5,10 +5,12 @@ import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import {
+  answer,
   answered,
   call,
   chat,
   settle,
+  stopsQuickly,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
@@ -176,4 +178,49 @@ test('a scheduled run asks for no sites, because nobody is there to approve them
       'Not run, because nobody can approve these sites here. Work without them, or tell the user this needs full internet access in Settings, under Computer.',
     runs: [['bar', []]],
   });
+});
+
+test('a command stopped while it runs still shows what you approved', async () => {
+  const headers = await signIn();
+
+  const running = Promise.withResolvers<void>();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async () => {
+      running.resolve();
+
+      return new Promise(() => {});
+    },
+  });
+
+  script(reach('foo', ['foo.com']));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'foo', 'approved');
+
+  await running.promise;
+
+  await stopsQuickly(headers, body.id);
+
+  await settle(body.id);
+
+  expect(await toolDetails(headers, body.id)).toEqual([
+    {
+      approval: {
+        action: 'Run a command that can reach foo.com',
+        decision: 'approved',
+        summary: ['foo'],
+      },
+      computer: 'cloud',
+      error: {
+        issues: [],
+        kind: 'aborted',
+        message: 'Tool sandbox_exec was aborted',
+      },
+    },
+  ]);
 });

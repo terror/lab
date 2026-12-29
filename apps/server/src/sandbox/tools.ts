@@ -78,32 +78,43 @@ const sandboxExec = waitingTool({
             })
           : Promise.resolve({ approval: undefined, approved: true });
 
-      return whenApproved(asked, 'The user declined to run this command.', () =>
-        changing<ToolDetails<'sandbox_exec'>>(api, context, async (where) => {
-          const run = await runCommand(where, {
-            command,
-            onOutput: (chunk) => api.output(chunk),
-            signal: context.abortSignal,
-            sites: approving,
-            timeoutMs: timeout * 1_000,
-          });
+      return whenApproved(
+        asked,
+        'The user declined to run this command.',
+        (approval) =>
+          changing<ToolDetails<'sandbox_exec'>>(
+            api,
+            context,
+            async (where) => {
+              const run = await runCommand(where, {
+                command,
+                onOutput: (chunk) => api.output(chunk),
+                signal: context.abortSignal,
+                sites: approving,
+                timeoutMs: timeout * 1_000,
+              });
 
-          const killed =
-            KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
+              const killed =
+                KILLED_CODES.has(run.exitCode) &&
+                run.durationMs >= timeout * 1_000;
 
-          const header = killed
-            ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
-            : `Exit code ${run.exitCode}`;
+              const header = killed
+                ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
+                : `Exit code ${run.exitCode}`;
 
-          return {
-            details: {
-              durationMs: run.durationMs,
-              exitCode: run.exitCode,
+              return {
+                details: {
+                  durationMs: run.durationMs,
+                  exitCode: run.exitCode,
+                },
+                isError: run.exitCode !== 0,
+                output: text(
+                  run.output ? `${header}\n\n${run.output}` : header
+                ),
+              };
             },
-            isError: run.exitCode !== 0,
-            output: text(run.output ? `${header}\n\n${run.output}` : header),
-          };
-        })
+            approval
+          )
       );
     }),
 });

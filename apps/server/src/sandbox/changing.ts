@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonObject, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { begin, caught } from '@lab/harness';
+import type { Approval } from '@lab/protocol/details';
 
 import { report } from '../core/report';
 import type { Where } from './chat-computer';
@@ -34,20 +35,21 @@ export function looking<T extends JsonObject>(
 export function changing<T extends Changed>(
   api: ToolExecutionApi,
   context: Context,
-  run: Run<T>
+  run: Run<T>,
+  approval?: Approval
 ) {
   return looking<T>(api, async (where) => {
     await begin(api, context);
 
-    const computer = where.place;
+    const shown = { computer: where.place, ...(approval && { approval }) };
 
-    await api.details({ computer }, context);
+    await api.details(shown, context);
 
     return run({
       ...where,
       change: {
         onAsking: (asking) => {
-          void api.details({ asking, computer }, context).catch(report);
+          void api.details({ ...shown, asking }, context).catch(report);
         },
         signal: context.abortSignal,
       },
