@@ -1,6 +1,7 @@
 import '@/index.css';
-import { renderWithQuery } from '@/test/helpers';
+import { emulateTouch, renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { QueuedMessage, UserMessage } from './user-message';
 
@@ -56,4 +57,47 @@ test('the escape that ends a composition keeps editing the message', async () =>
   await new Promise((resolve) => setTimeout(resolve));
 
   expect(input.query()?.textContent).toBe('baz');
+});
+
+test('holding a message on a phone opens its menu', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  const writeText = vi
+    .spyOn(navigator.clipboard, 'writeText')
+    .mockResolvedValue();
+
+  writeText.mockClear();
+
+  const { screen } = await renderWithQuery(
+    <UserMessage
+      bubble={{ id: 'foo', text: 'bar' }}
+      entryId={1}
+      onEdit={vi.fn()}
+    />
+  );
+
+  const hold = () =>
+    screen
+      .getByText('bar')
+      .element()
+      .dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+      );
+
+  hold();
+
+  await screen.getByRole('menuitem', { name: 'Copy' }).click();
+
+  expect(writeText.mock.calls).toEqual([['bar']]);
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+
+  hold();
+
+  await screen.getByRole('menuitem', { name: 'Edit' }).click();
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Message' }))
+    .toHaveFocus();
 });
