@@ -1,5 +1,5 @@
 import { currentShortcuts } from '@/lib/shortcuts';
-import { readLastStored, readStored, writeStored } from '@/lib/storage';
+import { keepStored, readLastStored, readStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { preferencesSchema } from '@lab/protocol/schemas';
 import {
@@ -48,7 +48,7 @@ export function useStoredPreferences() {
 
   useEffect(() => {
     if (data) {
-      writeStored(CACHE, data);
+      keepStored(CACHE, data);
     }
   }, [data]);
 
