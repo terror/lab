@@ -4,6 +4,7 @@ import { useThread } from '@/components/chat/thread-state';
 import { LoadingMessages } from '@/components/chat/transcript';
 import { useTranscript } from '@/components/chat/transcript-state';
 import { Composer } from '@/components/composer/composer';
+import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
 import { useQuoteMark } from '@/lib/chat/quote-mark';
@@ -93,7 +94,9 @@ export function SideThread({
 }) {
   const queryClient = useQueryClient();
 
-  const { data } = useConversationSummary(id);
+  const summary = useConversationSummary(id);
+
+  const { data } = summary;
 
   const renamed = Boolean(data?.title) && data?.title !== listed;
 
@@ -105,6 +108,14 @@ export function SideThread({
 
   if (data === null) {
     return <Unavailable subject='chat' />;
+  }
+
+  if (data === undefined && summary.errorUpdateCount > 0) {
+    return (
+      <div className='flex flex-1 items-center justify-center px-6'>
+        <LoadError onRetry={() => summary.refetch()} subject='this chat' />
+      </div>
+    );
   }
 
   if (data === undefined) {

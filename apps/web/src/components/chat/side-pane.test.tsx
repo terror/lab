@@ -66,6 +66,10 @@ async function open(id: number, entries: unknown[], sides: object[] = []) {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
 
+    if (pathname === '/api/conversations/6') {
+      return new Response(null, { status: 500 });
+    }
+
     if (init?.method === 'POST') {
       return Response.json({ id: 2 });
     }
@@ -220,6 +224,21 @@ test('side chats stay under their answer and can move out of it', async () => {
   expect(sent(fetch, 'PATCH')).toEqual([
     ['PATCH', '/api/conversations/2', '{"aside":false}'],
   ]);
+});
+
+test('a side chat that doesn’t load offers to try again', async () => {
+  const { screen } = await open(1, main, [{ after: 3, id: 6, title: 'qux' }]);
+
+  await screen
+    .getByRole('list', { name: 'Side chats' })
+    .getByRole('button', { name: 'qux' })
+    .click();
+
+  await expect
+    .element(screen.getByRole('alert'))
+    .toHaveTextContent(
+      'Couldn’t load this chatCheck your connection and try again.Retry'
+    );
 });
 
 test('a side chat as its own chat shows only what was said in it', async () => {
