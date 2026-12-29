@@ -1,23 +1,47 @@
 import { Sigil } from '@/components/ui/sigil';
 import { type HomeApp, homeKey } from '@/lib/data/home-apps';
+import { spring } from '@/lib/feel/motion';
 import { useReached } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
-import {
-  type CSSProperties,
-  type PointerEvent,
-  type RefObject,
-  useState,
-} from 'react';
+import { m } from 'motion/react';
+import { type PointerEvent, type RefObject, useState } from 'react';
 
 import { HomeApp as LiveApp } from './home-app';
-import { fitKey } from './home-fit';
-import type { Place } from './home-grid';
-import { type Direction, HomeTileMenu } from './home-tile-menu';
+import { type NamedSize, fitKey } from './home-fit';
+import type { Direction, Edge, Rect, Size } from './home-layout';
+import { HomeTileMenu } from './home-tile-menu';
 
-export type Handle = 'bar' | 'corner';
-
-type Size = Pick<Place, 'height' | 'width'>;
+const edges: readonly { className: string; edge: Edge }[] = [
+  {
+    className: 'inset-x-3 -top-1.5 h-3 cursor-ns-resize',
+    edge: { x: 0, y: -1 },
+  },
+  {
+    className: 'inset-x-3 -bottom-1.5 h-3 cursor-ns-resize',
+    edge: { x: 0, y: 1 },
+  },
+  {
+    className: 'inset-y-3 -left-1.5 w-3 cursor-ew-resize',
+    edge: { x: -1, y: 0 },
+  },
+  {
+    className: 'inset-y-3 -right-1.5 w-3 cursor-ew-resize',
+    edge: { x: 1, y: 0 },
+  },
+  {
+    className: '-top-1.5 -left-1.5 size-4 cursor-nwse-resize',
+    edge: { x: -1, y: -1 },
+  },
+  {
+    className: '-top-1.5 -right-1.5 size-4 cursor-nesw-resize',
+    edge: { x: 1, y: -1 },
+  },
+  {
+    className: '-bottom-1.5 -left-1.5 size-4 cursor-nesw-resize',
+    edge: { x: -1, y: 1 },
+  },
+];
 
 export function HomeTile({
   app,
@@ -28,11 +52,11 @@ export function HomeTile({
   onMove,
   onPress,
   onSize,
-  place,
+  phone,
+  rect: { height, width, x, y },
   room,
   shielded,
-  stacked,
-  style,
+  sizes,
 }: {
   app: HomeApp;
   dragged: RefObject<boolean>;
@@ -40,13 +64,13 @@ export function HomeTile({
   movesFor: () => readonly Direction[];
   onHeight: (place: string, height: number) => void;
   onMove: (direction: Direction) => void;
-  onPress: (event: PointerEvent, handle: Handle) => void;
+  onPress: (event: PointerEvent, edge?: Edge) => void;
   onSize: (size: Size) => void;
-  place: Size;
+  phone: boolean;
+  rect: Rect;
   room: number;
   shielded: boolean;
-  stacked: boolean;
-  style: CSSProperties;
+  sizes: readonly NamedSize[];
 }) {
   const { artifactId, conversationId, title } = app;
 
@@ -54,21 +78,24 @@ export function HomeTile({
   const reached = useReached(tile);
 
   return (
-    <li
+    <m.li
       ref={setTile}
+      animate={{ height, scale: lifted ? 1.02 : 1, width, x, y }}
       className={cn(
         'group absolute top-0 left-0 flex rounded-xl',
-        lifted
-          ? 'z-20 bg-background shadow-lg'
-          : 'duration-base ease-out focus-within:z-10 hover:z-10 motion-safe:transition-all'
+        lifted ? 'z-20 bg-background shadow-lg' : 'focus-within:z-10 hover:z-10'
       )}
-      style={style}
+      data-slot='home-tile'
+      initial={false}
+      transition={
+        lifted ? { duration: 0, scale: spring.lively } : spring.lively
+      }
     >
       <div
         className={cn(
           'absolute -top-4 right-0 z-10 flex h-8 max-w-full items-center rounded-lg border bg-popover px-0.5 hover-reveal shadow-sm group-focus-within:opacity-100 group-hover:opacity-100',
-          !stacked && 'cursor-grab touch-none select-none',
-          lifted && 'cursor-grabbing'
+          'touch-none select-none',
+          lifted ? 'cursor-grabbing' : 'cursor-grab'
         )}
         data-slot='home-tile-bar'
         onClickCapture={(event) => {
@@ -77,7 +104,7 @@ export function HomeTile({
             event.stopPropagation();
           }
         }}
-        onPointerDown={(event) => onPress(event, 'bar')}
+        onPointerDown={(event) => onPress(event)}
       >
         <Link
           className='flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm font-medium focus-ring-inset pointer-coarse:hidden'
@@ -94,8 +121,9 @@ export function HomeTile({
             movesFor={movesFor}
             onMove={onMove}
             onSize={onSize}
-            place={place}
-            stacked={stacked}
+            phone={phone}
+            size={{ height: room, width }}
+            sizes={sizes}
           />
         )}
       </div>
@@ -116,14 +144,23 @@ export function HomeTile({
           />
         </div>
       </div>
-      {!stacked && (
+      {edges.map(({ className, edge }) => (
         <div
+          key={`${edge.x} ${edge.y}`}
           aria-hidden='true'
-          className='absolute right-0 bottom-0 size-5 cursor-nwse-resize touch-none hover-reveal group-hover:opacity-100 after:absolute after:right-1.5 after:bottom-1.5 after:size-2 after:rounded-br-sm after:border-r-2 after:border-b-2 after:border-foreground/40 pointer-coarse:size-8'
-          data-slot='home-tile-corner'
-          onPointerDown={(event) => onPress(event, 'corner')}
+          className={cn('absolute touch-none pointer-coarse:hidden', className)}
+          onPointerDown={(event) => onPress(event, edge)}
         />
-      )}
-    </li>
+      ))}
+      <div
+        aria-hidden='true'
+        className={cn(
+          'absolute -right-1.5 -bottom-1.5 size-6 cursor-nwse-resize touch-none hover-reveal group-hover:opacity-100 after:absolute after:right-0 after:bottom-0 after:size-4 after:rounded-br-xl after:border-r-3 after:border-b-3 after:border-foreground/40 pointer-coarse:size-10',
+          lifted && 'after:border-foreground/70'
+        )}
+        data-slot='home-tile-corner'
+        onPointerDown={(event) => onPress(event, { x: 1, y: 1 })}
+      />
+    </m.li>
   );
 }

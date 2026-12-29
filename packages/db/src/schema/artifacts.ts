@@ -2,6 +2,7 @@ import type { EntryId } from '@earendil-works/pi-durable';
 import {
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -29,6 +30,13 @@ export const app = pgTable(
   ]
 );
 
+export type HomeSpot = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
 export const appHome = pgTable(
   'app_home',
   {
@@ -42,6 +50,8 @@ export const appHome = pgTable(
     y: integer('y'),
     width: integer('width'),
     height: integer('height'),
+    phone: jsonb('phone').$type<HomeSpot>(),
+    wide: jsonb('wide').$type<HomeSpot>(),
   },
   (table) => [
     primaryKey({

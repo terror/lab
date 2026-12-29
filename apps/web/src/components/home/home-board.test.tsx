@@ -7,50 +7,59 @@ import {
   renderWithRouter,
   stubFetch,
 } from '@/test/helpers';
+import { LazyMotion, domAnimation } from 'motion/react';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { HomeBoard } from './home-board';
 
-type Spot = { conversationId: number; place: object | null };
+type Spot = { conversationId: number; spot: object };
 
 function Page() {
   const apps = useHomeApps(true).data?.apps ?? [];
 
   return (
-    <div className='flex h-screen'>
-      <HomeFrame above='foo' below={<HomeBoard apps={apps} leaving={false} />}>
-        <div className='h-30' />
-      </HomeFrame>
-    </div>
+    <LazyMotion features={domAnimation}>
+      <div className='flex h-screen'>
+        <HomeFrame
+          above='foo'
+          below={<HomeBoard apps={apps} leaving={false} />}
+        >
+          <div className='h-30' />
+        </HomeFrame>
+      </div>
+    </LazyMotion>
   );
 }
 
 async function renderBoard() {
-  let apps = [1, 2].map(
-    (conversationId): Spot & { [key: string]: unknown } => ({
-      artifactId: 'bar',
-      conversationId,
-      place: null,
-      title: `foo ${conversationId}`,
-    })
-  );
+  let apps = [1, 2].map((conversationId) => ({
+    artifactId: 'bar',
+    conversationId,
+    spots: { phone: null, wide: null },
+    title: `foo ${conversationId}`,
+  }));
 
-  const saves: Record<number, object | null>[] = [];
+  const saves: Record<number, object>[] = [];
 
   stubFetch(async ({ pathname }, init) => {
     if (init?.method === 'PATCH') {
-      const moved: { apps: Spot[] } = await new Response(init.body).json();
+      const moved: { apps: Spot[]; screen: string } = await new Response(
+        init.body
+      ).json();
 
-      const places = Object.fromEntries(
-        moved.apps.map(({ conversationId, place }) => [conversationId, place])
+      const spots = Object.fromEntries(
+        moved.apps.map(({ conversationId, spot }) => [conversationId, spot])
       );
 
-      saves.push(places);
+      saves.push(spots);
 
       apps = apps.map((app) => ({
         ...app,
-        place: places[app.conversationId] ?? app.place,
+        spots: {
+          ...app.spots,
+          [moved.screen]: spots[app.conversationId] ?? app.spots.wide,
+        },
       }));
     }
 
@@ -105,27 +114,31 @@ function pull(element: HTMLElement | null, across: number, down: number) {
   send('pointerup', x + 5 + across, y + 5 + down);
 }
 
-test('an app is dragged by its name and resized by its corner or menu, and snaps to the grid', async () => {
+test('an app is dragged by its name and resized by its corner or menu', async () => {
   await page.viewport(1400, 1000);
 
   const { part, saves, screen } = await renderBoard();
 
-  pull(part('home-tile-bar'), 20, 380);
+  pull(part('home-tile-bar'), 30, 401);
 
   await expect
     .poll(() => saves)
     .toEqual([
       {
-        1: { height: 3, width: 3, x: 0, y: 3 },
-        2: { height: 3, width: 3, x: 3, y: 0 },
+        1: { height: 360, width: 360, x: 30, y: 401 },
+        2: { height: 360, width: 360, x: 376, y: 0 },
       },
     ]);
+
+  await expect
+    .poll(() => part('home-tile')?.getBoundingClientRect().width)
+    .toBe(360);
 
   pull(part('home-tile-corner'), -120, 130);
 
   await expect
     .poll(() => saves[1])
-    .toEqual({ 1: { height: 4, width: 2, x: 0, y: 3 } });
+    .toEqual({ 1: { height: 490, width: 240, x: 30, y: 401 } });
 
   await userEvent.click(
     screen.getByRole('button', { name: 'Options for foo 2' })
@@ -135,7 +148,7 @@ test('an app is dragged by its name and resized by its corner or menu, and snaps
 
   await expect
     .poll(() => saves[2])
-    .toEqual({ 2: { height: 2, width: 2, x: 3, y: 0 } });
+    .toEqual({ 2: { height: 232, width: 232, x: 376, y: 0 } });
 });
 
 test('an app takes up only the height it needs and keeps the room it was given', async () => {
@@ -149,23 +162,21 @@ test('an app takes up only the height it needs and keeps the room it was given',
 
   ports[0]?.postMessage({ height: 100, type: 'size' });
 
-  await expect
-    .poll(() => part('home-tile-bar')?.parentElement?.offsetHeight)
-    .toBe(100);
+  await expect.poll(() => part('home-tile')?.offsetHeight).toBe(100);
 
-  pull(part('home-tile-bar'), 380, 0);
+  pull(part('home-tile-bar'), 30, 201);
 
   await expect
     .poll(() => saves)
     .toEqual([
       {
-        1: { height: 3, width: 3, x: 3, y: 0 },
-        2: { height: 3, width: 3, x: 3, y: 1 },
+        1: { height: 360, width: 360, x: 0, y: 201 },
+        2: { height: 360, width: 360, x: 376, y: 0 },
       },
     ]);
 });
 
-test('apps trade places from their menu on a phone', async () => {
+test('apps trade places from their menu on a phone, apart from other screens', async () => {
   await page.viewport(390, 800);
   await emulateTouch();
 
@@ -180,8 +191,8 @@ test('apps trade places from their menu on a phone', async () => {
     .poll(() => saves)
     .toEqual([
       {
-        1: { height: 3, width: 3, x: 3, y: 0 },
-        2: { height: 3, width: 3, x: 0, y: 0 },
+        1: { height: 360, width: 360, x: 0, y: 376 },
+        2: { height: 360, width: 360, x: 0, y: 0 },
       },
     ]);
 });

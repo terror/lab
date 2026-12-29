@@ -16,6 +16,15 @@ export type HomeApp = InferResponseType<
   200
 >['apps'][number];
 
+type Screen = keyof HomeApp['spots'];
+
+export type HomeSpot = NonNullable<HomeApp['spots'][Screen]>;
+
+type Arrangement = {
+  apps: readonly { app: HomeApp; spot: HomeSpot }[];
+  screen: Screen;
+};
+
 const homeAppsQueryOptions = queryOptions({
   queryKey: [...conversationsQueryKey, 'home'],
   queryFn: ({ signal }) =>
@@ -38,26 +47,32 @@ export function useArrangeHome() {
   const mutationKey = [...queryKey, 'arrange'];
 
   return useMutation({
-    mutationFn: (apps: HomeApp[]) =>
+    mutationFn: ({ apps, screen }: Arrangement) =>
       call(
         client.conversations.home.$patch({
           json: {
-            apps: apps.flatMap(({ artifactId, conversationId, place }) =>
-              place ? [{ artifactId, conversationId, place }] : []
-            ),
+            apps: apps.map(({ app: { artifactId, conversationId }, spot }) => ({
+              artifactId,
+              conversationId,
+              spot,
+            })),
+            screen,
           },
         })
       ),
     mutationKey,
-    onMutate: async (apps) => {
-      const moved = new Map(apps.map((app) => [homeKey(app), app.place]));
+    onMutate: async ({ apps, screen }) => {
+      const moved = new Map(apps.map(({ app, spot }) => [homeKey(app), spot]));
 
       queryClient.setQueryData(queryKey, (current) =>
         current
           ? {
               apps: current.apps.map((app) => ({
                 ...app,
-                place: moved.get(homeKey(app)) ?? app.place,
+                spots: {
+                  ...app.spots,
+                  [screen]: moved.get(homeKey(app)) ?? app.spots[screen],
+                },
               })),
             }
           : current

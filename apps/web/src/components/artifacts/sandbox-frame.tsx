@@ -163,6 +163,7 @@ export function SandboxFrame({
   const picked = useRef(onPicked);
   const point = useRef(picking);
   const report = useRef(onError);
+  const reported = useRef(false);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
   const settled = useRef(onSettled);
@@ -217,7 +218,12 @@ export function SandboxFrame({
       return undefined;
     }
 
+    if (reported.current) {
+      onHeight?.(height);
+    }
+
     const timer = setTimeout(() => {
+      reported.current = true;
       keepHeight(place, height);
       onHeight?.(height);
     }, SETTLED_MS);
