@@ -81,7 +81,7 @@ test('a draft that waits during a run can be steered or queued, and the run stop
     steered: onSteer.mock.calls,
     stops: onStop.mock.calls.length,
   }).toEqual({
-    buttons: ['Add photos and files', 'Steer', 'Queue', 'Stop'],
+    buttons: ['Add photos and files', 'Stop', 'Steer', 'Queue'],
     queued: [['foo']],
     steered: [['foo']],
     stops: 1,
@@ -113,8 +113,8 @@ test('a draft that doesn’t ask Lab sends right away in a shared chat', async (
 
   expect([await sharedButtons('foo'), await sharedButtons('@Lab foo')]).toEqual(
     [
-      ['Add photos and files', 'Ask Lab', 'Send', 'Stop'],
-      ['Add photos and files', 'Ask Lab', 'Steer', 'Queue', 'Stop'],
+      ['Add photos and files', 'Ask Lab', 'Stop', 'Send'],
+      ['Add photos and files', 'Ask Lab', 'Stop', 'Steer', 'Queue'],
     ]
   );
 });

@@ -168,6 +168,8 @@ export function Composer({
 
   const stoppable = running === true && onStop !== undefined;
 
+  const deferring = stoppable && !empty;
+
   const intake = useAttachmentIntake({
     attachments,
     model,
@@ -294,6 +296,32 @@ export function Composer({
     send('submit');
   };
 
+  const sendOrStop = (
+    <SendOrStop
+      key='send'
+      aside={deferring}
+      disabled={blocked}
+      onStop={onStop}
+      sending={submitting === true || transcribing}
+      stopping={stoppable}
+    />
+  );
+
+  const steer = steering && (
+    <DraftAction
+      key='steer'
+      aria-keyshortcuts='Meta+Enter'
+      disabled={blocked}
+      hint='Steer the current answer'
+      keys='⌘↵'
+      onClick={() => send('steer')}
+      type='button'
+      variant='secondary'
+    >
+      Steer
+    </DraftAction>
+  );
+
   return (
     <form onSubmit={onFormSubmit} className='relative w-full'>
       <CommandMenu menu={commands} />
@@ -376,35 +404,21 @@ export function Composer({
                 writing={writing}
               />
             )}
-            {steering && (
-              <DraftAction
-                aria-keyshortcuts='Meta+Enter'
-                disabled={blocked}
-                hint='Steer the current answer'
-                keys='⌘↵'
-                onClick={() => send('steer')}
-                type='button'
-                variant='secondary'
-              >
-                Steer
-              </DraftAction>
-            )}
-            {stoppable && !empty && (
-              <DraftAction
-                disabled={blocked}
-                hint={hint}
-                keys='↵'
-                type='submit'
-              >
-                {label}
-              </DraftAction>
-            )}
-            <SendOrStop
-              disabled={blocked}
-              onStop={onStop}
-              sending={submitting === true || transcribing}
-              stopping={stoppable}
-            />
+            {deferring
+              ? [
+                  sendOrStop,
+                  steer,
+                  <DraftAction
+                    key='defer'
+                    disabled={blocked}
+                    hint={hint}
+                    keys='↵'
+                    type='submit'
+                  >
+                    {label}
+                  </DraftAction>,
+                ]
+              : [steer, sendOrStop]}
           </div>
         </div>
       </div>
