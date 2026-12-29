@@ -14,11 +14,12 @@ import {
 } from '@/components/ui/sheet';
 import { StatusIcon } from '@/components/ui/status-icon';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/protocol/details';
 import { Lock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+
+import type { PaneRoom } from './pane-room';
 
 type Lanes = { active: boolean; lanes: Subagent[] };
 
@@ -126,12 +127,55 @@ export function SubagentPane({
   );
 }
 
+function PaneSheet({
+  description,
+  onClose,
+  open,
+  pane,
+  title,
+}: {
+  description: string;
+  onClose: () => void;
+  open: boolean;
+  pane: ReactNode;
+  title: string;
+}) {
+  return (
+    <Sheet
+      onOpenChange={(shown) => {
+        if (!shown) {
+          onClose();
+        }
+      }}
+      open={open}
+    >
+      <SheetContent
+        className='top-11 gap-0 overflow-hidden rounded-t-2xl p-0'
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus();
+          }
+        }}
+        showCloseButton={false}
+        side='bottom'
+      >
+        <SheetTitle className='sr-only'>{title}</SheetTitle>
+        <SheetDescription className='sr-only'>{description}</SheetDescription>
+        {pane}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export function ChatSplit({
   app,
   children,
   description,
   onClose,
   pane,
+  room: { beside, desktop, setSplit },
   title,
 }: {
   app: ReactNode;
@@ -139,69 +183,57 @@ export function ChatSplit({
   description: string;
   onClose: () => void;
   pane: ReactNode;
+  room: PaneRoom;
   title: string;
 }) {
-  const desktop = useMediaQuery('(min-width: 768px)');
-
   const open = Boolean(pane);
+
+  const sheet = (
+    <PaneSheet
+      description={description}
+      onClose={onClose}
+      open={open && beside === false}
+      pane={pane}
+      title={title}
+    />
+  );
 
   if (!desktop) {
     return (
       <>
         {children}
-        <Sheet
-          onOpenChange={(shown) => {
-            if (!shown) {
-              onClose();
-            }
-          }}
-          open={open}
-        >
-          <SheetContent
-            className='top-11 gap-0 overflow-hidden rounded-t-2xl p-0'
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-
-              if (event.currentTarget instanceof HTMLElement) {
-                event.currentTarget.focus();
-              }
-            }}
-            showCloseButton={false}
-            side='bottom'
-          >
-            <SheetTitle className='sr-only'>{title}</SheetTitle>
-            <SheetDescription className='sr-only'>
-              {description}
-            </SheetDescription>
-            {pane}
-          </SheetContent>
-        </Sheet>
+        {sheet}
       </>
     );
   }
 
+  const shown = open && beside === true;
+
   return (
-    <ResizablePanelGroup orientation='horizontal'>
-      <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
-        {children}
-      </ResizablePanel>
-      {(app || open) && (
-        <>
-          <ResizableHandle />
-          <ResizablePanel
-            defaultSize={app ? '50%' : 440}
-            id={app ? 'app' : 'pane'}
-            minSize={360}
-          >
-            {app && (
-              <div className='h-full' hidden={open}>
-                {app}
-              </div>
-            )}
-            {pane}
-          </ResizablePanel>
-        </>
-      )}
-    </ResizablePanelGroup>
+    <>
+      <ResizablePanelGroup elementRef={setSplit} orientation='horizontal'>
+        <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
+          {children}
+        </ResizablePanel>
+        {(app || shown) && (
+          <>
+            <ResizableHandle />
+            <ResizablePanel
+              defaultSize={app ? '50%' : 440}
+              id={app ? 'app' : 'pane'}
+              minSize={360}
+            >
+              {app && (
+                <div className='h-full' hidden={shown}>
+                  {app}
+                </div>
+              )}
+              {shown && pane}
+            </ResizablePanel>
+          </>
+        )}
+      </ResizablePanelGroup>
+      {sheet}
+    </>
   );
 }

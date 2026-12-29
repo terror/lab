@@ -12,7 +12,6 @@ import { useKeepChat } from '@/lib/data/chat-changes';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import type { ModelChoice } from '@/lib/data/models';
-import { useMediaQuery } from '@/lib/media';
 import { Maximize2, MessageSquare, X } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 
@@ -148,6 +147,7 @@ function placeSides(
 }
 
 export function useSidePane({
+  beside,
   id,
   model,
   onQuote,
@@ -155,6 +155,7 @@ export function useSidePane({
   side,
   transcript: { busy, keyed, last },
 }: {
+  beside: boolean | undefined;
   id: number;
   model: ModelChoice | undefined;
   onQuote: (text: string) => void;
@@ -163,8 +164,6 @@ export function useSidePane({
   transcript: ReturnType<typeof useTranscript>;
 }) {
   const summary = useConversationSummary(id);
-
-  const desktop = useMediaQuery('(min-width: 768px)');
 
   const [fresh, setFresh] = useState<{
     after: number;
@@ -268,7 +267,7 @@ export function useSidePane({
           onClose={close}
           onOpen={open}
           onQuote={(text) => {
-            if (!desktop) {
+            if (!beside) {
               close();
             }
 
