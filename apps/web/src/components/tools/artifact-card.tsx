@@ -12,7 +12,7 @@ import {
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
 import { keptHeight } from '@/components/artifacts/frame-height';
-import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import { MIN_HEIGHT, SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { Options } from '@/components/shared/options';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -400,7 +400,10 @@ function Preview({
           <div
             hidden={showCode}
             style={{
-              minHeight: html === undefined ? keptHeight(place) : undefined,
+              minHeight:
+                html === undefined
+                  ? (keptHeight(place) ?? MIN_HEIGHT)
+                  : undefined,
             }}
           >
             {html !== undefined && (
