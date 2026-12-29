@@ -12,11 +12,35 @@ function DropdownMenu({
 }
 
 function DropdownMenuTrigger({
+  onClick,
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const touched = React.useRef(false);
+
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot='dropdown-menu-trigger'
+      onClick={(event) => {
+        onClick?.(event);
+
+        if (touched.current) {
+          touched.current = false;
+
+          event.currentTarget.dispatchEvent(
+            new PointerEvent('pointerdown', { bubbles: true })
+          );
+        }
+      }}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+
+        touched.current = event.pointerType === 'touch';
+
+        if (touched.current) {
+          event.preventDefault();
+        }
+      }}
       {...props}
     />
   );
