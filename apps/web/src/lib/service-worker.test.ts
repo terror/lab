@@ -56,7 +56,7 @@ test('a page that can’t be reached shows the offline page', async () => {
   expect(await open('document')).toBe(online);
 });
 
-test('a pushed alert opens its chat', async () => {
+test('a pushed alert opens its chat in a window that is already open', async () => {
   await installWorker();
 
   const showNotification = vi.fn();
@@ -65,7 +65,12 @@ test('a pushed alert opens its chat', async () => {
 
   const page = { focus: vi.fn(), postMessage: vi.fn() };
 
-  const matchAll = vi.fn().mockResolvedValueOnce([page]).mockResolvedValue([]);
+  const matchAll = vi
+    .fn<(options: ClientQueryOptions) => Promise<object[]>>()
+    .mockImplementationOnce(async ({ includeUncontrolled }) =>
+      includeUncontrolled ? [page] : []
+    )
+    .mockResolvedValue([]);
 
   vi.stubGlobal('registration', { showNotification });
   vi.stubGlobal('clients', { matchAll, openWindow });
