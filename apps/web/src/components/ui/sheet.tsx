@@ -146,7 +146,7 @@ function SheetContent({
   side?: Side;
   showCloseButton?: boolean;
 }) {
-  const { content, overlay } = useSheet();
+  const { content, onOpenChange, overlay } = useSheet();
 
   return (
     <SheetPrimitive.Portal>
@@ -169,7 +169,10 @@ function SheetContent({
           <SheetPrimitive.Close data-slot='sheet-close' asChild>
             <Button
               variant='ghost'
-              className='absolute top-3 right-3'
+              className={cn(
+                'absolute top-3 right-3',
+                side === 'bottom' && onOpenChange && 'pointer-coarse:top-6'
+              )}
               size='icon-sm'
             >
               <XIcon />
