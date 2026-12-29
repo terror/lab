@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { keepHeight, keptHeight } from './frame-height';
 import { type FrameView, frameTheme, framed } from './frame-theme';
 
-const MIN_HEIGHT = 48;
+export const MIN_HEIGHT = 48;
 
 const MAX_HEIGHT = 10_000;
 
@@ -108,6 +108,7 @@ export function SandboxFrame({
   kit,
   onCall,
   onError,
+  onHeight,
   onHeld,
   onPicked,
   onSend,
@@ -130,6 +131,7 @@ export function SandboxFrame({
   kit?: number;
   onCall?: FrameCall;
   onError?: (message: string) => void;
+  onHeight?: (height: number) => void;
   onHeld?: () => void;
   onPicked?: (part: AppPart) => void;
   onSend?: (text: string) => void;
@@ -215,10 +217,13 @@ export function SandboxFrame({
       return undefined;
     }
 
-    const timer = setTimeout(() => keepHeight(place, height), SETTLED_MS);
+    const timer = setTimeout(() => {
+      keepHeight(place, height);
+      onHeight?.(height);
+    }, SETTLED_MS);
 
     return () => clearTimeout(timer);
-  }, [height, place, sized]);
+  }, [height, onHeight, place, sized]);
 
   useEffect(
     () =>

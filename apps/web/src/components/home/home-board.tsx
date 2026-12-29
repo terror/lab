@@ -1,13 +1,23 @@
+import { keptHeights } from '@/components/artifacts/frame-height';
 import { type HomeApp, homeKey, useArrangeHome } from '@/lib/data/home-apps';
 import { cn } from '@/lib/utils';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 
+import {
+  type Heights,
+  fittedHeight,
+  fittedTile,
+  keptPlace,
+  roomFor,
+  roomOf,
+} from './home-fit';
 import {
   GAP,
   type Grid,
@@ -32,7 +42,7 @@ const EDGE_STEP = 12;
 
 type Box = { height: number; left: number; top: number; width: number };
 
-type Held = { box: Box; key: string; place: Place };
+type Held = { box: Box; handle: Handle; key: string; place: Place };
 
 const steps = {
   down: { x: 0, y: 1 },
@@ -43,7 +53,7 @@ const steps = {
 
 function boxOf({ height, width, x, y }: Place, { step }: Grid): Box {
   return {
-    height: height * STEP - GAP,
+    height: roomFor(height),
     left: x * step,
     top: y * STEP,
     width: width * step - GAP,
@@ -133,19 +143,36 @@ export function HomeBoard({
 }) {
   const { board, grid } = useGrid();
   const [held, setHeld] = useState<Held>();
+  const [heights, setHeights] = useState<Heights>(keptHeights);
   const [pressed, setPressed] = useState(false);
   const dragged = useRef(false);
   const save = useArrangeHome();
 
-  const tiles = apps.map((app) => ({ key: homeKey(app), place: app.place }));
+  const onHeight = useCallback(
+    (place: string, height: number) =>
+      setHeights((current) =>
+        current[place] === height ? current : { ...current, [place]: height }
+      ),
+    []
+  );
+
+  const tiles = apps.map((app) => fittedTile(app, heights));
 
   const places: Places = grid ? settle(tiles, grid, held) : new Map();
 
-  const keep = (changes: Places) => {
-    const moved = apps.flatMap((app) => {
-      const place = changes.get(homeKey(app));
+  const boxFor = (app: HomeApp, place: Place, on: Grid): Box => ({
+    ...boxOf(place, on),
+    height: fittedHeight(app, heights),
+  });
 
-      return place ? [{ ...app, place }] : [];
+  const keep = (changes: Places, sized?: string) => {
+    const moved = apps.flatMap((app) => {
+      const key = homeKey(app);
+      const place = changes.get(key);
+
+      return place
+        ? [{ ...app, place: key === sized ? place : keptPlace(app, place) }]
+        : [];
     });
 
     if (moved.length > 0) {
@@ -181,9 +208,10 @@ export function HomeBoard({
       pointerId,
       target,
     }: ReactPointerEvent,
-    key: string,
+    app: HomeApp,
     handle: Handle
   ) => {
+    const key = homeKey(app);
     const place = places.get(key);
     const frame = board.current?.closest('[data-slot=home-frame]');
 
@@ -199,7 +227,7 @@ export function HomeBoard({
       return;
     }
 
-    const from = boxOf(place, grid);
+    const from = boxFor(app, place, grid);
     const scrolled = frame.scrollTop;
 
     let latest: Held | undefined;
@@ -246,7 +274,15 @@ export function HomeBoard({
               ),
             };
 
-      latest = { box, key, place: placeOf(box, grid) };
+      latest = {
+        box,
+        handle,
+        key,
+        place:
+          handle === 'bar'
+            ? { ...placeOf(box, grid), height: place.height }
+            : placeOf(box, grid),
+      };
       setHeld(latest);
     };
 
@@ -265,7 +301,12 @@ export function HomeBoard({
       });
 
       if (latest && event.type === 'pointerup') {
-        keep(arrange(tiles, grid, latest));
+        const sized = latest.place.height !== placeOf(from, grid).height;
+
+        keep(
+          arrange(tiles, grid, latest),
+          handle === 'corner' && sized ? key : undefined
+        );
       }
     };
 
@@ -290,6 +331,7 @@ export function HomeBoard({
   );
 
   const target = held && places.get(held.key);
+  const slot = grid && target && boxOf(target, grid);
 
   return (
     <ul
@@ -302,11 +344,13 @@ export function HomeBoard({
       inert={leaving}
       style={{ height: bottom }}
     >
-      {grid && target && (
+      {slot && (
         <li
           aria-hidden='true'
           className='absolute top-0 left-0 rounded-xl border border-dashed border-foreground/30 bg-muted/60'
-          style={styleOf(boxOf(target, grid))}
+          style={styleOf(
+            held?.handle === 'bar' ? { ...slot, height: held.box.height } : slot
+          )}
         />
       )}
       {apps.map((app) => {
@@ -326,13 +370,15 @@ export function HomeBoard({
             dragged={dragged}
             lifted={lifted}
             movesFor={() => movesFor(key)}
+            onHeight={onHeight}
             onMove={(direction) => keep(shift(key, direction))}
-            onPress={(event, handle) => start(event, key, handle)}
-            onSize={(size) => keep(resize(tiles, grid, key, size))}
-            place={app.place ?? place}
+            onPress={(event, handle) => start(event, app, handle)}
+            onSize={(size) => keep(resize(tiles, grid, key, size), key)}
+            place={keptPlace(app, app.place ?? place)}
+            room={Math.max(roomOf(app), lifted ? held.box.height : 0)}
             shielded={pressed}
             stacked={grid.stacked}
-            style={styleOf(lifted ? held.box : boxOf(place, grid))}
+            style={styleOf(lifted ? held.box : boxFor(app, place, grid))}
           />
         );
       })}
