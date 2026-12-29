@@ -14,6 +14,10 @@ const trashables: Record<TrashKind, Trashable> = {
   project: projects,
 };
 
+function claimKey(kind: TrashKind, ownerId: string, id: number) {
+  return `${ownerId}:${kind}:${id}`;
+}
+
 export async function moveToTrash(
   kind: TrashKind,
   ownerId: string,
@@ -42,7 +46,7 @@ async function claimed<T>(
   id: number,
   task: () => Promise<T>
 ): Promise<T | undefined> {
-  const key = `${ownerId}:${kind}:${id}`;
+  const key = claimKey(kind, ownerId, id);
 
   if (claims.has(key)) {
     return undefined;
@@ -82,6 +86,7 @@ export async function listTrash(ownerId: string) {
 
   return lists
     .flat()
+    .filter(({ id, kind }) => !claims.has(claimKey(kind, ownerId, id)))
     .toSorted((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime())
     .map(({ deletedAt, id, kind, title }) => ({
       deletedAt: deletedAt.toISOString(),
