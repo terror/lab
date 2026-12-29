@@ -1,5 +1,5 @@
+import { Tile } from '@/components/files/library-tile';
 import { AppTile } from '@/components/library/app-tile';
-import { Tile } from '@/components/library/library-tile';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
 import type { LibraryApp, LibraryItem } from '@/lib/data/library';

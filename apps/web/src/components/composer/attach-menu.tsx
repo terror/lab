@@ -29,7 +29,7 @@ import {
 import { lazy, Suspense, useRef, useState } from 'react';
 
 const LibraryPicker = lazy(async () => ({
-  default: (await import('@/components/library/library-picker')).LibraryPicker,
+  default: (await import('@/components/composer/library-picker')).LibraryPicker,
 }));
 
 type Source = { icon: LucideIcon; label: string; run: () => void };
