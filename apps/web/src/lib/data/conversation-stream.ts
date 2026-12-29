@@ -23,7 +23,7 @@ import {
   conversationSummaryQueryOptions,
   OPENING_FRESH_MS,
 } from './conversations';
-import { followEvents } from './event-source';
+import { LONGEST_AWAY_MS, followEvents } from './event-source';
 import { readySoon } from './ready';
 
 function entriesRequest(
@@ -327,7 +327,8 @@ export function useConversation(id: number, agent?: number) {
           },
         },
       },
-      () => setPulse((last) => ({ ...last, open: false }))
+      () => setPulse((last) => ({ ...last, open: false })),
+      LONGEST_AWAY_MS
     );
   }, [agent, id, kept, show]);
 

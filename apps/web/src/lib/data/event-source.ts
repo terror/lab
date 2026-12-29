@@ -4,6 +4,8 @@ const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;
 
+export const LONGEST_AWAY_MS = 30_000;
+
 type Link =
   | { kind: 'connected'; source: EventSource }
   | { kind: 'waiting'; timer: number };
@@ -28,9 +30,11 @@ function names<T extends object>(record: T) {
 export function followEvents<Events>(
   url: () => string | URL,
   { json, text }: Listeners<Events>,
-  onDown: () => void
+  onDown: () => void,
+  longestAway = Infinity
 ) {
   let failures = 0;
+  let left: number | undefined;
 
   const connect = (): Link => {
     const source = new EventSource(url());
@@ -85,9 +89,22 @@ export function followEvents<Events>(
   };
 
   const wake = () => {
-    if (!document.hidden) {
-      reopen();
+    if (document.hidden) {
+      left ??= Date.now();
+
+      return;
     }
+
+    const stale = left !== undefined && Date.now() - left > longestAway;
+
+    left = undefined;
+
+    if (stale && link.kind === 'connected') {
+      link.source.close();
+      link = connect();
+    }
+
+    reopen();
   };
 
   let link = connect();

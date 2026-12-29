@@ -1,7 +1,7 @@
 import type { AppEvents } from '@lab/protocol/schemas';
 
 import { client } from './client';
-import { followEvents } from './event-source';
+import { LONGEST_AWAY_MS, followEvents } from './event-source';
 
 export type OnSaved = (key?: string) => void;
 
@@ -48,7 +48,8 @@ function openStream(conversationId: number) {
       },
       () => {
         stream.ready = false;
-      }
+      },
+      LONGEST_AWAY_MS
     ),
   };
 
