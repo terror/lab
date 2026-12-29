@@ -102,7 +102,9 @@ type Computer = {
   approved: Set<readonly string[]>;
   confirmed: string | undefined;
   enqueue: <T>(task: () => Promise<T>) => Promise<T>;
+  lingering: boolean;
   opening: Promise<Sandbox> | undefined;
+  running: number;
   stopping: Timer | undefined;
 };
 
@@ -127,7 +129,9 @@ function computerState(key: string) {
 
       return next;
     },
+    lingering: false,
     opening: undefined,
+    running: 0,
     stopping: undefined,
   };
 
@@ -203,7 +207,13 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
   }
 }
 
-async function hangUp(sandbox: Sandbox) {
+async function hangUp(state: Computer, sandbox: Sandbox) {
+  if (!state.lingering || state.running > 0) {
+    return;
+  }
+
+  state.lingering = false;
+
   await sandbox.runCommand({
     args: ['-K', 'dport', '=', ':443'],
     cmd: 'ss',
@@ -347,16 +357,6 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
           confirmNetwork(state, sandbox, await computer.networkMode())
         );
 
-      const closeSites = async () => {
-        await applyNetwork();
-
-        await state.enqueue(async () => {
-          if (state.approved.size === 0) {
-            await hangUp(sandbox);
-          }
-        });
-      };
-
       await keepRunning(sandbox, timeoutMs + COMMAND_GRACE_MS);
 
       const sink = new Writable({
@@ -394,6 +394,10 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
         signal: connection.signal,
       });
 
+      await state.enqueue(async () => {
+        state.running += 1;
+      });
+
       try {
         if (sites.length > 0) {
           state.approved.add(sites);
@@ -421,8 +425,16 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       } finally {
         connection.abort();
 
+        state.running -= 1;
+
         if (state.approved.delete(sites)) {
-          await closeSites().catch(report);
+          state.lingering = true;
+
+          await applyNetwork().catch(report);
+        }
+
+        if (state.lingering) {
+          await state.enqueue(() => hangUp(state, sandbox)).catch(report);
         }
       }
     },
