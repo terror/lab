@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { splitQuotes, withQuotes } from './quotes';
+import { quotePreview, splitQuotes, withQuotes } from './quotes';
 
 test('quotes go ahead of the message and come back out of it', () => {
   const message = { quotes: ['foo\n\n> bar', 'baz'], text: 'bob' };
@@ -19,4 +19,12 @@ test('text that only looks like a quote stays in the message', () => {
     { quotes: [], text: '>' },
     { quotes: [], text: 'foo\n> bar' },
   ]);
+});
+
+test('a quote is previewed without its formatting or blank lines', () => {
+  expect(
+    ['# foo\n\n**bar** [baz](https://foo.com)\n```ts\nbob\n```', '***'].map(
+      quotePreview
+    )
+  ).toEqual(['foo\nbar baz\nbob', '***']);
 });

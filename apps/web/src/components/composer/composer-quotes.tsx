@@ -1,4 +1,5 @@
 import { IconButton } from '@/components/ui/icon-button';
+import { quotePreview } from '@/lib/chat/quotes';
 import { TextQuote, X } from 'lucide-react';
 
 export function ComposerQuotes({
@@ -21,7 +22,7 @@ export function ComposerQuotes({
         >
           <TextQuote aria-hidden='true' className='mt-0.5 size-4 shrink-0' />
           <span className='line-clamp-2 min-w-0 flex-1 wrap-break-word'>
-            {quote}
+            {quotePreview(quote)}
           </span>
           <IconButton
             label='Remove quote'

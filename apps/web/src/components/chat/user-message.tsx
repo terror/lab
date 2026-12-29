@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/message';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
-import { splitQuotes } from '@/lib/chat/quotes';
+import { quotePreview, splitQuotes } from '@/lib/chat/quotes';
 import { type Speaker, useSpeakersIn } from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
@@ -370,7 +370,7 @@ export function UserMessage({
                       key={index}
                       className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
                     >
-                      {quote}
+                      {quotePreview(quote)}
                     </blockquote>
                   ))}
                   {text && (
