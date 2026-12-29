@@ -31,6 +31,18 @@ export type Arrival = { at: number; q?: string; visit?: number };
 
 type Jump = { arriving: boolean; at: number };
 
+type Find =
+  | { jump?: Jump; kind: 'closed' }
+  | { asked: number; jump?: Jump; kind: 'open'; text: string };
+
+function arrivedAt({ at, q }: Arrival): Find {
+  const jump = { arriving: true, at };
+
+  return q === undefined
+    ? { jump, kind: 'closed' }
+    : { asked: 0, jump, kind: 'open', text: q };
+}
+
 const SETTLE_FRAMES = 10;
 
 const noEntries: readonly number[] = [];
@@ -51,20 +63,21 @@ export function useFind({
   const { scrollToMessage } = useMessageScroller();
 
   const [adopted, setAdopted] = useState<Arrival>();
-  const [asked, setAsked] = useState(0);
+  const [find, setFind] = useState<Find>({ kind: 'closed' });
   const [input, setInput] = useState<HTMLInputElement | null>(null);
-  const [jump, setJump] = useState<Jump>();
   const [landing, setLanding] = useState<Jump>();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
 
   if (arrival && arrival !== adopted) {
     setAdopted(arrival);
-    setAsked(0);
-    setJump({ arriving: true, at: arrival.at });
-    setOpen(arrival.q !== undefined);
-    setText(arrival.q ?? '');
+    setFind(arrivedAt(arrival));
   }
+
+  const { jump } = find;
+
+  const open = find.kind === 'open';
+  const { asked, text } = open ? find : { asked: 0, text: '' };
+
+  const setJump = (next: Jump) => setFind((last) => ({ ...last, jump: next }));
 
   const query = useDeferredValue(text.trim());
 
@@ -227,13 +240,14 @@ export function useFind({
 
   const ask = useEffectEvent(() => {
     if (!open) {
-      setJump(undefined);
       setLanding(undefined);
-      setOpen(true);
-      setText('');
     }
 
-    setAsked((count) => count + 1);
+    setFind((last) =>
+      last.kind === 'open'
+        ? { ...last, asked: last.asked + 1 }
+        : { asked: 1, kind: 'open', text: '' }
+    );
   });
 
   const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
@@ -271,11 +285,8 @@ export function useFind({
   }, [asked, input]);
 
   const close = useCallback(() => {
-    setAsked(0);
-    setJump(undefined);
+    setFind({ kind: 'closed' });
     setLanding(undefined);
-    setOpen(false);
-    setText('');
   }, []);
 
   return {
@@ -283,10 +294,16 @@ export function useFind({
     failed: searching && matches.isError,
     index: current === undefined ? -1 : entries.indexOf(current),
     onInput: setInput,
-    onText: (value: string) => {
-      setJump((last) => last && { ...last, arriving: false });
-      setText(value);
-    },
+    onText: (value: string) =>
+      setFind((last) =>
+        last.kind === 'open'
+          ? {
+              ...last,
+              jump: last.jump && { ...last.jump, arriving: false },
+              text: value,
+            }
+          : last
+      ),
     open,
     pending: searching && matches.isPending,
     row: current === undefined ? undefined : rowAt(keyed, current)?.key,
