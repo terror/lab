@@ -56,7 +56,7 @@
   position: absolute;
   inset-inline: 0;
   top: 0;
-  height: var(--visible-height, 100%);
+  height: 100%;
 }
 
 @utility pb-safe-* {
@@ -111,7 +111,18 @@
   }
 }
 
+#root {
+  --visible-height: initial;
+}
+
 [data-keyboard='open'] {
+  body {
+    height: var(--visible-height);
+  }
+  #root {
+    position: relative;
+    height: 100%;
+  }
   [data-slot='dialog-content'] {
     top: calc(var(--visible-height) / 2);
     max-height: calc(var(--visible-height) - 2rem);
