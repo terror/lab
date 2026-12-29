@@ -1,5 +1,6 @@
 import { createQueryClient } from '@/lib/data/query-client';
 import { renderHookWithQuery, sent, stubFetch } from '@/test/helpers';
+import { type FollowUp, defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test } from 'vitest';
 
 import { useChatComposer } from './chat-composer';
@@ -23,7 +24,7 @@ async function kept(id: number) {
 async function leaveSending(status: number) {
   const answer = Promise.withResolvers<Response>();
 
-  stubFetch(() => answer.promise);
+  stubFetch(async () => (await answer.promise).clone());
 
   const { result, unmount } = await open(1);
 
@@ -34,7 +35,7 @@ async function leaveSending(status: number) {
 
   await expect.poll(() => result.current.composer.quotes).toEqual(['baz']);
 
-  send({ attachments: [file], content: 'qux', quotes: ['baz'], steer: false });
+  send({ attachments: [file], content: 'qux', quotes: ['baz'] });
 
   await unmount();
 
@@ -83,12 +84,7 @@ test('a message is the same request until it arrives, changes or is stopped', as
   const send = async (content: string) => {
     const before = requests().length;
 
-    result.current.send({
-      attachments: [file],
-      content,
-      quotes: [],
-      steer: false,
-    });
+    result.current.send({ attachments: [file], content, quotes: [] });
 
     await expect.poll(() => requests().length).toBe(before + 1);
     await expect.poll(() => client.isMutating()).toBe(0);
@@ -109,4 +105,44 @@ test('a message is the same request until it arrives, changes or is stopped', as
   const ids = requests();
 
   expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3, 4]);
+});
+
+async function steered(followUp: FollowUp) {
+  const fetch = stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/preferences'
+        ? { preferences: { ...defaultPreferences, followUp } }
+        : {}
+    )
+  );
+
+  const client = createQueryClient();
+
+  const { result, unmount } = await renderHookWithQuery(
+    () => useChatComposer(4),
+    client
+  );
+
+  await expect.poll(() => client.isFetching()).toBe(0);
+
+  result.current.send({ attachments: [], content: 'foo', quotes: [] });
+
+  await expect.poll(() => sent(fetch, 'POST').length).toBe(1);
+
+  const steers = sent(fetch, 'POST').map(
+    ([, , body]) => typeof body === 'string' && JSON.parse(body).steer
+  );
+
+  await unmount();
+
+  fetch.mockRestore();
+
+  return steers;
+}
+
+test('messages steer or queue as set in settings', async () => {
+  expect([await steered('steer'), await steered('queue')]).toEqual([
+    [true],
+    [false],
+  ]);
 });

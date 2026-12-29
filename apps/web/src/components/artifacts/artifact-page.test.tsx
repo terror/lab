@@ -429,7 +429,7 @@ test.for([
           attachments: [],
           content: `> baz\n\n${asked}`,
           requestId: expect.any(String),
-          steer: false,
+          steer: true,
         },
       ]);
 

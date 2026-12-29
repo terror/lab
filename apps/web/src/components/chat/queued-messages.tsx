@@ -46,7 +46,7 @@ export function QueuedMessages({
   const first = messages.find(({ said }) => !said);
 
   return messages.map((message) => {
-    const { bubble, said, submission } = message;
+    const { bubble, said, steering, submission } = message;
 
     const speaker = speakerOf(bubble.author);
 
@@ -59,6 +59,7 @@ export function QueuedMessages({
       next: message === first,
       speaker: bubbleSpeaker(bubble, speakerOf),
       stalled,
+      steering,
     };
 
     if (speaker) {

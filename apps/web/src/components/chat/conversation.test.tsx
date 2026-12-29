@@ -499,7 +499,7 @@ test('Lab can be asked about a message that didn’t ask it', async () => {
           attachments: [],
           content: '> qux\n\n@Lab',
           requestId,
-          steer: false,
+          steer: true,
         }),
       ],
     ]);

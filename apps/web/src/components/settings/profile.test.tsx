@@ -123,10 +123,12 @@ test('the admin cannot leave or delete their account', async () => {
   await expect.poll(() => screen.getByRole('button').query()).toBeNull();
 });
 
-test('developer mode saves to the account', async () => {
+test('advanced settings save to the account', async () => {
   const fetch = respond(false);
 
   const { screen } = await renderWithQuery(<Profile />);
+
+  await screen.getByRole('button', { name: 'Queue' }).click();
 
   await screen
     .getByRole('switch', { exact: false, name: 'Developer mode' })
@@ -135,6 +137,7 @@ test('developer mode saves to the account', async () => {
   await expect
     .poll(() => sent(fetch, 'PATCH'))
     .toEqual([
+      ['PATCH', '/api/preferences', JSON.stringify({ followUp: 'queue' })],
       ['PATCH', '/api/preferences', JSON.stringify({ developerMode: true })],
     ]);
 });

@@ -38,6 +38,7 @@ test('queued messages show what was typed and attached, not the prompt', () => {
         text: 'foo',
       },
       said: false,
+      steering: false,
       submission: 7,
     },
   ]);

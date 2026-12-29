@@ -28,7 +28,6 @@ const writingShortcuts: Shortcut[] = [
   { keys: ['⇧', '↵'], label: 'New line' },
   { keys: ['/'], label: 'Commands' },
   { keys: ['⌥', '↵'], label: 'Start in background' },
-  { keys: ['⌘', '↵'], label: 'Steer the current answer' },
 ];
 
 const searchShortcuts: Shortcut[] = [

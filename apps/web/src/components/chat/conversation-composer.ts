@@ -44,10 +44,10 @@ export function useConversationComposer(
     scope: { id: `composer:${id}` },
   });
 
-  const submit = (content: string, steer: boolean) => {
+  const submit = (content: string) => {
     onSend();
     scrollToEnd({ behavior: 'smooth' });
-    send({ attachments, content, quotes, steer });
+    send({ attachments, content, quotes });
   };
 
   const reply = async (content: string) => {
@@ -81,7 +81,6 @@ export function useConversationComposer(
         attachments: [],
         content: shared ? askLab(content) : content,
         quotes: [],
-        steer: false,
       });
     },
     [onSend, scrollToEnd, send, shared]
@@ -95,7 +94,6 @@ export function useConversationComposer(
         attachments: [],
         content: LAB_MENTION,
         quotes: [text],
-        steer: false,
       });
     },
     [onSend, scrollToEnd, send]
@@ -107,9 +105,8 @@ export function useConversationComposer(
     ask: submitting ? undefined : ask,
     choose: submitting ? undefined : choose,
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
-    onSteer: (content: string) => submit(content, true),
     onSubmit: (content: string) =>
-      answering ? void reply(content) : submit(content, false),
+      answering ? void reply(content) : submit(content),
     quote: (text: string) => {
       onQuotesChange((current) => [...current, text]);
       inputRef.current?.focus();

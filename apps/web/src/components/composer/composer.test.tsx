@@ -58,18 +58,17 @@ test('lines sit close together, so the cursor in Safari and the Mac app is not m
   ).toBe('22px');
 });
 
-test('a draft that waits during a run can be steered or queued, and the run stopped', async () => {
+test('a draft can be sent during a run, and the run stopped', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  const onSteer = vi.fn();
   const onStop = vi.fn();
   const onSubmit = vi.fn();
 
   const { screen } = await renderWithQuery(
-    composer({ draft: 'foo', onSteer, onStop, onSubmit, running: true })
+    composer({ draft: 'foo', onStop, onSubmit, running: true })
   );
 
-  for (const name of ['Steer', 'Queue', 'Stop']) {
+  for (const name of ['Send', 'Stop']) {
     await screen.getByRole('button', { name }).click();
   }
 
@@ -77,46 +76,13 @@ test('a draft that waits during a run can be steered or queued, and the run stop
     buttons: [...screen.container.querySelectorAll('button')].map(
       (button) => button.getAttribute('aria-label') ?? button.textContent
     ),
-    queued: onSubmit.mock.calls,
-    steered: onSteer.mock.calls,
+    sent: onSubmit.mock.calls,
     stops: onStop.mock.calls.length,
   }).toEqual({
-    buttons: ['Add photos and files', 'Stop', 'Steer', 'Queue'],
-    queued: [['foo']],
-    steered: [['foo']],
+    buttons: ['Add photos and files', 'Stop', 'Send'],
+    sent: [['foo']],
     stops: 1,
   });
-});
-
-async function sharedButtons(draft: string) {
-  const { screen } = await renderWithQuery(
-    composer({
-      draft,
-      onSteer: vi.fn(),
-      onStop: vi.fn(),
-      running: true,
-      shared: true,
-    })
-  );
-
-  const shown = [...screen.container.querySelectorAll('button')].map(
-    (button) => button.getAttribute('aria-label') ?? button.textContent
-  );
-
-  await screen.unmount();
-
-  return shown;
-}
-
-test('a draft that doesn’t ask Lab sends right away in a shared chat', async () => {
-  stubFetch(() => Response.json({ default: null, models: [] }));
-
-  expect([await sharedButtons('foo'), await sharedButtons('@Lab foo')]).toEqual(
-    [
-      ['Add photos and files', 'Ask Lab', 'Stop', 'Send'],
-      ['Add photos and files', 'Ask Lab', 'Stop', 'Steer', 'Queue'],
-    ]
-  );
 });
 
 const people = ['bar', 'baz'].map((name) => ({ id: name, image: null, name }));

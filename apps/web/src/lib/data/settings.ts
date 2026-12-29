@@ -107,6 +107,8 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'instructions',
     'export data',
     'delete account',
+    'steer',
+    'queue',
     'developer mode',
     'coding agents',
   ],

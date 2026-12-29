@@ -28,7 +28,6 @@ function Harness({
         onAttachmentsChange={setAttachments}
         onDraftChange={setDraft}
         onModelChange={fn()}
-        onSteer={fn()}
         onStop={fn()}
         onSubmit={fn()}
         running={running}

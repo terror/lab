@@ -136,7 +136,7 @@ test('someone added to a shared chat can write in it but not manage it', async (
         attachments: [],
         content: '@Lab grault',
         requestId,
-        steer: false,
+        steer: true,
       }),
     ],
     ['POST', '/api/conversations/1/leave', undefined],

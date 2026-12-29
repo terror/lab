@@ -35,11 +35,13 @@ import { useDictation } from '@/lib/chat/dictation';
 import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
+import { usePreference } from '@/lib/data/preferences';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
+import type { FollowUp } from '@lab/protocol/preferences';
 import {
   useEffect,
   useEffectEvent,
@@ -53,7 +55,7 @@ import {
   type SubmitEvent,
 } from 'react';
 
-type Delivery = 'background' | 'steer' | 'submit';
+type Delivery = 'background' | 'submit';
 
 const noQuotes: string[] = [];
 
@@ -69,18 +71,19 @@ const noCommandContext: CommandContext = {
 
 const deferred = {
   answer: { hint: 'Answer Lab’s question', label: 'Answer' },
-  queue: { hint: 'Send after this answer', label: 'Queue' },
+  queue: { hint: 'Send after this answer', label: 'Send' },
   say: { hint: 'Send to everyone here', label: 'Send' },
+  steer: { hint: 'Steer the current answer', label: 'Send' },
 };
 
 const sharedPlaceholder = 'Write a message…';
 
-function deferral(answering: boolean, asking: boolean) {
+function deferral(answering: boolean, asking: boolean, followUp: FollowUp) {
   if (answering) {
     return deferred.answer;
   }
 
-  return asking ? deferred.queue : deferred.say;
+  return asking ? deferred[followUp] : deferred.say;
 }
 
 export function Composer({
@@ -96,7 +99,6 @@ export function Composer({
   onDraftChange,
   onModelChange,
   onQuotesChange = ignoreQuotes,
-  onSteer,
   onStop,
   onSubmit,
   people = nobody,
@@ -119,7 +121,6 @@ export function Composer({
   onDraftChange: Dispatch<SetStateAction<string>>;
   onModelChange?: (model: ModelChoice) => void;
   onQuotesChange?: (quotes: string[]) => void;
-  onSteer?: (content: string) => void;
   onStop?: () => void;
   onSubmit: (content: string) => void;
   people?: Speaker[];
@@ -131,6 +132,7 @@ export function Composer({
   tips?: boolean;
 }) {
   const { model, replacement } = useAnsweringModel(chosen);
+  const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
   const [pending, setPending] = useState<Delivery>();
   const marks = useRef<HTMLDivElement>(null);
@@ -162,9 +164,7 @@ export function Composer({
 
   const asking = !shared || asksLab(content);
 
-  const steering = drafting && onSteer !== undefined && asking && !answering;
-
-  const { hint, label } = deferral(answering, asking);
+  const { hint, label } = deferral(answering, asking, followUp);
 
   const stoppable = running === true && onStop !== undefined;
 
@@ -186,7 +186,6 @@ export function Composer({
 
   const senders = {
     background: onBackground,
-    steer: steering ? onSteer : onSubmit,
     submit: onSubmit,
   };
 
@@ -286,7 +285,7 @@ export function Composer({
       event.preventDefault();
 
       if (value.slice(selectionStart, selectionEnd) !== '…') {
-        send(steering && command ? 'steer' : 'submit');
+        send('submit');
       }
     }
   };
@@ -295,32 +294,6 @@ export function Composer({
     event.preventDefault();
     send('submit');
   };
-
-  const sendOrStop = (
-    <SendOrStop
-      key='send'
-      aside={deferring}
-      disabled={blocked}
-      onStop={onStop}
-      sending={submitting === true || transcribing}
-      stopping={stoppable}
-    />
-  );
-
-  const steer = steering && (
-    <DraftAction
-      key='steer'
-      aria-keyshortcuts='Meta+Enter'
-      disabled={blocked}
-      hint='Steer the current answer'
-      keys='⌘↵'
-      onClick={() => send('steer')}
-      type='button'
-      variant='secondary'
-    >
-      Steer
-    </DraftAction>
-  );
 
   return (
     <form onSubmit={onFormSubmit} className='relative w-full'>
@@ -404,21 +377,18 @@ export function Composer({
                 writing={writing}
               />
             )}
-            {deferring
-              ? [
-                  sendOrStop,
-                  steer,
-                  <DraftAction
-                    key='defer'
-                    disabled={blocked}
-                    hint={hint}
-                    keys='↵'
-                    type='submit'
-                  >
-                    {label}
-                  </DraftAction>,
-                ]
-              : [steer, sendOrStop]}
+            <SendOrStop
+              aside={deferring}
+              disabled={blocked}
+              onStop={onStop}
+              sending={submitting === true || transcribing}
+              stopping={stoppable}
+            />
+            {deferring && (
+              <DraftAction disabled={blocked} hint={hint} type='submit'>
+                {label}
+              </DraftAction>
+            )}
           </div>
         </div>
       </div>

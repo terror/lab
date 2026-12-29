@@ -90,9 +90,8 @@ export function AskLabButton({
 
 export function DraftAction({
   hint,
-  keys,
   ...props
-}: ComponentProps<typeof Button> & { hint: string; keys: string }) {
+}: ComponentProps<typeof Button> & { hint: string }) {
   const touch = useMediaQuery('(pointer: coarse)');
 
   return (
@@ -102,7 +101,7 @@ export function DraftAction({
       </TooltipTrigger>
       <TooltipContent>
         {hint}
-        {!touch && <Kbd>{keys}</Kbd>}
+        {!touch && <Kbd>↵</Kbd>}
       </TooltipContent>
     </Tooltip>
   );

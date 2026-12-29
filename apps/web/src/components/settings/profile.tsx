@@ -12,6 +12,7 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page';
+import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
@@ -42,6 +43,7 @@ import {
   PERSON_NAME_LENGTH,
   REMOVAL_DAYS,
 } from '@lab/protocol/lengths';
+import type { FollowUp } from '@lab/protocol/preferences';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import {
@@ -280,14 +282,32 @@ function Picture() {
   );
 }
 
+const followUps: { label: string; value: FollowUp }[] = [
+  { label: 'Steer', value: 'steer' },
+  { label: 'Queue', value: 'queue' },
+];
+
 function Advanced() {
   const [developerMode, setDeveloperMode] = usePreference('developerMode');
+  const [followUp, setFollowUp] = usePreference('followUp');
 
   return (
     <>
       <section className='flex flex-col gap-2'>
         <SectionHeading>Advanced</SectionHeading>
         <ul className='flex flex-col gap-0.5'>
+          <SettingRow
+            control={
+              <Pills
+                label='Messages during an answer'
+                onValueChange={setFollowUp}
+                options={followUps}
+                value={followUp}
+              />
+            }
+            description='Steer changes the current answer. Queue sends after it.'
+            label='Messages during an answer'
+          />
           <SettingRow
             control={
               <Switch
