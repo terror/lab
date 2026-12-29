@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useArtifact } from '@/lib/data/artifacts';
 import type { HomeApp } from '@/lib/data/home-apps';
-import { Move, Scaling } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Move, Scaling, SquareArrowOutUpRight } from 'lucide-react';
 
 import type { Place } from './home-grid';
 
@@ -77,7 +78,6 @@ function MoveItems({
 
 export function HomeTileMenu({
   app,
-  className,
   movesFor,
   onMove,
   onSize,
@@ -85,7 +85,6 @@ export function HomeTileMenu({
   stacked,
 }: {
   app: HomeApp;
-  className?: string;
   movesFor: () => readonly Direction[];
   onMove: (direction: Direction) => void;
   onSize: (size: Size) => void;
@@ -98,11 +97,19 @@ export function HomeTileMenu({
   return (
     <AppMenu
       app={app}
-      className={className}
       guest={artifact?.guest}
       owned={artifact?.owned === true}
       size='icon-sm'
     >
+      <DropdownMenuItem asChild>
+        <Link
+          params={{ artifactId, conversationId }}
+          to='/apps/$conversationId/$artifactId'
+        >
+          <SquareArrowOutUpRight aria-hidden='true' />
+          Open
+        </Link>
+      </DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Scaling aria-hidden='true' />

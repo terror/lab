@@ -61,7 +61,7 @@ export const HomeApp = memo(function HomeApp({
   return (
     <div className='flex min-h-0 flex-1 items-center justify-center text-foreground/80'>
       {ready && (
-        <div className='size-full animate-in px-3 pb-3 duration-slow fade-in'>
+        <div className='size-full animate-in duration-slow fade-in'>
           <SandboxFrame
             fill
             html={html}

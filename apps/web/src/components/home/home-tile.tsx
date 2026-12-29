@@ -14,7 +14,7 @@ import { HomeApp as LiveApp } from './home-app';
 import type { Place } from './home-grid';
 import { type Direction, HomeTileMenu } from './home-tile-menu';
 
-export type Handle = 'corner' | 'header';
+export type Handle = 'bar' | 'corner';
 
 type Size = Pick<Place, 'height' | 'width'>;
 
@@ -52,30 +52,30 @@ export function HomeTile({
     <li
       ref={setTile}
       className={cn(
-        'group absolute top-0 left-0 flex flex-col overflow-hidden rounded-xl border bg-background',
+        'group absolute top-0 left-0 flex rounded-xl',
         lifted
-          ? 'z-20 shadow-lg'
-          : 'duration-base ease-out motion-safe:transition-all'
+          ? 'z-20 bg-background shadow-lg'
+          : 'duration-base ease-out focus-within:z-10 hover:z-10 motion-safe:transition-all'
       )}
       style={style}
     >
       <div
         className={cn(
-          'flex h-10 shrink-0 items-center gap-1 pr-1.5',
+          'absolute -top-4 right-0 z-10 flex h-8 max-w-full items-center rounded-lg border bg-popover px-0.5 hover-reveal shadow-sm group-focus-within:opacity-100 group-hover:opacity-100',
           !stacked && 'cursor-grab touch-none select-none',
           lifted && 'cursor-grabbing'
         )}
-        data-slot='home-tile-header'
+        data-slot='home-tile-bar'
         onClickCapture={(event) => {
           if (dragged.current) {
             event.preventDefault();
             event.stopPropagation();
           }
         }}
-        onPointerDown={(event) => onPress(event, 'header')}
+        onPointerDown={(event) => onPress(event, 'bar')}
       >
         <Link
-          className='flex min-w-0 items-center gap-2 rounded-md px-3 py-1 text-sm font-medium focus-ring-inset'
+          className='flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm font-medium focus-ring-inset pointer-coarse:hidden'
           draggable={false}
           params={{ artifactId, conversationId }}
           to='/apps/$conversationId/$artifactId'
@@ -86,7 +86,6 @@ export function HomeTile({
         {reached && (
           <HomeTileMenu
             app={app}
-            className='ml-auto hover-reveal group-focus-within:opacity-100 group-hover:opacity-100'
             movesFor={movesFor}
             onMove={onMove}
             onSize={onSize}

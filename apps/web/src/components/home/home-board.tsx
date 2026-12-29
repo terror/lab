@@ -235,7 +235,7 @@ export function HomeBoard({
       const least = SMALLEST * STEP - GAP;
 
       const box =
-        handle === 'header'
+        handle === 'bar'
           ? { ...from, left: from.left + across, top: from.top + down }
           : {
               ...from,
