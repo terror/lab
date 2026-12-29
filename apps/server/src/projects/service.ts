@@ -104,18 +104,27 @@ export async function moveChat(
   chatId: ConversationId,
   projectId: number | null
 ) {
-  const target =
-    projectId === null
-      ? sql`true`
-      : sql`exists (select 1 from ${table} where ${ownedProject(ownerId, projectId)})`;
+  return db.transaction(async (tx) => {
+    if (projectId !== null) {
+      const [project] = await tx
+        .select({ id: table.id })
+        .from(table)
+        .where(ownedProject(ownerId, projectId))
+        .for('update');
 
-  const rows = await db
-    .update(schema.conversation)
-    .set({ projectId })
-    .where(and(liveChat(ownerId, chatId), target))
-    .returning({ id: schema.conversation.id });
+      if (!project) {
+        return false;
+      }
+    }
 
-  return rows.length > 0;
+    const rows = await tx
+      .update(schema.conversation)
+      .set({ projectId })
+      .where(liveChat(ownerId, chatId))
+      .returning({ id: schema.conversation.id });
+
+    return rows.length > 0;
+  });
 }
 
 export async function projectOf(
