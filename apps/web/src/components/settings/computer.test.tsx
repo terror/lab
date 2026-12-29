@@ -1,4 +1,5 @@
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { QueryClient } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { Computer } from './computer';
@@ -110,4 +111,43 @@ test('elsewhere the page shows the Mac Lab can use', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Change' }))
     .not.toBeInTheDocument();
+});
+
+test('settings stay while the cloud computer can’t be reached', async () => {
+  const state = { up: false };
+
+  stubFetch(({ pathname }) => {
+    if (pathname !== '/api/computer/cloud') {
+      return Response.json({
+        mac: { ...mac, connected: true },
+        network: 'ask',
+        provider: 'Foo',
+      });
+    }
+
+    return state.up
+      ? Response.json({ computer: null })
+      : Response.json({ error: 'foo' }, { status: 500 });
+  });
+
+  const { screen } = await renderWithRouter(Computer, {
+    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  });
+
+  await expect
+    .element(screen.getByText('Couldn’t load the cloud computer.'))
+    .toBeVisible();
+  await expect.element(screen.getByText('Connected')).toBeVisible();
+  await expect
+    .element(screen.getByRole('group', { name: 'Internet access' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText('Not created yet'))
+    .not.toBeInTheDocument();
+
+  state.up = true;
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  await expect.element(screen.getByText('Not created yet')).toBeVisible();
 });

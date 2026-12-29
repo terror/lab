@@ -48,7 +48,7 @@ async function refreshConnectors(ownerId: string) {
 async function haltComputer(ownerId: string) {
   disconnectMac(ownerId);
 
-  const { computer } = await inspectComputer(ownerId);
+  const computer = await inspectComputer(ownerId);
 
   if (computer?.state === 'running') {
     await stopComputer(ownerId);

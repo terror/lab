@@ -29,7 +29,10 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
 
   const id = await chat(headers, { content: 'foo' });
 
-  const running = (await call(headers, 'GET', '/computer')).body;
+  const cloud = async () =>
+    (await call(headers, 'GET', '/computer/cloud')).body.computer;
+
+  const running = await cloud();
 
   const network = await call(headers, 'PATCH', '/computer', {
     network: 'none',
@@ -37,7 +40,7 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
 
   await call(headers, 'POST', '/computer/stop');
 
-  const stopped = (await call(headers, 'GET', '/computer')).body.computer.state;
+  const stopped = await cloud();
 
   await call(headers, 'DELETE', `/conversations/${id}`);
   await call(headers, 'DELETE', `/trash/conversation/${id}`);
@@ -47,7 +50,7 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
 
   await call(headers, 'DELETE', '/computer');
 
-  const reset = (await call(headers, 'GET', '/computer')).body;
+  const reset = await cloud();
 
   const applied = [...provider.networks];
 
@@ -64,14 +67,9 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
     applied: ['ask', 'none'],
     files: [],
     network: 'none',
-    reset: { computer: null, mac: null, network: 'none', provider: 'Foo' },
-    running: {
-      computer: { createdAt: '2026-01-01T00:00:00.000Z', state: 'running' },
-      mac: null,
-      network: 'ask',
-      provider: 'Foo',
-    },
-    stopped: 'stopped',
+    reset: null,
+    running: { createdAt: '2026-01-01T00:00:00.000Z', state: 'running' },
+    stopped: { createdAt: '2026-01-01T00:00:00.000Z', state: 'stopped' },
   });
 });
 
@@ -105,7 +103,7 @@ test('suspending someone stops their computer', async () => {
   expect([...provider.computers.values()]).toEqual(['stopped']);
 });
 
-test('a Mac can be shared while the cloud computer cannot be reached', async () => {
+test('settings and a shared Mac work while the cloud computer cannot be reached', async () => {
   const headers = await signIn();
 
   useSandboxProvider({
@@ -116,14 +114,23 @@ test('a Mac can be shared while the cloud computer cannot be reached', async () 
   });
 
   expect({
+    cloud: (await call(headers, 'GET', '/computer/cloud')).status,
     saved: await share(headers),
-    status: (await call(headers, 'GET', '/computer')).status,
+    settings: await call(headers, 'GET', '/computer'),
   }).toEqual({
+    cloud: 500,
     saved: {
       body: { mac: { ...mac, connected: false }, network: 'ask' },
       status: 200,
     },
-    status: 500,
+    settings: {
+      body: {
+        mac: { ...mac, connected: false },
+        network: 'ask',
+        provider: 'Foo',
+      },
+      status: 200,
+    },
   });
 });
 
