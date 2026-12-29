@@ -39,6 +39,12 @@ export function refreshChatLists(queryClient: QueryClient) {
   });
 }
 
+export function refreshSummary(queryClient: QueryClient, id: number) {
+  return queryClient.invalidateQueries({
+    queryKey: [...conversationsQueryKey, summaryKey, id],
+  });
+}
+
 export type ChatScope =
   | { filter: 'all' }
   | { filter: 'pinned' }

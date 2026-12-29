@@ -54,6 +54,11 @@ export function FileDrop({
           return;
         }
 
+        if (event.isDefaultPrevented()) {
+          setOver(false);
+          return;
+        }
+
         event.preventDefault();
 
         if (!onFiles) {
@@ -70,7 +75,7 @@ export function FileDrop({
       onDrop={(event) => {
         setOver(false);
 
-        if (!carriesFiles(event)) {
+        if (!carriesFiles(event) || event.isDefaultPrevented()) {
           return;
         }
 

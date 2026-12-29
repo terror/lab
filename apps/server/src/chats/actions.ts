@@ -126,6 +126,10 @@ export async function pinChat(
   return row && { ...row, pinned };
 }
 
+export async function keepChat(id: ConversationId) {
+  await db.update(table).set({ aside: false }).where(eq(table.id, id));
+}
+
 export async function readChat(userId: string, id: ConversationId) {
   await flushProjections();
 
@@ -193,6 +197,7 @@ export async function startChat(
   conversation: Conversation,
   {
     agent,
+    aside,
     branch,
     computer,
     parent,
@@ -201,6 +206,7 @@ export async function startChat(
     title,
   }: {
     agent?: string;
+    aside?: boolean;
     branch?: Branch;
     computer?: ComputerPlace;
     parent?: Parent;
@@ -216,6 +222,7 @@ export async function startChat(
     await db.transaction(async (tx) => {
       await tx.insert(schema.conversation).values({
         agent,
+        aside,
         branch,
         computer,
         id: conversation.id,

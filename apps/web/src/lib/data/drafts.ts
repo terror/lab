@@ -9,7 +9,13 @@ import { z } from 'zod';
 
 const draftSchema = z.string();
 
-type DraftId = number | 'new' | 'scheduled' | 'shared' | `project:${number}`;
+type DraftId =
+  | number
+  | 'new'
+  | 'scheduled'
+  | 'shared'
+  | `project:${number}`
+  | `side:${number}`;
 
 function draftKey(id: DraftId) {
   return `draft:${id}`;

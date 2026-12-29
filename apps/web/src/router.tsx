@@ -28,7 +28,7 @@ import {
   notFound,
   useLocation,
 } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
 function NewChatPage() {
@@ -39,13 +39,22 @@ function NewChatPage() {
 
 function ConversationPage() {
   const { id } = conversationRoute.useParams();
-  const { agent, app, at, q } = conversationRoute.useSearch();
+  const { agent, app, at, q, side } = conversationRoute.useSearch();
   const navigate = conversationRoute.useNavigate();
   const visit = useLocation({ select: ({ state }) => state.visit });
 
   const arrival = useMemo(
     () => (at === undefined ? undefined : { at, q, visit }),
     [at, q, visit]
+  );
+
+  const onSide = useCallback(
+    (next: number | undefined) => {
+      if (next !== side || agent !== undefined) {
+        void navigate({ search: { app, side: next } });
+      }
+    },
+    [agent, app, navigate, side]
   );
 
   return (
@@ -57,6 +66,8 @@ function ConversationPage() {
       id={id}
       onAgent={(next) => void navigate({ search: { agent: next, app } })}
       onApp={(next) => void navigate({ search: { app: next } })}
+      onSide={onSide}
+      side={side}
     />
   );
 }
@@ -66,6 +77,7 @@ const conversationSearchSchema = z.object({
   app: z.string().regex(artifactIds).optional().catch(undefined),
   at: z.number().int().positive().optional().catch(undefined),
   q: z.coerce.string().optional().catch(undefined),
+  side: z.number().int().positive().optional().catch(undefined),
 });
 
 function positiveId(value: string) {

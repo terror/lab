@@ -20,7 +20,11 @@ export async function listOverviews(ownerId: string) {
       })
       .from(conversation)
       .where(
-        and(eq(conversation.ownerId, ownerId), isNull(conversation.deletedAt))
+        and(
+          eq(conversation.ownerId, ownerId),
+          eq(conversation.aside, false),
+          isNull(conversation.deletedAt)
+        )
       )
       .groupBy(conversation.projectId),
     db

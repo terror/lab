@@ -10,6 +10,7 @@ import {
 } from '@/lib/chat/tool-results';
 import {
   foldChecks,
+  itemsAfter,
   keyRows,
   mergeReplies,
   streamRows,
@@ -39,9 +40,15 @@ function keepPlace(viewport: HTMLElement | null, update: () => void) {
 export function useTranscript(
   id: number,
   stream: ReturnType<typeof useConversation>,
-  viewport: RefObject<HTMLElement | null>
+  viewport: RefObject<HTMLElement | null>,
+  after = 0
 ) {
   const { fillGap, loadEarlier, loadTo, pulse, view } = stream;
+
+  const items = useMemo(
+    () => view && itemsAfter(view.items, after),
+    [after, view]
+  );
 
   const earlier = useMutation({
     mutationFn: () =>
@@ -59,12 +66,11 @@ export function useTranscript(
 
   const partial = live?.generation?.message?.content ?? noParts;
 
-  const results = useMemo(() => toolResults(view?.items ?? []), [view?.items]);
+  const results = useMemo(() => toolResults(items ?? []), [items]);
 
   const merged = useMemo(
-    () =>
-      mergeReplies((view?.items ?? []).flatMap((item) => cachedRows(id, item))),
-    [id, view?.items]
+    () => mergeReplies((items ?? []).flatMap((item) => cachedRows(id, item))),
+    [id, items]
   );
 
   const committed = useMemo(
@@ -121,11 +127,12 @@ export function useTranscript(
 
   const last = rows.at(-1)?.row;
 
-  const quiet = running ? undefined : quietEnding(view?.items ?? []);
+  const quiet = running ? undefined : quietEnding(items ?? []);
 
   const failure = live?.runFailure ? failureEnding(live.runFailure) : quiet;
 
   return {
+    after,
     activity: phase.kind === 'thinking' ? pulse.status : undefined,
     backoff: phase.kind === 'retrying' ? phase.retry : undefined,
     busy: running && phase.kind !== 'finishing',
@@ -137,7 +144,7 @@ export function useTranscript(
     failure,
     gap,
     history,
-    items: view?.items,
+    items,
     keyed: keyed.rows,
     last,
     latest: committed.findLast(({ kind }) => kind === 'assistant'),

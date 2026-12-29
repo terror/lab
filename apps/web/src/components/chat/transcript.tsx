@@ -38,9 +38,12 @@ type RowExtras = Pick<
   | 'onAsk'
   | 'onBranch'
   | 'onFork'
+  | 'onQuote'
+  | 'onSide'
   | 'place'
   | 'plan'
   | 'retrying'
+  | 'sides'
   | 'slip'
   | 'speaker'
   | 'versions'
@@ -67,7 +70,7 @@ export function Transcript({
   ) => Omit<ComponentProps<typeof MessageScrollerItem>, 'children'>;
   mark?: ComponentProps<typeof RunFailure>['mark'];
   model?: ModelChoice;
-  note?: { after: string; content: ReactNode };
+  note?: { after?: string; content: ReactNode };
   onRetry?: Retry;
   renderUser?: (row: Extract<Row, { kind: 'user' }>) => ReactNode;
   transcript: ReturnType<typeof useTranscript>;
@@ -97,6 +100,7 @@ export function Transcript({
   return (
     <ToolConversation value={id}>
       <ToolHistory value={history}>
+        {note && note.after === undefined && note.content}
         {rows.map(({ key, row }, index) => (
           <Fragment key={key}>
             <MessageScrollerItem messageId={key} {...item({ key, row }, index)}>

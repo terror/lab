@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, isNotNull, not, sql } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { and, desc, eq, isNotNull, isNull, not, sql } from 'drizzle-orm';
+import { type AnyPgColumn, alias } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat } from '../core/records';
+import { withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { removeChatFolder } from '../sandbox/service';
@@ -35,6 +35,10 @@ async function branched(reader: Reader, id: ConversationId) {
   return branch !== undefined;
 }
 
+const original = alias(table, 'original');
+
+const withOriginal = sql`(${table.aside} and exists (select 1 from ${table} ${original} where ${original.id} = ${table.parentId} and ${original.deletedAt} = ${table.deletedAt}))`;
+
 function inTrash(ownerId: string) {
   return and(
     eq(table.ownerId, ownerId),
@@ -46,6 +50,14 @@ function inTrash(ownerId: string) {
 
 function trashed(ownerId: string, id: ConversationId) {
   return and(eq(table.id, id), inTrash(ownerId));
+}
+
+function trashedWith(ownerId: string, id: ConversationId, deletedAt: Date) {
+  return and(
+    withAsides(id),
+    eq(table.ownerId, ownerId),
+    eq(table.deletedAt, deletedAt)
+  );
 }
 
 export async function purgeChat(ownerId: string, id: ConversationId) {
@@ -133,7 +145,13 @@ export const conversations: Trashable = {
     const rows = await db
       .update(table)
       .set({ deletedAt: new Date() })
-      .where(liveChat(ownerId, toConversationId(id)))
+      .where(
+        and(
+          withAsides(toConversationId(id)),
+          eq(table.ownerId, ownerId),
+          isNull(table.deletedAt)
+        )
+      )
       .returning({ id: table.id });
 
     return rows.length > 0 ? rows.map((row) => row.id) : undefined;
@@ -142,37 +160,61 @@ export const conversations: Trashable = {
     const rows = await db
       .select({ deletedAt: table.deletedAt, id: table.id, title: table.title })
       .from(table)
-      .where(inTrash(ownerId));
+      .where(and(inTrash(ownerId), not(withOriginal)));
 
     return rows.flatMap(({ deletedAt, id, title }) =>
       deletedAt ? [{ deletedAt, id, title }] : []
     );
   },
   purge: async (ownerId, id) => {
-    const [row] = await db
-      .select({ id: table.id })
-      .from(table)
-      .where(trashed(ownerId, toConversationId(id)));
+    const chat = toConversationId(id);
 
-    if (!row) {
+    const [row] = await db
+      .select({ deletedAt: table.deletedAt })
+      .from(table)
+      .where(trashed(ownerId, chat));
+
+    if (!row?.deletedAt) {
       return undefined;
     }
 
-    return (await purgeChat(ownerId, row.id)) ? [row.id] : undefined;
+    const rows = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(trashedWith(ownerId, chat, row.deletedAt))
+      .orderBy(desc(table.id));
+
+    for (const { id: purging } of rows) {
+      if (!(await purgeChat(ownerId, purging))) {
+        return undefined;
+      }
+    }
+
+    return rows.map(({ id: purgedId }) => purgedId);
   },
   restore: async (ownerId, id) => {
-    const chat = trashed(ownerId, toConversationId(id));
+    const chat = toConversationId(id);
 
     return db.transaction(async (tx) => {
-      await tx.select({ id: table.id }).from(table).where(chat).for('update');
+      const [row] = await tx
+        .select({ deletedAt: table.deletedAt })
+        .from(table)
+        .where(trashed(ownerId, chat))
+        .for('update');
+
+      if (!row?.deletedAt) {
+        return false;
+      }
 
       const restored = await tx
         .update(table)
         .set({ deletedAt: null })
-        .where(chat)
+        .where(
+          and(trashedWith(ownerId, chat, row.deletedAt), not(purged(table.id)))
+        )
         .returning({ id: table.id });
 
-      return restored.length > 0;
+      return restored.some((restoredChat) => restoredChat.id === chat);
     });
   },
 };

@@ -19,6 +19,7 @@ import { setChatPlace } from '../sandbox/place';
 import { moveToTrash } from '../trash/service';
 import {
   createChat,
+  keepChat,
   ownedChat,
   pinChat,
   readableChat,
@@ -49,6 +50,7 @@ import {
   setPeople,
   workspacePeople,
 } from './sharing';
+import { chatSides } from './sides';
 import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';
@@ -85,6 +87,7 @@ const update = validator(
   'json',
   z
     .object({
+      aside: z.literal(false).optional(),
       computer: z.enum(computerPlaces).optional(),
       pinned: z.boolean().optional(),
       projectId: z.number().int().positive().nullable().optional(),
@@ -183,6 +186,7 @@ const conversations = new Hono()
       projectId: owned ? c.var.projectId : null,
       running: busy.has(conversation.id),
       shared: shared ? await chatPeople(ownerId, conversation.id) : null,
+      sides: owned ? await chatSides(ownerId, conversation.id) : [],
       title: doc?.title ?? null,
     });
   })
@@ -214,7 +218,11 @@ const conversations = new Hono()
   .patch('/:id', idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
-    const { computer, pinned, projectId, title } = c.req.valid('json');
+    const { aside, computer, pinned, projectId, title } = c.req.valid('json');
+
+    if (aside === false) {
+      await keepChat(conversation.id);
+    }
 
     if (
       projectId !== undefined &&

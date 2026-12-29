@@ -101,6 +101,16 @@ export function liveChat(ownerId: string, id: ConversationId) {
   );
 }
 
+export function withAsides(id: ConversationId) {
+  return or(
+    eq(schema.conversation.id, id),
+    and(
+      eq(schema.conversation.parentId, id),
+      eq(schema.conversation.aside, true)
+    )
+  );
+}
+
 export function follows(userId: string) {
   const member = schema.conversationMember;
 

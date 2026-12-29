@@ -1,3 +1,4 @@
+import { PaneStepper } from '@/components/chat/pane-stepper';
 import { laneState, states, type Subagent } from '@/components/tools/delegate';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -16,7 +17,7 @@ import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/protocol/details';
-import { ChevronLeft, ChevronRight, Lock, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Lanes = { active: boolean; lanes: Subagent[] };
@@ -70,14 +71,6 @@ export function SubagentPane({
 
   const state = lane && laneState(lane.status, active);
 
-  const step = (offset: number) => {
-    const next = lanes[(index + offset + lanes.length) % lanes.length]?.id;
-
-    if (next !== undefined) {
-      onOpen(next);
-    }
-  };
-
   return (
     <section
       aria-label='Subagent'
@@ -110,27 +103,18 @@ export function SubagentPane({
             </span>
           )}
           <span className='truncate'>{state && '· '}Subagent of this chat</span>
-          {lanes.length > 1 && index >= 0 && (
-            <span className='ml-auto flex items-center pointer-coarse:gap-5'>
-              <span className='mr-1 tabular-nums'>
-                {index + 1} of {lanes.length}
-              </span>
-              <IconButton
-                label='Previous subagent'
-                onClick={() => step(-1)}
-                size='icon-xs'
-              >
-                <ChevronLeft aria-hidden='true' />
-              </IconButton>
-              <IconButton
-                label='Next subagent'
-                onClick={() => step(1)}
-                size='icon-xs'
-              >
-                <ChevronRight aria-hidden='true' />
-              </IconButton>
-            </span>
-          )}
+          <PaneStepper
+            count={lanes.length}
+            index={index}
+            name='subagent'
+            onStep={(next) => {
+              const opened = lanes[next]?.id;
+
+              if (opened !== undefined) {
+                onOpen(opened);
+              }
+            }}
+          />
         </div>
       </header>
       <div className='flex min-h-0 flex-1 flex-col'>{children}</div>
@@ -145,17 +129,21 @@ export function SubagentPane({
 export function ChatSplit({
   app,
   children,
+  description,
   onClose,
-  subagent,
+  pane,
+  title,
 }: {
   app: ReactNode;
   children: ReactNode;
+  description: string;
   onClose: () => void;
-  subagent: ReactNode;
+  pane: ReactNode;
+  title: string;
 }) {
   const desktop = useMediaQuery('(min-width: 768px)');
 
-  const open = Boolean(subagent);
+  const open = Boolean(pane);
 
   if (!desktop) {
     return (
@@ -181,11 +169,11 @@ export function ChatSplit({
             showCloseButton={false}
             side='bottom'
           >
-            <SheetTitle className='sr-only'>Subagent</SheetTitle>
+            <SheetTitle className='sr-only'>{title}</SheetTitle>
             <SheetDescription className='sr-only'>
-              A read-only view of this subagent’s work
+              {description}
             </SheetDescription>
-            {subagent}
+            {pane}
           </SheetContent>
         </Sheet>
       </>
@@ -202,7 +190,7 @@ export function ChatSplit({
           <ResizableHandle />
           <ResizablePanel
             defaultSize={app ? '50%' : 440}
-            id={app ? 'app' : 'subagent'}
+            id={app ? 'app' : 'pane'}
             minSize={360}
           >
             {app && (
@@ -210,7 +198,7 @@ export function ChatSplit({
                 {app}
               </div>
             )}
-            {subagent}
+            {pane}
           </ResizablePanel>
         </>
       )}

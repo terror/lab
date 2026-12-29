@@ -4,6 +4,7 @@ import {
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
 import type { Backoff } from '@/components/chat/run-facts';
+import { SideChips } from '@/components/chat/side-chips';
 import { TranscriptNote } from '@/components/chat/transcript-note';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import type { Versions } from '@/components/chat/versions';
@@ -20,7 +21,8 @@ import {
   type Results,
   sameResults,
 } from '@/lib/chat/tool-results';
-import type { BranchRequest } from '@/lib/data/branches';
+import { answerEnd } from '@/lib/chat/transcript';
+import type { BranchRequest, Side } from '@/lib/data/branches';
 import type { Gap } from '@/lib/data/conversation-stream';
 import { type ModelChoice } from '@/lib/data/models';
 import { assertNever } from '@lab/protocol/assert';
@@ -102,12 +104,15 @@ const RowContent = memo(function RowContent({
   onEarlier,
   onFork,
   onGap,
+  onQuote,
+  onSide,
   place,
   plan,
   progress,
   results,
   retrying = false,
   row,
+  sides,
   slip = false,
   speaker,
   versions,
@@ -126,11 +131,14 @@ const RowContent = memo(function RowContent({
   onEarlier: () => void;
   onFork?: (request: BranchRequest) => void;
   onGap: (gap: Gap) => void;
+  onQuote?: (text: string) => void;
+  onSide?: (after: number, text: string) => void;
   plan?: ShownPlan;
   progress: Progress;
   results: Results;
   retrying?: boolean;
   row: Row;
+  sides?: readonly Side[];
   slip?: boolean;
   speaker?: Speaker;
   versions?: Versions;
@@ -150,11 +158,12 @@ const RowContent = memo(function RowContent({
 
       const fork =
         onFork && saved
-          ? () =>
-              onFork({
-                entryId: saved.rounds.at(-1)?.entryId ?? saved.entryId,
-                kind: 'fork',
-              })
+          ? () => onFork({ entryId: answerEnd(saved), kind: 'fork' })
+          : undefined;
+
+      const side =
+        onSide && saved
+          ? (text: string) => onSide(answerEnd(saved), text)
           : undefined;
 
       return (
@@ -169,13 +178,16 @@ const RowContent = memo(function RowContent({
           latest={latest}
           model={saved?.model}
           onFork={fork}
+          onQuote={onQuote}
           onRetry={retry}
+          onSide={side}
           parts={row.parts}
           plan={plan}
           progress={progress}
           results={results}
           retrying={retrying}
           rounds={row.rounds}
+          sides={sides && <SideChips sides={sides} />}
           slip={slip}
           span={row.span}
           streaming={row.state === 'streaming'}

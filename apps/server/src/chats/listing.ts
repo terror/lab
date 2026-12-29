@@ -39,6 +39,7 @@ const filters = {
         isNotNull(schema.conversation.pinnedAt),
         isNotNull(schema.conversation.projectId)
       ),
+      eq(schema.conversation.aside, false),
       isNull(schema.conversation.deletedAt)
     ),
   pinned: () =>
@@ -52,6 +53,7 @@ const filters = {
       isNull(schema.conversation.pinnedAt),
       isNull(schema.conversation.projectId),
       isNull(schema.conversation.sharedAt),
+      eq(schema.conversation.aside, false),
       isNull(schema.conversation.deletedAt)
     ),
 };

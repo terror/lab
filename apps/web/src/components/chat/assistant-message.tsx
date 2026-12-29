@@ -226,13 +226,16 @@ export function AssistantMessage({
   latest = false,
   model,
   onFork,
+  onQuote,
   onRetry,
+  onSide,
   parts,
   plan,
   progress,
   results,
   retrying = false,
   rounds = noRounds,
+  sides,
   slip = false,
   span,
   streaming,
@@ -249,13 +252,16 @@ export function AssistantMessage({
   latest?: boolean;
   model?: ModelChoice;
   onFork?: () => void;
+  onQuote?: (text: string) => void;
   onRetry?: Retry;
+  onSide?: (text: string) => void;
   parts: readonly Part[];
   plan?: ShownPlan;
   progress: Progress;
   results: Results;
   retrying?: boolean;
   rounds?: readonly Round[];
+  sides?: ReactNode;
   slip?: boolean;
   span?: Span;
   streaming: boolean;
@@ -341,12 +347,15 @@ export function AssistantMessage({
             latest={latest}
             model={model}
             onFork={failure === undefined ? onFork : undefined}
+            onQuote={onQuote}
             onRetry={onRetry}
+            onSide={failure === undefined ? onSide : undefined}
             spin={failure === undefined || failure === 'aborted'}
             text={text}
             versions={versions}
           />
         )}
+        {sides}
       </MessageContent>
     </Message>
   );
