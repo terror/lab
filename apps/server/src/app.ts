@@ -31,6 +31,7 @@ import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
 import { limitBody } from './http/validator';
 import library from './library/routes';
 import mcp from './mcp/routes';
+import { askFirst } from './mcp/sign-in';
 import memory from './memory/routes';
 import milestones from './milestones';
 import { defaultModel, listModels } from './models/models';
@@ -128,7 +129,7 @@ const api = new Hono()
     return c.json({ status: 'ok' });
   })
   .on(['GET', 'POST'], '/auth/*', limitBody(AUTH_BODY_BYTES), (c) =>
-    auth.handler(c.req.raw)
+    auth.handler(askFirst(c.req.raw))
   )
   .route('/', changelog)
   .route('/capabilities', capabilities)

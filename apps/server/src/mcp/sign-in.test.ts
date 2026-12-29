@@ -64,6 +64,22 @@ test('access goes only to your own device or an agent known to hand it back', as
   });
 });
 
+test('an agent that connected before still has to ask', async () => {
+  const headers = await signIn();
+
+  const { saved } = await connect(headers);
+
+  const again = new URL(saved.url ?? '');
+
+  again.searchParams.delete('prompt');
+
+  const response = await app.request(again, { headers });
+
+  expect(
+    new URL(response.headers.get('location') ?? '', 'http://foo').pathname
+  ).toBe('/api/mcp/connect');
+});
+
 test('refusing an agent gives it no access', async () => {
   const headers = await signIn();
 

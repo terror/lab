@@ -32,6 +32,18 @@ export function digest(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+export function askFirst(request: Request) {
+  const url = new URL(request.url);
+
+  if (!url.pathname.endsWith('/oauth2/authorize')) {
+    return request;
+  }
+
+  url.searchParams.set('prompt', 'consent');
+
+  return new Request(url.href, { headers: request.headers });
+}
+
 export function agentSignIn() {
   return mcp({
     allowDynamicClientRegistration: true,
