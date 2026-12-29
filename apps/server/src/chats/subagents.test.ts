@@ -34,6 +34,7 @@ import { env } from '../env';
 import { extensions, grants } from '../extensions';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
+import { computerFor } from '../sandbox/chat-computer';
 import { readComputerFile } from '../sandbox/files';
 import { usagePipeline } from '../usage/events';
 import { recordUsage } from '../usage/helpers';
@@ -359,7 +360,10 @@ test('subagents count as part of the chat that started them', async () => {
     write: async () => {},
   });
 
-  await readComputerFile({ conversationId: first, place: 'cloud' }, 'foo');
+  await readComputerFile(
+    await computerFor({ conversationId: first, place: 'cloud' }),
+    'foo'
+  );
 
   const usage = () =>
     db

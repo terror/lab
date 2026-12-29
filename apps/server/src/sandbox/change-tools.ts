@@ -13,9 +13,10 @@ import {
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing } from './changing';
-import type { Where } from './chat-computer';
+import { type Computer, computerFor } from './chat-computer';
 import {
   MAX_READ_BYTES,
+  changingFile,
   missing,
   readComputerFile,
   unreadable,
@@ -27,8 +28,8 @@ const WRITE_LENGTH = 1_000_000;
 
 type Edit = { all?: boolean; new: string; old: string };
 
-async function editedFile(where: Where, target: string, edits: Edit[]) {
-  const file = await readComputerFile(where, target);
+async function editedFile(computer: Computer, target: string, edits: Edit[]) {
+  const file = await readComputerFile(computer, target);
 
   if (!file) {
     return { error: missing(target) };
@@ -74,18 +75,27 @@ export const sandboxEdit = labTool({
   }),
   execute: (args, api, context) =>
     changing<ToolDetails<'sandbox_edit'>>(api, context, async (where) => {
-      const edited = await editedFile(where, args.path, args.edits);
+      const computer = await computerFor(where);
 
-      if (edited.error !== undefined) {
-        return failure(edited.error);
-      }
+      return changingFile(
+        computer,
+        args.path,
+        context.abortSignal,
+        async () => {
+          const edited = await editedFile(computer, args.path, args.edits);
 
-      const written = await writeFile(where, args.path, edited.content);
+          if (edited.error !== undefined) {
+            return failure(edited.error);
+          }
 
-      return {
-        details: written,
-        output: text(`Edited ${written.path}, now ${written.size} bytes.`),
-      };
+          const written = await writeFile(computer, args.path, edited.content);
+
+          return {
+            details: written,
+            output: text(`Edited ${written.path}, now ${written.size} bytes.`),
+          };
+        }
+      );
     }),
 });
 
@@ -103,7 +113,14 @@ export const sandboxWrite = labTool({
   }),
   execute: (args, api, context) =>
     changing<ToolDetails<'sandbox_write'>>(api, context, async (where) => {
-      const written = await writeFile(where, args.path, args.content);
+      const computer = await computerFor(where);
+
+      const written = await changingFile(
+        computer,
+        args.path,
+        context.abortSignal,
+        () => writeFile(computer, args.path, args.content)
+      );
 
       return {
         details: written,

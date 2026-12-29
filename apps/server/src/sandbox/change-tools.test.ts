@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { afterEach, expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { chat, toolDetails, toolOutputs } from '../../test/client';
+import { chat, ran, toolDetails, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
@@ -81,4 +81,36 @@ test('part of a file is changed only when every edit fits', async () => {
       'large is over 5000000 bytes, too large to read. Look at parts of it with sandbox_exec, for example with head or grep.',
     ],
   });
+});
+
+test('edits made at once to the same file all land', async () => {
+  const headers = await signIn();
+
+  const provider = memoryProvider();
+
+  useSandboxProvider({
+    ...provider,
+    read: async (_computer, path) => {
+      const content = provider.files.get(path);
+
+      await Bun.sleep(20);
+
+      return content;
+    },
+  });
+
+  await ran(
+    headers,
+    `await tools.sandbox_write({ content: 'foo bar', path: 'baz' });
+    await Promise.all([
+      tools.sandbox_edit({ edits: [{ new: 'qux', old: 'foo' }], path: 'baz' }),
+      tools.sandbox_edit({ edits: [{ new: 'bob', old: 'bar' }], path: './baz' }),
+    ]);`
+  );
+
+  expect(
+    [...provider.files.values()].map((content) =>
+      Buffer.from(content).toString()
+    )
+  ).toEqual(['qux bob']);
 });

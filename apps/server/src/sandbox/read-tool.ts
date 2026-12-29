@@ -14,7 +14,7 @@ import { assertNever } from '@lab/protocol/assert';
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { looking } from './changing';
-import type { Where } from './chat-computer';
+import { type Where, computerFor } from './chat-computer';
 import {
   type UnreadableFile,
   isPdf,
@@ -109,7 +109,7 @@ export const sandboxRead = readTool({
   }),
   execute: (args, api, context) =>
     looking<ToolDetails<'sandbox_read'>>(api, async (where) => {
-      const file = await readComputerFile(where, args.path);
+      const file = await readComputerFile(await computerFor(where), args.path);
 
       if (!file) {
         return failure(missing(args.path));
