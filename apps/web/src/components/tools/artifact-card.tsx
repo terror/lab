@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { ToolConversation } from '@/lib/chat/tool-history';
-import { artifactCalls } from '@/lib/data/artifact-calls';
+import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
@@ -112,6 +112,8 @@ function Working({ artifact }: { artifact: Shown }) {
     [artifact.id, conversationId, readOnly]
   );
 
+  const onWatch = useSaves(conversationId, artifact.id);
+
   return (
     <div style={{ height: PREVIEW_HEIGHT }}>
       {html !== undefined && (
@@ -120,6 +122,7 @@ function Working({ artifact }: { artifact: Shown }) {
           html={html}
           kit={artifact.kit}
           onCall={onCall}
+          onWatch={onWatch}
           title={artifact.title}
         />
       )}
@@ -295,6 +298,8 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
     [artifact.id, conversationId, readOnly]
   );
 
+  const onWatch = useSaves(conversationId, artifact.id);
+
   const onSend = readOnly
     ? undefined
     : (message: string) => setDraft((current) => addToDraft(current, message));
@@ -389,6 +394,7 @@ function Preview({ artifact, callId }: { artifact: Shown; callId: string }) {
                 onCall={onCall}
                 onError={onError}
                 onSend={onSend}
+                onWatch={onWatch}
                 place={place}
                 title={title}
               />

@@ -3,6 +3,7 @@ import { useDark } from '@/lib/feel/dark';
 import lab from '@lab/app-kit/lab.js?raw';
 import page from '@lab/app-kit/standalone/page.html?raw';
 import storage from '@lab/app-kit/standalone/storage.js?raw';
+import store from '@lab/app-kit/store.js?raw';
 import { callScript, fillTemplate, scriptElement } from '@lab/app-kit/template';
 import { APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
 import { useMutation } from '@tanstack/react-query';
@@ -13,7 +14,7 @@ const vendored =
   /<script\b[^>]*\bsrc=["']?(\/frame\/vendor\/\w+\.js)["']?[^>]*>\s*<\/script>/gi;
 
 const storageScript = scriptElement(
-  callScript([lab, storage], 'startStorage', {
+  callScript([lab, store, storage], 'startStorage', {
     messageLength: APP_MESSAGE_LENGTH,
   })
 );

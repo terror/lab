@@ -100,6 +100,15 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
           );
         }
 
+        if (message && message.type === 'saved') {
+          frames.forEach((frame) =>
+            frame.contentWindow.postMessage(
+              { key: message.key, type: 'saved' },
+              '*'
+            )
+          );
+        }
+
         const call =
           message && message.type === 'reply' && calls.get(message.id);
 
@@ -141,6 +150,10 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
         type: 'error',
         message: data.message.slice(0, errorLength),
       });
+    }
+
+    if (data.type === 'watch') {
+      port.postMessage({ type: 'watch' });
     }
 
     if (

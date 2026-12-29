@@ -1,6 +1,8 @@
 import { createAtom, useSelector } from '@tanstack/react-store';
+import { useMemo } from 'react';
 import { z } from 'zod';
 
+import { type OnSaved, followSaves } from './app-saves';
 import { appSeed } from './artifact-ids';
 import { call, client } from './client';
 
@@ -35,6 +37,20 @@ export function useArtifactActivity(
     conversationId === undefined ? '' : appSeed(conversationId, artifactId);
 
   return useSelector(activities, (current) => current.get(key) ?? idle);
+}
+
+export function useSaves(
+  conversationId: number | undefined,
+  artifactId: string
+) {
+  return useMemo(
+    () =>
+      conversationId === undefined
+        ? undefined
+        : (onSaved: OnSaved) =>
+            followSaves(conversationId, artifactId, onSaved),
+    [artifactId, conversationId]
+  );
 }
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
@@ -122,6 +138,22 @@ export function artifactCalls(
         write(() =>
           call(artifact.state.$put({ json: { value }, param, query: { key } }))
         )
+      ),
+    ],
+    [
+      'store.swap',
+      method(
+        keyed.extend({ base: z.string().nullable(), value: z.string() }),
+        ({ base, key, value }) =>
+          write(() =>
+            call(
+              artifact.state.$patch({
+                json: { base, value },
+                param,
+                query: { key },
+              })
+            )
+          )
       ),
     ],
   ]);

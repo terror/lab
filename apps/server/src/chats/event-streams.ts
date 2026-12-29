@@ -18,7 +18,7 @@ const LIMIT = 20;
 
 const open = new Map<string, Set<AbortController>>();
 
-function openStream(userId: string) {
+export function openStream(userId: string) {
   const streams = open.get(userId) ?? new Set<AbortController>();
 
   const stream = new AbortController();
@@ -59,7 +59,7 @@ export async function streamUser(headers: Headers) {
   return session && (await allowed(session.user)) ? session.user : undefined;
 }
 
-async function watching(headers: Headers, id: ConversationId) {
+export async function watching(headers: Headers, id: ConversationId) {
   const user = await streamUser(headers);
 
   return user !== undefined && (await canOpen(user.id, id));
