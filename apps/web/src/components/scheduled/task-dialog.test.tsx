@@ -64,7 +64,7 @@ test('everything about a task can be edited', async () => {
   await screen.getByLabelText('Prompt').fill('quux');
   await screen.getByRole('button', { name: 'Weekly' }).click();
   await screen.getByRole('button', { name: 'Friday' }).click();
-  await screen.getByLabelText('Time').fill('07:30');
+  await screen.getByLabelText('Time', { exact: true }).fill('07:30');
   await screen.getByRole('button', { name: 'Use Paris time' }).click();
 
   await expect
