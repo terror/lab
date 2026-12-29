@@ -258,7 +258,9 @@ export function UserMessage({
               <ImageCard
                 key={index}
                 className='max-h-48'
+                index={index}
                 name='Image'
+                pictures={bubble.images?.map((src) => ({ name: 'Image', src }))}
                 src={source}
               />
             ))}
