@@ -46,6 +46,12 @@ function trashed(ownerId: string, id: ConversationId) {
 }
 
 export async function purgeChat(ownerId: string, id: ConversationId) {
+  const deleted = and(eq(table.id, id), isNotNull(table.deletedAt));
+
+  if ((await db.$count(table, deleted)) === 0) {
+    return false;
+  }
+
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.abort(BACKGROUND_CONTEXT);
@@ -56,7 +62,7 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
     const [locked] = await tx
       .select({ id: table.id })
       .from(table)
-      .where(and(eq(table.id, id), isNotNull(table.deletedAt)))
+      .where(deleted)
       .for('update');
 
     if (!locked) {

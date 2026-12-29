@@ -146,6 +146,75 @@ test('a chat or project leaves the trash and can’t be restored while it is del
   });
 });
 
+test('a chat can’t move into a project that is being deleted', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const projectId = body.project.id;
+
+  const id = await chat(headers, { content: 'bar' });
+
+  const { moved } = await db.transaction(async (tx) => {
+    await tx
+      .update(schema.project)
+      .set({ deletedAt: new Date() })
+      .where(eq(schema.project.id, projectId));
+
+    const pending = call(headers, 'PATCH', `/conversations/${id}`, {
+      projectId,
+    });
+
+    await Bun.sleep(100);
+
+    return { moved: pending };
+  });
+
+  const { status } = await moved;
+
+  expect([
+    status,
+    await db
+      .select({ projectId: schema.conversation.projectId })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.id, id)),
+  ]).toEqual([404, [{ projectId: null }]]);
+});
+
+test('a project that can’t be deleted forever leaves its open chats alone', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const projectId = body.project.id;
+
+  const id = await chat(headers, { content: 'bar', projectId });
+
+  await call(headers, 'DELETE', `/projects/${projectId}`);
+
+  await db
+    .update(schema.conversation)
+    .set({ deletedAt: null })
+    .where(eq(schema.conversation.id, id));
+
+  const removed = new Array<unknown>();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    remove: async (...folder) => {
+      removed.push(folder);
+    },
+  });
+
+  const { status } = await call(
+    headers,
+    'DELETE',
+    `/trash/project/${projectId}`
+  );
+
+  expect([status, removed]).toEqual([404, []]);
+});
+
 test('restoring waits for a delete that is finishing', async () => {
   const headers = await signIn();
 
