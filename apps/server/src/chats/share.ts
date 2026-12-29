@@ -18,7 +18,12 @@ import { HTTPException } from 'hono/http-exception';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { acceptsImages } from '../models/models';
-import { HANDOFF_KIND, type MessageData, messageData } from './message-entry';
+import {
+  HANDOFF_KIND,
+  type MessageData,
+  messageData,
+  messagePerson,
+} from './message-entry';
 import { entryAttachments, prompt, signed } from './messages';
 import { answeringModel } from './model';
 import { addPeople, checkPeople, setPeople, sharedAgent } from './sharing';
@@ -32,7 +37,7 @@ function spoken(entry: EntryRecord, owner: Author) {
   if (data) {
     const content = prompt({
       attachments: entryAttachments(entry),
-      author: data.author ?? owner,
+      author: messagePerson(entry) ?? owner,
       content: data.text,
     });
 

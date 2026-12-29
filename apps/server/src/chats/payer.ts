@@ -11,21 +11,21 @@ import { eq } from 'drizzle-orm';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared, requireChat } from '../core/records';
-import { type MessageData, messageData } from './message-entry';
+import { type Sender, messageData } from './message-entry';
 
-async function latestAsk(
+async function latestAsker(
   conversation: Conversation,
   maxEntryId?: EntryId
-): Promise<MessageData | undefined> {
+): Promise<Sender | undefined> {
   for await (const items of pages((cursor) =>
     conversation.entries({ maxEntryId }, 50, cursor, BACKGROUND_CONTEXT)
   )) {
-    const ask = items
-      .flatMap((entry) => messageData(entry) ?? [])
-      .find(({ asked, author }) => asked || !author);
+    const asker = items
+      .flatMap((entry) => messageData(entry)?.sender ?? [])
+      .find((sender) => sender.kind !== 'person' || sender.asked);
 
-    if (ask) {
-      return ask;
+    if (asker) {
+      return asker;
     }
   }
 
@@ -42,16 +42,16 @@ export async function chatPayer(
 
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
-  const author = conversation && (await latestAsk(conversation, at))?.author;
+  const asker = conversation && (await latestAsker(conversation, at));
 
-  if (!author) {
+  if (asker?.kind !== 'person') {
     return ownerId;
   }
 
   const [user] = await db
     .select({ id: schema.user.id })
     .from(schema.user)
-    .where(eq(schema.user.id, author.id));
+    .where(eq(schema.user.id, asker.id));
 
   return user?.id ?? ownerId;
 }

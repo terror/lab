@@ -11,7 +11,7 @@ import { schema } from '@lab/db';
 import { TitleDoc, pages } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
-import { isMessage, messageData } from '../chats/message-entry';
+import { isMessage, messageSchedule } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { sharedSince } from '../core/records';
@@ -54,7 +54,7 @@ async function latestReported(
   )) {
     const messages = items
       .filter(isMessage)
-      .map((entry) => ({ entry, run: messageData(entry)?.scheduled?.run }));
+      .map((entry) => ({ entry, run: messageSchedule(entry)?.run }));
 
     const silent = await unreported(messages.flatMap(({ run }) => run ?? []));
 

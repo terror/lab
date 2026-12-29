@@ -33,7 +33,12 @@ import { checkStorage } from '../files/storage';
 import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import { checkSpend } from '../usage/spend';
-import { type MessageData, messageData, queuedEntry } from './message-entry';
+import {
+  type MessageData,
+  messageData,
+  messagePerson,
+  queuedEntry,
+} from './message-entry';
 import { settleModel } from './model';
 import { chatPeople } from './sharing';
 
@@ -176,7 +181,7 @@ function queuedInputs({ items }: InboxState) {
 function queuedAuthor(item: InboxItem) {
   const entry = queuedEntry(item);
 
-  return entry && messageData(entry)?.author;
+  return entry && messagePerson(entry);
 }
 
 export async function firstQueuedAuthor(id: ConversationId) {
@@ -209,7 +214,7 @@ function queuedDrafts(items: readonly QueuedInput[]) {
   return items.flatMap((item) => {
     const data = item.entry && messageData(item.entry);
 
-    return data && !data.scheduled
+    return data && data.sender.kind !== 'schedule'
       ? [
           {
             attachments: draftAttachments(data.files, item.content),

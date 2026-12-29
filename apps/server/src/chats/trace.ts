@@ -12,7 +12,7 @@ import { readDetails } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { HANDOFF_KIND, messageData } from './message-entry';
+import { HANDOFF_KIND, type Sender, messageData } from './message-entry';
 
 const PAGE = 100;
 
@@ -119,6 +119,20 @@ const userTitles = new Map([
   [ResetEntry.kind, 'Reset'],
 ]);
 
+function senderFacts(sender: Sender) {
+  switch (sender.kind) {
+    case 'agent':
+    case 'owner':
+      return [];
+    case 'person':
+      return known(sender.name, !sender.asked && 'not asking Lab');
+    case 'schedule':
+      return [`scheduled task ${sender.task}`];
+    default:
+      return assertNever(sender);
+  }
+}
+
 function describe(entry: EntryRecord, message: Message) {
   switch (message.role) {
     case 'assistant':
@@ -143,11 +157,7 @@ function describe(entry: EntryRecord, message: Message) {
       const data = messageData(entry);
 
       return {
-        facts: known(
-          data?.author?.name,
-          data?.asked === false && 'not asking Lab',
-          data?.scheduled && `scheduled task ${data.scheduled.task}`
-        ),
+        facts: data ? senderFacts(data.sender) : [],
         failed: false,
         title: userTitles.get(entry.kind) ?? 'User',
       };

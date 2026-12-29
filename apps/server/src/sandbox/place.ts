@@ -4,7 +4,7 @@ import { schema } from '@lab/db';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { latestMessage, messageData } from '../chats/message-entry';
+import { latestMessage, messageSchedule } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { requireChat } from '../core/records';
@@ -35,7 +35,7 @@ async function scheduledTask(id: ConversationId) {
 
   const message = conversation && (await latestMessage(conversation));
 
-  return message && messageData(message)?.scheduled?.task;
+  return message && messageSchedule(message)?.task;
 }
 
 async function taskPlace(id: number) {

@@ -12,8 +12,8 @@ import { docKinds, inboxState } from '@lab/protocol/activity';
 import {
   HANDOFF_KIND,
   type MessageData,
-  messageData,
   queuedEntry,
+  storedMessage,
 } from './message-entry';
 import { withoutPrivate } from './private';
 
@@ -34,8 +34,8 @@ function stripFile({ name, type, uploadId }: MessageData['files'][number]) {
   return { name, type, ...(uploadId && { uploadId }) };
 }
 
-function attachedText(entry: Parameters<typeof messageData>[0]) {
-  const data = messageData(entry);
+function attachedText(entry: Parameters<typeof storedMessage>[0]) {
+  const data = storedMessage(entry);
 
   return data?.files.some(({ text }) => text !== undefined)
     ? { ...data, files: data.files.map(stripFile) }
