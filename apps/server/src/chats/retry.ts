@@ -9,11 +9,11 @@ import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 import { findModel, modelChange } from '../models/models';
+import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
 import { firstQueuedAuthor } from './messages';
 import { replacementModel } from './model';
-import { requirePayer } from './payer';
 
 export async function retryAnswer(
   userId: string,

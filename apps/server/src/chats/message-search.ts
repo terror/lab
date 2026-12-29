@@ -19,7 +19,7 @@ import { toConversationId } from '../core/ids';
 import { contains, ownsOrFollows } from '../core/records';
 import { queryRows } from '../core/rows';
 import { storable } from '../core/text';
-import { ancestors, lineage, within } from './lineage';
+import { ancestors, lineage, within } from '../transcript/lineage';
 
 const table = schema.messageText;
 

@@ -4,8 +4,8 @@ import { withoutCards } from '@lab/protocol/cards';
 
 import { db } from '../core/db';
 import { storable } from '../core/text';
-import { entryPipeline } from '../pipelines/pipeline';
-import { isMessage, messageData } from './message-entry';
+import { isMessage, messageData } from '../transcript/message-entry';
+import { entryPipeline } from '../transcript/pipeline';
 
 const table = schema.messageText;
 

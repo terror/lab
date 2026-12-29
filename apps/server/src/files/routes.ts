@@ -6,11 +6,11 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { openItem } from '../chats/lineage';
 import { db } from '../core/db';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
+import { openItem } from '../transcript/lineage';
 import { fileHeaders } from './headers';
 import { storeUpload } from './storage';
 

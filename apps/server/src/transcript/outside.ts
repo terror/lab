@@ -7,9 +7,9 @@ import type {
 import { pages, requestApproval } from '@lab/harness';
 import { type ApprovalRequest, isToolName } from '@lab/protocol/details';
 
-import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { toolPolicy } from '../core/tool-policy';
+import { messageData } from './message-entry';
 
 export const OUTSIDE_CALL_ID = 'copy';
 

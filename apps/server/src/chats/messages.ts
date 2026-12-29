@@ -32,13 +32,13 @@ import { requireOwner } from '../core/records';
 import { checkStorage } from '../files/storage';
 import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
-import { checkSpend } from '../usage/spend';
 import {
   type MessageData,
   messageData,
   messagePerson,
   queuedEntry,
-} from './message-entry';
+} from '../transcript/message-entry';
+import { checkSpend } from '../usage/spend';
 import { settleModel } from './model';
 import { chatPeople } from './sharing';
 

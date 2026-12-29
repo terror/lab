@@ -18,10 +18,10 @@ import { toConversationId } from '../core/ids';
 import { liveChat, openChat } from '../core/records';
 import { registry } from '../core/registry';
 import { inOrder } from '../core/turns';
-import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
-import type { Parent } from './lineage';
+import type { Parent } from '../transcript/lineage';
 import { submitMessage } from './messages';
+import { flushProjections } from './projections';
 import { addPeople, sharedAgent } from './sharing';
 
 const table = schema.conversation;

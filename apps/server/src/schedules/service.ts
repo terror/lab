@@ -7,12 +7,12 @@ import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
 import { chatFailure } from '../chats/ending';
-import { latestMessage, messageData } from '../chats/message-entry';
 import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { latestMessage, messageData } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
 

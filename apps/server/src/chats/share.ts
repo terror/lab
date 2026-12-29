@@ -23,7 +23,7 @@ import {
   type MessageData,
   messageData,
   messagePerson,
-} from './message-entry';
+} from '../transcript/message-entry';
 import { entryAttachments, prompt, signed } from './messages';
 import { answeringModel } from './model';
 import { addPeople, checkPeople, setPeople, sharedAgent } from './sharing';

@@ -21,9 +21,9 @@ import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
+import { type Parent, parentOf } from '../transcript/lineage';
 import { checkSpend } from '../usage/spend';
 import { startChat } from './actions';
-import { type Parent, parentOf } from './lineage';
 import { checkAttachments, entryAttachments, submitMessage } from './messages';
 import { answeringModel, settleModel } from './model';
 

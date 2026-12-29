@@ -8,10 +8,10 @@ import type {
 import { conversationDoc, pages } from '@lab/harness';
 import type { ToolName } from '@lab/protocol/details';
 
-import { inScript, starters } from '../chats/attended';
-import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
-import { readOutside } from '../memory/outside';
+import { inScript, starters } from '../transcript/attended';
+import { messageData } from '../transcript/message-entry';
+import { readOutside } from '../transcript/outside';
 
 const PAGE = 100;
 

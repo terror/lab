@@ -1,5 +1,5 @@
-import { serial } from '../core/records';
-import { report } from '../core/report';
+import { serial } from './records';
+import { report } from './report';
 
 const FIRST_WAIT_MS = 1_000;
 

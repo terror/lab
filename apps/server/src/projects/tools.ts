@@ -30,7 +30,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
-import { approve } from '../memory/outside';
+import { approve } from '../transcript/outside';
 import { moveToTrash } from '../trash/service';
 import { listFiles, readFile } from './files';
 import {

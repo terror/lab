@@ -12,7 +12,11 @@ import { readDetails } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { HANDOFF_KIND, type Sender, messageData } from './message-entry';
+import {
+  HANDOFF_KIND,
+  type Sender,
+  messageData,
+} from '../transcript/message-entry';
 
 const PAGE = 100;
 

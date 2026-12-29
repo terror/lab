@@ -6,12 +6,12 @@ import { appWriters, readDetails } from '@lab/protocol/details';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { ancestors } from '../chats/lineage';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains } from '../core/records';
 import { storable } from '../core/text';
-import { entryPipeline } from '../pipelines/pipeline';
+import { ancestors } from '../transcript/lineage';
+import { entryPipeline } from '../transcript/pipeline';
 
 const table = schema.app;
 

@@ -11,14 +11,14 @@ import { schema } from '@lab/db';
 import { TitleDoc, pages } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
-import { isMessage, messageSchedule } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { sharedSince } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
 import { settleRuns, settlesRun, unreported } from '../schedules/runs';
-import { observe } from './pipeline';
+import { isMessage, messageSchedule } from '../transcript/message-entry';
+import { observe } from '../transcript/pipeline';
 
 type Columns = Partial<
   Omit<typeof schema.conversation.$inferInsert, 'id' | 'ownerId'>

@@ -14,7 +14,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { owners } from '../core/records';
 import { report } from '../core/report';
-import { retrying } from './retry';
+import { retrying } from '../core/retry';
 
 export function observe<T>(
   select: (changes: readonly CommitChange[]) => readonly T[],

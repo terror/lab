@@ -14,6 +14,7 @@ import { report } from '../core/report';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { findModel, modelChange } from '../models/models';
+import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { ownedChat, readChat, readableChat, startOnce } from './actions';
 import { answerAsk } from './asks';
@@ -30,7 +31,6 @@ import {
   submitMessage,
 } from './messages';
 import { answeringModel } from './model';
-import { requirePayer } from './payer';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
 

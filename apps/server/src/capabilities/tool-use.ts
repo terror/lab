@@ -2,7 +2,7 @@ import type { EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 
 import { db } from '../core/db';
-import { entryPipeline } from './pipeline';
+import { entryPipeline } from '../transcript/pipeline';
 
 const table = schema.toolUse;
 

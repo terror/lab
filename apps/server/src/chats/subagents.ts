@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { lineage } from './lineage';
+import { lineage } from '../transcript/lineage';
 import { isPrivate } from './private';
 
 async function startedPrivate(

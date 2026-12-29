@@ -30,7 +30,7 @@ import { script, toolCall } from '../../test/models';
 import { type Person, news, person, say, status } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { HANDOFF_KIND } from './message-entry';
+import { HANDOFF_KIND } from '../transcript/message-entry';
 
 function share(owner: Person, id: number, people: Person[]) {
   return call(owner.headers, 'PUT', `/conversations/${id}/people`, {

@@ -5,9 +5,9 @@ import type { LiveCall } from '@lab/protocol/activity';
 import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
 import { HTTPException } from 'hono/http-exception';
 
+import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { chatState } from './activity';
-import { requirePayer } from './payer';
 
 const STALE_ANSWER = 'This is no longer waiting for an answer.';
 
