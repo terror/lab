@@ -55,7 +55,7 @@ function Scheduled({ live, task }: { live: boolean; task: Task }) {
       to='/scheduled'
     >
       <TaskClock paused={!task.enabled} turns={turns} />
-      <span className='truncate'>{upcoming(task) ?? task.description}</span>
+      <span className='truncate'>{upcoming(task) ?? 'Scheduled'}</span>
     </Link>
   );
 }
@@ -78,7 +78,14 @@ function taskPreview(describe: (task: Task) => string) {
 }
 
 function approvedTask({ details }: View, live: boolean) {
-  return details?.task && <Scheduled live={live} task={details.task} />;
+  const task = details?.task;
+
+  return (
+    task && {
+      answer: <Scheduled live={live} task={task} />,
+      prompt: task.description,
+    }
+  );
 }
 
 const taskTitle = namedTitle(({ details }: View) => details?.task?.title, {

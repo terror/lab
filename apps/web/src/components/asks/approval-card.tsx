@@ -10,6 +10,8 @@ import { APPROVED, type Approval, DENIED } from '@lab/protocol/details';
 import { Check, X } from 'lucide-react';
 import { type ReactNode, useContext } from 'react';
 
+export type ApprovedAnswer = { answer: ReactNode; prompt: string };
+
 const decisions = {
   approved: { icon: Check, label: 'Approved' },
   denied: { icon: X, label: 'Denied' },
@@ -62,7 +64,7 @@ export function ApprovalCard({
 }: {
   active: boolean;
   approval: Approval;
-  approved?: ReactNode;
+  approved?: ApprovedAnswer;
   callId: string;
   conversationId: number;
 }) {
@@ -85,12 +87,14 @@ export function ApprovalCard({
     </>
   );
 
+  const settled = decision === APPROVED ? approved : undefined;
+
   const locked = !active || send.isPending;
 
   return (
     <Answered
-      answer={decision === APPROVED ? (approved ?? answer) : answer}
-      prompt={approval.action}
+      answer={settled?.answer ?? answer}
+      prompt={settled?.prompt ?? approval.action}
     >
       <NeedsYou active={active} title={approval.action}>
         {approval.summary.length > 0 && (
