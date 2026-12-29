@@ -44,11 +44,11 @@ export function Notifications() {
 
   const onCheckedChange = async (next: boolean) => {
     if (!next) {
-      setOn(false);
-
       if (usesPush()) {
         await stopPush();
       }
+
+      setOn(false);
 
       return;
     }
