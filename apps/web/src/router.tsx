@@ -1,6 +1,6 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
-import { loadMarkdown } from '@/components/markdown/load-markdown';
+import { preloadMarkdown } from '@/components/markdown/preload';
 import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
@@ -98,7 +98,7 @@ const chatRoute = createRoute({
       loadSidebar(),
     ]);
 
-    void loadMarkdown().catch(() => undefined);
+    void preloadMarkdown().catch(() => undefined);
   },
 });
 
@@ -171,7 +171,7 @@ const conversationRoute = createRoute({
 
     await Promise.allSettled([
       openConversation(queryClient, params.id, at),
-      loadMarkdown(),
+      preloadMarkdown(),
     ]);
   },
   path: '/c/$id',

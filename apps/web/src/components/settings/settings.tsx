@@ -2,6 +2,7 @@ import { Appearance } from '@/components/settings/appearance';
 import { Computer } from '@/components/settings/computer';
 import { ConnectorPage } from '@/components/settings/connector-page';
 import { Connectors } from '@/components/settings/connectors';
+import { Labs } from '@/components/settings/labs';
 import { Memory } from '@/components/settings/memory';
 import { Notifications } from '@/components/settings/notifications';
 import { Profile } from '@/components/settings/profile';
@@ -43,6 +44,7 @@ const panels: Record<SettingsSection, ComponentType> = {
   appearance: Appearance,
   computer: Computer,
   connectors: Connectors,
+  labs: Labs,
   memory: Memory,
   notifications: Notifications,
   profile: Profile,

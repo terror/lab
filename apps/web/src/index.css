@@ -8,6 +8,7 @@
 @import 'streamdown/styles.css';
 @import './styles/theme.css';
 @import './styles/markdown.css';
+@import './styles/words.css';
 @import './styles/base.css';
 @import './styles/marks.css';
 @import './styles/transitions.css';

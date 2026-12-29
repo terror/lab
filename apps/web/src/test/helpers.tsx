@@ -1,5 +1,6 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { createQueryClient } from '@/lib/data/query-client';
+import type { Flags } from '@lab/protocol/preferences';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -60,10 +61,15 @@ export function stubRequestId() {
   return requestId;
 }
 
-export function stubPreferences() {
+export function stubPreferences(flags: Flags = {}) {
   return stubFetch(() =>
     Response.json({
-      preferences: { chatSort: 'activity', lineNumbers: false, theme: 'dark' },
+      preferences: {
+        chatSort: 'activity',
+        flags,
+        lineNumbers: false,
+        theme: 'dark',
+      },
     })
   );
 }

@@ -6,7 +6,9 @@ import '@/index.css';
 import { Markdown } from './markdown';
 
 test('a cited page shows as a tag with its title and passage on hover', async () => {
-  stubFetch(() => Response.json({ preferences: { lineNumbers: false } }));
+  stubFetch(() =>
+    Response.json({ preferences: { flags: {}, lineNumbers: false } })
+  );
 
   const { screen } = await renderWithQuery(
     <ToolHistory

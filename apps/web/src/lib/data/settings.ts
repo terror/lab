@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Brain,
+  FlaskConical,
   Gauge,
   Keyboard,
   KeyRound,
@@ -38,6 +39,7 @@ const settingsGroups = [
   ['memory', 'skills', 'connectors', 'computer'],
   ['usage', 'trash'],
   ['workspace', 'providers'],
+  ['labs'],
 ] as const;
 
 export type SettingsSection = (typeof settingsGroups)[number][number];
@@ -48,6 +50,7 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   appearance: Palette,
   computer: Monitor,
   connectors: Plug,
+  labs: FlaskConical,
   memory: Brain,
   notifications: Bell,
   profile: UserRound,
@@ -63,6 +66,7 @@ export const settingsLabels: Record<SettingsSection, string> = {
   appearance: 'Appearance',
   computer: 'Computer',
   connectors: 'Connectors',
+  labs: 'Labs',
   memory: 'Memory',
   notifications: 'Notifications',
   profile: 'Profile',
@@ -86,6 +90,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
   ],
   computer: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
   connectors: ['mcp', 'integrations', 'services', 'tools'],
+  labs: ['feature flags', 'experiments', 'beta', 'markdown'],
   memory: ['memories', 'remember', 'reference other chats'],
   notifications: ['alerts'],
   profile: [
