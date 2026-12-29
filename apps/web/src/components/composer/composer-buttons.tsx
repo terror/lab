@@ -135,11 +135,13 @@ function sendMode(stopping: boolean, slow: boolean) {
 }
 
 export function SendOrStop({
+  aside,
   disabled,
   onStop,
   sending,
   stopping,
 }: {
+  aside: boolean;
   disabled: boolean;
   onStop: (() => void) | undefined;
   sending: boolean;
@@ -175,6 +177,7 @@ export function SendOrStop({
       onClick={stopping ? onStop : undefined}
       size='icon'
       type={type}
+      variant={aside ? 'secondary' : 'default'}
     >
       <AnimatePresence initial={false}>
         <m.span
