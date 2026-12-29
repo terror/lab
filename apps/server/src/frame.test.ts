@@ -82,6 +82,23 @@ test('the frame runner relays a picked part once, and only while someone is pick
   });
 });
 
+test('the frame runner relays how an app is dragged', async () => {
+  const frame = await runner();
+
+  const grab = { left: 1, phase: 'start', top: 2, touch: true, x: 3, y: 4 };
+
+  frame.render('foo', true);
+  frame.grab({ ...grab, phase: 'foo' });
+  frame.grab({ ...grab, x: 'foo' });
+  frame.grab(grab);
+
+  expect(frame.posted).toEqual([
+    { type: 'ready' },
+    { type: 'shown' },
+    { ...grab, free: false, type: 'grab' },
+  ]);
+});
+
 test('the frame runner relays calls and returns each reply to the frame that called', async () => {
   const frame = await runner();
 

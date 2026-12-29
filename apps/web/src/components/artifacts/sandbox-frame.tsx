@@ -1,5 +1,6 @@
 import { useDark } from '@/lib/feel/dark';
 import { spring } from '@/lib/feel/motion';
+import { pageZoom } from '@/lib/zoom';
 import type { TweakValues } from '@lab/app-kit/tweaks';
 import { assertNever } from '@lab/protocol/assert';
 import {
@@ -32,6 +33,16 @@ export type AppPart = z.infer<typeof partSchema>;
 
 const messageSchema = z.discriminatedUnion('type', [
   partSchema.extend({ type: z.literal('picked') }),
+  z.object({
+    free: z.boolean(),
+    left: z.number(),
+    phase: z.enum(['cancel', 'drop', 'move', 'start']),
+    top: z.number(),
+    touch: z.boolean(),
+    type: z.literal('grab'),
+    x: z.number(),
+    y: z.number(),
+  }),
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('held') }),
   z.object({ type: z.literal('shown') }),
@@ -54,6 +65,12 @@ const messageSchema = z.discriminatedUnion('type', [
   z.object({ blank: z.boolean(), type: z.literal('settled') }),
   z.object({ type: z.literal('watch') }),
 ]);
+
+type GrabMessage = Extract<z.infer<typeof messageSchema>, { type: 'grab' }>;
+
+export type Grab = Pick<GrabMessage, 'free' | 'phase' | 'touch'> & {
+  at: { x: number; y: number };
+};
 
 type Phase = 'arrived' | 'closed' | 'drawn' | 'sized' | 'waiting';
 
@@ -108,6 +125,7 @@ export function SandboxFrame({
   kit,
   onCall,
   onError,
+  onGrab,
   onHeight,
   onHeld,
   onPicked,
@@ -131,6 +149,7 @@ export function SandboxFrame({
   kit?: number;
   onCall?: FrameCall;
   onError?: (message: string) => void;
+  onGrab?: (grab: Grab) => void;
   onHeight?: (height: number) => void;
   onHeld?: () => void;
   onPicked?: (part: AppPart) => void;
@@ -159,6 +178,8 @@ export function SandboxFrame({
     title,
     tweaks,
   });
+  const grab = useRef(onGrab);
+  const grabbed = useRef({ left: 0, top: 0, x: 0, y: 0 });
   const hold = useRef(onHeld);
   const picked = useRef(onPicked);
   const point = useRef(picking);
@@ -181,13 +202,14 @@ export function SandboxFrame({
     setPhase((current) => (before.includes(current) ? next : current));
 
   useEffect(() => {
+    grab.current = onGrab;
     handle.current = onCall;
     hold.current = onHeld;
     picked.current = onPicked;
     report.current = onError;
     sendText.current = onSend;
     settled.current = onSettled;
-  }, [onCall, onError, onHeld, onPicked, onSend, onSettled]);
+  }, [onCall, onError, onGrab, onHeld, onPicked, onSend, onSettled]);
 
   useEffect(() => {
     latest.current = { ...latest.current, fill, html, kit, past, scripts };
@@ -241,6 +263,40 @@ export function SandboxFrame({
 
   useEffect(() => () => port.current?.close(), []);
 
+  const relayGrab = ({
+    free,
+    left,
+    phase: step,
+    top,
+    touch,
+    x,
+    y,
+  }: GrabMessage) => {
+    if (step === 'start') {
+      const box = frame.current?.getBoundingClientRect();
+
+      grabbed.current = {
+        left: left + (box?.left ?? 0),
+        top: top + (box?.top ?? 0),
+        x,
+        y,
+      };
+    }
+
+    const start = grabbed.current;
+    const zoom = pageZoom(window);
+
+    grab.current?.({
+      at: {
+        x: start.left + (x - start.x) / zoom,
+        y: start.top + (y - start.y) / zoom,
+      },
+      free,
+      phase: step,
+      touch,
+    });
+  };
+
   const connect = () => {
     const target = frame.current?.contentWindow;
 
@@ -276,6 +332,9 @@ export function SandboxFrame({
         case 'error':
           report.current?.(message.message);
           break;
+        case 'grab':
+          relayGrab(message);
+          break;
         case 'held':
           hold.current?.();
           break;
@@ -296,6 +355,10 @@ export function SandboxFrame({
           break;
         case 'shown':
           advance(['waiting'], 'drawn');
+
+          if (grab.current) {
+            channel.port1.postMessage({ type: 'grabbable' });
+          }
 
           if (point.current) {
             channel.port1.postMessage({ on: true, type: 'picking' });

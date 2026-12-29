@@ -1,6 +1,7 @@
 import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
 import bridge from '@lab/app-kit/bridge.js?raw';
+import grabber from '@lab/app-kit/grabber.js?raw';
 import lab from '@lab/app-kit/lab.js?raw';
 import picker from '@lab/app-kit/picker.js?raw';
 import runner from '@lab/app-kit/runner.js?raw';
@@ -333,6 +334,85 @@ test('a version that breaks as it loads leaves the last one that worked in place
     ['shown', 'settled'],
     [error, 'shown', 'settled'],
   ]);
+});
+
+test('an app is grabbed by holding it or dragging what it does not use', async () => {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const sent: { phase: string; touch: boolean }[] = [];
+  const used = vi.fn<() => void>();
+
+  frame.srcdoc = `<script>${grabber}</script><p>foo</p><button>bar</button><input>`;
+
+  const opened = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  document.body.append(frame);
+
+  await opened;
+
+  const content = frame.contentWindow as Window &
+    typeof globalThis & {
+      startGrabber: (send: (grab: (typeof sent)[number]) => void) => void;
+    };
+
+  content.startGrabber((grab) => sent.push(grab));
+
+  const phases = async (
+    selector: string,
+    pointerType: 'mouse' | 'touch',
+    wait: number
+  ) => {
+    const element = content.document.querySelector<HTMLElement>(selector);
+
+    const point = (type: string, screenX: number) =>
+      element?.dispatchEvent(
+        new content.PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 1,
+          pointerType,
+          screenX,
+        })
+      );
+
+    if (element) {
+      element.setPointerCapture = () => undefined;
+      element.addEventListener('click', used, { once: true });
+    }
+
+    sent.length = 0;
+    point('pointerdown', 0);
+    await new Promise((resolve) => {
+      setTimeout(resolve, wait);
+    });
+    point('pointermove', 30);
+    point('pointerup', 30);
+    element?.click();
+
+    return sent.map(({ phase }) => phase);
+  };
+
+  const all = ['start', 'move', 'drop'];
+
+  expect({
+    button: await phases('button', 'mouse', 0),
+    field: await phases('input', 'touch', 400),
+    held: await phases('button', 'touch', 400),
+    scrolled: await phases('p', 'touch', 0),
+    text: await phases('p', 'mouse', 0),
+    used: used.mock.calls.length,
+  }).toEqual({
+    button: [],
+    field: [],
+    held: all,
+    scrolled: [],
+    text: all,
+    used: 3,
+  });
 });
 
 test('pointing at a part of an app picks it without using it', async () => {

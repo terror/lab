@@ -156,6 +156,10 @@ function startRunner({
           );
         }
 
+        if (message && message.type === 'grabbable') {
+          frames[shown].contentWindow.postMessage({ type: 'grabbable' }, '*');
+        }
+
         if (message && message.type === 'saved') {
           frames.forEach((frame) =>
             frame.contentWindow.postMessage(
@@ -246,6 +250,24 @@ function startRunner({
         html: data.html.slice(0, partLength),
         label: data.label.slice(0, partLength),
         path: data.path.slice(0, partLength),
+      });
+    }
+
+    if (
+      data.type === 'grab' &&
+      event.source === frames[shown].contentWindow &&
+      ['cancel', 'drop', 'move', 'start'].includes(data.phase) &&
+      [data.left, data.top, data.x, data.y].every(Number.isFinite)
+    ) {
+      port.postMessage({
+        type: 'grab',
+        free: data.free === true,
+        left: data.left,
+        phase: data.phase,
+        top: data.top,
+        touch: data.touch === true,
+        x: data.x,
+        y: data.y,
       });
     }
 

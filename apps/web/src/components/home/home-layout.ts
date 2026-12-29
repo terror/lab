@@ -188,7 +188,7 @@ export function settle(
   return moved;
 }
 
-function isSame(a: Rect | undefined, b: Rect) {
+export function isSame(a: Rect | undefined, b: Rect) {
   return (
     a !== undefined &&
     Math.abs(a.x - b.x) < 1 &&
