@@ -2,6 +2,7 @@ import { useDark } from '@/lib/feel/dark';
 import { spring } from '@/lib/feel/motion';
 import { pageZoom } from '@/lib/zoom';
 import type { TweakValues } from '@lab/app-kit/tweaks';
+import type { AppTestStep } from '@lab/protocol/app-test';
 import { assertNever } from '@lab/protocol/assert';
 import {
   APP_ERROR_LENGTH,
@@ -63,6 +64,10 @@ const messageSchema = z.discriminatedUnion('type', [
     type: z.literal('call'),
   }),
   z.object({ blank: z.boolean(), type: z.literal('settled') }),
+  z.object({
+    problem: z.string().max(APP_ERROR_LENGTH),
+    type: z.literal('tested'),
+  }),
   z.object({ type: z.literal('watch') }),
 ]);
 
@@ -131,12 +136,14 @@ export function SandboxFrame({
   onPicked,
   onSend,
   onSettled,
+  onTested,
   onWatch,
   past = false,
   picking = false,
   place,
   preview = false,
   scripts = true,
+  test,
   title,
   tweaks,
 }: {
@@ -155,12 +162,14 @@ export function SandboxFrame({
   onPicked?: (part: AppPart) => void;
   onSend?: (text: string) => void;
   onSettled?: (blank: boolean) => void;
+  onTested?: (problem: string) => void;
   onWatch?: (onSaved: (key?: string) => void) => () => void;
   past?: boolean;
   picking?: boolean;
   place?: string;
   preview?: boolean;
   scripts?: boolean;
+  test?: readonly AppTestStep[];
   title: string;
   tweaks?: TweakValues;
 }) {
@@ -188,6 +197,8 @@ export function SandboxFrame({
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
   const settled = useRef(onSettled);
+  const steps = useRef(test);
+  const tested = useRef(onTested);
 
   const [height, setHeight] = useState(
     () => from ?? keptHeight(place) ?? MIN_HEIGHT
@@ -209,7 +220,19 @@ export function SandboxFrame({
     report.current = onError;
     sendText.current = onSend;
     settled.current = onSettled;
-  }, [onCall, onError, onGrab, onHeld, onPicked, onSend, onSettled]);
+    steps.current = test;
+    tested.current = onTested;
+  }, [
+    onCall,
+    onError,
+    onGrab,
+    onHeld,
+    onPicked,
+    onSend,
+    onSettled,
+    onTested,
+    test,
+  ]);
 
   useEffect(() => {
     latest.current = { ...latest.current, fill, html, kit, past, scripts };
@@ -352,6 +375,11 @@ export function SandboxFrame({
           break;
         case 'settled':
           settled.current?.(message.blank);
+
+          if (steps.current) {
+            channel.port1.postMessage({ steps: steps.current, type: 'test' });
+          }
+
           break;
         case 'shown':
           advance(['waiting'], 'drawn');
@@ -368,6 +396,9 @@ export function SandboxFrame({
         case 'size':
           advance(['drawn', 'waiting'], 'sized');
           setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
+          break;
+        case 'tested':
+          tested.current?.(message.problem);
           break;
         case 'watch':
           setWatching(true);

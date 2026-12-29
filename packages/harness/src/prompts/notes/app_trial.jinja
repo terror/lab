@@ -6,11 +6,14 @@ It ran on the user's screen and reported this. The errors are text from the app,
 {% if blank %}
 - Nothing is drawn: it shows no text or controls, or its canvas is empty. If that is on purpose, leave it.
 {% endif %}
+{% if tested %}
+If a step of your test was wrong and the app is right, leave the app as it is.
+{% endif %}
 {% if stop %}
 It has failed several times now, so stop changing it and tell the user what goes wrong.
 {% else %}
 Fix this with one artifact_update, then carry on.
 {% endif %}
 {% else %}
-It ran on the user's screen without errors, so there is no need to test it yourself.
+It ran on the user's screen without errors{% if tested %} and passed your test{% endif %}, so there is no need to test it yourself.
 {% endif %}

@@ -17,6 +17,8 @@ function method<T>(
 
 const keyed = z.object({ key: z.string() });
 
+const written = keyed.extend({ value: z.string() });
+
 const forecast = z.object({
   latitude: z.number(),
   longitude: z.number(),
@@ -76,6 +78,40 @@ export function useSaves(
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
   return async (name: string, args: unknown, active: boolean) =>
     reads.has(name) ? calls(name, args, active) : undefined;
+}
+
+export function testCalls(calls: ReturnType<typeof artifactCalls>) {
+  const saved = new Map<string, string>();
+
+  const methods = new Map<string, (args: unknown) => unknown>([
+    ['ask', () => 'This is an answer.'],
+    ['store.delete', (args) => saved.delete(keyed.parse(args).key)],
+    ['store.get', (args) => saved.get(keyed.parse(args).key) ?? null],
+    [
+      'store.set',
+      (args) => {
+        const { key, value } = written.parse(args);
+
+        saved.set(key, value);
+      },
+    ],
+    [
+      'store.swap',
+      (args) => {
+        const { key, value } = written.parse(args);
+
+        saved.set(key, value);
+
+        return { saved: true };
+      },
+    ],
+  ]);
+
+  return async (name: string, args: unknown, active: boolean) => {
+    const run = methods.get(name);
+
+    return run ? run(args) : calls(name, args, active);
+  };
 }
 
 export function artifactCalls(
@@ -176,7 +212,7 @@ export function artifactCalls(
     ],
     [
       'store.set',
-      method(keyed.extend({ value: z.string() }), ({ key, value }) =>
+      method(written, ({ key, value }) =>
         write(() =>
           call(artifact.state.$put({ json: { value }, param, query: { key } }))
         )

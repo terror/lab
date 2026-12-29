@@ -13,6 +13,7 @@
     "./lab.js": "./src/lab.js",
     "./picker.js": "./src/frame/picker.js",
     "./runner.js": "./src/frame/runner.js",
+    "./tester.js": "./src/frame/tester.js",
     "./scripts": "./src/scripts.ts",
     "./standalone/page.html": "./src/standalone/page.html",
     "./standalone/storage.js": "./src/standalone/storage.js",

@@ -80,7 +80,12 @@ function artifactCard(view: TypedView<'artifact_update'>) {
   return artifact.version < latestVersion(view.history, artifact.id) ? (
     <Superseded artifact={artifact} />
   ) : (
-    <Live artifact={artifact} callId={view.callId} trying={view.active} />
+    <Live
+      artifact={artifact}
+      callId={view.callId}
+      test={view.args.test}
+      trying={view.active}
+    />
   );
 }
 

@@ -160,6 +160,13 @@ function startRunner({
           frames[shown].contentWindow.postMessage({ type: 'grabbable' }, '*');
         }
 
+        if (message && message.type === 'test') {
+          frames[shown].contentWindow.postMessage(
+            { steps: message.steps, type: 'test' },
+            '*'
+          );
+        }
+
         if (message && message.type === 'saved') {
           frames.forEach((frame) =>
             frame.contentWindow.postMessage(
@@ -268,6 +275,13 @@ function startRunner({
         touch: data.touch === true,
         x: data.x,
         y: data.y,
+      });
+    }
+
+    if (data.type === 'tested' && typeof data.problem === 'string') {
+      port.postMessage({
+        type: 'tested',
+        problem: data.problem.slice(0, errorLength),
       });
     }
 

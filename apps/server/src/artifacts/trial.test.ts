@@ -7,6 +7,8 @@ import { expect, test } from 'bun:test';
 import { call, create, raw, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import { toConversationId } from '../core/ids';
+import { tryApp } from './trial';
 
 async function shown(headers: Headers, path: string, version: number) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -21,6 +23,49 @@ async function shown(headers: Headers, path: string, version: number) {
 
   throw new Error('Not shown');
 }
+
+test('an app with a test is done when the test is, or as soon as it fails', async () => {
+  const { headers } = await person();
+
+  const id = await create(headers);
+
+  const app = {
+    artifactId: 'bar',
+    conversationId: toConversationId(id),
+    testing: true,
+    version: 1,
+  };
+
+  const report = (trial: object) =>
+    call(headers, 'POST', `/conversations/${id}/artifacts/bar/trial`, {
+      blank: false,
+      errors: [],
+      version: 1,
+      ...trial,
+    });
+
+  const events = await raw(headers, `/conversations/${id}/events`);
+
+  const reader = events.body?.getReader();
+
+  await reader?.read();
+
+  const passed = tryApp(app, undefined);
+
+  await report({});
+  await report({ tested: true });
+
+  const broken = tryApp(app, undefined);
+
+  await report({ errors: ['foo'] });
+
+  expect([await passed, await broken]).toEqual([
+    { blank: false, errors: [], tested: true, tries: 0 },
+    { blank: false, errors: ['foo'], tested: false, tries: 1 },
+  ]);
+
+  await reader?.cancel();
+});
 
 test('an app that fails on screen is fixed before the answer, and is left alone after two repairs', async () => {
   const { headers } = await person();

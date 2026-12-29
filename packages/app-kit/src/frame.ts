@@ -10,6 +10,7 @@ import grabber from './frame/grabber.js' with { type: 'text' };
 import page from './frame/page.html' with { type: 'text' };
 import picker from './frame/picker.js' with { type: 'text' };
 import runner from './frame/runner.js' with { type: 'text' };
+import tester from './frame/tester.js' with { type: 'text' };
 import lab from './lab.js' with { type: 'text' };
 import store from './store.js' with { type: 'text' };
 import { callScript, fillTemplate, scriptElement } from './template';
@@ -18,7 +19,7 @@ const APP_SETTLED_MS = 700;
 
 const runScript = callScript([runner], 'startRunner', {
   bridge: scriptElement(
-    callScript([lab, store, picker, grabber, bridge], 'startBridge', {
+    callScript([lab, store, picker, grabber, tester, bridge], 'startBridge', {
       labelLength: APP_PART_LABEL_LENGTH,
       messageLength: APP_MESSAGE_LENGTH,
       settledMs: APP_SETTLED_MS,

@@ -109,6 +109,12 @@ function startBridge({ labelLength, messageLength, settledMs }) {
       setPicking(event.data.on);
     }
 
+    if (event.source === parent && event.data && event.data.type === 'test') {
+      void startTest(event.data.steps).then((problem) =>
+        send({ type: 'tested', problem })
+      );
+    }
+
     if (event.source === parent && event.data && event.data.type === 'saved') {
       changed(event.data.key);
     }
