@@ -11,10 +11,13 @@ import {
   hangingFetch,
   settle,
   stopsQuickly,
+  toolDetails,
   toolOutputs,
   upload,
 } from '../../test/client';
+import { png, shownImages } from '../../test/computer';
 import { prompts, script, toolCall } from '../../test/models';
+import { pictureSite, servePictures } from '../../test/pictures';
 import { db } from '../core/db';
 import { env } from '../env';
 
@@ -498,5 +501,47 @@ test('a shared chat lists its images so they can be edited', async () => {
     edits: 1,
     outputs: [`Saved foo.png to the library as id ${edited?.id}.`],
     section: `<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids. The newest images in this chat are [${source?.id}] bar. Each image is saved to the user's library and shown in the chat.\n</images>`,
+  });
+});
+
+test('images from the web are shown and land in the library', async () => {
+  const headers = await signIn();
+
+  servePictures(() => new Response(png));
+
+  const seen: string[] = [];
+
+  script(
+    toolCall('image_show', { name: 'foo', url: `${pictureSite}/foo` }),
+    toolCall('image_show', { name: 'bar', url: `${pictureSite}/bar` }),
+    shownImages(seen)
+  );
+
+  const id = await chat(headers, { content: `${pictureSite}/foo` });
+
+  const { items } = (await call(headers, 'GET', '/library')).body;
+
+  const [saved] = items;
+
+  expect({
+    details: (await toolDetails(headers, id))[0],
+    items: items.length,
+    outputs: await toolOutputs(headers, id),
+    seen,
+  }).toEqual({
+    details: {
+      domain: '192.0.2.1',
+      libraryId: saved.id,
+      mimeType: 'image/png',
+      name: 'foo.png',
+      size: png.byteLength,
+      uploadId: saved.upload.id,
+    },
+    items: 1,
+    outputs: [
+      `Showed foo.png and saved it to the library as id ${saved.id}.`,
+      'Not shown, because this address didn’t come from the user, a search result, or a page read in this chat. Find one with web_search, or read a page with images set to true.',
+    ],
+    seen: [`image/png ${png.toString('base64')}`],
   });
 });

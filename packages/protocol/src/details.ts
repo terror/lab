@@ -115,13 +115,15 @@ const project = record({
 
 const range = { end: int(), start: int(), total: int() };
 
-const savedFile = record({
+const savedFields = {
   libraryId: opt(int()),
   mimeType: str(),
   name: str(),
   size: int(),
   uploadId: str(),
-});
+};
+
+const savedFile = record(savedFields);
 
 const skill = {
   createdAt: num(),
@@ -274,6 +276,7 @@ const validators = {
   }),
   forget: details({ id: opt(str()), text: opt(str()) }),
   image_generate: saved,
+  image_show: details({ ...savedFields, domain: str() }),
   location_ask: details({ answer: opt(str()), place: opt(place) }),
   library_read: details({ ...passage, id: int(), name: opt(str()) }),
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),

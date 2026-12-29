@@ -81,6 +81,7 @@ const work: Record<ToolName, Work> = {
   directions: 'searching',
   forget: 'thinking',
   image_generate: 'painting',
+  image_show: 'searching',
   library_read: 'searching',
   library_search: 'searching',
   location_ask: 'thinking',

@@ -82,8 +82,8 @@ test('guarded requests reach only addresses the check allows', async () => {
       literal: await refused(`http://127.0.0.1:${server.port}`),
     }).toEqual({
       allowed: [200, 'bar', 'POST baz'],
-      hostname: 'Connectors can only reach public internet addresses',
-      literal: 'Connectors can only reach public internet addresses',
+      hostname: 'Lab can only reach public internet addresses',
+      literal: 'Lab can only reach public internet addresses',
     });
   } finally {
     await server.stop(true);
@@ -167,7 +167,7 @@ test('responses past the size limit fail', async () => {
   try {
     expect([await read('/foo'), await read('/bar')]).toEqual([
       10_000_000,
-      'The connector sent more than 10000000 bytes.',
+      'The server sent more than 10000000 bytes.',
     ]);
   } finally {
     await server.stop(true);
