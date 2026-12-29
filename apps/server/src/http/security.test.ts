@@ -49,7 +49,7 @@ test('responses carry security headers', async () => {
   }).toEqual({
     frame: 'DENY',
     permissions:
-      'bluetooth=(), camera=(), clipboard-read=(), clipboard-write=(self), display-capture=(), geolocation=(self), hid=(), idle-detection=(), microphone=(self), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=()',
+      'bluetooth=(), camera=(), clipboard-read=(), clipboard-write=(self), display-capture=(), geolocation=(self), hid=(), idle-detection=(), microphone=(self), midi=(), payment=(), screen-wake-lock=(self), serial=(), usb=()',
     policy: "base-uri 'self'",
     referrer: 'strict-origin-when-cross-origin',
     sniff: 'nosniff',

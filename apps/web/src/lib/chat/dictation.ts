@@ -1,3 +1,4 @@
+import { useAwake } from '@/lib/feel/awake';
 import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/native';
 import {
@@ -144,5 +145,9 @@ export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
   const recognition = useRecognition(onDraftChange);
   const recording = useRecording(onDraftChange);
 
-  return inHomeScreenApp() ? recording : recognition;
+  const dictation = inHomeScreenApp() ? recording : recognition;
+
+  useAwake(dictation.state.kind === 'listening');
+
+  return dictation;
 }

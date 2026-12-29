@@ -78,7 +78,7 @@ const headers = {
     microphone: ['self'],
     midi: [],
     payment: [],
-    screenWakeLock: [],
+    screenWakeLock: ['self'],
     serial: [],
     usb: [],
   },
