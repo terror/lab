@@ -8,7 +8,8 @@ import type {
 import { conversationDoc, pages } from '@lab/harness';
 import { APPROVED, type ToolName, readApproval } from '@lab/protocol/details';
 
-import { latestMessage, messageData } from '../chats/message-entry';
+import { attended, inScript, starters } from '../chats/attended';
+import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { readOutside } from '../memory/outside';
 
@@ -29,10 +30,6 @@ const sources: ReadonlySet<string> = new Set<ToolName>([
 const FoundDoc = conversationDoc<{ urls: string[] }>('lab.found', () => ({
   urls: [],
 }));
-
-function inScript({ callId }: Pick<ToolExecutionApi, 'callId'>) {
-  return callId.includes('/');
-}
 
 export async function rememberFound(
   api: ToolExecutionApi,
@@ -138,19 +135,6 @@ async function hasSeen(id: ConversationId, url: string, context: Context) {
   return false;
 }
 
-async function starters(
-  id: ConversationId,
-  context: Context
-): Promise<ConversationId[]> {
-  const record = await harness().commit((tx) => tx.conversation(id), context);
-
-  const parent = record?.owner?.conversationId;
-
-  return parent === undefined
-    ? [id]
-    : [id, ...(await starters(parent, context))];
-}
-
 async function some(
   ids: readonly ConversationId[],
   check: (id: ConversationId) => Promise<boolean>
@@ -158,14 +142,6 @@ async function some(
   const answers = await Promise.all(ids.map(check));
 
   return answers.includes(true);
-}
-
-async function scheduled(id: ConversationId, context: Context) {
-  const conversation = await harness().conversation(id, context);
-
-  const message = conversation && (await latestMessage(conversation));
-
-  return message !== undefined && messageData(message)?.scheduled !== undefined;
 }
 
 export async function permission(
@@ -182,9 +158,5 @@ export async function permission(
     return 'open';
   }
 
-  return inScript(api) ||
-    ids.length > 1 ||
-    (await scheduled(api.conversationId, context))
-    ? 'refuse'
-    : 'ask';
+  return (await attended(api, context)) ? 'ask' : 'refuse';
 }

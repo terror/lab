@@ -4,14 +4,18 @@ import {
   obj,
   opt,
   str,
-  defaultNetwork,
-  labTool,
+  arr,
+  caught,
+  networkOf,
+  requestApproval,
+  waitingTool,
+  whenApproved,
   text,
   userDocs,
   templates,
   descriptions,
 } from '@lab/harness';
-import type { ToolDetails } from '@lab/protocol/details';
+import type { Approval, ToolDetails } from '@lab/protocol/details';
 
 import { requireChat } from '../core/records';
 import { sandboxEdit, sandboxWrite } from './change-tools';
@@ -24,22 +28,32 @@ import { macConnected } from './mac';
 import { computerMove } from './move-tool';
 import { placeOf } from './place';
 import { sandboxRead } from './read-tool';
+import { sitesToApprove } from './sites';
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
 
 const KILLED_CODES = new Set([124, 137]);
 
-const sandboxExec = labTool({
+const MAX_SITES = 5;
+
+const list = new Intl.ListFormat('en');
+
+const sandboxExec = waitingTool({
   name: 'sandbox_exec',
   description: descriptions.sandboxExec,
-  callers: ['model'],
-  replay: 'safe',
   parameters: obj({
     command: str({
       description: 'The shell command to run.',
       maxLength: 10_000,
       minLength: 1,
     }),
+    sites: opt(
+      arr(str({ maxLength: 253, minLength: 1 }), {
+        description:
+          'Names of the sites this command has to reach on the cloud computer, such as api.example.com, when package downloads are not enough. The user approves them first.',
+        maxItems: MAX_SITES,
+      })
+    ),
     timeout: opt(
       int({
         description: `Seconds before the command is killed. Defaults to ${DEFAULT_TIMEOUT_SECONDS}.`,
@@ -48,30 +62,49 @@ const sandboxExec = labTool({
       })
     ),
   }),
-  execute: ({ command, timeout = DEFAULT_TIMEOUT_SECONDS }, api, context) =>
-    changing<ToolDetails<'sandbox_exec'>>(api, context, async (where) => {
-      const run = await runCommand(where, {
-        command,
-        onOutput: (chunk) => api.output(chunk),
-        signal: context.abortSignal,
-        timeoutMs: timeout * 1_000,
-      });
+  execute: (
+    { command, sites = [], timeout = DEFAULT_TIMEOUT_SECONDS },
+    api,
+    context
+  ) =>
+    caught<ToolDetails<'sandbox_exec'> & { approval?: Approval }>(async () => {
+      const approving = await sitesToApprove(api, context, sites);
 
-      const killed =
-        KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
+      const asked =
+        approving.length > 0
+          ? requestApproval(api, context, {
+              action: `Run a command that can reach ${list.format(approving)}`,
+              summary: [command],
+            })
+          : Promise.resolve({ approval: undefined, approved: true });
 
-      const header = killed
-        ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
-        : `Exit code ${run.exitCode}`;
+      return whenApproved(asked, 'The user declined to run this command.', () =>
+        changing<ToolDetails<'sandbox_exec'>>(api, context, async (where) => {
+          const run = await runCommand(where, {
+            command,
+            onOutput: (chunk) => api.output(chunk),
+            signal: context.abortSignal,
+            sites: approving,
+            timeoutMs: timeout * 1_000,
+          });
 
-      return {
-        details: {
-          durationMs: run.durationMs,
-          exitCode: run.exitCode,
-        },
-        isError: run.exitCode !== 0,
-        output: text(run.output ? `${header}\n\n${run.output}` : header),
-      };
+          const killed =
+            KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
+
+          const header = killed
+            ? `Exit code ${run.exitCode}, killed after its ${timeout} second timeout`
+            : `Exit code ${run.exitCode}`;
+
+          return {
+            details: {
+              durationMs: run.durationMs,
+              exitCode: run.exitCode,
+            },
+            isError: run.exitCode !== 0,
+            output: text(run.output ? `${header}\n\n${run.output}` : header),
+          };
+        })
+      );
     }),
 });
 
@@ -89,7 +122,7 @@ export const sandbox = defineExtension({
 
       const settings = await read.snapshot(userDocs.computer, ownerId, context);
 
-      const cloud = { network: settings?.network ?? defaultNetwork };
+      const cloud = { network: networkOf(settings?.network) };
 
       const mac = computers.mac
         ? {

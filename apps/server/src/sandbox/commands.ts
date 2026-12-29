@@ -8,10 +8,12 @@ export async function run(
   {
     onOutput,
     signal,
+    sites,
     timeoutMs = 120_000,
   }: {
     onOutput?: (chunk: string) => void;
     signal?: AbortSignal;
+    sites?: readonly string[];
     timeoutMs?: number;
   } = {}
 ) {
@@ -31,6 +33,7 @@ export async function run(
       onOutput?.(chunk);
     },
     signal,
+    sites,
     timeoutMs,
   });
 
@@ -51,11 +54,13 @@ export async function runCommand(
     command,
     onOutput,
     signal,
+    sites,
     timeoutMs,
   }: {
     command: string;
     onOutput: (chunk: string) => void;
     signal: AbortSignal | undefined;
+    sites: readonly string[];
     timeoutMs: number;
   }
 ) {
@@ -66,6 +71,7 @@ export async function runCommand(
   const { exitCode, output } = await run(computer, command, {
     onOutput,
     signal,
+    sites,
     timeoutMs,
   });
 

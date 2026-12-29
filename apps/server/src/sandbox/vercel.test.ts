@@ -1,6 +1,6 @@
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import type { NetworkMode } from '@lab/harness';
-import { APIError, Sandbox } from '@vercel/sandbox';
+import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
 import { expect, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir } from 'node:fs/promises';
@@ -11,7 +11,7 @@ import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../models/credentials';
-import { readUpTo, settling, vercel } from './vercel';
+import { downloads, readUpTo, settling, vercel } from './vercel';
 
 test('reading a file stops at the limit', async () => {
   const state = { closed: false };
@@ -44,6 +44,8 @@ async function useVercel() {
 
 test('a computer is created once, and turning its internet off meanwhile is not lost', async () => {
   const headers = await signIn();
+
+  await call(headers, 'PATCH', '/computer', { network: 'any' });
 
   await useVercel();
 
@@ -140,17 +142,91 @@ test('a computer is opened and updated with the internet access saved at that mo
 
   await provider.write(computer, 'foo', new Uint8Array());
 
-  saved.mode = 'registries';
+  saved.mode = 'ask';
 
   const applying = provider.network(computer);
 
-  saved.mode = 'full';
+  saved.mode = 'any';
 
   await applying;
 
   expect({ created: created.mock.calls, updated: updated.mock.calls }).toEqual({
     created: [['deny-all']],
     updated: [[{ networkPolicy: 'allow-all' }]],
+  });
+});
+
+test('a computer only downloads, and reaches an approved site while its command runs', async () => {
+  const policies: NetworkPolicy[] = [];
+
+  const ran = mock();
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    runCommand: async ({ cmd }: { cmd: string }) => {
+      ran(cmd, policies.length);
+
+      return { exitCode: 0 };
+    },
+    update: async ({ networkPolicy }: { networkPolicy: NetworkPolicy }) => {
+      policies.push(networkPolicy);
+    },
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { value: new Date(Date.now() + 600_000) },
+    keepLastSnapshots: { value: { count: 1 } },
+  });
+
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+  await provider.run(
+    { name: 'grault', networkMode: async () => 'ask' },
+    {
+      command: 'foo',
+      cwd: 'bar',
+      onOutput: () => {},
+      signal: undefined,
+      sites: ['api.github.com', 'foo.com'],
+      timeoutMs: 1_000,
+    }
+  );
+
+  const rules = [
+    {
+      match: {
+        method: ['POST'],
+        path: { regex: '^/[^/]+/[^/]+/git-upload-pack$' },
+      },
+      transform: [
+        {
+          headers: { 'content-type': 'application/x-git-upload-pack-request' },
+        },
+      ],
+    },
+    {
+      match: { method: ['DELETE', 'PATCH', 'POST', 'PUT'] },
+      response: {
+        body: 'Uploads are off on this computer.',
+        contentType: 'text/plain',
+        statusCode: 403,
+      },
+    },
+  ];
+
+  const allow = Object.fromEntries(downloads.map((site) => [site, rules]));
+
+  expect({ policies, ran: ran.mock.calls }).toEqual({
+    policies: [
+      { allow },
+      { allow: { ...allow, 'api.github.com': [], 'foo.com': [] } },
+      { allow },
+    ],
+    ran: [
+      ['timeout', 2],
+      ['ss', 3],
+    ],
   });
 });
 
@@ -192,7 +268,7 @@ test('a stopped computer started to delete files stops again once, unless someth
 
   const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
 
-  const computer = { name: 'corge', networkMode: async () => 'full' as const };
+  const computer = { name: 'corge', networkMode: async () => 'any' as const };
 
   await provider.remove('corge', 'foo');
   await provider.remove('corge', 'bar');

@@ -1,5 +1,11 @@
 import type { NetworkMode } from '@lab/harness';
-import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
+import { assertNever } from '@lab/protocol/assert';
+import {
+  APIError,
+  type NetworkPolicy,
+  type NetworkPolicyRule,
+  Sandbox,
+} from '@vercel/sandbox';
 import { Writable } from 'node:stream';
 
 import { report } from '../core/report';
@@ -20,35 +26,81 @@ const retention = {
   snapshotExpiration: 0,
 };
 
-const registries = [
-  '*.crates.io',
-  '*.github.com',
-  '*.githubusercontent.com',
-  '*.npmjs.org',
-  '*.pythonhosted.org',
-  '*.ubuntu.com',
+export const downloads = [
+  'api.github.com',
+  'archive.ubuntu.com',
   'bun.sh',
+  'cdn.amazonlinux.com',
+  'codeload.github.com',
   'crates.io',
   'files.pythonhosted.org',
   'github.com',
+  'index.crates.io',
   'jsr.io',
-  'proxy.golang.org',
+  'npm.jsr.io',
+  'objects.githubusercontent.com',
+  'ports.ubuntu.com',
   'pypi.org',
+  'raw.githubusercontent.com',
   'registry.npmjs.org',
   'registry.yarnpkg.com',
-  'sum.golang.org',
+  'release-assets.githubusercontent.com',
+  'security.ubuntu.com',
+  'static.crates.io',
 ];
 
-const policies = {
-  full: 'allow-all',
-  none: 'deny-all',
-  registries: { allow: registries },
-} satisfies Record<NetworkMode, NetworkPolicy>;
+const cloning: NetworkPolicyRule = {
+  match: {
+    method: ['POST'],
+    path: { regex: '^/[^/]+/[^/]+/git-upload-pack$' },
+  },
+  transform: [
+    { headers: { 'content-type': 'application/x-git-upload-pack-request' } },
+  ],
+};
+
+const noUploads: NetworkPolicyRule = {
+  match: { method: ['DELETE', 'PATCH', 'POST', 'PUT'] },
+  response: {
+    body: 'Uploads are off on this computer.',
+    contentType: 'text/plain',
+    statusCode: 403,
+  },
+};
+
+function rulesFor(
+  sites: readonly string[],
+  rules: NetworkPolicyRule[]
+): Record<string, NetworkPolicyRule[]> {
+  return Object.fromEntries(sites.map((site) => [site, rules]));
+}
+
+function policyFor(
+  mode: NetworkMode,
+  approved: Iterable<readonly string[]>
+): NetworkPolicy {
+  switch (mode) {
+    case 'any':
+      return 'allow-all';
+    case 'ask':
+      return {
+        allow: {
+          ...rulesFor(downloads, [cloning, noUploads]),
+          ...rulesFor([...approved].flat(), []),
+        },
+      };
+    case 'none':
+      return 'deny-all';
+    default:
+      return assertNever(mode);
+  }
+}
 
 type VercelCredentials = { projectId: string; teamId: string; token: string };
 
 type Computer = {
-  confirmed: NetworkMode | undefined;
+  approved: Set<readonly string[]>;
+  confirmed: string | undefined;
   enqueue: <T>(task: () => Promise<T>) => Promise<T>;
   opening: Promise<Sandbox> | undefined;
   stopping: Timer | undefined;
@@ -66,6 +118,7 @@ function computerState(key: string) {
   let pending: Promise<unknown> = Promise.resolve();
 
   const state: Computer = {
+    approved: new Set(),
     confirmed: undefined,
     enqueue: (task) => {
       const next = pending.then(task, task);
@@ -88,15 +141,19 @@ async function confirmNetwork(
   sandbox: Sandbox,
   mode: NetworkMode
 ) {
-  if (state.confirmed === mode) {
+  const networkPolicy = policyFor(mode, state.approved);
+
+  const wanted = JSON.stringify(networkPolicy);
+
+  if (state.confirmed === wanted) {
     return;
   }
 
   state.confirmed = undefined;
 
-  await sandbox.update({ networkPolicy: policies[mode] });
+  await sandbox.update({ networkPolicy });
 
-  state.confirmed = mode;
+  state.confirmed = wanted;
 }
 
 export async function readUpTo(
@@ -146,6 +203,16 @@ async function keepRunning(sandbox: Sandbox, needed: number) {
   }
 }
 
+async function hangUp(sandbox: Sandbox) {
+  await sandbox.runCommand({
+    args: ['-K', 'dport', '=', ':443'],
+    cmd: 'ss',
+    signal: AbortSignal.timeout(STOP_MS),
+    sudo: true,
+    timeoutMs: STOP_MS,
+  });
+}
+
 function cancelStop(state: Computer) {
   clearTimeout(state.stopping);
   state.stopping = undefined;
@@ -176,15 +243,18 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
   const start = async (computer: SandboxComputer, state: Computer) => {
     cancelStop(state);
 
-    const mode = await computer.networkMode();
+    const networkPolicy = policyFor(
+      await computer.networkMode(),
+      state.approved
+    );
 
     const sandbox = await Sandbox.getOrCreate({
       ...auth,
       ...retention,
       name: computer.name,
-      networkPolicy: policies[mode],
+      networkPolicy,
       onCreate: async () => {
-        state.confirmed = mode;
+        state.confirmed = JSON.stringify(networkPolicy);
       },
       resume: true,
       timeout: IDLE_TIMEOUT_MS,
@@ -246,7 +316,9 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       await state.enqueue(async () => {
         const mode = await computer.networkMode();
 
-        if (state.confirmed === mode) {
+        if (
+          state.confirmed === JSON.stringify(policyFor(mode, state.approved))
+        ) {
           return;
         }
 
@@ -262,8 +334,28 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
       return stream ? readUpTo(stream, limit) : undefined;
     },
-    run: async (computer, { command, cwd, onOutput, signal, timeoutMs }) => {
+    run: async (
+      computer,
+      { command, cwd, onOutput, signal, sites = [], timeoutMs }
+    ) => {
       const sandbox = await open(computer);
+
+      const state = stateOf(computer);
+
+      const applyNetwork = () =>
+        state.enqueue(async () =>
+          confirmNetwork(state, sandbox, await computer.networkMode())
+        );
+
+      const closeSites = async () => {
+        await applyNetwork();
+
+        await state.enqueue(async () => {
+          if (state.approved.size === 0) {
+            await hangUp(sandbox);
+          }
+        });
+      };
 
       await keepRunning(sandbox, timeoutMs + COMMAND_GRACE_MS);
 
@@ -303,6 +395,12 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
       });
 
       try {
+        if (sites.length > 0) {
+          state.approved.add(sites);
+
+          await applyNetwork();
+        }
+
         const finished = await sandbox.runCommand({
           args: [
             '-s',
@@ -322,6 +420,10 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
         return { exitCode: finished.exitCode };
       } finally {
         connection.abort();
+
+        if (state.approved.delete(sites)) {
+          await closeSites().catch(report);
+        }
       }
     },
     remove: async (computer, path) => {

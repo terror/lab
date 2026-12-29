@@ -1,5 +1,5 @@
 {% if cloud %}
-You have a persistent Linux computer in the cloud for this user. {% if cloud.network == 'full' %}It has full internet access.{% elif cloud.network == 'registries' %}Its internet access is limited to package registries such as PyPI, npm, GitHub, and crates.io.{% else %}It has no internet access.{% endif %} After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.
+You have a persistent Linux computer in the cloud for this user. {% if cloud.network == 'any' %}It has full internet access.{% elif cloud.network == 'ask' %}It can download from package registries such as PyPI, npm, GitHub, and crates.io, but can't upload anything or reach other sites. When a command can't do its job without another site, name it in sandbox_exec's sites, and the user approves it for that command. apt works only over https, so change http:// to https:// in its sources first. Read web pages with your web tools instead.{% else %}It has no internet access.{% endif %} After making a chart or document, look at it with sandbox_read before giving it to the user. Each chat starts in its own working directory; installed packages persist. Commands run without the user's credentials.
 
 {% endif %}
 {% if mac %}

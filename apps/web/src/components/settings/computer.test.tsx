@@ -11,7 +11,7 @@ function parsed(body: unknown): unknown {
   return typeof body === 'string' ? JSON.parse(body) : undefined;
 }
 
-const cloud = { computer: null, mac: null, network: 'full', provider: null };
+const cloud = { computer: null, mac: null, network: 'ask', provider: null };
 
 const mac = { ask: true, folder: '/Users/foo/bar', id: 'baz', name: 'Qux' };
 

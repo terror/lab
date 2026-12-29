@@ -34,6 +34,7 @@ export type SandboxProvider = {
       cwd: string;
       onOutput: (chunk: string) => void;
       signal: AbortSignal | undefined;
+      sites?: readonly string[];
       timeoutMs: number;
     }
   ): Promise<{ exitCode: number }>;

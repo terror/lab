@@ -39,12 +39,17 @@ const networks: {
   label: string;
   value: ComputerStatus['network'];
 }[] = [
-  { description: 'Any website or service.', label: 'Full', value: 'full' },
   {
     description:
-      'Only package registries such as PyPI, npm, GitHub, and crates.io.',
-    label: 'Registries',
-    value: 'registries',
+      'Lab can download packages, and asks before reaching any other site.',
+    label: 'Ask first',
+    value: 'ask',
+  },
+  {
+    description:
+      'Any site, without asking. Something Lab reads could trick it into sending your files there.',
+    label: 'Full',
+    value: 'any',
   },
   { description: 'No outside connections.', label: 'None', value: 'none' },
 ];

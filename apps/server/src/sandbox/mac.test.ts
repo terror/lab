@@ -78,7 +78,7 @@ test('chats work on the Mac the user picked', async () => {
     before: {
       computer: null,
       mac: { ...mac, connected: false },
-      network: 'full',
+      network: 'ask',
       provider: null,
     },
     connected: true,

@@ -32,7 +32,7 @@ export {
   waitForAnswer,
   whenApproved,
 } from './host-input';
-export { type NetworkMode, defaultNetwork, networkModes } from '../network';
+export { type NetworkMode, networkModes, networkOf } from '../network';
 export { PlanDoc, editPlan, rewindPlan } from './plan';
 export { TitleDoc, plainTitle, titleChat } from './title';
 export {
