@@ -41,6 +41,7 @@ import { History } from 'lucide-react';
 import { type Ref, useRef, useState } from 'react';
 
 import { RunsSheet } from './runs-sheet';
+import { TaskDialog } from './task-dialog';
 import { taskSchedule } from './task-words';
 
 function rank(task: ScheduledTask) {
@@ -173,6 +174,8 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
     });
   }
 
+  const [editing, setEditing] = useState(false);
+
   const [reviewing, setReviewing] = useState(false);
 
   const summary = <TaskSummary now={now} task={task} turns={wound.turns} />;
@@ -195,7 +198,11 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
         open={reviewing}
         task={task}
       />
+      <TaskDialog onOpenChange={setEditing} open={editing} task={task} />
       <Options name={task.title}>
+        <DropdownMenuItem onSelect={() => setEditing(true)}>
+          Edit
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run.mutate(task.id)}>
           Run now
         </DropdownMenuItem>

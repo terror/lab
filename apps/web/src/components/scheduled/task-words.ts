@@ -2,6 +2,11 @@ import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { untilRun } from '@/lib/time';
 import { assertNever } from '@lab/protocol/assert';
 
+export const tellOptions = [
+  { label: 'Every run', value: 'every' },
+  { label: 'Only changes', value: 'changes' },
+] as const;
+
 export function taskSchedule(task: ScheduledTask, now: number) {
   if (!task.enabled) {
     return `${task.description} · Paused`;

@@ -1,0 +1,110 @@
+import type { ScheduledTask } from '@/lib/data/schedules';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { expect, test, vi } from 'vitest';
+
+import { TaskDialog } from './task-dialog';
+
+const task: ScheduledTask = {
+  conversationId: null,
+  cron: '0 9 * * *',
+  description: 'bar',
+  enabled: true,
+  failure: null,
+  id: 1,
+  lastRunAt: null,
+  latestEntryId: null,
+  nextRunAt: null,
+  prompt: 'baz',
+  running: false,
+  timezone: 'Asia/Tokyo',
+  title: 'foo',
+  trashedChatId: null,
+  unread: false,
+};
+
+async function open(shown: Partial<ScheduledTask> = {}) {
+  const options = Intl.DateTimeFormat().resolvedOptions();
+
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+    ...options,
+    timeZone: 'Europe/Paris',
+  });
+
+  const fetch = stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/computer/places'
+        ? { cloud: true, mac: { connected: true, folder: '/foo', name: 'bar' } }
+        : {}
+    )
+  );
+
+  const { screen } = await renderWithQuery(
+    <TaskDialog
+      onOpenChange={() => undefined}
+      open
+      task={{ ...task, ...shown }}
+    />
+  );
+
+  const save = async () => {
+    await screen.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => sent(fetch, 'PATCH').length).toBe(1);
+
+    return sent(fetch, 'PATCH')[0]?.[2];
+  };
+
+  return { save, screen };
+}
+
+test('everything about a task can be edited', async () => {
+  const { save, screen } = await open();
+
+  await screen.getByLabelText('Name').fill('qux');
+  await screen.getByLabelText('Prompt').fill('quux');
+  await screen.getByRole('button', { name: 'Weekly' }).click();
+  await screen.getByRole('button', { name: 'Friday' }).click();
+  await screen.getByLabelText('Time').fill('07:30');
+  await screen.getByRole('button', { name: 'Use Paris time' }).click();
+
+  await expect
+    .element(screen.getByText('Every Monday and Friday at 7:30 AM, Paris time'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Your Mac' }).click();
+  await screen.getByRole('button', { name: 'Only changes' }).click();
+
+  expect(await save()).toBe(
+    JSON.stringify({
+      computer: 'mac',
+      cron: '30 7 * * 1,5',
+      prompt: 'quux',
+      quiet: true,
+      timezone: 'Europe/Paris',
+      title: 'qux',
+    })
+  );
+});
+
+test('renaming a task leaves its unusual schedule alone', async () => {
+  const { save, screen } = await open({ cron: '0 9 * * 1#2' });
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Custom' }))
+    .toHaveAttribute('aria-pressed', 'true');
+
+  await screen.getByLabelText('Name').fill('qux');
+
+  expect(await save()).toBe('{"title":"qux"}');
+});
+
+test('an unfinished schedule can’t be saved', async () => {
+  const { screen } = await open();
+
+  await screen.getByRole('button', { name: 'Monthly' }).click();
+  await screen.getByLabelText('Day, 1 to 28').fill('31');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Save' }))
+    .toBeDisabled();
+});

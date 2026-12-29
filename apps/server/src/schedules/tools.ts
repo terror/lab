@@ -24,7 +24,13 @@ import {
   type ScheduledTask,
   computerPlaces,
 } from '@lab/protocol/details';
-import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
+import {
+  SCHEDULE_CRON_LENGTH,
+  SCHEDULE_PROMPT_LENGTH,
+  SCHEDULE_TITLE_LENGTH,
+  TIMEZONE_LENGTH,
+} from '@lab/protocol/lengths';
+import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
 import { harness } from '../core/harness';
@@ -35,6 +41,7 @@ import { approve } from '../transcript/outside';
 import { noteRun, quietRun } from './runs';
 import {
   type ScheduleUpdate,
+  UNDESCRIBED,
   createTask,
   cronError,
   deleteTask,
@@ -42,7 +49,6 @@ import {
   listTasks,
   updateTask,
 } from './service';
-import { scheduleWords } from './words';
 
 function line(task: ScheduledTask) {
   const state = task.enabled
@@ -73,7 +79,7 @@ const computerWords: Record<ComputerPlace, string> = {
 const cron = str({
   description:
     'A five-field cron expression (minute hour day month weekday) for when the task runs.',
-  maxLength: 100,
+  maxLength: SCHEDULE_CRON_LENGTH,
   minLength: 9,
 });
 
@@ -87,7 +93,7 @@ const description = str({
 const prompt = str({
   description:
     'The message Lab sends itself each time the task runs. Write it as a complete request.',
-  maxLength: 4_000,
+  maxLength: SCHEDULE_PROMPT_LENGTH,
   minLength: 1,
 });
 
@@ -100,7 +106,7 @@ const quietWords = 'Tells you only when something changes';
 
 const title = str({
   description: 'A short name for the task.',
-  maxLength: 80,
+  maxLength: SCHEDULE_TITLE_LENGTH,
   minLength: 1,
 });
 
@@ -249,7 +255,7 @@ const scheduleUpdate = waitingTool({
     const retimed = nextCron !== task.cron || nextZone !== task.timezone;
 
     if (retimed && !words && change.description === undefined) {
-      return failure('Pass a description of the new schedule too.');
+      return failure(UNDESCRIBED);
     }
 
     return whenApproved(
@@ -275,11 +281,7 @@ const scheduleUpdate = waitingTool({
       async () =>
         updateResult(
           await once(api, 'updated', context, () =>
-            updateTask(
-              ownerId,
-              taskId,
-              retimed ? { description: words, ...change } : change
-            )
+            updateTask(ownerId, taskId, change)
           )
         )
     );

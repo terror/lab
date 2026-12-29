@@ -1,7 +1,13 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
-import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
+import { computerPlaces } from '@lab/protocol/details';
+import {
+  SCHEDULE_CRON_LENGTH,
+  SCHEDULE_PROMPT_LENGTH,
+  SCHEDULE_TITLE_LENGTH,
+  TIMEZONE_LENGTH,
+} from '@lab/protocol/lengths';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -16,7 +22,7 @@ import { toConversationId } from '../core/ids';
 import { changeUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { idParam, validator } from '../http/validator';
+import { idParam, plainText, validator } from '../http/validator';
 import { latestReports, listRuns } from './runs';
 import { runTask } from './scheduler';
 import {
@@ -33,7 +39,15 @@ const table = schema.scheduledTask;
 
 const change = validator(
   'json',
-  z.object({ enabled: z.boolean().optional(), quiet: z.boolean().optional() })
+  z.object({
+    computer: z.enum(computerPlaces).optional(),
+    cron: z.string().max(SCHEDULE_CRON_LENGTH).optional(),
+    enabled: z.boolean().optional(),
+    prompt: plainText.trim().min(1).max(SCHEDULE_PROMPT_LENGTH).optional(),
+    quiet: z.boolean().optional(),
+    timezone: z.string().min(1).max(TIMEZONE_LENGTH).optional(),
+    title: plainText.trim().min(1).max(SCHEDULE_TITLE_LENGTH).optional(),
+  })
 );
 
 const page = validator(

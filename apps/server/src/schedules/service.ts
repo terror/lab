@@ -3,6 +3,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
+import { scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
 
@@ -15,6 +16,8 @@ import { requireOwner } from '../core/records';
 import { latestMessage, messageData } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
+
+export const UNDESCRIBED = 'Pass a description of the new schedule too.';
 
 type Row = typeof table.$inferSelect;
 
@@ -188,9 +191,20 @@ function transitioned(
         return { kind: 'invalid', message: invalid };
       }
 
+      const description =
+        transition.change.description ??
+        (rescheduled
+          ? scheduleWords(next.cron, next.timezone)
+          : current.description);
+
+      if (description === undefined) {
+        return { kind: 'invalid', message: UNDESCRIBED };
+      }
+
       return {
         change: {
           ...transition.change,
+          description,
           nextRunAt: retimed ? nextRun(next, now) : current.nextRunAt,
         },
         kind: 'changed',

@@ -3,7 +3,7 @@ import {
   queryOptions,
   useMutation,
 } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
+import type { InferRequestType, InferResponseType } from 'hono/client';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
@@ -53,7 +53,7 @@ function subscribeReturn(listener: () => void) {
   };
 }
 
-function currentTimezone() {
+export function currentTimezone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
@@ -84,10 +84,8 @@ export function useScheduleAction<T, R>(
 export function changeTask({
   id,
   ...change
-}: {
-  enabled?: boolean;
+}: InferRequestType<(typeof client.schedules)[':id']['$patch']>['json'] & {
   id: number;
-  quiet?: boolean;
 }) {
   return call(
     client.schedules[':id'].$patch({
