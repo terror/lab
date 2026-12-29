@@ -38,7 +38,7 @@ export function ResultRow({ row }: { row: Row }) {
         <span className='flex min-w-0 items-center gap-2'>
           <span className='truncate'>{row.title}</span>
           {row.chip && (
-            <span className='shrink-0 rounded-full border px-2 text-xs text-muted-foreground'>
+            <span className='max-w-2/5 shrink-0 truncate rounded-full border px-2 text-xs text-muted-foreground'>
               {row.chip}
             </span>
           )}
