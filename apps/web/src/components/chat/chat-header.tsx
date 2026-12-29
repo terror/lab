@@ -2,7 +2,6 @@ import { useTraceMenu } from '@/components/chat/chat-trace';
 import { useSharedMenu } from '@/components/chat/shared-menu';
 import { type Speaker, speakersIn } from '@/components/chat/speakers';
 import { ProjectFlask } from '@/components/projects/project-flask';
-import { UserAvatar } from '@/components/sidebar/account-menu';
 import { useChatActions } from '@/components/sidebar/chat-actions';
 import { ChatMenuItems, dropdownParts } from '@/components/sidebar/chat-menu';
 import { RenameInput, useRenaming } from '@/components/sidebar/chat-rename';
@@ -14,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';

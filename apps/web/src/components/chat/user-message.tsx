@@ -4,7 +4,6 @@ import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
-import { UserAvatar } from '@/components/sidebar/account-menu';
 import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
@@ -16,6 +15,7 @@ import {
   MessageContent,
   MessageFooter,
 } from '@/components/ui/message';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
 import { useUnsentEdit } from '@/lib/data/branches';

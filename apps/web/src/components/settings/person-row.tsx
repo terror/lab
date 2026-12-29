@@ -1,10 +1,10 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Options } from '@/components/shared/options';
 import { PresenceLabel } from '@/components/shared/presence-label';
-import { UserAvatar } from '@/components/sidebar/account-menu';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ListRow } from '@/components/ui/list-row';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import {
   type Person,
   setRemoved,
