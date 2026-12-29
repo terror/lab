@@ -71,7 +71,7 @@ function MessageScrollerItem({
       className={cn(
         'min-w-0 shrink-0',
         !eager &&
-          '[contain-intrinsic-size:auto_10rem] [content-visibility:auto]',
+          'pointer-fine:[contain-intrinsic-size:auto_10rem] pointer-fine:[content-visibility:auto]',
         className
       )}
       {...props}
