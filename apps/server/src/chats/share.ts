@@ -140,6 +140,11 @@ export async function shareChat(
       return false;
     }
 
+    await tx
+      .update(schema.scheduledTask)
+      .set({ conversationId: null })
+      .where(eq(schema.scheduledTask.conversationId, id));
+
     await addPeople(tx, id, people);
 
     await conversation.commit(async (change) => {
