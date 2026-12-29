@@ -3,6 +3,7 @@ import { Computer } from '@/components/settings/computer';
 import {
   BackToConnectors,
   ConnectorPage,
+  useBackToConnectors,
 } from '@/components/settings/connector-page';
 import { Connectors } from '@/components/settings/connectors';
 import { Labs } from '@/components/settings/labs';
@@ -18,6 +19,7 @@ import { Workspace } from '@/components/settings/workspace';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
+import { SwipeBack } from '@/components/ui/swipe-back';
 import {
   openingSection,
   settingsIcons,
@@ -25,11 +27,15 @@ import {
   useSettingsGroups,
 } from '@/lib/data/settings';
 import { type SettingsSection, settingsLabels } from '@/lib/data/settings';
+import { skipTransition } from '@/lib/feel/page-transition';
 import { useDocumentTitle } from '@/lib/feel/title';
+import { useMediaQuery } from '@/lib/media';
+import { inHomeScreenApp } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import {
   Link,
   useLocation,
+  useNavigate,
   useRouter,
   useSearch,
 } from '@tanstack/react-router';
@@ -139,6 +145,42 @@ function SettingsList({ groups }: { groups: SettingsSection[][] }) {
   );
 }
 
+function useSwipedBack({
+  connecting,
+  section,
+}: {
+  connecting: boolean;
+  section: SettingsSection | undefined;
+}) {
+  const navigate = useNavigate();
+  const router = useRouter();
+
+  const listed = useLocation({ select: ({ state }) => state.listed });
+
+  const wide = useMediaQuery('(min-width: 42rem)');
+
+  const toConnectors = useBackToConnectors();
+
+  const toSettings = () =>
+    listed
+      ? router.history.back()
+      : void navigate({ replace: true, to: '/settings' });
+
+  if (!section || wide || !inHomeScreenApp()) {
+    return undefined;
+  }
+
+  return () => {
+    skipTransition(router);
+
+    if (connecting) {
+      toConnectors();
+    } else {
+      toSettings();
+    }
+  };
+}
+
 function BackToSettings() {
   const router = useRouter();
   const listed = useLocation({ select: ({ state }) => state.listed });
@@ -211,6 +253,10 @@ export function Settings() {
 
   const Panel = panels[current];
 
+  const onBack = useSwipedBack({ connecting, section });
+
+  const place = `${section}:${connector}`;
+
   const scroller = useRef<HTMLDivElement>(null);
 
   const openAtTop = useCallback((opened: HTMLDivElement | null) => {
@@ -226,11 +272,25 @@ export function Settings() {
         {connecting && <BackToConnectors className='@2xl:hidden' />}
         <BackToChat className={cn(section && 'hidden @2xl:inline-flex')} />
       </header>
-      <div className='min-h-0 flex-1 overflow-y-auto' ref={scroller}>
+      <SwipeBack
+        behind={
+          connecting ? (
+            <Page>
+              <Connectors />
+            </Page>
+          ) : (
+            <SettingsList groups={groups} />
+          )
+        }
+        className='min-h-0 flex-1 overflow-y-auto'
+        onBack={onBack}
+        place={place}
+        ref={scroller}
+      >
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
           <SettingsNav current={current} groups={groups} />
           <div
-            key={`${section}:${connector}`}
+            key={place}
             className='min-w-0 flex-1 view-page bg-background'
             ref={openAtTop}
           >
@@ -240,7 +300,7 @@ export function Settings() {
             </Page>
           </div>
         </div>
-      </div>
+      </SwipeBack>
     </div>
   );
 }

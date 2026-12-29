@@ -72,6 +72,15 @@ function Details({
   );
 }
 
+export function useBackToConnectors() {
+  const navigate = useNavigate();
+  const router = useRouter();
+
+  const opened = useLocation({ select: ({ state }) => state.opened });
+
+  return () => (opened ? router.history.back() : void navigate(list));
+}
+
 export function BackToConnectors({ className }: { className: string }) {
   const router = useRouter();
 

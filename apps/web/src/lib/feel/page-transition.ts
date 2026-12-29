@@ -32,6 +32,10 @@ export function transitionTypes({
   return [startsChat(paths) ? 'chat' : 'page'];
 }
 
+export function skipTransition(router: { shouldViewTransition?: unknown }) {
+  router.shouldViewTransition = false;
+}
+
 export function pageTransition() {
   return (
     CSS.supports('selector(:active-view-transition-type(page))') && {
