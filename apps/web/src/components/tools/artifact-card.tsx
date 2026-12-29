@@ -1,4 +1,5 @@
 import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
+import type { Shown } from '@/components/artifacts/app-view';
 import {
   AppProjectSubmenu,
   MarkSeen,
@@ -37,14 +38,6 @@ import {
 } from 'react';
 
 import { PreviewCode } from './previews';
-
-export type Shown = {
-  html: string;
-  id: string;
-  kit?: number;
-  title: string;
-  version: number;
-};
 
 export const OpenApp = createContext<
   { open: (id: string) => void; shown: string | undefined } | undefined
