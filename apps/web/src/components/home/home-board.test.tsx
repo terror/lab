@@ -68,7 +68,9 @@ async function renderBoard() {
 
   const { screen } = await renderWithRouter(Page);
 
-  await expect.element(screen.getByText('foo 1')).toBeVisible();
+  await expect
+    .element(screen.getByRole('button', { name: 'Options for foo 1' }))
+    .toBeInTheDocument();
 
   const part = (slot: string) =>
     screen.container.querySelector<HTMLElement>(`[data-slot=${slot}]`);
@@ -98,12 +100,12 @@ function pull(element: HTMLElement | null, across: number, down: number) {
   send('pointerup', x + 5 + across, y + 5 + down);
 }
 
-test('an app is dragged by its bar and resized by its corner or menu, and snaps to the grid', async () => {
+test('an app is dragged by its name and resized by its corner or menu, and snaps to the grid', async () => {
   await page.viewport(1400, 1000);
 
   const { part, saves, screen } = await renderBoard();
 
-  pull(part('home-tile-header'), 20, 380);
+  pull(part('home-tile-bar'), 20, 380);
 
   await expect
     .poll(() => saves)
