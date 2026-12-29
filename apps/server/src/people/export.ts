@@ -82,6 +82,10 @@ async function ownedRows(ownerId: string) {
         addedAt: schema.appHome.addedAt,
         artifactId: schema.appHome.artifactId,
         conversationId: schema.appHome.conversationId,
+        height: schema.appHome.height,
+        width: schema.appHome.width,
+        x: schema.appHome.x,
+        y: schema.appHome.y,
       })
       .from(schema.appHome)
       .where(

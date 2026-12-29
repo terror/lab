@@ -36,7 +36,7 @@ function HomeFrame({
           data-lifts=''
           data-slot='home-anchor'
           className={cn(
-            'phone:sticky phone:bottom-0 phone:z-10 phone:order-2 phone:bg-background phone:pt-2 phone:pb-safe-6',
+            'not-phone:relative not-phone:z-10 phone:sticky phone:bottom-0 phone:z-10 phone:order-2 phone:bg-background phone:pt-2 phone:pb-safe-6',
             overScene &&
               'phone:-mx-6 phone:bg-transparent phone:bg-linear-to-t phone:from-background phone:from-60% phone:to-transparent phone:px-6'
           )}

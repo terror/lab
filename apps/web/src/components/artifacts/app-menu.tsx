@@ -29,7 +29,7 @@ import {
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 type App = { artifactId: string; conversationId: number; title: string };
 
@@ -76,6 +76,7 @@ function RenameForm({
 
 export function AppMenu({
   app,
+  children,
   className,
   guest = false,
   onDownload,
@@ -83,6 +84,7 @@ export function AppMenu({
   size = 'icon',
 }: {
   app: App;
+  children?: ReactNode;
   className?: string;
   guest?: boolean;
   onDownload?: () => void;
@@ -116,6 +118,7 @@ export function AppMenu({
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
+          {children}
           {sharable && (
             <DropdownMenuItem onSelect={() => setOpen('share')}>
               <UserPlus aria-hidden='true' />
