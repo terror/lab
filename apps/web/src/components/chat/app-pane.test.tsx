@@ -69,6 +69,15 @@ function emit(entries: unknown[]) {
   });
 }
 
+function moves() {
+  return document.getAnimations().flatMap((animation) => {
+    const name =
+      animation instanceof CSSAnimation ? animation.animationName : '';
+
+    return name.startsWith('beside') ? [name] : [];
+  });
+}
+
 function Chat() {
   const [app, setApp] = useState<string>();
 
@@ -149,7 +158,27 @@ test('an app opens beside its chat, follows its changes and closes back into its
     .element(screen.getByRole('button', { name: 'Open beside' }))
     .toBeVisible();
 
-  expect(frames()).toEqual([undefined]);
+  await expect.poll(frames).toEqual([undefined]);
+});
+
+test('the space beside a chat opens and closes gradually', async () => {
+  const screen = await open(1280);
+
+  await screen.getByRole('button', { name: 'Open beside' }).click();
+
+  await expect.poll(moves).toEqual(['beside-open']);
+  await expect.poll(moves).toEqual([]);
+
+  await screen
+    .getByRole('region', { name: 'App' })
+    .getByRole('button', { name: 'Close' })
+    .click();
+
+  await expect.poll(moves).toEqual(['beside-close']);
+
+  await expect
+    .poll(() => screen.container.querySelector('[data-beside]'))
+    .toBeNull();
 });
 
 test('files dropped on an open app are attached to its chat', async () => {
