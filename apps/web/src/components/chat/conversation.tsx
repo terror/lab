@@ -50,7 +50,6 @@ import { ViewRun } from '@/lib/chat/view-run';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
-import { useNote } from '@/lib/data/hints';
 import { useArrivals } from '@/lib/feel/glide';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
@@ -284,25 +283,6 @@ function ConversationView({
     side,
     transcript,
   });
-
-  const idle = composer.draft === '';
-
-  const [planned, setPlanned] = useState(false);
-
-  if (
-    !planned &&
-    running &&
-    (plan?.steps.some(({ status }) => status !== 'done') ?? false)
-  ) {
-    setPlanned(true);
-  }
-
-  useNote('plan', planned && idle);
-
-  useNote(
-    'versions',
-    !running && idle && [...versions.values()].some(({ index }) => index > 0)
-  );
 
   useRunEnd(id, view !== undefined, running, shared ? anchor?.key : undefined);
 

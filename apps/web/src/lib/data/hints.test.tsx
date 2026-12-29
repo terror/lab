@@ -6,21 +6,22 @@ import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 
-import { resetHints, useCurrentNote, useHint, useNote, useSeen } from './hints';
+import { resetHints, useHint, useSeen } from './hints';
 
 afterEach(resetHints);
 
 function useScene(eligible = true) {
-  useNote('baz', eligible);
-  useNote('foo', eligible);
+  const baz = useHint('baz', eligible);
+  const foo = useHint('foo', eligible);
+  const bar = useHint('bar', true);
+  const qux = useHint('qux', true);
 
-  return [
-    useHint('bar', true).show,
-    useHint('qux', true).show,
-    useCurrentNote()?.id,
-  ];
+  return {
+    retire: foo.retire,
+    shown: [baz.show, foo.show, bar.show, qux.show],
+  };
 }
 
 test('a hint shows once the account confirms it is new, one a session', async () => {
@@ -54,53 +55,43 @@ test('a hint shows once the account confirms it is new, one a session', async ()
     return Response.json({ fresh, preferences: server });
   });
 
-  vi.useFakeTimers();
+  const { result, unmount } = await renderHookWithQuery(
+    () => useScene(),
+    client
+  );
 
-  try {
-    const { result, unmount } = await renderHookWithQuery(
-      () => useScene(),
-      client
-    );
+  await expect
+    .poll(() => result.current.shown)
+    .toEqual([false, true, false, false]);
 
-    await vi.waitFor(() => expect(result.current[2]).toBe('foo'));
+  await unmount();
 
-    const shown = result.current;
+  const elsewhere = await renderHookWithQuery(() => useScene(false), client);
 
-    await act(() => vi.advanceTimersByTime(11_000));
+  const ineligible = elsewhere.result.current.shown;
 
-    await unmount();
+  await elsewhere.unmount();
 
-    const elsewhere = await renderHookWithQuery(() => useScene(false), client);
+  const again = await renderHookWithQuery(() => useScene(), client);
 
-    const ineligible = elsewhere.result.current;
+  const remounted = again.result.current.shown;
 
-    await elsewhere.unmount();
+  act(() => again.result.current.retire());
 
-    const again = await renderHookWithQuery(() => useScene(), client);
-
-    const remounted = again.result.current;
-
-    await act(() => vi.advanceTimersByTime(1_000));
-
-    expect({
-      after: again.result.current,
-      claimed,
-      ineligible,
-      remounted,
-      shown,
-    }).toEqual({
-      after: [false, false, undefined],
-      claimed: [
-        ['baz', false],
-        ['foo', true],
-      ],
-      ineligible: [false, false, undefined],
-      remounted: [false, false, 'foo'],
-      shown: [false, false, 'foo'],
-    });
-  } finally {
-    vi.useRealTimers();
-  }
+  expect({
+    claimed,
+    ineligible,
+    remounted,
+    retired: again.result.current.shown,
+  }).toEqual({
+    claimed: [
+      ['baz', false],
+      ['foo', true],
+    ],
+    ineligible: [false, false, false, false],
+    remounted: [false, true, false, false],
+    retired: [false, false, false, false],
+  });
 });
 
 test('a claim the full ledger refuses spends the session instead of retrying', async () => {

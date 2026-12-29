@@ -18,7 +18,6 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePins } from '@/lib/data/app-pins';
 import { type ListedChat, useConversations } from '@/lib/data/conversations';
-import { useNote } from '@/lib/data/hints';
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';
 import { useAddProjectFiles } from '@/lib/data/project-files';
 import { useProject } from '@/lib/data/projects';
@@ -75,7 +74,7 @@ function ProjectChatList({
   }
 }
 
-function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
+function ProjectChats({ id }: { id: number }) {
   const chats = useConversations({ project: id });
   const now = useProjectNow(id);
 
@@ -87,8 +86,6 @@ function ProjectChats({ id, instructed }: { id: number; instructed: boolean }) {
   const earlier = loaded.filter((chat) => !listed.has(chat.id));
 
   const more = chats.status === 'ready' && chats.next.status !== 'none';
-
-  useNote('project', !instructed && loaded.length >= 3);
 
   if (listed.size > 0 && earlier.length === 0 && !more) {
     return null;
@@ -171,10 +168,7 @@ function ProjectPage({ id }: { id: number }) {
               <ProjectComposer id={id} name={current.name} />
               <ProjectNow id={id} />
               <ProjectApps id={id} />
-              <ProjectChats
-                id={id}
-                instructed={current.instructions.trim() !== ''}
-              />
+              <ProjectChats id={id} />
             </>
           )}
         </Page>

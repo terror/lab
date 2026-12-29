@@ -30,12 +30,10 @@ import { ModelPicker } from '@/components/composer/model-picker';
 import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
-import { MarginNote } from '@/components/ui/margin-note';
 import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
-import { notes, useCurrentNote } from '@/lib/data/hints';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { useMediaQuery } from '@/lib/media';
@@ -132,7 +130,6 @@ export function Composer({
   submitting?: boolean;
   tips?: boolean;
 }) {
-  const note = useCurrentNote();
   const { model, replacement } = useAnsweringModel(chosen);
   const [focused, setFocused] = useState(false);
   const [pending, setPending] = useState<Delivery>();
@@ -333,7 +330,6 @@ export function Composer({
                 dictation.onType();
               }
 
-              note?.retire();
               onDraftChange(event.target.value);
               mentions.onCaret(event.target);
             }}
@@ -419,9 +415,6 @@ export function Composer({
       )}
       <NoModels />
       <ModelReplaced model={replacement} />
-      <MarginNote className='absolute inset-x-0 top-full px-5 pt-1.5'>
-        {note && <span className='block truncate'>{notes[note.id]}</span>}
-      </MarginNote>
     </form>
   );
 }

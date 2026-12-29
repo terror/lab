@@ -10,19 +10,8 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { call, client } from './client';
 import { type Preferences, preferencesQueryOptions } from './preferences';
 
-const NOTE_MS = 12_000;
-
-export const notes: Record<string, string> = {
-  plan: 'I’ll tick these off as I go.',
-  project: 'Instructions here apply to every chat.',
-  versions: 'Earlier versions stay, next to your message.',
-};
-
-type Note = { id: string; retire: () => void };
-
 type Session =
-  | { id: string; kind: 'claiming' }
-  | { id: string; kind: 'teaching'; left: number; note?: Note }
+  | { id: string; kind: 'claiming' | 'teaching' }
   | { kind: 'open' }
   | { kind: 'spent' };
 
@@ -60,7 +49,7 @@ export function useLedger() {
 
 function claimed(id: string, fresh: boolean, seen: readonly string[]): Session {
   if (fresh) {
-    return { id, kind: 'teaching', left: NOTE_MS };
+    return { id, kind: 'teaching' };
   }
 
   return seen.includes(id) ? untaught : { kind: 'spent' };
@@ -160,53 +149,4 @@ export function useHint(id: string, eligible: boolean) {
     retire,
     show: eligible && state === 'teaching' && allowed,
   };
-}
-
-export function useNote(id: string, eligible: boolean) {
-  const { retire, show } = useHint(id, eligible);
-  const visible = useVisible();
-
-  const shown = show && visible;
-
-  useEffect(() => {
-    const taught = session.get();
-
-    if (!shown || taught.kind !== 'teaching') {
-      return undefined;
-    }
-
-    const { left } = taught;
-
-    if (left <= 0) {
-      retire();
-
-      return undefined;
-    }
-
-    const until = Date.now() + left;
-
-    const note = { id, retire };
-
-    session.set({ ...taught, note });
-
-    const timer = setTimeout(retire, left);
-
-    return () => {
-      clearTimeout(timer);
-
-      const current = session.get();
-
-      if (current.kind === 'teaching' && current.note === note) {
-        session.set({ id, kind: 'teaching', left: until - Date.now() });
-      }
-    };
-  }, [id, retire, shown]);
-
-  return retire;
-}
-
-export function useCurrentNote() {
-  const current = useSelector(session);
-
-  return current.kind === 'teaching' ? current.note : undefined;
 }

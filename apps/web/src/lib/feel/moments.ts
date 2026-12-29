@@ -98,7 +98,7 @@ export const moments = {
   'discovery.hint': {
     reduced: 'still',
     tier: 'run',
-    use: 'A margin note teaches one thing the first time it is useful.',
+    use: 'A hint teaches one thing the first time it is useful.',
   },
   'discovery.tip': {
     reduced: 'still',
