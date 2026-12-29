@@ -5,33 +5,11 @@ import { artifactCalls, previewCalls } from '@/lib/data/artifact-calls';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
 import { type LibraryApp, useLibraryImages } from '@/lib/data/library';
+import { useReached } from '@/lib/in-view';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 const COVER_SCALE = 3;
-
-function useReached(element: Element | null) {
-  const [reached, setReached] = useState(false);
-
-  useEffect(() => {
-    if (!element) {
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        setReached(true);
-        observer.disconnect();
-      }
-    });
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [element]);
-
-  return reached;
-}
 
 function AppCover({
   app: { artifactId, chat, conversationId, title },

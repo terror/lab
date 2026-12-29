@@ -4,7 +4,7 @@ import {
   SharedStartComposer,
   StartComposer,
 } from '@/components/composer/start-composer';
-import { HomeApps } from '@/components/home/home-apps';
+import { HomeBoard } from '@/components/home/home-board';
 import { HomeMark } from '@/components/home/home-mark';
 import { Samples } from '@/components/shared/samples';
 import { HomeFrame } from '@/components/ui/home-frame';
@@ -191,7 +191,7 @@ export function NewChat({
           !people &&
           (apps.length > 0 || support?.fresh) && (
             <div className='flex flex-col gap-5'>
-              {apps.length > 0 && <HomeApps apps={apps} leaving={starting} />}
+              {apps.length > 0 && <HomeBoard apps={apps} leaving={starting} />}
               {support?.fresh && (
                 <Samples
                   draft='new'

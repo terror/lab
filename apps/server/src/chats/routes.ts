@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
-import { computerPlaces } from '@lab/protocol/details';
+import { ARTIFACT_ID_LENGTH, computerPlaces } from '@lab/protocol/details';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
@@ -8,12 +8,12 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { homeApps } from '../artifacts/home';
+import { arrangeHome, homeApps } from '../artifacts/home';
 import { listPins } from '../artifacts/pins';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { idParam, validator } from '../http/validator';
+import { idParam, positiveId, validator } from '../http/validator';
 import { findModel, modelChange, requireDefaultModel } from '../models/models';
 import { moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
@@ -57,6 +57,30 @@ import { chatSides } from './sides';
 import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';
+
+const gridSpan = z.number().int().min(1).max(100);
+
+const gridLine = z.number().int().min(-1000).max(10_000);
+
+const arrangement = validator(
+  'json',
+  z.object({
+    apps: z
+      .array(
+        z.object({
+          artifactId: z.string().min(1).max(ARTIFACT_ID_LENGTH),
+          conversationId: positiveId,
+          place: z.object({
+            height: gridSpan,
+            width: gridSpan,
+            x: gridLine,
+            y: gridLine,
+          }),
+        })
+      )
+      .max(500),
+  })
+);
 
 const creation = validator(
   'json',
@@ -118,6 +142,11 @@ const conversations = new Hono()
     c.json({ chats: await listShared(c.get('user').id) })
   )
   .get('/home', async (c) => c.json({ apps: await homeApps(c.get('user').id) }))
+  .patch('/home', arrangement, async (c) => {
+    await arrangeHome(c.get('user').id, c.req.valid('json').apps);
+
+    return c.body(null, 204);
+  })
   .get('/pins', async (c) => c.json({ pins: await listPins(c.get('user').id) }))
   .post('/', rateLimit('messages'), creation, async (c) => {
     const user = c.get('user');
