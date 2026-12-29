@@ -3,6 +3,7 @@ import {
   FakeEventSource,
   fetchedPaths,
   renderWithRouter,
+  sentPaths,
   stubChat,
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
@@ -38,12 +39,12 @@ function live(state: object) {
   FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
 }
 
-function queue() {
+function queue(...ids: number[]) {
   FakeEventSource.current?.emit('ops', [
     [
       's',
       ['docs', 'pi.inbox'],
-      { items: [{ content: 'foo', id: 4, mode: 'followUp' }] },
+      { items: ids.map((id) => ({ content: 'foo', id, mode: 'followUp' })) },
     ],
   ]);
 }
@@ -67,7 +68,7 @@ async function openChat(entries: unknown[]) {
 test('a message left behind by a failed run can be sent', async () => {
   const { fetch, screen } = await openChat([user, reply]);
 
-  queue();
+  queue(4);
 
   await expect.element(screen.getByText('Queued')).toBeVisible();
 
@@ -142,15 +143,27 @@ test('what others write shows as sent, and what they ask can’t be canceled', a
   });
 });
 
-test('a queued message can only be canceled once', async () => {
-  const { screen } = await openChat([user, reply]);
+test('each queued message can only be canceled once', async () => {
+  const { fetch, screen } = await openChat([user, reply]);
 
-  queue();
+  queue(4, 5);
 
   const cancel = screen.getByRole('button', { name: 'Cancel queued message' });
 
+  await cancel.first().click();
+  await expect.poll(() => cancel.elements().length).toBe(1);
   await cancel.click();
 
   await expect.element(cancel).not.toBeInTheDocument();
-  await expect.element(screen.getByText('Queued')).toBeVisible();
+
+  expect({
+    canceled: sentPaths(fetch, 'DELETE'),
+    queued: screen.getByText('Queued').elements().length,
+  }).toEqual({
+    canceled: [
+      '/api/conversations/1/submissions/4',
+      '/api/conversations/1/submissions/5',
+    ],
+    queued: 2,
+  });
 });

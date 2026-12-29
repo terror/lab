@@ -4,6 +4,29 @@ import { queuedMessages } from '@/lib/chat/bubbles';
 import { cancelSubmission } from '@/lib/data/chat-requests';
 import type { InboxState } from '@earendil-works/pi-durable';
 import { useMutation } from '@tanstack/react-query';
+import type { ComponentProps } from 'react';
+
+function CancelableMessage({
+  id,
+  submission,
+  ...message
+}: Omit<ComponentProps<typeof QueuedMessage>, 'onCancel'> & {
+  id: number;
+  submission: number;
+}) {
+  const cancel = useMutation({
+    mutationFn: () => cancelSubmission(id, submission),
+  });
+
+  return (
+    <QueuedMessage
+      {...message}
+      onCancel={
+        cancel.isPending || cancel.isSuccess ? undefined : () => cancel.mutate()
+      }
+    />
+  );
+}
 
 export function QueuedMessages({
   id,
@@ -18,12 +41,6 @@ export function QueuedMessages({
   speakerOf: SpeakerOf;
   stalled: boolean;
 }) {
-  const cancel = useMutation({
-    mutationFn: (submission: number) => cancelSubmission(id, submission),
-  });
-
-  const canceling = cancel.isError ? undefined : cancel.variables;
-
   const messages = queuedMessages(inbox);
 
   const first = messages.find(({ said }) => !said);
@@ -37,19 +54,24 @@ export function QueuedMessages({
       return <UserMessage key={bubble.id} bubble={bubble} speaker={speaker} />;
     }
 
+    const props = {
+      bubble,
+      next: message === first,
+      speaker: bubbleSpeaker(bubble, speakerOf),
+      stalled,
+    };
+
+    if (speaker) {
+      return <QueuedMessage key={bubble.id} {...props} />;
+    }
+
     return (
-      <QueuedMessage
+      <CancelableMessage
         key={bubble.id}
-        bubble={bubble}
-        next={message === first}
-        onCancel={
-          speaker || submission === canceling
-            ? undefined
-            : () => cancel.mutate(submission)
-        }
-        onSend={speaker || message !== first ? undefined : () => onSend()}
-        speaker={bubbleSpeaker(bubble, speakerOf)}
-        stalled={stalled}
+        {...props}
+        id={id}
+        onSend={message === first ? () => onSend() : undefined}
+        submission={submission}
       />
     );
   });
