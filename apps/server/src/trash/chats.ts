@@ -2,12 +2,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, desc, eq, isNotNull, not, sql } from 'drizzle-orm';
-import { type AnyPgColumn, alias } from 'drizzle-orm/pg-core';
+import { alias } from 'drizzle-orm/pg-core';
 
+import { moveApps } from '../artifacts/move';
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChatsOf, withAsides } from '../core/records';
+import { liveChatsOf, purged, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { removeChatFolder } from '../sandbox/service';
@@ -20,10 +21,6 @@ const projectTable = schema.project;
 const deletion = schema.conversationDeletion;
 
 const outsideTrashedProject = sql`not exists (select 1 from ${projectTable} where ${projectTable.id} = ${table.projectId} and ${projectTable.deletedAt} is not null)`;
-
-export function purged(id: AnyPgColumn) {
-  return sql`exists (select 1 from ${deletion} where ${deletion.id} = ${id})`;
-}
 
 async function branched(reader: Reader, id: ConversationId) {
   const [branch] = await reader
@@ -70,6 +67,10 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.abort(BACKGROUND_CONTEXT);
+
+  if (conversation && (await db.$count(deletion, eq(deletion.id, id))) === 0) {
+    await moveApps(ownerId, conversation, { branched: await branched(db, id) });
+  }
 
   await removeChatFolder(ownerId, id);
 

@@ -6,7 +6,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { notTrashed } from '../core/records';
+import { keepsApps } from '../core/records';
 import { findProject } from '../projects/service';
 
 const table = schema.artifactPin;
@@ -28,7 +28,7 @@ export async function listPins(ownerId: string) {
     )
     .leftJoin(projects, eq(projects.id, table.projectId))
     .where(
-      and(eq(table.ownerId, ownerId), notTrashed, isNull(projects.deletedAt))
+      and(eq(table.ownerId, ownerId), keepsApps, isNull(projects.deletedAt))
     )
     .orderBy(asc(table.createdAt));
 

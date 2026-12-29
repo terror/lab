@@ -5,7 +5,7 @@ import {
   ToolResultEntry,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { type Artifact, ArtifactsDoc } from '@lab/harness';
+import { AppEntry, type Artifact, ArtifactsDoc } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { and, eq } from 'drizzle-orm';
@@ -73,11 +73,29 @@ export async function appImage(
   return item;
 }
 
-export async function copyArtifact(
+type Version = Artifact & { at: number };
+
+export async function startAppChat(
   userId: string,
   id: string,
-  { content, kit, title }: Artifact,
-  outside: boolean
+  { content, kit, title, version }: Artifact,
+  {
+    agent,
+    aside,
+    at,
+    earlier = [],
+    outside,
+    reply,
+    request,
+  }: {
+    agent?: string;
+    aside?: boolean;
+    at: number;
+    earlier?: readonly Version[];
+    outside: boolean;
+    reply: string;
+    request: string;
+  }
 ) {
   const { model, thinkingLevel } = await requireDefaultModel();
 
@@ -89,39 +107,41 @@ export async function copyArtifact(
     BACKGROUND_CONTEXT
   );
 
-  const timestamp = Date.now();
-
   const callId = outside ? OUTSIDE_CALL_ID : 'own-copy';
 
-  const reply = {
+  const answer = {
     api: model.api,
     model: model.id,
     provider: model.provider,
     role: 'assistant' as const,
-    timestamp,
+    timestamp: at,
     usage: free,
   };
 
-  const request = `Make my own copy of the app “${title}”.`;
-
-  await startChat(userId, conversation, { title }, () =>
+  return startChat(userId, conversation, { agent, aside, title }, () =>
     conversation.commit(async (tx) => {
-      const version = { ...(kit === undefined ? {} : { kit }), version: 1 };
+      const shown = { ...(kit === undefined ? {} : { kit }), version };
 
       (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
-        [id]: { content, kind: 'html', title, ...version },
+        [id]: { content, kind: 'html', title, ...shown },
       };
+
+      for (const { kind: _, ...change } of earlier) {
+        await tx.appendEntry(AppEntry, conversation.id, {
+          data: { ...change, id },
+        });
+      }
 
       await tx.appendEntry(conversation.id, {
         data: { files: [], text: request } satisfies MessageData,
         kind: MESSAGE_KIND,
-        model: [{ content: request, role: 'user', timestamp }],
+        model: [{ content: request, role: 'user', timestamp: at }],
       });
 
       await tx.appendEntry(AssistantEntry, conversation.id, {
         model: [
           {
-            ...reply,
+            ...answer,
             content: [
               {
                 arguments: { content, id, title },
@@ -141,14 +161,14 @@ export async function copyArtifact(
           {
             content: [
               {
-                text: `Showed a copy of the artifact "${title}" (${id}, version 1) to the user.`,
+                text: `Showed a copy of the artifact "${title}" (${id}, version ${version}) to the user.`,
                 type: 'text',
               },
             ],
-            details: { id, size: content.length, title, ...version },
+            details: { id, size: content.length, title, ...shown },
             isError: false,
             role: 'toolResult',
-            timestamp,
+            timestamp: at,
             toolCallId: callId,
             toolName: 'artifact_create',
           },
@@ -158,21 +178,35 @@ export async function copyArtifact(
       await tx.appendEntry(AssistantEntry, conversation.id, {
         model: [
           {
-            ...reply,
-            content: [
-              {
-                text: 'Here’s your own copy. What would you like to change?',
-                type: 'text',
-              },
-            ],
+            ...answer,
+            content: [{ text: reply, type: 'text' }],
             stopReason: 'stop',
           },
         ],
       });
     }, BACKGROUND_CONTEXT)
   );
+}
 
-  await readChat(userId, conversation.id);
+export async function copyArtifact(
+  userId: string,
+  id: string,
+  artifact: Artifact,
+  outside: boolean
+) {
+  const conversationId = await startAppChat(
+    userId,
+    id,
+    { ...artifact, version: 1 },
+    {
+      at: Date.now(),
+      outside,
+      reply: 'Here’s your own copy. What would you like to change?',
+      request: `Make my own copy of the app “${artifact.title}”.`,
+    }
+  );
 
-  return conversation.id;
+  await readChat(userId, conversationId);
+
+  return conversationId;
 }

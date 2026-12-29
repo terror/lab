@@ -10,6 +10,7 @@ import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 import { clearDraft } from './drafts';
+import { libraryQueryKey } from './library';
 import { invalidateAll, useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
 
@@ -30,14 +31,15 @@ export const trashKinds: Record<
   }
 > = {
   conversation: {
-    description: 'It will be permanently deleted. This can’t be undone.',
+    description:
+      'It will be permanently deleted. Any apps made in it stay in your Library. This can’t be undone.',
     icon: MessageSquare,
     label: 'Chat',
     name: conversationTitle,
   },
   project: {
     description:
-      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.',
+      'Its chats, files, and memories will be permanently deleted too. Any apps made in it stay in your Library. This can’t be undone.',
     icon: Folder,
     label: 'Project',
     name: (title) => title ?? 'Untitled project',
@@ -77,6 +79,7 @@ export async function emptyTrash() {
 export const trashedQueryKeys = [
   trashQueryKey,
   conversationsQueryKey,
+  libraryQueryKey,
   projectsQueryOptions.queryKey,
 ];
 

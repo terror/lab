@@ -17,7 +17,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { contains, notTrashed } from '../core/records';
+import { contains, keepsApps, notTrashed, purged } from '../core/records';
 import { storable } from '../core/text';
 import { ancestors } from '../transcript/lineage';
 import { entryPipeline } from '../transcript/pipeline';
@@ -143,6 +143,13 @@ async function lastChange(id: ConversationId, artifactId: string) {
 
 export const kept = isNull(table.deletedAt);
 
+export const appTables = [
+  schema.appHome,
+  schema.appMember,
+  schema.artifactPin,
+  schema.artifactState,
+];
+
 export async function deleteApp(
   conversation: Conversation,
   artifactId: string
@@ -155,12 +162,7 @@ export async function deleteApp(
   );
 
   await db.transaction(async (tx) => {
-    for (const held of [
-      schema.appHome,
-      schema.appMember,
-      schema.artifactPin,
-      schema.artifactState,
-    ]) {
+    for (const held of appTables) {
       await tx
         .delete(held)
         .where(
@@ -182,9 +184,9 @@ async function inheritedApps(ownerId: string) {
       conversationId: id,
       deletedAt: table.deletedAt,
       entryId: table.entryId,
+      gone: sql<boolean>`${purged(table.conversationId)}`,
       source: table.conversationId,
       title: table.title,
-      trashed: sql<boolean>`ancestor.trashed`,
       updatedAt: table.updatedAt,
     })
     .from(table)
@@ -214,13 +216,13 @@ async function inheritedApps(ownerId: string) {
 
   const apps = await Promise.all(
     [...chains.values()].map(async (chain) => {
-      const trashed = new Set(
-        chain.flatMap((row) => (row.trashed ? [row.source] : []))
+      const gone = new Set(
+        chain.flatMap((row) => (row.gone ? [row.source] : []))
       );
 
       const [nearest] = chain;
 
-      if (!nearest || trashed.size === 0) {
+      if (!nearest || gone.size === 0) {
         return [];
       }
 
@@ -230,10 +232,11 @@ async function inheritedApps(ownerId: string) {
         ? await lastChange(conversationId, artifactId)
         : nearest;
 
-      return shown && !shown.deletedAt && trashed.has(shown.source)
+      return shown && !shown.deletedAt && gone.has(shown.source)
         ? [
             {
               artifactId,
+              chat: true,
               conversationId,
               entryId: shown.entryId,
               title: shown.title,
@@ -257,6 +260,7 @@ export async function listApps(
   const query = db
     .select({
       artifactId: table.artifactId,
+      chat: sql<boolean>`${notTrashed}`,
       conversationId: table.conversationId,
       entryId: table.entryId,
       title: table.title,
@@ -271,7 +275,7 @@ export async function listApps(
       and(
         eq(table.ownerId, ownerId),
         kept,
-        notTrashed,
+        keepsApps,
         ...terms.map((term) => contains(table.title, term))
       )
     )
@@ -294,8 +298,9 @@ export async function listApps(
         b.updatedAt.getTime() - a.updatedAt.getTime() || b.entryId - a.entryId
     )
     .slice(0, limit)
-    .map(({ artifactId, conversationId, title, updatedAt }) => ({
+    .map(({ artifactId, chat, conversationId, title, updatedAt }) => ({
       artifactId,
+      chat,
       conversationId,
       title,
       updatedAt: updatedAt.toISOString(),

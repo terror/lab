@@ -15,7 +15,13 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat, liveChatsOf, openApp, openChat } from '../core/records';
+import {
+  liveChat,
+  liveChatsOf,
+  openApp,
+  openChat,
+  ownedApp,
+} from '../core/records';
 import { registry } from '../core/registry';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
@@ -83,6 +89,8 @@ function chatGate(
 export const ownedChat = chatGate(liveChat);
 
 export const readableChat = chatGate(openChat);
+
+export const changeableApp = chatGate(ownedApp);
 
 export const readableApp = chatGate(openApp);
 

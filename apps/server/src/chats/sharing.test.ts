@@ -947,6 +947,15 @@ test('search finds a shared chat only for the people in it', async () => {
 
   await call(owner.headers, 'DELETE', `/conversations/${id}`);
 
+  const app = {
+    artifactId: 'bar',
+    conversationId: id,
+    from: owner.name,
+    guest: false,
+    title: 'foo',
+    updatedAt: expect.any(String),
+  };
+
   expect({
     found,
     trashed: [await searched(member, 'foo'), await searched(member, 'bar')],
@@ -954,16 +963,7 @@ test('search finds a shared chat only for the people in it', async () => {
     found: [
       {
         ...nothing,
-        apps: [
-          {
-            artifactId: 'bar',
-            conversationId: id,
-            from: owner.name,
-            guest: false,
-            title: 'foo',
-            updatedAt: expect.any(String),
-          },
-        ],
+        apps: [{ ...app, chat: true }],
         chats: [
           [
             id,
@@ -979,6 +979,6 @@ test('search finds a shared chat only for the people in it', async () => {
       nothing,
       nothing,
     ],
-    trashed: [nothing, nothing],
+    trashed: [{ ...nothing, apps: [{ ...app, chat: false }] }, nothing],
   });
 });

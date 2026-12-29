@@ -92,7 +92,7 @@ test('exports leave out permanently deleted messages after a branch', async () =
   ]);
 });
 
-test('exports keep trashed projects and leave out chats deleted forever', async () => {
+test('exports keep trashed projects and apps, and leave out chats deleted forever', async () => {
   const [headers, member] = [await signIn(), await person()];
 
   const id = await artifactChat(headers);
@@ -126,7 +126,8 @@ test('exports keep trashed projects and leave out chats deleted forever', async 
   const { body } = await call(headers, 'GET', '/profile/export');
 
   expect({
-    artifacts: body.artifacts,
+    apps: body.artifacts.apps.map(({ title }: { title: string }) => title),
+    pins: body.artifacts.pins.length,
     projects: body.projects.map(
       ({ deletedAt, name }: { deletedAt: string | null; name: string }) => [
         name,
@@ -137,10 +138,11 @@ test('exports keep trashed projects and leave out chats deleted forever', async 
       .sharedChats,
     titles: body.chats.map(({ title }: { title: string | null }) => title),
   }).toEqual({
-    artifacts: { apps: [], home: [], pins: [], shared: [], state: [] },
+    apps: ['Baz'],
+    pins: 1,
     projects: [['baz', true]],
     sharedChats: [],
-    titles: [null, 'foo'],
+    titles: [null, 'foo', 'Baz'],
   });
 });
 
