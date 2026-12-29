@@ -231,6 +231,12 @@ test('holding an app on a phone lets you arrange them all until you are done', a
 
   await expect.element(done).toBeVisible();
 
+  await expect
+    .poll(() =>
+      screen.container.querySelectorAll('[data-slot=home-tile-cover]')
+    )
+    .toHaveLength(2);
+
   pull(part('home-tile-cover'), 0, 376);
 
   await expect
