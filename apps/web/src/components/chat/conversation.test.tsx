@@ -1,4 +1,5 @@
 import '@/index.css';
+import { createQueryClient } from '@/lib/data/query-client';
 import {
   FakeEventSource,
   renderWithRouter,
@@ -365,6 +366,12 @@ async function openFrom(down: boolean) {
 
   vi.stubGlobal('EventSource', FakeEventSource);
 
+  const client = createQueryClient();
+
+  client.setDefaultOptions({
+    queries: { ...client.getDefaultOptions().queries, retryDelay: 0 },
+  });
+
   const server = { down };
 
   stubFetch(({ pathname }) => {
@@ -381,7 +388,7 @@ async function openFrom(down: boolean) {
 
   return {
     server,
-    ...(await renderWithRouter(() => <Conversation id={1} />)),
+    ...(await renderWithRouter(() => <Conversation id={1} />, { client })),
   };
 }
 

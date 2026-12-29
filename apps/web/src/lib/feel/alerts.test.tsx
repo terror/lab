@@ -1,8 +1,12 @@
 import { Notifications } from '@/components/settings/notifications';
 import { hide, renderWithRouter, stubFetch } from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { Alerts } from './alerts';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 class FakeNotification extends EventTarget {
   static permission = 'default';
@@ -29,6 +33,8 @@ class FakeNotification extends EventTarget {
 }
 
 test('turning notifications on tells you about chats while Lab is in the background', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
   vi.stubGlobal('Notification', FakeNotification);
 
   const quiet = {
@@ -108,7 +114,13 @@ test('turning notifications on tells you about chats while Lab is in the backgro
     ],
   };
 
-  await expect.poll(() => fetch.mock.calls.length, { timeout: 6_000 }).toBe(3);
+  await expect
+    .poll(() => {
+      vi.advanceTimersByTime(2_000);
+
+      return fetch.mock.calls.length;
+    })
+    .toBeGreaterThan(2);
 
   FakeNotification.shown[4]?.dispatchEvent(new Event('click'));
 

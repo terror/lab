@@ -4,10 +4,19 @@ import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { Composer } from './composer';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function pause() {
+  await vi.advanceTimersByTimeAsync(5000);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}
 
 function Draft() {
   const [draft, setDraft] = useState('');
@@ -27,6 +36,11 @@ function Draft() {
 }
 
 async function idle(hints: string[]) {
+  vi.useFakeTimers({
+    shouldAdvanceTime: true,
+    toFake: ['setTimeout', 'clearTimeout'],
+  });
+
   const preferences = { ...defaultPreferences, hints };
 
   stubFetch((url, init) => {
@@ -72,7 +86,7 @@ async function idle(hints: string[]) {
 test('a composer already used for three tips keeps its placeholder', async () => {
   const message = await idle(['tip:foo', 'tip:bar', 'tip:baz']);
 
-  await new Promise((resolve) => setTimeout(resolve, 5500));
+  await pause();
 
   expect(message.element().getAttribute('aria-description')).toBeNull();
 });
@@ -82,14 +96,14 @@ test('an idle composer shows one tip a session until a keystroke', async () => {
 
   const tip = () => message.element().getAttribute('aria-description');
 
-  await expect
-    .poll(tip, { timeout: 7000 })
-    .toBe('Ask Lab to do something every morning');
+  await vi.advanceTimersByTimeAsync(5000);
+
+  await expect.poll(tip).toBe('Ask Lab to do something every morning');
 
   await userEvent.keyboard('f');
   await userEvent.keyboard('{Backspace}');
 
-  await new Promise((resolve) => setTimeout(resolve, 5500));
+  await pause();
 
   expect(tip()).toBeNull();
 });
