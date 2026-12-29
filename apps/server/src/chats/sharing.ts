@@ -4,8 +4,8 @@ import { templates } from '@lab/harness';
 import { and, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
+import { roster } from '../account/roster';
 import { type Transaction, db } from '../core/db';
-import { roster } from '../people/roster';
 import { closeStreams } from './event-streams';
 
 const table = schema.conversationMember;

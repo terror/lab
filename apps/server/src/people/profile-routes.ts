@@ -6,16 +6,16 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { clearSiteData, requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { isAdmin } from '../core/standing';
 import { pruneUploads, storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, plainText, validator } from '../http/validator';
-import { leave } from '../people/access';
-import { eraseSelf } from '../people/removal';
-import { clearSiteData, requireUser } from './auth';
+import { leave } from './access';
 import { exportAccount } from './export';
+import { eraseSelf } from './removal';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
 
