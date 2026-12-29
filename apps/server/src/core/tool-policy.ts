@@ -6,11 +6,13 @@ export const toolPolicy: Record<
 > = {
   artifact_copy: { outside: false, withheld: true },
   artifact_create: { outside: false, withheld: false },
+  artifact_delete: { outside: false, withheld: true },
   artifact_home: { outside: false, withheld: true },
   artifact_list: { outside: true, withheld: true },
   artifact_read: { outside: true, withheld: false },
   artifact_rename: { outside: false, withheld: true },
   artifact_restore: { outside: false, withheld: true },
+  artifact_share: { outside: false, withheld: true },
   artifact_state_read: { outside: true, withheld: false },
   artifact_state_update: { outside: false, withheld: false },
   artifact_update: { outside: false, withheld: false },

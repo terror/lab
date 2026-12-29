@@ -202,6 +202,7 @@ const validators = {
     title: str(),
     version: int(),
   }),
+  artifact_delete: details({ app: opt(record({ id: str(), title: str() })) }),
   artifact_home: details({ id: str(), shown: bool(), title: str() }),
   artifact_list: details({
     apps: arr(record({ chat: int(), id: str(), title: str() })),
@@ -210,6 +211,9 @@ const validators = {
   artifact_read: details({ id: str(), title: str(), version: int() }),
   artifact_rename: details({ id: str(), title: str() }),
   artifact_restore: details({ id: str(), title: str(), version: int() }),
+  artifact_share: details({
+    app: opt(record({ id: str(), people: arr(str()), title: str() })),
+  }),
   artifact_state_read: details({ id: str(), keys: int(), title: str() }),
   artifact_state_update: details({ id: str(), key: str(), title: str() }),
   artifact_update: details({

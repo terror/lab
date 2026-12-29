@@ -25,7 +25,7 @@ import { db } from '../core/db';
 import { requirePayer } from '../transcript/payer';
 import { chatParameter, findArtifact } from './find-app';
 import { addToHome, onHome, removeFromHome } from './home';
-import { copy, rename, restore, versions } from './manage-tools';
+import { copy, remove, rename, restore, share, versions } from './manage-tools';
 import { reachableApps } from './reach';
 import { changeValue, readValues } from './state';
 
@@ -242,7 +242,7 @@ const home = labTool({
 export const apps = defineExtension({
   name: 'lab.apps',
   sections: [section('apps', () => templates.apps)],
-  tools: [copy, home, list, rename, restore, versions],
+  tools: [copy, home, list, remove, rename, restore, share, versions],
 });
 
 export const artifactApps = defineExtension({

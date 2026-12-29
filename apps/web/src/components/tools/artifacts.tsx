@@ -9,6 +9,8 @@ import {
   LayoutTemplate,
   Pencil,
   Search,
+  Trash2,
+  UserPlus,
 } from 'lucide-react';
 
 import { Building, Live, Superseded } from './artifact-card';
@@ -106,6 +108,8 @@ const artifactTitle = namedTitle(
   { unnamed: 'an app' }
 );
 
+const names = new Intl.ListFormat('en-US');
+
 function appPreview(name: string, meta: string) {
   const title = text(name);
 
@@ -131,6 +135,12 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: artifactTitle('Building an app', 'Built'),
+  },
+  artifact_delete: {
+    icon: Trash2,
+    preview: ({ details }) =>
+      details?.app && appPreview(details.app.title, 'Deleted'),
+    title: ({ active }) => (active ? 'Deleting an app' : 'Deleted an app'),
   },
   artifact_home: {
     icon: House,
@@ -183,6 +193,26 @@ export const artifactRenderers = {
     preview: ({ details }) =>
       details && appPreview(details.title, `version ${details.version}`),
     title: ({ active }) => (active ? 'Restoring an app' : 'Restored an app'),
+  },
+  artifact_share: {
+    icon: UserPlus,
+    preview: ({ details }) =>
+      details?.app &&
+      appPreview(
+        details.app.title,
+        details.app.people.length > 0
+          ? `Shared with ${names.format(details.app.people)}`
+          : 'Not shared'
+      ),
+    title: ({ active, args }) => {
+      if (args.shared === false) {
+        return active
+          ? 'Removing people from an app'
+          : 'Stopped sharing an app';
+      }
+
+      return active ? 'Sharing an app' : 'Shared an app';
+    },
   },
   artifact_state_read: {
     icon: LayoutTemplate,
