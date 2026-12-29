@@ -6,9 +6,63 @@ function report(problem) {
   send({ type: 'error', message: String(problem) });
 }
 
-function startBridge({ messageLength }) {
+const SETTLED_FRAMES = 5;
+
+function isEmptyCanvas(canvas, drawn) {
+  const { height, width } = canvas.getBoundingClientRect();
+
+  if (width === 0 || height === 0) {
+    return true;
+  }
+
+  if (!drawn.has(canvas)) {
+    return false;
+  }
+
+  const empty = document.createElement('canvas');
+
+  empty.height = canvas.height;
+  empty.width = canvas.width;
+
+  try {
+    return canvas.toDataURL() === empty.toDataURL();
+  } catch {
+    return false;
+  }
+}
+
+function isBlank(drawn) {
+  const canvases = [...document.querySelectorAll('canvas')].filter((canvas) =>
+    canvas.checkVisibility()
+  );
+
+  if (canvases.length > 0) {
+    return canvases.every((canvas) => isEmptyCanvas(canvas, drawn));
+  }
+
+  const shown = [
+    ...document.querySelectorAll('button, img, input, select, svg, video'),
+  ].some((element) => element.checkVisibility());
+
+  return !shown && document.body.innerText.trim() === '';
+}
+
+function startBridge({ messageLength, settledMs }) {
   delete window.RTCPeerConnection;
   delete window.webkitRTCPeerConnection;
+
+  const canvases = new WeakSet();
+  const getContext = Reflect.get(HTMLCanvasElement.prototype, 'getContext');
+
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    const context = getContext.call(this, kind, ...rest);
+
+    if (context && kind === '2d') {
+      canvases.add(this);
+    }
+
+    return context;
+  };
 
   const calls = new Map();
   let called = 0;
@@ -62,6 +116,29 @@ function startBridge({ messageLength }) {
   new ResizeObserver(size).observe(document.documentElement);
 
   addEventListener('load', size);
+  addEventListener('load', () => {
+    let frames = 0;
+
+    const count = () => {
+      frames += 1;
+
+      if (frames < SETTLED_FRAMES) {
+        requestAnimationFrame(count);
+      }
+    };
+
+    requestAnimationFrame(count);
+
+    setTimeout(
+      () =>
+        send({
+          type: 'settled',
+          blank: frames >= SETTLED_FRAMES && isBlank(canvases),
+        }),
+      settledMs
+    );
+  });
+
   addEventListener('error', (event) => report(event.message));
   addEventListener('unhandledrejection', (event) => report(event.reason));
   addEventListener('securitypolicyviolation', (event) =>

@@ -12,7 +12,11 @@ import {
   ARTIFACT_ID_LENGTH,
   ARTIFACT_TITLE_LENGTH,
 } from '@lab/protocol/details';
-import { STORE_KEY_LENGTH, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
+import {
+  APP_ERROR_LENGTH,
+  STORE_KEY_LENGTH,
+  STORE_VALUE_LENGTH,
+} from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
@@ -43,6 +47,7 @@ import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
+import { reportTrial } from './trial';
 
 const artifactIds = new RegExp(
   `^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`
@@ -103,6 +108,17 @@ const stateSwap = validator(
 const asking = validator(
   'json',
   z.object({ prompt: z.string().trim().min(1).max(ASK_PROMPT_LENGTH) })
+);
+
+const TRIAL_ERRORS = 5;
+
+const trying = validator(
+  'json',
+  z.object({
+    blank: z.boolean(),
+    errors: z.array(z.string().max(APP_ERROR_LENGTH)).max(TRIAL_ERRORS),
+    version: positiveId,
+  })
 );
 
 const pinning = validator(
@@ -495,6 +511,18 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
+  .post('/:artifactId/trial', artifactParams, readableChat, trying, (c) => {
+    const { version, ...report } = c.req.valid('json');
+
+    reportTrial(
+      c.var.conversation.id,
+      c.req.valid('param').artifactId,
+      version,
+      report
+    );
+
+    return c.body(null, 204);
+  })
   .post(
     '/:artifactId/ask',
     rateLimit('asks'),

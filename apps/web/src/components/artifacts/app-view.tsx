@@ -1,5 +1,9 @@
 import { AppComposer } from '@/components/artifacts/app-composer';
-import { AppErrors, useAppErrors } from '@/components/artifacts/app-errors';
+import {
+  AppErrors,
+  useAppErrors,
+  useAppTrial,
+} from '@/components/artifacts/app-errors';
 import { AppMenu } from '@/components/artifacts/app-menu';
 import { AppTweaks } from '@/components/artifacts/app-tweaks';
 import { VersionBar, VersionMenu } from '@/components/artifacts/app-versions';
@@ -164,6 +168,12 @@ export function AppView({
   const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
   const { errors, onError } = useAppErrors(shown?.version);
+  const onSettled = useAppTrial(
+    conversationId,
+    { id: artifactId, version: shown?.version },
+    errors,
+    beside?.updating === true
+  );
   const queryClient = useQueryClient();
   const running = chat?.running === true;
   const inPane = beside !== undefined;
@@ -381,6 +391,7 @@ export function AppView({
               onCall={old ? onPreview : onCall}
               onError={onError}
               onSend={old ? undefined : onSend}
+              onSettled={onSettled}
               onWatch={onWatch}
               title={title}
               tweaks={tweaked}

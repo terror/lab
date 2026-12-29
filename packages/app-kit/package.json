@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./before-kit.css": "./src/before-kit.css",
+    "./bridge.js": "./src/frame/bridge.js",
     "./check": "./src/check.ts",
     "./frame": "./src/frame.ts",
     "./kit": "./src/kit.ts",

@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { reportTrial } from '@/lib/data/artifacts';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -22,6 +23,19 @@ export function useAppErrors(version: number | undefined) {
   }, []);
 
   return { errors, onError };
+}
+
+export function useAppTrial(
+  conversationId: number | undefined,
+  { id, version }: { id: string; version: number | undefined },
+  errors: readonly string[],
+  trying: boolean
+) {
+  return (blank: boolean) => {
+    if (trying && conversationId !== undefined && version !== undefined) {
+      void reportTrial(conversationId, id, { blank, errors, version });
+    }
+  };
 }
 
 function fixRequest(title: string, errors: readonly string[]) {

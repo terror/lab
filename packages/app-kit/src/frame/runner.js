@@ -152,6 +152,10 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
       });
     }
 
+    if (data.type === 'settled' && typeof data.blank === 'boolean') {
+      port.postMessage({ type: 'settled', blank: data.blank });
+    }
+
     if (data.type === 'watch') {
       port.postMessage({ type: 'watch' });
     }

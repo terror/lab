@@ -1,5 +1,8 @@
 import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
+import bridge from '@lab/app-kit/bridge.js?raw';
+import lab from '@lab/app-kit/lab.js?raw';
+import store from '@lab/app-kit/store.js?raw';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -216,4 +219,43 @@ test('an app opens again at the height it had, hidden until it is drawn', async 
     { height: '48px', waiting: true },
     { height: '500px', waiting: true },
   ]);
+});
+
+function settled(html: string) {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const blank = new Promise((resolve) => {
+    window.addEventListener('message', ({ data, source }) => {
+      if (source === frame.contentWindow && data.type === 'settled') {
+        resolve(data.blank);
+      }
+    });
+  });
+
+  frame.srcdoc = `<script>${lab}${store}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
+  document.body.append(frame);
+
+  return blank;
+}
+
+const canvas = (script: string, style = '') =>
+  `<p>foo</p><canvas id='bar' style='${style}'></canvas><script>const context = bar.getContext('2d');${script}</script>`;
+
+test('an app says whether it drew anything', async () => {
+  expect(
+    await Promise.all(
+      [
+        '',
+        '<div hidden>foo</div>',
+        '<p>foo</p>',
+        '<button></button>',
+        canvas(''),
+        canvas('context.fillRect(0, 0, 9, 9)'),
+        canvas('context.fillRect(0, 0, 9, 9)', 'height: 0'),
+        "<canvas id='bar'></canvas>",
+      ].map(settled)
+    )
+  ).toEqual([true, true, false, false, true, false, true, false]);
 });

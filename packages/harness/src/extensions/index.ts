@@ -1,5 +1,5 @@
 export { answer } from './answer';
-export { artifacts } from './artifacts';
+export { type AppTrial, type TryApp, appTools } from './artifacts';
 export { ask } from './ask';
 export { type Timezone, assistant } from './assistant';
 export { codemode } from './codemode';

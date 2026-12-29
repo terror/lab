@@ -17,6 +17,7 @@ import takeaway from './helpers/takeaway.jinja' with { type: 'text' };
 import tidy from './helpers/tidy.jinja' with { type: 'text' };
 import title from './helpers/title.jinja' with { type: 'text' };
 import appProblems from './notes/app_problems.jinja' with { type: 'text' };
+import appTrial from './notes/app_trial.jinja' with { type: 'text' };
 import reports from './notes/reports.jinja' with { type: 'text' };
 import restarted from './notes/restarted.jinja' with { type: 'text' };
 import webPage from './notes/web_page.jinja' with { type: 'text' };
@@ -62,6 +63,11 @@ export { descriptions } from './descriptions';
 
 export const templates = {
   appProblems: template<AppProblems>(appProblems),
+  appTrial: template<{
+    blank: boolean;
+    errors: readonly string[];
+    stop: boolean;
+  }>(appTrial),
   apps: fixed(apps),
   artifactApps: template<{ keys: number; length: string }>(artifactApps)({
     keys: STORE_KEY_LIMIT,

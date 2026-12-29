@@ -56,7 +56,13 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
 }
 
 function artifactCard(view: TypedView<'artifact_update'>) {
-  if (view.active) {
+  const artifact = shown(view);
+
+  if (!artifact) {
+    if (!view.active) {
+      return undefined;
+    }
+
     const id = text(view.args.id);
     const current = madeApp(view.history, id);
 
@@ -71,16 +77,10 @@ function artifactCard(view: TypedView<'artifact_update'>) {
     );
   }
 
-  const artifact = shown(view);
-
-  if (!artifact) {
-    return undefined;
-  }
-
   return artifact.version < latestVersion(view.history, artifact.id) ? (
     <Superseded artifact={artifact} />
   ) : (
-    <Live artifact={artifact} callId={view.callId} />
+    <Live artifact={artifact} callId={view.callId} trying={view.active} />
   );
 }
 
