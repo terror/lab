@@ -10,6 +10,7 @@
     "./kit": "./src/kit.ts",
     "./kit.css": "./src/kit.css",
     "./lab.js": "./src/lab.js",
+    "./runner.js": "./src/frame/runner.js",
     "./scripts": "./src/scripts.ts",
     "./standalone/page.html": "./src/standalone/page.html",
     "./standalone/storage.js": "./src/standalone/storage.js",

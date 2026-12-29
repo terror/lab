@@ -2,8 +2,8 @@ function send(message) {
   parent.postMessage(message, '*');
 }
 
-function report(problem) {
-  send({ type: 'error', message: String(problem) });
+function report(problem, broke = false) {
+  send({ type: 'error', broke, message: String(problem) });
 }
 
 const SETTLED_FRAMES = 5;
@@ -115,6 +115,7 @@ function startBridge({ messageLength, settledMs }) {
 
   new ResizeObserver(size).observe(document.documentElement);
 
+  addEventListener('load', () => send({ type: 'loaded' }));
   addEventListener('load', size);
   addEventListener('load', () => {
     let frames = 0;
@@ -139,8 +140,12 @@ function startBridge({ messageLength, settledMs }) {
     );
   });
 
-  addEventListener('error', (event) => report(event.message));
-  addEventListener('unhandledrejection', (event) => report(event.reason));
+  addEventListener('error', (event) => {
+    if (!event.message.startsWith('ResizeObserver loop')) {
+      report(event.message, true);
+    }
+  });
+  addEventListener('unhandledrejection', (event) => report(event.reason, true));
   addEventListener('securitypolicyviolation', (event) =>
     report('Blocked ' + event.effectiveDirective + ' ' + event.blockedURI)
   );

@@ -2,7 +2,9 @@ import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
 import bridge from '@lab/app-kit/bridge.js?raw';
 import lab from '@lab/app-kit/lab.js?raw';
+import runner from '@lab/app-kit/runner.js?raw';
 import store from '@lab/app-kit/store.js?raw';
+import { callScript, scriptElement } from '@lab/app-kit/template';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -258,4 +260,76 @@ test('an app says whether it drew anything', async () => {
       ].map(settled)
     )
   ).toEqual([true, true, false, false, true, false, true, false]);
+});
+
+test('a version that breaks as it loads leaves the last one that worked in place', async () => {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const run = callScript([runner], 'startRunner', {
+    bridge: scriptElement(
+      callScript([lab, store, bridge], 'startBridge', {
+        messageLength: 1,
+        settledMs: 0,
+      })
+    ),
+    errorLength: 100,
+    messageLength: 1,
+    prefetch: '',
+  });
+
+  frame.srcdoc = `<iframe id='a'></iframe><iframe id='b'></iframe>${scriptElement(run)}`;
+
+  const opened = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  document.body.append(frame);
+
+  await opened;
+
+  const { port1, port2 } = new MessageChannel();
+
+  const heard: unknown[] = [];
+
+  port1.addEventListener('message', ({ data }) => {
+    if (data.type !== 'size') {
+      heard.push(data.message ?? data.type);
+    }
+  });
+  port1.start();
+
+  frame.contentWindow?.postMessage({ type: 'lab:connect' }, '*', [port2]);
+
+  const load = async (html: string, keep = true) => {
+    heard.length = 0;
+
+    port1.postMessage({ html, keep, type: 'render' });
+
+    await expect.poll(() => heard.at(-1)).toBe('settled');
+
+    return [...heard];
+  };
+
+  const broken = '<script>foo()</script>';
+  const error = 'Uncaught ReferenceError: foo is not defined';
+
+  expect([
+    await load('foo', false),
+    await load(broken),
+    await load(broken),
+    await load('bar'),
+    await load(broken),
+    await load('baz'),
+    await load(broken, false),
+  ]).toEqual([
+    ['ready', 'shown', 'settled'],
+    [error, 'shown', 'settled'],
+    [error, 'shown', 'settled'],
+    ['shown', 'settled'],
+    [error, 'held', 'settled'],
+    ['shown', 'settled'],
+    [error, 'shown', 'settled'],
+  ]);
 });

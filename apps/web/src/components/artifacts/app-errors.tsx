@@ -7,11 +7,13 @@ const ERROR_LIMIT = 5;
 
 export function useAppErrors(version: number | undefined) {
   const [errors, setErrors] = useState<readonly string[]>([]);
+  const [held, setHeld] = useState(false);
   const [from, setFrom] = useState(version);
 
   if (version !== from) {
     setFrom(version);
     setErrors([]);
+    setHeld(false);
   }
 
   const onError = useCallback((message: string) => {
@@ -22,7 +24,9 @@ export function useAppErrors(version: number | undefined) {
     );
   }, []);
 
-  return { errors, onError };
+  const onHeld = useCallback(() => setHeld(true), []);
+
+  return { errors, held, onError, onHeld };
 }
 
 export function useAppTrial(
@@ -48,10 +52,12 @@ function fixRequest(title: string, errors: readonly string[]) {
 
 export function AppErrors({
   errors,
+  held,
   onFix,
   title,
 }: {
   errors: readonly string[];
+  held: boolean;
   onFix?: (request: string) => void;
   title: string;
 }) {
@@ -84,6 +90,7 @@ export function AppErrors({
           </Button>
         )}
       </div>
+      {held && <p>You’re still seeing the last version that worked.</p>}
       <ul className='flex flex-col gap-1 font-mono text-xs text-muted-foreground'>
         {errors.map((error) => (
           <li key={error} className='truncate'>

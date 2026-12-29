@@ -298,7 +298,7 @@ function Preview({
   const glide = useMoment('apps.glide').on;
   const peek = useMoment('apps.peek').on;
   const [showCode, setShowCode] = useState(false);
-  const { errors, onError } = useAppErrors(artifact.version);
+  const { errors, held, onError, onHeld } = useAppErrors(artifact.version);
   const download = useDownloadApp();
 
   const conversationId = useContext(ToolConversation);
@@ -411,6 +411,7 @@ function Preview({
                 kit={artifact.kit}
                 onCall={onCall}
                 onError={onError}
+                onHeld={onHeld}
                 onSend={onSend}
                 onSettled={onSettled}
                 onWatch={onWatch}
@@ -420,7 +421,7 @@ function Preview({
             )}
           </div>
         </div>
-        <AppErrors errors={errors} onFix={onSend} title={title} />
+        <AppErrors errors={errors} held={held} onFix={onSend} title={title} />
       </Card>
     </section>
   );

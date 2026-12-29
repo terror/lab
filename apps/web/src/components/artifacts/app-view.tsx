@@ -167,7 +167,7 @@ export function AppView({
 
   const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
-  const { errors, onError } = useAppErrors(shown?.version);
+  const { errors, held, onError, onHeld } = useAppErrors(shown?.version);
   const onSettled = useAppTrial(
     conversationId,
     { id: artifactId, version: shown?.version },
@@ -390,15 +390,18 @@ export function AppView({
               kit={kit}
               onCall={old ? onPreview : onCall}
               onError={onError}
+              onHeld={onHeld}
               onSend={old ? undefined : onSend}
               onSettled={onSettled}
               onWatch={onWatch}
+              past={old}
               title={title}
               tweaks={tweaked}
             />
           </div>
           <AppErrors
             errors={errors}
+            held={held}
             onFix={old ? undefined : onSend}
             title={title}
           />

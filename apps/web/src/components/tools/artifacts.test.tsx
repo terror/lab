@@ -185,8 +185,15 @@ test('an app reports how it ran while Lab waits for it, and only then', async ()
     const [port] = ports.splice(0);
 
     port?.postMessage({ message: 'corge', type: 'error' });
+    port?.postMessage({ type: 'held' });
 
     await expect.element(screen.getByText('corge')).toBeVisible();
+
+    await expect
+      .element(
+        screen.getByText('You’re still seeing the last version that worked.')
+      )
+      .toBeVisible();
 
     port?.postMessage({ blank: false, type: 'settled' });
 
