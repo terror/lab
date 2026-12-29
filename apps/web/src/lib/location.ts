@@ -25,8 +25,12 @@ export function useCurrentPath() {
 }
 
 export function useAddressError(describe: (error: string) => string) {
+  const { history } = useRouter();
+
   useEffect(() => {
-    const url = new URL(window.location.href);
+    const { href, state } = history.location;
+
+    const url = new URL(href, window.location.origin);
     const error = url.searchParams.get('error');
 
     if (!error) {
@@ -36,10 +40,10 @@ export function useAddressError(describe: (error: string) => string) {
     url.searchParams.delete('error');
     url.searchParams.delete('error_description');
 
-    window.history.replaceState(window.history.state, '', url);
+    history.replace(`${url.pathname}${url.search}${url.hash}`, state);
 
     notifyError(describe(error));
-  }, [describe]);
+  }, [describe, history]);
 }
 
 export function useOpenSettings() {

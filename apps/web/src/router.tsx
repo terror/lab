@@ -19,6 +19,7 @@ import { readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
 import { pageTransition } from '@/lib/feel/page-transition';
+import { homeScreenHistory } from '@/lib/home-screen-history';
 import { lazyPage } from '@/lib/lazy-page';
 import {
   Navigate,
@@ -284,6 +285,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadDelay: 80,
   defaultViewTransition: pageTransition(),
+  history: homeScreenHistory(),
   routeTree,
 });
 
