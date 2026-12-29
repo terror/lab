@@ -673,6 +673,37 @@ test('people hear about what others write and what Lab answers them', async () =
   ]);
 });
 
+test('an answer is still news when someone writes after asking', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  const id = await share(owner, [member]);
+
+  const finished = async () =>
+    (await call(owner.headers, 'GET', '/conversations/unread')).body.chats;
+
+  const answered = await finished();
+
+  await say(owner, id, 'bar');
+  await say(member, id, 'baz');
+
+  const written = { chats: await finished(), news: await news(owner) };
+
+  await say(member, id, '@Lab qux');
+  await settle(id);
+
+  expect({ asked: await news(owner), written }).toEqual({
+    asked: { chats: [], messages: [[member.name, '@Lab qux']] },
+    written: {
+      chats: answered,
+      news: { chats: [id], messages: [[member.name, 'baz']] },
+    },
+  });
+});
+
 test('someone mentioned hears about it even when more is written after', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
