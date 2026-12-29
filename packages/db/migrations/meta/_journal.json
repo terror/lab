@@ -470,6 +470,13 @@
       "when": 1798571465084,
       "tag": "0066_app_member",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798572032983,
+      "tag": "0067_app_home",
+      "breakpoints": true
     }
   ]
 }

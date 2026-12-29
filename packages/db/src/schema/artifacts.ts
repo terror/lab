@@ -28,6 +28,23 @@ export const app = pgTable(
   ]
 );
 
+export const appHome = pgTable(
+  'app_home',
+  {
+    conversationId: inConversation(),
+    artifactId: text('artifact_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    addedAt: timestamp('added_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.userId, table.conversationId, table.artifactId],
+    }),
+  ]
+);
+
 export const appMember = pgTable(
   'app_member',
   {

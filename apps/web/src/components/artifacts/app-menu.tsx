@@ -11,6 +11,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
+import { useAppOnHome, useHomeUpdate } from '@/lib/data/home-apps';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 import { useNavigate } from '@tanstack/react-router';
@@ -18,6 +19,7 @@ import {
   Copy,
   Download,
   Ellipsis,
+  House,
   LogOut,
   Pencil,
   UserPlus,
@@ -86,6 +88,8 @@ export function AppMenu({
 
   const [open, setOpen] = useState<'leave' | 'rename' | 'share'>();
   const people = useWorkspacePeople();
+  const { data: onHome = false } = useAppOnHome(conversationId, artifactId);
+  const place = useHomeUpdate(conversationId, artifactId);
   const copy = useCopyArtifact(conversationId, artifactId);
   const navigate = useNavigate();
 
@@ -113,6 +117,13 @@ export function AppMenu({
               Share
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem
+            disabled={place.isPending}
+            onSelect={() => place.mutate(!onHome)}
+          >
+            <House aria-hidden='true' />
+            {onHome ? 'Remove from home' : 'Add to home'}
+          </DropdownMenuItem>
           {owned && (
             <DropdownMenuItem onSelect={() => setOpen('rename')}>
               <Pencil aria-hidden='true' />

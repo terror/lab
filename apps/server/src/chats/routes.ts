@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { homeApps } from '../artifacts/home';
 import { listPins } from '../artifacts/pins';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
@@ -116,6 +117,7 @@ const conversations = new Hono()
   .get('/shared', async (c) =>
     c.json({ chats: await listShared(c.get('user').id) })
   )
+  .get('/home', async (c) => c.json({ apps: await homeApps(c.get('user').id) }))
   .get('/pins', async (c) => c.json({ pins: await listPins(c.get('user').id) }))
   .post('/', rateLimit('messages'), creation, async (c) => {
     const user = c.get('user');

@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { ownedChat, readableApp, readableChat } from '../chats/actions';
 import { sharing } from '../chats/sharing';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
 import { fileHeaders } from '../files/headers';
@@ -31,6 +32,7 @@ import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact, withChatImages } from './copy';
+import { addToHome, removeFromHome } from './home';
 import { appPeople, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { streamSaves } from './saves';
@@ -179,6 +181,31 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
+  .put(
+    '/:artifactId/home',
+    artifactParams,
+    readableApp,
+    artifact,
+    async (c) => {
+      await addToHome(
+        db,
+        [c.get('user').id],
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      );
+
+      return c.body(null, 204);
+    }
+  )
+  .delete('/:artifactId/home', artifactParams, readableApp, async (c) => {
+    await removeFromHome(
+      c.get('user').id,
+      c.var.conversation.id,
+      c.req.valid('param').artifactId
+    );
+
+    return c.body(null, 204);
+  })
   .post('/:artifactId/leave', artifactParams, readableApp, async (c) => {
     await leaveApp(
       c.get('user').id,
