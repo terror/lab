@@ -86,9 +86,11 @@ export function useTrashAction<T>(mutationFn: (value: T) => Promise<void>) {
 
 export function useDeleteForever() {
   const queryClient = useQueryClient();
+  const mutationKey = [...trashQueryKey, 'delete'];
 
   return useMutation({
     mutationFn: deleteForever,
+    mutationKey,
     onMutate: async ({ id, kind }: TrashRef) => {
       const { queryKey } = trashQueryOptions;
 
@@ -98,7 +100,10 @@ export function useDeleteForever() {
         items?.filter((item) => item.id !== id || item.kind !== kind)
       );
     },
-    onSettled: () => invalidateAll(queryClient, trashedQueryKeys),
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? invalidateAll(queryClient, trashedQueryKeys)
+        : undefined,
   });
 }
 
