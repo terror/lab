@@ -61,9 +61,9 @@ test('a file shows how far it has been read', async () => {
 test('a file being read is shown until it is attached', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  const text = Promise.withResolvers<string>();
+  const bytes = Promise.withResolvers<ArrayBuffer>();
 
-  vi.spyOn(File.prototype, 'text').mockReturnValue(text.promise);
+  vi.spyOn(File.prototype, 'arrayBuffer').mockReturnValue(bytes.promise);
 
   const { screen } = await renderWithQuery(composer());
 
@@ -73,7 +73,7 @@ test('a file being read is shown until it is attached', async () => {
 
   await expect.element(flask).toBeVisible();
 
-  text.resolve('foo');
+  bytes.resolve(new ArrayBuffer());
 
   await expect.element(flask).not.toBeInTheDocument();
 });

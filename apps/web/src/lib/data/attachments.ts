@@ -31,6 +31,16 @@ function shortenName(file: File) {
   return new File([file], `${title}${extension}`, { type: file.type });
 }
 
+function decodeText(bytes: ArrayBuffer) {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+
+    return text.includes('\u0000') ? undefined : text;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function readAttachment(
   original: File,
   limit: TextLimit,
@@ -64,9 +74,9 @@ export async function readAttachment(
     );
   }
 
-  const text = await file.text();
+  const text = decodeText(await file.arrayBuffer());
 
-  if (text.includes('\u0000')) {
+  if (text === undefined) {
     throw new Error(
       `Couldn’t read ${file.name} as text. Attach text files, PDFs, Word or Excel files, or images.`
     );

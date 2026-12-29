@@ -355,9 +355,9 @@ test('a message waits for the files still being read', async () => {
     composer({ draft: 'foo', onSubmit })
   );
 
-  const text = Promise.withResolvers<string>();
+  const bytes = Promise.withResolvers<ArrayBuffer>();
 
-  vi.spyOn(File.prototype, 'text').mockReturnValue(text.promise);
+  vi.spyOn(File.prototype, 'arrayBuffer').mockReturnValue(bytes.promise);
 
   const message = screen.getByLabelText('Message');
   const send = screen.getByRole('button', { name: 'Send' });
@@ -371,7 +371,7 @@ test('a message waits for the files still being read', async () => {
 
   expect(onSubmit).not.toHaveBeenCalled();
 
-  text.resolve('bar');
+  bytes.resolve(new ArrayBuffer());
 
   await expect.element(send).toBeEnabled();
   await userEvent.keyboard('{Enter}');
