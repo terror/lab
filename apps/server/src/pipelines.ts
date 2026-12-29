@@ -1,9 +1,9 @@
 import { appPipeline } from './artifacts/apps';
+import { toolUsePipeline } from './capabilities/tool-use';
 import { historyPipeline } from './chats/history';
+import { projectionPipeline } from './chats/projections';
 import { report } from './core/report';
 import { libraryPipeline } from './library/items';
-import { projectionPipeline } from './pipelines/projections';
-import { toolUsePipeline } from './pipelines/tool-use';
 import { usagePipeline } from './usage/events';
 import { flushHelperUsage } from './usage/helpers';
 

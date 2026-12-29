@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { askFirst } from './account/agent-sign-in';
 import { auth, requireUser } from './account/auth';
 import artifacts from './artifacts/routes';
-import capabilities from './capabilities';
+import capabilities from './capabilities/routes';
 import changelog from './changelog';
 import conversations from './chats/routes';
 import { clientMetadata, clientMetadataUrl } from './connectors/auth';

@@ -25,7 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import { projectOf } from '../projects/service';
-import { approve } from './outside';
+import { approve } from '../transcript/outside';
 import { addMemory, editMemory, removeMemory } from './service';
 import { tidy } from './tidy';
 

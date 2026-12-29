@@ -4,10 +4,10 @@ import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
-import { lineage, shownIn, within } from '../chats/lineage';
 import { db } from '../core/db';
 import { chatOf, contains, isShared } from '../core/records';
 import { words } from '../core/text';
+import { lineage, shownIn, within } from '../transcript/lineage';
 
 const table = schema.libraryItem;
 

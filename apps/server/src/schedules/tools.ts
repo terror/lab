@@ -27,11 +27,11 @@ import {
 import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
-import { latestMessage } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
 import { userTimezone } from '../core/timezone';
-import { approve } from '../memory/outside';
+import { latestMessage } from '../transcript/message-entry';
+import { approve } from '../transcript/outside';
 import { noteRun, quietRun } from './runs';
 import {
   type ScheduleUpdate,

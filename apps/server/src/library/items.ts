@@ -4,10 +4,10 @@ import { readSavedFile } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
-import { messageData, messagePerson } from '../chats/message-entry';
 import { db } from '../core/db';
 import { decodeText, storable } from '../core/text';
-import { entryPipeline } from '../pipelines/pipeline';
+import { messageData, messagePerson } from '../transcript/message-entry';
+import { entryPipeline } from '../transcript/pipeline';
 
 const table = schema.libraryItem;
 

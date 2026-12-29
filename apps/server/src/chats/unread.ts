@@ -21,15 +21,15 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { ownsOrFollows } from '../core/records';
-import { flushProjections } from '../pipelines/projections';
+import { messageData, recentMessages } from '../transcript/message-entry';
+import { askedBy } from '../transcript/payer';
 import { chatStates, running } from './activity';
 import { ask } from './asks';
 import { chatFailure } from './ending';
 import { flushHistory } from './history';
-import { messageData, recentMessages } from './message-entry';
 import { plain } from './message-search';
-import { askedBy } from './payer';
 import { readPlan } from './plan';
+import { flushProjections } from './projections';
 
 export const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
 

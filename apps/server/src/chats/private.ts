@@ -6,7 +6,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import { type ToolName, readDetails } from '@lab/protocol/details';
 
-import { isMessage } from './message-entry';
+import { isMessage } from '../transcript/message-entry';
 
 type Message = NonNullable<EntryRecord['model']>[number];
 

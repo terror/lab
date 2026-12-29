@@ -4,10 +4,10 @@ import { schema } from '@lab/db';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { latestMessage, messageSchedule } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { requireChat } from '../core/records';
+import { latestMessage, messageSchedule } from '../transcript/message-entry';
 import { computersOf } from './chat-computer';
 
 const chat = schema.conversation;

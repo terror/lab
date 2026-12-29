@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
-import { lineage, openItem, shownIn, within } from '../chats/lineage';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, isShared } from '../core/records';
@@ -17,6 +16,7 @@ import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
 import { previewPicture } from '../sandbox/pictures';
+import { lineage, openItem, shownIn, within } from '../transcript/lineage';
 import { flushLibrary } from './items';
 import { extractedName } from './service';
 

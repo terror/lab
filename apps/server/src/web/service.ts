@@ -1,8 +1,8 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
-import { requirePayer } from '../chats/payer';
 import { apiKey } from '../core/credentials';
+import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 

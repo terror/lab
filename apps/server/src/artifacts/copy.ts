@@ -10,12 +10,12 @@ import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 
 import { readChat, startChat } from '../chats/actions';
-import { lineage, within } from '../chats/lineage';
-import type { MessageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { OUTSIDE_CALL_ID } from '../memory/outside';
 import { modelChange, requireDefaultModel } from '../models/models';
+import { lineage, within } from '../transcript/lineage';
+import type { MessageData } from '../transcript/message-entry';
+import { OUTSIDE_CALL_ID } from '../transcript/outside';
 
 const free = {
   cacheRead: 0,

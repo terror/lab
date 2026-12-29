@@ -4,13 +4,13 @@ import { imageTypes } from '@lab/protocol/schemas';
 import { getTableName, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { requirePayer } from '../chats/payer';
 import { apiKey } from '../core/credentials';
 import { requireOwner } from '../core/records';
 import { queryRows } from '../core/rows';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
+import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 

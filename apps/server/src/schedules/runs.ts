@@ -10,10 +10,10 @@ import { failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
-import { latestMessage, messageSchedule } from '../chats/message-entry';
 import { plain } from '../chats/message-search';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledRun;
 

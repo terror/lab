@@ -2,10 +2,10 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
-import { signIn } from '../test/auth';
-import { branch, call, chat, entries } from '../test/client';
-import { script, toolCall } from '../test/models';
-import { db } from './core/db';
+import { signIn } from '../../test/auth';
+import { branch, call, chat, entries } from '../../test/client';
+import { script, toolCall } from '../../test/models';
+import { db } from '../core/db';
 
 test('a capability counts as tried once a chat has used it', async () => {
   const headers = await signIn();

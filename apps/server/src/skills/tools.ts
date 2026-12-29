@@ -23,7 +23,7 @@ import {
 import { randomUUID } from 'node:crypto';
 
 import { requireOwner } from '../core/records';
-import { approve } from '../memory/outside';
+import { approve } from '../transcript/outside';
 import {
   type SkillChange,
   createSkill,

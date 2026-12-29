@@ -17,10 +17,10 @@ import { z } from 'zod';
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { ownsOrFollows } from '../core/records';
-import { flushProjections } from '../pipelines/projections';
+import { askedBy } from '../transcript/payer';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
-import { askedBy } from './payer';
+import { flushProjections } from './projections';
 import { membership, unreadBy, unreadColumn } from './unread';
 
 export const listSchema = z.object({

@@ -27,7 +27,7 @@ import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { liveChat, requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { lineage, within } from './lineage';
+import { lineage, within } from '../transcript/lineage';
 import { type Period, findChats } from './message-search';
 
 const HISTORY_READ_LENGTH = 100_000;

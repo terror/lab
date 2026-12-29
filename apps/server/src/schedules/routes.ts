@@ -10,13 +10,13 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { running } from '../chats/activity';
 import { flushHistory } from '../chats/history';
+import { flushProjections } from '../chats/projections';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { changeUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
-import { flushProjections } from '../pipelines/projections';
 import { latestReports, listRuns } from './runs';
 import { runTask } from './scheduler';
 import {

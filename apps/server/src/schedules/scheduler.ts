@@ -6,13 +6,13 @@ import { HTTPException } from 'hono/http-exception';
 import { createChat } from '../chats/actions';
 import { chatState } from '../chats/activity';
 import { submitMessage } from '../chats/messages';
+import { project } from '../chats/projections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
 import { every } from '../core/records';
 import { report } from '../core/report';
 import { modelChange, requireDefaultModel } from '../models/models';
-import { project } from '../pipelines/projections';
 import { moveRun, runRequest, skipRun, startRun } from './runs';
 import { transitionTask } from './service';
 

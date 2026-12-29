@@ -3,11 +3,11 @@ import type { ToolName } from '@lab/protocol/details';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 
-import { requireUser } from './account/auth';
-import { db } from './core/db';
-import { imagesAvailable } from './images/service';
-import { flushToolUse } from './pipelines/tool-use';
-import { webAvailable } from './web/service';
+import { requireUser } from '../account/auth';
+import { db } from '../core/db';
+import { imagesAvailable } from '../images/service';
+import { webAvailable } from '../web/service';
+import { flushToolUse } from './tool-use';
 
 const FRESH_CHATS = 3;
 

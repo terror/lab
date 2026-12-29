@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { attended } from '../chats/attended';
 import { requireOwner } from '../core/records';
+import { attended } from '../transcript/attended';
 import { placeOf } from './place';
 import { networkMode } from './service';
 

@@ -24,7 +24,7 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { positiveId, validator } from '../http/validator';
-import { readOutside } from '../memory/outside';
+import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { copyArtifact, withChatImages } from './copy';

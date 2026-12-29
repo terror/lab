@@ -3,11 +3,11 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { HelperKind } from '@lab/harness';
 
-import { chatPayer } from '../chats/payer';
 import { db } from '../core/db';
 import { chatOf } from '../core/records';
 import { report } from '../core/report';
-import { retrying } from '../pipelines/retry';
+import { retrying } from '../core/retry';
+import { chatPayer } from '../transcript/payer';
 
 type UsageEvent = typeof schema.usageEvent.$inferInsert;
 

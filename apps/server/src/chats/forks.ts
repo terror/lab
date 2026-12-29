@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { type Segment, lineage } from './lineage';
+import { type Segment, lineage } from '../transcript/lineage';
 
 const table = schema.conversation;
 

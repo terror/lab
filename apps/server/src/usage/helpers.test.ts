@@ -5,8 +5,8 @@ import { and, eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { chat } from '../../test/client';
-import * as payer from '../chats/payer';
 import { db } from '../core/db';
+import * as payer from '../transcript/payer';
 import { flushHelperUsage, recordHelperUsage } from './helpers';
 
 test('usage that could not be saved is saved later', async () => {

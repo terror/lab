@@ -14,7 +14,7 @@ import {
   type MessageData,
   queuedEntry,
   storedMessage,
-} from './message-entry';
+} from '../transcript/message-entry';
 import { withoutPrivate } from './private';
 
 type Part = { data?: string; text?: string; type: string };
