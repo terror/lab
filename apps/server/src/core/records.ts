@@ -218,6 +218,16 @@ export async function sharedSince(id: ConversationId) {
   return row?.sharedAt ?? undefined;
 }
 
+export async function requireConversation(id: ConversationId) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  if (!conversation) {
+    throw new Error('This chat is gone.');
+  }
+
+  return conversation;
+}
+
 export async function isShared(id: ConversationId) {
   return (await sharedSince(id)) !== undefined;
 }

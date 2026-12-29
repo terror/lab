@@ -24,6 +24,7 @@ import chatRename from './tools/chat_rename.jinja' with { type: 'text' };
 import chatRetry from './tools/chat_retry.jinja' with { type: 'text' };
 import chatSearch from './tools/chat_search.jinja' with { type: 'text' };
 import chatSend from './tools/chat_send.jinja' with { type: 'text' };
+import chatShare from './tools/chat_share.jinja' with { type: 'text' };
 import chatStart from './tools/chat_start.jinja' with { type: 'text' };
 import chatStop from './tools/chat_stop.jinja' with { type: 'text' };
 import chatWait from './tools/chat_wait.jinja' with { type: 'text' };
@@ -109,6 +110,7 @@ export const descriptions = {
   chatRead: template<{ length: number }>(chatRead),
   chatRename: fixed(chatRename),
   chatRetry: fixed(chatRetry),
+  chatShare: fixed(chatShare),
   chatSearch: template<{ limit: number }>(chatSearch),
   chatSend: fixed(chatSend),
   chatStart: fixed(chatStart),

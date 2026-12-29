@@ -2,11 +2,13 @@ import { trashKinds } from '@/lib/data/trash';
 import { shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/protocol/chats';
 import type { ToolDetails } from '@lab/protocol/details';
-import { ArchiveRestore, Pencil, Pin, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Pencil, Pin, Trash2, UserPlus } from 'lucide-react';
 
 import { text } from './format';
 import { PreviewList } from './previews';
 import type { ToolRenderers, TypedView } from './types';
+
+const names = new Intl.ListFormat('en-US');
 
 type ChatView = TypedView<'chat_delete' | 'chat_pin' | 'chat_rename'>;
 
@@ -79,6 +81,35 @@ export const manageRenderers = {
     icon: Pencil,
     preview: chatPreview('Renamed', true),
     title: ({ active }) => (active ? 'Renaming a chat' : 'Renamed a chat'),
+  },
+  chat_share: {
+    icon: UserPlus,
+    preview: ({ details }) =>
+      details?.chat &&
+      details.people && (
+        <PreviewList
+          items={[
+            {
+              chatId: details.chat.id,
+              key: String(details.chat.id),
+              label: conversationTitle(text(details.chat.title)),
+              meta:
+                details.people.length > 0
+                  ? `Shared with ${names.format(details.people)}`
+                  : 'Nobody else is in it',
+            },
+          ]}
+        />
+      ),
+    title: ({ active, args }) => {
+      if (args.shared === false) {
+        return active
+          ? 'Removing people from a chat'
+          : 'Removed people from a chat';
+      }
+
+      return active ? 'Sharing a chat' : 'Shared a chat';
+    },
   },
   trash_empty: {
     icon: Trash2,

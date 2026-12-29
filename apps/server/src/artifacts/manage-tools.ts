@@ -1,7 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import {
-  arr,
   artifactId,
   bool,
   changeArtifact,
@@ -21,10 +19,14 @@ import {
 } from '@lab/harness';
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 
-import { workspacePeople } from '../chats/sharing';
-import { harness } from '../core/harness';
+import {
+  changedPeople,
+  nameList,
+  namedPeople,
+  peopleParameter,
+} from '../chats/named-people';
 import { toConversationId } from '../core/ids';
-import { canOpen, isShared } from '../core/records';
+import { canOpen, isShared, requireConversation } from '../core/records';
 import { requirePayer } from '../transcript/payer';
 import { deleteApp } from './apps';
 import { copyArtifact } from './copy';
@@ -32,24 +34,10 @@ import { chatParameter, findArtifact } from './find-app';
 import { appPeople, setAppPeople } from './people';
 import { restoreVersion, versionsOf } from './versions';
 
-const PEOPLE_LIMIT = 50;
-
-const PERSON_LENGTH = 200;
-
 const missing = (id: string) => failure(`No artifact has the id "${id}".`);
 
 const foreign = (title: string) =>
   failure(`"${title}" is someone else's, so only they can change it.`);
-
-async function requireConversation(id: ConversationId) {
-  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
-
-  if (!conversation) {
-    throw new Error('This chat is gone.');
-  }
-
-  return conversation;
-}
 
 export const rename = labTool({
   name: 'artifact_rename',
@@ -250,42 +238,13 @@ export const remove = waitingTool({
   },
 });
 
-type Person = { id: string; name: string };
-
-function findPerson(people: readonly Person[], name: string) {
-  const wanted = name.trim().toLowerCase();
-
-  const called = (read: (person: Person) => string | undefined) =>
-    people.filter((person) => read(person)?.toLowerCase() === wanted);
-
-  const [found, ...others] =
-    [
-      called((person) => person.name),
-      called((person) => person.name.split(' ')[0]),
-    ].find((matches) => matches.length > 0) ?? [];
-
-  return others.length > 0 ? undefined : found;
-}
-
-const names = new Intl.ListFormat('en');
-
-const nameList = (people: readonly Person[]) =>
-  names.format(people.map(({ name }) => name));
-
 export const share = waitingTool({
   name: 'artifact_share',
   description: descriptions.artifactShare,
   parameters: obj({
     chat: chatParameter,
     id: artifactId,
-    people: arr(
-      str({
-        description: 'The name of someone who uses this Lab.',
-        maxLength: PERSON_LENGTH,
-        minLength: 1,
-      }),
-      { maxItems: PEOPLE_LIMIT, minItems: 1 }
-    ),
+    people: peopleParameter,
     shared: bool({
       description: 'True to share it with them, false to stop sharing it.',
     }),
@@ -303,25 +262,11 @@ export const share = waitingTool({
       return foreign(title);
     }
 
-    const others = (await workspacePeople()).filter(
-      (person) => person.id !== ownerId
-    );
+    const { people: picked, problem } = await namedPeople(ownerId, people);
 
-    if (others.length === 0) {
-      return failure('Nobody else uses this Lab yet.');
+    if (!picked) {
+      return failure(problem);
     }
-
-    const chosen = people.map((name) => findPerson(others, name));
-
-    const unknown = people.filter((_, index) => !chosen[index]);
-
-    if (unknown.length > 0) {
-      return failure(
-        `No one person here is called ${names.format(unknown.map((name) => `"${name}"`))}. The others who use this Lab are ${nameList(others)}.`
-      );
-    }
-
-    const picked = others.filter((person) => chosen.includes(person));
 
     return whenApproved(
       requestApproval(api, context, {
@@ -336,11 +281,7 @@ export const share = waitingTool({
       }),
       'The user declined to change who it is shared with.',
       async () => {
-        const kept = (await appPeople(place, id)).filter(
-          (person) => !picked.some((one) => one.id === person.id)
-        );
-
-        const now = shared ? [...kept, ...picked] : kept;
+        const now = changedPeople(await appPeople(place, id), picked, shared);
 
         await setAppPeople(
           ownerId,
