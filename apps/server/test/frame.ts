@@ -92,6 +92,7 @@ export async function runner() {
     },
     navigator,
     parent,
+    setTimeout: (run: () => void) => run(),
   });
 
   const dispatch = (event: unknown) =>

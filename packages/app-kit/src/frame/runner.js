@@ -1,8 +1,13 @@
+const LOADED_MS = 200;
+
 function startRunner({ bridge, errorLength, messageLength, prefetch }) {
   const frames = [document.getElementById('a'), document.getElementById('b')];
   let shown = 0;
   let pending = -1;
+  let held = false;
   let port;
+
+  const states = frames.map(() => ({ broke: false, keep: false }));
 
   const calls = new Map();
   let called = 0;
@@ -13,15 +18,43 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
     );
   };
 
+  const drop = (index) => frames[index].removeAttribute('srcdoc');
+
+  const loaded = (index) => {
+    if (index !== pending || held) {
+      return;
+    }
+
+    if (
+      states[index].broke &&
+      states[index].keep &&
+      states[shown].keep &&
+      !states[shown].broke
+    ) {
+      held = true;
+      port.postMessage({ type: 'held' });
+      return;
+    }
+
+    shown = index;
+    pending = -1;
+    show(index);
+    drop(1 - index);
+    port.postMessage({ type: 'shown' });
+  };
+
   frames.forEach((frame, index) => {
     frame.addEventListener('load', () => {
-      if (index === pending) {
-        shown = index;
-        pending = -1;
-        show(index);
-        frames[1 - index].removeAttribute('srcdoc');
-        port.postMessage({ type: 'shown' });
-      }
+      const state = states[index];
+
+      setTimeout(
+        () => {
+          if (state === states[index]) {
+            loaded(index);
+          }
+        },
+        state.scripts ? LOADED_MS : 0
+      );
     });
   });
 
@@ -58,6 +91,13 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
           const next = 1 - shown;
 
           pending = next;
+          held = false;
+
+          states[next] = {
+            broke: false,
+            keep: message.keep === true,
+            scripts,
+          };
 
           calls.forEach((call, id) => {
             if (call.source === frames[next].contentWindow) {
@@ -145,7 +185,19 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
       }
     }
 
+    const index = frames.findIndex(
+      (frame) => frame.contentWindow === event.source
+    );
+
+    if (data.type === 'loaded') {
+      loaded(index);
+    }
+
     if (data.type === 'error' && typeof data.message === 'string') {
+      if (index === pending && data.broke === true) {
+        states[index].broke = true;
+      }
+
       port.postMessage({
         type: 'error',
         message: data.message.slice(0, errorLength),
@@ -154,6 +206,12 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
 
     if (data.type === 'settled' && typeof data.blank === 'boolean') {
       port.postMessage({ type: 'settled', blank: data.blank });
+
+      if (held && index === pending) {
+        pending = -1;
+        held = false;
+        drop(index);
+      }
     }
 
     if (data.type === 'watch') {

@@ -18,6 +18,7 @@ const SETTLED_MS = 300;
 
 const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('held') }),
   z.object({ type: z.literal('shown') }),
   z.object({ height: z.number(), type: z.literal('size') }),
   z.object({
@@ -66,14 +67,16 @@ async function answer(
 
 type View = FrameView & {
   html: string;
+  past: boolean;
   scripts: boolean;
   title: string;
 };
 
-function renderMessage({ html, scripts, title, ...view }: View) {
+function renderMessage({ html, past, scripts, title, ...view }: View) {
   return {
     dark: view.dark,
     html: framed(html, view),
+    keep: !past,
     scripts,
     title,
     type: 'render',
@@ -90,9 +93,11 @@ export function SandboxFrame({
   kit,
   onCall,
   onError,
+  onHeld,
   onSend,
   onSettled,
   onWatch,
+  past = false,
   place,
   preview = false,
   scripts = true,
@@ -108,9 +113,11 @@ export function SandboxFrame({
   kit?: number;
   onCall?: FrameCall;
   onError?: (message: string) => void;
+  onHeld?: () => void;
   onSend?: (text: string) => void;
   onSettled?: (blank: boolean) => void;
   onWatch?: (onSaved: (key?: string) => void) => () => void;
+  past?: boolean;
   place?: string;
   preview?: boolean;
   scripts?: boolean;
@@ -126,10 +133,12 @@ export function SandboxFrame({
     fill,
     html,
     kit,
+    past,
     scripts,
     title,
     tweaks,
   });
+  const hold = useRef(onHeld);
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
@@ -149,15 +158,16 @@ export function SandboxFrame({
 
   useEffect(() => {
     handle.current = onCall;
+    hold.current = onHeld;
     report.current = onError;
     sendText.current = onSend;
     settled.current = onSettled;
-  }, [onCall, onError, onSend, onSettled]);
+  }, [onCall, onError, onHeld, onSend, onSettled]);
 
   useEffect(() => {
-    latest.current = { ...latest.current, fill, html, kit, scripts };
+    latest.current = { ...latest.current, fill, html, kit, past, scripts };
     port.current?.postMessage(renderMessage(latest.current));
-  }, [fill, html, kit, scripts]);
+  }, [fill, html, kit, past, scripts]);
 
   useEffect(() => {
     latest.current = { ...latest.current, title };
@@ -227,6 +237,9 @@ export function SandboxFrame({
           break;
         case 'error':
           report.current?.(message.message);
+          break;
+        case 'held':
+          hold.current?.();
           break;
         case 'ready':
           channel.port1.postMessage(renderMessage(latest.current));
