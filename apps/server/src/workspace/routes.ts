@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { requireAdmin, requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { validator } from '../http/validator';
+import { imageModelChoices, setImageModel } from '../images/service';
 import {
   modelChoices,
   setAllowedModels,
@@ -40,6 +41,16 @@ const workspace = new Hono()
 
     return c.body(null, 204);
   })
+  .get('/image-models', async (c) => c.json(await imageModelChoices()))
+  .put(
+    '/image-model',
+    validator('json', z.object({ id: z.string().min(1).max(200) })),
+    async (c) => {
+      await setImageModel(c.req.valid('json').id);
+
+      return c.body(null, 204);
+    }
+  )
   .get('/models', async (c) =>
     c.json({ ...(await modelChoices()), used: await recentlyUsed() })
   )

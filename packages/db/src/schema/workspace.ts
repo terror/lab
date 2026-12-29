@@ -35,6 +35,7 @@ export const workspace = pgTable(
       enum: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
     }),
     allowedModels: jsonb('allowed_models').$type<ModelKey[]>(),
+    imageModel: text('image_model'),
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())

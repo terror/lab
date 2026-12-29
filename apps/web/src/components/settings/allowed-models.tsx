@@ -30,7 +30,7 @@ import {
   modelsQueryOptions,
   sameModel,
 } from '@/lib/data/models';
-import { formatCompact, plural } from '@/lib/format';
+import { formatCompact, formatPrice, plural } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
@@ -48,22 +48,13 @@ type Scope = (typeof scopes)[number]['value'];
 
 const list = new Intl.ListFormat('en');
 
-const dollars = new Intl.NumberFormat('en-US', {
-  currency: 'USD',
-  maximumFractionDigits: 3,
-  minimumFractionDigits: 2,
-  style: 'currency',
-  trailingZeroDisplay: 'stripIfInteger',
-});
-
 function details({ contextWindow, price, providerName }: OfferedModel) {
   const paid = price.input > 0 || price.output > 0;
 
   return [
     providerName,
     `${formatCompact(contextWindow)} context`,
-    paid &&
-      `${dollars.format(price.input)} in, ${dollars.format(price.output)} out`,
+    paid && `${formatPrice(price.input)} in, ${formatPrice(price.output)} out`,
   ]
     .filter(Boolean)
     .join(', ');

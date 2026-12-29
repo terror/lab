@@ -110,7 +110,13 @@ const settingsWords: Record<SettingsSection, string[]> = {
   skills: ['reusable instructions'],
   trash: ['deleted chats', 'restore'],
   usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
-  workspace: ['people', 'invite', 'default model', 'allowed models'],
+  workspace: [
+    'people',
+    'invite',
+    'default model',
+    'allowed models',
+    'image model',
+  ],
 };
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];

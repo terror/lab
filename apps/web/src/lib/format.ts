@@ -20,6 +20,13 @@ const preciseFormat = {
   minimumFractionDigits: 4,
 } as const satisfies Intl.NumberFormatOptions;
 
+const priceFormat = {
+  ...currencyFormat,
+  maximumFractionDigits: 3,
+  minimumFractionDigits: 2,
+  trailingZeroDisplay: 'stripIfInteger',
+} as const satisfies Intl.NumberFormatOptions;
+
 export const compactFormat = {
   maximumFractionDigits: 1,
   notation: 'compact',
@@ -28,6 +35,8 @@ export const compactFormat = {
 const currency = new Intl.NumberFormat('en-US', currencyFormat);
 
 const precise = new Intl.NumberFormat('en-US', preciseFormat);
+
+const price = new Intl.NumberFormat('en-US', priceFormat);
 
 const compact = new Intl.NumberFormat('en-US', compactFormat);
 
@@ -75,6 +84,10 @@ export function formatSpend(value: number) {
   return value > 0 && value < 1
     ? precise.format(value)
     : currency.format(value);
+}
+
+export function formatPrice(value: number) {
+  return price.format(value);
 }
 
 export function formatCompact(value: number) {
