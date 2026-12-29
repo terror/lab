@@ -9,14 +9,14 @@ export const tellOptions = [
 
 export function taskSchedule(task: ScheduledTask, now: number) {
   if (!task.enabled) {
-    return `${task.description} · Paused`;
+    return `${task.description}\u00a0· Paused`;
   }
 
   if (!task.nextRunAt) {
     return task.description;
   }
 
-  return `${task.description} · Next run ${untilRun(task.nextRunAt, now)}`;
+  return `${task.description}\u00a0· Next run ${untilRun(task.nextRunAt, now)}`;
 }
 
 function folds(first: TaskRun, run: TaskRun) {
