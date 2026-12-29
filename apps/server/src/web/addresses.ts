@@ -17,9 +17,11 @@ const PAGE = 100;
 
 const REMEMBERED = 500;
 
-const BEFORE = /(?:^|[^\w.-])(?:www\.)?$/i;
+const BEFORE = /(?<![\w.-])(?:www\.)?/;
 
-const AFTER = /^\/?[!'*,.:;?_~]*(?:$|[\s"#()<>[\\\]^`{|}]|[^\x21-\x7e])/;
+const AFTER = /(?=\/?[!'*,.:;?_~]*(?:$|[\s"#()<>[\\\]^`{|}]|[^\x21-\x7e]))/;
+
+const HOST = /^([^#/?]*@)?([^#/?]*)/;
 
 const sources: ReadonlySet<string> = new Set<ToolName>([
   'place_search',
@@ -62,32 +64,21 @@ function spellings(url: string) {
   return [...new Set([bare(url), bare(address)])].filter(Boolean);
 }
 
-function mentions(text: string, address: string) {
-  const content = address.includes('/') ? text : text.toLowerCase();
+function mentionOf(address: string) {
+  const [start, user = '', host = ''] = HOST.exec(address) ?? [''];
 
-  for (
-    let index = content.indexOf(address);
-    index !== -1;
-    index = content.indexOf(address, index + 1)
-  ) {
-    const end = index + address.length;
+  const rest = address.slice(start.length);
 
-    if (
-      BEFORE.test(content.slice(Math.max(0, index - 5), index)) &&
-      AFTER.test(content.slice(end, end + 10))
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  return new RegExp(
+    `(?i:${BEFORE.source})${RegExp.escape(user)}(?i:${RegExp.escape(host)})${RegExp.escape(rest)}${AFTER.source}`
+  );
 }
 
 export function hasAddress(contents: readonly string[], url: string) {
-  const addresses = spellings(url);
+  const mentions = spellings(url).map(mentionOf);
 
   return contents.some((text) =>
-    addresses.some((address) => mentions(text, address))
+    mentions.some((mention) => mention.test(text))
   );
 }
 
