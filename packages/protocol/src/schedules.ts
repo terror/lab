@@ -47,6 +47,10 @@ function step(field: string, total: number) {
   return size > 1 && total % size === 0 ? size : undefined;
 }
 
+export function clockTime(hour: number, minute: number) {
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 function times(minute: string, hour: string) {
   const at = number(minute, 59);
 
@@ -59,10 +63,7 @@ function times(minute: string, hour: string) {
   const shown = hours
     .flatMap((value) => value ?? [])
     .toSorted((a, b) => a - b)
-    .map(
-      (value) =>
-        `${value % 12 || 12}:${String(at).padStart(2, '0')} ${value < 12 ? 'AM' : 'PM'}`
-    );
+    .map((value) => clockTime(value, at));
 
   return list.format(new Set(shown));
 }

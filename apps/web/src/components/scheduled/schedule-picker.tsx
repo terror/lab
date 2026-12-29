@@ -14,6 +14,7 @@ import {
   zoneName,
 } from '@lab/protocol/schedules';
 
+import { TimeInput } from './time-input';
 import { type Timing, cronOf } from './timing';
 
 const kinds = [
@@ -121,12 +122,9 @@ export function SchedulePicker({
           )}
           <Field>
             <FieldLabel htmlFor='task-time'>Time</FieldLabel>
-            <Input
+            <TimeInput
               id='task-time'
-              onChange={(event) =>
-                onChange({ ...timing, time: event.target.value })
-              }
-              type='time'
+              onChange={(next) => onChange({ ...timing, time: next })}
               value={time}
             />
           </Field>
