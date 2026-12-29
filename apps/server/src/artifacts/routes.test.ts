@@ -52,6 +52,12 @@ test('artifacts are updated by unique edits or rewrites and read back', async ()
     }),
     toolCall('artifact_update', { content: '<i>foo</i>', id: 'baz' }),
     toolCall('artifact_read', { id: 'baz' }),
+    toolCall('artifact_read', { find: 'FOO', id: 'baz' }),
+    toolCall('artifact_read', { find: 'qux', id: 'baz' }),
+    toolCall('artifact_update', {
+      edits: [{ new: 'qux', old: '<i>foo</b>' }],
+      id: 'baz',
+    }),
     fauxAssistantMessage('done')
   );
 
@@ -62,7 +68,10 @@ test('artifacts are updated by unique edits or rewrites and read back', async ()
     'Updated the artifact "Baz" (baz) to version 2, 30 characters.',
     'Edit 1 must match exactly once, but its old text matches 2 times.',
     'Updated the artifact "Baz" (baz) to version 3, 10 characters.',
-    '"Baz" version 3:\n\n<i>foo</i>',
+    '"Baz" version 3, 10 characters:\n\n<i>foo</i>',
+    '"Baz" version 3, 10 characters:\n\nFrom character 0:\n\n<i>foo</i>',
+    '"Baz" version 3, 10 characters:\n\nNothing in it matches "qux".',
+    'Edit 1 must match exactly once, but its old text matches 0 times. The closest text is:\n\n<i>foo</i>',
   ]);
 });
 
@@ -125,7 +134,7 @@ test('a retried reply starts from the artifacts it had before it', async () => {
     ['Showed the artifact "Baz" (bar, version 1, 10 characters) to the user.'],
     [
       'Showed the artifact "Baz" (bar, version 1, 10 characters) to the user.',
-      '"Baz" version 1:\n\n<p>foo</p>',
+      '"Baz" version 1, 10 characters:\n\n<p>foo</p>',
     ],
   ]);
 });
