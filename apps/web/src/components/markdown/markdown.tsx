@@ -85,6 +85,7 @@ function Streamdown(props: StreamdownProps) {
       linkSafety={linkSafety}
       plugins={plugins}
       remarkPlugins={remarkPlugins}
+      tableMaxHeight='none'
       {...props}
     />
   );

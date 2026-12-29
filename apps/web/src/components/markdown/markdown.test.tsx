@@ -163,6 +163,25 @@ test('code blocks and tables can be scrolled from the keyboard', async () => {
     ]);
 });
 
+test('a long table shows every row without scrolling by itself', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {'| foo |\n| --- |\n' + '| bar |\n'.repeat(20)}
+    </Markdown>
+  );
+
+  await expect
+    .poll(() => {
+      const { clientHeight, scrollHeight } =
+        screen.container.querySelector('[aria-label=Table]') ?? {};
+
+      return clientHeight && scrollHeight === clientHeight;
+    })
+    .toBe(true);
+});
+
 test('table buttons show above the table on a touch screen', async () => {
   await emulateTouch();
   stubPreferences();

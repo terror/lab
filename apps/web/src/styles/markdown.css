@@ -88,6 +88,17 @@
   border: 0;
 }
 
+@media (max-width: 767px) {
+  [data-streamdown='table'] {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  :is([data-streamdown='table-header-cell'], [data-streamdown='table-cell']) {
+    max-width: 16rem;
+  }
+}
+
 [data-streamdown='table-header'] {
   border-bottom: 1px solid var(--border);
   background-color: transparent;
