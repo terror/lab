@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
+import { mac, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -102,6 +103,28 @@ test('suspending someone stops their computer', async () => {
   await db.delete(schema.workspaceMember);
 
   expect([...provider.computers.values()]).toEqual(['stopped']);
+});
+
+test('a Mac can be shared while the cloud computer cannot be reached', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    inspect: async () => {
+      throw new Error('foo');
+    },
+  });
+
+  expect({
+    saved: await share(headers),
+    status: (await call(headers, 'GET', '/computer')).status,
+  }).toEqual({
+    saved: {
+      body: { mac: { ...mac, connected: false }, network: 'ask' },
+      status: 200,
+    },
+    status: 500,
+  });
 });
 
 async function computerProvider(headers: Headers) {

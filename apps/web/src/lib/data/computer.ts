@@ -1,5 +1,9 @@
 import { inDesktopApp } from '@/lib/native';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { z } from 'zod';
 
@@ -48,10 +52,26 @@ function changeComputer(json: Change) {
   return call(client.computer.$patch({ json }));
 }
 
+async function showSaved(
+  saved: Awaited<ReturnType<typeof changeComputer>>,
+  queryClient: QueryClient
+) {
+  await queryClient.cancelQueries(computerQueryOptions);
+
+  queryClient.setQueryData(
+    computerQueryOptions.queryKey,
+    (status) => status && { ...status, ...saved }
+  );
+  queryClient.setQueryData(
+    computerPlacesQueryOptions.queryKey,
+    (places) => places && { ...places, mac: saved.mac }
+  );
+}
+
 export function useComputerChange() {
   return useRefreshMutation(changeComputer, {
-    invalidate: [computerPlacesQueryOptions.queryKey],
-    set: computerQueryOptions.queryKey,
+    invalidate: [computerQueryOptions.queryKey],
+    onSuccess: showSaved,
   });
 }
 
@@ -70,19 +90,15 @@ export function useChooseFolder() {
 
       return {
         device,
-        status: await changeComputer({ mac: { ask, folder, id, name } }),
+        saved: await changeComputer({ mac: { ask, folder, id, name } }),
       };
     },
     {
-      invalidate: [computerPlacesQueryOptions.queryKey],
+      invalidate: [computerQueryOptions.queryKey],
       onSuccess: async (chosen, queryClient) => {
         if (chosen) {
-          await queryClient.cancelQueries(computerQueryOptions);
+          await showSaved(chosen.saved, queryClient);
 
-          queryClient.setQueryData(
-            computerQueryOptions.queryKey,
-            chosen.status
-          );
           queryClient.setQueryData(deviceQueryOptions.queryKey, chosen.device);
         }
       },

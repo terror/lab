@@ -1,4 +1,5 @@
 import {
+  computerPlacesQueryOptions,
   computerQueryOptions,
   deviceQueryOptions,
   useComputerChange,
@@ -11,14 +12,14 @@ import { useEffect } from 'react';
 export function MacLink() {
   const queryClient = useQueryClient();
   const device = useDevice();
-  const { data: status } = useQuery(computerQueryOptions);
+  const { data: places } = useQuery(computerPlacesQueryOptions);
   const { mutate: change } = useComputerChange();
 
   const shared = device?.folder ? device.id : undefined;
 
-  const linked = shared !== undefined && status?.mac?.id === shared;
+  const linked = shared !== undefined && places?.mac?.id === shared;
 
-  const mac = linked ? status?.mac : undefined;
+  const mac = linked ? places?.mac : undefined;
 
   const ask = device?.ask;
 
@@ -30,7 +31,7 @@ export function MacLink() {
     }
   }, [ask, change, mac]);
 
-  const left = shared !== undefined && status !== undefined && !linked;
+  const left = shared !== undefined && places !== undefined && !linked;
 
   useEffect(() => {
     if (!linked) {
