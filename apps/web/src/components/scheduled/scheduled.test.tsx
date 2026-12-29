@@ -1,4 +1,5 @@
 import { scheduledSamples } from '@/lib/data/samples';
+import '@/index.css';
 import { renderWithRouter, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
@@ -322,4 +323,32 @@ test('a task you ran opens its chat only if you stay on the page', async () => {
     '/c/7',
     '/library',
   ]);
+});
+
+test('a schedule too long for one line is not cut', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/schedules'
+      ? Response.json({
+          tasks: [
+            {
+              conversationId: null,
+              description: 'foo '.repeat(30).trim(),
+              enabled: true,
+              id: 1,
+              title: 'bar',
+            },
+          ],
+        })
+      : Response.json({ default: null, models: [] })
+  );
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  const schedule = screen.getByText(/^foo/);
+
+  await expect.element(schedule).toBeVisible();
+
+  const { clientWidth, scrollWidth } = schedule.element();
+
+  expect(scrollWidth).toBe(clientWidth);
 });
