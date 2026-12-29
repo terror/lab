@@ -2,6 +2,7 @@ import { LabMark } from '@/components/shared/lab-mark';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
+import { Spinner } from '@/components/ui/spinner';
 import {
   Tooltip,
   TooltipContent,
@@ -12,7 +13,15 @@ import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { ArrowUp, Mic, Square } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import { type ComponentProps, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentProps,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+const SENDING_DELAY_MS = 150;
 
 export function DictateButton({
   listening,
@@ -105,6 +114,11 @@ const actions = {
     label: 'Send',
     type: 'submit',
   },
+  sending: {
+    glyph: <Spinner />,
+    label: 'Send',
+    type: 'submit',
+  },
   stop: {
     glyph: <Square aria-hidden='true' className='size-3 fill-current' />,
     label: 'Stop',
@@ -112,16 +126,34 @@ const actions = {
   },
 } as const;
 
+function sendMode(stopping: boolean, slow: boolean) {
+  if (stopping) {
+    return 'stop';
+  }
+
+  return slow ? 'sending' : 'send';
+}
+
 export function SendOrStop({
   disabled,
   onStop,
+  sending,
   stopping,
 }: {
   disabled: boolean;
   onStop: (() => void) | undefined;
+  sending: boolean;
   stopping: boolean;
 }) {
-  const mode = stopping ? 'stop' : 'send';
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(sending), SENDING_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [sending]);
+
+  const mode = sendMode(stopping, slow);
 
   const { glyph, label, type } = actions[mode];
 
@@ -136,6 +168,7 @@ export function SendOrStop({
   return (
     <Button
       ref={button}
+      aria-busy={sending && !stopping}
       aria-label={label}
       className='rounded-full disabled:opacity-100'
       disabled={!stopping && disabled}

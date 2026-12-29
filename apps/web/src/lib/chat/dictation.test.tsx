@@ -291,6 +291,7 @@ test('sending while recording writes down what you said first', async () => {
   await send.click();
 
   await expect.element(send).toBeDisabled();
+  await expect.element(send).toHaveAttribute('aria-busy', 'true');
 
   expect(onSubmit).not.toHaveBeenCalled();
 

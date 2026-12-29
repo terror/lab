@@ -68,6 +68,29 @@ test('the send arrow turns into the stop square when a run starts', async () => 
   expect(screen.getByRole('button', { name: 'Stop' }).element()).toBe(send);
 });
 
+test('the send button shows a spinner while sending takes a moment', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(
+    composer({ draft: 'foo', submitting: true })
+  );
+
+  const send = screen.getByRole('button', { name: 'Send' });
+
+  const spinning = () =>
+    send.element().querySelector("[data-slot='spinner']") !== null;
+
+  expect(spinning()).toBe(false);
+
+  await expect.element(send).toHaveAttribute('aria-busy', 'true');
+  await expect.poll(spinning).toBe(true);
+
+  await screen.rerender(composer({ draft: 'foo', submitting: false }));
+
+  await expect.element(send).toHaveAttribute('aria-busy', 'false');
+  await expect.poll(spinning).toBe(false);
+});
+
 test('focus moves to the message box when a stopped run ends', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
