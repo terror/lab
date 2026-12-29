@@ -22,7 +22,7 @@ test('a queued message says so after its text and can be cancelled', async () =>
 
 test('a quote shows apart from the message under it', async () => {
   const { screen } = await renderWithQuery(
-    <QueuedMessage bubble={{ id: 'foo', text: '> bar\n\nbaz' }} />
+    <QueuedMessage bubble={{ id: 'foo', text: '> **bar**\n\nbaz' }} />
   );
 
   expect({

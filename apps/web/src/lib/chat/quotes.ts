@@ -1,9 +1,19 @@
+import { plain } from './plain';
+
 const leading = /^((?:>(?: .*)?(?:\n|$))+)\n*/;
 
 export function withQuotes(quotes: readonly string[], text: string) {
   return [...quotes.map((quote) => quote.replace(/^/gm, '> ')), text]
     .filter(Boolean)
     .join('\n\n');
+}
+
+export function quotePreview(quote: string) {
+  return (
+    plain(quote)
+      .replace(/\n\s*\n/g, '\n')
+      .trim() || quote
+  );
 }
 
 export function splitQuotes(content: string): {

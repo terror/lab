@@ -29,6 +29,8 @@ const STOP = '\u0002';
 
 const OPENING_LENGTH = 200;
 
+const LINK = String.raw`\[([^][]+)\]\([^)[]*\)`;
+
 const MARKED_LENGTH = 20_000;
 
 const MARKED_MESSAGES = 50;
@@ -276,7 +278,7 @@ export async function searchMessages(
       best.title,
       best.project_id,
       best.updated_at,
-      ts_headline('english', ${table.text}, ${terms}, ${options}) as snippet
+      ts_headline('english', regexp_replace(${table.text}, ${LINK}, '\\1', 'g'), ${terms}, ${options}) as snippet
     from best
     join ${table} on ${table.entryId} = best.entry_id
     order by best.score desc

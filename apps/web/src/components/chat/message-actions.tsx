@@ -3,7 +3,7 @@ import { CopyAction } from '@/components/shared/copy-action';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
-import { withoutCitations } from '@/lib/chat/citations';
+import { plain } from '@/lib/chat/plain';
 import { ViewRun } from '@/lib/chat/view-run';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
@@ -22,20 +22,6 @@ import {
   Volume2,
 } from 'lucide-react';
 import { type ReactNode, use, useEffect, useRef, useState } from 'react';
-
-function plain(markdown: string) {
-  return withoutCitations(markdown)
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
-    .replace(/^[ \t]*(?:[*_-][ \t]*){3,}$/gm, '')
-    .replace(/^[ \t]*\|[ \t|:-]+$/gm, '')
-    .replace(/^[ \t]*\|.*\|[ \t]*$/gm, (row) => row.replaceAll('|', ''))
-    .replace(/^[ \t]*(?:>[ \t]*|(?:#{1,6}|[*+-])[ \t]+)+/gm, '')
-    .replace(/(`+)(.+?)\1/g, '$2')
-    .replace(/(\*\*|~~)(?=\S)(.+?)(?<=\S)\1/g, '$2')
-    .replace(/\*(?=\S)(.+?)(?<=\S)\*/g, '$1')
-    .replace(/(?<!\w)(_{1,2})(?=\S)(.+?)(?<=\S)\1(?!\w)/g, '$2');
-}
 
 function SpeakAction({ text }: { text: string }) {
   const [speaking, setSpeaking] = useState(false);
@@ -60,7 +46,9 @@ function SpeakAction({ text }: { text: string }) {
       return;
     }
 
-    const next = new SpeechSynthesisUtterance(plain(text));
+    const next = new SpeechSynthesisUtterance(
+      plain(text.replace(/```[\s\S]*?```/g, ' '))
+    );
 
     const done = () => {
       if (utterance.current === next) {

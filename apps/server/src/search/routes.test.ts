@@ -62,6 +62,24 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
   });
 });
 
+test('a search result shows the words of a link it cuts', async () => {
+  const headers = await signIn();
+
+  await chat(headers, {
+    content: `[${'bar '.repeat(30)}foo](https://baz.test) qux`,
+  });
+
+  await settle();
+
+  const { body } = await call(headers, 'GET', '/search?q=foo');
+
+  expect(
+    body.chats.map(({ snippet }: { snippet: { text: string }[] }) =>
+      snippet.map(({ text }) => text).join('')
+    )
+  ).toEqual([`${'bar '.repeat(22)}foo qux`]);
+});
+
 test('finding in a chat lists every message that matches and the words to mark', async () => {
   const headers = await signIn();
 
