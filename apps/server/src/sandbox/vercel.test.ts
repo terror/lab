@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { signIn } from '../../test/auth';
 import { call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { credentials } from '../models/credentials';
+import { credentials } from '../core/credentials';
 import { downloads, readUpTo, settling, vercel } from './vercel';
 
 test('reading a file stops at the limit', async () => {

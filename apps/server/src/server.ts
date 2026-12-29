@@ -1,11 +1,11 @@
 import { sealOAuthTokens } from './account/auth';
 import app from './app';
 import { startConnectors } from './connectors/connections';
+import { resealSecrets } from './core/credentials';
 import { harness } from './core/harness';
 import { initSentry } from './core/instrument';
 import { report } from './core/report';
 import { env } from './env';
-import { resealSecrets } from './models/credentials';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';

@@ -13,10 +13,10 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import type { Fetch } from '../core/addresses';
+import { openSecret, sealSecret } from '../core/credentials';
 import { type Transaction, db } from '../core/db';
 import { policy } from '../core/policy';
 import { env } from '../env';
-import { openSecret, sealSecret } from '../models/credentials';
 import { connectorService } from './services';
 
 const table = schema.connectorAuth;
