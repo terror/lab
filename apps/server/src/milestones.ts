@@ -79,13 +79,11 @@ const reached = {
   (ownerId: string) => Promise<Date | undefined>
 >;
 
-const names = ['app', 'chat', 'run'] as const;
-
 async function record(ownerId: string) {
   const known = await db.select().from(table).where(eq(table.ownerId, ownerId));
 
   const found = await Promise.all(
-    names
+    table.name.enumValues
       .filter((name) => !known.some((milestone) => milestone.name === name))
       .map(async (name) => {
         const reachedAt = await reached[name](ownerId);
