@@ -1,3 +1,4 @@
+import { usePhone } from '@/lib/media';
 import { readStored } from '@/lib/storage';
 import type { QueryClient } from '@tanstack/react-query';
 import {
@@ -114,6 +115,8 @@ const settingsWords: Record<SettingsSection, string[]> = {
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 
+const keyboardSections: SettingsSection[] = ['shortcuts'];
+
 export const openingSection: SettingsSection = 'profile';
 
 export function settingMatches(section: SettingsSection, query: string) {
@@ -125,11 +128,15 @@ export function settingMatches(section: SettingsSection, query: string) {
 
 export function useSettingsGroups(): SettingsSection[][] {
   const admin = useAdmin();
+  const phone = usePhone();
+
+  const hidden: SettingsSection[] = [
+    ...(admin ? [] : adminSections),
+    ...(phone ? keyboardSections : []),
+  ];
 
   return settingsGroups
-    .map((group) =>
-      group.filter((section) => admin || !adminSections.includes(section))
-    )
+    .map((group) => group.filter((section) => !hidden.includes(section)))
     .filter((group) => group.length > 0);
 }
 

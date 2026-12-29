@@ -1,6 +1,11 @@
 import '@/index.css';
 import { openSettings } from '@/lib/data/settings';
-import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import {
+  emulateTouch,
+  renderWithRouter,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -87,6 +92,25 @@ test('settings go from you, to Lab, to upkeep, to the workspace', async () => {
       ['Workspace', 'Providers'],
       ['Labs'],
     ]);
+});
+
+test('a phone has no shortcuts to set', async () => {
+  await page.viewport(414, 896);
+  await emulateTouch();
+
+  stubFetch(() => Response.json({ admin: false }));
+
+  const { screen } = await renderWithRouter(Settings);
+
+  const nav = screen.getByRole('navigation', { name: 'Settings' });
+
+  await expect
+    .poll(() =>
+      [...(nav.query()?.querySelectorAll('ul:first-child a') ?? [])].map(
+        ({ textContent }) => textContent
+      )
+    )
+    .toEqual(['Profile', 'Appearance', 'Notifications']);
 });
 
 test('back to chat returns to where settings was opened from', async () => {

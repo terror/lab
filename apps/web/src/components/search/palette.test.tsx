@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
 import {
+  emulateTouch,
   renderWithRouter,
   requestUrl,
   sent,
@@ -533,4 +534,28 @@ test('the enter that ends a composition does not open what a search finds', asyn
   await new Promise((resolve) => setTimeout(resolve, 100));
 
   expect(router.state.location.pathname).toBe('/');
+});
+
+function shownKeys() {
+  return [...document.querySelectorAll('[cmdk-item] kbd')].filter((key) =>
+    key.checkVisibility()
+  );
+}
+
+test('a touch screen shows no keys to press', async () => {
+  await emulateTouch();
+
+  stubWorkspace();
+
+  const { screen } = await openSearch();
+
+  await expect.element(screen.getByText('New chat')).toBeVisible();
+
+  const idle = shownKeys();
+
+  await screen.getByPlaceholder('Search Lab').fill('foo');
+
+  await expect.element(screen.getByText('Ask Lab about “foo”')).toBeVisible();
+
+  expect([idle, shownKeys()]).toEqual([[], []]);
 });

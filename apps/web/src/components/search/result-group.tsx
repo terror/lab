@@ -46,10 +46,16 @@ export function ResultRow({ row }: { row: Row }) {
             className='ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums'
             data-slot='command-shortcut'
           >
-            <span className='group-data-selected:hidden'>
-              {row.keys ? <Keys keys={row.keys} /> : row.meta}
+            <span className='pointer-fine:group-data-selected:hidden'>
+              {row.keys ? (
+                <span className='pointer-coarse:hidden'>
+                  <Keys keys={row.keys} />
+                </span>
+              ) : (
+                row.meta
+              )}
             </span>
-            <span className='hidden items-center gap-1.5 group-data-selected:flex'>
+            <span className='hidden items-center gap-1.5 pointer-fine:group-data-selected:flex'>
               {row.verb ?? 'Open'} <Kbd>↵</Kbd>
             </span>
           </span>

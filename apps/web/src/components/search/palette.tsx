@@ -305,7 +305,10 @@ export function Palette({
                 value={`more-${id}`}
               >
                 {`${hidden} more ${label.toLowerCase()}`}
-                <Kbd className='ml-auto' data-slot='command-shortcut'>
+                <Kbd
+                  className='ml-auto pointer-coarse:hidden'
+                  data-slot='command-shortcut'
+                >
                   ⇥
                 </Kbd>
               </CommandItem>
@@ -326,7 +329,10 @@ export function Palette({
               <span className='truncate'>
                 Ask Lab about <span className='font-semibold'>“{query}”</span>
               </span>
-              <span className='ml-auto' data-slot='command-shortcut'>
+              <span
+                className='ml-auto pointer-coarse:hidden'
+                data-slot='command-shortcut'
+              >
                 <Keys keys={['⌘', '↵']} />
               </span>
             </CommandItem>
