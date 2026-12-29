@@ -1,7 +1,6 @@
-import { assertNever } from '@lab/protocol/assert';
-import type { RunEnding } from '@lab/protocol/schemas';
-
+import { assertNever } from './assert';
 import { conversationTitle } from './chats';
+import type { RunEnding } from './schemas';
 
 export const runEndingTitles = {
   aborted: 'Stopped',

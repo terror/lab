@@ -1,5 +1,5 @@
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
-import { untilRun } from '@lab/client/time';
+import { untilRun } from '@/lib/time';
 import { assertNever } from '@lab/protocol/assert';
 
 export function taskSchedule(task: ScheduledTask, now: number) {

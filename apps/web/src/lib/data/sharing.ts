@@ -1,12 +1,12 @@
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { InferResponseType } from 'hono/client';
+
 import {
   ACTIVE_CHATS_MS,
   IDLE_CHATS_MS,
   hasStaleRun,
   markActive,
-} from '@lab/client/chats';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-
+} from './chats';
 import { call, client } from './client';
 import { conversationsQueryKey, useActiveChats } from './conversations';
 import { useRefreshMutation } from './mutations';

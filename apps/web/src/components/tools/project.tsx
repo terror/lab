@@ -1,5 +1,5 @@
 import { plural } from '@/lib/format';
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import type { ToolDetails } from '@lab/protocol/details';
 import { FileText, Folder } from 'lucide-react';
 

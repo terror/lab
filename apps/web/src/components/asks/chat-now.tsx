@@ -4,10 +4,11 @@ import { QuestionCard } from '@/components/asks/question-card';
 import { Dot } from '@/components/ui/dot';
 import { ListRow } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
+import { activityLabels } from '@/lib/data/chats';
 import { type UnreadChats, useUnreadChats } from '@/lib/data/conversations';
-import { runEndingTitles } from '@lab/client/alerts';
-import { activityLabels, conversationTitle } from '@lab/client/chats';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 

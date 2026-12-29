@@ -1,7 +1,7 @@
-import type { SettingsSection } from '@lab/client/settings';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect } from 'react';
 
+import type { SettingsSection } from './data/settings';
 import { notifyError } from './feel/notify';
 
 export function usePath() {

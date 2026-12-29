@@ -4,7 +4,6 @@ import {
   type ToolExecutionApi,
   defineExtension,
 } from '@earendil-works/pi-durable';
-import { conversationTitle } from '@lab/client/chats';
 import { schema } from '@lab/db';
 import {
   failure,
@@ -19,6 +18,7 @@ import {
   str,
   descriptions,
 } from '@lab/harness';
+import { conversationTitle } from '@lab/protocol/chats';
 import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 import { and, asc, isNull } from 'drizzle-orm';
 import { z } from 'zod';

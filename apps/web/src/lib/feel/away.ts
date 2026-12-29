@@ -1,5 +1,5 @@
 import { backgroundChatsQueryOptions } from '@/lib/data/conversations';
-import { finishedKey, saidKey, waitingKey } from '@lab/client/alerts';
+import { finishedKey, saidKey, waitingKey } from '@lab/protocol/alerts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 

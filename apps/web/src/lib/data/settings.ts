@@ -1,9 +1,4 @@
 import { readStored } from '@/lib/storage';
-import {
-  type SettingsSection,
-  settingsSections,
-  visibleGroups,
-} from '@lab/client/settings';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -33,9 +28,21 @@ import { peopleQueryOptions } from './people';
 import { profileQueryOptions, useAdmin } from './profile';
 import { providersQueryOptions } from './providers';
 import { readySoon } from './ready';
+import { matches, matchesWords } from './search';
 import { skillsQueryOptions } from './skills';
 import { trashQueryOptions } from './trash';
 import { budgetQueryOptions, usageQueryOptions, usageRange } from './usage';
+
+const settingsGroups = [
+  ['profile', 'appearance', 'notifications', 'shortcuts'],
+  ['memory', 'skills', 'connectors', 'computer'],
+  ['usage', 'trash'],
+  ['workspace', 'providers'],
+] as const;
+
+export type SettingsSection = (typeof settingsGroups)[number][number];
+
+const settingsSections: SettingsSection[] = settingsGroups.flat();
 
 export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   appearance: Palette,
@@ -52,10 +59,73 @@ export const settingsIcons: Record<SettingsSection, LucideIcon> = {
   workspace: UsersRound,
 };
 
+export const settingsLabels: Record<SettingsSection, string> = {
+  appearance: 'Appearance',
+  computer: 'Computer',
+  connectors: 'Connectors',
+  memory: 'Memory',
+  notifications: 'Notifications',
+  profile: 'Profile',
+  providers: 'Providers',
+  shortcuts: 'Shortcuts',
+  skills: 'Skills',
+  trash: 'Trash',
+  usage: 'Usage',
+  workspace: 'Workspace',
+};
+
+const settingsWords: Record<SettingsSection, string[]> = {
+  appearance: [
+    'dark mode',
+    'light mode',
+    'theme',
+    'font',
+    'text size',
+    'code font',
+    'line numbers',
+  ],
+  computer: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
+  connectors: ['mcp', 'integrations', 'services', 'tools'],
+  memory: ['memories', 'remember', 'reference other chats'],
+  notifications: ['alerts'],
+  profile: [
+    'account',
+    'name',
+    'picture',
+    'avatar',
+    'instructions',
+    'export data',
+    'delete account',
+    'developer mode',
+    'coding agents',
+  ],
+  providers: ['api keys', 'models'],
+  shortcuts: ['keyboard', 'hotkeys'],
+  skills: ['reusable instructions'],
+  trash: ['deleted chats', 'restore'],
+  usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
+  workspace: ['people', 'invite', 'default model', 'allowed models'],
+};
+
+const adminSections: SettingsSection[] = ['providers', 'workspace'];
+
 export const openingSection: SettingsSection = 'profile';
 
-export function useSettingsGroups() {
-  return visibleGroups({ admin: useAdmin() });
+export function settingMatches(section: SettingsSection, query: string) {
+  return (
+    matches(settingsLabels[section], query) ||
+    matchesWords(settingsWords[section], query)
+  );
+}
+
+export function useSettingsGroups(): SettingsSection[][] {
+  const admin = useAdmin();
+
+  return settingsGroups
+    .map((group) =>
+      group.filter((section) => admin || !adminSections.includes(section))
+    )
+    .filter((group) => group.length > 0);
 }
 
 export function useSettingsSections() {

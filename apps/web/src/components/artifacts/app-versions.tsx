@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { useArtifactVersions } from '@/lib/data/artifacts';
-import { ago } from '@lab/client/time';
+import { ago } from '@/lib/time';
 import { RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 

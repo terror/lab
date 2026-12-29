@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { conversationTitle } from '@lab/client/chats';
 import { page, userDocs, descriptions } from '@lab/harness';
+import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
 import { harness } from '../core/harness';

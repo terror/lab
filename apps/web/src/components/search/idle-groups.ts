@@ -13,7 +13,7 @@ import {
   useProjectNames,
 } from '@/lib/data/search-results';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { conversationTitle } from '@lab/client/chats';
+import { conversationTitle } from '@lab/protocol/chats';
 import { Folder, MessageSquare, Pin } from 'lucide-react';
 
 const RECENT = 5;

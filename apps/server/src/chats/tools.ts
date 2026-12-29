@@ -2,7 +2,6 @@ import {
   type ConversationId,
   defineExtension,
 } from '@earendil-works/pi-durable';
-import { conversationTitle } from '@lab/client/chats';
 import {
   failure,
   labTool,
@@ -19,6 +18,7 @@ import {
   waitingTool,
   descriptions,
 } from '@lab/harness';
+import { conversationTitle } from '@lab/protocol/chats';
 import {
   type Approval,
   type ChatSummary,

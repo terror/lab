@@ -32,9 +32,9 @@ import {
 import { useMoment } from '@/lib/feel/moment';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useCurrentPath } from '@/lib/location';
+import { untilRun } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { runEndingTitles } from '@lab/client/alerts';
-import { untilRun } from '@lab/client/time';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { History } from 'lucide-react';
