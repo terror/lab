@@ -1,6 +1,7 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { emulateTouch, renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import '@/index.css';
 
 import { MessageActions } from './message-actions';
@@ -16,10 +17,10 @@ test('copy folds into a check and retry spins once', async () => {
 
   const { screen } = await renderWithQuery(
     <MessageActions
+      failed={false}
       latest
       model={undefined}
       onRetry={() => undefined}
-      spin
       text='foo'
       versions={null}
     />
@@ -27,6 +28,7 @@ test('copy folds into a check and retry spins once', async () => {
 
   await screen.getByRole('button', { name: 'Copy' }).click();
   await screen.getByRole('button', { name: 'Retry' }).click();
+  await screen.getByRole('menuitem', { name: 'Try again' }).click();
 
   await expect
     .element(screen.getByRole('button', { name: 'Copied' }))
@@ -62,10 +64,10 @@ test('says when copying fails', async () => {
   const { screen } = await renderWithQuery(
     <>
       <MessageActions
+        failed={false}
         latest
         model={undefined}
         onRetry={undefined}
-        spin={false}
         text='bar'
         versions={null}
       />
@@ -87,18 +89,23 @@ test('reading aloud can be stopped and started again when the browser never says
 
   const { screen } = await renderWithQuery(
     <MessageActions
+      failed={false}
       latest
       model={undefined}
       onRetry={undefined}
-      spin={false}
       text='foo'
       versions={null}
     />
   );
 
-  await screen.getByRole('button', { name: 'Read aloud' }).click();
+  const read = async () => {
+    await screen.getByRole('button', { name: 'More' }).click();
+    await screen.getByRole('menuitem', { name: 'Read aloud' }).click();
+  };
+
+  await read();
   await screen.getByRole('button', { name: 'Stop reading' }).click();
-  await screen.getByRole('button', { name: 'Read aloud' }).click();
+  await read();
 
   await expect
     .element(screen.getByRole('button', { name: 'Stop reading' }))
@@ -114,10 +121,10 @@ test('reading aloud leaves out formatting but not the signs in the text', async 
 
   const { screen } = await renderWithQuery(
     <MessageActions
+      failed={false}
       latest
       model={undefined}
       onRetry={undefined}
-      spin={false}
       text={[
         '# foo',
         '> **bar *baz*** _qux_ ~~bob~~',
@@ -131,9 +138,61 @@ test('reading aloud leaves out formatting but not the signs in the text', async 
     />
   );
 
-  await screen.getByRole('button', { name: 'Read aloud' }).click();
+  await screen.getByRole('button', { name: 'More' }).click();
+  await screen.getByRole('menuitem', { name: 'Read aloud' }).click();
 
   expect(speak.mock.calls.map(([{ text }]) => text)).toEqual([
     'foo\nbar baz qux bob\nfoo_bar C# 5 > 3 * 2 ~10 a_b_c\nfoo\nfoo\n\n',
   ]);
+});
+
+test('an older answer on a phone keeps everything in one menu', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const onRetry = vi.fn();
+
+  const { screen } = await renderWithQuery(
+    <MessageActions
+      failed={false}
+      latest={false}
+      model={undefined}
+      onFork={vi.fn()}
+      onRetry={onRetry}
+      onSide={vi.fn()}
+      text='foo'
+      versions={null}
+    />
+  );
+
+  const names = (role: 'button' | 'menuitem') =>
+    screen
+      .getByRole(role)
+      .elements()
+      .map((item) => item.ariaLabel ?? item.textContent);
+
+  expect(names('button')).toEqual(['More']);
+
+  await screen.getByRole('button', { name: 'More' }).click();
+
+  expect(names('menuitem').filter((name) => name !== 'Share')).toEqual([
+    'Copy',
+    'Retry',
+    'Side chat',
+    'Fork from here',
+    'Read aloud',
+  ]);
+
+  await screen.getByRole('menuitem', { name: 'Retry' }).click();
+  await screen.getByRole('button', { name: 'Try again' }).click();
+
+  expect(onRetry.mock.calls).toEqual([[]]);
+
+  await screen.getByRole('button', { name: 'More' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Copy' }))
+    .toBeVisible();
 });

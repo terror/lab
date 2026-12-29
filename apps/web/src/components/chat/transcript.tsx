@@ -146,7 +146,7 @@ export function Transcript({
                   latest
                   model={model}
                   onRetry={onRetry}
-                  spin={failure === 'aborted'}
+                  failed={failure !== 'aborted'}
                   text=''
                   versions={undefined}
                 />

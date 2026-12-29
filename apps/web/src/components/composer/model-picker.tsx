@@ -3,7 +3,11 @@ import {
   hasLevels,
   levelLabels,
 } from '@/components/composer/model-levels';
-import { type Picker, useModelMenu } from '@/components/composer/model-menu';
+import {
+  againLabel,
+  type Picker,
+  useModelMenu,
+} from '@/components/composer/model-menu';
 import { ModelOption, modelKey } from '@/components/composer/model-option';
 import {
   keepTyping,
@@ -18,21 +22,26 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ModelChoice, ThinkingLevel } from '@/lib/data/models';
 import { usePhone } from '@/lib/media';
-import { ChevronDown } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
+import { type ReactElement, useState } from 'react';
 
 function levelText(level: ThinkingLevel) {
   return level === 'off' ? 'Not thinking' : levelLabels[level];
 }
 
 function ModelMenu({
+  again,
   menu,
+  onOpenChange,
+  open,
   side,
   thinking,
   trigger,
@@ -40,10 +49,16 @@ function ModelMenu({
   const { current } = menu;
 
   return (
-    <DropdownMenu onOpenChange={() => menu.setSearch('')}>
+    <DropdownMenu
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        menu.setSearch('');
+      }}
+      open={open}
+    >
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent
-        align='end'
+        align={thinking ? 'end' : 'start'}
         className='w-88 p-0'
         onKeyDownCapture={(event) =>
           menu.long && keepTyping(event, menu.searching)
@@ -55,6 +70,16 @@ function ModelMenu({
           <SearchField className='sticky top-0 z-10' focus menu={menu} />
         )}
         <div className='p-1'>
+          {again && !menu.searching && (
+            <>
+              <DropdownMenuItem onSelect={again}>
+                <RotateCcw aria-hidden='true' />
+                {againLabel(menu)}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Or another model</DropdownMenuLabel>
+            </>
+          )}
           <DropdownMenuRadioGroup
             aria-label='Model'
             onValueChange={(key) => {
@@ -129,27 +154,43 @@ function TriggerButton({
 }
 
 export function ModelPicker({
+  again,
   onChange,
+  onOpenChange,
+  open,
   side = 'top',
   trigger,
   value,
 }: {
+  again?: () => void;
   onChange: (model: ModelChoice) => void;
+  onOpenChange?: (open: boolean) => void;
+  open?: boolean;
   side?: 'bottom' | 'top';
-  trigger?: ReactElement;
+  trigger?: ReactElement | null;
   value: ModelChoice | undefined;
 }) {
   const menu = useModelMenu(value, onChange);
   const phone = usePhone();
+  const [opened, setOpened] = useState(false);
 
   const Picker = phone ? ModelSheet : ModelMenu;
 
   return (
     <Picker
+      again={again}
       menu={menu}
+      onOpenChange={onOpenChange ?? setOpened}
+      open={open ?? opened}
       side={side}
       thinking={trigger === undefined}
-      trigger={trigger ?? <TriggerButton menu={menu} value={value} />}
+      trigger={
+        trigger === undefined ? (
+          <TriggerButton menu={menu} value={value} />
+        ) : (
+          trigger
+        )
+      }
     />
   );
 }

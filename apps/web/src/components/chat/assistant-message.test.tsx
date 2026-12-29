@@ -467,6 +467,11 @@ async function spin(failure: 'aborted' | 'model_error') {
 
   await retry.click();
 
+  if (failure === 'aborted') {
+    await screen.getByRole('menuitem', { name: 'Try again' }).click();
+    await expect.element(retry).toBeVisible();
+  }
+
   const icon = retry.element().querySelector('svg');
 
   const name = icon && getComputedStyle(icon).animationName;

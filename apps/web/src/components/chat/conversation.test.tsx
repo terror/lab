@@ -203,7 +203,7 @@ test('a stopped turn ends in place with its status above what to do next', async
     status: shown()?.querySelector('[role=alert]')?.textContent,
     top: shown()?.getBoundingClientRect().top,
   }).toEqual({
-    actions: ['Retry', 'Retry with another model'],
+    actions: ['Retry'],
     status: 'Stopped',
     top,
   });
@@ -539,7 +539,8 @@ test('a reply opens the trace of its own run', async () => {
     entries: [user, reply, { ...user, id: 3 }, { ...reply, id: 4 }],
   });
 
-  await screen.getByRole('button', { name: 'View trace' }).last().click();
+  await screen.getByRole('button', { name: 'More' }).last().click();
+  await screen.getByRole('menuitem', { name: 'View trace' }).click();
 
   await expect
     .element(screen.getByText('1 turn · 2 steps · 1.5s · $1.00'))

@@ -115,15 +115,18 @@ async function branched(
 
 test('messages and replies branch into a new chat', async () => {
   await branched(
-    (screen) => screen.getByRole('button', { name: 'Retry' }).click(),
+    async (screen) => {
+      await screen.getByRole('button', { name: 'Retry' }).click();
+      await screen
+        .getByRole('menuitem', { name: 'Try again with Foo' })
+        .click();
+    },
     { entryId: 7, kind: 'retry' }
   );
 
   await branched(
     async (screen) => {
-      await screen
-        .getByRole('button', { name: 'Retry with another model' })
-        .click();
+      await screen.getByRole('button', { name: 'Retry' }).click();
       await screen.getByRole('menuitemradio', { name: /^Foo/ }).click();
     },
     {
@@ -146,7 +149,10 @@ test('messages and replies branch into a new chat', async () => {
   );
 
   await branched(
-    (screen) => screen.getByRole('button', { name: 'Fork from here' }).click(),
+    async (screen) => {
+      await screen.getByRole('button', { name: 'More' }).click();
+      await screen.getByRole('menuitem', { name: 'Fork from here' }).click();
+    },
     { entryId: 9, kind: 'fork' }
   );
 });
@@ -157,9 +163,12 @@ test('a reply keeps its spinning retry button while it branches', async () => {
   const { fetch, screen } = await open([], () => branch.promise);
 
   const retry = screen.getByRole('button', { name: 'Retry' });
+  const again = screen.getByRole('menuitem', { name: 'Try again with Foo' });
 
   await retry.click();
+  await again.click();
   await retry.click();
+  await again.click();
 
   await expect.element(retry).toBeVisible();
 
@@ -181,6 +190,7 @@ test('a branch that arrives late leaves you where you went', async () => {
   const { fetch, router, screen } = await open([], () => branch.promise);
 
   await screen.getByRole('button', { name: 'Retry' }).click();
+  await screen.getByRole('menuitem', { name: 'Try again with Foo' }).click();
   await router.navigate({ to: '/library' });
 
   const before = fetch.mock.calls.length;
@@ -275,11 +285,14 @@ test('a branch is the same request until it arrives', async () => {
         : []
     );
 
-  const retry = screen.getByRole('button', { name: 'Retry' });
+  const retry = async () => {
+    await screen.getByRole('button', { name: 'Retry' }).click();
+    await screen.getByRole('menuitem', { name: 'Try again with Foo' }).click();
+  };
 
-  await retry.click();
+  await retry();
   await expect.poll(() => requests().length).toBe(1);
-  await retry.click();
+  await retry();
   await expect.poll(() => router.state.location.pathname).toBe('/c/2');
 
   const [first, ...rest] = requests();

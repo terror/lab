@@ -350,7 +350,7 @@ export function AssistantMessage({
             onQuote={onQuote}
             onRetry={onRetry}
             onSide={failure === undefined ? onSide : undefined}
-            spin={failure === undefined || failure === 'aborted'}
+            failed={failure !== undefined && failure !== 'aborted'}
             text={text}
             versions={versions}
           />

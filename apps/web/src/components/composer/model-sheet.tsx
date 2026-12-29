@@ -1,6 +1,6 @@
 import { ModelLabel } from '@/components/composer/model-label';
 import { hasLevels, levelLabels } from '@/components/composer/model-levels';
-import type { Picker } from '@/components/composer/model-menu';
+import { againLabel, type Picker } from '@/components/composer/model-menu';
 import { modelKey } from '@/components/composer/model-option';
 import { Notes, SearchField } from '@/components/composer/model-search';
 import { Button } from '@/components/ui/button';
@@ -16,26 +16,47 @@ import {
 } from '@/components/ui/sheet';
 import type { Model, ThinkingLevel } from '@/lib/data/models';
 import { cn } from '@/lib/utils';
-import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Star,
+} from 'lucide-react';
 import { useState } from 'react';
 
 function SheetModels({
   menu,
+  onAgain,
   onPick,
 }: {
+  onAgain?: () => void;
   menu: Picker['menu'];
   onPick: (model: Model) => void;
 }) {
   return (
     <>
       <SheetHeader className='pb-2'>
-        <SheetTitle>Model</SheetTitle>
+        <SheetTitle>{onAgain ? 'Retry' : 'Model'}</SheetTitle>
         <SheetDescription className='sr-only'>
           Choose the model that answers
         </SheetDescription>
       </SheetHeader>
       {menu.long && <SearchField className='border-t' menu={menu} />}
       <div className='min-h-0 overflow-y-auto px-4 pt-2 pb-4'>
+        {onAgain && !menu.searching && (
+          <ul className='mb-2 border-b pb-2'>
+            <ListRow asChild>
+              <button onClick={onAgain} type='button'>
+                <RotateCcw aria-hidden='true' className='size-4 shrink-0' />
+                <span className='flex-1'>{againLabel(menu)}</span>
+              </button>
+            </ListRow>
+          </ul>
+        )}
+        {onAgain && !menu.searching && (
+          <SectionHeading>Or another model</SectionHeading>
+        )}
         {menu.sections.map(({ models, title }) => (
           <section key={title ?? ''}>
             {title && <SectionHeading>{title}</SectionHeading>}
@@ -129,27 +150,33 @@ function SheetLevels({
   );
 }
 
-export function ModelSheet({ menu, thinking, trigger }: Picker) {
-  const [open, setOpen] = useState(false);
+export function ModelSheet({
+  again,
+  menu,
+  onOpenChange,
+  open,
+  thinking,
+  trigger,
+}: Picker) {
   const [leveling, setLeveling] = useState(false);
 
   const { current } = menu;
 
   const choose = (model: Model, level: ThinkingLevel) => {
     menu.pick(model, level);
-    setOpen(false);
+    onOpenChange(false);
   };
 
   return (
     <Sheet
       onOpenChange={(next) => {
-        setOpen(next);
+        onOpenChange(next);
         setLeveling(false);
         menu.setSearch('');
       }}
       open={open}
     >
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         className='max-h-4/5 gap-0 rounded-t-dialog'
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -167,6 +194,13 @@ export function ModelSheet({ menu, thinking, trigger }: Picker) {
         {!leveling && (
           <SheetModels
             menu={menu}
+            onAgain={
+              again &&
+              (() => {
+                again();
+                onOpenChange(false);
+              })
+            }
             onPick={(model) => choose(model, menu.levelOf(model))}
           />
         )}

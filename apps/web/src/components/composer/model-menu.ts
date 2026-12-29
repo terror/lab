@@ -141,7 +141,14 @@ export function useModelMenu(
 }
 
 export type Picker = {
+  again?: () => void;
   menu: ReturnType<typeof useModelMenu>;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
   thinking: boolean;
-  trigger: ReactElement;
+  trigger: ReactElement | null;
 };
+
+export function againLabel({ current }: Picker['menu']) {
+  return current ? `Try again with ${current.name}` : 'Try again';
+}
