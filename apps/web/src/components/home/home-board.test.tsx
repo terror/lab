@@ -1,7 +1,12 @@
 import '@/index.css';
 import { HomeFrame } from '@/components/ui/home-frame';
 import { useHomeApps } from '@/lib/data/home-apps';
-import { emulateTouch, renderWithRouter, stubFetch } from '@/test/helpers';
+import {
+  captureFrame,
+  emulateTouch,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
@@ -131,6 +136,33 @@ test('an app is dragged by its name and resized by its corner or menu, and snaps
   await expect
     .poll(() => saves[2])
     .toEqual({ 2: { height: 2, width: 2, x: 3, y: 0 } });
+});
+
+test('an app takes up only the height it needs and keeps the room it was given', async () => {
+  await page.viewport(1400, 1000);
+
+  const ports = captureFrame();
+
+  const { part, saves } = await renderBoard();
+
+  await expect.poll(() => ports).toHaveLength(2);
+
+  ports[0]?.postMessage({ height: 100, type: 'size' });
+
+  await expect
+    .poll(() => part('home-tile-bar')?.parentElement?.offsetHeight)
+    .toBe(100);
+
+  pull(part('home-tile-bar'), 380, 0);
+
+  await expect
+    .poll(() => saves)
+    .toEqual([
+      {
+        1: { height: 3, width: 3, x: 3, y: 0 },
+        2: { height: 3, width: 3, x: 3, y: 1 },
+      },
+    ]);
 });
 
 test('apps trade places from their menu on a phone', async () => {

@@ -12,11 +12,15 @@ import { memo, useCallback, useMemo } from 'react';
 export const HomeApp = memo(function HomeApp({
   artifactId,
   conversationId,
+  onHeight,
+  place,
   reached,
   title,
 }: {
   artifactId: string;
   conversationId: number;
+  onHeight: (place: string, height: number) => void;
+  place: string;
   reached: boolean;
   title: string;
 }) {
@@ -56,6 +60,11 @@ export const HomeApp = memo(function HomeApp({
     [artifactId, conversationId, navigate]
   );
 
+  const onFit = useCallback(
+    (height: number) => onHeight(place, height),
+    [onHeight, place]
+  );
+
   const ready = app && html !== undefined;
 
   return (
@@ -67,8 +76,10 @@ export const HomeApp = memo(function HomeApp({
             html={html}
             kit={app.kit}
             onCall={onCall}
+            onHeight={onFit}
             onSend={owned && chat ? onSend : undefined}
             onWatch={onWatch}
+            place={place}
             title={title}
           />
         </div>

@@ -6,11 +6,15 @@ export const STEP = 736 / CENTER;
 
 export const SMALLEST = 2;
 
-const STARTING = { height: 3, width: 3 };
+export const STARTING = { height: 3, width: 3 };
 
 export type Place = { height: number; width: number; x: number; y: number };
 
-export type Tile = { key: string; place: Place | null };
+export type Tile = {
+  key: string;
+  place: Place | null;
+  size?: Pick<Place, 'height' | 'width'>;
+};
 
 export type Grid = {
   above: number;
@@ -134,7 +138,7 @@ export function settle(
     places.set(held.key, drop(fitted(held.place, grid), []));
   }
 
-  for (const { key, place } of inOrder(tiles)) {
+  for (const { key, place, size = STARTING } of inOrder(tiles)) {
     if (!places.has(key)) {
       const taken = [...places.values()];
 
@@ -142,7 +146,7 @@ export function settle(
         key,
         place && !grid.stacked
           ? drop(fitted(place, grid), taken)
-          : firstSpot(place ?? STARTING, taken, grid)
+          : firstSpot(place ?? size, taken, grid)
       );
     }
   }

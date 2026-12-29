@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { HomeApp as LiveApp } from './home-app';
+import { fitKey } from './home-fit';
 import type { Place } from './home-grid';
 import { type Direction, HomeTileMenu } from './home-tile-menu';
 
@@ -23,10 +24,12 @@ export function HomeTile({
   dragged,
   lifted,
   movesFor,
+  onHeight,
   onMove,
   onPress,
   onSize,
   place,
+  room,
   shielded,
   stacked,
   style,
@@ -35,10 +38,12 @@ export function HomeTile({
   dragged: RefObject<boolean>;
   lifted: boolean;
   movesFor: () => readonly Direction[];
+  onHeight: (place: string, height: number) => void;
   onMove: (direction: Direction) => void;
   onPress: (event: PointerEvent, handle: Handle) => void;
   onSize: (size: Size) => void;
   place: Size;
+  room: number;
   shielded: boolean;
   stacked: boolean;
   style: CSSProperties;
@@ -95,14 +100,21 @@ export function HomeTile({
         )}
       </div>
       <div
-        className={cn('flex min-h-0 flex-1', shielded && 'pointer-events-none')}
+        className={cn(
+          'min-w-0 flex-1 overflow-hidden rounded-xl',
+          shielded && 'pointer-events-none'
+        )}
       >
-        <LiveApp
-          artifactId={artifactId}
-          conversationId={conversationId}
-          reached={reached}
-          title={title}
-        />
+        <div className='flex' style={{ height: room }}>
+          <LiveApp
+            artifactId={artifactId}
+            conversationId={conversationId}
+            onHeight={onHeight}
+            place={fitKey(app)}
+            reached={reached}
+            title={title}
+          />
+        </div>
       </div>
       {!stacked && (
         <div
