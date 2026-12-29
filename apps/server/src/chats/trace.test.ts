@@ -25,9 +25,12 @@ function check(
   ).toEqual({
     agent: null,
     at: '1970-01-01T00:00:00.000Z',
+    detail: { kind: 'marker' },
     facts: [],
     failed: false,
+    head: null,
     id: toEntryId(2),
+    omits: [],
     text: '',
     title: 'foo',
     ...expected,
@@ -42,7 +45,12 @@ test('each kind of entry is described with what the model saw', () => {
       data: { bar: 1 },
       edits: [{ action: 'omit', target: toEntryId(1) }],
     },
-    { at: null, facts: ['omit entry 1'], text: '{\n  "bar": 1\n}' }
+    {
+      at: null,
+      facts: ['omit entry 1'],
+      omits: [toEntryId(1)],
+      text: '{\n  "bar": 1\n}',
+    }
   );
 
   check(
@@ -62,6 +70,7 @@ test('each kind of entry is described with what the model saw', () => {
       ],
     },
     {
+      detail: { kind: 'system' },
       text: 'foo\n\n<section name="bar">\nbaz\n</section>\n\n<section name="qux">\n[removed]\n</section>\n\nTools added: foo, bar\n\nTools removed: baz',
       title: 'System prompt',
     }
@@ -86,6 +95,7 @@ test('each kind of entry is described with what the model saw', () => {
       ],
     },
     {
+      detail: { kind: 'message' },
       facts: ['bar', 'not asking Lab'],
       text: 'foo\n\n[image/png]',
       title: 'User',
@@ -98,15 +108,21 @@ test('each kind of entry is described with what the model saw', () => {
       kind: 'lab.message',
       model: [{ content: 'foo', role: 'user', timestamp: 0 }],
     },
-    { facts: ['scheduled task 2'], text: 'foo', title: 'User' }
+    {
+      detail: { kind: 'message' },
+      facts: ['scheduled task 2'],
+      text: 'foo',
+      title: 'User',
+    }
   );
 
   check(
     {
+      head: toEntryId(1),
       kind: 'pi.compaction',
       model: [{ content: 'foo', role: 'user', timestamp: 0 }],
     },
-    { text: 'foo', title: 'Compaction' }
+    { head: toEntryId(1), text: 'foo', title: 'Compaction' }
   );
 
   check(
@@ -151,6 +167,22 @@ test('each kind of entry is described with what the model saw', () => {
       ],
     },
     {
+      detail: {
+        cacheRead: 3,
+        cacheWrite: 4,
+        calls: [{ args: { bar: 1 }, id: 'foo', name: 'qux' }],
+        cost: 0.5,
+        durationMs: 1.4,
+        error: 'bar',
+        input: 1,
+        kind: 'model',
+        model: 'foo/bar',
+        output: 2,
+        stopReason: 'error',
+        text: '',
+        thinking: 'foo',
+        thinkingLevel: 'high',
+      },
       facts: [
         'foo/bar',
         'thinking high',
@@ -186,6 +218,12 @@ test('each kind of entry is described with what the model saw', () => {
       ],
     },
     {
+      detail: {
+        callId: 'foo',
+        details: undefined,
+        durationMs: null,
+        kind: 'tool',
+      },
       facts: ['foo', 'error'],
       failed: true,
       text: 'foo\n\n<nested-calls>\n{\n  "calls": [\n    {\n      "id": "baz",\n      "name": "qux",\n      "status": "ok"\n    }\n  ],\n  "complete": true\n}\n</nested-calls>',
@@ -216,7 +254,7 @@ test('a trace includes subagents and opens only for the owner', async () => {
   expect({
     refused: refused.status,
     steps: (body.steps as ReturnType<typeof traceStep>[]).map(
-      ({ agent, title }) => [agent, title]
+      ({ agent, title }) => [agent && agent.title, title]
     ),
   }).toEqual({
     refused: 404,

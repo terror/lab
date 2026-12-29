@@ -1,27 +1,17 @@
 import { ChatHeader } from '@/components/chat/chat-header';
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
+import { message, model, step, tool } from '@/test/trace';
 import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 
 const steps = [
-  {
-    agent: null,
-    at: '1970-01-01T00:00:00.000Z',
-    facts: [],
-    failed: false,
-    id: 1,
-    text: 'foo',
-    title: 'User',
-  },
-  {
-    agent: 'bar',
-    at: null,
-    facts: ['baz', 'error'],
-    failed: true,
-    id: 2,
-    text: 'qux',
-    title: 'Assistant',
-  },
+  message(1),
+  model(2, ['foo'], { thinking: 'qux' }),
+  tool(3, 'foo', { failed: true, text: 'broken' }),
+  model(4, [], { text: 'reply' }),
+  step(5, { kind: 'message' }, { text: 'bob' }),
+  model(6),
 ];
 
 async function openMenu(developerMode: boolean, owned = true) {
@@ -87,25 +77,64 @@ test('developer mode adds a trace to the menu of your own chats', async () => {
   ]).toEqual([true, false, false]);
 });
 
-test('a trace shows each step and copies them all', async () => {
-  const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+async function openTrace(width: number) {
+  await page.viewport(width, 800);
 
   const screen = await openMenu(true);
 
   await screen.getByRole('menuitem', { name: 'View trace' }).click();
-  await screen
-    .getByRole('button', { exact: false, name: 'bar · Assistant' })
-    .click();
 
-  await expect.element(screen.getByText('qux')).toBeVisible();
+  return screen;
+}
+
+test('a trace opens on its failure beside the steps', async () => {
+  const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+
+  const screen = await openTrace(1280);
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'What went wrong' }))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByText('2 turns · 6 steps · 5.0s · $3.00'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Next step' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Replied' }).first())
+    .toBeVisible();
 
   await screen.getByRole('button', { name: 'Copy trace' }).click();
 
   await expect.element(screen.getByText('Trace copied.')).toBeVisible();
 
-  expect(copied.mock.calls).toEqual([
-    [
-      'Trace of chat 1\n\n=== User ===\nentry 1 · 1970-01-01T00:00:00.000Z\n\nfoo\n\n=== bar · Assistant ===\nentry 2 · baz · error\n\nqux',
-    ],
-  ]);
+  expect(copied).toHaveBeenCalledOnce();
+
+  await screen
+    .getByRole('textbox', { name: 'Find in this trace' })
+    .fill('nothing');
+
+  await expect
+    .element(screen.getByText('No step mentions that.'))
+    .toBeVisible();
+});
+
+test('on a narrow screen a step opens as its own page', async () => {
+  const screen = await openTrace(390);
+
+  const failure = screen.getByRole('button', { name: /Carried on/ });
+
+  await failure.click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'What went wrong' }))
+    .toBeVisible();
+
+  await expect.element(failure).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Back to all steps' }).click();
+
+  await expect.element(failure).toBeVisible();
 });

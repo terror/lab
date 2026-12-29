@@ -92,6 +92,28 @@ function messageText(message: Message) {
   }
 }
 
+function partsText(message: Message, type: 'text' | 'thinking') {
+  if (typeof message.content === 'string') {
+    return type === 'text' ? message.content : '';
+  }
+
+  return message.content
+    .flatMap((part) => {
+      switch (part.type) {
+        case 'text':
+          return type === 'text' ? [part.text] : [];
+        case 'thinking':
+          return type === 'thinking' && !part.redacted ? [part.thinking] : [];
+        case 'image':
+        case 'toolCall':
+          return [];
+        default:
+          return assertNever(part);
+      }
+    })
+    .join('\n\n');
+}
+
 function took(milliseconds: number | undefined) {
   return milliseconds !== undefined && `${Math.round(milliseconds)} ms`;
 }
@@ -171,8 +193,75 @@ function describe(entry: EntryRecord, message: Message) {
   }
 }
 
-export function traceStep(entry: EntryRecord, agent: string | null) {
+function modelDetail(message: Of<'assistant'>) {
+  const { cacheRead, cacheWrite, cost, input, output } = message.usage;
+
+  return {
+    cacheRead,
+    cacheWrite,
+    calls: message.content.flatMap((part) =>
+      part.type === 'toolCall'
+        ? [
+            {
+              args: part.arguments,
+              id: part.id,
+              name: part.name,
+            },
+          ]
+        : []
+    ),
+    cost: cost.total,
+    durationMs: message.durationMs ?? 0,
+    error: message.errorMessage ?? null,
+    input,
+    kind: 'model' as const,
+    model: `${message.provider}/${message.model}`,
+    output,
+    stopReason: message.stopReason,
+    text: partsText(message, 'text'),
+    thinking: partsText(message, 'thinking'),
+    thinkingLevel: message.thinkingLevel ?? null,
+  };
+}
+
+function detailOf(entry: EntryRecord, message: Message | undefined) {
+  switch (message?.role) {
+    case 'assistant':
+      return modelDetail(message);
+    case 'system':
+      return { kind: 'system' as const };
+    case 'toolResult':
+      return {
+        callId: message.toolCallId,
+        details: message.details as unknown,
+        durationMs: message.durationMs ?? null,
+        kind: 'tool' as const,
+      };
+    case 'user':
+      return {
+        kind: userTitles.has(entry.kind)
+          ? ('marker' as const)
+          : ('message' as const),
+      };
+    case undefined:
+      return { kind: 'marker' as const };
+    default:
+      return assertNever(message);
+  }
+}
+
+type Agent = { callId: string; id: number; title: string };
+
+export function traceStep(entry: EntryRecord, agent: Agent | null) {
   const [message] = entry.model ?? [];
+
+  const context = {
+    detail: detailOf(entry, message),
+    head: entry.head ?? null,
+    omits: (entry.edits ?? []).flatMap(({ action, target }) =>
+      action === 'omit' ? [target] : []
+    ),
+  };
 
   const edits = (entry.edits ?? []).map(
     ({ action, target }) => `${action} entry ${target}`
@@ -180,6 +269,7 @@ export function traceStep(entry: EntryRecord, agent: string | null) {
 
   if (!message) {
     return {
+      ...context,
       agent,
       at: null,
       facts: edits,
@@ -193,6 +283,7 @@ export function traceStep(entry: EntryRecord, agent: string | null) {
   const { facts, failed, title } = describe(entry, message);
 
   return {
+    ...context,
     agent,
     at: new Date(message.timestamp).toISOString(),
     facts: [...facts, ...edits],
@@ -240,7 +331,13 @@ async function subagentSteps(entry: EntryRecord): Promise<TraceStep[]> {
           BACKGROUND_CONTEXT
         ));
 
-      return subagent ? traceChat(subagent, title) : [];
+      return subagent
+        ? traceChat(subagent, {
+            callId: message.toolCallId,
+            id: subagent.id,
+            title,
+          })
+        : [];
     })
   );
 
@@ -249,7 +346,7 @@ async function subagentSteps(entry: EntryRecord): Promise<TraceStep[]> {
 
 export async function traceChat(
   conversation: Conversation,
-  agent: string | null = null
+  agent: Agent | null = null
 ): Promise<TraceStep[]> {
   const entries = await allEntries(conversation);
 
