@@ -5,8 +5,9 @@ import type { HelperKind } from '@lab/harness';
 
 import { chatPayer } from '../chats/payer';
 import { db } from '../core/db';
-import { chatOf, serial } from '../core/records';
+import { chatOf } from '../core/records';
 import { report } from '../core/report';
+import { retrying } from '../pipelines/retry';
 
 type UsageEvent = typeof schema.usageEvent.$inferInsert;
 
@@ -72,7 +73,7 @@ export async function recordUsage(
   }
 }
 
-const queue = serial();
+const queue = retrying();
 
 export function recordHelperUsage(
   conversationId: ConversationId,

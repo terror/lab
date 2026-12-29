@@ -12,24 +12,23 @@ import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { owners, serial } from '../core/records';
+import { owners } from '../core/records';
 import { report } from '../core/report';
+import { retrying } from './retry';
 
 export function observe<T>(
   select: (changes: readonly CommitChange[]) => readonly T[],
-  handle: (items: readonly T[]) => Promise<void>
+  handle: (item: T) => Promise<void>
 ) {
-  const queue = serial();
+  const queue = retrying();
 
   return {
     flush: queue.flush,
     start: () => {
       harness().observeCommits({
         advance: ({ changes }) => {
-          const items = select(changes);
-
-          if (items.length > 0) {
-            queue.run(() => handle(items));
+          for (const item of select(changes)) {
+            queue.run(() => handle(item));
           }
         },
         end: () => undefined,
@@ -243,6 +242,10 @@ export function entryPipeline<Row extends Keyed>({
         await catchUp(id).catch((error: unknown) => defer(name, id, error));
       }
     },
-    ...observe((changes) => entryChanges(changes, keep), record),
+    ...observe((changes) => {
+      const entries = entryChanges(changes, keep);
+
+      return entries.length > 0 ? [entries] : [];
+    }, record),
   };
 }

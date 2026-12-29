@@ -140,7 +140,7 @@ export const projectionPipeline = {
         )
       ),
     ],
-    projectEach
+    project
   ),
 };
 
