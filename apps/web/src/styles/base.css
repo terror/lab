@@ -93,6 +93,13 @@
 }
 
 @media (pointer: coarse) {
+  :where(aside, button, header, label, nav) {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(aside, nav) a {
+    -webkit-user-drag: none;
+  }
   :where(input, select, textarea, [data-slot='draft-marks']) {
     font-size: max(1rem, 16px);
   }
