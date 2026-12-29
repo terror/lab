@@ -48,16 +48,6 @@ export function dissolve(order = 0, still = false) {
   } as const;
 }
 
-export function rise(index: number) {
-  const delay = Math.min(index, 5) * stagger;
-
-  return {
-    animate: { opacity: 1, y: 0 },
-    initial: { opacity: 0, y: 4 },
-    transition: { ...spring.snap, delay, opacity: { ...fade.base, delay } },
-  } as const;
-}
-
 let max: FeatureBundle | undefined;
 
 async function loadMax() {

@@ -1,7 +1,5 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
-import { useNote } from '@/lib/data/hints';
-import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { composer, files, paste } from '@/test/composer';
 import {
   emulateTouch,
@@ -9,8 +7,6 @@ import {
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
-import { defaultPreferences } from '@lab/protocol/preferences';
-import { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -401,41 +397,4 @@ test('enter leaves a draft alone while its blank is selected', async () => {
   await userEvent.keyboard('{Enter}');
 
   expect(onSubmit.mock.calls).toEqual([]);
-});
-
-function Planned() {
-  const [draft, setDraft] = useState('');
-
-  useNote('plan', true);
-
-  return composer({ draft, onDraftChange: setDraft });
-}
-
-test('a margin note sits under the composer until a keystroke', async () => {
-  const preferences = { ...defaultPreferences, hints: ['foo'] };
-
-  stubFetch((url) =>
-    url.pathname === '/api/preferences/hints'
-      ? Response.json({
-          fresh: true,
-          preferences: { ...preferences, hints: ['foo', 'plan'] },
-        })
-      : Response.json({ default: null, models: [] })
-  );
-
-  const client = new QueryClient();
-
-  client.setQueryData(preferencesQueryOptions.queryKey, preferences);
-
-  const { screen } = await renderWithQuery(<Planned />, client);
-
-  const note = () =>
-    screen.container.querySelector('[data-slot=margin-note]')?.textContent;
-
-  await expect.poll(note).toBe('I’ll tick these off as I go.');
-
-  await screen.getByLabelText('Message').click();
-  await userEvent.keyboard('f');
-
-  await expect.poll(note).toBe('');
 });
