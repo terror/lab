@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 type Side = 'bottom' | 'right';
 
 export const railItem =
-  'flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent';
+  'hit-area relative flex size-9 items-center justify-center rounded-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent';
 
 export function RailButton({
   children,

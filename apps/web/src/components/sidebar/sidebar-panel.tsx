@@ -41,7 +41,7 @@ export function SidebarPanel({
       <div className='-mb-1.5 flex h-12 shrink-0 items-center justify-between px-1'>
         <button
           aria-label='New chat'
-          className='flex rounded-md'
+          className='hit-area relative flex rounded-md'
           onClick={() => onNavigate('/')}
           type='button'
         >
