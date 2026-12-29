@@ -6,6 +6,7 @@ import { requireUser } from '../account/auth';
 import { changeUserDoc } from '../core/user-docs';
 import { rateLimit } from '../http/limits';
 import { validator } from '../http/validator';
+import { providerFor } from './active-provider';
 import { computersOf } from './chat-computer';
 import { disconnectMac, macConnected, macOf } from './mac';
 import macRoutes from './mac-routes';
@@ -54,12 +55,20 @@ const computer = new Hono()
 
     return c.json({ cloud, mac: macStatus(id, mac) });
   })
-  .use(rateLimit('computer'))
   .get('/', async (c) => {
     const { id } = c.get('user');
 
-    return c.json({ ...(await inspectComputer(id)), ...(await saved(id)) });
+    const provider = await providerFor(id);
+
+    return c.json({
+      ...(await saved(id)),
+      provider: provider?.label ?? null,
+    });
   })
+  .use(rateLimit('computer'))
+  .get('/cloud', async (c) =>
+    c.json({ computer: (await inspectComputer(c.get('user').id)) ?? null })
+  )
   .patch('/', settings, async (c) => {
     const { mac, network } = c.req.valid('json');
 

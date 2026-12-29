@@ -15,12 +15,22 @@ export type ComputerStatus = InferResponseType<
   200
 >;
 
+export type CloudComputer = NonNullable<
+  InferResponseType<typeof client.computer.cloud.$get, 200>['computer']
+>;
+
 type Change = InferRequestType<typeof client.computer.$patch>['json'];
 
 export const computerQueryOptions = queryOptions({
   queryKey: ['computer'],
   queryFn: ({ signal }) =>
     call(client.computer.$get(undefined, { init: { signal } })),
+});
+
+export const cloudComputerQueryOptions = queryOptions({
+  queryKey: ['cloud-computer'],
+  queryFn: ({ signal }) =>
+    call(client.computer.cloud.$get(undefined, { init: { signal } })),
 });
 
 export const computerPlacesQueryOptions = queryOptions({
@@ -124,6 +134,6 @@ export function useComputerAction(action: 'reset' | 'stop') {
           ? client.computer.stop.$post()
           : client.computer.$delete()
       ),
-    { invalidate: [computerQueryOptions.queryKey] }
+    { invalidate: [cloudComputerQueryOptions.queryKey] }
   );
 }

@@ -27,12 +27,7 @@ export function computerOf(ownerId: string): SandboxComputer {
 export async function inspectComputer(ownerId: string) {
   const provider = await providerFor(ownerId);
 
-  return {
-    computer: provider
-      ? ((await provider.inspect(computerName(ownerId))) ?? null)
-      : null,
-    provider: provider?.label ?? null,
-  };
+  return provider?.inspect(computerName(ownerId));
 }
 
 export async function applyComputerNetwork(ownerId: string) {

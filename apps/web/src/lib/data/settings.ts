@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { z } from 'zod';
 
-import { computerQueryOptions } from './computer';
+import { cloudComputerQueryOptions, computerQueryOptions } from './computer';
 import {
   connectorServicesQueryOptions,
   connectorsQueryOptions,
@@ -142,6 +142,7 @@ const sectionQueries: Partial<
 > = {
   computer: (queryClient) => [
     queryClient.query({ ...computerQueryOptions, staleTime: 'static' }),
+    queryClient.query({ ...cloudComputerQueryOptions, staleTime: 'static' }),
   ],
   connectors: (queryClient) => [
     queryClient.query({ ...connectorsQueryOptions, staleTime: 'static' }),

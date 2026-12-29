@@ -72,7 +72,7 @@ test('computer requests are limited for each user', async () => {
   const statuses = new Array<number>();
 
   for (let attempt = 0; attempt < 31; attempt += 1) {
-    statuses.push((await call(headers, 'GET', '/computer')).status);
+    statuses.push((await call(headers, 'GET', '/computer/cloud')).status);
   }
 
   expect(statuses).toEqual([...Array.from({ length: 30 }, () => 200), 429]);

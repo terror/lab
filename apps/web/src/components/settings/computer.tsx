@@ -1,14 +1,17 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { LoadError } from '@/components/shared/load-error';
+import { CompactLoadError, LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import {
+  type CloudComputer,
   type ComputerStatus,
+  cloudComputerQueryOptions,
   computerQueryOptions,
   useAskFirst,
   useChooseFolder,
@@ -22,9 +25,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
 
-type State = NonNullable<ComputerStatus['computer']>['state'];
-
-const states: Record<State, string> = {
+const states: Record<CloudComputer['state'], string> = {
   aborted: 'Stopped',
   failed: 'Failed',
   pending: 'Starting',
@@ -202,13 +203,44 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Cloud({ status }: { status: ComputerStatus }) {
+function CloudState() {
+  const cloud = useQuery(cloudComputerQueryOptions);
+
+  if (cloud.isPending) {
+    return <Skeleton aria-busy='true' className='h-5' />;
+  }
+
+  if (cloud.isLoadingError) {
+    return (
+      <CompactLoadError
+        onRetry={() => cloud.refetch()}
+        subject='the cloud computer'
+      />
+    );
+  }
+
+  const computer = cloud.data?.computer;
+
+  return (
+    <>
+      <Row
+        label='Status'
+        value={computer ? states[computer.state] : 'Not created yet'}
+      />
+      {computer && (
+        <Row label='Created' value={shortDate(computer.createdAt)} />
+      )}
+    </>
+  );
+}
+
+function Cloud({ network, provider }: ComputerStatus) {
   const [confirming, setConfirming] = useState(false);
+
+  const computer = useQuery(cloudComputerQueryOptions).data?.computer;
 
   const stop = useComputerAction('stop');
   const reset = useComputerAction('reset');
-
-  const { computer, provider } = status;
 
   if (!provider) {
     return <NoComputer />;
@@ -217,17 +249,11 @@ function Cloud({ status }: { status: ComputerStatus }) {
   return (
     <div className='flex flex-col gap-6'>
       <ul className='flex flex-col'>
-        <NetworkPicker value={status.network} />
+        <NetworkPicker value={network} />
       </ul>
       <div className='flex flex-col gap-3'>
         <Row label='Provider' value={provider} />
-        <Row
-          label='Status'
-          value={computer ? states[computer.state] : 'Not created yet'}
-        />
-        {computer && (
-          <Row label='Created' value={shortDate(computer.createdAt)} />
-        )}
+        <CloudState />
       </div>
       <div className='flex gap-2'>
         <Button
@@ -274,7 +300,7 @@ function Details({ status }: { status: ComputerStatus }) {
   const { mac } = status;
 
   if (!device && !mac) {
-    return <Cloud status={status} />;
+    return <Cloud {...status} />;
   }
 
   const here = mac !== null && mac.id === device?.id;
@@ -289,7 +315,7 @@ function Details({ status }: { status: ComputerStatus }) {
         </ul>
       </Section>
       <Section title='Cloud computer'>
-        <Cloud status={status} />
+        <Cloud {...status} />
       </Section>
     </div>
   );
