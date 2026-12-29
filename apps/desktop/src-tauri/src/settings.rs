@@ -1,12 +1,10 @@
 use super::*;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(from = "StoredSettings", into = "StoredSettings")]
 pub(crate) struct Settings {
-  pub(crate) folder: Option<Utf8PathBuf>,
   pub(crate) id: Uuid,
-  pub(crate) on: bool,
-  #[serde(default)]
-  pub(crate) trusted: bool,
+  pub(crate) sharing: Sharing,
 }
 
 impl Settings {
@@ -20,10 +18,8 @@ impl Settings {
     }
 
     let settings = Self {
-      folder: None,
       id: Uuid::new_v4(),
-      on: false,
-      trusted: false,
+      sharing: Sharing::Never,
     };
 
     settings.save(dir)?;
@@ -40,19 +36,6 @@ impl Settings {
     )?;
 
     Ok(())
-  }
-
-  pub(crate) fn share(self, folder: Utf8PathBuf) -> Self {
-    Self {
-      trusted: self.trusted && self.folder.as_ref() == Some(&folder),
-      folder: Some(folder),
-      id: self.id,
-      on: true,
-    }
-  }
-
-  pub(crate) fn shared_folder(self) -> Option<Utf8PathBuf> {
-    self.folder.filter(|_| self.on)
   }
 }
 
@@ -75,64 +58,68 @@ mod tests {
   }
 
   #[test]
-  fn existing_settings_ask_first() {
-    let (_tempdir, root) = tempdir();
-
-    let id = Uuid::new_v4();
-
-    filesystem::write(
-      &root.join(Settings::FILENAME),
-      serde_json::json!({ "folder": "foo", "id": id, "on": true }).to_string(),
-    )
-    .unwrap();
-
-    assert_eq!(
-      Settings::load(&root).unwrap(),
-      Settings {
-        folder: Some("foo".into()),
-        id,
-        on: true,
-        trusted: false,
-      },
-    );
-  }
-
-  #[test]
-  fn folder_is_kept_while_off() {
+  fn load_creates_settings() {
     let (_tempdir, root) = tempdir();
 
     let dir = root.join("foo");
 
     let settings = Settings::load(&dir).unwrap();
 
+    assert_eq!(settings.sharing, Sharing::Never);
     assert_eq!(Settings::load(&dir).unwrap(), settings);
-
-    let off = Settings {
-      folder: Some("bar".into()),
-      ..settings
-    };
-
-    off.save(&dir).unwrap();
-
-    assert_eq!(Settings::load(&dir).unwrap(), off);
-    assert_eq!(off.clone().shared_folder(), None);
-
-    assert_eq!(
-      Settings { on: true, ..off }.shared_folder(),
-      Some("bar".into()),
-    );
   }
 
   #[test]
-  fn trust_is_only_for_the_folder_it_was_given_to() {
-    let settings = Settings {
-      folder: Some("foo".into()),
-      id: Uuid::new_v4(),
-      on: false,
-      trusted: true,
-    };
+  fn load_existing_settings() {
+    #[track_caller]
+    fn case(json: serde_json::Value, sharing: Sharing) {
+      let (_tempdir, root) = tempdir();
 
-    assert!(settings.clone().share("foo".into()).trusted);
-    assert!(!settings.share("bar".into()).trusted);
+      filesystem::write(&root.join(Settings::FILENAME), json.to_string()).unwrap();
+
+      let settings = Settings::load(&root).unwrap();
+
+      assert_eq!(
+        settings,
+        Settings {
+          id: Uuid::nil(),
+          sharing,
+        },
+      );
+
+      settings.save(&root).unwrap();
+
+      assert_eq!(Settings::load(&root).unwrap(), settings);
+    }
+
+    let id = Uuid::nil();
+
+    case(
+      serde_json::json!({ "folder": null, "id": id, "on": false }),
+      Sharing::Never,
+    );
+
+    case(
+      serde_json::json!({ "folder": "foo", "id": id, "on": false, "trusted": false }),
+      Sharing::Off {
+        folder: "foo".into(),
+      },
+    );
+
+    case(
+      serde_json::json!({ "folder": "foo", "id": id, "on": true }),
+      Sharing::On {
+        folder: "foo".into(),
+        trusted: false,
+      },
+    );
+
+    case(
+      serde_json::json!({ "folder": "foo", "id": id, "on": true, "trusted": true }),
+      Sharing::On {
+        folder: "foo".into(),
+        trusted: true,
+      },
+    );
   }
 }

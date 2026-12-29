@@ -5,7 +5,8 @@ use {
     filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
     line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
     position::Position, progress::Progress, progress_event::ProgressEvent, prompt::Prompt,
-    prompts::Prompts, settings::Settings, status::Status, updates::Updates, visible::Visible,
+    prompts::Prompts, settings::Settings, sharing::Sharing, status::Status,
+    stored_settings::StoredSettings, updates::Updates, visible::Visible,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -93,7 +94,9 @@ mod progress_event;
 mod prompt;
 mod prompts;
 mod settings;
+mod sharing;
 mod status;
+mod stored_settings;
 #[cfg(test)]
 mod test;
 mod updates;

@@ -24,13 +24,13 @@ impl Device {
 }
 
 impl From<Settings> for Device {
-  fn from(settings: Settings) -> Self {
-    let ask = !settings.trusted;
-    let id = settings.id;
-
+  fn from(Settings { id, sharing }: Settings) -> Self {
     Self {
-      ask,
-      folder: settings.shared_folder(),
+      ask: !sharing.trusted(),
+      folder: match sharing {
+        Sharing::Never | Sharing::Off { .. } => None,
+        Sharing::On { folder, .. } => Some(folder),
+      },
       id,
       name: Self::name(),
     }
