@@ -1,13 +1,4 @@
-import {
-  int,
-  obj,
-  opt,
-  str,
-  labTool,
-  once,
-  text,
-  descriptions,
-} from '@lab/harness';
+import { int, obj, opt, str, labTool, text, descriptions } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing, looking } from './changing';
@@ -51,11 +42,9 @@ export const sandboxSave = labTool({
     ),
     path,
   }),
-  execute: (args, api, context) =>
+  execute: (args, api) =>
     looking(api, async (where) => {
-      const saved = await once(api, 'saved', context, () =>
-        saveFile(where, args.path, args.name)
-      );
+      const saved = await saveFile(where, args.path, args.name);
 
       return {
         details: saved,

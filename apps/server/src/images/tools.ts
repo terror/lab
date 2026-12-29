@@ -11,7 +11,6 @@ import {
   str,
   caught,
   labTool,
-  once,
   text,
   templates,
   descriptions,
@@ -63,16 +62,14 @@ const imageGenerate = labTool({
   }),
   execute: (args, api, context) =>
     caught(async () => {
-      const { data, ...saved } = await once(api, 'image', context, () =>
-        generateImage(
-          api.conversationId,
-          {
-            images: args.images ?? [],
-            name: args.name,
-            prompt: args.prompt,
-          },
-          context.abortSignal
-        )
+      const { data, ...saved } = await generateImage(
+        api.conversationId,
+        {
+          images: args.images ?? [],
+          name: args.name,
+          prompt: args.prompt,
+        },
+        context.abortSignal
       );
 
       return {
