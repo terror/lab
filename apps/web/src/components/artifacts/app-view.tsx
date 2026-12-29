@@ -12,7 +12,6 @@ import { useDownloadApp } from '@/components/artifacts/download';
 import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
-import type { Shown } from '@/components/tools/artifact-card';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
@@ -39,6 +38,14 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+
+export type Shown = {
+  html: string;
+  id: string;
+  kit?: number;
+  title: string;
+  version: number;
+};
 
 type View =
   | { changing: boolean; kind: 'latest' }
