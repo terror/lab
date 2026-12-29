@@ -8,20 +8,13 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
+import { useClamped } from '@/components/ui/use-clamped';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { cn } from '@/lib/utils';
-import { useCallback, useRef, useState } from 'react';
+import { useRef } from 'react';
 
 function Brief({ text }: { text: string }) {
-  const [whole, setWhole] = useState(false);
-
-  const [clamped, setClamped] = useState(false);
-
-  const measure = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
-      setClamped(node.scrollHeight > node.clientHeight);
-    }
-  }, []);
+  const { cut, expanded, ref, toggle } = useClamped<HTMLDivElement>();
 
   return (
     <div className='flex flex-col items-end gap-1.5'>
@@ -30,16 +23,16 @@ function Brief({ text }: { text: string }) {
         <BubbleContent
           className={cn(
             'rounded-2xl px-4 whitespace-pre-wrap',
-            !whole && 'line-clamp-4'
+            !expanded && 'line-clamp-4'
           )}
-          ref={measure}
+          ref={ref}
         >
           {text}
         </BubbleContent>
       </Bubble>
-      {(clamped || whole) && (
-        <FooterButton onClick={() => setWhole(!whole)}>
-          {whole ? 'Show less' : 'Show more'}
+      {cut && (
+        <FooterButton onClick={toggle}>
+          {expanded ? 'Show less' : 'Show more'}
         </FooterButton>
       )}
     </div>
