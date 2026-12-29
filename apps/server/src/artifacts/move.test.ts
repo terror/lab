@@ -79,7 +79,12 @@ test('an app moves out of its chat when the chat is deleted forever', async () =
     chats: [],
     content: 'baz',
     home: [
-      { artifactId: 'bar', conversationId: to, place: null, title: 'Bar' },
+      {
+        artifactId: 'bar',
+        conversationId: to,
+        spots: { phone: null, wide: null },
+        title: 'Bar',
+      },
     ],
     moved: {
       follower: [[to, false, true]],

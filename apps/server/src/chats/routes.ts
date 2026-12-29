@@ -58,9 +58,9 @@ import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';
 
-const gridSpan = z.number().int().min(1).max(100);
+const spotSide = z.number().min(40).max(10_000);
 
-const gridLine = z.number().int().min(-1000).max(10_000);
+const spotLine = z.number().min(-10_000).max(100_000);
 
 const arrangement = validator(
   'json',
@@ -70,15 +70,16 @@ const arrangement = validator(
         z.object({
           artifactId: z.string().min(1).max(ARTIFACT_ID_LENGTH),
           conversationId: positiveId,
-          place: z.object({
-            height: gridSpan,
-            width: gridSpan,
-            x: gridLine,
-            y: gridLine,
+          spot: z.object({
+            height: spotSide,
+            width: spotSide,
+            x: spotLine,
+            y: spotLine,
           }),
         })
       )
       .max(500),
+    screen: z.enum(['phone', 'wide']),
   })
 );
 
@@ -143,7 +144,9 @@ const conversations = new Hono()
   )
   .get('/home', async (c) => c.json({ apps: await homeApps(c.get('user').id) }))
   .patch('/home', arrangement, async (c) => {
-    await arrangeHome(c.get('user').id, c.req.valid('json').apps);
+    const { apps, screen } = c.req.valid('json');
+
+    await arrangeHome(c.get('user').id, screen, apps);
 
     return c.body(null, 204);
   })

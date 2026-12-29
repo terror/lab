@@ -9,12 +9,9 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { canOpenApp } from '../core/records';
 
-export type HomePlace = {
-  height: number;
-  width: number;
-  x: number;
-  y: number;
-};
+const OLD_STEP = 736 / 6;
+
+const OLD_GAP = 16;
 
 const table = schema.appHome;
 
@@ -50,17 +47,18 @@ export async function removeFromHome(
 
 export async function arrangeHome(
   userId: string,
+  screen: 'phone' | 'wide',
   apps: readonly {
     artifactId: string;
     conversationId: number;
-    place: HomePlace;
+    spot: schema.HomeSpot;
   }[]
 ) {
   await db.transaction(async (tx) => {
-    for (const { artifactId, conversationId, place } of apps) {
+    for (const { artifactId, conversationId, spot } of apps) {
       await tx
         .update(table)
-        .set(place)
+        .set({ [screen]: spot })
         .where(
           and(
             eq(table.userId, userId),
@@ -72,10 +70,15 @@ export async function arrangeHome(
   });
 }
 
-function placeOf({ height, width, x, y }: typeof table.$inferSelect) {
+function oldSpot({ height, width, x, y }: typeof table.$inferSelect) {
   return height === null || width === null || x === null || y === null
     ? null
-    : { height, width, x, y };
+    : {
+        height: height * OLD_STEP - OLD_GAP,
+        width: width * OLD_STEP - OLD_GAP,
+        x: x * OLD_STEP,
+        y: y * OLD_STEP,
+      };
 }
 
 export async function homeApps(userId: string) {
@@ -106,7 +109,7 @@ export async function homeApps(userId: string) {
             {
               artifactId,
               conversationId,
-              place: placeOf(row),
+              spots: { phone: row.phone, wide: row.wide ?? oldSpot(row) },
               title: artifact.title,
             },
           ]

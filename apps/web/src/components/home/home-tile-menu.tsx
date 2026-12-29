@@ -13,19 +13,8 @@ import type { HomeApp } from '@/lib/data/home-apps';
 import { Link } from '@tanstack/react-router';
 import { Move, Scaling, SquareArrowOutUpRight } from 'lucide-react';
 
-import type { Place } from './home-grid';
-
-type Size = Pick<Place, 'height' | 'width'>;
-
-const sizes: readonly (Size & { name: string })[] = [
-  { height: 2, name: 'Small', width: 2 },
-  { height: 3, name: 'Medium', width: 3 },
-  { height: 3, name: 'Wide', width: 6 },
-  { height: 6, name: 'Tall', width: 3 },
-  { height: 6, name: 'Large', width: 6 },
-];
-
-export type Direction = 'down' | 'left' | 'right' | 'up';
+import type { NamedSize } from './home-fit';
+import type { Direction, Size } from './home-layout';
 
 const directions = {
   down: 'Down',
@@ -37,15 +26,15 @@ const directions = {
 function MoveItems({
   movesFor,
   onMove,
-  stacked,
+  phone,
 }: {
   movesFor: () => readonly Direction[];
   onMove: (direction: Direction) => void;
-  stacked: boolean;
+  phone: boolean;
 }) {
   const moves = movesFor();
 
-  if (stacked) {
+  if (phone) {
     return moves.map((direction) => (
       <DropdownMenuItem key={direction} onSelect={() => onMove(direction)}>
         <Move aria-hidden='true' />
@@ -76,20 +65,26 @@ function MoveItems({
   );
 }
 
+function isNear(a: Size, b: Size) {
+  return Math.abs(a.height - b.height) <= 8 && Math.abs(a.width - b.width) <= 8;
+}
+
 export function HomeTileMenu({
   app,
   movesFor,
   onMove,
   onSize,
-  place,
-  stacked,
+  phone,
+  size,
+  sizes,
 }: {
   app: HomeApp;
   movesFor: () => readonly Direction[];
   onMove: (direction: Direction) => void;
   onSize: (size: Size) => void;
-  place: Size;
-  stacked: boolean;
+  phone: boolean;
+  size: Size;
+  sizes: readonly NamedSize[];
 }) {
   const { artifactId, conversationId } = app;
   const artifact = useArtifact(conversationId, artifactId).data;
@@ -118,12 +113,7 @@ export function HomeTileMenu({
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup
             aria-label={`Size of ${app.title}`}
-            value={
-              sizes.find(
-                ({ height, width }) =>
-                  height === place.height && width === place.width
-              )?.name
-            }
+            value={sizes.find((option) => isNear(option, size))?.name}
           >
             {sizes.map(({ height, name, width }) => (
               <DropdownMenuRadioItem
@@ -137,7 +127,7 @@ export function HomeTileMenu({
           </DropdownMenuRadioGroup>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      <MoveItems movesFor={movesFor} onMove={onMove} stacked={stacked} />
+      <MoveItems movesFor={movesFor} onMove={onMove} phone={phone} />
       <DropdownMenuSeparator />
     </AppMenu>
   );

@@ -197,7 +197,14 @@ test('the first home visit of a new day in the same tab is a first visit', async
 
 test('apps kept on home open from it', async () => {
   const { screen } = await renderHome({
-    apps: [{ artifactId: 'bar', conversationId: 1, title: 'foo' }],
+    apps: [
+      {
+        artifactId: 'bar',
+        conversationId: 1,
+        spots: { phone: null, wide: null },
+        title: 'foo',
+      },
+    ],
   });
 
   await expect
