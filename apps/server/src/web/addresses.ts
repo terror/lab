@@ -6,9 +6,9 @@ import type {
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 import { conversationDoc, pages } from '@lab/harness';
-import { APPROVED, type ToolName, readApproval } from '@lab/protocol/details';
+import type { ToolName } from '@lab/protocol/details';
 
-import { attended, inScript, starters } from '../chats/attended';
+import { inScript, starters } from '../chats/attended';
 import { messageData } from '../chats/message-entry';
 import { harness } from '../core/harness';
 import { readOutside } from '../memory/outside';
@@ -94,18 +94,11 @@ export function hasAddress(contents: readonly string[], url: string) {
 function texts(entry: EntryRecord) {
   const message = messageData(entry);
 
-  const results = (entry.model ?? []).flatMap((item) => {
-    if (item.role !== 'toolResult' || !sources.has(item.toolName)) {
-      return [];
-    }
-
-    const approval = readApproval(item.details);
-
-    return [
-      item.isError ? '' : contentText(item.content, '\n'),
-      ...(approval?.decision === APPROVED ? approval.summary : []),
-    ];
-  });
+  const results = (entry.model ?? []).flatMap((item) =>
+    item.role === 'toolResult' && !item.isError && sources.has(item.toolName)
+      ? [contentText(item.content, '\n')]
+      : []
+  );
 
   return [
     message?.text ?? '',
@@ -144,19 +137,15 @@ async function some(
   return answers.includes(true);
 }
 
-export async function permission(
+export async function mayOpen(
   api: ToolExecutionApi,
   url: string,
   context: Context
-): Promise<'ask' | 'open' | 'refuse'> {
+) {
   const ids = await starters(api.conversationId, context);
 
-  if (
+  return (
     !(await some(ids, (id) => readOutside(id, context))) ||
     (await some(ids, (id) => hasSeen(id, url, context)))
-  ) {
-    return 'open';
-  }
-
-  return (await attended(api, context)) ? 'ask' : 'refuse';
+  );
 }

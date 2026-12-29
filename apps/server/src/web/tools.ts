@@ -10,8 +10,6 @@ import {
   caught,
   failure,
   readTool,
-  requestApproval,
-  whenApproved,
   once,
   page,
   text,
@@ -19,11 +17,11 @@ import {
   descriptions,
 } from '@lab/harness';
 
-import { permission, rememberFound } from './addresses';
+import { mayOpen, rememberFound } from './addresses';
 import { type WebResult, fetchPage, searchWeb, webAvailable } from './service';
 
 const UNSEEN =
-  'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat, and nobody can approve it here. Find it with web_search, or read a page that links to it with links set to true.';
+  'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat. Find it with web_search, or read a page that links to it with links set to true. If neither turns it up, ask the user for the link.';
 
 const WEB_READ_LENGTH = 100_000;
 
@@ -129,55 +127,43 @@ const webFetch = readTool({
     url: str({ description: 'The URL to read.', minLength: 1 }),
   }),
   execute: async ({ fresh, links, offset, url }, api, context) => {
-    const allowed = await permission(api, url, context);
-
-    if (allowed === 'refuse') {
+    if (!(await mayOpen(api, url, context))) {
       return failure(UNSEEN);
     }
 
-    const asked =
-      allowed === 'ask'
-        ? requestApproval(api, context, {
-            action: `Open a page on ${domain(url)}`,
-            summary: [url],
-          })
-        : Promise.resolve({ approval: undefined, approved: true });
+    return caught(async () => {
+      const fetched = await once(api, 'page', context, () =>
+        fetchPage(
+          api.conversationId,
+          { fresh, links, url },
+          context.abortSignal
+        )
+      );
 
-    return whenApproved(asked, 'The user declined to open this page.', () =>
-      caught(async () => {
-        const fetched = await once(api, 'page', context, () =>
-          fetchPage(
-            api.conversationId,
-            { fresh, links, url },
-            context.abortSignal
-          )
-        );
+      const shown = page(fetched.text, offset ?? 0, WEB_READ_LENGTH, {
+        ending: 'page',
+        next: (end) => `Call web_fetch with offset ${end} to continue.`,
+      });
 
-        const shown = page(fetched.text, offset ?? 0, WEB_READ_LENGTH, {
-          ending: 'page',
-          next: (end) => `Call web_fetch with offset ${end} to continue.`,
-        });
-
-        return {
-          details: {
-            domain: domain(fetched.url),
-            end: shown.end,
-            passage: shown.passage,
-            start: shown.start,
+      return {
+        details: {
+          domain: domain(fetched.url),
+          end: shown.end,
+          passage: shown.passage,
+          start: shown.start,
+          title: fetched.title,
+          total: shown.total,
+          url: fetched.url,
+        },
+        output: text(
+          templates.webPage({
+            text: shown.text,
             title: fetched.title,
-            total: shown.total,
             url: fetched.url,
-          },
-          output: text(
-            templates.webPage({
-              text: shown.text,
-              title: fetched.title,
-              url: fetched.url,
-            })
-          ),
-        };
-      })
-    );
+          })
+        ),
+      };
+    });
   },
 });
 
