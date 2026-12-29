@@ -63,8 +63,31 @@
   animation-duration: var(--motion-fast);
 }
 
+@keyframes beside-open {
+  from {
+    flex-grow: 0;
+  }
+}
+
+@keyframes beside-close {
+  to {
+    flex-grow: 0;
+  }
+}
+
+[data-beside='open'] {
+  animation: beside-open var(--motion-slow) var(--ease-out);
+}
+
+[data-beside='closed'] {
+  animation: beside-close var(--motion-slow) var(--ease-out) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .view-page {
     --view-rise: 0 !important;
+  }
+  [data-beside] {
+    animation-duration: 1ms;
   }
 }

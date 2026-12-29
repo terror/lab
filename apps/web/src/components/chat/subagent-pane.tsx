@@ -17,6 +17,7 @@ import type { Progress, Results } from '@/lib/chat/tool-results';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/protocol/details';
 import { Lock, X } from 'lucide-react';
+import { AnimatePresence, usePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import type { PaneRoom } from './pane-room';
@@ -169,6 +170,39 @@ function PaneSheet({
   );
 }
 
+function BesidePanel({
+  children,
+  id,
+  size,
+}: {
+  children: ReactNode;
+  id: string;
+  size: number | string;
+}) {
+  const [present, remove] = usePresence();
+
+  return (
+    <>
+      <ResizableHandle />
+      <ResizablePanel
+        className='overflow-hidden!'
+        data-beside={present ? 'open' : 'closed'}
+        defaultSize={size}
+        id={id}
+        inert={!present}
+        minSize={360}
+        onAnimationEnd={({ currentTarget, target }) => {
+          if (!present && target === currentTarget) {
+            remove();
+          }
+        }}
+      >
+        <div className='h-full min-w-90'>{children}</div>
+      </ResizablePanel>
+    </>
+  );
+}
+
 export function ChatSplit({
   app,
   children,
@@ -215,13 +249,12 @@ export function ChatSplit({
         <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
           {children}
         </ResizablePanel>
-        {(app || shown) && (
-          <>
-            <ResizableHandle />
-            <ResizablePanel
-              defaultSize={app ? '50%' : 440}
+        <AnimatePresence initial={false}>
+          {(app || shown) && (
+            <BesidePanel
+              key='beside'
               id={app ? 'app' : 'pane'}
-              minSize={360}
+              size={app ? '50%' : 440}
             >
               {app && (
                 <div className='h-full' hidden={shown}>
@@ -229,9 +262,9 @@ export function ChatSplit({
                 </div>
               )}
               {shown && pane}
-            </ResizablePanel>
-          </>
-        )}
+            </BesidePanel>
+          )}
+        </AnimatePresence>
       </ResizablePanelGroup>
       {sheet}
     </>
