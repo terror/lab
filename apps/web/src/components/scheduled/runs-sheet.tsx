@@ -298,7 +298,6 @@ export function RunsSheet({
       <section>
         <SectionHeading>Tell me</SectionHeading>
         <Pills
-          className='-mx-1'
           label='Tell me'
           onValueChange={(value) =>
             tell.mutate({ id: task.id, quiet: value === 'changes' })

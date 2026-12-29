@@ -89,7 +89,7 @@ export function SchedulePicker({
     <Field>
       <FieldTitle>Schedule</FieldTitle>
       <Pills
-        className='-mx-1 flex-wrap'
+        className='flex-wrap'
         label='Schedule'
         onValueChange={(value) => onChange({ ...timing, kind: value })}
         options={original === 'custom' ? [...kinds, custom] : kinds}
@@ -102,7 +102,7 @@ export function SchedulePicker({
         />
       )}
       {timed && (
-        <div className='flex gap-3'>
+        <div className='mt-3 flex gap-3'>
           {kind === 'monthly' && (
             <Field>
               <FieldLabel htmlFor='task-date'>
