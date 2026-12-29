@@ -9,7 +9,6 @@ import { ChatHeader, MobileChatHeader } from './chat-header';
 
 async function renderHeader(
   title: string | null,
-  pinned: boolean,
   client?: QueryClient,
   Header = ChatHeader
 ) {
@@ -22,7 +21,7 @@ async function renderHeader(
       return Response.json({
         forks: [],
         id: 1,
-        pinned,
+        pinned: false,
         projectId: 7,
         running: false,
         title,
@@ -51,17 +50,13 @@ async function renderHeader(
   return { fetch, screen };
 }
 
-async function read(title: string | null, pinned: boolean) {
-  const { screen } = await renderHeader(title, pinned);
-
-  const pin = screen.getByRole('button', { name: pinned ? 'Unpin' : 'Pin' });
+async function read(title: string | null) {
+  const { screen } = await renderHeader(title);
 
   await expect.element(screen.getByRole('link', { name: 'bar' })).toBeVisible();
-  await expect.element(pin).toBeVisible();
 
   const shown = {
     heading: screen.getByRole('heading').element().textContent,
-    pressed: pin.element().getAttribute('aria-pressed'),
     project: screen.getByRole('link').element().getAttribute('href'),
   };
 
@@ -70,10 +65,10 @@ async function read(title: string | null, pinned: boolean) {
   return shown;
 }
 
-test('the chat header shows the title, project and pin state', async () => {
-  expect([await read('foo', true), await read(null, false)]).toEqual([
-    { heading: 'foo', pressed: 'true', project: '/projects/7' },
-    { heading: 'Untitled chat', pressed: 'false', project: '/projects/7' },
+test('the chat header shows the title and project', async () => {
+  expect([await read('foo'), await read(null)]).toEqual([
+    { heading: 'foo', project: '/projects/7' },
+    { heading: 'Untitled chat', project: '/projects/7' },
   ]);
 });
 
@@ -81,7 +76,7 @@ test.for([
   ['chat header', ChatHeader] as const,
   ['chat header on a phone', MobileChatHeader] as const,
 ])('the %s renames the chat from its menu', async ([, Header]) => {
-  const { fetch, screen } = await renderHeader('foo', false, undefined, Header);
+  const { fetch, screen } = await renderHeader('foo', undefined, Header);
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
@@ -105,8 +100,8 @@ test.for([
     .toHaveFocus();
 });
 
-test('a second Pin click before the pins reload unpins the chat', async () => {
-  const { fetch, screen } = await renderHeader('foo', false);
+test('a second Pin before the pins reload unpins the chat', async () => {
+  const { fetch, screen } = await renderHeader('foo');
 
   await expect.element(screen.getByRole('link', { name: 'bar' })).toBeVisible();
 
@@ -114,10 +109,12 @@ test('a second Pin click before the pins reload unpins the chat', async () => {
 
   fetch.mockImplementationOnce(() => patched.promise);
 
-  const pin = screen.getByRole('button', { name: /^(Pin|Unpin)$/ });
+  const options = screen.getByRole('button', { name: 'Options for foo' });
 
-  await pin.click();
-  await pin.click();
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Pin' }).click();
+  await options.click();
+  await screen.getByRole('menuitem', { name: 'Unpin' }).click();
 
   patched.resolve(new Response(null, { status: 204 }));
 
@@ -130,7 +127,7 @@ test('a second Pin click before the pins reload unpins the chat', async () => {
 });
 
 test('an undo that fails says why', async () => {
-  const { screen } = await renderHeader('foo', false, queryClient);
+  const { screen } = await renderHeader('foo', queryClient);
 
   await screen.getByRole('button', { name: 'Options for foo' }).click();
   await screen.getByRole('menuitem', { name: 'Delete' }).click();
