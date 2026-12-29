@@ -1,4 +1,4 @@
-import { loadMarkdown } from '@/components/shared/load-markdown';
+import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { authClient } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
 import {
@@ -14,7 +14,7 @@ import { page } from 'vitest/browser';
 
 import { router } from './router';
 
-vi.mock('@/components/shared/load-markdown', { spy: true });
+vi.mock('@/components/markdown/load-markdown', { spy: true });
 
 afterEach(() => {
   delete window.labDesktop;

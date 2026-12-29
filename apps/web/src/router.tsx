@@ -1,6 +1,6 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
-import { loadMarkdown } from '@/components/shared/load-markdown';
+import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
