@@ -66,6 +66,7 @@ test('tool history lists every call with its result details', () => {
             { arguments: { bar: 1 }, id: 'c', name: 'baz', type: 'toolCall' },
             { arguments: {}, id: 'd', name: 'qux', type: 'toolCall' },
           ],
+          state: 'streaming',
         },
       ],
       new Map([['c', { details: 'quux', output: '', status: 'done' }]])

@@ -2,35 +2,27 @@ import { assertNever } from '@lab/protocol/assert';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
 import { type Part, visible } from './parts';
-import type { Round, Row, Span } from './rows';
+import type { Row, Span } from './rows';
 import type { Results } from './tool-results';
 
-function joined(first: Span | undefined, second: Span | undefined) {
-  if (!first || !second) {
-    return first ?? second;
-  }
-
+function joined(first: Span, second: Span): Span {
   return {
     end: Math.max(first.end, second.end),
     start: Math.min(first.start, second.start),
   };
 }
 
-function shifted(
-  first: readonly Round[] | undefined,
-  second: readonly Round[] | undefined,
-  by: number
-) {
-  const moved = second?.map((round) => ({ ...round, at: round.at + by }));
-
-  return first && moved ? [...first, ...moved] : (first ?? moved);
-}
-
 type Reply = Extract<Row, { kind: 'assistant' }>;
 
-const replyCache = new WeakMap<Reply, WeakMap<Reply, Reply>>();
+type SavedReply = Extract<Reply, { state: 'saved' }>;
 
-function mergeReply(first: Reply, second: Reply) {
+const replyCache = new WeakMap<SavedReply, WeakMap<SavedReply, SavedReply>>();
+
+function savedReply(row: Row | undefined) {
+  return row?.kind === 'assistant' && row.state === 'saved' ? row : undefined;
+}
+
+function mergeReply(first: SavedReply, second: SavedReply) {
   const cached = replyCache.get(first)?.get(second);
 
   if (cached) {
@@ -40,11 +32,17 @@ function mergeReply(first: Reply, second: Reply) {
   const merged = {
     ...first,
     parts: [...first.parts, ...second.parts],
-    rounds: shifted(first.rounds, second.rounds, first.parts.length),
+    rounds: [
+      ...first.rounds,
+      ...second.rounds.map((round) => ({
+        ...round,
+        at: round.at + first.parts.length,
+      })),
+    ],
     span: joined(first.span, second.span),
   };
 
-  const others = replyCache.get(first) ?? new WeakMap<Reply, Reply>();
+  const others = replyCache.get(first) ?? new WeakMap<SavedReply, SavedReply>();
 
   others.set(second, merged);
   replyCache.set(first, others);
@@ -56,10 +54,11 @@ export function mergeReplies(rows: readonly Row[]) {
   const merged: Row[] = [];
 
   for (const row of rows) {
-    const last = merged.at(-1);
+    const first = savedReply(merged.at(-1));
+    const second = savedReply(row);
 
-    if (row.kind === 'assistant' && last?.kind === 'assistant') {
-      merged[merged.length - 1] = mergeReply(last, row);
+    if (first && second) {
+      merged[merged.length - 1] = mergeReply(first, second);
     } else {
       merged.push(row);
     }
@@ -151,14 +150,7 @@ export function keyRows(rows: readonly Row[]) {
 }
 
 export function rowAt(rows: readonly KeyedRow[], entryId: number) {
-  return rows.findLast(
-    ({ row }) =>
-      (row.kind === 'assistant' ||
-        row.kind === 'checks' ||
-        row.kind === 'user') &&
-      row.entryId !== undefined &&
-      row.entryId <= entryId
-  );
+  return rows.findLast(({ row }) => 'entryId' in row && row.entryId <= entryId);
 }
 
 const noParts: readonly Part[] = [];
@@ -183,7 +175,7 @@ export function streamRows(
       parts: [...last.row.parts, ...partial],
       rounds: last.row.rounds,
       span: last.row.span,
-      streaming: true,
+      state: 'streaming',
     };
 
     return [...rows.slice(0, -1), { key: last.key, row }];
@@ -193,7 +185,7 @@ export function streamRows(
     key: next,
     kind: 'assistant',
     parts: shown ? partial : noParts,
-    streaming: true,
+    state: 'streaming',
   };
 
   return [...rows, { key: next, row }];

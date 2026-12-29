@@ -168,7 +168,7 @@ export function useRunDock(
           steps={steps}
           working={busy}
           writing={
-            reply?.streaming === true && reply.parts.at(-1)?.type === 'text'
+            reply?.state === 'streaming' && reply.parts.at(-1)?.type === 'text'
           }
         />
       </ToolHistory>

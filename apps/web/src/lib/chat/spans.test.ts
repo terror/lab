@@ -71,6 +71,7 @@ test('a run is timed from when it was seen starting, or else from its record, le
       kind: 'assistant',
       parts: [call('c', 'ask_user')],
       rounds: [{ at: 0, parts: 1, span: { end: 3_000, start: 2_000 } }],
+      state: 'streaming',
     },
   ];
 

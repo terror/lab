@@ -24,7 +24,7 @@ function said(
 }
 
 function answer(key: string): Row {
-  return { key, kind: 'assistant', parts: [] };
+  return { key, kind: 'assistant', parts: [], state: 'streaming' };
 }
 
 test('messages close together group by who wrote them, and answers name who asked', () => {

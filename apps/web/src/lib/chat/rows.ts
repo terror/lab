@@ -15,14 +15,22 @@ export type Row =
   | { key: string; kind: 'earlier' }
   | { gap: Gap; key: string; kind: 'gap' }
   | {
-      entryId?: number;
+      entryId: number;
       key: string;
       kind: 'assistant';
-      model?: ModelKey;
+      model: ModelKey;
+      parts: readonly Part[];
+      rounds: readonly Round[];
+      span: Span;
+      state: 'saved';
+    }
+  | {
+      key: string;
+      kind: 'assistant';
       parts: readonly Part[];
       rounds?: readonly Round[];
       span?: Span;
-      streaming?: boolean;
+      state: 'streaming';
     }
   | {
       bubble: UserBubble;
@@ -95,6 +103,7 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
               },
             ],
             span,
+            state: 'saved',
           },
         ]
       : [];

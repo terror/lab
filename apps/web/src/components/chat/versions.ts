@@ -15,9 +15,7 @@ function versionRows(
   for (const { after, chats } of forks) {
     const index = rows.findIndex(
       (row) =>
-        (row.kind === 'assistant' || row.kind === 'user') &&
-        row.entryId !== undefined &&
-        row.entryId > (after ?? 0)
+        row.kind !== 'checks' && 'entryId' in row && row.entryId > (after ?? 0)
     );
 
     const row = rows[index];

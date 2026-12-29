@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { entryRanges, foundPattern, foundRanges } from './found-text';
+import type { Row } from './rows';
 
 function element(html: string) {
   const root = document.createElement('div');
@@ -32,15 +33,18 @@ test('a match in a reply made of several messages is found in its own part', () 
 
   const span = { end: 1, start: 0 };
 
-  const row = {
+  const row: Row = {
     entryId: 1,
     key: 'bar',
-    kind: 'assistant' as const,
+    kind: 'assistant',
+    model: { id: 'bar', provider: 'baz' },
     parts: [],
     rounds: [
       { at: 0, entryId: 1, parts: 1, span },
       { at: 1, entryId: 2, parts: 1, span },
     ],
+    span,
+    state: 'saved',
   };
 
   expect(entryRanges(root, row, 2, /foo/gi).map(String)).toEqual(['FOO']);
