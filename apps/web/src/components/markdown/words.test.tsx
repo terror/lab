@@ -55,6 +55,22 @@ test('cards, diagrams, and citations render inside a reply', async () => {
     .not.toBeNull();
 });
 
+test('formulas are drawn', async () => {
+  stubPreferences({ words: true });
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'foo \\(x\\)\n\n\\[y\\]'}</Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('[data-markdown^=math]')].map(
+        (formula) => formula.getAttribute('data-markdown')
+      )
+    )
+    .toEqual(['math', 'math-display']);
+});
+
 test('links open in a new tab, and code and tables scroll from the keyboard', async () => {
   stubPreferences({ words: true });
 

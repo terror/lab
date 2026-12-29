@@ -247,3 +247,23 @@ test('a task list shows Lab’s checkboxes in place of bullets', async () => {
     shown,
   ]);
 });
+
+test('formulas are drawn', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'foo $x$\n\n$$\\frac{1}{2}$$'}</Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('annotation')].map((formula) => [
+        formula.textContent,
+        formula.closest('.katex-display') !== null,
+      ])
+    )
+    .toEqual([
+      ['x', false],
+      ['\\frac{1}{2}', true],
+    ]);
+});
