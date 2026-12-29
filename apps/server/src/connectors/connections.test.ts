@@ -38,15 +38,23 @@ test('connectors keep being tried again when one breaks at startup', async () =>
 
   await db.insert(schema.connector).values([connector, connector]);
 
-  const timers = spyOn(globalThis, 'setInterval');
+  const timers = [
+    spyOn(globalThis, 'setTimeout'),
+    spyOn(globalThis, 'setInterval'),
+  ];
 
   await startConnectors(1_000);
 
-  const delays = timers.mock.calls.map(([, delay]) => delay);
+  const delays = timers.map(({ mock }) => mock.calls.map(([, delay]) => delay));
 
-  timers.mockRestore();
+  for (const timer of timers) {
+    timer.mockRestore();
+  }
 
-  expect(delays).toContain(300_000);
+  expect(delays).toEqual([
+    expect.arrayContaining([20_000]),
+    expect.arrayContaining([300_000]),
+  ]);
 });
 
 test('unreachable connectors report why', async () => {
