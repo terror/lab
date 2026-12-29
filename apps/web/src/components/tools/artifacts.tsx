@@ -2,7 +2,7 @@ import type { Shown } from '@/components/artifacts/app-view';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
 import { appWriters, readDetails } from '@lab/protocol/details';
-import { LayoutTemplate, Search } from 'lucide-react';
+import { House, LayoutTemplate, Search } from 'lucide-react';
 
 import { Building, Live, Superseded } from './artifact-card';
 import { counted, namedTitle, quoted, text } from './format';
@@ -107,6 +107,26 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: artifactTitle('Building an app', 'Built'),
+  },
+  artifact_home: {
+    icon: House,
+    preview: ({ details }) =>
+      details &&
+      appPreview(
+        details.title,
+        details.shown ? 'On the home page' : 'Off the home page'
+      ),
+    title: ({ active, args, details }) => {
+      if ((details?.shown ?? args.shown) === false) {
+        return active
+          ? 'Removing an app from the home page'
+          : 'Removed an app from the home page';
+      }
+
+      return active
+        ? 'Adding an app to the home page'
+        : 'Added an app to the home page';
+    },
   },
   artifact_list: {
     icon: Search,

@@ -45,6 +45,22 @@ export async function removeFromHome(
     );
 }
 
+export async function onHome(userId: string) {
+  const rows = await db
+    .select({
+      artifactId: table.artifactId,
+      conversationId: table.conversationId,
+    })
+    .from(table)
+    .where(eq(table.userId, userId));
+
+  return new Set(
+    rows.map(
+      ({ artifactId, conversationId }) => `${conversationId}/${artifactId}`
+    )
+  );
+}
+
 export async function arrangeHome(
   userId: string,
   screen: 'phone' | 'wide',
