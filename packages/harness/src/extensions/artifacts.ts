@@ -24,6 +24,7 @@ import {
 
 import { pages } from '../pages';
 import { descriptions, templates } from '../prompts';
+import { closestText } from './closest';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, readTool } from './tool';
@@ -412,8 +413,16 @@ export function applyEdits(
       const matches = parts.length - 1;
 
       if (edit.all ? matches === 0 : matches !== 1) {
+        const closest =
+          matches === 0 ? closestText(current.content, edit.old) : undefined;
+
         return {
-          error: `Edit ${index + 1} must match ${edit.all ? 'at least' : 'exactly'} once, but its old text matches ${matches} times.`,
+          error: [
+            `Edit ${index + 1} must match ${edit.all ? 'at least' : 'exactly'} once, but its old text matches ${matches} times.`,
+            ...(closest === undefined
+              ? []
+              : [`The closest text is:\n\n${closest}`]),
+          ].join(' '),
         };
       }
 
@@ -539,10 +548,59 @@ const artifactUpdate = (tryApp: TryApp) =>
     },
   });
 
+const FOUND_LIMIT = 8;
+
+const FOUND_AROUND = 400;
+
+function partsAround(content: string, find: string) {
+  const at = Array.from(
+    content.matchAll(new RegExp(RegExp.escape(find), 'gi')),
+    ({ index }) => index
+  );
+
+  return at.reduce<{ from: number; to: number }[]>((merged, index) => {
+    const from = Math.max(0, index - FOUND_AROUND);
+    const to = index + find.length + FOUND_AROUND;
+    const last = merged.at(-1);
+
+    return last && from <= last.to
+      ? [...merged.slice(0, -1), { from: last.from, to }]
+      : [...merged, { from, to }];
+  }, []);
+}
+
+function foundText(content: string, find: string) {
+  const parts = partsAround(content, find);
+
+  if (parts.length === 0) {
+    return `Nothing in it matches "${find}".`;
+  }
+
+  return [
+    ...parts
+      .slice(0, FOUND_LIMIT)
+      .map(
+        ({ from, to }) =>
+          `From character ${from}:\n\n${content.slice(from, to)}`
+      ),
+    ...(parts.length > FOUND_LIMIT
+      ? [`${parts.length - FOUND_LIMIT} more parts match.`]
+      : []),
+  ].join('\n\n');
+}
+
 const artifactRead = readTool({
   name: 'artifact_read',
   description: descriptions.artifactRead,
   parameters: obj({
+    find: opt(
+      str({
+        description:
+          'Text to look for. Only the parts around it are returned, which is enough for most edits.',
+        maxLength: 200,
+        minLength: 1,
+      })
+    ),
     id: artifactId,
     offset: opt(
       int({ description: 'Character offset to read from.', minimum: 0 })
@@ -564,7 +622,11 @@ const artifactRead = readTool({
         version: artifact.version,
       },
       output: text(
-        `"${artifact.title}" version ${artifact.version}:\n\n${artifact.content.slice(args.offset ?? 0)}`
+        `"${artifact.title}" version ${artifact.version}, ${artifact.content.length} characters:\n\n${
+          args.find === undefined
+            ? artifact.content.slice(args.offset ?? 0)
+            : foundText(artifact.content, args.find)
+        }`
       ),
     };
   },
