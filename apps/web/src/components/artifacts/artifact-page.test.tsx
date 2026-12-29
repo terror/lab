@@ -25,7 +25,8 @@ function renderPage(
   artifactId: string,
   version = 1,
   pinned = true,
-  summary: { running?: boolean; shared?: boolean } = {}
+  summary: { running?: boolean; shared?: boolean } = {},
+  guest = false
 ) {
   const state = { failing: false };
 
@@ -67,8 +68,21 @@ function renderPage(
     if (pathname === '/api/conversations/1/artifacts/bar') {
       return Response.json({
         content: `<script type="application/json" id="lab-tweaks">[{"type":"color","name":"foo","label":"Foo","value":0}]</script><p>foo</p>`,
+        guest,
         title: 'baz',
         version,
+      });
+    }
+
+    if (pathname === '/api/conversations/people') {
+      return Response.json({
+        people: ['qux', 'bob'].map((name) => ({ id: name, image: null, name })),
+      });
+    }
+
+    if (pathname === '/api/conversations/1/artifacts/bar/people') {
+      return Response.json({
+        people: [{ id: 'qux', image: null, name: 'qux' }],
       });
     }
 
@@ -174,6 +188,62 @@ test('an app opens as a page that moves between projects or leaves them', async 
       ['PUT', '/api/conversations/1/artifacts/bar/pin', '{"projectId":8}'],
       ['DELETE', '/api/conversations/1/artifacts/bar/pin', undefined],
     ]);
+});
+
+test('an app is shared with people without its chat', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Options for baz' }).click();
+  await screen.getByRole('menuitem', { name: 'Share' }).click();
+
+  await expect
+    .element(screen.getByRole('checkbox', { name: 'qux' }))
+    .toBeChecked();
+
+  await screen.getByRole('checkbox', { name: 'bob' }).click();
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'PUT'))
+    .toEqual([
+      [
+        'PUT',
+        '/api/conversations/1/artifacts/bar/people',
+        '{"people":["qux","bob"]}',
+      ],
+    ]);
+});
+
+test('someone an app is shared with can use it or leave it', async () => {
+  const { rendered } = renderPage('bar', 2, false, {}, true);
+
+  const { screen } = await rendered;
+
+  await expect.element(screen.getByTitle('baz')).toBeInTheDocument();
+
+  const buttons = screen
+    .getByRole('button')
+    .elements()
+    .map((button) => button.getAttribute('aria-label'));
+
+  const links = screen.getByRole('link').elements();
+
+  await screen.getByRole('button', { name: 'Options for baz' }).click();
+
+  expect({
+    buttons,
+    items: screen
+      .getByRole('menuitem')
+      .elements()
+      .map(({ textContent }) => textContent),
+    links,
+  }).toEqual({
+    buttons: ['Options for baz'],
+    items: ['Make your own', 'Download', 'Leave app'],
+    links: [],
+  });
 });
 
 test('an open app stays when a refresh fails', async () => {
@@ -451,7 +521,7 @@ test('an earlier version that can’t load says so', async () => {
         .elements()
         .map(({ textContent }) => textContent)
     )
-    .toEqual(['Rename', 'Make your own']);
+    .toEqual(['Share', 'Rename', 'Make your own']);
 });
 
 test('versions that can’t load are retried from their menu', async () => {

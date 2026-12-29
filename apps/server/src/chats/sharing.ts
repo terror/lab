@@ -3,10 +3,20 @@ import { schema } from '@lab/db';
 import { templates } from '@lab/harness';
 import { and, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
 
 import { roster } from '../account/roster';
 import { type Transaction, db } from '../core/db';
+import { validator } from '../http/validator';
 import { closeStreams } from './event-streams';
+
+const PEOPLE_LIMIT = 50;
+
+export const peopleSchema = z
+  .array(z.string().min(1).max(100))
+  .max(PEOPLE_LIMIT);
+
+export const sharing = validator('json', z.object({ people: peopleSchema }));
 
 const table = schema.conversationMember;
 
@@ -81,6 +91,12 @@ export async function addPeople(
   }
 }
 
+export async function unchosen(people: readonly string[]) {
+  return (await workspacePeople())
+    .map((person) => person.id)
+    .filter((userId) => !people.includes(userId));
+}
+
 export async function setPeople(
   ownerId: string,
   id: ConversationId,
@@ -88,14 +104,12 @@ export async function setPeople(
 ) {
   await checkPeople(ownerId, people);
 
-  const unchosen = (await workspacePeople())
-    .map((person) => person.id)
-    .filter((userId) => !people.includes(userId));
+  const removing = await unchosen(people);
 
   const removed = await db.transaction(async (tx) => {
     const rows = await tx
       .delete(table)
-      .where(and(eq(table.conversationId, id), inArray(table.userId, unchosen)))
+      .where(and(eq(table.conversationId, id), inArray(table.userId, removing)))
       .returning({ userId: table.userId });
 
     await addPeople(tx, id, people);

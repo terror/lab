@@ -15,7 +15,7 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat, liveChatsOf, openChat } from '../core/records';
+import { liveChat, liveChatsOf, openApp, openChat } from '../core/records';
 import { registry } from '../core/registry';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
@@ -27,7 +27,11 @@ import { addPeople, sharedAgent } from './sharing';
 const table = schema.conversation;
 
 function chatGate(
-  reach: (userId: string, id: ConversationId) => SQL | undefined
+  reach: (
+    userId: string,
+    id: ConversationId,
+    artifactId?: string
+  ) => SQL | undefined
 ) {
   return createMiddleware<{
     Variables: {
@@ -51,7 +55,11 @@ function chatGate(
       })
       .from(table)
       .where(
-        reach(c.get('user').id, toConversationId(Number(c.req.param('id'))))
+        reach(
+          c.get('user').id,
+          toConversationId(Number(c.req.param('id'))),
+          c.req.param('artifactId')
+        )
       );
 
     const conversation =
@@ -75,6 +83,8 @@ function chatGate(
 export const ownedChat = chatGate(liveChat);
 
 export const readableChat = chatGate(openChat);
+
+export const readableApp = chatGate(openApp);
 
 export async function chatSummary(
   ownerId: string,

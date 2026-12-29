@@ -8,7 +8,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { ownerId } from './auth';
+import { ownerId, user } from './auth';
 import { inConversation } from './conversations';
 import { project } from './projects';
 
@@ -25,6 +25,24 @@ export const app = pgTable(
   (table) => [
     primaryKey({ columns: [table.conversationId, table.artifactId] }),
     index('app_ownerId_updatedAt_idx').on(table.ownerId, table.updatedAt),
+  ]
+);
+
+export const appMember = pgTable(
+  'app_member',
+  {
+    conversationId: inConversation(),
+    artifactId: text('artifact_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    joinedAt: timestamp('joined_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.conversationId, table.artifactId, table.userId],
+    }),
+    index('app_member_userId_idx').on(table.userId),
   ]
 );
 

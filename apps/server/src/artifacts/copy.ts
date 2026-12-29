@@ -8,10 +8,12 @@ import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
+import { and, eq } from 'drizzle-orm';
 
 import { readChat, startChat } from '../chats/actions';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { isShared } from '../core/records';
 import { modelChange, requireDefaultModel } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
@@ -37,6 +39,38 @@ export async function withChatImages(content: string, chatId: ConversationId) {
   return content.replaceAll(LIBRARY_IMAGE, (image, id: string) =>
     shown.has(Number(id)) ? image : 'lab-image:0'
   );
+}
+
+export async function appImage(
+  ownerId: string,
+  chatId: ConversationId,
+  content: string,
+  image: number
+) {
+  const shown = Array.from(content.matchAll(LIBRARY_IMAGE), ([, id]) =>
+    Number(id)
+  );
+
+  if (!shown.includes(image)) {
+    return undefined;
+  }
+
+  const table = schema.libraryItem;
+
+  const [item] = await db
+    .select({ content: table.content, mimeType: table.mimeType })
+    .from(table)
+    .where(
+      and(
+        eq(table.id, image),
+        eq(table.kind, 'image'),
+        (await isShared(chatId))
+          ? within(await lineage(chatId), table)
+          : eq(table.ownerId, ownerId)
+      )
+    );
+
+  return item;
 }
 
 export async function copyArtifact(

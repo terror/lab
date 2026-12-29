@@ -7,7 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { listApps } from '../artifacts/apps';
+import { openApps } from '../artifacts/people';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, isShared, notTrashed } from '../core/records';
@@ -187,7 +187,7 @@ const library = new Hono()
     const { search } = c.req.valid('query');
 
     return c.json({
-      apps: await listApps(
+      apps: await openApps(
         c.get('user').id,
         search === undefined ? [] : words(search)
       ),

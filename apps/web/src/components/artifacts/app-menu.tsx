@@ -1,3 +1,4 @@
+import { LeaveApp, ShareApp } from '@/components/artifacts/app-people';
 import { DialogForm } from '@/components/shared/dialog-form';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
@@ -10,9 +11,17 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { useCopyArtifact, useRenameArtifact } from '@/lib/data/artifacts';
+import { useWorkspacePeople } from '@/lib/data/sharing';
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 import { useNavigate } from '@tanstack/react-router';
-import { Copy, Download, Ellipsis, Pencil } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  Ellipsis,
+  LogOut,
+  Pencil,
+  UserPlus,
+} from 'lucide-react';
 import { useState } from 'react';
 
 type App = { artifactId: string; conversationId: number; title: string };
@@ -61,23 +70,28 @@ function RenameForm({
 export function AppMenu({
   app,
   className,
+  guest = false,
   onDownload,
   owned,
   size = 'icon',
 }: {
   app: App;
   className?: string;
+  guest?: boolean;
   onDownload?: () => void;
   owned: boolean;
   size?: 'icon' | 'icon-sm';
 }) {
   const { artifactId, conversationId, title } = app;
 
-  const [renaming, setRenaming] = useState(false);
+  const [open, setOpen] = useState<'leave' | 'rename' | 'share'>();
+  const people = useWorkspacePeople();
   const copy = useCopyArtifact(conversationId, artifactId);
   const navigate = useNavigate();
 
-  const close = () => setRenaming(false);
+  const close = () => setOpen(undefined);
+
+  const sharable = owned && (people.data?.people ?? []).length > 0;
 
   return (
     <>
@@ -93,8 +107,14 @@ export function AppMenu({
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
+          {sharable && (
+            <DropdownMenuItem onSelect={() => setOpen('share')}>
+              <UserPlus aria-hidden='true' />
+              Share
+            </DropdownMenuItem>
+          )}
           {owned && (
-            <DropdownMenuItem onSelect={() => setRenaming(true)}>
+            <DropdownMenuItem onSelect={() => setOpen('rename')}>
               <Pencil aria-hidden='true' />
               Rename
             </DropdownMenuItem>
@@ -120,13 +140,24 @@ export function AppMenu({
               Download
             </DropdownMenuItem>
           )}
+          {guest && (
+            <DropdownMenuItem onSelect={() => setOpen('leave')}>
+              <LogOut aria-hidden='true' />
+              Leave app
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog onOpenChange={(open) => !open && close()} open={renaming}>
+      <Dialog
+        onOpenChange={(next) => !next && close()}
+        open={open === 'rename'}
+      >
         <DialogContent className='sm:max-w-md'>
-          {renaming && <RenameForm app={app} onClose={close} />}
+          {open === 'rename' && <RenameForm app={app} onClose={close} />}
         </DialogContent>
       </Dialog>
+      <ShareApp app={app} onClose={close} open={open === 'share'} />
+      <LeaveApp app={app} onClose={close} open={open === 'leave'} />
     </>
   );
 }

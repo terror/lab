@@ -97,7 +97,7 @@ test('Lab keeps to a chat’s own apps where others or coding agents write', asy
         .map((app) => app.chat)
         .toSorted((a, b) => a - b),
       opened: await Promise.all(
-        [hidden, shared].map(async (to) => (await appChat(from, to))?.id)
+        [hidden, shared].map(async (to) => (await appChat(from, 'bar', to))?.id)
       ),
     };
   }

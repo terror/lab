@@ -412,6 +412,19 @@ async function seed(headers: Headers): Promise<Fixtures> {
     call(headers, 'GET', '/library'),
   ]);
 
+  const { id: image } = named<{ id: number; kind: string; name: string }>(
+    library.body.items.filter(({ kind }: { kind: string }) => kind === 'image')
+  );
+
+  script(
+    toolCall('artifact_update', { content: `lab-image:${image}`, id: 'bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await call(headers, 'POST', `${conversation}/messages`, { content: secret });
+
+  await settle(id);
+
   await connect(headers, secret);
 
   const agents = await call(headers, 'GET', '/mcp/agents');
@@ -451,6 +464,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           artifactId: 'bar',
           entryId,
           id,
+          image,
           index: 0,
           key: 'foo',
           submissionId: submission.id,

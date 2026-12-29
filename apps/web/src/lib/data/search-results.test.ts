@@ -45,6 +45,8 @@ test('each kind of result becomes a row that opens it', () => {
         {
           artifactId: 'baz',
           conversationId: chatId(2),
+          from: null,
+          guest: false,
           title: 'foo',
           updatedAt: at,
         },

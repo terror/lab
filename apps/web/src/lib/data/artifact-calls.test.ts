@@ -106,7 +106,7 @@ test('an app can’t ask Lab for someone reading a shared chat', async () => {
   const asked = artifactCalls(3, 'foo', true)('ask', { prompt: 'bar' }, true);
 
   await expect(asked).rejects.toThrow(
-    /^Only the person who started this chat can ask Lab here\.$/
+    /^Only the person who made this app can ask Lab here\.$/
   );
 
   expect(fetch).not.toHaveBeenCalled();

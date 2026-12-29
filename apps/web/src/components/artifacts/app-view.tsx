@@ -134,7 +134,13 @@ export function AppView({
 
   const shown = past.data ?? latest;
 
-  const html = useLibraryImages(shown?.content ?? '', conversationId);
+  const guest = artifact.data?.guest === true;
+
+  const html = useLibraryImages(
+    shown?.content ?? '',
+    conversationId,
+    guest ? artifactId : undefined
+  );
 
   const save = useSaveTweaks(conversationId, artifactId);
 
@@ -142,7 +148,7 @@ export function AppView({
   const from = useSeenVersion(conversationId, artifactId);
 
   const chat = useConversationSummary(conversationId).data;
-  const owned = chat?.owned !== false;
+  const owned = !guest && chat?.owned !== false;
 
   const onCall = useMemo(
     () => artifactCalls(conversationId, artifactId, !owned),
@@ -246,7 +252,7 @@ export function AppView({
     <div className='flex min-h-0 flex-1 flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 px-4'>
         <Heading className='truncate text-sm font-medium'>{title}</Heading>
-        {from !== undefined && (
+        {from !== undefined && !guest && (
           <VersionMenu
             artifactId={artifactId}
             conversationId={conversationId}
@@ -302,17 +308,22 @@ export function AppView({
                   <Pencil aria-hidden='true' />
                 </IconButton>
               )}
-              <IconButton asChild label='Open chat'>
-                <Link params={{ id: conversationId }} to='/c/$id'>
-                  <MessageSquare aria-hidden='true' />
-                </Link>
-              </IconButton>
-              <AppProjectMenu
-                artifactId={artifactId}
-                conversationId={conversationId}
-              />
+              {!guest && (
+                <>
+                  <IconButton asChild label='Open chat'>
+                    <Link params={{ id: conversationId }} to='/c/$id'>
+                      <MessageSquare aria-hidden='true' />
+                    </Link>
+                  </IconButton>
+                  <AppProjectMenu
+                    artifactId={artifactId}
+                    conversationId={conversationId}
+                  />
+                </>
+              )}
               <AppMenu
                 app={{ artifactId, conversationId, title: latest.title }}
+                guest={guest}
                 onDownload={
                   past.isLoadingError
                     ? undefined

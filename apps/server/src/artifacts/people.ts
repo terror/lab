@@ -1,0 +1,186 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { ConversationId } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
+import { ArtifactsDoc } from '@lab/harness';
+import { and, eq, inArray } from 'drizzle-orm';
+
+import { closeStreams } from '../chats/event-streams';
+import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
+import { db } from '../core/db';
+import { harness } from '../core/harness';
+import { contains, follows, notTrashed } from '../core/records';
+import { appPipeline, listApps } from './apps';
+
+const app = schema.app;
+
+const chats = schema.conversation;
+
+const table = schema.appMember;
+
+function sharing(id: ConversationId, artifactId: string) {
+  return and(eq(table.conversationId, id), eq(table.artifactId, artifactId));
+}
+
+export async function appPeople(id: ConversationId, artifactId: string) {
+  const [people, members] = await Promise.all([
+    workspacePeople(),
+    db
+      .select({ userId: table.userId })
+      .from(table)
+      .where(sharing(id, artifactId)),
+  ]);
+
+  const chosen = new Set(members.map(({ userId }) => userId));
+
+  return people.filter((person) => chosen.has(person.id));
+}
+
+export async function setAppPeople(
+  ownerId: string,
+  id: ConversationId,
+  artifactId: string,
+  people: readonly string[]
+) {
+  await checkPeople(ownerId, people);
+
+  const removing = await unchosen(people);
+
+  const removed = await db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(table)
+      .where(and(sharing(id, artifactId), inArray(table.userId, removing)))
+      .returning({ userId: table.userId });
+
+    if (people.length > 0) {
+      await tx
+        .insert(table)
+        .values(
+          people.map((userId) => ({ artifactId, conversationId: id, userId }))
+        )
+        .onConflictDoNothing();
+    }
+
+    return rows;
+  });
+
+  for (const { userId } of removed) {
+    closeStreams(userId);
+  }
+}
+
+export async function leaveApp(
+  userId: string,
+  id: ConversationId,
+  artifactId: string
+) {
+  await db
+    .delete(table)
+    .where(and(sharing(id, artifactId), eq(table.userId, userId)));
+
+  closeStreams(userId);
+}
+
+async function followedApps(userId: string, terms: readonly string[]) {
+  await appPipeline.flush();
+
+  const rows = await db
+    .select({
+      artifactId: app.artifactId,
+      conversationId: app.conversationId,
+      from: schema.user.name,
+      title: app.title,
+      updatedAt: app.updatedAt,
+    })
+    .from(app)
+    .innerJoin(chats, eq(chats.id, app.conversationId))
+    .innerJoin(schema.user, eq(schema.user.id, chats.ownerId))
+    .where(
+      and(
+        follows(userId),
+        notTrashed,
+        ...terms.map((term) => contains(app.title, term))
+      )
+    );
+
+  return rows.map((row) => ({
+    ...row,
+    guest: false,
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+async function guestApps(userId: string, terms: readonly string[]) {
+  await appPipeline.flush();
+
+  const rows = await db
+    .select({
+      artifactId: table.artifactId,
+      conversationId: table.conversationId,
+      from: schema.user.name,
+      joinedAt: table.joinedAt,
+      updatedAt: app.updatedAt,
+    })
+    .from(table)
+    .innerJoin(chats, eq(chats.id, table.conversationId))
+    .innerJoin(schema.user, eq(schema.user.id, chats.ownerId))
+    .leftJoin(
+      app,
+      and(
+        eq(app.conversationId, table.conversationId),
+        eq(app.artifactId, table.artifactId)
+      )
+    )
+    .where(and(eq(table.userId, userId), notTrashed));
+
+  const apps = await Promise.all(
+    rows.map(async ({ joinedAt, updatedAt, ...row }) => {
+      const doc = await harness().snapshot(
+        ArtifactsDoc,
+        row.conversationId,
+        BACKGROUND_CONTEXT
+      );
+
+      const title = doc?.artifacts[row.artifactId]?.title;
+
+      return title !== undefined &&
+        terms.every((term) => title.toLowerCase().includes(term.toLowerCase()))
+        ? [
+            {
+              ...row,
+              guest: true,
+              title,
+              updatedAt: (updatedAt ?? joinedAt).toISOString(),
+            },
+          ]
+        : [];
+    })
+  );
+
+  return apps.flat();
+}
+
+export async function openApps(
+  userId: string,
+  terms: readonly string[],
+  limit?: number
+) {
+  const [own, followed, guest] = await Promise.all([
+    listApps(userId, terms, limit),
+    followedApps(userId, terms),
+    guestApps(userId, terms),
+  ]);
+
+  const shared = new Map(
+    [...guest, ...followed].map((shown) => [
+      `${shown.conversationId}/${shown.artifactId}`,
+      shown,
+    ])
+  );
+
+  return [
+    ...own.map((shown) => ({ ...shown, from: null, guest: false })),
+    ...shared.values(),
+  ]
+    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit);
+}

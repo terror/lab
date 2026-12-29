@@ -6,6 +6,8 @@ import { conversationsQueryKey } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
 
+const GUEST_APP_MS = 30_000;
+
 export function useArtifact(
   conversationId: number | undefined,
   artifactId: string | undefined
@@ -22,6 +24,7 @@ export function useArtifact(
                 { init: { signal } }
               )
             ),
+    refetchInterval: ({ state }) => (state.data?.guest ? GUEST_APP_MS : false),
     retry: false,
   });
 }
@@ -135,5 +138,48 @@ export function useCopyArtifact(conversationId: number, artifactId: string) {
         })
       ),
     { invalidate: [conversationsQueryKey, libraryQueryKey] }
+  );
+}
+
+export function useAppPeople(conversationId: number, artifactId: string) {
+  return useQuery({
+    gcTime: 0,
+    queryKey: [...artifactKey(conversationId, artifactId), 'people'],
+    queryFn: ({ signal }) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].people.$get(
+          { param: { artifactId, id: String(conversationId) } },
+          { init: { signal } }
+        )
+      ),
+  });
+}
+
+export function useAppPeopleUpdate(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    (people: string[]) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].people.$put({
+          json: { people },
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    { invalidate: [artifactKey(conversationId, artifactId)] }
+  );
+}
+
+export function useLeaveApp(
+  conversationId: number,
+  artifactId: string,
+  onSuccess: () => Promise<void>
+) {
+  return useRefreshMutation(
+    () =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].leave.$post({
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    { invalidate: [conversationsQueryKey, libraryQueryKey], onSuccess }
   );
 }

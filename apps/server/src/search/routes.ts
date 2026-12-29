@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { listApps } from '../artifacts/apps';
+import { openApps } from '../artifacts/people';
 import { type Segment, searchMessages } from '../chats/message-search';
 import { db } from '../core/db';
 import { contains, listed, openChats } from '../core/records';
@@ -138,7 +138,7 @@ const search = new Hono().use(requireUser).get('/', query, async (c) => {
     scheduleResults,
     fileResults,
   ] = await Promise.all([
-    listApps(ownerId, words(q), LIMIT),
+    openApps(ownerId, words(q), LIMIT),
     chats(ownerId, q),
     projects(ownerId, q),
     schedules(ownerId, q),

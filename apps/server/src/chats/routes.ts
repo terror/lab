@@ -47,19 +47,15 @@ import {
   chatPeople,
   checkPeople,
   leaveChat,
+  peopleSchema,
   setPeople,
+  sharing,
   workspacePeople,
 } from './sharing';
 import { chatSides } from './sides';
 import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';
-
-const PEOPLE_LIMIT = 50;
-
-const peopleSchema = z.array(z.string().min(1).max(100)).max(PEOPLE_LIMIT);
-
-const sharing = validator('json', z.object({ people: peopleSchema }));
 
 const creation = validator(
   'json',

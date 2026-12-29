@@ -50,6 +50,7 @@ async function findArtifact(
 ) {
   const place = await appChat(
     api.conversationId,
+    id,
     chat === undefined ? undefined : toConversationId(chat)
   );
 

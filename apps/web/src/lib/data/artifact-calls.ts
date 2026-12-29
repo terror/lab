@@ -93,7 +93,7 @@ export function artifactCalls(
       method(z.object({ prompt: z.string() }), async ({ prompt }, active) => {
         if (reader) {
           throw new Error(
-            'Only the person who started this chat can ask Lab here.'
+            'Only the person who made this app can ask Lab here.'
           );
         }
 
