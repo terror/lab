@@ -72,6 +72,29 @@ function Details({
   );
 }
 
+export function BackToConnectors({ className }: { className: string }) {
+  const router = useRouter();
+
+  const opened = useLocation({ select: ({ state }) => state.opened });
+
+  return (
+    <Button asChild className={className} size='sm' variant='quiet'>
+      <Link
+        {...list}
+        onClick={(event: MouseEvent) => {
+          if (opened) {
+            event.preventDefault();
+            router.history.back();
+          }
+        }}
+      >
+        <ChevronLeft aria-hidden='true' />
+        Connectors
+      </Link>
+    </Button>
+  );
+}
+
 export function ConnectorPage({ id }: { id: number }) {
   const connectors = useQuery(connectorsQueryOptions);
 
@@ -92,25 +115,7 @@ export function ConnectorPage({ id }: { id: number }) {
 
   return (
     <>
-      <Button
-        asChild
-        className='-mb-4 -ml-2 self-start'
-        size='sm'
-        variant='quiet'
-      >
-        <Link
-          {...list}
-          onClick={(event: MouseEvent) => {
-            if (opened) {
-              event.preventDefault();
-              router.history.back();
-            }
-          }}
-        >
-          <ChevronLeft aria-hidden='true' />
-          Connectors
-        </Link>
-      </Button>
+      <BackToConnectors className='-mb-4 -ml-2 hidden self-start @2xl:inline-flex' />
       {connectors.isPending && <ListSkeleton />}
       {connectors.isLoadingError && (
         <LoadError

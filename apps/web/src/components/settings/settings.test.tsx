@@ -60,7 +60,7 @@ test('a settings section can be linked to directly', async () => {
 
   await expect
     .element(screen.getByRole('link', { name: 'Back to chat' }))
-    .toHaveAttribute('href', '/');
+    .not.toBeInTheDocument();
 });
 
 test('settings go from you, to Lab, to upkeep, to the workspace', async () => {
@@ -155,6 +155,8 @@ test('back from a section opened in the list returns to the list, and back to ch
   await expect.poll(() => router.state.location.href).toBe('/settings');
 
   await open();
+
+  await page.viewport(1280, 800);
 
   await screen.getByRole('link', { name: 'Back to chat' }).click();
 
