@@ -114,6 +114,8 @@ test('a phone has no shortcuts to set', async () => {
 });
 
 test('back to chat returns to where settings was opened from', async () => {
+  await page.viewport(1280, 800);
+
   stubFetch(() => Response.json({ admin: false }));
 
   const { router, screen } = await renderWithRouter(Settings);
