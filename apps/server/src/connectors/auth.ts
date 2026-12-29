@@ -208,7 +208,7 @@ export function connectorAuth(
   connector: Target,
   onRedirect?: (url: URL) => void
 ): OAuthClientProvider {
-  const { id: connectorId } = connector;
+  const { id: connectorId, url } = connector;
 
   const interactive = onRedirect !== undefined;
 
@@ -241,7 +241,15 @@ export function connectorAuth(
 
       await save(connectorId, cleared[scope]);
     },
-    redirectToAuthorization: onRedirect ?? (() => undefined),
+    redirectToAuthorization: (target) => {
+      const parameters = connectorService(url)?.parameters ?? {};
+
+      for (const [name, value] of Object.entries(parameters)) {
+        target.searchParams.set(name, value);
+      }
+
+      onRedirect?.(target);
+    },
     redirectUrl,
     saveClientInformation: (information) =>
       save(connectorId, { client: information }),

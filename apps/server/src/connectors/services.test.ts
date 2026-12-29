@@ -2,7 +2,7 @@ import { afterEach, expect, spyOn, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { call, raw } from '../../test/client';
-import { clearConnectors, track } from '../../test/connectors';
+import { clearConnectors, mcp, track } from '../../test/connectors';
 import { serveProtectedMcp } from '../../test/mcp';
 import { env } from '../env';
 import * as services from './services';
@@ -18,6 +18,7 @@ function serviceAt(url: string) {
           clientSecret: 'baz',
           issuer: new URL(url).origin,
           name: 'Foo',
+          parameters: { access_type: 'offline', prompt: 'consent' },
           scope: 'qux',
           url,
         }
@@ -28,23 +29,35 @@ function serviceAt(url: string) {
 test('only services with a client are offered', async () => {
   const headers = await signInAdmin();
 
-  const offered = async () =>
-    (await call(headers, 'GET', '/connectors/services')).body.services;
+  env.GMAIL_CLIENT_SECRET = undefined;
 
-  const before = await offered();
+  expect(await call(headers, 'GET', '/connectors/services')).toEqual({
+    body: {
+      services: [
+        {
+          about: 'Code and pull requests',
+          name: 'GitHub',
+          url: 'https://api.githubcopilot.com/mcp/',
+        },
+      ],
+    },
+    status: 200,
+  });
+});
 
-  env.GITHUB_CLIENT_SECRET = undefined;
+test('a service that answers anyone still asks for a sign-in', async () => {
+  const headers = await signInAdmin();
 
-  expect([before, await offered()]).toEqual([
-    [
-      {
-        about: 'Code and pull requests',
-        name: 'GitHub',
-        url: 'https://api.githubcopilot.com/mcp/',
-      },
-    ],
-    [],
-  ]);
+  const url = mcp();
+
+  serviceAt(url);
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url,
+  });
+
+  expect(body.connectors[0].status).toBe('unauthorized');
 });
 
 test('a service signs in with its own client and scope', async () => {
@@ -78,11 +91,13 @@ test('a service signs in with its own client and scope', async () => {
   const [after] = (await call(headers, 'GET', '/connectors')).body.connectors;
 
   expect({
-    parameters: ['client_id', 'scope'].map((name) => searchParams.get(name)),
+    parameters: ['access_type', 'client_id', 'prompt', 'scope'].map((name) =>
+      searchParams.get(name)
+    ),
     status: after.status,
     unexpected: unexpected.headers.get('location'),
   }).toEqual({
-    parameters: ['bar', 'qux'],
+    parameters: ['offline', 'bar', 'consent', 'qux'],
     status: 'connected',
     unexpected: '/settings?section=connectors&error=unexpected',
   });

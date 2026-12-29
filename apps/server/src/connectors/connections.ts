@@ -26,6 +26,7 @@ import {
   withoutListening,
 } from './client';
 import { connectorSlug, connectorsExtensionName } from './names';
+import { connectorService } from './services';
 
 type Row = typeof schema.connector.$inferSelect;
 
@@ -163,6 +164,10 @@ async function connect({
   const authProvider = connectorAuth({ id, url });
 
   try {
+    if (connectorService(url) && !(await authProvider.tokens())) {
+      return { kind: 'signedOut', ownerId };
+    }
+
     const transport = new StreamableHTTPClientTransport(new URL(url), {
       authProvider,
       fetch: withoutListening(await connectorFetch({ id, ownerId })),
