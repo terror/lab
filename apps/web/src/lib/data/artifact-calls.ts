@@ -23,6 +23,20 @@ const forecast = z.object({
   units: z.enum(['imperial', 'metric']).default('metric'),
 });
 
+const holidays = z.object({
+  country: z.string(),
+  region: z.string().optional(),
+  year: z.number(),
+});
+
+const rates = z.object({
+  base: z.string(),
+  days: z.number().default(0),
+  to: z.array(z.string()),
+});
+
+const reads = new Set(['holidays', 'rates', 'store.get', 'weather']);
+
 type Activity = { asking: number; saved: number };
 
 const idle: Activity = { asking: 0, saved: 0 };
@@ -61,9 +75,7 @@ export function useSaves(
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
   return async (name: string, args: unknown, active: boolean) =>
-    name === 'store.get' || name === 'weather'
-      ? calls(name, args, active)
-      : undefined;
+    reads.has(name) ? calls(name, args, active) : undefined;
 }
 
 export function artifactCalls(
@@ -124,6 +136,28 @@ export function artifactCalls(
           }));
         }
       }),
+    ],
+    [
+      'holidays',
+      method(holidays, ({ country, region, year }) =>
+        call(
+          artifact.holidays.$get({
+            param,
+            query: { country, region, year: String(year) },
+          })
+        )
+      ),
+    ],
+    [
+      'rates',
+      method(rates, ({ base, days, to }) =>
+        call(
+          artifact.rates.$get({
+            param,
+            query: { base, days: String(days), to: to.join() },
+          })
+        )
+      ),
     ],
     [
       'store.delete',
