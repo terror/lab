@@ -4,6 +4,10 @@ import { page, userDocs, descriptions } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
+import { chatSummary } from '../chats/actions';
+import { flushHistory } from '../chats/history';
+import { findChats } from '../chats/message-search';
+import { type TraceStep, traceChat } from '../chats/trace';
 import { harness } from '../core/harness';
 import { toConversationId, toEntryId } from '../core/ids';
 import { isShared } from '../core/records';
@@ -11,14 +15,10 @@ import { dayFormat } from '../core/timezone';
 import { readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { searchText } from '../http/validator';
-import { readOnlyTool } from '../mcp/tool';
 import { flushUsage } from '../usage/events';
 import { flushHelperUsage } from '../usage/helpers';
 import { chatSpends } from '../usage/spend';
-import { chatSummary } from './actions';
-import { flushHistory } from './history';
-import { findChats } from './message-search';
-import { type TraceStep, traceChat } from './trace';
+import { readOnlyTool } from './tool';
 
 const LISTED_CHATS = 50;
 

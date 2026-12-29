@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
+import { type Segment, searchMessages } from '../chats/message-search';
 import { db } from '../core/db';
 import { contains, ownsOrFollows } from '../core/records';
 import { words } from '../core/text';
@@ -12,7 +13,6 @@ import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
 import { flushAll } from '../pipelines/pipelines';
 import { listTasks } from '../schedules/service';
-import { type Segment, searchMessages } from './message-search';
 
 const LIMIT = 50;
 

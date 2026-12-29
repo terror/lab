@@ -10,6 +10,13 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { createChat } from '../chats/actions';
+import { chatState, running } from '../chats/activity';
+import { answerAsk, ask } from '../chats/asks';
+import { chatFailure } from '../chats/ending';
+import { flushHistory } from '../chats/history';
+import { stopAnswer, submitMessage } from '../chats/messages';
+import { retryAnswer } from '../chats/retry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -20,7 +27,6 @@ import { extensions } from '../extensions';
 import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import { plainText } from '../http/validator';
-import { changingTool, readOnlyTool } from '../mcp/tool';
 import {
   defaultModel,
   findModel,
@@ -29,13 +35,7 @@ import {
   requireDefaultModel,
   sameModel,
 } from '../models/models';
-import { createChat } from './actions';
-import { chatState, running } from './activity';
-import { answerAsk, ask } from './asks';
-import { chatFailure } from './ending';
-import { flushHistory } from './history';
-import { stopAnswer, submitMessage } from './messages';
-import { retryAnswer } from './retry';
+import { changingTool, readOnlyTool } from './tool';
 
 const ANSWER_SHOWN = 40_000;
 
