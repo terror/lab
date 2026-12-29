@@ -17,21 +17,19 @@ import {
   descriptions,
 } from '@lab/harness';
 
-import { mayOpen, rememberFound } from './addresses';
-import { type WebResult, fetchPage, searchWeb, webAvailable } from './service';
+import { domain, mayOpen, rememberFound } from './addresses';
+import {
+  type WebImage,
+  type WebResult,
+  fetchPage,
+  searchWeb,
+  webAvailable,
+} from './service';
 
 const UNSEEN =
   'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat. Find it with web_search, or read a page that links to it with links set to true. If neither turns it up, ask the user for the link.';
 
 const WEB_READ_LENGTH = 100_000;
-
-function domain(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 function listing(results: readonly WebResult[]) {
   if (results.length === 0) {
@@ -40,10 +38,22 @@ function listing(results: readonly WebResult[]) {
 
   return results
     .map(
-      ({ published, snippet, title, url }, index) =>
-        `[${index + 1}] ${title}\n${url}${published ? ` · ${published.slice(0, 10)}` : ''}\n${snippet}`
+      ({ image, published, snippet, title, url }, index) =>
+        `[${index + 1}] ${title}\n${url}${published ? ` · ${published.slice(0, 10)}` : ''}\n${image ? `Image: ${image}\n` : ''}${snippet}`
     )
     .join('\n\n');
+}
+
+function pictured(images: readonly WebImage[]) {
+  if (images.length === 0) {
+    return 'This page lists no images.';
+  }
+
+  const lines = images.map(({ alt, url }) =>
+    `- ${url} ${alt.replace(/\s+/g, ' ').trim()}`.trimEnd()
+  );
+
+  return ['Images on this page:', ...lines].join('\n');
 }
 
 const webSearch = readTool({
@@ -85,16 +95,19 @@ const webSearch = readTool({
 
       await rememberFound(
         api,
-        results.map((result) => result.url),
+        results.flatMap(({ image, url }) => (image ? [url, image] : [url])),
         context
       );
 
       return {
         details: {
           count: results.length,
-          results: results.map((result) => ({
-            ...result,
-            domain: domain(result.url),
+          results: results.map(({ published, snippet, title, url }) => ({
+            domain: domain(url),
+            published,
+            snippet,
+            title,
+            url,
           })),
         },
         output: text(listing(results)),
@@ -112,6 +125,12 @@ const webFetch = readTool({
           'Read the page as it is right now, for prices, scores, news, and anything else that changes during the day.',
       })
     ),
+    images: opt(
+      bool({
+        description:
+          'Also list the addresses of the page’s images, to show one with image_show.',
+      })
+    ),
     links: opt(
       bool({
         description:
@@ -126,7 +145,7 @@ const webFetch = readTool({
     ),
     url: str({ description: 'The URL to read.', minLength: 1 }),
   }),
-  execute: async ({ fresh, links, offset, url }, api, context) => {
+  execute: async ({ fresh, images, links, offset, url }, api, context) => {
     if (!(await mayOpen(api, url, context))) {
       return failure(UNSEEN);
     }
@@ -135,9 +154,15 @@ const webFetch = readTool({
       const fetched = await once(api, 'page', context, () =>
         fetchPage(
           api.conversationId,
-          { fresh, links, url },
+          { fresh, images, links, url },
           context.abortSignal
         )
+      );
+
+      await rememberFound(
+        api,
+        fetched.images.map((image) => image.url),
+        context
       );
 
       const shown = page(fetched.text, offset ?? 0, WEB_READ_LENGTH, {
@@ -157,7 +182,9 @@ const webFetch = readTool({
         },
         output: text(
           templates.webPage({
-            text: shown.text,
+            text: images
+              ? `${shown.text}\n\n${pictured(fetched.images)}`
+              : shown.text,
             title: fetched.title,
             url: fetched.url,
           })

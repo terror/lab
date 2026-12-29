@@ -29,6 +29,7 @@ import delegate from './tools/delegate.jinja' with { type: 'text' };
 import directions from './tools/directions.jinja' with { type: 'text' };
 import forget from './tools/forget.jinja' with { type: 'text' };
 import imageGenerate from './tools/image_generate.jinja' with { type: 'text' };
+import imageShow from './tools/image_show.jinja' with { type: 'text' };
 import libraryRead from './tools/library_read.jinja' with { type: 'text' };
 import librarySearch from './tools/library_search.jinja' with { type: 'text' };
 import locationAsk from './tools/location_ask.jinja' with { type: 'text' };
@@ -106,6 +107,7 @@ export const descriptions = {
   directions: fixed(directions),
   forget: fixed(forget),
   imageGenerate: fixed(imageGenerate),
+  imageShow: fixed(imageShow),
   libraryRead: template<{ length: number }>(libraryRead),
   librarySearch: fixed(librarySearch),
   locationAsk: fixed(locationAsk),

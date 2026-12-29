@@ -168,6 +168,19 @@ test('tools describe themselves while running and when done', () => {
       {},
       { mimeType: 'image/png', name: 'foo.png', size: 3, uploadId: 'baz' }
     ),
+    line('image_show', true),
+    line(
+      'image_show',
+      false,
+      {},
+      {
+        domain: 'bar.com',
+        mimeType: 'image/png',
+        name: 'foo.png',
+        size: 3,
+        uploadId: 'baz',
+      }
+    ),
     line(
       'schedule_create',
       false,
@@ -230,6 +243,8 @@ test('tools describe themselves while running and when done', () => {
     ['Saved bar.csv to your library', undefined],
     ['Editing an image', undefined],
     ['Created foo.png', undefined],
+    ['Showing an image', undefined],
+    ['Showed foo.png', 'bar.com'],
     ['Scheduled “foo”', undefined],
     ['Ran foo', undefined],
     ['Finding tools', undefined],

@@ -1,16 +1,16 @@
 import { ImageCard } from '@/components/files/image-card';
 import { uploadUrl } from '@/lib/data/uploads';
-import { ImagePlus } from 'lucide-react';
+import { Image, ImagePlus } from 'lucide-react';
 
 import { namedTitle, text } from './format';
 import type { ToolRenderers, TypedView } from './types';
 
 type View = TypedView<'image_generate'>;
 
-const imageTitle = namedTitle(({ details }: View) => details?.name, {
-  named: (name) => name,
-  unnamed: 'an image',
-});
+const imageTitle = namedTitle(
+  ({ details }: Pick<View, 'active' | 'details'>) => details?.name,
+  { named: (name) => name, unnamed: 'an image' }
+);
 
 const titles = {
   create: imageTitle('Creating an image', 'Created'),
@@ -40,10 +40,28 @@ function Generated({ active, details }: View) {
   );
 }
 
+function Shown({ details }: TypedView<'image_show'>) {
+  return (
+    details && (
+      <ImageCard
+        className='max-h-72'
+        name={details.name}
+        src={uploadUrl(details.uploadId)}
+      />
+    )
+  );
+}
+
 export const imageRenderers = {
   image_generate: {
     icon: ImagePlus,
     inline: (view) => <Generated {...view} />,
     title: (view) => titles[mode(view)](view),
+  },
+  image_show: {
+    icon: Image,
+    inline: (view) => <Shown {...view} />,
+    summary: ({ details }) => details?.domain,
+    title: imageTitle('Showing an image', 'Showed'),
   },
 } satisfies Partial<ToolRenderers>;

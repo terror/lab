@@ -27,6 +27,7 @@ export const toolPolicy: Record<
   directions: { outside: true, withheld: false },
   forget: { outside: false, withheld: true },
   image_generate: { outside: false, withheld: false },
+  image_show: { outside: true, withheld: false },
   library_read: { outside: true, withheld: false },
   library_search: { outside: true, withheld: false },
   location_ask: { outside: false, withheld: false },

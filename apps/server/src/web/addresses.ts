@@ -49,6 +49,14 @@ export async function rememberFound(
   }, context);
 }
 
+export function domain(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
 function bare(url: string) {
   return url
     .trim()

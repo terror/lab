@@ -18,9 +18,14 @@ const DAY = 86_400_000;
 
 const PAGE_AGE_HOURS = 24;
 
+const PAGE_IMAGES = 30;
+
 type WebRecency = 'day' | 'month' | 'week' | 'year';
 
+export type WebImage = { alt: string; url: string };
+
 export type WebResult = {
+  image: string | null;
   published: string | null;
   snippet: string;
   title: string;
@@ -38,6 +43,7 @@ const searchSchema = z.object({
   results: z.array(
     z.object({
       highlights: z.array(z.string()).optional(),
+      image: z.string().nullish(),
       publishedDate: z.string().nullish(),
       title: z.string().nullish(),
       url: z.string(),
@@ -48,6 +54,13 @@ const searchSchema = z.object({
 const contentsSchema = z.object({
   results: z.array(
     z.object({
+      extras: z
+        .object({
+          richImageLinks: z
+            .array(z.object({ alt: z.string().nullish(), url: z.string() }))
+            .nullish(),
+        })
+        .nullish(),
       text: z.string().nullish(),
       title: z.string().nullish(),
       url: z.string(),
@@ -135,13 +148,22 @@ async function exa(
   return json;
 }
 
+function isWebAddress(url: string) {
+  return /^https?:\/\//i.test(url);
+}
+
 export async function webAvailable() {
   return (await apiKey('exa')) !== undefined;
 }
 
 export async function fetchPage(
   conversationId: ConversationId,
-  { fresh, links, url }: { fresh?: boolean; links?: boolean; url: string },
+  {
+    fresh,
+    images,
+    links,
+    url,
+  }: { fresh?: boolean; images?: boolean; links?: boolean; url: string },
   signal: AbortSignal | undefined
 ) {
   const { results, statuses } = contentsSchema.parse(
@@ -155,6 +177,7 @@ export async function fetchPage(
           ...(links && { linkStyle: 'full' }),
         },
         urls: [url],
+        ...(images && { extras: { richImageLinks: PAGE_IMAGES } }),
       },
       signal
     )
@@ -174,7 +197,14 @@ export async function fetchPage(
     );
   }
 
-  return { text: page.text, title: page.title ?? url, url: page.url };
+  return {
+    images: (page.extras?.richImageLinks ?? [])
+      .filter((image) => isWebAddress(image.url))
+      .map((image): WebImage => ({ alt: image.alt ?? '', url: image.url })),
+    text: page.text,
+    title: page.title ?? url,
+    url: page.url,
+  };
 }
 
 export async function searchWeb(
@@ -207,7 +237,8 @@ export async function searchWeb(
     )
   );
 
-  return results.map(({ highlights, publishedDate, title, url }) => ({
+  return results.map(({ highlights, image, publishedDate, title, url }) => ({
+    image: image && isWebAddress(image) ? image : null,
     published: publishedDate ?? null,
     snippet: highlights?.join(' ') ?? '',
     title: title ?? url,

@@ -71,7 +71,7 @@ async function resolveAddress(host: string, refuse: Check) {
   const [first] = addresses;
 
   if (!first || addresses.some(refuse)) {
-    throw new Error('Connectors can only reach public internet addresses');
+    throw new Error('Lab can only reach public internet addresses');
   }
 
   return first;
@@ -102,7 +102,7 @@ export function limitResponses(fetcher: Fetch): Fetch {
 
         if (received > RESPONSE_LIMIT) {
           controller.error(
-            new Error(`The connector sent more than ${RESPONSE_LIMIT} bytes.`)
+            new Error(`The server sent more than ${RESPONSE_LIMIT} bytes.`)
           );
 
           return;

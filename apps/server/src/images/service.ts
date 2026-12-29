@@ -24,7 +24,9 @@ const PROVIDER = 'vercel-ai-gateway';
 const NOT_CONFIGURED =
   "Image generation isn't set up. The user can add a Vercel AI Gateway key in Settings → Providers.";
 
-const extensions: Record<(typeof imageTypes)[number], string> = {
+type ImageType = (typeof imageTypes)[number];
+
+const extensions: Record<ImageType, string> = {
   'image/gif': 'gif',
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -180,6 +182,25 @@ async function source(conversationId: ConversationId, id: number) {
   return `data:${content.mimeType};base64,${content.data}`;
 }
 
+export async function saveImage(
+  ownerId: string,
+  {
+    content,
+    mimeType,
+    name,
+  }: { content: Uint8Array; mimeType: ImageType; name: string }
+) {
+  const uploadId = await storeUpload(ownerId, { content, mimeType });
+
+  return {
+    libraryId: await reserveLibraryId(),
+    mimeType,
+    name: `${name.replace(/\.(gif|jpe?g|png|webp)$/i, '')}.${extensions[mimeType]}`,
+    size: content.byteLength,
+    uploadId,
+  };
+}
+
 export async function imagesAvailable() {
   return (await apiKey(PROVIDER)) !== undefined;
 }
@@ -287,19 +308,11 @@ export async function generateImage(
     );
   }
 
-  const content = Uint8Array.fromBase64(image.data);
-
-  const uploadId = await storeUpload(ownerId, {
-    content,
+  const saved = await saveImage(ownerId, {
+    content: Uint8Array.fromBase64(image.data),
     mimeType: image.mimeType,
+    name,
   });
 
-  return {
-    data: image.data,
-    libraryId: await reserveLibraryId(),
-    mimeType: image.mimeType,
-    name: `${name.replace(/\.(gif|jpe?g|png|webp)$/i, '')}.${extensions[image.mimeType]}`,
-    size: content.byteLength,
-    uploadId,
-  };
+  return { ...saved, data: image.data };
 }

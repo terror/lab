@@ -466,7 +466,7 @@ test('only the admin can connect to private addresses', async () => {
 
   expect([await add(mcp()), await add('https://foo.invalid')]).toEqual([
     {
-      body: { error: 'Connectors can only reach public internet addresses' },
+      body: { error: 'Lab can only reach public internet addresses' },
       status: 400,
     },
     { body: { error: 'Couldn’t find foo.invalid' }, status: 400 },
@@ -484,7 +484,7 @@ test('a connector with a bad address is refused before asking', async () => {
   const id = await chat(headers, { content: 'foo' });
 
   expect(await toolOutputs(headers, id)).toEqual([
-    'Connectors can only reach public internet addresses',
+    'Lab can only reach public internet addresses',
   ]);
 });
 
