@@ -10,10 +10,21 @@ export function ClampedText({ children }: { children: string }) {
   useLayoutEffect(() => {
     const element = paragraph.current;
 
-    if (element) {
-      setOverflowing(element.scrollHeight > element.clientHeight);
+    if (!element || expanded) {
+      return undefined;
     }
-  }, []);
+
+    const measure = () =>
+      setOverflowing(element.scrollHeight > element.clientHeight);
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  });
 
   return (
     <div className='flex flex-col items-start gap-1'>
