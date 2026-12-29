@@ -3,6 +3,8 @@ import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import * as React from 'react';
 
+import { MenuHandle } from './menu-handle';
+
 function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
@@ -21,6 +23,7 @@ function DropdownMenuTrigger({
 }
 
 function DropdownMenuContent({
+  children,
   className,
   align = 'start',
   sideOffset = 4,
@@ -37,7 +40,10 @@ function DropdownMenuContent({
           className
         )}
         {...props}
-      />
+      >
+        <MenuHandle />
+        {children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }
@@ -209,6 +215,7 @@ function DropdownMenuSubTrigger({
 }
 
 function DropdownMenuSubContent({
+  children,
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
@@ -220,7 +227,10 @@ function DropdownMenuSubContent({
         className
       )}
       {...props}
-    />
+    >
+      <MenuHandle />
+      {children}
+    </DropdownMenuPrimitive.SubContent>
   );
 }
 
