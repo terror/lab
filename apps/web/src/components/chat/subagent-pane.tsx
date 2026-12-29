@@ -150,7 +150,7 @@ function PaneSheet({
       open={open}
     >
       <SheetContent
-        className='top-11 gap-0 overflow-hidden rounded-t-2xl p-0'
+        className='top-11 gap-0 overflow-hidden rounded-t-2xl bg-background p-0'
         onOpenAutoFocus={(event) => {
           event.preventDefault();
 
