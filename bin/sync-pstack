@@ -14,7 +14,7 @@ mkdir -p .agents/skills
 
 for skill in .agents/skills/*; do
   case "${skill##*/}" in
-    pull-request | record-demo) ;;
+    pull-request | record-demo | start-work) ;;
     *) rm -rf "$skill" ;;
   esac
 done
