@@ -31,10 +31,26 @@ const STORED_OUTPUTS = 20;
 
 const STORED_LENGTH = 5_000_000;
 
+const STORED_TOTAL = 10_000_000;
+
 const OutputDoc = conversationDoc<{ outputs: Record<string, string> }>(
   'lab.output',
   () => ({ outputs: {} })
 );
+
+function newest(outputs: readonly [callId: string, text: string][]) {
+  let room = STORED_TOTAL;
+
+  return outputs
+    .slice(-STORED_OUTPUTS)
+    .toReversed()
+    .filter(([, text]) => {
+      room -= text.length;
+
+      return room >= 0;
+    })
+    .toReversed();
+}
 
 export async function forgetResults(tx: Tx, id: ConversationId) {
   const outputs = await tx.doc(OutputDoc, id);
@@ -99,12 +115,12 @@ export async function limitOutput(
   await api.commit(async (tx) => {
     const doc = await tx.doc(OutputDoc, api.conversationId);
 
-    const kept = Object.entries(doc.outputs).slice(-(STORED_OUTPUTS - 1));
-
-    doc.outputs = Object.fromEntries([
-      ...kept,
-      [api.callId, text.slice(0, STORED_LENGTH)],
-    ]);
+    doc.outputs = Object.fromEntries(
+      newest([
+        ...Object.entries(doc.outputs),
+        [api.callId, text.slice(0, STORED_LENGTH)],
+      ])
+    );
   }, context);
 
   const images = result.output.filter((part) => part.type !== 'text');
