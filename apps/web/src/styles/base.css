@@ -64,7 +64,13 @@
     calc(var(--spacing) * --value(integer)),
     env(safe-area-inset-bottom)
   );
-  [data-keyboard='open'] & {
+  [data-slot='sheet-content'][data-side='bottom'] & {
+    padding-bottom: max(
+      calc(var(--spacing) * --value(integer) - env(safe-area-inset-bottom)),
+      0px
+    );
+  }
+  :root[data-keyboard='open'] & {
     padding-bottom: calc(var(--spacing) * min(--value(integer), 2));
   }
 }

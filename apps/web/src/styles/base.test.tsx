@@ -195,3 +195,22 @@ test('holding the interface by touch doesn’t select it, but messages can be se
 
   expect(selectable).toEqual(['none', 'auto']);
 });
+
+test('padding in a bottom sheet leaves out what the sheet already adds', async () => {
+  onTestFinished(() => inset(0));
+
+  const screen = await render(
+    <div data-side='bottom' data-slot='sheet-content'>
+      <p className='pb-safe-4'>foo</p>
+    </div>
+  );
+
+  const padding = () =>
+    getComputedStyle(screen.getByText('foo').element()).paddingBottom;
+
+  expect(padding()).toBe('16px');
+
+  await inset(34);
+
+  await expect.poll(padding).toBe('0px');
+});
