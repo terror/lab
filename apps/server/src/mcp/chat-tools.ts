@@ -4,7 +4,7 @@ import { schema } from '@lab/db';
 import { descriptions, titleChat } from '@lab/harness';
 import { asksUser } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
-import { ANSWER_LENGTH, type ToolName } from '@lab/protocol/details';
+import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -22,6 +22,7 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
 import { registry } from '../core/registry';
+import { toolPolicy } from '../core/tool-policy';
 import { env } from '../env';
 import { extensions } from '../extensions';
 import { found } from '../http/found';
@@ -45,22 +46,9 @@ const POLL_MS = 250;
 
 const WAIT_SECONDS = 45;
 
-const withheld: ReadonlySet<string> = new Set<ToolName>([
-  'chat_delete',
-  'chat_move',
-  'chat_pin',
-  'chat_rename',
-  'forget',
-  'memory_update',
-  'preferences_update',
-  'project_delete',
-  'remember',
-  'trash_restore',
-]);
-
 const withheldTools = extensions
   .flatMap(({ tools = [] }) => tools)
-  .filter(({ name }) => withheld.has(name));
+  .filter(({ name }) => isToolName(name) && toolPolicy[name].withheld);
 
 const chat = z
   .number()
