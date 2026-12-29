@@ -41,6 +41,28 @@ test('messages are added to the transcript', async () => {
   ).toEqual(['foo', 'bar']);
 });
 
+test('a message sent twice with the same request is added once', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const message = { content: 'bar', requestId: crypto.randomUUID() };
+
+  const send = () =>
+    call(headers, 'POST', `/conversations/${id}/messages`, message);
+
+  const first = await send();
+
+  expect(await send()).toEqual(first);
+
+  await idle(id);
+
+  expect(
+    (await entries(headers, id)).filter(({ kind }) => kind === 'lab.message')
+      .length
+  ).toBe(2);
+});
+
 test('messages can steer the running answer', async () => {
   const headers = await signIn();
 

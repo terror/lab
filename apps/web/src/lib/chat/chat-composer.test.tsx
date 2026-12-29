@@ -1,4 +1,5 @@
-import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import { createQueryClient } from '@/lib/data/query-client';
+import { renderHookWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { useChatComposer } from './chat-composer';
@@ -54,4 +55,58 @@ test('files and quotes stay with their chat until they are sent', async () => {
     [unsent, nothing, unsent],
     [unsent, nothing, nothing],
   ]);
+});
+
+test('a message is the same request until it arrives, changes or is stopped', async () => {
+  const statuses = [500, 200, 500, 500, 200, 200];
+
+  const fetch = stubFetch(({ pathname }) =>
+    pathname.endsWith('/messages')
+      ? Response.json({}, { status: statuses.shift() })
+      : Response.json({ withdrawn: [] })
+  );
+
+  const client = createQueryClient();
+
+  const { result } = await renderHookWithQuery(
+    () => useChatComposer(3),
+    client
+  );
+
+  const requests = () =>
+    sent(fetch, 'POST').flatMap(([, path, body]) =>
+      path === '/api/conversations/3/messages' && typeof body === 'string'
+        ? [JSON.parse(body).requestId]
+        : []
+    );
+
+  const send = async (content: string) => {
+    const before = requests().length;
+
+    result.current.send({
+      attachments: [file],
+      content,
+      quotes: [],
+      steer: false,
+    });
+
+    await expect.poll(() => requests().length).toBe(before + 1);
+    await expect.poll(() => client.isMutating()).toBe(0);
+  };
+
+  await send('foo');
+  await send('foo');
+  await send('foo');
+  await send('bar');
+
+  result.current.composer.onStop();
+
+  await expect.poll(() => sent(fetch, 'POST').length).toBe(5);
+  await expect.poll(() => client.isMutating()).toBe(0);
+
+  await send('bar');
+
+  const ids = requests();
+
+  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3, 4]);
 });

@@ -292,7 +292,12 @@ test.for([
         )
       )
       .toEqual([
-        { attachments: [], content: `> baz\n\n${asked}`, steer: false },
+        {
+          attachments: [],
+          content: `> baz\n\n${asked}`,
+          requestId: expect.any(String),
+          steer: false,
+        },
       ]);
 
     await expect

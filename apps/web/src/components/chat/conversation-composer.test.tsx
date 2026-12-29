@@ -6,6 +6,7 @@ import {
   sent,
   stubChat,
   stubFetch,
+  stubRequestId,
 } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
@@ -173,6 +174,8 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
     .element(screen.getByRole('button', { exact: true, name: 'foo' }))
     .toBeDisabled();
 
+  const requestId = stubRequestId();
+
   const composer = screen.getByRole('textbox');
 
   await composer.fill('bob');
@@ -186,11 +189,14 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
         : []
     );
 
-  await expect
-    .poll(messages)
-    .toEqual([
-      JSON.stringify({ attachments: [], content: 'baz', steer: false }),
-    ]);
+  await expect.poll(messages).toEqual([
+    JSON.stringify({
+      attachments: [],
+      content: 'baz',
+      requestId,
+      steer: false,
+    }),
+  ]);
   await expect.element(composer).toHaveValue('bob');
 });
 
@@ -300,7 +306,14 @@ test('sending a message posts it and empties the composer', async () => {
 
   await expect.element(message).toHaveValue('');
 
-  expect(messages).toEqual([{ attachments: [], content: 'foo', steer: false }]);
+  expect(messages).toEqual([
+    {
+      attachments: [],
+      content: 'foo',
+      requestId: expect.any(String),
+      steer: false,
+    },
+  ]);
 });
 
 test('stopping puts queued messages back in the composer', async () => {

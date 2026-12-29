@@ -5,6 +5,7 @@ import {
   renderWithRouter,
   requestUrl,
   stubFetch,
+  stubRequestId,
 } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -106,6 +107,8 @@ test('someone added to a shared chat can write in it but not manage it', async (
     .element(screen.getByRole('textbox'))
     .toHaveAttribute('placeholder', 'Write a message…');
 
+  const requestId = stubRequestId();
+
   await screen.getByRole('button', { name: 'grault' }).click();
 
   await expect
@@ -133,6 +136,7 @@ test('someone added to a shared chat can write in it but not manage it', async (
       JSON.stringify({
         attachments: [],
         content: '@Lab grault',
+        requestId,
         steer: false,
       }),
     ],

@@ -3,6 +3,7 @@ import {
   renderWithRouter,
   requestUrl,
   stubChat,
+  stubRequestId,
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -46,6 +47,8 @@ test('text selected in a reply can be quoted in the next message', async () => {
     .element(screen.getByRole('list', { name: 'Quotes' }))
     .toHaveTextContent('foo bar');
 
+  const requestId = stubRequestId();
+
   await userEvent.keyboard('baz{Enter}');
 
   const sent = () =>
@@ -59,6 +62,7 @@ test('text selected in a reply can be quoted in the next message', async () => {
     JSON.stringify({
       attachments: [],
       content: '> foo bar\n\nbaz',
+      requestId,
       steer: false,
     }),
   ]);

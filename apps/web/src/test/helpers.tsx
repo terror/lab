@@ -52,6 +52,14 @@ export function sentPaths(fetch: ReturnType<typeof stubFetch>, method: string) {
   return sent(fetch, method).map(([, path]) => path);
 }
 
+export function stubRequestId() {
+  const requestId = '00000000-0000-4000-8000-000000000000';
+
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue(requestId);
+
+  return requestId;
+}
+
 export function stubPreferences() {
   return stubFetch(() =>
     Response.json({
