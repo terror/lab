@@ -46,7 +46,12 @@ test.each<[string, Response, ConversationSort, string[]]>([
 
     const loading = loadSidebar();
 
-    const early = [...lists('created'), '/api/preferences'];
+    const early = [
+      ...lists('created'),
+      '/api/conversations/people',
+      '/api/conversations/shared',
+      '/api/preferences',
+    ];
 
     await expect.poll(() => fetchedPaths(fetch)).toEqual(early);
 
