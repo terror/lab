@@ -32,6 +32,7 @@ import {
 } from '@lab/protocol/lengths';
 import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
+import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
@@ -39,6 +40,7 @@ import { userTimezone } from '../core/timezone';
 import { latestMessage } from '../transcript/message-entry';
 import { approve } from '../transcript/outside';
 import { noteRun, quietRun } from './runs';
+import { runNow } from './scheduler';
 import {
   type ScheduleUpdate,
   UNDESCRIBED,
@@ -324,6 +326,50 @@ const scheduleDelete = waitingTool({
   },
 });
 
+async function start(ownerId: string, taskId: number, key: string) {
+  try {
+    const task = await runNow(ownerId, taskId, key);
+
+    return task
+      ? { details: { task }, output: text(`Started ${line(task)}.`) }
+      : failure(missing);
+  } catch (error) {
+    if (error instanceof HTTPException) {
+      return failure(error.message);
+    }
+
+    throw error;
+  }
+}
+
+const scheduleRun = waitingTool({
+  name: 'schedule_run',
+  description: descriptions.scheduleRun,
+  parameters: obj({ id }),
+  execute: async (args, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const task = await findTask(ownerId, args.id);
+
+    if (!task) {
+      return failure(missing);
+    }
+
+    const key = await once(api, 'key', context, async () =>
+      crypto.randomUUID()
+    );
+
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Run the “${task.title}” scheduled task now`,
+        summary: [task.prompt],
+      }),
+      'The user declined to run this task now.',
+      () => start(ownerId, task.id, key)
+    );
+  },
+});
+
 const scheduleUnchanged = labTool({
   name: UNCHANGED_TOOL,
   callers: ['model'],
@@ -384,6 +430,7 @@ export const schedule = defineExtension({
     scheduleCreate,
     scheduleDelete,
     scheduleList,
+    scheduleRun,
     scheduleUnchanged,
     scheduleUpdate,
   ],

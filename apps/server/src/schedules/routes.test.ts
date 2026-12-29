@@ -852,6 +852,77 @@ test('a run left behind by a failed answer does not hold up the next', async () 
   }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
 });
 
+test('Lab runs a task now only once you approve', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  const start = async (answer: string, ...replies: FauxResponseStep[]) => {
+    script(
+      toolCall('schedule_run', { id: created.id }, 'qux'),
+      fauxAssistantMessage('baz'),
+      ...replies
+    );
+
+    const asked = await answered(headers, [['qux', answer]]);
+
+    const { runs } = (
+      await call(headers, 'GET', `/schedules/${created.id}/runs`)
+    ).body;
+
+    return {
+      asked,
+      outputs: await toolOutputs(headers, asked),
+      runs: runs.length,
+    };
+  };
+
+  const denied = await start('denied');
+  const approved = await start('approved', fauxAssistantMessage('bob'));
+
+  await settle(id);
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  const trashed = await start('approved');
+
+  expect([
+    denied,
+    approved,
+    trashed,
+    await toolDetails(headers, denied.asked),
+  ]).toEqual([
+    {
+      asked: denied.asked,
+      outputs: ['The user declined to run this task now.'],
+      runs: 0,
+    },
+    {
+      asked: approved.asked,
+      outputs: [
+        `Started [${created.id}] foo: Every day at 9am (0 9 * * *, UTC, next run ${created.nextRunAt}).`,
+      ],
+      runs: 1,
+    },
+    {
+      asked: trashed.asked,
+      outputs: ['This task’s chat is in the Trash'],
+      runs: 2,
+    },
+    [
+      {
+        approval: {
+          action: 'Run the “foo” scheduled task now',
+          decision: 'denied',
+          summary: ['bar'],
+        },
+      },
+    ],
+  ]);
+});
+
 test('a quiet task reports its first run, changes, and the first of several failures', async () => {
   const headers = await signIn();
 

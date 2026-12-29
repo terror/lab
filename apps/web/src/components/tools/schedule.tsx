@@ -12,7 +12,7 @@ import type { ToolRenderers, TypedView } from './types';
 type Task = ToolDetails<'schedule_list'>['tasks'][number];
 
 type View = TypedView<
-  'schedule_create' | 'schedule_delete' | 'schedule_update'
+  'schedule_create' | 'schedule_delete' | 'schedule_run' | 'schedule_update'
 >;
 
 function upcoming({ enabled, nextRunAt }: Task, now = Date.now()) {
@@ -124,6 +124,11 @@ export const scheduleRenderers = {
     summary: ({ details }) => counted(details?.count, 'task'),
     title: ({ active }) =>
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
+  },
+  schedule_run: {
+    icon: CalendarClock,
+    preview: taskPreview(({ description }) => description),
+    title: taskTitle('Running a scheduled task', 'Started'),
   },
   schedule_unchanged: {
     icon: CalendarClock,

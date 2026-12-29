@@ -24,14 +24,13 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, plainText, validator } from '../http/validator';
 import { latestReports, listRuns } from './runs';
-import { runTask } from './scheduler';
+import { runNow } from './scheduler';
 import {
   deleteTask,
   knownTimezone,
   listTasks,
   taskChats,
   taskFailure,
-  toTask,
   updateTask,
 } from './service';
 
@@ -143,25 +142,13 @@ const schedules = new Hono()
     );
   })
   .post('/:id/run', rateLimit('messages'), idParam, async (c) => {
-    const [row] = await db
-      .select()
-      .from(table)
-      .where(
-        and(
-          eq(table.id, c.req.valid('param').id),
-          eq(table.ownerId, c.get('user').id)
-        )
-      );
+    const task = await runNow(
+      c.get('user').id,
+      c.req.valid('param').id,
+      crypto.randomUUID()
+    );
 
-    await runTask(found(row, MISSING));
-
-    const [updated] = await db
-      .update(table)
-      .set({ lastError: null, lastRunAt: new Date() })
-      .where(eq(table.id, c.req.valid('param').id))
-      .returning();
-
-    return c.json({ task: found(updated && toTask(updated), MISSING) });
+    return c.json({ task: found(task, MISSING) });
   })
   .delete('/:id', idParam, async (c) => {
     found(await deleteTask(c.get('user').id, c.req.valid('param').id), MISSING);
