@@ -94,7 +94,7 @@ const copy = {
   share: {
     action: 'Share',
     description:
-      'The people you choose can read everything written and made here so far, but not what Lab looked up. From now on Lab answers when someone writes @Lab, without your memories, files, connectors or computer. A shared chat can’t be made private again.',
+      'The people you choose can read the whole chat and write in it, but not see what Lab looked up. Lab answers when someone writes @Lab. You can’t make it private again.',
     title: 'Share this chat',
   },
 };
