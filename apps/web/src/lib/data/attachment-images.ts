@@ -43,7 +43,9 @@ async function shrink(file: File) {
 
   const canvas = new OffscreenCanvas(width, height);
 
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, width, height);
+  const context = canvas.getContext('2d');
+
+  context?.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
   const blob = await canvas.convertToBlob({
@@ -51,9 +53,22 @@ async function shrink(file: File) {
     type: 'image/webp',
   });
 
-  return blob.size <= MAX_IMAGE_BYTES
-    ? blob
-    : canvas.convertToBlob({ quality: 0.85, type: 'image/jpeg' });
+  if (blob.type === 'image/webp' && blob.size <= MAX_IMAGE_BYTES) {
+    return blob;
+  }
+
+  if (context) {
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, width, height);
+  }
+
+  const jpeg = await canvas.convertToBlob({
+    quality: 0.85,
+    type: 'image/jpeg',
+  });
+
+  return blob.size < jpeg.size ? blob : jpeg;
 }
 
 export async function readImage(file: File): Promise<Attachment> {

@@ -15,7 +15,7 @@ test('photos stay small in browsers that can’t make webp', async () => {
     .mockImplementation(async (options) =>
       options?.type === 'image/jpeg'
         ? new Blob(['foo'], { type: 'image/jpeg' })
-        : new Blob([new Uint8Array(4_000_001)], { type: 'image/png' })
+        : new Blob([new Uint8Array(4)], { type: 'image/png' })
     );
 
   try {
