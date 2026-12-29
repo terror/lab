@@ -195,8 +195,15 @@ test('the first home visit of a new day in the same tab is a first visit', async
   expect(states).toEqual(['assemble', 'assemble']);
 });
 
-test('apps kept on home open from it', async () => {
+const fresh = {
+  fresh: true,
+  ready: { images: true, web: true },
+  tried: {},
+};
+
+test('apps kept on home open from it, in place of the samples', async () => {
   const { screen } = await renderHome({
+    capabilities: fresh,
     apps: [
       {
         artifactId: 'bar',
@@ -210,6 +217,12 @@ test('apps kept on home open from it', async () => {
   await expect
     .element(screen.getByRole('link', { name: 'foo' }))
     .toHaveAttribute('href', '/apps/1/bar');
+
+  await settle();
+
+  expect(
+    screen.getByRole('button', { name: /^Put pre-rinsing/ }).query()
+  ).toBeNull();
 });
 
 test('the greeting stays the same throughout a session', async () => {
@@ -280,12 +293,6 @@ test('trying a prompt drafts it and selects its blank', async () => {
     ]
   ).toEqual([4, 5]);
 });
-
-const fresh = {
-  fresh: true,
-  ready: { images: true, web: true },
-  tried: {},
-};
 
 test('picking a sample writes it in the message box and the samples step aside', async () => {
   const { fetch, screen } = await renderHome({ capabilities: fresh });

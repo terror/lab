@@ -120,7 +120,18 @@ export function NewChat({
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
   const { data: support } = useSampleSupport(!people);
-  const apps = useHomeApps(!people).data?.apps ?? [];
+  const home = useHomeApps(!people);
+  const apps = home.data?.apps ?? [];
+  const board = apps.length > 0 && <HomeBoard apps={apps} leaving={starting} />;
+
+  const samples = !home.isPending && support?.fresh && (
+    <Samples
+      draft='new'
+      leaving={starting}
+      onPick={focusNewChat}
+      samples={homeSamples(support.ready)}
+    />
+  );
 
   const touch = useMediaQuery('(pointer: coarse)');
 
@@ -187,22 +198,7 @@ export function NewChat({
             </div>
           </div>
         }
-        below={
-          !people &&
-          (apps.length > 0 || support?.fresh) && (
-            <div className='flex flex-col gap-5'>
-              {apps.length > 0 && <HomeBoard apps={apps} leaving={starting} />}
-              {support?.fresh && (
-                <Samples
-                  draft='new'
-                  leaving={starting}
-                  onPick={focusNewChat}
-                  samples={homeSamples(support.ready)}
-                />
-              )}
-            </div>
-          )
-        }
+        below={!people && (board || samples)}
         overScene={scene !== undefined}
       >
         <ComposerDock arriving={starting} place='home'>
