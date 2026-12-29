@@ -159,12 +159,16 @@ test('a finished chat’s alert is summed up once, even when it is sent again', 
   await notify();
 
   expect({
-    sent: send.mock.calls.map(([, { body, title }]) => ({ body, title })),
+    sent: send.mock.calls.map(([, { badge, body, title }]) => ({
+      badge,
+      body,
+      title,
+    })),
     summed: complete.mock.calls.length,
   }).toEqual({
     sent: [
-      { body: 'bar', title: 'foo' },
-      { body: 'bar', title: 'foo' },
+      { badge: 1, body: 'bar', title: 'foo' },
+      { badge: 1, body: 'bar', title: 'foo' },
     ],
     summed: 1,
   });

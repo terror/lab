@@ -31,15 +31,20 @@ const keys = serverKeys();
 
 export const { publicKey } = keys;
 
-export type Alert = { body: string; id: number; title: string };
+export type Alert = {
+  badge: number;
+  body: string;
+  id: number;
+  title: string;
+};
 
 export async function sendPush(
   { auth, endpoint, p256dh }: typeof table.$inferSelect,
-  { body, id, title }: Alert
+  { badge, body, id, title }: Alert
 ) {
   const request = generateRequestDetails(
     { endpoint, keys: { auth, p256dh } },
-    JSON.stringify({ body, id, title }),
+    JSON.stringify({ badge, body, id, title }),
     {
       TTL: DAY_SECONDS,
       urgency: 'high',

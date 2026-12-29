@@ -20,6 +20,18 @@ async function open(request) {
   }
 }
 
+async function show({ badge, body, id, title }) {
+  await Promise.all([
+    self.registration.showNotification(title, {
+      body,
+      data: id,
+      icon: '/icon-192.png',
+      tag: `lab-${id}`,
+    }),
+    self.navigator.setAppBadge?.(badge),
+  ]);
+}
+
 async function openChat(id) {
   const [page] = await self.clients.matchAll({
     includeUncontrolled: true,
@@ -48,16 +60,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  const { body, id, title } = event.data.json();
-
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      data: id,
-      icon: '/icon-192.png',
-      tag: `lab-${id}`,
-    })
-  );
+  event.waitUntil(show(event.data.json()));
 });
 
 self.addEventListener('notificationclick', (event) => {
