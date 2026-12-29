@@ -480,7 +480,11 @@ const artifactUpdate = (tryApp: TryApp) =>
     }),
     execute: async (args, api, context) => {
       if ((args.content === undefined) === (args.edits === undefined)) {
-        return failure('Pass either edits or content.');
+        return failure(
+          args.edits
+            ? 'Pass either edits or content, not both. To replace the whole document, call this again with content and leave edits out.'
+            : 'Pass either edits or content.'
+        );
       }
 
       const result = await api.commit(async (tx) => {

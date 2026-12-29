@@ -111,7 +111,7 @@ test('Lab changes what an artifact saved', async () => {
       '"Baz" has nothing saved under "qux".',
       'Changed "qux" in "Baz" (bar).',
       'The new value is not valid JSON.',
-      'Pass either edits or value.',
+      'Pass either edits or value, not both. To replace the whole value, call this again with value and leave edits out.',
       'No artifact has the id "qux".',
     ],
     saved: { value: '["foo","bar"]' },
