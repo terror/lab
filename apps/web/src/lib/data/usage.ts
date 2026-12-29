@@ -10,6 +10,8 @@ export type Usage = InferResponseType<typeof client.usage.$get, 200>;
 
 export const usageRange = ['usage-range', z.number().int(), 30] as const;
 
+export const USAGE_YEAR = 365;
+
 export const usageQueryKey = ['usage'];
 
 export function usageQueryOptions(days: number) {

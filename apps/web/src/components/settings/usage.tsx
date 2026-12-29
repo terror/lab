@@ -7,7 +7,7 @@ import { Pills } from '@/components/ui/pills';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usageQueryOptions, usageRange } from '@/lib/data/usage';
+import { USAGE_YEAR, usageQueryOptions, usageRange } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
 import { compactFormat, spendFormat } from '@/lib/format';
 import { usePersistentState } from '@/lib/storage';
@@ -18,8 +18,6 @@ import { useState } from 'react';
 import { SpendChart } from './spend-chart';
 import { Chats, Models } from './usage-breakdown';
 import { YearChart } from './year-chart';
-
-const YEAR = 365;
 
 const ranges = [
   { label: '7 days', value: '7' },
@@ -62,10 +60,10 @@ function UsageSkeleton() {
 }
 
 function PastYear() {
-  const year = useQuery(usageQueryOptions(YEAR));
+  const year = useQuery(usageQueryOptions(USAGE_YEAR));
 
   if (year.isPending) {
-    return <Skeleton aria-busy='true' className='h-44 rounded-card' />;
+    return <Skeleton aria-busy='true' className='h-78 rounded-card sm:h-44' />;
   }
 
   if (year.isLoadingError) {
