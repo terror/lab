@@ -6,7 +6,6 @@ import {
   eq,
   exists,
   isNotNull,
-  isNull,
   lte,
   or,
   sql,
@@ -14,7 +13,7 @@ import {
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
-import { follows } from '../core/records';
+import { follows, notTrashed } from '../core/records';
 
 const table = schema.conversation;
 
@@ -92,7 +91,7 @@ function ancestorsOf(chats: SQL | undefined) {
       select ${table.id}, ${table.parentId}, ${table.parentEntryId}
       from ${table}
       where ${chats}
-        and ${isNull(table.deletedAt)}
+        and ${notTrashed}
         and ${isNotNull(table.parentEntryId)}
       union all
       select ancestor.id, ${table.parentId}, ${table.parentEntryId}
@@ -124,11 +123,7 @@ export function openItem(userId: string) {
         .select({ id: table.id })
         .from(table)
         .where(
-          and(
-            eq(table.id, item.conversationId),
-            isNull(table.deletedAt),
-            follows(userId)
-          )
+          and(eq(table.id, item.conversationId), notTrashed, follows(userId))
         )
     ),
     sql`exists (

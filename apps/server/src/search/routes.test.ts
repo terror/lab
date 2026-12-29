@@ -24,6 +24,15 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     name: 'Lisbon qux',
   });
 
+  await call(headers, 'PATCH', `/conversations/${titled}`, {
+    projectId: body.project.id,
+  });
+
+  await db
+    .update(schema.conversation)
+    .set({ aside: true, projectId: body.project.id })
+    .where(eq(schema.conversation.id, toConversationId(mentioned)));
+
   await db.insert(schema.scheduledTask).values({
     cron: '0 8 * * 5',
     description: 'Fridays',
@@ -57,7 +66,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
       ],
     ],
     files: [],
-    projects: [{ chats: 0, id: body.project.id, name: 'Lisbon qux' }],
+    projects: [{ chats: 1, id: body.project.id, name: 'Lisbon qux' }],
     schedules: ['Lisbon weather'],
   });
 });

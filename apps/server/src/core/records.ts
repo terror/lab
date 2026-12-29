@@ -93,12 +93,16 @@ export async function owners(ids: readonly ConversationId[]) {
   );
 }
 
+export const notTrashed = isNull(schema.conversation.deletedAt);
+
+export const listed = and(eq(schema.conversation.aside, false), notTrashed);
+
+export function liveChatsOf(ownerId: string) {
+  return and(eq(schema.conversation.ownerId, ownerId), notTrashed);
+}
+
 export function liveChat(ownerId: string, id: ConversationId) {
-  return and(
-    eq(schema.conversation.id, id),
-    eq(schema.conversation.ownerId, ownerId),
-    isNull(schema.conversation.deletedAt)
-  );
+  return and(eq(schema.conversation.id, id), liveChatsOf(ownerId));
 }
 
 export function withAsides(id: ConversationId) {
@@ -134,12 +138,12 @@ export function ownsOrFollows(userId: string) {
   return or(eq(schema.conversation.ownerId, userId), follows(userId));
 }
 
+export function openChats(userId: string) {
+  return and(notTrashed, ownsOrFollows(userId));
+}
+
 export function openChat(userId: string, id: ConversationId) {
-  return and(
-    eq(schema.conversation.id, id),
-    isNull(schema.conversation.deletedAt),
-    ownsOrFollows(userId)
-  );
+  return and(eq(schema.conversation.id, id), openChats(userId));
 }
 
 export async function canOpen(userId: string, id: ConversationId) {

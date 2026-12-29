@@ -1,8 +1,9 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import { listed } from '../core/records';
 import { readUserDoc } from '../core/user-docs';
 import { listProjects } from './service';
 
@@ -19,13 +20,7 @@ export async function listOverviews(ownerId: string) {
         projectId: conversation.projectId,
       })
       .from(conversation)
-      .where(
-        and(
-          eq(conversation.ownerId, ownerId),
-          eq(conversation.aside, false),
-          isNull(conversation.deletedAt)
-        )
-      )
+      .where(and(eq(conversation.ownerId, ownerId), listed))
       .groupBy(conversation.projectId),
     db
       .select({

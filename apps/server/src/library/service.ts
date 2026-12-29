@@ -2,10 +2,10 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { chatOf, contains, isShared } from '../core/records';
+import { chatOf, contains, isShared, notTrashed } from '../core/records';
 import { words } from '../core/text';
 import { lineage, shownIn, within } from '../transcript/lineage';
 
@@ -111,7 +111,7 @@ export async function searchLibrary(
     .where(
       and(
         eq(table.ownerId, ownerId),
-        isNull(schema.conversation.deletedAt),
+        notTrashed,
         kind === undefined ? undefined : eq(table.kind, kind),
         ...(search === undefined ? [] : words(search)).map((word) =>
           contains(table.name, word)

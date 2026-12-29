@@ -16,7 +16,7 @@ import {
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { contains, ownsOrFollows } from '../core/records';
+import { contains, notTrashed, ownsOrFollows } from '../core/records';
 import { queryRows } from '../core/rows';
 import { storable } from '../core/text';
 import { ancestors, lineage, within } from '../transcript/lineage';
@@ -124,7 +124,7 @@ async function chatsDuring(
         eq(table.ownerId, ownerId),
         exclude === undefined ? undefined : ne(schema.conversation.id, exclude),
         agents ? undefined : isNull(schema.conversation.agent),
-        isNull(schema.conversation.deletedAt),
+        notTrashed,
         isNull(schema.conversation.sharedAt),
         during(period)
       )
@@ -262,7 +262,7 @@ export async function searchMessages(
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
       where ${shared ? ownsOrFollows(ownerId) : and(eq(table.ownerId, ownerId), isNull(schema.conversation.sharedAt))}
         and ${table.conversationId} <> ${exclude ?? 0}
-        and ${schema.conversation.deletedAt} is null
+        and ${notTrashed}
         and ${agents ? sql`true` : isNull(schema.conversation.agent)}
         and ${table.search} @@ ${terms}
         and ${during(period) ?? sql`true`}

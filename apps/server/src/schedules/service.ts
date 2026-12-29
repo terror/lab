@@ -5,14 +5,14 @@ import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
 import { scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
-import { and, asc, eq, getTableColumns, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
 
 import { chatFailure } from '../chats/ending';
 import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { requireOwner } from '../core/records';
+import { notTrashed, requireOwner } from '../core/records';
 import { latestMessage, messageData } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
@@ -111,10 +111,7 @@ function selectTasks() {
     .from(table)
     .leftJoin(
       schema.conversation,
-      and(
-        eq(schema.conversation.id, table.conversationId),
-        isNull(schema.conversation.deletedAt)
-      )
+      and(eq(schema.conversation.id, table.conversationId), notTrashed)
     );
 }
 

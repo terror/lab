@@ -1,11 +1,12 @@
 import { schema } from '@lab/db';
 import type { MemoryState } from '@lab/harness';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
+import { liveChatsOf } from '../core/records';
 import { listProjects } from '../projects/service';
 
 type Memory = MemoryState['memories'][number];
@@ -20,13 +21,7 @@ async function chatsOf(ownerId: string, memories: readonly Memory[]) {
   return db
     .select({ id: table.id, title: table.title })
     .from(table)
-    .where(
-      and(
-        inArray(table.id, ids),
-        eq(table.ownerId, ownerId),
-        isNull(table.deletedAt)
-      )
-    );
+    .where(and(inArray(table.id, ids), liveChatsOf(ownerId)));
 }
 
 export async function listMemories(

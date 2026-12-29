@@ -7,7 +7,7 @@ import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { type Segment, searchMessages } from '../chats/message-search';
 import { db } from '../core/db';
-import { contains, ownsOrFollows } from '../core/records';
+import { contains, listed, openChats } from '../core/records';
 import { words } from '../core/text';
 import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
@@ -45,8 +45,7 @@ async function chats(userId: string, query: string): Promise<ChatResult[]> {
     .from(conversation)
     .where(
       and(
-        ownsOrFollows(userId),
-        isNull(conversation.deletedAt),
+        openChats(userId),
         ...words(query).map((word) => contains(conversation.title, word))
       )
     )
@@ -87,10 +86,7 @@ async function projects(ownerId: string, query: string) {
     .from(schema.project)
     .leftJoin(
       conversation,
-      and(
-        eq(conversation.projectId, schema.project.id),
-        isNull(conversation.deletedAt)
-      )
+      and(eq(conversation.projectId, schema.project.id), listed)
     )
     .where(
       and(

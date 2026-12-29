@@ -4,7 +4,7 @@ import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
-import { withAsides } from '../core/records';
+import { liveChatsOf, notTrashed, withAsides } from '../core/records';
 
 const PROJECT_LIMIT = 100;
 
@@ -120,13 +120,7 @@ export async function moveChat(
     const rows = await tx
       .update(schema.conversation)
       .set({ projectId })
-      .where(
-        and(
-          withAsides(chatId),
-          eq(schema.conversation.ownerId, ownerId),
-          isNull(schema.conversation.deletedAt)
-        )
-      )
+      .where(and(withAsides(chatId), liveChatsOf(ownerId)))
       .returning({ id: schema.conversation.id });
 
     return rows.some(({ id }) => id === chatId);
@@ -164,12 +158,7 @@ export async function trashProject(ownerId: string, id: number) {
     const chats = await tx
       .update(schema.conversation)
       .set({ deletedAt })
-      .where(
-        and(
-          eq(schema.conversation.projectId, id),
-          isNull(schema.conversation.deletedAt)
-        )
-      )
+      .where(and(eq(schema.conversation.projectId, id), notTrashed))
       .returning({ id: schema.conversation.id });
 
     return chats.map((chat) => chat.id);

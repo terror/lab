@@ -1,7 +1,7 @@
 import type { EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { libraryKinds } from '@lab/protocol/details';
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { requireUser } from '../account/auth';
 import { listApps } from '../artifacts/apps';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { contains, isShared } from '../core/records';
+import { contains, isShared, notTrashed } from '../core/records';
 import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
@@ -143,7 +143,7 @@ const library = new Hono()
       .where(
         and(
           eq(table.ownerId, user.id),
-          isNull(schema.conversation.deletedAt),
+          notTrashed,
           kind === undefined ? undefined : eq(table.kind, kind),
           cursor === undefined ? undefined : after(cursor),
           ...(search === undefined ? [] : words(search)).map((word) =>
