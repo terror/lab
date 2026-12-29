@@ -185,13 +185,15 @@ function MobileWorkspace({
 
   const [open, setOpen] = useState(false);
 
+  const { id: shown } = useParams({ strict: false });
+
   const title = usePageTitle();
   const home = useShownPath() === '/';
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetSwipeArea className='flex h-full flex-col pt-safe px-safe'>
-        <header className='flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
+        <header className='view-header flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
           <Button
             aria-label='Open menu'
             onClick={() => setOpen(true)}
@@ -200,12 +202,12 @@ function MobileWorkspace({
           >
             <PanelLeft aria-hidden='true' />
           </Button>
-          {selected === undefined ? (
+          {shown === undefined ? (
             <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
               {!home && title}
             </span>
           ) : (
-            <MobileChatHeader key={selected} id={selected} />
+            <MobileChatHeader key={shown} id={shown} />
           )}
           <Button
             aria-label='Search'
