@@ -25,6 +25,7 @@ import {
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
 import { prompts, script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -480,6 +481,42 @@ test('retiming a task while it resumes keeps its next run', async () => {
     null,
     `${new Date().getUTCFullYear() + 1}-01-01T00:00:00.000Z`,
   ]);
+});
+
+test('a task carries on in a private chat once its chat is shared', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const shared = await call(headers, 'PUT', `/conversations/${id}/people`, {
+    people: [(await person()).id],
+  });
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  await call(headers, 'POST', `/schedules/${created.id}/run`);
+
+  const chats = await db
+    .select({
+      id: schema.conversation.id,
+      sharedAt: schema.conversation.sharedAt,
+    })
+    .from(schema.scheduledTask)
+    .innerJoin(
+      schema.conversation,
+      eq(schema.conversation.id, schema.scheduledTask.conversationId)
+    )
+    .where(eq(schema.scheduledTask.id, created.id));
+
+  await settle(chats[0]?.id);
+
+  expect({
+    chats: chats.map((ran) => ({ ...ran, moved: ran.id !== id })),
+    shared: shared.status,
+  }).toEqual({
+    chats: [{ id: expect.any(Number), moved: true, sharedAt: null }],
+    shared: 204,
+  });
 });
 
 test('running a task with no provider asks for one', async () => {
