@@ -203,7 +203,7 @@ export function useAttachmentIntake({
 
   const addFiles = (files: File[]) =>
     attach(files, (file, onProgress) =>
-      readAttachment(file, limit, onProgress)
+      readAttachment(file, limit, onProgress, room)
     );
 
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -232,7 +232,7 @@ export function useAttachmentIntake({
     addFiles,
     addItems: (items: LibraryItem[]) =>
       attach(items, (item, onProgress) =>
-        readLibraryItem(item, limit, onProgress)
+        readLibraryItem(item, limit, onProgress, room)
       ),
     attached: new Set(
       attachments.flatMap(({ libraryId }) =>

@@ -18,8 +18,8 @@ export function isPdf(file: File) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
-function readPages(name: string, pages: number, images: Blob[]) {
-  if (pages > ATTACHMENT_LIMIT) {
+function readPages(name: string, pages: number, images: Blob[], room: number) {
+  if (pages > room) {
     throw new Error(tooManyPages(name, pages));
   }
 
@@ -45,7 +45,8 @@ function readPages(name: string, pages: number, images: Blob[]) {
 export async function readPdf(
   file: File,
   limit: TextLimit,
-  onProgress?: (progress: ReadProgress) => void
+  onProgress?: (progress: ReadProgress) => void,
+  room = ATTACHMENT_LIMIT
 ): Promise<Attachment[]> {
   if (file.size > DOCUMENT_BYTES) {
     throw new Error(tooLarge(file.name));
@@ -55,7 +56,7 @@ export async function readPdf(
 
   const { images, pages, text, thumbnail } = await parsePdf(
     file,
-    ATTACHMENT_LIMIT,
+    room,
     limit.chars,
     onProgress
   ).catch((error: unknown) => {
@@ -70,7 +71,7 @@ export async function readPdf(
   });
 
   if (!text) {
-    return readPages(file.name, pages, images);
+    return readPages(file.name, pages, images, room);
   }
 
   checkText(file.name, text, limit);

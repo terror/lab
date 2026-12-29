@@ -161,18 +161,20 @@ export async function readPdf(
   try {
     const document = await task.promise;
 
-    const [text, image] = await Promise.all([
-      documentText(document, limit, onProgress),
-      thumbnail(document).catch(() => null),
-    ]);
+    const text = await documentText(document, limit, onProgress);
 
     const pages = document.numPages;
 
+    if (text) {
+      const image = await thumbnail(document).catch(() => null);
+
+      return { images: [], pages, text, thumbnail: image ?? undefined };
+    }
+
     return {
-      images: text || pages > maxImages ? [] : await pageImages(document),
+      images: pages > maxImages ? [] : await pageImages(document),
       pages,
       text,
-      thumbnail: image ?? undefined,
     };
   } finally {
     await task.destroy();

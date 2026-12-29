@@ -67,6 +67,7 @@ test('a scan with more pages than there is room for is left out', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
   const onAttachmentsChange = vi.fn();
+  const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob');
 
   const { screen } = await renderWithQuery(
     <>
@@ -90,4 +91,6 @@ test('a scan with more pages than there is room for is left out', async () => {
   expect(
     onAttachmentsChange.mock.calls.map(([update]) => update(files))
   ).toEqual([files]);
+
+  expect(toBlob).not.toHaveBeenCalled();
 });
