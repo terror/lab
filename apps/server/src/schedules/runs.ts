@@ -10,7 +10,7 @@ import { failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
-import { latestMessage, messageData } from '../chats/message-entry';
+import { latestMessage, messageSchedule } from '../chats/message-entry';
 import { plain } from '../chats/message-search';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -95,7 +95,7 @@ export async function quietRun(conversationId: ConversationId) {
 
   const message = conversation && (await latestMessage(conversation));
 
-  const id = message && messageData(message)?.scheduled?.run;
+  const id = message && messageSchedule(message)?.run;
 
   if (id === undefined) {
     return undefined;

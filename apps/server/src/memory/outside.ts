@@ -84,7 +84,7 @@ function isOutside(entry: EntryRecord) {
   const sent = messageData(entry);
 
   return (
-    sent?.agent !== undefined ||
+    sent?.sender.kind === 'agent' ||
     (sent?.files.length ?? 0) > 0 ||
     (entry.model ?? []).some(
       (message) =>

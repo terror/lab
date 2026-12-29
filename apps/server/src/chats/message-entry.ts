@@ -32,14 +32,67 @@ export const HANDOFF_KIND = 'lab.handoff';
 
 export type MessageData = z.infer<typeof messageDataSchema>;
 
+export type Sender =
+  | { kind: 'agent'; name: string }
+  | { kind: 'owner' }
+  | { asked: boolean; id: string; kind: 'person'; name: string }
+  | { kind: 'schedule'; run: number; task: number };
+
 export function isMessage(entry: Pick<EntryRecord, 'kind'>) {
   return entry.kind === MESSAGE_KIND;
 }
 
-export function messageData(entry: Pick<EntryRecord, 'data' | 'kind'>) {
+type MessageEntry = Pick<EntryRecord, 'data' | 'kind'>;
+
+export function storedMessage(entry: MessageEntry) {
   return isMessage(entry)
     ? messageDataSchema.safeParse(entry.data).data
     : undefined;
+}
+
+function senderOf({ agent, asked, author, scheduled }: MessageData): Sender {
+  if (agent !== undefined) {
+    return { kind: 'agent', name: agent };
+  }
+
+  if (scheduled) {
+    return { kind: 'schedule', run: scheduled.run, task: scheduled.task };
+  }
+
+  if (author) {
+    return {
+      asked: asked !== false,
+      id: author.id,
+      kind: 'person',
+      name: author.name,
+    };
+  }
+
+  return { kind: 'owner' };
+}
+
+export function messageData(entry: MessageEntry) {
+  const data = storedMessage(entry);
+
+  if (!data) {
+    return undefined;
+  }
+
+  const { files, mentions, text } = data;
+
+  return { files, mentions, sender: senderOf(data), text };
+}
+
+export function messagePerson(entry: MessageEntry) {
+  const sender = messageData(entry)?.sender;
+
+  return sender?.kind === 'person' ? sender : undefined;
+}
+
+export function messageSchedule(entry: MessageEntry) {
+  const sender = messageData(entry)?.sender;
+
+  return sender?.kind === 'schedule' ? sender : undefined;
 }
 
 export function queuedEntry(item: InboxItem): EntryDraft | undefined {

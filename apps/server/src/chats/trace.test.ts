@@ -72,7 +72,6 @@ test('each kind of entry is described with what the model saw', () => {
       data: {
         asked: false,
         author: { id: 'foo', name: 'bar' },
-        scheduled: { run: 1, task: 2 },
       },
       kind: 'lab.message',
       model: [
@@ -87,10 +86,19 @@ test('each kind of entry is described with what the model saw', () => {
       ],
     },
     {
-      facts: ['bar', 'not asking Lab', 'scheduled task 2'],
+      facts: ['bar', 'not asking Lab'],
       text: 'foo\n\n[image/png]',
       title: 'User',
     }
+  );
+
+  check(
+    {
+      data: { scheduled: { run: 1, task: 2 } },
+      kind: 'lab.message',
+      model: [{ content: 'foo', role: 'user', timestamp: 0 }],
+    },
+    { facts: ['scheduled task 2'], text: 'foo', title: 'User' }
   );
 
   check(

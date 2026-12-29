@@ -5,7 +5,7 @@ import type {
 } from '@earendil-works/pi-durable';
 
 import { harness } from '../core/harness';
-import { latestMessage, messageData } from './message-entry';
+import { latestMessage, messageSchedule } from './message-entry';
 
 export function inScript({ callId }: Pick<ToolExecutionApi, 'callId'>) {
   return callId.includes('/');
@@ -29,7 +29,7 @@ async function scheduled(id: ConversationId, context: Context) {
 
   const message = conversation && (await latestMessage(conversation));
 
-  return message !== undefined && messageData(message)?.scheduled !== undefined;
+  return message !== undefined && messageSchedule(message) !== undefined;
 }
 
 export async function attended(api: ToolExecutionApi, context: Context) {

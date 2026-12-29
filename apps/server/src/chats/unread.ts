@@ -105,8 +105,10 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
         return data
           ? [
               {
-                asked: data.asked,
-                author: data.author ?? owner,
+                author:
+                  data.sender.kind === 'person'
+                    ? data.sender
+                    : { ...owner, asked: true },
                 mentioned: data.mentions?.includes(userId) === true,
                 sentAt: new Date(entry.model?.[0]?.timestamp ?? row.finishedAt),
                 text: data.text,
@@ -122,7 +124,7 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
       }
 
       if (latest.author.id === userId) {
-        return latest.asked === false || busy.has(row.id)
+        return !latest.author.asked || busy.has(row.id)
           ? {}
           : {
               answered: {

@@ -4,7 +4,7 @@ import { readSavedFile } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
-import { messageData } from '../chats/message-entry';
+import { messageData, messagePerson } from '../chats/message-entry';
 import { db } from '../core/db';
 import { decodeText, storable } from '../core/text';
 import { entryPipeline } from '../pipelines/pipeline';
@@ -117,7 +117,7 @@ async function libraryRows(
         return [];
       }
 
-      const authorId = messageData(entry)?.author?.id ?? ownerId;
+      const authorId = messagePerson(entry)?.id ?? ownerId;
 
       return [
         ...items(entry, ownerId).map((row) => ({
