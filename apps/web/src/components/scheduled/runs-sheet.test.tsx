@@ -102,10 +102,20 @@ test('choosing when a task tells you saves at once', async () => {
     .toEqual([['PATCH', '/api/schedules/1', '{"quiet":false}']]);
 });
 
+test('editing a task opens over its runs', async () => {
+  const { screen } = await open({});
+
+  await screen.getByRole('button', { name: 'Edit' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'Edit foo' }))
+    .toBeVisible();
+});
+
 test('changing a task starts a message in its chat', async () => {
   const { router, screen } = await open({});
 
-  await screen.getByRole('button', { name: 'Change', exact: true }).click();
+  await screen.getByRole('button', { name: 'Change in chat' }).click();
 
   await expect.poll(() => router.state.location.pathname).toBe('/c/7');
 });

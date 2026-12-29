@@ -35,13 +35,10 @@ import { assertNever } from '@lab/protocol/assert';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 
-import { noRuns, runGroups, taskSchedule } from './task-words';
-
-const tellOptions = [
-  { label: 'Every run', value: 'every' },
-  { label: 'Only changes', value: 'changes' },
-] as const;
+import { TaskDialog } from './task-dialog';
+import { noRuns, runGroups, taskSchedule, tellOptions } from './task-words';
 
 const endings: Partial<Record<string, string>> = runEndingTitles;
 
@@ -253,6 +250,8 @@ export function RunsSheet({
 }) {
   const navigate = useNavigate();
 
+  const [editing, setEditing] = useState(false);
+
   const tell = useScheduleAction(changeTask);
 
   const quiet = tell.isPending ? tell.variables.quiet : task.quiet;
@@ -281,15 +280,20 @@ export function RunsSheet({
         <div className='w-full rounded-card bg-muted p-3'>
           <ClampedText>{task.prompt}</ClampedText>
         </div>
-        {conversationId !== null && (
-          <Button
-            onClick={() => change(conversationId)}
-            size='sm'
-            variant='outline'
-          >
-            Change
+        <div className='flex gap-2'>
+          <Button onClick={() => setEditing(true)} size='sm' variant='outline'>
+            Edit
           </Button>
-        )}
+          {conversationId !== null && (
+            <Button
+              onClick={() => change(conversationId)}
+              size='sm'
+              variant='ghost'
+            >
+              Change in chat
+            </Button>
+          )}
+        </div>
       </div>
       <section>
         <SectionHeading>Tell me</SectionHeading>
@@ -311,6 +315,7 @@ export function RunsSheet({
           <Trashed chat={trashedChatId} />
         )}
       </section>
+      <TaskDialog onOpenChange={setEditing} open={editing} task={task} />
     </DetailSheet>
   );
 }

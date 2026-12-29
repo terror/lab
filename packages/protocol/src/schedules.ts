@@ -1,4 +1,4 @@
-const weekdays = [
+export const weekdays = [
   'Sunday',
   'Monday',
   'Tuesday',
@@ -23,7 +23,7 @@ const months = [
   'December',
 ];
 
-const LAST_DAY_IN_EVERY_MONTH = 28;
+export const LAST_DAY_IN_EVERY_MONTH = 28;
 
 const list = new Intl.ListFormat('en');
 
@@ -91,14 +91,20 @@ function weekdayRange(field: string) {
     : Array.from({ length: to - from + 1 }, (_, offset) => (from + offset) % 7);
 }
 
-function onWeekdays(field: string) {
+export function chosenWeekdays(field: string) {
   const ranges = field.split(',').map(weekdayRange);
 
-  if (ranges.includes(undefined)) {
+  return ranges.includes(undefined)
+    ? undefined
+    : new Set(ranges.flatMap((range) => range ?? []));
+}
+
+function onWeekdays(field: string) {
+  const chosen = chosenWeekdays(field);
+
+  if (!chosen) {
     return undefined;
   }
-
-  const chosen = new Set(ranges.flatMap((range) => range ?? []));
 
   if (chosen.size === 7) {
     return 'Every day';
@@ -159,7 +165,7 @@ function interval(minute: string, hour: string) {
   return hours && number(minute, 59) === 0 ? `Every ${hours} hours` : undefined;
 }
 
-function zoneName(timezone: string) {
+export function zoneName(timezone: string) {
   const [area, ...place] = timezone.split('/');
 
   return place.length === 0 || area === 'Etc'

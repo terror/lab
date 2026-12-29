@@ -34,6 +34,12 @@ export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;
 
 export const PROJECT_NAME_LENGTH = 80;
 
+export const SCHEDULE_CRON_LENGTH = 100;
+
+export const SCHEDULE_PROMPT_LENGTH = 4_000;
+
+export const SCHEDULE_TITLE_LENGTH = 80;
+
 export const SEARCH_LENGTH = 200;
 
 export const SKILL_DESCRIPTION_LENGTH = 300;

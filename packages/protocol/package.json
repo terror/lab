@@ -17,6 +17,7 @@
     "./mentions": "./src/mentions.ts",
     "./plan": "./src/plan.ts",
     "./preferences": "./src/preferences.ts",
+    "./schedules": "./src/schedules.ts",
     "./schemas": "./src/schemas.ts"
   },
   "scripts": {

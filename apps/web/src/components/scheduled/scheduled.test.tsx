@@ -81,6 +81,34 @@ test('deleting a scheduled task asks first', async () => {
     .toEqual(['/api/schedules/7']);
 });
 
+test('a task can be edited from its options', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/schedules'
+      ? Response.json({
+          tasks: [
+            {
+              conversationId: null,
+              cron: '0 9 * * *',
+              description: 'bar',
+              enabled: true,
+              id: 7,
+              prompt: 'baz',
+              timezone: 'UTC',
+              title: 'foo',
+            },
+          ],
+        })
+      : Response.json({ default: null, models: [] })
+  );
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Edit' }).click();
+
+  await expect.element(screen.getByLabelText('Name')).toHaveValue('foo');
+});
+
 test('tasks that need a look come first and paused ones last', async () => {
   const task = {
     conversationId: 7,

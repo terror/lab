@@ -334,6 +334,46 @@ test('a task’s description follows its schedule', async () => {
   });
 });
 
+test('you can change a task yourself, and its description follows', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  const change = (json: object) =>
+    call(headers, 'PATCH', `/schedules/${created.id}`, json);
+
+  const changed = {
+    computer: 'mac',
+    cron: '30 7 * * 1-5',
+    prompt: 'baz',
+    quiet: true,
+    timezone: 'Asia/Tokyo',
+    title: 'qux',
+  };
+
+  await change(changed);
+
+  expect({
+    refused: await change({ cron: '0 7 31 * *' }),
+    tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
+  }).toEqual({
+    refused: {
+      body: { error: 'Pass a description of the new schedule too.' },
+      status: 400,
+    },
+    tasks: [
+      {
+        ...created,
+        ...changed,
+        description: 'Every weekday at 7:30 AM, Tokyo time',
+        nextRunAt: expect.any(String),
+      },
+    ],
+  });
+});
+
 test('a task with no runs left can be paused but not resumed', async () => {
   const headers = await signIn();
 

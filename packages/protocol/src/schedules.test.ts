@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { scheduleWords } from './words';
+import { scheduleWords } from './schedules';
 
 test('common schedules are put into words, and unusual ones are not', () => {
   const cases: [cron: string, words: string | undefined, timezone?: string][] =
