@@ -23,3 +23,19 @@ export function takeTurns(limit: number) {
     }
   };
 }
+
+const lines = new Map<string, Promise<unknown>>();
+
+export async function inOrder<T>(key: string, task: () => Promise<T>) {
+  const next = (lines.get(key) ?? Promise.resolve()).then(task, task);
+
+  lines.set(key, next);
+
+  try {
+    return await next;
+  } finally {
+    if (lines.get(key) === next) {
+      lines.delete(key);
+    }
+  }
+}

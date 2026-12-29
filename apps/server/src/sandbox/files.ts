@@ -1,13 +1,8 @@
 import { assertNever } from '@lab/protocol/assert';
 
 import { decodeText } from '../core/text';
-import {
-  type Computer,
-  type Where,
-  computerFor,
-  resolvePath,
-  shownPath,
-} from './chat-computer';
+import { inOrder } from '../core/turns';
+import { type Computer, resolvePath, shownPath } from './chat-computer';
 
 export const MAX_READ_BYTES = 5_000_000;
 
@@ -57,11 +52,9 @@ type ComputerFile =
   | { kind: 'text'; mark: string; text: string };
 
 export async function readComputerFile(
-  where: Where,
+  computer: Computer,
   path: string
 ): Promise<ComputerFile | undefined> {
-  const computer = await computerFor(where);
-
   const content = await readFile(computer, path, MAX_READ_BYTES);
 
   if (!content) {
@@ -79,9 +72,28 @@ export async function readComputerFile(
     : { kind: 'text', mark: byteOrderMark(content), text };
 }
 
-export async function writeFile(where: Where, path: string, content: string) {
-  const computer = await computerFor(where);
+export function changingFile<T>(
+  computer: Computer,
+  path: string,
+  signal: AbortSignal | undefined,
+  change: () => Promise<T>
+) {
+  const place = computer.mac ? 'mac' : 'cloud';
 
+  const target = resolvePath(computer, path);
+
+  return inOrder(`${place} ${computer.ownerId} ${target}`, () => {
+    signal?.throwIfAborted();
+
+    return change();
+  });
+}
+
+export async function writeFile(
+  computer: Computer,
+  path: string,
+  content: string
+) {
   const target = resolvePath(computer, path);
 
   const bytes = new TextEncoder().encode(content);

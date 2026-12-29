@@ -13,7 +13,7 @@ import {
   resolvePath,
   shownPath,
 } from './chat-computer';
-import { MAX_SAVE_BYTES, readFile } from './files';
+import { MAX_SAVE_BYTES, changingFile, readFile } from './files';
 
 const mimeTypes: Record<string, string> = {
   csv: 'text/csv',
@@ -113,7 +113,9 @@ export async function uploadFile(
 
   const target = resolvePath(computer, path ?? file.name);
 
-  await computer.provider.write(computer, target, new Uint8Array(file.content));
+  await changingFile(computer, target, where.change?.signal, () =>
+    computer.provider.write(computer, target, new Uint8Array(file.content))
+  );
 
   return {
     path: shownPath(computer, target),
