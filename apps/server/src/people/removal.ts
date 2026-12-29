@@ -2,13 +2,13 @@ import { schema } from '@lab/db';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { and, eq, lte, sql } from 'drizzle-orm';
 
-import { deleteAccount } from '../account/deletion';
 import { db } from '../core/db';
 import { every } from '../core/records';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
 import { env } from '../env';
 import { found } from '../http/found';
+import { deleteAccount } from './deletion';
 
 const table = schema.workspaceMember;
 

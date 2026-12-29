@@ -2,6 +2,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, notExists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
+import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
@@ -9,7 +10,6 @@ import { flushUsage } from '../usage/events';
 import { flushHelperUsage } from '../usage/helpers';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
-import { roster } from './roster';
 
 const table = schema.workspaceMember;
 

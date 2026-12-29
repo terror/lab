@@ -10,7 +10,7 @@ import { HTTPException } from 'hono/http-exception';
 import { db } from '../core/db';
 import { type Identity, isAdmin, standing } from '../core/standing';
 import { env } from '../env';
-import { agentSignIn } from '../mcp/sign-in';
+import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
 
 export async function access(user: Identity) {
