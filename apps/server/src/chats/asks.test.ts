@@ -530,11 +530,13 @@ async function cutOff({
 }) {
   const started = Promise.withResolvers<void>();
 
-  const run = mock<Connector['call']>(async (_tool, _args, signal) => {
+  const run = mock<Connector['call']>(async (_tool, _args, _api, context) => {
     started.resolve();
 
     if (run.mock.calls.length === 1) {
       await new Promise((_resolve, reject) => {
+        const signal = context.abortSignal;
+
         signal?.addEventListener('abort', () => reject(signal.reason));
       });
     }
@@ -547,6 +549,7 @@ async function cutOff({
       call: run,
       choices: allowed ? { foo: 'allow' } : {},
       id: 1,
+      look: async () => [],
       name: 'Foo',
       slug: 'foo',
       tools: [

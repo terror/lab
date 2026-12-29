@@ -1,6 +1,6 @@
 import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { readSavedFile } from '@lab/protocol/details';
+import { readSavedFiles } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
@@ -148,28 +148,34 @@ async function uploadOwners(ids: readonly string[]) {
   return new Map(rows.map(({ id, ownerId }) => [id, ownerId]));
 }
 
-function savedFile(entry: EntryRecord) {
+function savedFiles(entry: EntryRecord) {
   const message = entry.model?.[0];
 
   if (message?.role !== 'toolResult' || message.isError) {
-    return undefined;
+    return [];
   }
 
-  return readSavedFile(message.toolName, message.details);
+  return readSavedFiles(message.toolName, message.details);
 }
 
 const pictures = new Set<string>(imageTypes);
 
-async function savedItems(
+async function savedItems(entry: EntryRecord, ownerId: string) {
+  const rows = await Promise.all(
+    savedFiles(entry).map((saved, position) =>
+      savedItem(entry, ownerId, saved, position)
+    )
+  );
+
+  return rows.flat();
+}
+
+async function savedItem(
   entry: EntryRecord,
-  ownerId: string
+  ownerId: string,
+  saved: ReturnType<typeof readSavedFiles>[number],
+  position: number
 ): Promise<Item[]> {
-  const saved = savedFile(entry);
-
-  if (!saved) {
-    return [];
-  }
-
   const [upload] = await db
     .select({ content: schema.upload.content })
     .from(schema.upload)
@@ -191,7 +197,7 @@ async function savedItems(
     id: saved.libraryId,
     name: storable(saved.name),
     ownerId,
-    position: 0,
+    position,
     uploadId: saved.uploadId,
   };
 
@@ -222,7 +228,7 @@ async function savedItems(
 }
 
 function attached(entry: EntryRecord) {
-  return attachments(entry).length > 0 || savedFile(entry) !== undefined;
+  return attachments(entry).length > 0 || savedFiles(entry).length > 0;
 }
 
 export const libraryPipeline = entryPipeline({

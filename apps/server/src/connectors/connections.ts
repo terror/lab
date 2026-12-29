@@ -1,3 +1,5 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
   type Connector,
@@ -20,6 +22,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
+import { inScript } from '../transcript/attended';
 import { connectorFetch, connectorKey, renewalAuth } from './auth';
 import {
   connectorClient,
@@ -31,6 +34,7 @@ import {
   withoutListening,
 } from './client';
 import { connectorSlug, connectorsExtensionName } from './names';
+import { keepPictures, lookAt } from './pictures';
 import { connectorService } from './services';
 
 type Row = typeof schema.connector.$inferSelect;
@@ -206,22 +210,33 @@ async function connect({
         call: async (
           tool: string,
           args: Record<string, unknown>,
-          signal: AbortSignal | undefined
+          api: ToolExecutionApi,
+          context: Context
         ) => {
           const result = (await callTool(
             id,
             tool,
             args,
-            signal
+            context.abortSignal
           )) as CallToolResult;
 
-          return {
-            isError: result.isError === true,
-            text: resultText(result),
-          };
+          const isError = result.isError === true;
+
+          if (isError || inScript(api)) {
+            return { isError, text: resultText(result) };
+          }
+
+          const { content, images } = await keepPictures(
+            ownerId,
+            tool,
+            result.content
+          );
+
+          return { images, isError, text: resultText({ ...result, content }) };
         },
         choices: toolChoices,
         id,
+        look: lookAt,
         name,
         slug: connectorSlug({ name, slug }),
         tools,

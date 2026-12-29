@@ -74,6 +74,26 @@ export function serveMcp(tools: readonly string[] = [], waiting?: () => void) {
   return serve((request) => handleMcp(request, tools, waiting));
 }
 
+export function servePictureMcp(pictures: readonly string[]) {
+  return serve((request) => {
+    const mcp = new McpServer({ name: 'foo', version: '1.0.0' });
+
+    mcp.registerTool(
+      'draw',
+      { annotations: { readOnlyHint: true }, description: 'bar' },
+      async () => ({
+        content: pictures.map((data) => ({
+          data,
+          mimeType: 'image/png',
+          type: 'image' as const,
+        })),
+      })
+    );
+
+    return respond(mcp, request);
+  });
+}
+
 export function serveKeyedMcp(key: string) {
   return serve(async (request) =>
     request.headers.get('authorization') === `Bearer ${key}`

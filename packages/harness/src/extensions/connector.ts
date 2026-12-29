@@ -1,4 +1,7 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ImageContent } from '@earendil-works/pi-ai';
 import {
+  type ToolExecutionApi,
   type ToolExecutionResult,
   defineExtension,
   defineTool,
@@ -6,6 +9,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import type { SavedToolChoice, ToolChoice } from '@lab/protocol/connectors';
+import type { SavedFile } from '@lab/protocol/details';
 
 import { templates } from '../prompts';
 import { requestApproval, whenApproved } from './host-input';
@@ -19,16 +23,26 @@ export type ConnectorTool = {
   title: string;
 };
 
-export type ConnectorResult = { isError: boolean; text: string };
+export type ConnectorResult = {
+  images?: SavedFile[];
+  isError: boolean;
+  text: string;
+};
 
 export type Connector = {
   call: (
     tool: string,
     args: Record<string, unknown>,
-    signal: AbortSignal | undefined
+    api: ToolExecutionApi,
+    context: Context
   ) => Promise<ConnectorResult>;
   choices: Readonly<Record<string, SavedToolChoice>>;
   id: number;
+  look: (
+    images: readonly SavedFile[],
+    api: ToolExecutionApi,
+    context: Context
+  ) => Promise<ImageContent[]>;
   name: string;
   slug: string;
   tools: readonly ConnectorTool[];
@@ -98,7 +112,7 @@ function namedTools(slug: string, tools: readonly ConnectorTool[]) {
 }
 
 function connectorParts(connector: Connector) {
-  const { call, id, name, slug, tools } = connector;
+  const { call, id, look, name, slug, tools } = connector;
 
   const prefix = connectorToolName(slug, '');
 
@@ -133,15 +147,27 @@ function connectorParts(connector: Connector) {
 
           const run = () =>
             caught(async () => {
-              const result = await once(api, 'result', context, async () => {
-                if (!repeatable) {
-                  await begin(api, context);
+              const { images = [], ...result } = await once<ConnectorResult>(
+                api,
+                'result',
+                context,
+                async () => {
+                  if (!repeatable) {
+                    await begin(api, context);
+                  }
+
+                  return call(tool.name, input, api, context);
                 }
+              );
 
-                return call(tool.name, input, context.abortSignal);
-              });
-
-              return { isError: result.isError, output: text(result.text) };
+              return {
+                ...(images.length > 0 && { details: { images } }),
+                isError: result.isError,
+                output: [
+                  ...text(result.text),
+                  ...(await look(images, api, context)),
+                ],
+              };
             });
 
           if (allowed) {

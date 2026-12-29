@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { imageTypes } from '@lab/protocol/schemas';
+import { type ImageType, imageTypes } from '@lab/protocol/schemas';
 import { getTableName, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -23,8 +23,6 @@ const PROVIDER = 'vercel-ai-gateway';
 
 const NOT_CONFIGURED =
   "Image generation isn't set up. The user can add a Vercel AI Gateway key in Settings → Providers.";
-
-type ImageType = (typeof imageTypes)[number];
 
 const extensions: Record<ImageType, string> = {
   'image/gif': 'gif',
