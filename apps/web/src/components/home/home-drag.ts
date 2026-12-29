@@ -24,6 +24,7 @@ function edgeStep(frame: Element, at: Point, down: number) {
 
 export type Drag = {
   end: (kept: boolean) => void;
+  lift: () => void;
   move: (at: Point, free: boolean) => void;
 };
 
@@ -44,6 +45,7 @@ export function startDrag(
   const lowest = frame.scrollHeight - frame.clientHeight + BEYOND;
 
   let last = { at: from, free: false };
+  let lifted = false;
   let moved = false;
   let timer = 0;
 
@@ -67,24 +69,31 @@ export function startDrag(
     timer = requestAnimationFrame(follow);
   };
 
+  const lift = () => {
+    lifted = true;
+    timer = requestAnimationFrame(follow);
+    onStart();
+    update();
+  };
+
   return {
     end: (kept) => {
       cancelAnimationFrame(timer);
       onEnd(kept && moved);
     },
+    lift,
     move: (at, free) => {
-      if (!moved && Math.hypot(at.x - from.x, at.y - from.y) < START) {
-        return;
-      }
+      moved ||= Math.hypot(at.x - from.x, at.y - from.y) >= START;
 
-      if (!moved) {
-        moved = true;
-        timer = requestAnimationFrame(follow);
-        onStart();
-      }
+      if (moved) {
+        last = { at, free };
 
-      last = { at, free };
-      update();
+        if (lifted) {
+          update();
+        } else {
+          lift();
+        }
+      }
     },
   };
 }

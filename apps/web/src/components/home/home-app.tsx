@@ -1,4 +1,4 @@
-import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import { type Grab, SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Sigil } from '@/components/ui/sigil';
 import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
@@ -7,11 +7,12 @@ import { useArtifact } from '@/lib/data/artifacts';
 import { appendDraft } from '@/lib/data/drafts';
 import { useLibraryImages } from '@/lib/data/library';
 import { useNavigate } from '@tanstack/react-router';
-import { memo, useCallback, useMemo } from 'react';
+import { type RefObject, memo, useCallback, useMemo } from 'react';
 
 export const HomeApp = memo(function HomeApp({
   artifactId,
   conversationId,
+  grabber,
   onHeight,
   place,
   reached,
@@ -19,6 +20,7 @@ export const HomeApp = memo(function HomeApp({
 }: {
   artifactId: string;
   conversationId: number;
+  grabber: RefObject<(place: string, grab: Grab) => void>;
   onHeight: (place: string, height: number) => void;
   place: string;
   reached: boolean;
@@ -65,6 +67,11 @@ export const HomeApp = memo(function HomeApp({
     [onHeight, place]
   );
 
+  const onGrab = useCallback(
+    (grab: Grab) => grabber.current(place, grab),
+    [grabber, place]
+  );
+
   const ready = app && html !== undefined;
 
   return (
@@ -76,6 +83,7 @@ export const HomeApp = memo(function HomeApp({
             html={html}
             kit={app.kit}
             onCall={onCall}
+            onGrab={onGrab}
             onHeight={onFit}
             onSend={owned && chat ? onSend : undefined}
             onWatch={onWatch}

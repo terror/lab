@@ -6,6 +6,7 @@ import {
 } from '@lab/protocol/lengths';
 
 import bridge from './frame/bridge.js' with { type: 'text' };
+import grabber from './frame/grabber.js' with { type: 'text' };
 import page from './frame/page.html' with { type: 'text' };
 import picker from './frame/picker.js' with { type: 'text' };
 import runner from './frame/runner.js' with { type: 'text' };
@@ -17,7 +18,7 @@ const APP_SETTLED_MS = 700;
 
 const runScript = callScript([runner], 'startRunner', {
   bridge: scriptElement(
-    callScript([lab, store, picker, bridge], 'startBridge', {
+    callScript([lab, store, picker, grabber, bridge], 'startBridge', {
       labelLength: APP_PART_LABEL_LENGTH,
       messageLength: APP_MESSAGE_LENGTH,
       settledMs: APP_SETTLED_MS,

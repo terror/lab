@@ -1,3 +1,4 @@
+import type { Grab } from '@/components/artifacts/sandbox-frame';
 import { Sigil } from '@/components/ui/sigil';
 import { type HomeApp, homeKey } from '@/lib/data/home-apps';
 import { spring } from '@/lib/feel/motion';
@@ -43,10 +44,23 @@ const edges: readonly { className: string; edge: Edge }[] = [
   },
 ];
 
+const TOUCH_HIDDEN =
+  'pointer-coarse:pointer-events-none pointer-coarse:opacity-0';
+
+function scaleFor(lifted: boolean, arranging: boolean) {
+  if (lifted) {
+    return 1.03;
+  }
+
+  return arranging ? 0.97 : 1;
+}
+
 export function HomeTile({
   app,
+  arranging,
   dragged,
   lifted,
+  grabber,
   movesFor,
   onHeight,
   onMove,
@@ -59,9 +73,11 @@ export function HomeTile({
   sizes,
 }: {
   app: HomeApp;
+  arranging: boolean;
   dragged: RefObject<boolean>;
   lifted: boolean;
   movesFor: () => readonly Direction[];
+  grabber: RefObject<(place: string, grab: Grab) => void>;
   onHeight: (place: string, height: number) => void;
   onMove: (direction: Direction) => void;
   onPress: (event: PointerEvent, edge?: Edge) => void;
@@ -80,7 +96,7 @@ export function HomeTile({
   return (
     <m.li
       ref={setTile}
-      animate={{ height, scale: lifted ? 1.02 : 1, width, x, y }}
+      animate={{ height, scale: scaleFor(lifted, arranging), width, x, y }}
       className={cn(
         'group absolute top-0 left-0 flex rounded-xl',
         lifted ? 'z-20 bg-background shadow-lg' : 'focus-within:z-10 hover:z-10'
@@ -93,9 +109,10 @@ export function HomeTile({
     >
       <div
         className={cn(
-          'absolute -top-4 right-0 z-10 flex h-8 max-w-full items-center rounded-lg border bg-popover px-0.5 hover-reveal shadow-sm group-focus-within:opacity-100 group-hover:opacity-100',
+          'absolute -top-4 right-0 z-10 flex h-8 max-w-full items-center rounded-lg border bg-popover px-0.5 hover-reveal shadow-sm group-hover:opacity-100',
           'touch-none select-none',
-          lifted ? 'cursor-grabbing' : 'cursor-grab'
+          lifted ? 'cursor-grabbing' : 'cursor-grab',
+          !arranging && TOUCH_HIDDEN
         )}
         data-slot='home-tile-bar'
         onClickCapture={(event) => {
@@ -137,6 +154,7 @@ export function HomeTile({
           <LiveApp
             artifactId={artifactId}
             conversationId={conversationId}
+            grabber={grabber}
             onHeight={onHeight}
             place={fitKey(app)}
             reached={reached}
@@ -144,6 +162,14 @@ export function HomeTile({
           />
         </div>
       </div>
+      {arranging && (
+        <div
+          aria-hidden='true'
+          className='absolute inset-0 cursor-grab touch-none rounded-xl bg-background/20 ring-1 ring-border'
+          data-slot='home-tile-cover'
+          onPointerDown={(event) => onPress(event)}
+        />
+      )}
       {edges.map(({ className, edge }) => (
         <div
           key={`${edge.x} ${edge.y}`}
@@ -156,7 +182,8 @@ export function HomeTile({
         aria-hidden='true'
         className={cn(
           'absolute -right-1.5 -bottom-1.5 size-6 cursor-nwse-resize touch-none hover-reveal group-hover:opacity-100 after:absolute after:right-0 after:bottom-0 after:size-4 after:rounded-br-xl after:border-r-3 after:border-b-3 after:border-foreground/40 pointer-coarse:size-10',
-          lifted && 'after:border-foreground/70'
+          lifted && 'after:border-foreground/70',
+          !arranging && TOUCH_HIDDEN
         )}
         data-slot='home-tile-corner'
         onPointerDown={(event) => onPress(event, { x: 1, y: 1 })}

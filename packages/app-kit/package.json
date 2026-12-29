@@ -7,6 +7,7 @@
     "./bridge.js": "./src/frame/bridge.js",
     "./check": "./src/check.ts",
     "./frame": "./src/frame.ts",
+    "./grabber.js": "./src/frame/grabber.js",
     "./kit": "./src/kit.ts",
     "./kit.css": "./src/kit.css",
     "./lab.js": "./src/lab.js",

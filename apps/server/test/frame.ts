@@ -109,6 +109,13 @@ export async function runner() {
       });
     },
     documents: () => [a.html, b.html],
+    grab(data: object) {
+      dispatch({
+        data: { ...data, type: 'grab' },
+        ports: [],
+        source: rendered.contentWindow,
+      });
+    },
     names: () => [a.title, b.title],
     navigator,
     pick(data: object) {

@@ -96,6 +96,14 @@ function startBridge({ labelLength, messageLength, settledMs }) {
     if (
       event.source === parent &&
       event.data &&
+      event.data.type === 'grabbable'
+    ) {
+      startGrabber(send);
+    }
+
+    if (
+      event.source === parent &&
+      event.data &&
       event.data.type === 'picking'
     ) {
       setPicking(event.data.on);

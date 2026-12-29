@@ -1,18 +1,23 @@
 import { keptHeights } from '@/components/artifacts/frame-height';
+import type { Grab } from '@/components/artifacts/sandbox-frame';
+import { Button } from '@/components/ui/button';
 import { type HomeApp, homeKey, useArrangeHome } from '@/lib/data/home-apps';
+import { tick } from '@/lib/feel/tick';
 import { cn } from '@/lib/utils';
 import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from 'react';
 
 import { useArea } from './home-area';
-import { startDrag } from './home-drag';
+import { type Drag, startDrag } from './home-drag';
 import {
   type Heights,
   contentHeight,
+  fitKey,
   hugged,
   isStretchy,
   roomOf,
@@ -32,6 +37,7 @@ import {
   SMALLEST,
   type Size,
   arrange,
+  isSame,
   nudge,
   pullEdge,
   resist,
@@ -136,7 +142,9 @@ export function HomeBoard({
   const [heights, setHeights] = useState<Heights>(keptHeights);
   const [lift, setLift] = useState<Lift>();
   const heightsNow = useRef(heights);
-  const [pressed, setPressed] = useState(false);
+  const [arranging, setArranging] = useState(false);
+  const [pressed, setPressed] = useState<'grab' | 'press'>();
+  const grabbing = useRef<Drag>(undefined);
   const dragged = useRef(false);
   const save = useArrangeHome();
 
@@ -178,6 +186,86 @@ export function HomeBoard({
     }
   };
 
+  const begin = (
+    app: HomeApp,
+    at: Point,
+    how: 'grab' | 'press',
+    { edge, onStart }: { edge?: Edge; onStart?: () => void } = {}
+  ) => {
+    const key = homeKey(app);
+    const from = places.get(key);
+    const frame = board.current?.closest('[data-slot=home-frame]');
+
+    if (!area || !from || !frame) {
+      return undefined;
+    }
+
+    const room = roomOf(app, area);
+    const stretchy = isStretchy(app, heights, room);
+
+    const others = [
+      ...area.blocks.slice(0, 1),
+      ...[...places].flatMap(([other, rect]) => (other === key ? [] : [rect])),
+    ];
+
+    let last: Rect | undefined;
+    let latest: Lift | undefined;
+
+    dragged.current = false;
+    setPressed(how);
+
+    return startDrag(frame, at, {
+      onEnd: (kept) => {
+        setLift(undefined);
+        setPressed(undefined);
+        setTimeout(() => {
+          dragged.current = false;
+        });
+
+        if (latest && kept) {
+          const { height } = latest.rect;
+          const sized = Math.abs(height - from.height) > RESIZED;
+
+          keep(
+            arrange(tiles, area, latest),
+            sized ? { height, key } : undefined
+          );
+        }
+      },
+      onMove: (by, free) => {
+        const near = free ? undefined : others;
+
+        if (edge) {
+          const tallest = stretchy
+            ? Infinity
+            : contentHeight(app, heightsNow.current);
+
+          const sized = stretch(key, from, by, near, area, edge, tallest);
+
+          latest = {
+            ...sized,
+            room: stretchy ? sized.at.height : Math.max(room, sized.at.height),
+          };
+        } else {
+          latest = carry(key, from, by, near, area);
+        }
+
+        const landing = settle(tiles, area, latest).get(key);
+
+        if (area.phone && last && landing && !isSame(last, landing)) {
+          tick();
+        }
+
+        last = landing;
+        setLift(latest);
+      },
+      onStart: () => {
+        dragged.current = true;
+        onStart?.();
+      },
+    });
+  };
+
   const press = (
     {
       button,
@@ -190,83 +278,18 @@ export function HomeBoard({
     app: HomeApp,
     edge?: Edge
   ) => {
-    const key = homeKey(app);
-    const from = places.get(key);
-    const frame = board.current?.closest('[data-slot=home-frame]');
-
     if (
       button !== 0 ||
       !(target instanceof Node) ||
-      !currentTarget.contains(target) ||
-      !area ||
-      !from ||
-      !frame
+      !currentTarget.contains(target)
     ) {
       return;
     }
 
-    const room = roomOf(app, area);
-    const stretchy = isStretchy(app, heights, room);
-
-    const others = [
-      ...area.blocks.slice(0, 1),
-      ...[...places].flatMap(([other, rect]) => (other === key ? [] : [rect])),
-    ];
-
-    let latest: Lift | undefined;
-
-    dragged.current = false;
-    setPressed(true);
-
-    const drag = startDrag(
-      frame,
-      { x: clientX, y: clientY },
-      {
-        onEnd: (kept) => {
-          setLift(undefined);
-          setPressed(false);
-          setTimeout(() => {
-            dragged.current = false;
-          });
-
-          if (latest && kept) {
-            const { height } = latest.rect;
-            const sized = Math.abs(height - from.height) > RESIZED;
-
-            keep(
-              arrange(tiles, area, latest),
-              sized ? { height, key } : undefined
-            );
-          }
-        },
-        onMove: (by, free) => {
-          const near = free ? undefined : others;
-
-          if (edge) {
-            const tallest = stretchy
-              ? Infinity
-              : contentHeight(app, heightsNow.current);
-
-            const sized = stretch(key, from, by, near, area, edge, tallest);
-
-            latest = {
-              ...sized,
-              room: stretchy
-                ? sized.at.height
-                : Math.max(room, sized.at.height),
-            };
-          } else {
-            latest = carry(key, from, by, near, area);
-          }
-
-          setLift(latest);
-        },
-        onStart: () => {
-          dragged.current = true;
-          currentTarget.setPointerCapture(pointerId);
-        },
-      }
-    );
+    const drag = begin(app, { x: clientX, y: clientY }, 'press', {
+      edge,
+      onStart: () => currentTarget.setPointerCapture(pointerId),
+    });
 
     const stop = new AbortController();
     const { signal } = stop;
@@ -274,7 +297,7 @@ export function HomeBoard({
     const end = (event: PointerEvent) => {
       if (event.pointerId === pointerId) {
         stop.abort();
-        drag.end(event.type === 'pointerup');
+        drag?.end(event.type === 'pointerup');
       }
     };
 
@@ -282,7 +305,7 @@ export function HomeBoard({
       'pointermove',
       (event) => {
         if (event.pointerId === pointerId) {
-          drag.move(
+          drag?.move(
             { x: event.clientX, y: event.clientY },
             event.altKey || event.metaKey
           );
@@ -293,6 +316,67 @@ export function HomeBoard({
     window.addEventListener('pointerup', end, { signal });
     window.addEventListener('pointercancel', end, { signal });
   };
+
+  const grab = (place: string, { at, free, phase, touch }: Grab) => {
+    const app = apps.find((one) => fitKey(one) === place);
+
+    if (phase === 'start') {
+      grabbing.current = app && begin(app, at, 'grab');
+
+      if (touch) {
+        setArranging(true);
+        grabbing.current?.lift();
+        tick();
+      }
+    } else if (phase === 'move') {
+      grabbing.current?.move(at, free);
+    } else {
+      grabbing.current?.end(phase === 'drop');
+      grabbing.current = undefined;
+    }
+  };
+
+  const grabber = useRef(grab);
+
+  useEffect(() => {
+    grabber.current = grab;
+  });
+
+  useEffect(() => {
+    const frame = board.current?.closest('[data-slot=home-frame]');
+
+    if (!arranging || !frame) {
+      return undefined;
+    }
+
+    const stop = new AbortController();
+    const { signal } = stop;
+
+    frame.addEventListener(
+      'click',
+      ({ target }) => {
+        if (
+          target instanceof Element &&
+          !target.closest('[data-slot=home-tile]')
+        ) {
+          setArranging(false);
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      'keydown',
+      ({ key }) => {
+        if (key === 'Escape') {
+          setArranging(false);
+        }
+      },
+      { signal }
+    );
+
+    return () => stop.abort();
+  }, [arranging, board]);
 
   const bottom = Math.max(
     0,
@@ -312,6 +396,13 @@ export function HomeBoard({
       inert={leaving}
       style={{ height: bottom }}
     >
+      {arranging && (
+        <li className='sticky top-10 z-40 h-0'>
+          <Button className='absolute right-0 bottom-1' size='sm'>
+            Done
+          </Button>
+        </li>
+      )}
       {landing && (
         <li
           aria-hidden='true'
@@ -339,6 +430,7 @@ export function HomeBoard({
             <HomeTile
               key={key}
               app={app}
+              arranging={arranging && !(pressed === 'grab' && lifted)}
               dragged={dragged}
               lifted={lifted}
               movesFor={() =>
@@ -346,6 +438,7 @@ export function HomeBoard({
                   (direction) => nudge(tiles, area, key, direction).size > 0
                 )
               }
+              grabber={grabber}
               onHeight={onHeight}
               onMove={(direction: Direction) =>
                 keep(nudge(tiles, area, key, direction))
@@ -355,7 +448,7 @@ export function HomeBoard({
               phone={area.phone}
               rect={rect}
               room={(lifted && lift.room) || roomOf(app, area)}
-              shielded={pressed}
+              shielded={pressed === 'press' || (pressed === 'grab' && !lifted)}
               sizes={sizesFor(area)}
             />
           );

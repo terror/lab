@@ -176,16 +176,62 @@ test('an app takes up only the height it needs and keeps the room it was given',
     ]);
 });
 
-test('apps trade places from their menu on a phone, apart from other screens', async () => {
+function grab(port: MessagePort | undefined, touch: boolean, by: number[]) {
+  const send = (phase: string, y: number) =>
+    port?.postMessage({
+      free: false,
+      left: 5,
+      phase,
+      top: 5,
+      touch,
+      type: 'grab',
+      x: 0,
+      y,
+    });
+
+  send('start', 0);
+  by.forEach((y) => send('move', y));
+  send('drop', by.at(-1) ?? 0);
+}
+
+test('an app is dragged from inside it', async () => {
+  await page.viewport(1400, 1000);
+
+  const ports = captureFrame();
+
+  const { saves } = await renderBoard();
+
+  await expect.poll(() => ports).toHaveLength(2);
+
+  grab(ports[0], false, [401]);
+
+  await expect
+    .poll(() => saves)
+    .toEqual([
+      {
+        1: { height: 360, width: 360, x: 0, y: 401 },
+        2: { height: 360, width: 360, x: 376, y: 0 },
+      },
+    ]);
+});
+
+test('holding an app on a phone lets you arrange them all until you are done', async () => {
   await page.viewport(390, 800);
   await emulateTouch();
 
-  const { saves, screen } = await renderBoard();
+  const ports = captureFrame();
 
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Options for foo 1' })
-  );
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
+  const { part, saves, screen } = await renderBoard();
+
+  await expect.poll(() => ports).toHaveLength(2);
+
+  grab(ports[0], true, []);
+
+  const done = screen.getByRole('button', { name: 'Done' });
+
+  await expect.element(done).toBeVisible();
+
+  pull(part('home-tile-cover'), 0, 376);
 
   await expect
     .poll(() => saves)
@@ -195,4 +241,20 @@ test('apps trade places from their menu on a phone, apart from other screens', a
         2: { height: 360, width: 360, x: 0, y: 0 },
       },
     ]);
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Options for foo 1' })
+  );
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+
+  await expect
+    .poll(() => saves[1])
+    .toEqual({
+      1: { height: 360, width: 360, x: 0, y: 0 },
+      2: { height: 360, width: 360, x: 0, y: 376 },
+    });
+
+  await userEvent.click(done);
+
+  expect(part('home-tile-cover')).toBeNull();
 });
