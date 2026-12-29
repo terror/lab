@@ -5,6 +5,7 @@ import {
   type Cursor,
   type EntryRecord,
   type EntryQuery,
+  type LiveState,
   type Page,
   type TranscriptItem,
   type TranscriptView,
@@ -107,6 +108,38 @@ type Pulse = {
   open: boolean;
   status?: string;
 };
+
+type Run =
+  | { began: number; fresh: boolean; kind: 'idle' }
+  | {
+      began: number;
+      fresh: boolean;
+      id?: number | string;
+      kind: 'running';
+      status?: string;
+    };
+
+function nextRun(
+  run: Run,
+  started: LiveState['run'],
+  at: number,
+  fresh: boolean
+): Run {
+  if (!started) {
+    return run.kind === 'idle' ? run : { began: at, fresh, kind: 'idle' };
+  }
+
+  const id = started.inputs?.[0];
+
+  if (
+    run.kind === 'idle' ||
+    (id !== undefined && run.id !== undefined && id !== run.id)
+  ) {
+    return { began: at, fresh, id, kind: 'running' };
+  }
+
+  return { ...run, id: run.id ?? id };
+}
 
 class KeptChat {
   plan?: Plan;
@@ -242,38 +275,21 @@ export function useConversation(id: number, agent?: number) {
   useEffect(() => {
     let base: ConversationView | undefined;
 
-    let run: {
-      began: number;
-      fresh: boolean;
-      id?: number | string;
-      running: boolean;
-      status?: string;
-    } = { began: Date.now(), fresh: false, running: false };
+    let run: Run = { began: Date.now(), fresh: false, kind: 'idle' };
 
     const live = () => liveState(base);
 
     const beat = (fresh: boolean) => {
       const at = Date.now();
 
-      const started = live()?.run;
-
-      const input = started?.inputs?.[0];
-
-      const next =
-        input !== undefined && run.id !== undefined && input !== run.id;
-
-      if ((started !== undefined) !== run.running || next) {
-        run = { began: at, fresh, id: input, running: started !== undefined };
-      }
-
-      run.id ??= input;
+      run = nextRun(run, live()?.run, at, fresh);
 
       setPulse({
         at,
         began: run.began,
         fresh: run.fresh,
         open: true,
-        status: run.status,
+        status: run.kind === 'running' ? run.status : undefined,
       });
     };
 
@@ -304,7 +320,7 @@ export function useConversation(id: number, agent?: number) {
         },
         text: {
           status: (status) => {
-            if (live()?.run) {
+            if (run.kind === 'running') {
               run.status = status;
               beat(true);
             }

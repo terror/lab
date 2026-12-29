@@ -5,12 +5,20 @@ import type { Row, Span } from './rows';
 import type { ToolResult } from './tool-results';
 import { foldChecks, keyRows, mergeReplies, streamRows } from './transcript';
 
-function reply(key: string, text: string, span?: Span): Row {
+const model = { id: 'foo', provider: 'bar' };
+
+const span: Span = { end: 1, start: 0 };
+
+function reply(key: string, text: string, took = span): Row {
   return {
+    entryId: 1,
     key,
     kind: 'assistant',
+    model,
     parts: [{ text, type: 'text' }],
-    span,
+    rounds: [{ at: 0, parts: 1, span: took }],
+    span: took,
+    state: 'saved',
   };
 }
 
@@ -28,7 +36,7 @@ function keyed(row: Row) {
 }
 
 function streamed(key: string, parts: Part[]) {
-  return { key, row: { key, kind: 'assistant', parts, streaming: true } };
+  return { key, row: { key, kind: 'assistant', parts, state: 'streaming' } };
 }
 
 test('consecutive replies merge into one row per turn', () => {
@@ -43,11 +51,14 @@ test('consecutive replies merge into one row per turn', () => {
   ).toEqual([
     user('a'),
     {
-      key: 'b',
-      kind: 'assistant',
+      ...reply('b', 'foo'),
       parts: [
         { text: 'foo', type: 'text' },
         { text: 'bar', type: 'text' },
+      ],
+      rounds: [
+        { at: 0, parts: 1, span },
+        { at: 1, parts: 1, span },
       ],
     },
     user('d'),
@@ -73,6 +84,7 @@ function checked(id: string): Row {
     parts: [
       { arguments: {}, id, name: 'schedule_unchanged', type: 'toolCall' },
     ],
+    state: 'streaming',
   };
 }
 
@@ -118,11 +130,14 @@ test('merged replies span the whole turn', () => {
     ])
   ).toEqual([
     {
-      key: 'a',
-      kind: 'assistant',
+      ...reply('a', 'foo'),
       parts: [
         { text: 'foo', type: 'text' },
         { text: 'bar', type: 'text' },
+      ],
+      rounds: [
+        { at: 0, parts: 1, span: { end: 3, start: 1 } },
+        { at: 1, parts: 1, span: { end: 9, start: 5 } },
       ],
       span: { end: 9, start: 1 },
     },
@@ -151,8 +166,9 @@ test('a streaming reply joins the last reply or starts the next one', () => {
         key: 'reply-a-1',
         kind: 'assistant',
         parts: [foo, bar],
+        rounds: [{ at: 0, parts: 1, span: { end: 2, start: 1 } }],
         span: { end: 2, start: 1 },
-        streaming: true,
+        state: 'streaming',
       },
     },
   ]);

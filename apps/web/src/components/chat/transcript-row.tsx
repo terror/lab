@@ -137,11 +137,12 @@ const RowContent = memo(function RowContent({
 
   switch (row.kind) {
     case 'assistant': {
-      const { entryId } = row;
+      const saved = row.state === 'saved' ? row : undefined;
 
       const retry =
-        onBranch && entryId !== undefined
-          ? (model?: ModelChoice) => onBranch({ entryId, kind: 'retry', model })
+        onBranch && saved
+          ? (model?: ModelChoice) =>
+              onBranch({ entryId: saved.entryId, kind: 'retry', model })
           : undefined;
 
       return (
@@ -153,7 +154,7 @@ const RowContent = memo(function RowContent({
           failure={failure}
           hop={hop}
           latest={latest}
-          model={row.model}
+          model={saved?.model}
           onRetry={retry}
           parts={row.parts}
           plan={plan}
@@ -163,7 +164,7 @@ const RowContent = memo(function RowContent({
           rounds={row.rounds}
           slip={slip}
           span={row.span}
-          streaming={row.streaming ?? false}
+          streaming={row.state === 'streaming'}
           versions={switcher}
           working={working}
         />

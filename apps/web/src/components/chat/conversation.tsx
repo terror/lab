@@ -355,7 +355,7 @@ function ConversationView({
                                   : undefined,
                                 retrying:
                                   row.kind === 'assistant' &&
-                                  row.entryId !== undefined &&
+                                  row.state === 'saved' &&
                                   row.entryId === retried,
                                 slip: row === failedReply && slip,
                                 speaker:
