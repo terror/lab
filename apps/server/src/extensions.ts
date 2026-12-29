@@ -15,7 +15,7 @@ import {
 } from '@lab/harness';
 import { HTTPException } from 'hono/http-exception';
 
-import { artifactApps } from './artifacts/tools';
+import { apps, artifactApps } from './artifacts/tools';
 import { cards } from './chats/cards';
 import { history } from './chats/history-tools';
 import { sharedExtensions } from './chats/sharing';
@@ -89,6 +89,7 @@ async function granted(conversationId: ConversationId) {
 
 export const extensions: readonly Extension[] = [
   answer,
+  apps,
   artifacts,
   artifactApps,
   ask,

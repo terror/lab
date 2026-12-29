@@ -2,10 +2,10 @@ import type { Shown } from '@/components/artifacts/app-view';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
 import { appWriters, readDetails } from '@lab/protocol/details';
-import { LayoutTemplate } from 'lucide-react';
+import { LayoutTemplate, Search } from 'lucide-react';
 
 import { Building, Live, Superseded } from './artifact-card';
-import { namedTitle, text } from './format';
+import { counted, namedTitle, quoted, text } from './format';
 import { PreviewList } from './previews';
 import { type ToolRenderers, type ToolView, type TypedView } from './types';
 
@@ -107,6 +107,21 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: artifactTitle('Building an app', 'Built'),
+  },
+  artifact_list: {
+    icon: Search,
+    preview: ({ details }) =>
+      details && details.apps.length > 0 ? (
+        <PreviewList
+          items={details.apps.map(({ chat, id, title }) => ({
+            key: `${chat}/${id}`,
+            label: title,
+          }))}
+        />
+      ) : undefined,
+    summary: ({ details }) => counted(details?.count, 'app'),
+    title: ({ active, args }) =>
+      `${active ? 'Searching' : 'Searched'} your apps${quoted(args.query)}`,
   },
   artifact_read: {
     icon: LayoutTemplate,

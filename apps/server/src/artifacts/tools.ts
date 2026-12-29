@@ -1,4 +1,9 @@
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import type { Context } from '@earendil-works/chord/context';
+import {
+  type ToolExecutionApi,
+  defineExtension,
+  section,
+} from '@earendil-works/pi-durable';
 import {
   applyEdits,
   artifactEdits,
@@ -9,20 +14,60 @@ import {
   ArtifactsDoc,
   artifactId,
   failure,
+  int,
+  listing,
   readTool,
   text,
   templates,
   descriptions,
 } from '@lab/harness';
-import { STORE_KEY_LENGTH, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
+import {
+  SEARCH_LENGTH,
+  STORE_KEY_LENGTH,
+  STORE_VALUE_LENGTH,
+} from '@lab/protocol/lengths';
 
-import { requireOwner } from '../core/records';
+import { harness } from '../core/harness';
+import { toConversationId } from '../core/ids';
 import { requirePayer } from '../transcript/payer';
+import { appChat, reachableApps } from './reach';
 import { changeValue, readValues } from './state';
+
+const LIST_LIMIT = 50;
+
+const chatParameter = opt(
+  int({
+    description:
+      'The chat the artifact is in, from artifact_list. Defaults to this chat.',
+    minimum: 1,
+  })
+);
+
+async function findArtifact(
+  api: ToolExecutionApi,
+  context: Context,
+  { chat, id }: { chat?: number; id: string }
+) {
+  const place = await appChat(
+    api.conversationId,
+    chat === undefined ? undefined : toConversationId(chat)
+  );
+
+  const doc =
+    place && (await harness().snapshot(ArtifactsDoc, place.id, context));
+
+  const artifact = doc?.artifacts[id];
+
+  return place && artifact && { ...place, title: artifact.title };
+}
 
 type ArtifactValue = { key: string; value: string };
 
-function listing(title: string, id: string, values: readonly ArtifactValue[]) {
+function savedText(
+  title: string,
+  id: string,
+  values: readonly ArtifactValue[]
+) {
   if (values.length === 0) {
     return `"${title}" (${id}) has nothing saved.`;
   }
@@ -37,21 +82,21 @@ function listing(title: string, id: string, values: readonly ArtifactValue[]) {
 const stateRead = readTool({
   name: 'artifact_state_read',
   description: descriptions.artifactStateRead,
-  parameters: obj({ id: artifactId }),
-  execute: async ({ id }, api, context) => {
-    const doc = await api.snapshot(ArtifactsDoc, api.conversationId, context);
-
-    const artifact = doc?.artifacts[id];
+  parameters: obj({ chat: chatParameter, id: artifactId }),
+  execute: async ({ chat, id }, api, context) => {
+    const artifact = await findArtifact(api, context, { chat, id });
 
     if (!artifact) {
       return failure(`No artifact has the id "${id}".`);
     }
 
-    const values = await readValues(api.conversationId, id);
+    const { title } = artifact;
+
+    const values = await readValues(artifact.id, id);
 
     return {
-      details: { id, keys: values.length, title: artifact.title },
-      output: text(listing(artifact.title, id, values)),
+      details: { id, keys: values.length, title },
+      output: text(savedText(title, id, values)),
     };
   },
 });
@@ -77,6 +122,7 @@ const stateUpdate = labTool({
   description: descriptions.artifactStateUpdate,
   callers: ['model', 'tools'],
   parameters: obj({
+    chat: chatParameter,
     edits: opt(artifactEdits),
     id: artifactId,
     key: str({
@@ -92,29 +138,22 @@ const stateUpdate = labTool({
       })
     ),
   }),
-  execute: async ({ edits, id, key, value }, api, context) => {
+  execute: async ({ chat, edits, id, key, value }, api, context) => {
     if ((edits === undefined) === (value === undefined)) {
       return failure('Pass either edits or value.');
     }
 
-    const doc = await api.snapshot(ArtifactsDoc, api.conversationId, context);
-
-    const artifact = doc?.artifacts[id];
+    const artifact = await findArtifact(api, context, { chat, id });
 
     if (!artifact) {
       return failure(`No artifact has the id "${id}".`);
     }
 
-    const { title } = artifact;
-
-    const [ownerId, userId] = await Promise.all([
-      requireOwner(api.conversationId),
-      requirePayer(api.conversationId),
-    ]);
+    const { ownerId, title } = artifact;
 
     const result = await changeValue(
-      { ownerId, userId },
-      api.conversationId,
+      { ownerId, userId: await requirePayer(api.conversationId) },
+      artifact.id,
       id,
       key,
       (current) => {
@@ -141,6 +180,46 @@ const stateUpdate = labTool({
       output: text(`Changed "${key}" in "${title}" (${id}).`),
     };
   },
+});
+
+const list = readTool({
+  name: 'artifact_list',
+  description: descriptions.artifactList,
+  parameters: obj({
+    query: opt(
+      str({
+        description: 'Words to match in titles.',
+        maxLength: SEARCH_LENGTH,
+      })
+    ),
+  }),
+  execute: async ({ query }, api) => {
+    const found = await reachableApps(api.conversationId, query);
+
+    const apps = found.slice(0, LIST_LIMIT);
+
+    return {
+      details: {
+        apps: apps.map(({ chat, id, title }) => ({ chat, id, title })),
+        count: apps.length,
+      },
+      output: listing(apps, {
+        empty: 'No matching artifacts.',
+        line: ({ chat, from, id, title, updatedAt }) =>
+          `"${title}" (id ${id}, chat ${chat}, ${updatedAt.slice(0, 10)}${from ? `, shared by ${from}` : ''})`,
+        note:
+          found.length > LIST_LIMIT
+            ? `Only the newest ${LIST_LIMIT} are listed. Use a query to find older ones.`
+            : undefined,
+      }),
+    };
+  },
+});
+
+export const apps = defineExtension({
+  name: 'lab.apps',
+  sections: [section('apps', () => templates.apps)],
+  tools: [list],
 });
 
 export const artifactApps = defineExtension({

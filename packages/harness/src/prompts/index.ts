@@ -20,6 +20,7 @@ import appProblems from './notes/app_problems.jinja' with { type: 'text' };
 import reports from './notes/reports.jinja' with { type: 'text' };
 import restarted from './notes/restarted.jinja' with { type: 'text' };
 import webPage from './notes/web_page.jinja' with { type: 'text' };
+import apps from './sections/apps.jinja' with { type: 'text' };
 import artifactApps from './sections/artifact_apps.jinja' with { type: 'text' };
 import artifacts from './sections/artifacts.jinja' with { type: 'text' };
 import cards from './sections/cards.jinja' with { type: 'text' };
@@ -61,6 +62,7 @@ export { descriptions } from './descriptions';
 
 export const templates = {
   appProblems: template<AppProblems>(appProblems),
+  apps: fixed(apps),
   artifactApps: template<{ keys: number; length: string }>(artifactApps)({
     keys: STORE_KEY_LIMIT,
     length: STORE_VALUE_LENGTH.toLocaleString('en-US'),

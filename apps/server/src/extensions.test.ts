@@ -146,6 +146,7 @@ test('shared chats and subagents go without only these extensions', () => {
     subagents: [...installed.difference(granted)],
   }).toEqual({
     shared: [
+      'lab.apps',
       'lab.chats',
       'lab.connectors',
       'lab.history',
@@ -160,6 +161,7 @@ test('shared chats and subagents go without only these extensions', () => {
     ],
     subagents: [
       'codemode',
+      'lab.apps',
       'lab.artifact-apps',
       'lab.artifacts',
       'lab.ask',
