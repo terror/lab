@@ -56,7 +56,10 @@ const answering = validator(
   })
 );
 
-const planning = validator('json', z.object({ steps: planStepsSchema }));
+const planning = validator(
+  'json',
+  z.object({ base: planStepsSchema, steps: planStepsSchema })
+);
 
 const modelSelection = validator('json', modelSchema);
 
@@ -191,7 +194,7 @@ const turns = new Hono()
     }
   )
   .put('/:id/plan', idParam, ownedChat, planning, async (c) => {
-    await changePlan(c.var.conversation, c.req.valid('json').steps);
+    await changePlan(c.var.conversation, c.req.valid('json'));
 
     return c.body(null, 204);
   })

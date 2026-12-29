@@ -42,38 +42,47 @@ test('each edit sends the whole plan', async () => {
   await screen.getByRole('textbox', { name: 'Add a step' }).fill('quux');
   await userEvent.keyboard('{Enter}');
 
+  const plans = [
+    [
+      { status: 'done', text: 'foo' },
+      { status: 'active', text: 'bar' },
+      { status: 'pending', text: 'baz' },
+    ],
+    [
+      { status: 'done', text: 'foo' },
+      { status: 'active', text: 'bar' },
+      { status: 'done', text: 'baz' },
+    ],
+    [
+      { status: 'done', text: 'foo' },
+      { status: 'done', text: 'baz' },
+      { status: 'active', text: 'bar' },
+    ],
+    [
+      { status: 'done', text: 'baz' },
+      { status: 'active', text: 'bar' },
+    ],
+    [
+      { status: 'done', text: 'baz' },
+      { status: 'active', text: 'qux' },
+    ],
+    [
+      { status: 'done', text: 'baz' },
+      { status: 'active', text: 'qux' },
+      { status: 'pending', text: 'quux' },
+    ],
+  ];
+
   await expect
     .poll(() => sent(fetch, 'PUT'))
     .toEqual(
-      [
-        [
-          { status: 'done', text: 'foo' },
-          { status: 'active', text: 'bar' },
-          { status: 'done', text: 'baz' },
-        ],
-        [
-          { status: 'done', text: 'foo' },
-          { status: 'done', text: 'baz' },
-          { status: 'active', text: 'bar' },
-        ],
-        [
-          { status: 'done', text: 'baz' },
-          { status: 'active', text: 'bar' },
-        ],
-        [
-          { status: 'done', text: 'baz' },
-          { status: 'active', text: 'qux' },
-        ],
-        [
-          { status: 'done', text: 'baz' },
-          { status: 'active', text: 'qux' },
-          { status: 'pending', text: 'quux' },
-        ],
-      ].map((steps) => [
-        'PUT',
-        '/api/conversations/7/plan',
-        JSON.stringify({ steps }),
-      ])
+      plans
+        .slice(1)
+        .map((steps, index) => [
+          'PUT',
+          '/api/conversations/7/plan',
+          JSON.stringify({ base: plans[index], steps }),
+        ])
     );
 });
 
@@ -152,6 +161,66 @@ test('the enter that ends a composition keeps editing the step', async () => {
     editing: document.activeElement === input.element(),
     sent: sent(fetch, 'PUT'),
   }).toEqual({ editing: true, sent: [] });
+});
+
+function activePlan(text: string, editable = true) {
+  return (
+    <ToolConversation value={7}>
+      <Plan
+        editable={editable}
+        steps={[
+          { status: 'done', text: 'foo' },
+          { status: 'active', text },
+        ]}
+      />
+    </ToolConversation>
+  );
+}
+
+test('a step you are editing keeps what you typed when Lab changes it', async () => {
+  const fetch = stubFetch(() =>
+    Response.json({ error: 'foo' }, { status: 409 })
+  );
+
+  const { screen } = await renderWithQuery(activePlan('bar'));
+
+  await screen.getByRole('button', { name: 'Edit “bar”' }).click();
+
+  const input = screen.getByRole('textbox', { name: 'Edit “bar”' });
+
+  await input.fill('baz');
+  await screen.rerender(activePlan('qux'));
+
+  await expect.element(input).toHaveFocus();
+
+  await userEvent.keyboard('{Enter}');
+
+  await expect.poll(() => sent(fetch, 'PUT').length).toBe(1);
+  await expect.element(input).toHaveValue('baz');
+
+  expect(sent(fetch, 'PUT')).toEqual([
+    [
+      'PUT',
+      '/api/conversations/7/plan',
+      JSON.stringify({
+        base: [
+          { status: 'done', text: 'foo' },
+          { status: 'active', text: 'qux' },
+        ],
+        steps: [
+          { status: 'done', text: 'foo' },
+          { status: 'active', text: 'baz' },
+          { status: 'active', text: 'qux' },
+        ],
+      }),
+    ],
+  ]);
+
+  await screen.rerender(activePlan('qux', false));
+
+  await expect.element(input).not.toBeInTheDocument();
+
+  expect(sent(fetch, 'PUT').length).toBe(1);
 });
 
 test('a touch on the edge of a move button moves instead of removing', async () => {
@@ -270,7 +339,10 @@ test('the plan shows under the turn that wrote it and locks when the run ends', 
     [
       'PUT',
       '/api/conversations/1/plan',
-      JSON.stringify({ steps: [{ status: 'done', text: 'foo' }] }),
+      JSON.stringify({
+        base: [{ status: 'pending', text: 'foo' }],
+        steps: [{ status: 'done', text: 'foo' }],
+      }),
     ],
   ]);
 });

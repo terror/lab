@@ -39,6 +39,10 @@ test('the agent follows the plan the user edits while it works', async () => {
     async () => {
       edits.push(
         await call(headers, 'PUT', `/conversations/${id}/plan`, {
+          base: [
+            { status: 'pending', text: 'foo' },
+            { status: 'pending', text: 'bar' },
+          ],
           steps: [
             { status: 'done', text: 'foo' },
             { status: 'pending', text: 'baz' },
@@ -117,8 +121,12 @@ test('an edit the user undoes is not an edit', async () => {
 
   const id = await chat(headers, { content: 'foo' });
 
-  for (const status of ['done', 'pending']) {
+  for (const [before, status] of [
+    ['pending', 'done'],
+    ['done', 'pending'],
+  ]) {
     await call(headers, 'PUT', `/conversations/${id}/plan`, {
+      base: [{ status: before, text: 'foo' }],
       steps: [{ status, text: 'foo' }],
     });
   }
@@ -130,13 +138,54 @@ test('an edit the user undoes is not an edit', async () => {
   });
 });
 
+test('an edit to an older plan leaves the agent’s progress alone', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall(
+      'plan_update',
+      { steps: [{ status: 'done', text: 'foo' }] },
+      'bar'
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const edited = await call(headers, 'PUT', `/conversations/${id}/plan`, {
+    base: [{ status: 'active', text: 'foo' }],
+    steps: [
+      { status: 'active', text: 'foo' },
+      { status: 'pending', text: 'qux' },
+    ],
+  });
+
+  expect({
+    edited,
+    plan: await harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT),
+  }).toEqual({
+    edited: {
+      body: { error: 'The plan just changed. Try again.' },
+      status: 409,
+    },
+    plan: {
+      author: 'agent',
+      callId: 'bar',
+      steps: [{ status: 'done', text: 'foo' }],
+    },
+  });
+});
+
 test('only a plan the agent wrote can be edited', async () => {
   const headers = await signIn();
 
   const id = await create(headers);
 
   expect(
-    await call(headers, 'PUT', `/conversations/${id}/plan`, { steps: [] })
+    await call(headers, 'PUT', `/conversations/${id}/plan`, {
+      base: [],
+      steps: [],
+    })
   ).toEqual({ body: { error: 'Plan not found' }, status: 404 });
 });
 
@@ -183,6 +232,7 @@ test('the event stream follows the plan', async () => {
   const written = await nextPlan(reader);
 
   await call(headers, 'PUT', `/conversations/${id}/plan`, {
+    base: [{ status: 'pending', text: 'foo' }],
     steps: [{ status: 'done', text: 'foo' }],
   });
 

@@ -23,10 +23,13 @@ export function useAnswer<T extends string>(
   );
 }
 
-export async function editPlan(id: number, steps: PlanStep[]) {
+export async function editPlan(
+  id: number,
+  change: { base: PlanStep[]; steps: PlanStep[] }
+) {
   await call(
     client.conversations[':id'].plan.$put({
-      json: { steps },
+      json: change,
       param: { id: String(id) },
     })
   );

@@ -1,10 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { PlanDoc, editPlan } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import type { PlanStep } from '@lab/protocol/plan';
+import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
-import { found } from '../http/found';
 
 export function readPlan(id: ConversationId) {
   return harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT);
@@ -20,13 +21,23 @@ export async function watchPlan(conversation: Conversation) {
 
 export async function changePlan(
   conversation: Conversation,
-  steps: PlanStep[]
+  change: { base: PlanStep[]; steps: PlanStep[] }
 ) {
-  found(
-    await conversation.commit(
-      (tx) => editPlan(tx, conversation.id, steps),
-      BACKGROUND_CONTEXT
-    ),
-    'Plan not found'
+  const result = await conversation.commit(
+    (tx) => editPlan(tx, conversation.id, change),
+    BACKGROUND_CONTEXT
   );
+
+  switch (result) {
+    case 'missing':
+      throw new HTTPException(404, { message: 'Plan not found' });
+    case 'saved':
+      return;
+    case 'stale':
+      throw new HTTPException(409, {
+        message: 'The plan just changed. Try again.',
+      });
+    default:
+      assertNever(result);
+  }
 }
