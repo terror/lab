@@ -20,6 +20,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import { Choose } from '@/lib/chat/choose';
 import { chosenModel } from '@/lib/chat/chosen-model';
 import { useQuoteMark } from '@/lib/chat/quote-mark';
@@ -111,6 +112,8 @@ function SideMessages({
 
   useQuoteMark(answer, quotes);
 
+  const answerActions = useMemo(() => ({ onQuote }), [onQuote]);
+
   const touch = useMediaQuery('(pointer: coarse)');
 
   const { inputRef } = composer;
@@ -134,42 +137,45 @@ function SideMessages({
             className='px-6 py-6'
             spacerClassName={cn(!running && 'hidden!')}
           >
-            <Choose value={choose}>
-              <AskCard value={card}>
-                <RunHead value={head}>
-                  <Transcript
-                    extras={(row) => ({
-                      hop: row === latest ? hop : undefined,
-                      latest:
-                        row.kind === 'user'
-                          ? row === rows.at(-1)?.row
-                          : row === latest && !busy,
-                      onQuote,
-                      plan: ownsPlan(row, plan?.callId) ? shownPlan : undefined,
-                      slip: row === failedReply && slip,
-                    })}
-                    id={id}
-                    item={({ row }) => ({
-                      eager: true,
-                      scrollAnchor: row === anchor && !loading,
-                    })}
-                    mark={mark}
-                    model={model}
-                    onRetry={onRetry}
-                    transcript={transcript}
-                  >
-                    {view === undefined && <LoadingMessages />}
-                    <QueuedMessages
+            <AnswerActions value={answerActions}>
+              <Choose value={choose}>
+                <AskCard value={card}>
+                  <RunHead value={head}>
+                    <Transcript
+                      extras={(row) => ({
+                        hop: row === latest ? hop : undefined,
+                        latest:
+                          row.kind === 'user'
+                            ? row === rows.at(-1)?.row
+                            : row === latest && !busy,
+                        plan: ownsPlan(row, plan?.callId)
+                          ? shownPlan
+                          : undefined,
+                        slip: row === failedReply && slip,
+                      })}
                       id={id}
-                      inbox={inboxState(view)}
-                      onSend={onRetry}
-                      speakerOf={speakerOf}
-                      stalled={stalled}
-                    />
-                  </Transcript>
-                </RunHead>
-              </AskCard>
-            </Choose>
+                      item={({ row }) => ({
+                        eager: true,
+                        scrollAnchor: row === anchor && !loading,
+                      })}
+                      mark={mark}
+                      model={model}
+                      onRetry={onRetry}
+                      transcript={transcript}
+                    >
+                      {view === undefined && <LoadingMessages />}
+                      <QueuedMessages
+                        id={id}
+                        inbox={inboxState(view)}
+                        onSend={onRetry}
+                        speakerOf={speakerOf}
+                        stalled={stalled}
+                      />
+                    </Transcript>
+                  </RunHead>
+                </AskCard>
+              </Choose>
+            </AnswerActions>
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton

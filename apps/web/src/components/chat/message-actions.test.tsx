@@ -1,4 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import { emulateTouch, renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -155,16 +156,17 @@ test('an older answer on a phone keeps everything in one menu', async () => {
   const onRetry = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <MessageActions
-      failed={false}
-      latest={false}
-      model={undefined}
-      onFork={vi.fn()}
-      onRetry={onRetry}
-      onSide={vi.fn()}
-      text='foo'
-      versions={null}
-    />
+    <AnswerActions value={{ onFork: vi.fn(), onSide: vi.fn() }}>
+      <MessageActions
+        end={1}
+        failed={false}
+        latest={false}
+        model={undefined}
+        onRetry={onRetry}
+        text='foo'
+        versions={null}
+      />
+    </AnswerActions>
   );
 
   const names = (role: 'button' | 'menuitem') =>

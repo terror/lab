@@ -41,13 +41,13 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import { Choose } from '@/lib/chat/choose';
 import { chosenModel } from '@/lib/chat/chosen-model';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
 import { bubbleSpeaker, useOthers, useSpeakers } from '@/lib/chat/speakers';
-import { ViewRun } from '@/lib/chat/view-run';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -288,6 +288,15 @@ function ConversationView({
     transcript,
   });
 
+  const { onSide: onStartSide } = sideChat;
+
+  const { onView } = trace;
+
+  const answerActions = useMemo(
+    () => ({ onFork, onSide: onStartSide, onViewRun: onView }),
+    [onFork, onStartSide, onView]
+  );
+
   useRunEnd(id, view !== undefined, running, shared ? anchor?.key : undefined);
 
   const { mark, onRetry, slip } = useRunRetry(id, running, failure);
@@ -364,7 +373,7 @@ function ConversationView({
                         className='mx-auto max-w-3xl px-6 py-8'
                         spacerClassName={cn(!running && 'hidden!')}
                       >
-                        <ViewRun value={trace.onView}>
+                        <AnswerActions value={answerActions}>
                           <Choose value={choose}>
                             <AskCard value={card}>
                               <RunHead value={head}>
@@ -382,8 +391,6 @@ function ConversationView({
                                         ? askAbout
                                         : undefined,
                                     onBranch,
-                                    onFork,
-                                    onSide: sideChat.onSide,
                                     plan: ownsPlan(row, plan?.callId)
                                       ? shownPlan
                                       : undefined,
@@ -431,7 +438,7 @@ function ConversationView({
                               </RunHead>
                             </AskCard>
                           </Choose>
-                        </ViewRun>
+                        </AnswerActions>
                       </MessageScrollerContent>
                     </MessageScrollerViewport>
                     <MessageScrollerButton

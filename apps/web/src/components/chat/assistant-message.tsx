@@ -220,15 +220,13 @@ export function AssistantMessage({
   asker,
   backoff,
   clock,
+  end,
   entryId,
   failure,
   hop,
   latest = false,
   model,
-  onFork,
-  onQuote,
   onRetry,
-  onSide,
   parts,
   plan,
   progress,
@@ -246,15 +244,13 @@ export function AssistantMessage({
   asker?: Asker;
   backoff?: Backoff;
   clock?: Clock;
+  end?: number;
   entryId?: number;
   failure?: RunEnding;
   hop?: 'done' | 'proud';
   latest?: boolean;
   model?: ModelChoice;
-  onFork?: () => void;
-  onQuote?: (text: string) => void;
   onRetry?: Retry;
-  onSide?: (text: string) => void;
   parts: readonly Part[];
   plan?: ShownPlan;
   progress: Progress;
@@ -343,13 +339,11 @@ export function AssistantMessage({
         )}
         {answer && (
           <MessageActions
+            end={failure === undefined ? end : undefined}
             entryId={entryId}
             latest={latest}
             model={model}
-            onFork={failure === undefined ? onFork : undefined}
-            onQuote={onQuote}
             onRetry={onRetry}
-            onSide={failure === undefined ? onSide : undefined}
             failed={failure !== undefined && failure !== 'aborted'}
             text={text}
             versions={versions}

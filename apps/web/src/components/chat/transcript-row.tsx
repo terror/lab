@@ -102,10 +102,7 @@ const RowContent = memo(function RowContent({
   onAsk,
   onBranch,
   onEarlier,
-  onFork,
   onGap,
-  onQuote,
-  onSide,
   place,
   plan,
   progress,
@@ -129,10 +126,7 @@ const RowContent = memo(function RowContent({
   onAsk?: (text: string) => void;
   onBranch?: (request: BranchRequest) => void;
   onEarlier: () => void;
-  onFork?: (request: BranchRequest) => void;
   onGap: (gap: Gap) => void;
-  onQuote?: (text: string) => void;
-  onSide?: (after: number, text: string) => void;
   plan?: ShownPlan;
   progress: Progress;
   results: Results;
@@ -156,31 +150,19 @@ const RowContent = memo(function RowContent({
               onBranch({ entryId: saved.entryId, kind: 'retry', model })
           : undefined;
 
-      const fork =
-        onFork && saved
-          ? () => onFork({ entryId: answerEnd(saved), kind: 'fork' })
-          : undefined;
-
-      const side =
-        onSide && saved
-          ? (text: string) => onSide(answerEnd(saved), text)
-          : undefined;
-
       return (
         <AssistantMessage
           activity={activity}
           asker={asker}
           backoff={backoff}
           clock={clock}
+          end={saved && answerEnd(saved)}
           entryId={saved?.entryId}
           failure={failure}
           hop={hop}
           latest={latest}
           model={saved?.model}
-          onFork={fork}
-          onQuote={onQuote}
           onRetry={retry}
-          onSide={side}
           parts={row.parts}
           plan={plan}
           progress={progress}

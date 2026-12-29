@@ -10,8 +10,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import { plain } from '@/lib/chat/plain';
-import { ViewRun } from '@/lib/chat/view-run';
 import { copyText } from '@/lib/clipboard';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
@@ -204,30 +204,26 @@ function MoreMenu({ groups }: { groups: Action[][] }) {
 }
 
 export function MessageActions({
+  end,
   entryId,
   failed,
   latest,
   model,
-  onFork,
-  onQuote,
   onRetry,
-  onSide,
   text,
   versions,
 }: {
+  end?: number;
   entryId?: number;
   failed: boolean;
   latest: boolean;
   model: ModelChoice | undefined;
-  onFork?: () => void;
-  onQuote?: (text: string) => void;
   onRetry: Retry | undefined;
-  onSide?: (text: string) => void;
   text: string;
   versions: ReactNode;
 }) {
   const phone = usePhone();
-  const viewRun = use(ViewRun);
+  const { onFork, onQuote, onSide, onViewRun } = use(AnswerActions);
   const { speak, speaking, stop } = useSpeech(text);
   const [retrying, setRetrying] = useState(false);
 
@@ -250,13 +246,19 @@ export function MessageActions({
     ],
     [
       text &&
-        onSide && {
+        onSide &&
+        end !== undefined && {
           icon: MessageSquarePlus,
           label: 'Side chat',
           movesFocus: true,
-          onSelect: () => onSide(text),
+          onSelect: () => onSide(end, text),
         },
-      onFork && { icon: GitFork, label: 'Fork from here', onSelect: onFork },
+      onFork &&
+        end !== undefined && {
+          icon: GitFork,
+          label: 'Fork from here',
+          onSelect: () => onFork({ entryId: end, kind: 'fork' }),
+        },
     ],
     [
       text &&
@@ -275,11 +277,11 @@ export function MessageActions({
         },
     ],
     [
-      viewRun &&
+      onViewRun &&
         entryId !== undefined && {
           icon: ScrollText,
           label: 'View trace',
-          onSelect: () => viewRun(entryId),
+          onSelect: () => onViewRun(entryId),
         },
     ],
   ]
