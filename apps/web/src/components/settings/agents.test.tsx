@@ -1,13 +1,43 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, sentPaths, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Agents } from './agents';
 
-test('connected agents can be disconnected after asking', async () => {
+test('a connected agent can be allowed to make changes', async () => {
   const date = new Date(2026, 0, 2).toISOString();
 
   const agent = { connectedAt: date, id: 'foo', name: 'bar', usedAt: null };
+
+  const fetch = stubFetch(async (_, init) =>
+    Response.json({ agents: [{ ...agent, changes: init?.method === 'PUT' }] })
+  );
+
+  const { screen } = await renderWithQuery(<Agents />);
+
+  const changes = screen.getByRole('switch', {
+    name: /^Can also make changes/,
+  });
+
+  await changes.click();
+
+  await expect.element(changes).toBeChecked();
+
+  expect(sent(fetch, 'PUT')).toEqual([
+    ['PUT', '/api/mcp/agents/foo', JSON.stringify({ changes: true })],
+  ]);
+});
+
+test('connected agents can be disconnected after asking', async () => {
+  const date = new Date(2026, 0, 2).toISOString();
+
+  const agent = {
+    changes: false,
+    connectedAt: date,
+    id: 'foo',
+    name: 'bar',
+    usedAt: null,
+  };
 
   const fetch = stubFetch(async (_, init) =>
     Response.json({ agents: init?.method === 'DELETE' ? [] : [agent] })

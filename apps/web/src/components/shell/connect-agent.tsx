@@ -1,17 +1,21 @@
+import { AgentChanges } from '@/components/settings/agent-changes';
 import { LabMark } from '@/components/shared/lab-mark';
 import { PageLoadError } from '@/components/shell/page-load-error';
 import { Button } from '@/components/ui/button';
 import { answerRequest, requesterQueryOptions } from '@/lib/data/agents';
 import { signOut, useUser } from '@/lib/data/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 export function ConnectAgent({ request }: { request: string }) {
   const { email } = useUser();
   const queryClient = useQueryClient();
+  const [changes, setChanges] = useState(false);
   const requester = useQuery(requesterQueryOptions(request));
 
   const answer = useMutation({
-    mutationFn: (accept: boolean) => answerRequest(request, accept),
+    mutationFn: (accept: boolean) =>
+      answerRequest(request, { accept, changes }),
     onSuccess: (url) => window.location.assign(url),
   });
 
@@ -43,6 +47,14 @@ export function ConnectAgent({ request }: { request: string }) {
           </p>
           <p className='truncate text-sm text-muted-foreground'>{email}</p>
         </div>
+        <ul className='w-full text-left'>
+          <AgentChanges
+            checked={changes}
+            disabled={pending}
+            id='changes'
+            onCheckedChange={setChanges}
+          />
+        </ul>
         <div className='flex w-full flex-col gap-3'>
           <Button
             className='h-11 w-full rounded-xl'

@@ -4,7 +4,7 @@ import { type SSEStreamingApi, streamSSE } from 'hono/streaming';
 
 const HEARTBEAT_MS = 25_000;
 
-type BunServer = {
+export type BunServer = {
   timeout(request: Request, seconds: number): void;
 };
 

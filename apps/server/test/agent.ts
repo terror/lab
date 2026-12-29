@@ -57,7 +57,11 @@ export function newAgent(
 
     const transport = new StreamableHTTPClientTransport(
       new URL('http://localhost:3000/api/mcp'),
-      { authProvider, fetch: async (url, init) => app.request(url, init) }
+      {
+        authProvider,
+        fetch: async (url, init) =>
+          app.request(url, init, { timeout: () => undefined }),
+      }
     );
 
     return { client, connected: client.connect(transport), transport };
@@ -106,8 +110,14 @@ export async function connect(
   return fresh;
 }
 
-export async function agent(headers: Headers) {
-  const { client, connected } = (await connect(headers)).open();
+export async function agent(headers: Headers, { changes = false } = {}) {
+  const { open, saved } = await connect(headers);
+
+  await call(headers, 'PUT', `/mcp/agents/${saved.client?.client_id}`, {
+    changes,
+  });
+
+  const { client, connected } = open();
 
   await connected;
 

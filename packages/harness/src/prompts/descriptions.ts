@@ -5,13 +5,19 @@ import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
 import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
+import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
 import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
 import chatList from './tools/chat_list.jinja' with { type: 'text' };
 import chatMove from './tools/chat_move.jinja' with { type: 'text' };
 import chatPin from './tools/chat_pin.jinja' with { type: 'text' };
 import chatRead from './tools/chat_read.jinja' with { type: 'text' };
 import chatRename from './tools/chat_rename.jinja' with { type: 'text' };
+import chatRetry from './tools/chat_retry.jinja' with { type: 'text' };
 import chatSearch from './tools/chat_search.jinja' with { type: 'text' };
+import chatSend from './tools/chat_send.jinja' with { type: 'text' };
+import chatStart from './tools/chat_start.jinja' with { type: 'text' };
+import chatStop from './tools/chat_stop.jinja' with { type: 'text' };
+import chatWait from './tools/chat_wait.jinja' with { type: 'text' };
 import connectorAdd from './tools/connector_add.jinja' with { type: 'text' };
 import connectorList from './tools/connector_list.jinja' with { type: 'text' };
 import connectorRemove from './tools/connector_remove.jinja' with { type: 'text' };
@@ -26,6 +32,7 @@ import locationAsk from './tools/location_ask.jinja' with { type: 'text' };
 import mapShow from './tools/map_show.jinja' with { type: 'text' };
 import memoryRead from './tools/memory_read.jinja' with { type: 'text' };
 import memoryUpdate from './tools/memory_update.jinja' with { type: 'text' };
+import modelList from './tools/model_list.jinja' with { type: 'text' };
 import placeSearch from './tools/place_search.jinja' with { type: 'text' };
 import planUpdate from './tools/plan_update.jinja' with { type: 'text' };
 import preferencesUpdate from './tools/preferences_update.jinja' with { type: 'text' };
@@ -72,13 +79,19 @@ export const descriptions = {
   artifactStateRead: fixed(artifactStateRead),
   artifactUpdate: fixed(artifactUpdate),
   askUser: fixed(askUser),
+  chatAnswer: fixed(chatAnswer),
   chatDelete: fixed(chatDelete),
   chatList: template<{ limit: number }>(chatList),
   chatMove: fixed(chatMove),
   chatPin: fixed(chatPin),
   chatRead: template<{ length: number }>(chatRead),
   chatRename: fixed(chatRename),
+  chatRetry: fixed(chatRetry),
   chatSearch: template<{ limit: number }>(chatSearch),
+  chatSend: fixed(chatSend),
+  chatStart: fixed(chatStart),
+  chatStop: fixed(chatStop),
+  chatWait: template<{ seconds: number }>(chatWait),
   connectorAdd: fixed(connectorAdd),
   connectorList: fixed(connectorList),
   connectorRemove: fixed(connectorRemove),
@@ -93,6 +106,7 @@ export const descriptions = {
   mapShow: fixed(mapShow),
   memoryRead: fixed(memoryRead),
   memoryUpdate: guarded(memoryUpdate),
+  modelList: fixed(modelList),
   placeSearch: fixed(placeSearch),
   planUpdate: fixed(planUpdate),
   preferencesUpdate: fixed(preferencesUpdate),

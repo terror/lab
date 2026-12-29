@@ -19,6 +19,14 @@ export const agentsQueryOptions = queryOptions({
   queryFn: ({ signal }) => call(agents.$get(undefined, { init: { signal } })),
 });
 
+export function allowChanges({ changes, id }: Pick<Agent, 'changes' | 'id'>) {
+  return call(agents[':id'].$put({ json: { changes }, param: { id } }));
+}
+
+export function useAllowChanges() {
+  return useRefreshMutation(allowChanges, { set: agentsQueryOptions.queryKey });
+}
+
 export function agentName(name: string | null | undefined) {
   return name?.trim() || 'a coding agent';
 }
@@ -36,14 +44,16 @@ export function useDisconnectAgent() {
 
 const requesterSchema = z.object({ client_name: z.string().optional() });
 
+function requesterId(request: string) {
+  return new URLSearchParams(request).get('client_id') ?? '';
+}
+
 export function requesterQueryOptions(request: string) {
   return queryOptions({
     queryKey: ['agent-request', request],
     queryFn: async ({ signal }) => {
-      const id = new URLSearchParams(request).get('client_id') ?? '';
-
       const { data } = await authClient.$fetch('/oauth2/public-client', {
-        query: { client_id: id },
+        query: { client_id: requesterId(request) },
         signal,
       });
 
@@ -54,7 +64,10 @@ export function requesterQueryOptions(request: string) {
 
 const answerSchema = z.object({ url: z.string() });
 
-export async function answerRequest(request: string, accept: boolean) {
+export async function answerRequest(
+  request: string,
+  { accept, changes }: { accept: boolean; changes: boolean }
+) {
   const { data } = await authClient.$fetch('/oauth2/consent', {
     body: { accept, oauth_query: request },
     method: 'POST',
@@ -64,6 +77,10 @@ export async function answerRequest(request: string, accept: boolean) {
 
   if (!answer.success) {
     throw new Error('This sign-in expired. Try again from your coding agent.');
+  }
+
+  if (accept) {
+    await allowChanges({ changes, id: requesterId(request) });
   }
 
   return answer.data.url;
