@@ -4,6 +4,8 @@
     "lib": ["ESNext"],
     "noEmit": true,
     "allowArbitraryExtensions": true,
+    "allowUnreachableCode": false,
+    "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,

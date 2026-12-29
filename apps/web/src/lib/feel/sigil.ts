@@ -14,7 +14,10 @@ function shuffled<T>(items: readonly T[], next: () => number) {
   for (let index = result.length - 1; index > 0; index--) {
     const other = Math.floor(next() * (index + 1));
 
-    [result[index], result[other]] = [result[other]!, result[index]!];
+    const picked = result.slice(other, other + 1);
+
+    result.splice(other, 1, ...result.slice(index, index + 1));
+    result.splice(index, 1, ...picked);
   }
 
   return result;
