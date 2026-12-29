@@ -138,6 +138,29 @@ export function Library() {
   const next: NextPage<LibraryItem> =
     list.status === 'ready' ? list.next : { status: 'none' };
 
+  const missing =
+    open !== undefined &&
+    showsItems &&
+    library.settled &&
+    query === q.trim() &&
+    !items.some(({ id }) => id === open);
+
+  const seek = useEffectEvent(() => {
+    if (next.status === 'idle') {
+      void next.load();
+    }
+
+    if (next.status === 'none') {
+      visitWith({ item: undefined });
+    }
+  });
+
+  useEffect(() => {
+    if (missing) {
+      seek();
+    }
+  }, [missing]);
+
   const appless =
     made.isSuccess && !made.isPlaceholderData && made.data.length === 0;
 
