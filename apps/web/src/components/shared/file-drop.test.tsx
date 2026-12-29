@@ -1,3 +1,4 @@
+import '@/index.css';
 import { drag } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -38,6 +39,32 @@ test('the label stays while files cross what is inside and goes when they leave'
   drag('dragleave', baz, 'qux');
 
   await expect.element(label).not.toBeInTheDocument();
+});
+
+test('files over the area land on its label, not on what is inside', async () => {
+  const { bar, label } = await area(vi.fn());
+
+  const { height, left, top, width } = bar.getBoundingClientRect();
+
+  const under = () =>
+    document
+      .elementFromPoint(left + width / 2, top + height / 2)
+      ?.closest('[data-slot=file-drop]');
+
+  drag('dragover', bar, 'qux');
+
+  await expect.element(label).toBeVisible();
+
+  const over = under();
+
+  drag('drop', bar, 'qux');
+
+  await expect.element(label).not.toBeVisible();
+
+  expect({ dropped: under(), over }).toEqual({
+    dropped: null,
+    over: document.querySelector('[data-slot=file-drop]'),
+  });
 });
 
 test('a drag without files is left to the browser, and files nobody takes are refused', async () => {

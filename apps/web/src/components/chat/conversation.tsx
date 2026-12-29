@@ -305,13 +305,13 @@ function ConversationView({
   return (
     <ReadOnly value={reader}>
       <OpenSubagent value={opener}>
-        <ChatSplit
-          app={appPane}
-          onClose={() => onSubagent?.(undefined)}
-          subagent={subagentPane}
-        >
-          <OpenApp value={appOpener}>
-            <ComposerDrop>
+        <ComposerDrop>
+          <ChatSplit
+            app={appPane}
+            onClose={() => onSubagent?.(undefined)}
+            subagent={subagentPane}
+          >
+            <OpenApp value={appOpener}>
               {header}
               <SelectionMenu onQuote={quote} />
               <div className='relative flex min-h-0 flex-1 flex-col'>
@@ -425,9 +425,9 @@ function ConversationView({
                   />
                 </ComposerDock>
               </div>
-            </ComposerDrop>
-          </OpenApp>
-        </ChatSplit>
+            </OpenApp>
+          </ChatSplit>
+        </ComposerDrop>
       </OpenSubagent>
     </ReadOnly>
   );

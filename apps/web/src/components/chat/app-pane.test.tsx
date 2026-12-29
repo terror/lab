@@ -1,4 +1,9 @@
-import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  drag,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -145,6 +150,22 @@ test('an app opens beside its chat, follows its changes and closes back into its
     .toBeVisible();
 
   expect(frames()).toEqual([undefined]);
+});
+
+test('files dropped on an open app are attached to its chat', async () => {
+  const screen = await open(1280);
+
+  await screen.getByRole('button', { name: 'Open beside' }).click();
+
+  drag(
+    'drop',
+    screen.getByRole('region', { name: 'App' }).element(),
+    'foo.txt'
+  );
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove foo.txt' }))
+    .toBeVisible();
 });
 
 test('an app opens as a page when there is no room beside the chat', async () => {

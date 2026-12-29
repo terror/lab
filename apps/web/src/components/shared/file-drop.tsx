@@ -85,7 +85,10 @@ export function FileDrop({
       {children}
       {(over || swallow.on) && (
         <div
-          className='pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/90 text-sm font-medium'
+          className={cn(
+            'absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/90 text-sm font-medium',
+            !over && 'pointer-events-none'
+          )}
           data-slot='file-drop'
           data-swallow={(swallow.on && !over) || undefined}
         >
