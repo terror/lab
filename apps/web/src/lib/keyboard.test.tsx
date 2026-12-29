@@ -1,6 +1,7 @@
 import '@/index.css';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { emulateTouch, swipe } from '@/test/helpers';
+import type { ReactNode } from 'react';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -142,7 +143,7 @@ test('the keyboard is noticed when the page shrinks with it', async () => {
   expect([resize(300), resize(full)]).toEqual(['open', undefined]);
 });
 
-test('the end of a list and what is below it move with the keyboard', async () => {
+async function renderList(content: ReactNode) {
   await emulateTouch();
 
   const full = document.documentElement.clientHeight;
@@ -171,7 +172,9 @@ test('the end of a list and what is below it move with the keyboard', async () =
   const screen = await render(
     <div className='fill-visible flex flex-col'>
       <div className='min-h-0 flex-1 overflow-y-auto' data-keeps-end=''>
-        <div className='h-500' data-lifts='' data-testid='foo' />
+        <div className='h-500 pt-8' data-lifts='' data-testid='foo'>
+          {content}
+        </div>
       </div>
       <textarea aria-label='bar' className='h-20 shrink-0' data-lifts='' />
     </div>,
@@ -179,14 +182,27 @@ test('the end of a list and what is below it move with the keyboard', async () =
   );
 
   const field = screen.getByLabelText('bar').element() as HTMLElement;
-  const content = screen.getByTestId('foo').element();
+  const list = screen.getByTestId('foo').element();
 
-  content.parentElement?.scrollTo(0, 2_000);
+  return {
+    bottoms: () =>
+      [list, field].map((element) =>
+        Math.round(element.getBoundingClientRect().bottom)
+      ),
+    field,
+    full,
+    list,
+    open: () => {
+      viewport.height = 300;
+      viewport.dispatchEvent(new Event('resize'));
+    },
+  };
+}
 
-  const bottoms = () =>
-    [content, field].map((element) =>
-      Math.round(element.getBoundingClientRect().bottom)
-    );
+test('the end of a list and what is below it move with the keyboard', async () => {
+  const { bottoms, field, full, list, open } = await renderList(null);
+
+  list.parentElement?.scrollTo(0, 2_000);
 
   field.focus();
 
@@ -194,15 +210,14 @@ test('the end of a list and what is below it move with the keyboard', async () =
 
   await expect.poll(() => field.style.opacity).toBe('');
 
-  viewport.height = 300;
-  viewport.dispatchEvent(new Event('resize'));
+  open();
 
   expect(bottoms()).toEqual([full - 80, full]);
 
   await expect.poll(bottoms).toEqual([220, 300]);
 
   const heights = () =>
-    [document.documentElement, content].map((element) =>
+    [document.documentElement, list].map((element) =>
       getComputedStyle(element).getPropertyValue('--visible-height')
     );
 
@@ -213,4 +228,33 @@ test('the end of a list and what is below it move with the keyboard', async () =
   field.blur();
 
   await expect.poll(bottoms).toEqual([full - 80, full]);
+});
+
+test('a list pinned to a message stays still when the keyboard opens', async () => {
+  const { bottoms, field, list, open } = await renderList(
+    <>
+      <div className='h-250' />
+      <p data-scroll-anchor='true'>baz</p>
+    </>
+  );
+
+  const stays = async (top: number) => {
+    list.parentElement?.scrollTo(0, top);
+
+    const [before] = bottoms();
+
+    field.focus();
+    open();
+
+    expect(list.parentElement?.getAnimations()).not.toEqual([]);
+
+    await expect.poll(bottoms).toEqual([before, 300]);
+
+    field.blur();
+
+    await expect.poll(() => bottoms()[1]).not.toBe(300);
+  };
+
+  await stays(0);
+  await stays(1000 - 64);
 });

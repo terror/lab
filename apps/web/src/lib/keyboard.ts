@@ -2,6 +2,8 @@ const SMALLEST_KEYBOARD = 120;
 
 const PUT_AWAY = 24;
 
+const PEEK = 64;
+
 const SLIDE = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
 const TEXT_FIELDS =
@@ -23,16 +25,43 @@ function show(height: number | undefined) {
   root.style.setProperty('--visible-height', `${height}px`);
 }
 
+function pinned(list: HTMLElement) {
+  if (list.scrollTop === 0) {
+    return list.scrollHeight > list.clientHeight;
+  }
+
+  const anchor = list.querySelector('[data-scroll-anchor="true"]');
+
+  if (!anchor?.parentElement) {
+    return false;
+  }
+
+  const { paddingTop } = getComputedStyle(anchor.parentElement);
+
+  const peek =
+    anchor.getBoundingClientRect().top - list.getBoundingClientRect().top;
+
+  return Math.abs(peek - parseFloat(paddingTop) - PEEK) < 1;
+}
+
+function lists() {
+  return [...document.querySelectorAll<HTMLElement>('[data-keeps-end]')];
+}
+
 function fit(height: number | undefined) {
-  const lists = [
-    ...document.querySelectorAll<HTMLElement>('[data-keeps-end]'),
-  ].map((list) => ({ end: list.scrollTop + list.clientHeight, list }));
+  const following = lists()
+    .filter((list) => !pinned(list))
+    .map((list) => ({ end: list.scrollTop + list.clientHeight, list }));
 
   show(height);
 
-  for (const { end, list } of lists) {
+  for (const { end, list } of following) {
     list.scrollTop = end - list.clientHeight;
   }
+}
+
+function play(element: Element, frames: PropertyIndexedKeyframes) {
+  return element.animate(frames, { ...SLIDE, fill: 'both' });
 }
 
 function keyboardSlide() {
@@ -53,6 +82,10 @@ function keyboardSlide() {
       ...document.querySelectorAll<HTMLElement>('[data-lifts]'),
     ].map((part) => ({ from: part.getBoundingClientRect().top, part }));
 
+    const still = lists()
+      .filter(pinned)
+      .map((list) => ({ from: list.clientHeight, list }));
+
     fit(height);
     shown = height;
 
@@ -71,18 +104,31 @@ function keyboardSlide() {
       return false;
     }
 
+    const clipped = still.map(({ from, list }) => ({
+      by: Math.abs(from - list.clientHeight),
+      list,
+    }));
+
     if (opening) {
       fit(previous);
     }
 
-    const slides = moved.map(({ by, part }) =>
-      part.animate(
-        opening
-          ? { transform: ['none', `translateY(${by}px)`] }
-          : { transform: [`translateY(${-by}px)`, 'none'] },
-        { ...SLIDE, fill: 'both' }
-      )
-    );
+    const slides = [
+      ...moved.map(({ by, part }) =>
+        play(part, {
+          transform: opening
+            ? ['none', `translateY(${by}px)`]
+            : [`translateY(${-by}px)`, 'none'],
+        })
+      ),
+      ...clipped.map(({ by, list }) => {
+        const covered = `inset(0 0 ${by}px)`;
+
+        return play(list, {
+          clipPath: opening ? ['inset(0)', covered] : [covered, 'inset(0)'],
+        });
+      }),
+    ];
 
     land = () => {
       land = undefined;
