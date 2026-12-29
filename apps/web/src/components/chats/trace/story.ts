@@ -86,9 +86,12 @@ type Work = { length: number; running: boolean };
 function errorLine(text: string) {
   const lines = text.trim().split('\n');
 
-  const line = lines.find((each) => /^error\b/i.test(each)) ?? lines[0] ?? '';
+  const line =
+    lines.find((each) => /^(?:\[error\]|error\b)/i.test(each)) ??
+    lines[0] ??
+    '';
 
-  return line.replace(/^(?:error|\d{3}): /i, '');
+  return line.replace(/^(?:\[error\]|(?:error|\d{3}):) /i, '');
 }
 
 function modelEnding({ model }: TraceAction): RunEnding | undefined {
