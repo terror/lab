@@ -77,9 +77,26 @@ function PersonOption({
   );
 }
 
+const joining =
+  'The people you choose can read and write in it. Lab answers when someone writes @Lab.';
+
 const copy = {
-  edit: { action: 'Save', title: 'People in this chat' },
-  new: { action: 'Continue', title: 'New shared chat' },
+  edit: {
+    action: 'Save',
+    description: joining,
+    title: 'People in this chat',
+  },
+  new: {
+    action: 'Continue',
+    description: joining,
+    title: 'New shared chat',
+  },
+  share: {
+    action: 'Share',
+    description:
+      'The people you choose can read everything written and made here so far, but not what Lab looked up. From now on Lab answers when someone writes @Lab, without your memories, files, connectors or computer. A shared chat can’t be made private again.',
+    title: 'Share this chat',
+  },
 };
 
 function PeopleForm({
@@ -101,16 +118,16 @@ function PeopleForm({
 
   const [chosen, setChosen] = useState(initial);
 
-  const { action, title } = copy[kind];
+  const { action, description, title } = copy[kind];
 
   return (
     <DialogForm
       action={action}
-      description='The people you choose can read and write in it. Lab answers when someone writes @Lab.'
+      description={description}
       label={title}
       onCancel={onClose}
       onSubmit={() => onSubmit(chosen)}
-      ready={!pending && (kind !== 'new' || chosen.length > 0)}
+      ready={!pending && (kind === 'edit' || chosen.length > 0)}
       title={title}
     >
       {people.isPending && <ListSkeleton />}
@@ -180,13 +197,15 @@ export function NewSharedChat({
   );
 }
 
-function EditPeople({
+function UpdatePeople({
   id,
   initial,
+  kind,
   onClose,
 }: {
   id: number;
   initial: string[];
+  kind: 'edit' | 'share';
   onClose: () => void;
 }) {
   const update = useChatPeopleUpdate(id);
@@ -194,7 +213,7 @@ function EditPeople({
   return (
     <PeopleForm
       initial={initial}
-      kind='edit'
+      kind={kind}
       onClose={onClose}
       onSubmit={(people) => update.mutate(people, { onSuccess: onClose })}
       pending={update.isPending}
@@ -253,9 +272,10 @@ function SharedPeople({ id, onClose }: { id: number; onClose: () => void }) {
   }
 
   return summary.data?.owned ? (
-    <EditPeople
+    <UpdatePeople
       id={id}
       initial={shared.people.map((person) => person.id)}
+      kind='edit'
       onClose={onClose}
     />
   ) : (
@@ -276,6 +296,24 @@ export function ChatPeople({
     <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
       <DialogContent className='sm:max-w-md'>
         <SharedPeople id={id} onClose={onClose} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ShareChat({
+  id,
+  onClose,
+  open,
+}: {
+  id: number;
+  onClose: () => void;
+  open: boolean;
+}) {
+  return (
+    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+      <DialogContent className='sm:max-w-md'>
+        <UpdatePeople id={id} initial={[]} kind='share' onClose={onClose} />
       </DialogContent>
     </Dialog>
   );

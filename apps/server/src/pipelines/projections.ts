@@ -14,6 +14,7 @@ import { eq } from 'drizzle-orm';
 import { isMessage, messageData } from '../chats/message-entry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { sharedSince } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
 import { settleRuns, settlesRun, unreported } from '../schedules/runs';
@@ -80,9 +81,13 @@ const lastMessage: Projection = {
     const timestamp =
       entry?.conversationId === id ? entry.model?.[0]?.timestamp : undefined;
 
-    return timestamp === undefined
-      ? {}
-      : { lastMessageAt: new Date(timestamp) };
+    if (timestamp === undefined) {
+      return {};
+    }
+
+    const sharedAt = (await sharedSince(id))?.getTime() ?? 0;
+
+    return { lastMessageAt: new Date(Math.max(timestamp, sharedAt)) };
   },
   source: (change) => {
     const news =

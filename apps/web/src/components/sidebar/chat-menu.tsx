@@ -23,6 +23,7 @@ import {
   PinOff,
   ScrollText,
   Trash2,
+  UserPlus,
   Users,
 } from 'lucide-react';
 
@@ -96,6 +97,7 @@ export function ChatMenuItems({
   onPeople,
   onPin,
   onRename,
+  onShare,
   onTrace,
   parts,
   pinned,
@@ -107,6 +109,7 @@ export function ChatMenuItems({
   onPeople?: () => void;
   onPin: () => void;
   onRename: () => void;
+  onShare?: () => void;
   onTrace?: () => void;
   parts: MenuParts;
   pinned: boolean;
@@ -144,6 +147,12 @@ export function ChatMenuItems({
         Rename
       </Item>
       {people}
+      {onShare && (
+        <Item onSelect={onShare}>
+          <UserPlus aria-hidden='true' />
+          Share
+        </Item>
+      )}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
       {onTrace && (
         <Item onSelect={onTrace}>

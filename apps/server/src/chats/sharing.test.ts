@@ -8,7 +8,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { signInAdmin } from '../../test/auth';
 import {
   call,
   chat,
@@ -22,6 +22,7 @@ import {
   upload,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { type Person, news, person, say, status } from '../../test/people';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { env } from '../env';
@@ -29,35 +30,12 @@ import { extensions } from '../extensions';
 import { readLibrary } from '../library/service';
 import { sharedExtensions } from './sharing';
 
-async function person() {
-  const headers = await signIn();
-
-  const { body } = await call(headers, 'GET', '/auth/get-session');
-
-  const id = body.user.id as string;
-
-  const name = `foo ${id}`;
-
-  await db.update(schema.user).set({ name }).where(eq(schema.user.id, id));
-
-  return { headers, id, name };
-}
-
-type Person = Awaited<ReturnType<typeof person>>;
-
 type Request = [method: string, path: string, body?: unknown];
 
 function share(owner: Person, people: Person[], body: object = {}) {
   return chat(owner.headers, {
     content: '@Lab foo',
     people: people.map(({ id }) => id),
-    ...body,
-  });
-}
-
-function say({ headers }: Person, id: number, content: string, body?: object) {
-  return call(headers, 'POST', `/conversations/${id}/messages`, {
-    content,
     ...body,
   });
 }
@@ -91,19 +69,6 @@ const image = {
 
 function attachment(uploadId: string) {
   return { name: 'foo.pdf', text: 'bar', type: 'file', uploadId };
-}
-
-async function status(
-  headers: Headers,
-  method: string,
-  path: string,
-  body?: unknown
-) {
-  const response = await raw(headers, path, method, body);
-
-  await response.body?.cancel();
-
-  return response.status;
 }
 
 async function listed({ headers }: Person) {
@@ -573,17 +538,6 @@ test('only the person who asked can try again in a shared chat', async () => {
   });
 });
 
-async function news({ headers }: Person) {
-  const { body } = await call(headers, 'GET', '/conversations/unread');
-
-  return {
-    chats: body.chats.map(({ id }: { id: number }) => id),
-    messages: body.messages.map(
-      ({ from, preview }: { from: string; preview: string }) => [from, preview]
-    ),
-  };
-}
-
 test('people hear about what others write and what Lab answers them', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
@@ -759,10 +713,8 @@ test('people can leave a shared chat, but its owner can’t', async () => {
   });
 });
 
-test('a private chat can’t be shared, and a shared chat’s messages can’t be changed', async () => {
+test('a shared chat’s messages can’t be changed', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
-
-  const hidden = await chat(owner.headers, { content: 'foo' });
 
   const id = await share(owner, [member]);
 
@@ -778,16 +730,12 @@ test('a private chat can’t be shared, and a shared chat’s messages can’t b
       content: 'foo',
       people: [owner.id],
     }),
-    share: await call(owner.headers, 'PUT', `/conversations/${hidden}/people`, {
-      people: [member.id],
-    }),
   }).toEqual({
     branch: {
       body: { error: 'Messages in a shared chat can’t be changed' },
       status: 409,
     },
     self: { body: { error: 'Choose people who use Lab' }, status: 400 },
-    share: { body: { error: 'This chat isn’t shared' }, status: 404 },
   });
 });
 

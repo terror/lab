@@ -1,13 +1,16 @@
 import { type Context, awaitWithContext } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
+  type ConversationId,
   type Extension,
   LiveDoc,
   type Registry,
   type ToolExecutionApi,
   type ToolExecutionResult,
+  type Tx,
   defineExtension,
 } from '@earendil-works/pi-durable';
+import { CodemodeStoreDoc } from '@earendil-works/pi-durable/codemode';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { descriptions } from '../prompts';
@@ -31,6 +34,14 @@ const OutputDoc = conversationDoc<{ outputs: Record<string, string> }>(
   'lab.output',
   () => ({ outputs: {} })
 );
+
+export async function forgetResults(tx: Tx, id: ConversationId) {
+  const outputs = await tx.doc(OutputDoc, id);
+  const store = await tx.doc(CodemodeStoreDoc, id);
+
+  outputs.outputs = {};
+  store.values = {};
+}
 
 async function outputRoom(api: ToolExecutionApi, context: Context) {
   const [{ model }, live] = await Promise.all([

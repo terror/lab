@@ -16,6 +16,7 @@ import status from './helpers/status.jinja' with { type: 'text' };
 import tidy from './helpers/tidy.jinja' with { type: 'text' };
 import title from './helpers/title.jinja' with { type: 'text' };
 import appProblems from './notes/app_problems.jinja' with { type: 'text' };
+import handoff from './notes/handoff.jinja' with { type: 'text' };
 import reports from './notes/reports.jinja' with { type: 'text' };
 import restarted from './notes/restarted.jinja' with { type: 'text' };
 import webPage from './notes/web_page.jinja' with { type: 'text' };
@@ -88,6 +89,11 @@ export const templates = {
   ),
   date: template<{ today: string }>(date),
   formatting: fixed(formatting),
+  handoff: template<{
+    apps: { id: string; title: string }[];
+    cut: boolean;
+    messages: string[];
+  }>(handoff),
   identity: fixed(identity),
   images: template<{ images: Named[]; searchable: boolean }>(images),
   mcp: fixed(mcp),

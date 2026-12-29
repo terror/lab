@@ -39,6 +39,7 @@ import {
   nonEmpty,
   checkAttachments,
 } from './messages';
+import { shareChat } from './share';
 import {
   chatPeople,
   checkPeople,
@@ -178,13 +179,17 @@ const conversations = new Hono()
   .route('/', transcript)
   .route('/', turns)
   .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
-    found(c.var.shared || undefined, 'This chat isn’t shared');
+    const { conversation, shared } = c.var;
 
-    await setPeople(
-      c.get('user').id,
-      c.var.conversation.id,
-      c.req.valid('json').people
-    );
+    const { id, name } = c.get('user');
+
+    const { people } = c.req.valid('json');
+
+    if (shared) {
+      await setPeople(id, conversation.id, people);
+    } else {
+      await shareChat({ id, name }, conversation, people);
+    }
 
     return c.body(null, 204);
   })

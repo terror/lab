@@ -1,4 +1,9 @@
-import { ChatPeople, LeaveChat } from '@/components/chat/chat-people';
+import {
+  ChatPeople,
+  LeaveChat,
+  ShareChat,
+} from '@/components/chat/chat-people';
+import { useWorkspacePeople } from '@/lib/data/sharing';
 import { useState } from 'react';
 
 export function useSharedMenu({
@@ -10,26 +15,32 @@ export function useSharedMenu({
   owned: boolean;
   shared: boolean;
 }) {
-  const [open, setOpen] = useState<'leave' | 'people'>();
+  const people = useWorkspacePeople();
+
+  const [open, setOpen] = useState<'leave' | 'people' | 'share'>();
 
   const onClose = () => setOpen(undefined);
 
-  if (!shared) {
-    return { dialogs: undefined, items: {}, onPeople: undefined };
-  }
+  const onPeople = shared ? () => setOpen('people') : undefined;
 
-  const onPeople = () => setOpen('people');
+  const sharable = owned && !shared && (people.data?.people ?? []).length > 0;
 
   return {
     dialogs: (
       <>
-        <ChatPeople id={id} onClose={onClose} open={open === 'people'} />
-        <LeaveChat id={id} onClose={onClose} open={open === 'leave'} />
+        {shared && (
+          <>
+            <ChatPeople id={id} onClose={onClose} open={open === 'people'} />
+            <LeaveChat id={id} onClose={onClose} open={open === 'leave'} />
+          </>
+        )}
+        <ShareChat id={id} onClose={onClose} open={open === 'share'} />
       </>
     ),
     items: {
-      onLeave: owned ? undefined : () => setOpen('leave'),
+      onLeave: shared && !owned ? () => setOpen('leave') : undefined,
       onPeople,
+      onShare: sharable ? () => setOpen('share') : undefined,
     },
     onPeople,
   };

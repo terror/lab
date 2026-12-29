@@ -6,7 +6,7 @@ import { asksUser } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, type ToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -82,7 +82,9 @@ async function agentChat(ownerId: string, id: number): Promise<Conversation> {
   const [row] = await db
     .select({ agent: table.agent, id: table.id })
     .from(table)
-    .where(liveChat(ownerId, toConversationId(id)));
+    .where(
+      and(liveChat(ownerId, toConversationId(id)), isNull(table.sharedAt))
+    );
 
   const { agent, id: chatId } = found(row, 'Chat not found');
 

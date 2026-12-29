@@ -31,6 +31,8 @@ import {
 } from '@lab/protocol/details';
 import { positionSchema } from '@lab/protocol/schemas';
 
+import { isPrivate } from '../chats/private';
+import { requireChat, sharedSince } from '../core/records';
 import { categories } from './categories';
 import {
   type Place,
@@ -144,13 +146,17 @@ async function foundPlaces(
   ids: readonly string[],
   context: Context
 ) {
+  const since = await sharedSince((await requireChat(api.conversationId)).id);
+
   return api.commit(async (tx) => {
     const found = new Map<string, Place>();
 
     for await (const entries of pages((cursor) =>
       tx.scanEntries({ conversationId: api.conversationId }, PAGE, cursor)
     )) {
-      for (const message of entries.flatMap(({ model }) => model ?? [])) {
+      for (const message of entries
+        .filter((entry) => !isPrivate(entry, since))
+        .flatMap(({ model }) => model ?? [])) {
         if (
           message.role === 'toolResult' &&
           (message.toolName === 'location_ask' ||

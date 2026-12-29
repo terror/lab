@@ -32,6 +32,7 @@ function chatGate(
     Variables: {
       computer: ComputerPlace | null;
       conversation: Conversation;
+      hiddenBefore: Date | undefined;
       ownerId: string;
       pinned: boolean;
       projectId: number | null;
@@ -62,6 +63,12 @@ function chatGate(
 
     c.set('computer', record.computer);
     c.set('conversation', conversation);
+    c.set(
+      'hiddenBefore',
+      record.ownerId === c.get('user').id
+        ? undefined
+        : (record.sharedAt ?? undefined)
+    );
     c.set('ownerId', record.ownerId);
     c.set('pinned', record.pinnedAt !== null);
     c.set('projectId', record.projectId);

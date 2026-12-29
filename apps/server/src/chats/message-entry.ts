@@ -28,6 +28,8 @@ const messageDataSchema = z.object({
   text: z.string().default(''),
 });
 
+export const HANDOFF_KIND = 'lab.handoff';
+
 export type MessageData = z.infer<typeof messageDataSchema>;
 
 export function isMessage(entry: Pick<EntryRecord, 'kind'>) {

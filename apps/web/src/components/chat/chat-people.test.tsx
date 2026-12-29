@@ -15,7 +15,10 @@ const foo = { id: 'foo', image: null, name: 'foo' };
 const bar = { id: 'bar', image: null, name: 'bar' };
 const baz = { id: 'baz', image: null, name: 'baz' };
 
-async function open(owned: boolean) {
+async function open(
+  owned: boolean,
+  shared: object | null = { owner: foo, people: [bar] }
+) {
   await page.viewport(1024, 768);
 
   vi.stubGlobal('EventSource', FakeEventSource);
@@ -28,7 +31,7 @@ async function open(owned: boolean) {
       pinned: false,
       projectId: null,
       running: false,
-      shared: { owner: foo, people: [bar] },
+      shared,
       title: 'qux',
     },
     '/api/conversations/people': { people: [bar, baz] },
@@ -182,4 +185,32 @@ test('the owner chooses who is in a shared chat in a dialog that fades out whole
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
   expect(dialog.querySelector('h2')?.textContent).toBe('People in this chat');
+});
+
+test('the owner of a private chat shares it with the people chosen', async () => {
+  const { router, screen, sent } = await open(true, null);
+
+  await screen.getByRole('button', { name: 'Share' }).click();
+
+  const share = screen.getByRole('dialog').getByRole('button', {
+    name: 'Share',
+  });
+
+  await expect.element(share).toBeDisabled();
+
+  await screen.getByRole('checkbox', { name: 'bar' }).click();
+  await share.click();
+
+  await expect
+    .poll(sent)
+    .toEqual([
+      [
+        'PUT',
+        '/api/conversations/1/people',
+        JSON.stringify({ people: ['bar'] }),
+      ],
+    ]);
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  expect(router.state.location.pathname).toBe('/c/1');
 });
