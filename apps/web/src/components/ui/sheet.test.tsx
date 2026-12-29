@@ -1,7 +1,7 @@
 import '@/index.css';
 import { swipe } from '@/test/helpers';
 import { useState } from 'react';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { Sheet, SheetContent, SheetTitle } from './sheet';
@@ -44,4 +44,28 @@ test('a bottom sheet follows a swipe down and closes once it goes far enough', a
   ]).finish(2000);
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('a side sheet ends above the keyboard', async () => {
+  const root = document.documentElement;
+
+  onTestFinished(() => {
+    delete root.dataset.keyboard;
+    root.style.removeProperty('--visible-height');
+  });
+
+  const screen = await render(
+    <Sheet open>
+      <SheetContent aria-describedby={undefined} side='left'>
+        <SheetTitle>foo</SheetTitle>
+      </SheetContent>
+    </Sheet>
+  );
+
+  root.dataset.keyboard = 'open';
+  root.style.setProperty('--visible-height', '300px');
+
+  const sheet = screen.getByRole('dialog').element() as HTMLElement;
+
+  expect(sheet.offsetHeight).toBe(300);
 });

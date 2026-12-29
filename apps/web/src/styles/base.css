@@ -110,6 +110,9 @@
   [data-slot='dialog-content'] [data-slot='command-list'] {
     max-height: calc(var(--visible-height) - 9rem);
   }
+  [data-slot='sheet-content']:is([data-side='left'], [data-side='right']) {
+    height: var(--visible-height);
+  }
   [data-slot='sheet-content'][data-side='bottom'] {
     bottom: calc(100% - var(--visible-height));
     max-height: calc(var(--visible-height) - 2rem);
