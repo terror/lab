@@ -1,13 +1,18 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { MODEL_THINKING_LEVELS } from '@earendil-works/pi-ai/providers/model-schema';
-import type { RunFailureReason } from '@earendil-works/pi-durable';
+import type {
+  ConversationView,
+  DocumentContent,
+  RunFailureReason,
+} from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
 import { assertNever } from './assert';
 import type { ToolName } from './details';
 import type { ModelFailure } from './failure';
 import { ATTACHMENT_NAME_LENGTH } from './lengths';
-import { PLAN_LIMIT, PLAN_STATUSES, STEP_LENGTH } from './plan';
+import type { MacRequest } from './mac';
+import { PLAN_LIMIT, PLAN_STATUSES, type Plan, STEP_LENGTH } from './plan';
 import {
   CHAT_SORTS,
   FONT_NAME,
@@ -17,9 +22,14 @@ import {
   THEMES,
 } from './preferences';
 
-export type ChatEvent = 'ops' | 'plan' | 'status' | 'value';
+export type ChatEvents = {
+  ops: Extract<DocumentContent, { kind: 'delta' }>['ops'];
+  plan: Plan;
+  status: string;
+  value: ConversationView;
+};
 
-export type MacEvent = 'ready' | 'request';
+export type MacEvents = { ready: ''; request: MacRequest };
 
 export const imageTypes = [
   'image/gif',

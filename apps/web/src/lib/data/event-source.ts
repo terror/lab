@@ -1,4 +1,5 @@
 import { assertNever } from '@lab/protocol/assert';
+
 const FIRST_RETRY_MS = 1_000;
 
 const LONGEST_RETRY_MS = 30_000;
@@ -7,9 +8,26 @@ type Link =
   | { kind: 'connected'; source: EventSource }
   | { kind: 'waiting'; timer: number };
 
-export function followEvents<Event extends string>(
+type TextName<Events> = {
+  [Name in keyof Events]: Events[Name] extends string ? Name : never;
+}[keyof Events];
+
+type Listeners<Events> = {
+  json: {
+    [Name in Exclude<keyof Events, TextName<Events>>]: (
+      value: Events[Name]
+    ) => void;
+  };
+  text: { [Name in TextName<Events>]: (text: string) => void };
+};
+
+function names<T extends object>(record: T) {
+  return Object.keys(record) as (keyof T & string)[];
+}
+
+export function followEvents<Events>(
   url: () => string | URL,
-  listeners: Record<Event, (data: string) => void>,
+  { json, text }: Listeners<Events>,
   onDown: () => void
 ) {
   let failures = 0;
@@ -17,13 +35,27 @@ export function followEvents<Event extends string>(
   const connect = (): Link => {
     const source = new EventSource(url());
 
-    for (const [type, listener] of Object.entries<(data: string) => void>(
-      listeners
-    )) {
+    const listen = (type: string, handle: (data: string) => void) =>
       source.addEventListener(type, (event: MessageEvent<string>) => {
-        failures = 0;
-        listener(event.data);
+        try {
+          handle(event.data);
+          failures = 0;
+        } catch (error) {
+          source.close();
+          link = wait();
+          window.reportError(error);
+          onDown();
+        }
       });
+
+    for (const name of names(text)) {
+      listen(name, text[name]);
+    }
+
+    for (const name of names(json)) {
+      listen(name, (data) =>
+        json[name](JSON.parse(data) as Events[typeof name])
+      );
     }
 
     source.addEventListener('error', () => {

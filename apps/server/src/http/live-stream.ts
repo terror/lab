@@ -16,6 +16,17 @@ export function onAbort(signal: AbortSignal, run: () => void) {
   }
 }
 
+export function eventSender<Events>(stream: SSEStreamingApi) {
+  return <Name extends keyof Events & string>(
+    event: Name,
+    data: Events[Name]
+  ) =>
+    stream.writeSSE({
+      data: typeof data === 'string' ? data : JSON.stringify(data),
+      event,
+    });
+}
+
 export function liveStream(
   c: Context,
   closed: AbortController,

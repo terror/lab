@@ -1,5 +1,5 @@
 import type { MacRequest } from '@lab/protocol/mac';
-import type { MacEvent } from '@lab/protocol/schemas';
+import type { MacEvents } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { streamUser } from '../chats/event-streams';
-import { liveStream, onAbort } from '../http/live-stream';
+import { eventSender, liveStream, onAbort } from '../http/live-stream';
 import { uuidParam, validator } from '../http/validator';
 import { MAX_SAVE_BYTES } from './files';
 import { answerMac, answerMacFile, macOf, macReply, openMacLink } from './mac';
@@ -43,14 +43,13 @@ const mac = new Hono()
       closed,
       async (headers) => (await streamUser(headers)) !== undefined,
       async (stream, signal) => {
-        const send = (event: MacEvent, data: string) =>
-          stream.writeSSE({ data, event });
+        const send = eventSender<MacEvents>(stream);
 
         const release = openMacLink(ownerId, {
           close: () => closed.abort(),
           device: id,
           send: (request: MacRequest) => {
-            void send('request', JSON.stringify(request));
+            void send('request', request);
           },
         });
 
