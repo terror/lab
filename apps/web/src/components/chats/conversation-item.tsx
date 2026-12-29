@@ -1,12 +1,12 @@
-import { useTraceMenu } from '@/components/chat/chat-trace';
-import { useSharedMenu } from '@/components/chat/shared-menu';
-import { useChatActions } from '@/components/sidebar/chat-actions';
+import { useChatActions } from '@/components/chats/chat-actions';
 import {
   ChatMenuItems,
   contextParts,
   dropdownParts,
-} from '@/components/sidebar/chat-menu';
-import { RenameInput, useRenaming } from '@/components/sidebar/chat-rename';
+} from '@/components/chats/chat-menu';
+import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
+import { useTraceMenu } from '@/components/chats/chat-trace';
+import { useSharedMenu } from '@/components/chats/shared-menu';
 import {
   ContextMenu,
   ContextMenuContent,

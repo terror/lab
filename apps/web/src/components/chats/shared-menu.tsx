@@ -2,7 +2,7 @@ import {
   ChatPeople,
   LeaveChat,
   ShareChat,
-} from '@/components/chat/chat-people';
+} from '@/components/chats/chat-people';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { useState } from 'react';
 

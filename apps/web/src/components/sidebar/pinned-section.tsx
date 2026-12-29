@@ -1,6 +1,6 @@
+import { ConversationItem } from '@/components/chats/conversation-item';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
-import { ConversationItem } from '@/components/sidebar/conversation-item';
 import { usePinnedConversations } from '@/lib/data/conversations';
 import { loadedItems } from '@/lib/data/paged-list';
 import { AnimatePresence } from 'motion/react';

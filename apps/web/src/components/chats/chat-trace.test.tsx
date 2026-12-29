@@ -1,8 +1,7 @@
+import { ChatHeader } from '@/components/chat/chat-header';
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
-
-import { ChatHeader } from './chat-header';
 
 const steps = [
   {

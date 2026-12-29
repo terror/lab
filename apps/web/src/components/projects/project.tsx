@@ -1,4 +1,5 @@
 import { AppLink } from '@/components/artifacts/artifact-apps';
+import { ConversationItem } from '@/components/chats/conversation-item';
 import { StartComposer } from '@/components/composer/start-composer';
 import {
   type ProjectEditing,
@@ -10,7 +11,6 @@ import { FileDrop } from '@/components/shared/file-drop';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import { Unavailable } from '@/components/shared/unavailable';
-import { ConversationItem } from '@/components/sidebar/conversation-item';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListSkeleton } from '@/components/ui/list-row';
 import { Page } from '@/components/ui/page';

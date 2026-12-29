@@ -1,4 +1,5 @@
 import '@/index.css';
+import { Conversation } from '@/components/chat/conversation';
 import {
   FakeEventSource,
   drag,
@@ -9,8 +10,6 @@ import {
 } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
-
-import { Conversation } from './conversation';
 
 const foo = { id: 'foo', image: null, name: 'foo' };
 const bar = { id: 'bar', image: null, name: 'bar' };

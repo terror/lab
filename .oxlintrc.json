@@ -270,7 +270,7 @@
         "apps/web/src/components/sidebar/account-menu.tsx",
         "apps/web/src/components/asks/approval-card.tsx",
         "apps/web/src/components/composer/attach-menu.tsx",
-        "apps/web/src/components/sidebar/conversation-item.tsx",
+        "apps/web/src/components/chats/conversation-item.tsx",
         "apps/web/src/components/files/document-card.tsx",
         "apps/web/src/components/files/library-tile.tsx",
         "apps/web/src/components/composer/model-option.tsx",
