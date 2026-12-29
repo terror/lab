@@ -7,7 +7,7 @@ import type {
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
 import type { ChatSummary, ComputerPlace } from '@lab/protocol/details';
-import { type SQL, and, eq, isNull, sql } from 'drizzle-orm';
+import { type SQL, and, eq, sql } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 
@@ -15,7 +15,7 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat, openChat } from '../core/records';
+import { liveChat, liveChatsOf, openChat } from '../core/records';
 import { registry } from '../core/registry';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
@@ -172,13 +172,7 @@ export function startOnce(
     const [started] = await db
       .select({ id: table.id })
       .from(table)
-      .where(
-        and(
-          eq(table.ownerId, ownerId),
-          eq(table.requestId, requestId),
-          isNull(table.deletedAt)
-        )
-      );
+      .where(and(liveChatsOf(ownerId), eq(table.requestId, requestId)));
 
     if (started) {
       return started.id;

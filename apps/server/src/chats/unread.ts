@@ -19,7 +19,7 @@ import {
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { ownsOrFollows } from '../core/records';
+import { liveChatsOf, openChats } from '../core/records';
 import { messageData, recentMessages } from '../transcript/message-entry';
 import { askedBy } from '../transcript/payer';
 import { chatStates, running } from './activity';
@@ -80,8 +80,7 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
     .where(
       and(
         isNotNull(table.sharedAt),
-        isNull(table.deletedAt),
-        ownsOrFollows(userId),
+        openChats(userId),
         unreadBy(userId),
         gt(table.lastMessageAt, recent)
       )
@@ -167,7 +166,7 @@ export async function listUnread(user: User) {
 
   const table = schema.conversation;
 
-  const owned = and(eq(table.ownerId, user.id), isNull(table.deletedAt));
+  const owned = liveChatsOf(user.id);
 
   const text = schema.messageText;
 
@@ -232,13 +231,7 @@ export async function listUnread(user: User) {
         title: table.title,
       })
       .from(table)
-      .where(
-        and(
-          ownsOrFollows(user.id),
-          isNull(table.deletedAt),
-          inArray(table.id, [...busyIds])
-        )
-      )
+      .where(and(openChats(user.id), inArray(table.id, [...busyIds])))
       .orderBy(desc(table.lastMessageAt), desc(table.id)),
   ]);
 

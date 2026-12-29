@@ -3,6 +3,7 @@ import { schema } from '@lab/db';
 import { and, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import { liveChatsOf } from '../core/records';
 import { type Segment, lineage } from '../transcript/lineage';
 
 const table = schema.conversation;
@@ -45,13 +46,7 @@ async function liveChats(ownerId: string, ids: readonly ConversationId[]) {
   const rows = await db
     .select({ id: table.id })
     .from(table)
-    .where(
-      and(
-        inArray(table.id, [...ids]),
-        eq(table.ownerId, ownerId),
-        isNull(table.deletedAt)
-      )
-    );
+    .where(and(inArray(table.id, [...ids]), liveChatsOf(ownerId)));
 
   return new Set(rows.map((row) => row.id));
 }
@@ -75,9 +70,8 @@ export async function chatForks(
     .from(table)
     .where(
       and(
-        eq(table.ownerId, ownerId),
+        liveChatsOf(ownerId),
         isNull(table.branch),
-        isNull(table.deletedAt),
         or(
           and(eq(table.parentId, origin), isNull(table.parentEntryId)),
           ...segments.map((segment, index) =>

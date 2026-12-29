@@ -16,7 +16,7 @@ import { z } from 'zod';
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
-import { ownsOrFollows } from '../core/records';
+import { listed, notTrashed, openChats } from '../core/records';
 import { askedBy } from '../transcript/payer';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
@@ -39,22 +39,16 @@ const filters = {
         isNotNull(schema.conversation.pinnedAt),
         isNotNull(schema.conversation.projectId)
       ),
-      eq(schema.conversation.aside, false),
-      isNull(schema.conversation.deletedAt)
+      listed
     ),
-  pinned: () =>
-    and(
-      isNotNull(schema.conversation.pinnedAt),
-      isNull(schema.conversation.deletedAt)
-    ),
+  pinned: () => and(isNotNull(schema.conversation.pinnedAt), notTrashed),
   recent: () =>
     and(
       isNull(schema.conversation.agent),
       isNull(schema.conversation.pinnedAt),
       isNull(schema.conversation.projectId),
       isNull(schema.conversation.sharedAt),
-      eq(schema.conversation.aside, false),
-      isNull(schema.conversation.deletedAt)
+      listed
     ),
 };
 
@@ -157,13 +151,7 @@ export async function listActive(userId: string) {
   const rows = await db
     .select({ id: table.id, ownerId: table.ownerId, title: table.title })
     .from(table)
-    .where(
-      and(
-        inArray(table.id, ids),
-        isNull(table.deletedAt),
-        ownsOrFollows(userId)
-      )
-    )
+    .where(and(inArray(table.id, ids), openChats(userId)))
     .orderBy(table.id);
 
   const asking = await waitingFor(userId, rows);
@@ -192,7 +180,7 @@ export async function listShared(userId: string) {
     .where(
       and(
         isNotNull(table.sharedAt),
-        isNull(table.deletedAt),
+        notTrashed,
         or(
           isNotNull(member.userId),
           and(

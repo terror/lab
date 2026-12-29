@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, desc, eq, isNotNull, isNull, not, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, not, sql } from 'drizzle-orm';
 import { type AnyPgColumn, alias } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { withAsides } from '../core/records';
+import { liveChatsOf, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { removeChatFolder } from '../sandbox/service';
@@ -145,13 +145,7 @@ export const conversations: Trashable = {
     const rows = await db
       .update(table)
       .set({ deletedAt: new Date() })
-      .where(
-        and(
-          withAsides(toConversationId(id)),
-          eq(table.ownerId, ownerId),
-          isNull(table.deletedAt)
-        )
-      )
+      .where(and(withAsides(toConversationId(id)), liveChatsOf(ownerId)))
       .returning({ id: table.id });
 
     return rows.length > 0 ? rows.map((row) => row.id) : undefined;

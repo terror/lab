@@ -1,8 +1,9 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import { liveChatsOf } from '../core/records';
 import { lineage, within } from '../transcript/lineage';
 
 const table = schema.conversation;
@@ -19,9 +20,8 @@ export async function chatSides(ownerId: string, id: ConversationId) {
     .from(table)
     .where(
       and(
-        eq(table.ownerId, ownerId),
+        liveChatsOf(ownerId),
         eq(table.branch, 'side'),
-        isNull(table.deletedAt),
         within(own, {
           conversationId: table.parentId,
           entryId: table.parentEntryId,

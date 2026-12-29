@@ -1,13 +1,13 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
-import { ownsOrFollows } from '../core/records';
+import { openChats } from '../core/records';
 import { queryRows } from '../core/rows';
 import { readUserDoc } from '../core/user-docs';
 import { validator } from '../http/validator';
@@ -162,8 +162,7 @@ const usage = new Hono()
         schema.conversation,
         and(
           eq(schema.conversation.id, table.conversationId),
-          isNull(schema.conversation.deletedAt),
-          ownsOrFollows(user.id)
+          openChats(user.id)
         )
       )
       .where(scope)

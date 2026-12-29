@@ -3,12 +3,12 @@ import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { AppEntry, pages } from '@lab/harness';
 import { appWriters, readDetails } from '@lab/protocol/details';
-import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { contains } from '../core/records';
+import { contains, notTrashed } from '../core/records';
 import { storable } from '../core/text';
 import { ancestors } from '../transcript/lineage';
 import { entryPipeline } from '../transcript/pipeline';
@@ -215,7 +215,7 @@ export async function listApps(
     .where(
       and(
         eq(table.ownerId, ownerId),
-        isNull(schema.conversation.deletedAt),
+        notTrashed,
         ...terms.map((term) => contains(table.title, term))
       )
     )
