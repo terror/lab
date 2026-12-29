@@ -1,6 +1,6 @@
-import { NewSharedChat } from '@/components/chat/chat-people';
+import { NewSharedChat } from '@/components/chats/chat-people';
+import { ConversationItem } from '@/components/chats/conversation-item';
 import { CompactLoadError } from '@/components/shared/load-error';
-import { ConversationItem } from '@/components/sidebar/conversation-item';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';

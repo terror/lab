@@ -1,4 +1,8 @@
 import {
+  ConversationItem,
+  indicators,
+} from '@/components/chats/conversation-item';
+import {
   type ProjectEditing,
   ProjectDialog,
 } from '@/components/projects/project-dialog';
@@ -6,10 +10,6 @@ import { ProjectFlask } from '@/components/projects/project-flask';
 import { ProjectMenu } from '@/components/projects/project-menu';
 import { useProjectActivity } from '@/components/projects/project-now';
 import { CompactLoadError } from '@/components/shared/load-error';
-import {
-  ConversationItem,
-  indicators,
-} from '@/components/sidebar/conversation-item';
 import {
   MotionSidebarRow,
   SidebarRow,
