@@ -1,4 +1,4 @@
-import { readApproval } from '@lab/protocol/details';
+import { asksQuestion, readApproval } from '@lab/protocol/details';
 
 import type { Call, Part } from './parts';
 import type { Round, Row, Span } from './rows';
@@ -134,9 +134,7 @@ function asks(calls: readonly Call[], results: Results) {
     const result = results.get(call.id);
 
     const asked =
-      call.name === 'ask_user' ||
-      call.name === 'location_ask' ||
-      readApproval(result?.details) !== undefined;
+      asksQuestion(call.name) || readApproval(result?.details) !== undefined;
 
     return asked && result?.span ? [result.span] : [];
   });

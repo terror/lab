@@ -409,12 +409,20 @@ export function readError(value: unknown) {
   return read(failed, value)?.error;
 }
 
+const questions: ReadonlySet<string> = new Set<ToolName>([
+  'ask_user',
+  'location_ask',
+]);
+
+export function asksQuestion(name: string) {
+  return questions.has(name);
+}
+
 export function awaitsUser(name: string, value: unknown) {
   const request = readApproval(value);
 
   return (
-    name === 'ask_user' ||
-    name === 'location_ask' ||
+    asksQuestion(name) ||
     (request !== undefined && request.decision === undefined)
   );
 }
