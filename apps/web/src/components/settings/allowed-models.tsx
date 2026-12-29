@@ -117,7 +117,7 @@ function ModelList({
           value={search}
         />
       </InputGroup>
-      <ul className='-mx-2 h-96 min-h-0 shrink overflow-y-auto'>
+      <ul className='-mx-3 h-96 min-h-0 shrink overflow-y-auto'>
         {shown.map((model) => {
           const fixed = sameModel(model, locked);
 
@@ -125,7 +125,7 @@ function ModelList({
             <ListRow
               key={`${model.provider}:${model.id}`}
               asChild
-              className='mx-0'
+              className='mx-0 pr-1.5'
             >
               <label>
                 <Checkbox
