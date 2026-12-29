@@ -1,43 +1,53 @@
+import {
+  type ClientServiceId,
+  connectorServices,
+} from '@lab/protocol/connectors';
+
 import { env } from '../env';
 
-type Service = {
-  about: string;
+type Client = {
   clientId: string | undefined;
   clientSecret: string | undefined;
   issuer: string;
-  name: string;
   parameters: Record<string, string>;
   scope: string;
+};
+
+type Service = Client & {
+  about: string;
+  clientId: string;
+  clientSecret: string;
+  name: string;
   url: string;
 };
 
-function services() {
-  const known: Service[] = [
-    {
-      about: 'Mail, drafts and labels',
+function services(): Service[] {
+  const clients: Record<ClientServiceId, Client> = {
+    gmail: {
       clientId: env.GMAIL_CLIENT_ID,
       clientSecret: env.GMAIL_CLIENT_SECRET,
       issuer: 'https://accounts.google.com',
-      name: 'Gmail',
       parameters: { access_type: 'offline', prompt: 'consent' },
       scope: 'https://www.googleapis.com/auth/gmail.modify',
-      url: 'https://gmailmcp.googleapis.com/mcp/v1',
     },
-    {
-      about: 'Code and pull requests',
+    github: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
       issuer: 'https://github.com/login/oauth',
-      name: 'GitHub',
       parameters: {},
       scope: 'repo read:org read:user notifications',
-      url: 'https://api.githubcopilot.com/mcp/',
     },
-  ];
+  };
 
-  return known.flatMap(({ clientId, clientSecret, ...service }) =>
-    clientId && clientSecret ? [{ ...service, clientId, clientSecret }] : []
-  );
+  return (Object.keys(clients) as ClientServiceId[]).flatMap((id) => {
+    const { about, name, url } = connectorServices[id];
+
+    const { clientId, clientSecret, ...client } = clients[id];
+
+    return clientId && clientSecret
+      ? [{ about, name, url, ...client, clientId, clientSecret }]
+      : [];
+  });
 }
 
 export function listServices() {

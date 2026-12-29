@@ -29,6 +29,7 @@ import {
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { cn } from '@/lib/utils';
+import { connectorServices } from '@lab/protocol/connectors';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
@@ -38,57 +39,11 @@ import { KeyField } from './connector-key';
 
 const SHOWN = 4;
 
-const openServices = [
-  {
-    about: 'Pages and databases',
-    name: 'Notion',
-    url: 'https://mcp.notion.com/mcp',
-  },
-  {
-    about: 'Tasks and projects',
-    name: 'Todoist',
-    url: 'https://ai.todoist.net/mcp',
-  },
-  {
-    about: 'Issues and projects',
-    name: 'Linear',
-    url: 'https://mcp.linear.app/mcp',
-  },
-  {
-    about: 'Bases and records',
-    name: 'Airtable',
-    url: 'https://mcp.airtable.com/mcp',
-  },
-  {
-    about: 'Errors and alerts',
-    name: 'Sentry',
-    url: 'https://mcp.sentry.dev/mcp',
-  },
-  {
-    about: 'Deployments and logs',
-    name: 'Vercel',
-    url: 'https://mcp.vercel.com/',
-  },
-  {
-    about: 'Sites, storage and DNS',
-    name: 'Cloudflare',
-    url: 'https://mcp.cloudflare.com/mcp',
-  },
-  {
-    about: 'Services and logs',
-    name: 'Railway',
-    url: 'https://mcp.railway.com',
-  },
-];
+const known = Object.values(connectorServices);
 
-const keyServices = [
-  {
-    about: 'Deploys and logs',
-    keysUrl: 'https://dashboard.render.com/u/settings',
-    name: 'Render',
-    url: 'https://mcp.render.com/mcp',
-  },
-];
+const openServices = known.filter(({ access }) => access === 'open');
+
+const keyServices = known.filter((service) => service.access === 'key');
 
 function keyService(url: string) {
   return keyServices.find((service) => service.url === url);
