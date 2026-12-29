@@ -109,7 +109,6 @@ export function MemoryBrowser({
           {toolbar && (
             <div className='flex flex-wrap items-center justify-between gap-3'>
               <Pills
-                className='-ml-3'
                 label='Filter'
                 onValueChange={show}
                 options={views}
