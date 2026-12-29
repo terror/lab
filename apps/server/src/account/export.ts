@@ -1,15 +1,15 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { readUserDocs } from '@lab/harness';
-import { and, asc, eq, exists, gte, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, not, or, sql } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { flushAll } from '../pipelines/pipelines';
-import { listProjects } from '../projects/service';
 import { listTasks } from '../schedules/service';
+import { purged } from '../trash/chats';
 
 type Owned = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends
@@ -42,12 +42,7 @@ function kept({
   entryId: AnyPgColumn;
 }) {
   return or(
-    notExists(
-      db
-        .select({ id: deletion.id })
-        .from(deletion)
-        .where(eq(deletion.id, conversationId))
-    ),
+    not(purged(conversationId)),
     exists(
       db
         .select({ id: branch.id })
@@ -74,7 +69,12 @@ async function ownedRows(ownerId: string) {
         updatedAt: schema.app.updatedAt,
       })
       .from(schema.app)
-      .where(eq(schema.app.ownerId, ownerId))
+      .where(
+        and(
+          eq(schema.app.ownerId, ownerId),
+          not(purged(schema.app.conversationId))
+        )
+      )
       .orderBy(asc(schema.app.updatedAt)),
     artifactPin: await db
       .select({
@@ -84,7 +84,12 @@ async function ownedRows(ownerId: string) {
         projectId: schema.artifactPin.projectId,
       })
       .from(schema.artifactPin)
-      .where(eq(schema.artifactPin.ownerId, ownerId))
+      .where(
+        and(
+          eq(schema.artifactPin.ownerId, ownerId),
+          not(purged(schema.artifactPin.conversationId))
+        )
+      )
       .orderBy(asc(schema.artifactPin.createdAt)),
     artifactState: await db
       .select({
@@ -102,9 +107,12 @@ async function ownedRows(ownerId: string) {
         deletedAt: schema.conversation.deletedAt,
         id: schema.conversation.id,
         projectId: schema.conversation.projectId,
-        title: schema.conversation.title,
+        title: sql<
+          string | null
+        >`case when ${deletion.id} is null then ${schema.conversation.title} end`,
       })
       .from(schema.conversation)
+      .leftJoin(deletion, eq(deletion.id, schema.conversation.id))
       .where(eq(schema.conversation.ownerId, ownerId))
       .orderBy(asc(schema.conversation.createdAt)),
     conversationMember: await db
@@ -118,7 +126,12 @@ async function ownedRows(ownerId: string) {
         schema.conversation,
         eq(schema.conversation.id, schema.conversationMember.conversationId)
       )
-      .where(eq(schema.conversationMember.userId, ownerId))
+      .where(
+        and(
+          eq(schema.conversationMember.userId, ownerId),
+          not(purged(schema.conversationMember.conversationId))
+        )
+      )
       .orderBy(asc(schema.conversationMember.joinedAt)),
     libraryItem: await db
       .select({
@@ -147,7 +160,16 @@ async function ownedRows(ownerId: string) {
         and(eq(schema.messageText.ownerId, ownerId), kept(schema.messageText))
       )
       .orderBy(asc(schema.messageText.entryId)),
-    project: await listProjects(ownerId),
+    project: await db
+      .select({
+        deletedAt: schema.project.deletedAt,
+        id: schema.project.id,
+        instructions: schema.project.instructions,
+        name: schema.project.name,
+      })
+      .from(schema.project)
+      .where(eq(schema.project.ownerId, ownerId))
+      .orderBy(asc(schema.project.createdAt)),
     projectFile: await db
       .select({
         content: schema.projectFile.content,

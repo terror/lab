@@ -1,12 +1,23 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { artifactChat, call, chat, entries, settle } from '../../test/client';
+import {
+  artifactChat,
+  branch,
+  call,
+  chat,
+  entries,
+  settle,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
 import app from '../app';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 
@@ -65,14 +76,7 @@ test('exports leave out permanently deleted messages after a branch', async () =
     ({ model }) => model?.[0]?.role === 'user'
   )!.id;
 
-  const { body: branch } = await call(
-    headers,
-    'POST',
-    `/conversations/${id}/branches`,
-    { content: 'baz', entryId, kind: 'edit' }
-  );
-
-  await settle(branch.id);
+  await branch(headers, id, { content: 'baz', entryId, kind: 'edit' });
   await call(headers, 'DELETE', `/conversations/${id}`);
   await call(headers, 'DELETE', `/trash/conversation/${id}`);
 
@@ -86,6 +90,58 @@ test('exports leave out permanently deleted messages after a branch', async () =
     ['foo', 'foo'],
     ['baz', 'foo'],
   ]);
+});
+
+test('exports keep trashed projects and leave out chats deleted forever', async () => {
+  const [headers, member] = [await signIn(), await person()];
+
+  const id = await artifactChat(headers);
+
+  await call(headers, 'PUT', `/conversations/${id}/artifacts/bar/pin`, {
+    projectId: null,
+  });
+
+  const entryId = (await entries(headers, id)).at(-1)!.id;
+
+  await branch(headers, id, { entryId, kind: 'retry' });
+
+  await db
+    .update(schema.conversation)
+    .set({ sharedAt: new Date() })
+    .where(eq(schema.conversation.id, id));
+
+  await db
+    .insert(schema.conversationMember)
+    .values({ conversationId: id, userId: member.id });
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  const { body: created } = await call(headers, 'POST', '/projects', {
+    name: 'baz',
+  });
+
+  await call(headers, 'DELETE', `/projects/${created.project.id}`);
+
+  const { body } = await call(headers, 'GET', '/profile/export');
+
+  expect({
+    artifacts: body.artifacts,
+    projects: body.projects.map(
+      ({ deletedAt, name }: { deletedAt: string | null; name: string }) => [
+        name,
+        deletedAt !== null,
+      ]
+    ),
+    sharedChats: (await call(member.headers, 'GET', '/profile/export')).body
+      .sharedChats,
+    titles: body.chats.map(({ title }: { title: string | null }) => title),
+  }).toEqual({
+    artifacts: { apps: [], pins: [], state: [] },
+    projects: [['baz', true]],
+    sharedChats: [],
+    titles: [null, 'foo'],
+  });
 });
 
 test('users can export their artifacts, files and usage', async () => {
