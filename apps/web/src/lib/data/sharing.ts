@@ -46,7 +46,13 @@ export function useSharedChats() {
       hasStaleRun(state.data?.chats ?? [], active)
         ? ACTIVE_CHATS_MS
         : IDLE_CHATS_MS,
-    select: ({ chats }) => ({ chats: markActive(chats ?? [], active) }),
+    select: ({ chats }) => ({
+      chats: markActive(chats ?? [], active).map((chat) => ({
+        ...chat,
+        pinned: false,
+        projectId: null,
+      })),
+    }),
   });
 }
 
