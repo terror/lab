@@ -16,8 +16,8 @@ async function renderWorkspace(style?: CSSProperties) {
       });
     }
 
-    if (pathname === '/api/preferences') {
-      return Response.json({ preferences: defaultPreferences });
+    if (pathname.startsWith('/api/preferences')) {
+      return Response.json({ fresh: false, preferences: defaultPreferences });
     }
 
     return Response.json({
@@ -61,6 +61,22 @@ test('new chat in the menu closes it and puts the cursor in the message box, eve
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+});
+
+test('search in the menu closes it and puts the cursor in the search box', async () => {
+  const screen = await renderWorkspace();
+
+  await screen.getByRole('button', { name: 'Open menu' }).click();
+  await screen
+    .getByRole('dialog', { name: 'Menu' })
+    .getByRole('button', { name: 'Search' })
+    .click();
+
+  await expect
+    .poll(() => document.querySelector('[data-slot=sheet-content]'))
+    .toBeNull();
+
+  await expect.element(screen.getByPlaceholder('Search Lab')).toHaveFocus();
 });
 
 test('swiping right opens the menu and swiping left closes it', async () => {
