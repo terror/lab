@@ -7,6 +7,7 @@ import {
 import {
   applyEdits,
   artifactEdits,
+  bool,
   labTool,
   obj,
   opt,
@@ -27,9 +28,11 @@ import {
   STORE_VALUE_LENGTH,
 } from '@lab/protocol/lengths';
 
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { requirePayer } from '../transcript/payer';
+import { addToHome, onHome, removeFromHome } from './home';
 import { appChat, reachableApps } from './reach';
 import { changeValue, readValues } from './state';
 
@@ -203,6 +206,8 @@ const list = readTool({
 
     const apps = found.slice(0, LIST_LIMIT);
 
+    const kept = await onHome(await requirePayer(api.conversationId));
+
     return {
       details: {
         apps: apps.map(({ chat, id, title }) => ({ chat, id, title })),
@@ -210,8 +215,17 @@ const list = readTool({
       },
       output: listing(apps, {
         empty: 'No matching artifacts.',
-        line: ({ chat, from, id, title, updatedAt }) =>
-          `"${title}" (id ${id}, chat ${chat}, ${updatedAt.slice(0, 10)}${from ? `, shared by ${from}` : ''})`,
+        line: ({ chat, from, id, title, updatedAt }) => {
+          const facts = [
+            `id ${id}`,
+            `chat ${chat}`,
+            updatedAt.slice(0, 10),
+            ...(from ? [`shared by ${from}`] : []),
+            ...(kept.has(`${chat}/${id}`) ? ['on the home page'] : []),
+          ];
+
+          return `"${title}" (${facts.join(', ')})`;
+        },
         note:
           found.length > LIST_LIMIT
             ? `Only the newest ${LIST_LIMIT} are listed. Use a query to find older ones.`
@@ -221,10 +235,48 @@ const list = readTool({
   },
 });
 
+const home = labTool({
+  name: 'artifact_home',
+  description: descriptions.artifactHome,
+  callers: ['model', 'tools'],
+  parameters: obj({
+    chat: chatParameter,
+    id: artifactId,
+    shown: bool({
+      description: 'True to put it on the home page, false to take it off.',
+    }),
+  }),
+  execute: async ({ chat, id, shown }, api, context) => {
+    const artifact = await findArtifact(api, context, { chat, id });
+
+    if (!artifact) {
+      return failure(`No artifact has the id "${id}".`);
+    }
+
+    const { title } = artifact;
+    const userId = await requirePayer(api.conversationId);
+
+    if (shown) {
+      await addToHome(db, [userId], artifact.id, id);
+    } else {
+      await removeFromHome(userId, artifact.id, id);
+    }
+
+    return {
+      details: { id, shown, title },
+      output: text(
+        shown
+          ? `"${title}" (${id}) is on the user's home page.`
+          : `"${title}" (${id}) is off the user's home page.`
+      ),
+    };
+  },
+});
+
 export const apps = defineExtension({
   name: 'lab.apps',
   sections: [section('apps', () => templates.apps)],
-  tools: [list],
+  tools: [home, list],
 });
 
 export const artifactApps = defineExtension({

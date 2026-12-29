@@ -5,6 +5,7 @@ export const toolPolicy: Record<
   { outside: boolean; withheld: boolean }
 > = {
   artifact_create: { outside: false, withheld: false },
+  artifact_home: { outside: false, withheld: true },
   artifact_list: { outside: true, withheld: true },
   artifact_read: { outside: true, withheld: false },
   artifact_state_read: { outside: true, withheld: false },

@@ -350,6 +350,25 @@ test('unpinning a chat says so at every step', () => {
   ]);
 });
 
+function homeSteps(shown: boolean) {
+  return [
+    line('artifact_home', true, { shown })[0],
+    line(
+      'artifact_home',
+      false,
+      { shown },
+      { id: 'foo', shown, title: 'bar' }
+    )[0],
+  ];
+}
+
+test('putting an app on the home page and taking it off read differently', () => {
+  expect([homeSteps(true), homeSteps(false)]).toEqual([
+    ['Adding an app to the home page', 'Added an app to the home page'],
+    ['Removing an app from the home page', 'Removed an app from the home page'],
+  ]);
+});
+
 test('every Lab tool that fails says what it couldn’t do', () => {
   const view = {
     active: false,

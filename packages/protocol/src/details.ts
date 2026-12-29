@@ -201,6 +201,7 @@ const validators = {
     title: str(),
     version: int(),
   }),
+  artifact_home: details({ id: str(), shown: bool(), title: str() }),
   artifact_list: details({
     apps: arr(record({ chat: int(), id: str(), title: str() })),
     count: int(),
