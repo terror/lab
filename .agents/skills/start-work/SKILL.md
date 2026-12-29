@@ -33,15 +33,8 @@ bun install --frozen-lockfile
 
 ## Find your way
 
-| Path | What is there |
-| --- | --- |
-| `apps/web` | the web app, with shared components in `src/components/ui` |
-| `apps/server` | the API, the chat engine and the MCP server |
-| `apps/desktop` | the desktop app, a native window around the web app |
-| `packages/protocol` | what the server and the apps share |
-| `packages/harness` | the agent's prompts and extensions |
-| `packages/app-kit` | what apps made in Lab run on |
-| `packages/db` | the database schema and migrations |
+`AGENTS.md` says what each package is for and where to start for each kind of
+change.
 
 Read the code around the change first, and search for everything else that uses
 what you are changing: other screens, stories, tests and wording.
