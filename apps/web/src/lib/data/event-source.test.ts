@@ -1,4 +1,4 @@
-import { FakeEventSource } from '@/test/helpers';
+import { FakeEventSource, hide } from '@/test/helpers';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { followEvents } from './event-source';
@@ -63,4 +63,43 @@ test('an event that can’t be handled opens the stream again, waiting longer un
       { closed: true, later: true, soon: true },
     ],
   });
+});
+
+test('a stream that gives a longest time away opens again after it', () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+  vi.useFakeTimers({ toFake: ['Date'] });
+
+  onTestFinished(() => {
+    hide(false);
+    vi.useRealTimers();
+  });
+
+  const cases = [
+    { away: 1001, longestAway: undefined },
+    { away: 1000, longestAway: 1000 },
+    { away: 1001, longestAway: 1000 },
+  ];
+
+  const reopened = cases.map(({ away, longestAway }) => {
+    const unfollow = followEvents<{ foo: string }>(
+      () => '/foo',
+      { json: {}, text: { foo: vi.fn<(text: string) => void>() } },
+      vi.fn<() => void>(),
+      longestAway
+    );
+
+    const source = FakeEventSource.current;
+
+    hide(true);
+    vi.setSystemTime(Date.now() + away);
+    hide(false);
+
+    const again = FakeEventSource.current !== source;
+
+    unfollow();
+
+    return again;
+  });
+
+  expect(reopened).toEqual([false, false, true]);
 });
