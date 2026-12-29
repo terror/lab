@@ -46,7 +46,7 @@ export async function readValue(
 }
 
 export function saveValue(
-  ownerId: string,
+  { ownerId, userId }: { ownerId: string; userId: string },
   conversationId: ConversationId,
   artifactId: string,
   { key, value }: { key: string; value: string }
@@ -77,7 +77,10 @@ export function saveValue(
     await reserveStorage(
       tx,
       ownerId,
-      Buffer.byteLength(key) + Buffer.byteLength(value) - (existing?.bytes ?? 0)
+      Buffer.byteLength(key) +
+        Buffer.byteLength(value) -
+        (existing?.bytes ?? 0),
+      userId
     );
 
     await tx
