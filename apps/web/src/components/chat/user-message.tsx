@@ -6,6 +6,12 @@ import { ImageCard } from '@/components/files/image-card';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { LabMark } from '@/components/ui/lab-mark';
 import { Mention } from '@/components/ui/mention';
@@ -19,15 +25,25 @@ import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { splitQuotes } from '@/lib/chat/quotes';
 import { type Speaker, useSpeakersIn } from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
+import { copyText } from '@/lib/clipboard';
 import { useUnsentEdit } from '@/lib/data/branches';
 import { uploadUrl } from '@/lib/data/uploads';
+import { notifyError } from '@/lib/feel/notify';
 import { focusAtEnd } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useMediaQuery, usePhone } from '@/lib/media';
+import { canShare, shareText } from '@/lib/share';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { splitMentions } from '@lab/protocol/mentions';
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Pencil,
+  Share,
+  X,
+} from 'lucide-react';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -197,6 +213,50 @@ function SharedText({ text }: { text: string }) {
   );
 }
 
+function HoldMenu({
+  children,
+  onEdit,
+  text,
+}: {
+  children: ReactNode;
+  onEdit: (() => void) | undefined;
+  text: string;
+}) {
+  const phone = usePhone();
+
+  if (!phone) {
+    return children;
+  }
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem
+          onSelect={() => {
+            copyText(text).catch((error: Error) => notifyError(error.message));
+          }}
+        >
+          <Copy aria-hidden='true' />
+          Copy
+        </ContextMenuItem>
+        {onEdit && (
+          <ContextMenuItem onSelect={onEdit}>
+            <Pencil aria-hidden='true' />
+            Edit
+          </ContextMenuItem>
+        )}
+        {canShare && (
+          <ContextMenuItem onSelect={() => shareText(text)}>
+            <Share aria-hidden='true' />
+            Share
+          </ContextMenuItem>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}
+
 export function UserMessage({
   bubble,
   entryId,
@@ -233,6 +293,11 @@ export function UserMessage({
       node.focus();
     }
   }, []);
+
+  const startEditing = () => {
+    setOpened(true);
+    setEdit(bubble.text);
+  };
 
   const align = speaker ? 'start' : 'end';
 
@@ -292,26 +357,30 @@ export function UserMessage({
               !speaker && 'flex-row-reverse'
             )}
           >
-            <Bubble align={align}>
-              <BubbleContent
-                className={cn(
-                  'flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap',
-                  speaker && !next && 'rounded-tl-md'
-                )}
-              >
-                {quotes.map((quote, index) => (
-                  <blockquote
-                    key={index}
-                    className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
-                  >
-                    {quote}
-                  </blockquote>
-                ))}
-                {text && (
-                  <div>{bubble.author ? <SharedText text={text} /> : text}</div>
-                )}
-              </BubbleContent>
-            </Bubble>
+            <HoldMenu onEdit={onEdit && startEditing} text={bubble.text}>
+              <Bubble align={align}>
+                <BubbleContent
+                  className={cn(
+                    'flex flex-col gap-2 rounded-2xl px-4 text-base whitespace-pre-wrap',
+                    speaker && !next && 'rounded-tl-md'
+                  )}
+                >
+                  {quotes.map((quote, index) => (
+                    <blockquote
+                      key={index}
+                      className='line-clamp-4 border-l-2 border-foreground/20 pl-3 text-sm text-muted-foreground'
+                    >
+                      {quote}
+                    </blockquote>
+                  ))}
+                  {text && (
+                    <div>
+                      {bubble.author ? <SharedText text={text} /> : text}
+                    </div>
+                  )}
+                </BubbleContent>
+              </Bubble>
+            </HoldMenu>
             {onAsk && text && (
               <div
                 className={cn(
@@ -332,10 +401,7 @@ export function UserMessage({
               <div className='hover-reveal group-hover/message:opacity-100'>
                 <IconButton
                   label='Edit'
-                  onClick={() => {
-                    setOpened(true);
-                    setEdit(bubble.text);
-                  }}
+                  onClick={startEditing}
                   ref={editButton}
                 >
                   <Pencil aria-hidden='true' className='size-4' />
