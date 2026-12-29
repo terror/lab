@@ -1,12 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import { setTweaks } from '@lab/app-kit/tweaks';
-import {
-  type Artifact,
-  ArtifactsDoc,
-  artifactVersions,
-  changeArtifact,
-} from '@lab/harness';
+import { type Artifact, ArtifactsDoc, changeArtifact } from '@lab/harness';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
@@ -38,11 +33,10 @@ import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
 import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
-import { appImage, copyArtifact, withChatImages } from './copy';
+import { appImage, copyArtifact } from './copy';
 import { holidaysQuery, readHolidays } from './holidays';
 import { addToHome, removeFromHome } from './home';
 import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
@@ -51,6 +45,7 @@ import { ratesQuery, readRates } from './rates';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
 import { reportTrial } from './trial';
+import { restoreVersion, versionsOf } from './versions';
 import { readWeather, weatherQuery } from './weather';
 
 const artifactIds = new RegExp(
@@ -159,13 +154,6 @@ const artifact = createMiddleware<{
 
   await next();
 });
-
-function versionsOf(conversation: Conversation, artifactId: string) {
-  return conversation.commit(
-    (tx) => artifactVersions(tx, conversation.id, artifactId),
-    BACKGROUND_CONTEXT
-  );
-}
 
 const artifacts = new Hono()
   .use(requireUser)
@@ -329,25 +317,11 @@ const artifacts = new Hono()
     async (c) => {
       const { conversation, ownerId, shared } = c.var;
 
-      const { id: userId } = c.get('user');
-
-      const joint = shared || ownerId !== userId;
-
-      const outside =
-        joint || (await readOutside(conversation.id, BACKGROUND_CONTEXT));
-
-      const { content } = c.var.artifact;
-
       const id = await copyArtifact(
-        userId,
+        c.get('user').id,
+        { id: conversation.id, ownerId, shared },
         c.req.valid('param').artifactId,
-        {
-          ...c.var.artifact,
-          content: joint
-            ? await withChatImages(content, conversation.id)
-            : content,
-        },
-        outside
+        c.var.artifact
       );
 
       return c.json({ id }, 201);
@@ -401,18 +375,9 @@ const artifacts = new Hono()
     async (c) => {
       const { artifactId, version } = c.req.valid('param');
 
-      const { conversation } = c.var;
-
-      const versions = await versionsOf(conversation, artifactId);
-
-      const restored = found(
-        versions.find((item) => item.version === version),
+      found(
+        await restoreVersion(c.var.conversation, artifactId, version),
         'Version not found'
-      );
-
-      await conversation.commit(
-        (tx) => changeArtifact(tx, conversation.id, artifactId, () => restored),
-        BACKGROUND_CONTEXT
       );
 
       return c.body(null, 204);

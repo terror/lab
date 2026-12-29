@@ -194,6 +194,7 @@ const written = record({
 const saved = compile(savedFile);
 
 const validators = {
+  artifact_copy: details({ chat: int(), id: str(), title: str() }),
   artifact_create: details({
     id: str(),
     kit: opt(int()),
@@ -207,6 +208,8 @@ const validators = {
     count: int(),
   }),
   artifact_read: details({ id: str(), title: str(), version: int() }),
+  artifact_rename: details({ id: str(), title: str() }),
+  artifact_restore: details({ id: str(), title: str(), version: int() }),
   artifact_state_read: details({ id: str(), keys: int(), title: str() }),
   artifact_state_update: details({ id: str(), key: str(), title: str() }),
   artifact_update: details({
@@ -217,6 +220,7 @@ const validators = {
     title: str(),
     version: int(),
   }),
+  artifact_versions: details({ count: int(), id: str(), title: str() }),
   ask_user: details({
     answer: opt(str()),
     options: arr(str()),

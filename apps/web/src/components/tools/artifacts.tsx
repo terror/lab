@@ -2,7 +2,14 @@ import type { Shown } from '@/components/artifacts/app-view';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
 import { appWriters, readDetails } from '@lab/protocol/details';
-import { House, LayoutTemplate, Search } from 'lucide-react';
+import {
+  Copy,
+  History,
+  House,
+  LayoutTemplate,
+  Pencil,
+  Search,
+} from 'lucide-react';
 
 import { Building, Live, Superseded } from './artifact-card';
 import { counted, namedTitle, quoted, text } from './format';
@@ -108,6 +115,18 @@ function appPreview(name: string, meta: string) {
 }
 
 export const artifactRenderers = {
+  artifact_copy: {
+    icon: Copy,
+    preview: ({ details }) =>
+      details && (
+        <PreviewList
+          items={[
+            { chatId: details.chat, key: details.id, label: details.title },
+          ]}
+        />
+      ),
+    title: ({ active }) => (active ? 'Copying an app' : 'Copied an app'),
+  },
   artifact_create: {
     icon: LayoutTemplate,
     inline: artifactCard,
@@ -154,6 +173,17 @@ export const artifactRenderers = {
       details && appPreview(details.title, `version ${details.version}`),
     title: artifactTitle('Reading an app', 'Read'),
   },
+  artifact_rename: {
+    icon: Pencil,
+    preview: ({ details }) => details && appPreview(details.title, 'Renamed'),
+    title: ({ active }) => (active ? 'Renaming an app' : 'Renamed an app'),
+  },
+  artifact_restore: {
+    icon: History,
+    preview: ({ details }) =>
+      details && appPreview(details.title, `version ${details.version}`),
+    title: ({ active }) => (active ? 'Restoring an app' : 'Restored an app'),
+  },
   artifact_state_read: {
     icon: LayoutTemplate,
     preview: ({ details }) =>
@@ -169,5 +199,12 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: artifactTitle('Updating an app', 'Updated'),
+  },
+  artifact_versions: {
+    icon: History,
+    preview: ({ details }) =>
+      details && appPreview(details.title, plural(details.count, 'version')),
+    title: ({ active }) =>
+      active ? 'Checking an app’s versions' : 'Checked an app’s versions',
   },
 } satisfies Partial<ToolRenderers>;
