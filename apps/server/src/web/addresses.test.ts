@@ -1,6 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { readApproval } from '@lab/protocol/details';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -10,7 +9,6 @@ import {
   chat,
   connectProvider,
   settle,
-  toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
@@ -23,7 +21,7 @@ function opened(address: string) {
 }
 
 const unseen =
-  'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat, and nobody can approve it here. Find it with web_search, or read a page that links to it with links set to true.';
+  'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat. Find it with web_search, or read a page that links to it with links set to true. If neither turns it up, ask the user for the link.';
 
 async function online() {
   const headers = await signInAdmin();
@@ -61,8 +59,8 @@ function requested(init: RequestInit | undefined) {
     : [];
 }
 
-function open(url: string, id?: string) {
-  return toolCall('web_fetch', { url }, id);
+function open(url: string) {
+  return toolCall('web_fetch', { url });
 }
 
 function found(text: string, url: string, expected: boolean) {
@@ -81,58 +79,29 @@ test('addresses are found whole', () => {
   found('foo', 'https://', false);
 });
 
-test('a made-up address opens only once the user allows it', async () => {
+test('links open and made-up addresses don’t', async () => {
   const { headers, sent } = await online();
 
   script(
     open('https://foo.example/first'),
     open('https://foo.example/linked'),
     toolCall('codemode', { code: 'text("https://foo.example/baz")' }),
-    open('https://foo.example/baz', 'baz'),
-    open('https://foo.example/qux', 'qux'),
-    open('https://foo.example/qux'),
+    open('https://foo.example/baz'),
     fauxAssistantMessage('foo')
   );
 
-  const id = await answered(headers, [
-    ['baz', 'denied'],
-    ['qux', 'approved'],
-  ]);
-
-  const outputs = await toolOutputs(headers, id);
-
-  const details = await toolDetails(headers, id);
+  const id = await chat(headers, { content: 'foo' });
 
   expect({
-    asked: details.slice(3, 5).map((value) => readApproval(value)),
-    outputs: outputs.toSpliced(2, 1),
+    outputs: (await toolOutputs(headers, id)).toSpliced(2, 1),
     sent: sent(),
   }).toEqual({
-    asked: [
-      {
-        action: 'Open a page on foo.example',
-        decision: 'denied',
-        summary: ['https://foo.example/baz'],
-      },
-      {
-        action: 'Open a page on foo.example',
-        decision: 'approved',
-        summary: ['https://foo.example/qux'],
-      },
-    ],
     outputs: [
       opened('https://foo.example/first'),
       opened('https://foo.example/linked'),
-      'The user declined to open this page.',
-      opened('https://foo.example/qux'),
-      opened('https://foo.example/qux'),
+      unseen,
     ],
-    sent: [
-      'https://foo.example/first',
-      'https://foo.example/linked',
-      'https://foo.example/qux',
-      'https://foo.example/qux',
-    ],
+    sent: ['https://foo.example/first', 'https://foo.example/linked'],
   });
 });
 
