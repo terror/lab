@@ -54,12 +54,7 @@ export async function create(headers: Headers) {
   return toConversationId(body.id);
 }
 
-export async function answer(
-  headers: Headers,
-  id: number,
-  callId: string,
-  value: string
-) {
+export async function untilAsked(headers: Headers, id: number, callId: string) {
   for (let attempt = 0; attempt < 250; attempt += 1) {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
@@ -68,16 +63,27 @@ export async function answer(
     ).find((item) => item.id === id);
 
     if (waiting?.ask?.callId === callId) {
-      return call(headers, 'POST', `/conversations/${id}/answers`, {
-        answer: value,
-        callId,
-      });
+      return;
     }
 
     await Bun.sleep(20);
   }
 
   throw new Error('Not waiting');
+}
+
+export async function answer(
+  headers: Headers,
+  id: number,
+  callId: string,
+  value: string
+) {
+  await untilAsked(headers, id, callId);
+
+  return call(headers, 'POST', `/conversations/${id}/answers`, {
+    answer: value,
+    callId,
+  });
 }
 
 export async function settle(id?: ConversationId) {

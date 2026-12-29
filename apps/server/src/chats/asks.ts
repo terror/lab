@@ -19,9 +19,9 @@ export function ask({ callId, details, name }: LiveCall) {
   const approval = readApproval(details);
 
   if (approval && approval.decision === undefined) {
-    const { action, summary } = approval;
+    const { action, summary, tool } = approval;
 
-    return { action, callId, kind: 'approval' as const, summary };
+    return { action, callId, kind: 'approval' as const, summary, tool };
   }
 
   const asked = readDetails('ask_user', details);

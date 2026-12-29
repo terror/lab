@@ -28,6 +28,7 @@ export type Connector = {
     signal: AbortSignal | undefined
   ) => Promise<ConnectorResult>;
   choices: Readonly<Record<string, SavedToolChoice>>;
+  id: number;
   name: string;
   slug: string;
   tools: readonly ConnectorTool[];
@@ -97,7 +98,7 @@ function namedTools(slug: string, tools: readonly ConnectorTool[]) {
 }
 
 function connectorParts(connector: Connector) {
-  const { call, name, slug, tools } = connector;
+  const { call, id, name, slug, tools } = connector;
 
   const prefix = connectorToolName(slug, '');
 
@@ -151,6 +152,7 @@ function connectorParts(connector: Connector) {
             requestApproval(api, context, {
               action: `Use ${tool.title} from ${name}`,
               summary: summary(input),
+              tool: { connector: id, name: tool.name },
             }),
             'The user declined to run it.',
             run
