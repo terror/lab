@@ -6,6 +6,7 @@ import { createCipheriv, randomBytes } from 'node:crypto';
 import { db } from '../core/db';
 import { env } from '../env';
 import {
+  credentials,
   deriveKey,
   keyring,
   resealSecrets,
@@ -148,4 +149,29 @@ test('stored secrets sealed with an older key or format are resealed with the cu
     { stale: false, value: credential },
     { stale: false, value: credential },
   ]);
+});
+
+function add(key: string) {
+  return credentials.modify('qux', async (credential) => {
+    const before = credential?.type === 'api_key' ? credential.key : '';
+
+    return { key: `${before}${key}`, type: 'api_key' };
+  });
+}
+
+test('reads and changes of one provider’s key take turns', async () => {
+  const [, , read] = await Promise.all([
+    add('foo'),
+    add('bar'),
+    credentials.read('qux'),
+    credentials.delete('qux'),
+    add('baz'),
+  ]);
+
+  expect([read, await credentials.read('qux')]).toEqual([
+    { key: 'foobar', type: 'api_key' },
+    { key: 'baz', type: 'api_key' },
+  ]);
+
+  await credentials.delete('qux');
 });

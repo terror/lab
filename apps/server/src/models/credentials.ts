@@ -9,6 +9,7 @@ import {
 } from 'node:crypto';
 
 import { db } from '../core/db';
+import { takeTurns } from '../core/turns';
 import { env } from '../env';
 
 const table = schema.providerCredential;
@@ -154,7 +155,17 @@ function unseal(providerId: string, sealed: string) {
 
 const cache = new Map<string, Credential | undefined>();
 
-async function read(providerId: string) {
+const turns = new Map<string, ReturnType<typeof takeTurns>>();
+
+function inTurn<T>(providerId: string, task: () => Promise<T>) {
+  const turn = turns.get(providerId) ?? takeTurns(1);
+
+  turns.set(providerId, turn);
+
+  return turn(task);
+}
+
+async function load(providerId: string) {
   if (cache.has(providerId)) {
     return cache.get(providerId);
   }
@@ -171,6 +182,12 @@ async function read(providerId: string) {
   return credential;
 }
 
+async function read(providerId: string) {
+  return cache.has(providerId)
+    ? cache.get(providerId)
+    : inTurn(providerId, () => load(providerId));
+}
+
 export const credentials: CredentialStore = {
   read,
   list: async () => {
@@ -182,29 +199,31 @@ export const credentials: CredentialStore = {
       return type ? [{ providerId, type }] : [];
     });
   },
-  modify: async (providerId, change) => {
-    const next = await change(await read(providerId));
+  modify: (providerId, change) =>
+    inTurn(providerId, async () => {
+      const next = await change(await load(providerId));
 
-    if (next === undefined) {
-      return read(providerId);
-    }
+      if (next === undefined) {
+        return load(providerId);
+      }
 
-    const credential = seal(next, current, `provider:${providerId}`);
+      const credential = seal(next, current, `provider:${providerId}`);
 
-    await db
-      .insert(table)
-      .values({ credential, providerId })
-      .onConflictDoUpdate({ set: { credential }, target: table.providerId });
+      await db
+        .insert(table)
+        .values({ credential, providerId })
+        .onConflictDoUpdate({ set: { credential }, target: table.providerId });
 
-    cache.set(providerId, next);
+      cache.set(providerId, next);
 
-    return next;
-  },
-  delete: async (providerId) => {
-    await db.delete(table).where(eq(table.providerId, providerId));
+      return next;
+    }),
+  delete: (providerId) =>
+    inTurn(providerId, async () => {
+      await db.delete(table).where(eq(table.providerId, providerId));
 
-    cache.set(providerId, undefined);
-  },
+      cache.set(providerId, undefined);
+    }),
 };
 
 export async function apiKey(providerId: string) {
