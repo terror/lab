@@ -44,7 +44,8 @@ function decodeText(bytes: ArrayBuffer) {
 export async function readAttachment(
   original: File,
   limit: TextLimit,
-  onProgress?: (progress: ReadProgress) => void
+  onProgress?: (progress: ReadProgress) => void,
+  room?: number
 ): Promise<Attachment[]> {
   const file = shortenName(original);
 
@@ -53,7 +54,7 @@ export async function readAttachment(
   }
 
   if (isPdf(file)) {
-    return readPdf(file, limit, onProgress);
+    return readPdf(file, limit, onProgress, room);
   }
 
   await checkOldOffice(file);
@@ -100,7 +101,8 @@ async function fetchItem(url: string, name: string) {
 async function readOriginal(
   { id, name, upload }: LibraryItem,
   limit: TextLimit,
-  onProgress?: (progress: ReadProgress) => void
+  onProgress?: (progress: ReadProgress) => void,
+  room?: number
 ) {
   const response = await fetchItem(libraryOriginalUrl(id), name);
 
@@ -109,7 +111,8 @@ async function readOriginal(
       type: upload?.mimeType ?? undefined,
     }),
     limit,
-    onProgress
+    onProgress,
+    room
   );
 
   return attachments.map((attachment) => ({ ...attachment, libraryId: id }));
@@ -118,7 +121,8 @@ async function readOriginal(
 export async function readLibraryItem(
   item: LibraryItem,
   limit: TextLimit,
-  onProgress?: (progress: ReadProgress) => void
+  onProgress?: (progress: ReadProgress) => void,
+  room?: number
 ): Promise<Attachment[]> {
   const response = await fetchItem(libraryItemUrl(item.id), item.name);
 
@@ -127,7 +131,7 @@ export async function readLibraryItem(
       const text = await response.text();
 
       if (isBinary(item, text)) {
-        return readOriginal(item, limit, onProgress);
+        return readOriginal(item, limit, onProgress, room);
       }
 
       checkText(item.name, text, limit);
