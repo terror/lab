@@ -183,3 +183,37 @@
   overflow-wrap: anywhere;
   box-decoration-break: clone;
 }
+
+[data-streamdown='list-item'].task-list-item {
+  list-style: none;
+}
+
+:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
+  > input[type='checkbox'] {
+  display: inline-grid;
+  place-content: center;
+  margin-inline-end: 0.25rem;
+  border: 1px solid color-mix(in oklab, var(--foreground) 50%, transparent);
+  border-radius: 5px;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  appearance: none;
+  translate: 0 -1px;
+}
+
+:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
+  > input[type='checkbox']:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
+  > input[type='checkbox']:checked::before {
+  background-color: var(--primary-foreground);
+  width: 0.75rem;
+  height: 0.75rem;
+  content: '';
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}

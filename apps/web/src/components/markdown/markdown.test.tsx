@@ -191,3 +191,38 @@ test('table buttons show above the table on a touch screen', async () => {
     })
     .toEqual({ above: true, opacity: '1' });
 });
+
+async function taskStyles(words: boolean) {
+  stubPreferences({ words });
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'- [x] foo'}</Markdown>
+  );
+
+  const box = screen.getByRole('checkbox');
+
+  await expect.element(box).toBeInTheDocument();
+
+  const { appearance, backgroundColor } = getComputedStyle(box.element());
+
+  const bullet = getComputedStyle(
+    screen.getByRole('listitem').element()
+  ).listStyleType;
+
+  await screen.unmount();
+
+  return { appearance, backgroundColor, bullet };
+}
+
+test('a task list shows Lab’s checkboxes in place of bullets', async () => {
+  const shown = {
+    appearance: 'none',
+    backgroundColor: 'oklch(0.205 0 0)',
+    bullet: 'none',
+  };
+
+  expect([await taskStyles(false), await taskStyles(true)]).toEqual([
+    shown,
+    shown,
+  ]);
+});
