@@ -324,7 +324,7 @@ export async function submitMessage(
     await checkSpend(author?.id ?? ownerId);
   }
 
-  await checkStorage(ownerId, attachmentBytes(draft.attachments));
+  await checkStorage(ownerId, attachmentBytes(draft.attachments), author?.id);
 
   if (asked) {
     await settleModel(conversation);

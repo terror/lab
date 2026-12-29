@@ -91,13 +91,19 @@ async function usedBytes(reader: Reader, ownerId: string) {
   );
 }
 
-function full(limit: number) {
+function full(limit: number, own: boolean) {
   return new HTTPException(413, {
-    message: `You’ve used your ${limit} MB of storage. Delete chats with files and empty the Trash to free up space.`,
+    message: own
+      ? `You’ve used your ${limit} MB of storage. Delete chats with files and empty the Trash to free up space.`
+      : 'The person who started this chat has used up their storage. They can delete chats with files and empty the Trash to free up space.',
   });
 }
 
-export async function checkStorage(ownerId: string, adding: number) {
+export async function checkStorage(
+  ownerId: string,
+  adding: number,
+  userId = ownerId
+) {
   const { storageLimit } = await policy(ownerId);
 
   if (
@@ -105,14 +111,15 @@ export async function checkStorage(ownerId: string, adding: number) {
     adding > 0 &&
     (await usedBytes(db, ownerId)) + adding > storageLimit * MEGABYTE
   ) {
-    throw full(storageLimit);
+    throw full(storageLimit, userId === ownerId);
   }
 }
 
 export async function reserveStorage(
   tx: Transaction,
   ownerId: string,
-  adding: number
+  adding: number,
+  userId = ownerId
 ) {
   const { storageLimit } = await policy(ownerId, tx);
 
@@ -123,7 +130,7 @@ export async function reserveStorage(
   await lockOwner(tx, ownerId);
 
   if ((await usedBytes(tx, ownerId)) + adding > storageLimit * MEGABYTE) {
-    throw full(storageLimit);
+    throw full(storageLimit, userId === ownerId);
   }
 }
 

@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, upload } from '../../test/client';
+import { artifactChat, call, chat, upload } from '../../test/client';
+import { person, say } from '../../test/people';
 import { db } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from './storage';
@@ -87,6 +88,43 @@ test('message attachments count toward the storage limit', async () => {
       status: 413,
     }))
   );
+});
+
+test('people in a shared chat learn whose storage is full', async () => {
+  const [owner, member] = [await signIn(), await person()];
+
+  const id = await artifactChat(owner);
+
+  await db
+    .update(schema.conversation)
+    .set({ sharedAt: new Date() })
+    .where(eq(schema.conversation.id, id));
+
+  await db
+    .insert(schema.conversationMember)
+    .values({ conversationId: id, userId: member.id });
+
+  env.LAB_STORAGE_LIMIT = 0.000_001;
+
+  const full = {
+    body: {
+      error:
+        'The person who started this chat has used up their storage. They can delete chats with files and empty the Trash to free up space.',
+    },
+    status: 413,
+  };
+
+  expect([
+    await say(member, id, 'foo', {
+      attachments: [{ name: 'foo.txt', text: 'bar', type: 'file' }],
+    }),
+    await call(
+      member.headers,
+      'PUT',
+      `/conversations/${id}/artifacts/bar/state?key=foo`,
+      { value: 'baz' }
+    ),
+  ]).toEqual([full, full]);
 });
 
 test('the text read from a document counts next to the document', async () => {

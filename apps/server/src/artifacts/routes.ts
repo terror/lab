@@ -314,7 +314,7 @@ const artifacts = new Hono()
     stateValue,
     async (c) => {
       await saveValue(
-        c.var.ownerId,
+        { ownerId: c.var.ownerId, userId: c.get('user').id },
         c.var.conversation.id,
         c.req.valid('param').artifactId,
         { key: c.req.valid('query').key, value: c.req.valid('json').value }
