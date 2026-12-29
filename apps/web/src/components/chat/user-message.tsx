@@ -416,6 +416,14 @@ export function UserMessage({
   );
 }
 
+function waitingLabel(stalled: boolean, steering: boolean) {
+  if (stalled) {
+    return 'Not sent';
+  }
+
+  return steering ? 'Steering' : 'Queued';
+}
+
 export function QueuedMessage({
   bubble,
   next = false,
@@ -423,6 +431,7 @@ export function QueuedMessage({
   onSend,
   speaker,
   stalled = false,
+  steering = false,
 }: {
   bubble: UserBubble;
   next?: boolean;
@@ -430,10 +439,11 @@ export function QueuedMessage({
   onSend?: () => void;
   speaker?: Speaker;
   stalled?: boolean;
+  steering?: boolean;
 }) {
-  const upcoming = next && !stalled && bubble.author !== undefined;
+  const upcoming = next && !stalled && !steering && bubble.author !== undefined;
 
-  const waiting = stalled ? 'Not sent' : 'Queued';
+  const waiting = waitingLabel(stalled, steering);
 
   return (
     <div

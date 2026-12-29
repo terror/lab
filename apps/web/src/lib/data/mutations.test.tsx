@@ -93,9 +93,7 @@ function Send() {
 
   return (
     <Button
-      onClick={() =>
-        send({ attachments: [], content: 'bar', quotes: [], steer: false })
-      }
+      onClick={() => send({ attachments: [], content: 'bar', quotes: [] })}
     >
       foo
     </Button>
@@ -131,7 +129,7 @@ async function fail(
   role: 'button' | 'checkbox' = 'button'
 ) {
   const answer = Promise.withResolvers<Response>();
-  const fetch = stubFetch(() => answer.promise);
+  const fetch = stubFetch(async () => (await answer.promise).clone());
 
   const { client: queryClient, screen } = await renderWithRouter(() => ui);
 

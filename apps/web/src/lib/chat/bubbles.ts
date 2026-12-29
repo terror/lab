@@ -131,6 +131,13 @@ export function queuedMessages(inbox: InboxState | undefined) {
       imageParts(content).map(imageSource)
     );
 
-    return [{ bubble, said, submission: Number(item.id) }];
+    return [
+      {
+        bubble,
+        said,
+        steering: item.mode === 'steer',
+        submission: Number(item.id),
+      },
+    ];
   });
 }

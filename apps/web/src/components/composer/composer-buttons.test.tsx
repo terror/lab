@@ -1,6 +1,7 @@
 import '@/index.css';
 import { composer } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { type FollowUp, defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
 
 const matchMedia = window.matchMedia.bind(window);
@@ -13,43 +14,61 @@ function point(pointer: 'coarse' | 'fine') {
   );
 }
 
-async function hints(pointer: 'coarse' | 'fine', steer: string, queue: string) {
-  stubFetch(() => Response.json({ default: null, models: [] }));
+async function hint(
+  pointer: 'coarse' | 'fine',
+  followUp: FollowUp,
+  shared: boolean
+) {
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/preferences'
+        ? { preferences: { ...defaultPreferences, followUp } }
+        : { default: null, models: [] }
+    )
+  );
 
   point(pointer);
 
-  const { screen } = await renderWithQuery(
+  const { client, screen } = await renderWithQuery(
     composer({
       draft: 'foo',
-      onSteer: () => undefined,
       onStop: () => undefined,
       running: true,
+      shared,
     })
   );
 
-  for (const [name, hint] of [
-    ['Steer', steer],
-    ['Queue', queue],
-  ] as const) {
-    const button = screen.getByRole('button', { name });
+  await expect.poll(() => client.isFetching()).toBe(0);
 
-    button.element().focus();
+  const button = screen.getByRole('button', { name: 'Send' });
 
-    await expect.element(button).toHaveAccessibleDescription(hint);
-  }
+  button.element().focus();
+
+  await expect.element(button).toHaveAttribute('aria-describedby');
+
+  const text = document.getElementById(
+    button.element().getAttribute('aria-describedby') ?? ''
+  )?.textContent;
 
   await screen.unmount();
 
   vi.restoreAllMocks();
+
+  return text;
 }
 
-test('steer and queue name their shortcuts only where there is a keyboard', async () => {
-  await hints(
-    'fine',
-    'Steer the current answer ⌘↵',
-    'Send after this answer ↵'
-  );
-  await hints('coarse', 'Steer the current answer', 'Send after this answer');
+test('sending during a run says when the message arrives, and its shortcut only where there is a keyboard', async () => {
+  expect([
+    await hint('fine', 'steer', false),
+    await hint('coarse', 'steer', false),
+    await hint('coarse', 'queue', false),
+    await hint('coarse', 'steer', true),
+  ]).toEqual([
+    'Steer the current answer↵',
+    'Steer the current answer',
+    'Send after this answer',
+    'Send to everyone here',
+  ]);
 });
 
 test('the send arrow turns into the stop square when a run starts', async () => {

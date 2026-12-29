@@ -5,6 +5,22 @@ import { page } from 'vitest/browser';
 
 import { QueuedMessage, UserMessage } from './user-message';
 
+test('a message steering the answer says so', async () => {
+  const { screen } = await renderWithQuery(
+    <QueuedMessage
+      bubble={{
+        author: { id: 'foo', image: null, name: 'foo' },
+        id: 'foo',
+        text: 'bar',
+      }}
+      next
+      steering
+    />
+  );
+
+  expect(screen.container.textContent).toBe('barSteering');
+});
+
 test('a queued message says so after its text and can be cancelled', async () => {
   const onCancel = vi.fn();
 

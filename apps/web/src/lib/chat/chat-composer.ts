@@ -3,6 +3,7 @@ import { type Attachment, useUnsentAttachments } from '@/lib/data/attachments';
 import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
 import { conversationsQueryKey } from '@/lib/data/conversations';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
+import { usePreference } from '@/lib/data/preferences';
 import { useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
@@ -11,7 +12,6 @@ export type OutgoingMessage = {
   attachments: Attachment[];
   content: string;
   quotes: string[];
-  steer: boolean;
 };
 
 const noQuotes: string[] = [];
@@ -26,6 +26,7 @@ export function useChatComposer(
   prompt = (content: string) => content
 ) {
   const queryClient = useQueryClient();
+  const [followUp] = usePreference('followUp');
   const [draft, setDraft] = useDraft(id);
   const [attachments, setAttachments] = useUnsentAttachments(id);
   const [quotes, setQuotes] = useQuotes(id);
@@ -40,7 +41,7 @@ export function useChatComposer(
           prompt(message.content)
         ),
         message.attachments,
-        message.steer
+        followUp === 'steer'
       ),
     onSuccess: (_, sent) => {
       settleDraft(id, sent.content);

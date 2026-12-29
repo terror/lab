@@ -14,8 +14,8 @@ export const Shortcuts = meta.story({
         Search <Kbd>⌘K</Kbd>
       </span>
       <span className='flex items-center gap-2'>
-        Steer the current answer
-        <Keys keys={['⌘', '↵']} />
+        Start in background
+        <Keys keys={['⌥', '↵']} />
       </span>
     </div>
   ),

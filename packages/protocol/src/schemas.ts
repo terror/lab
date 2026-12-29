@@ -15,6 +15,7 @@ import type { MacRequest } from './mac';
 import { PLAN_LIMIT, PLAN_STATUSES, type Plan, STEP_LENGTH } from './plan';
 import {
   CHAT_SORTS,
+  FOLLOW_UPS,
   FONT_NAME,
   FONT_SIZE,
   type Flag,
@@ -154,6 +155,7 @@ export const preferencesSchema = z.object({
   codeFont: fontSchema,
   developerMode: z.boolean(),
   flags: flagsSchema,
+  followUp: z.enum(FOLLOW_UPS),
   font: fontSchema,
   fontSize: z.number().int().min(FONT_SIZE.min).max(FONT_SIZE.max),
   hints: z.array(z.string().min(1).max(64)).max(HINT_LIMIT),

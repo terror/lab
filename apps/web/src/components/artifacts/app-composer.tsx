@@ -38,9 +38,7 @@ export function AppComposer({
       <Composer
         {...composer}
         model={undefined}
-        onSubmit={(content) =>
-          send({ attachments, content, quotes, steer: false })
-        }
+        onSubmit={(content) => send({ attachments, content, quotes })}
         placeholder={`Change ${title}…`}
         running={running}
       />

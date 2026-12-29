@@ -63,7 +63,7 @@ test('text selected in a reply can be quoted in the next message', async () => {
       attachments: [],
       content: '> foo bar\n\nbaz',
       requestId,
-      steer: false,
+      steer: true,
     }),
   ]);
   await expect

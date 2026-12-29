@@ -18,6 +18,10 @@ export const FONT_SIZE = { default: 16, max: 24, min: 12 };
 
 export const CHAT_SORTS = ['activity', 'created', 'title'] as const;
 
+export const FOLLOW_UPS = ['steer', 'queue'] as const;
+
+export type FollowUp = (typeof FOLLOW_UPS)[number];
+
 export const SHORTCUT_COMMANDS = ['new-chat', 'search', 'settings'] as const;
 
 export type ShortcutCommand = (typeof SHORTCUT_COMMANDS)[number];
@@ -49,6 +53,7 @@ export type Setting = keyof Settings;
 export type Preferences = Settings & {
   developerMode: boolean;
   flags: Flags;
+  followUp: FollowUp;
   hints: string[];
   scene: string;
   shortcuts: Shortcuts;
@@ -59,6 +64,7 @@ export const defaultPreferences: Preferences = {
   codeFont: 'system',
   developerMode: false,
   flags: {},
+  followUp: 'steer',
   font: 'inter',
   fontSize: FONT_SIZE.default,
   hints: [],

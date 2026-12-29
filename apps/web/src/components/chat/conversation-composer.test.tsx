@@ -194,7 +194,7 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
       attachments: [],
       content: 'baz',
       requestId,
-      steer: false,
+      steer: true,
     }),
   ]);
   await expect.element(composer).toHaveValue('bob');
@@ -311,7 +311,7 @@ test('sending a message posts it and empties the composer', async () => {
       attachments: [],
       content: 'foo',
       requestId: expect.any(String),
-      steer: false,
+      steer: true,
     },
   ]);
 });
