@@ -87,6 +87,7 @@ test('sharing a private chat keeps what Lab looked up, thought and remembered pr
     toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
     toolCall('library_search', { query: 'secret' }),
     toolCall('codemode', { code: "store('foo', 'secret')" }),
+    toolCall('plan_update', { steps: [{ status: 'pending', text: 'secret' }] }),
     toolCall('delegate', { tasks: [{ prompt: 'secret', title: 'bar' }] }),
     fauxAssistantMessage('secret'),
     fauxAssistantMessage([
@@ -177,7 +178,7 @@ test('sharing a private chat keeps what Lab looked up, thought and remembered pr
     leaked: false,
     outputs: expect.stringContaining('corge'),
     shared: 204,
-    shown: [['artifact_create'], [], [], [], ['text'], ['map_show']],
+    shown: [['artifact_create'], [], [], [], [], ['text'], ['map_show']],
     subagent: [200, 404],
     told: { chats: [], messages: [[owner.name, 'foo']] },
   });

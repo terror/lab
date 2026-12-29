@@ -15,6 +15,7 @@ import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { descriptions } from '../prompts';
 import { conversationDoc } from './docs';
+import { PlanDoc } from './plan';
 import { failure, page } from './results';
 import { readTool } from './tool';
 
@@ -38,9 +39,12 @@ const OutputDoc = conversationDoc<{ outputs: Record<string, string> }>(
 export async function forgetResults(tx: Tx, id: ConversationId) {
   const outputs = await tx.doc(OutputDoc, id);
   const store = await tx.doc(CodemodeStoreDoc, id);
+  const plan = await tx.doc(PlanDoc, id);
 
   outputs.outputs = {};
   store.values = {};
+
+  Object.assign(plan, PlanDoc.definition.initial());
 }
 
 async function outputRoom(api: ToolExecutionApi, context: Context) {
