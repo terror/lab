@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { type Direction, translation, watchSwipe } from '@/lib/feel/swipe';
+import { watchSwipe } from '@/lib/feel/swipe';
 import { cn } from '@/lib/utils';
 import { XIcon } from 'lucide-react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
@@ -7,25 +7,17 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 
 import { useReturnFocus } from './return-focus';
+import { type Side, pull, release, sizeOf, watchSwipeAway } from './swipe-away';
 import { keepOpenForToasts } from './toast-clicks';
 
-type Side = 'top' | 'right' | 'bottom' | 'left';
-
-type Parts = {
-  content: React.RefObject<HTMLDivElement | null>;
-  overlay: React.RefObject<HTMLDivElement | null>;
-};
-
 const SheetContext = React.createContext<
-  (Parts & { onOpenChange?: (open: boolean) => void }) | undefined
+  | {
+      content: React.RefObject<HTMLDivElement | null>;
+      onOpenChange?: (open: boolean) => void;
+      overlay: React.RefObject<HTMLDivElement | null>;
+    }
+  | undefined
 >(undefined);
-
-const exits: Record<Side, Direction> = {
-  bottom: 'down',
-  left: 'left',
-  right: 'right',
-  top: 'up',
-};
 
 function useSheet() {
   const sheet = React.useContext(SheetContext);
@@ -35,51 +27,6 @@ function useSheet() {
   }
 
   return sheet;
-}
-
-function sizeOf({ content }: Parts, side: Side) {
-  const { offsetHeight = 0, offsetWidth = 0 } = content.current ?? {};
-
-  return Math.max(
-    side === 'left' || side === 'right' ? offsetWidth : offsetHeight,
-    1
-  );
-}
-
-function pull({ content, overlay }: Parts, side: Side, hidden: number) {
-  const { axis, percent } = translation(exits[side], hidden);
-
-  if (content.current) {
-    content.current.dataset.pulled = '';
-    content.current.style.transform = `translate${axis.toUpperCase()}(${percent})`;
-    content.current.style.transition = 'none';
-  }
-
-  if (overlay.current) {
-    overlay.current.dataset.pulled = '';
-    overlay.current.style.opacity = String(1 - hidden);
-    overlay.current.style.transition = 'none';
-  }
-}
-
-function release({ content, overlay }: Parts, side: Side, open: boolean) {
-  content.current?.style.removeProperty('transition');
-  overlay.current?.style.removeProperty('transition');
-
-  if (open) {
-    content.current?.style.removeProperty('transform');
-    overlay.current?.style.removeProperty('opacity');
-
-    return;
-  }
-
-  const { axis, percent } = translation(exits[side], 1);
-
-  content.current?.style.setProperty(
-    `--tw-exit-translate-${axis}`,
-    percent,
-    'important'
-  );
 }
 
 function Sheet({
@@ -148,30 +95,7 @@ function SwipeAway({ side }: { side: Side }) {
       return undefined;
     }
 
-    const parts = { content, overlay };
-
-    const stops = [content.current, overlay.current]
-      .filter((element) => element !== null)
-      .map((element) =>
-        watchSwipe(element, {
-          direction: exits[side],
-          onEnd: (completed) => {
-            release(parts, side, !completed);
-
-            if (completed) {
-              close();
-            }
-          },
-          onMove: (progress) => pull(parts, side, progress),
-          size: () => sizeOf(parts, side),
-        })
-      );
-
-    return () => {
-      for (const stop of stops) {
-        stop();
-      }
-    };
+    return watchSwipeAway({ content, overlay }, side, close);
   }, [content, overlay, side, swipeable]);
 
   if (side !== 'bottom' || !swipeable) {

@@ -3,6 +3,8 @@ import { ChevronRightIcon } from 'lucide-react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import * as React from 'react';
 
+import { MenuHandle } from './menu-handle';
+
 function ContextMenu({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
@@ -29,6 +31,7 @@ function ContextMenuSub({
 }
 
 function ContextMenuContent({
+  children,
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
@@ -41,7 +44,10 @@ function ContextMenuContent({
           className
         )}
         {...props}
-      />
+      >
+        <MenuHandle />
+        {children}
+      </ContextMenuPrimitive.Content>
     </ContextMenuPrimitive.Portal>
   );
 }
@@ -87,6 +93,7 @@ function ContextMenuSubTrigger({
 }
 
 function ContextMenuSubContent({
+  children,
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubContent>) {
@@ -98,7 +105,10 @@ function ContextMenuSubContent({
         className
       )}
       {...props}
-    />
+    >
+      <MenuHandle />
+      {children}
+    </ContextMenuPrimitive.SubContent>
   );
 }
 
