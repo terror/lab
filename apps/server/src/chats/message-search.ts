@@ -97,7 +97,11 @@ function during({ after, before, timezone }: Period) {
 async function chatsDuring(
   ownerId: string,
   period: Period,
-  { exclude, limit }: { exclude?: ConversationId; limit: number }
+  {
+    agents,
+    exclude,
+    limit,
+  }: { agents: boolean; exclude?: ConversationId; limit: number }
 ) {
   const updatedAt = max(table.createdAt);
 
@@ -119,6 +123,7 @@ async function chatsDuring(
       and(
         eq(table.ownerId, ownerId),
         exclude === undefined ? undefined : ne(schema.conversation.id, exclude),
+        agents ? undefined : isNull(schema.conversation.agent),
         isNull(schema.conversation.deletedAt),
         isNull(schema.conversation.sharedAt),
         during(period)
@@ -218,11 +223,13 @@ export async function searchMessages(
   ownerId: string,
   query: string,
   {
+    agents = true,
     exclude,
     limit,
     period = { timezone: 'UTC' },
     shared = false,
   }: {
+    agents?: boolean;
     exclude?: ConversationId;
     limit: number;
     period?: Period;
@@ -256,6 +263,7 @@ export async function searchMessages(
       where ${shared ? ownsOrFollows(ownerId) : and(eq(table.ownerId, ownerId), isNull(schema.conversation.sharedAt))}
         and ${table.conversationId} <> ${exclude ?? 0}
         and ${schema.conversation.deletedAt} is null
+        and ${agents ? sql`true` : isNull(schema.conversation.agent)}
         and ${table.search} @@ ${terms}
         and ${during(period) ?? sql`true`}
       group by ${table.conversationId}, ${schema.conversation.title}, ${schema.conversation.projectId}
@@ -288,16 +296,23 @@ export async function findChats(
   ownerId: string,
   query: string | undefined,
   {
+    agents = true,
     exclude,
     limit,
     period,
-  }: { exclude?: ConversationId; limit: number; period: Period }
+  }: {
+    agents?: boolean;
+    exclude?: ConversationId;
+    limit: number;
+    period: Period;
+  }
 ) {
   if (!query) {
-    return chatsDuring(ownerId, period, { exclude, limit });
+    return chatsDuring(ownerId, period, { agents, exclude, limit });
   }
 
   const matches = await searchMessages(ownerId, query, {
+    agents,
     exclude,
     limit,
     period,

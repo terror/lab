@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
+import type {
+  AgentChange,
+  Conversation,
+  ConversationId,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
 import type { ChatSummary } from '@lab/protocol/details';
@@ -13,7 +17,6 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat, openChat } from '../core/records';
 import { registry } from '../core/registry';
-import type { modelChange } from '../models/models';
 import { flushProjections } from '../pipelines/projections';
 import { moveChat } from '../projects/service';
 import type { Parent } from './lineage';
@@ -149,11 +152,13 @@ export async function startChat(
   ownerId: string,
   conversation: Conversation,
   {
+    agent,
     parent,
     people,
     projectId,
     title,
   }: {
+    agent?: string;
     parent?: Parent;
     people?: readonly string[];
     projectId?: number;
@@ -164,6 +169,7 @@ export async function startChat(
   try {
     await db.transaction(async (tx) => {
       await tx.insert(schema.conversation).values({
+        agent,
         id: conversation.id,
         ownerId,
         parentEntryId: parent?.entryId,
@@ -210,13 +216,15 @@ export async function startChat(
 export async function createChat(
   ownerId: string,
   {
+    agent,
     change,
     draft,
     people,
     projectId,
     title,
   }: {
-    change: ReturnType<typeof modelChange>;
+    agent?: string;
+    change: AgentChange;
     draft: Parameters<typeof submitMessage>[1];
     people?: readonly string[];
     projectId?: number;
@@ -234,8 +242,8 @@ export async function createChat(
   const id = await startChat(
     ownerId,
     conversation,
-    { people, projectId, title },
-    () => submitMessage(conversation, draft)
+    { agent, people, projectId, title },
+    () => submitMessage(conversation, { ...draft, agent })
   );
 
   if (draft.content.trim()) {

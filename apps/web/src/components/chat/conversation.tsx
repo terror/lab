@@ -11,7 +11,11 @@ import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { SelectionMenu } from '@/components/chat/selection-menu';
-import { useOthers, useSpeakers } from '@/components/chat/speakers';
+import {
+  bubbleSpeaker,
+  useOthers,
+  useSpeakers,
+} from '@/components/chat/speakers';
 import {
   ChatSplit,
   SubagentPane,
@@ -353,7 +357,7 @@ function ConversationView({
                                 slip: row === failedReply && slip,
                                 speaker:
                                   row.kind === 'user'
-                                    ? speakerOf(row.bubble.author)
+                                    ? bubbleSpeaker(row.bubble, speakerOf)
                                     : undefined,
                                 versions: versions.get(row),
                               })}

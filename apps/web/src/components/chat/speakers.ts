@@ -1,3 +1,4 @@
+import type { UserBubble } from '@/lib/chat/bubbles';
 import { authClient, useUserId } from '@/lib/data/auth';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { type ChatPerson, useWorkspacePeople } from '@/lib/data/sharing';
@@ -19,6 +20,15 @@ export type Speaker = ChatPerson & {
 };
 
 export type SpeakerOf = (author?: ChatPerson) => Speaker | undefined;
+
+export function bubbleSpeaker(
+  { agent, author }: Pick<UserBubble, 'agent' | 'author'>,
+  speakerOf: SpeakerOf
+): Speaker | undefined {
+  return agent === undefined
+    ? speakerOf(author)
+    : { id: 'agent', image: null, name: agent };
+}
 
 export function speakersIn({
   owner,

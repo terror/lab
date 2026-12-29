@@ -3,9 +3,19 @@ import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, chat, idle, pendingToolCall } from '../../test/client';
+import {
+  answer,
+  call,
+  chat,
+  idle,
+  listed,
+  pendingToolCall,
+  settle,
+  toolOutputs,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { models } from '../models/models';
+import { modelChange, models, requireDefaultModel } from '../models/models';
+import { createChat } from './actions';
 
 test('titles are written by the helper model from a short transcript', async () => {
   const complete = spyOn(models, 'completeSimple');
@@ -152,4 +162,127 @@ test('generated titles are plain text', () => {
   plain('Foo\nBar', 'Foo');
   plain('foo_bar __baz__', 'foo_bar baz');
   plain('Foo "bar"', 'Foo "bar"');
+});
+
+async function agentChat(headers: Headers, content = 'foo') {
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  const { model } = await requireDefaultModel();
+
+  return createChat(body.user.id, {
+    agent: 'bar',
+    change: modelChange(model),
+    draft: { attachments: [], content },
+  });
+}
+
+async function waiting(headers: Headers) {
+  for (let attempt = 0; attempt < 250; attempt += 1) {
+    const { body } = await call(headers, 'GET', '/conversations/unread');
+
+    if (body.waiting.length > 0) {
+      return body;
+    }
+
+    await Bun.sleep(20);
+  }
+
+  throw new Error('Not waiting');
+}
+
+test('an agent’s chats stay out of your lists and what Lab looks up', async () => {
+  const headers = await signIn();
+
+  await call(headers, 'PATCH', '/memory', { referenceChats: true });
+
+  const id = await agentChat(headers, 'zebra');
+
+  await settle(id);
+
+  script(
+    toolCall('chat_search', { query: 'zebra' }),
+    toolCall('chat_search', {}),
+    toolCall('chat_read', { id }),
+    fauxAssistantMessage('baz')
+  );
+
+  const own = await chat(headers, { content: 'foo' });
+
+  const list = async (filter: string) =>
+    (await call(headers, 'GET', `/conversations?filter=${filter}`)).body
+      .conversations;
+
+  const before = [await list('all'), await list('recent')];
+
+  const unread = await call(headers, 'GET', '/conversations/unread');
+
+  await call(headers, 'PATCH', `/conversations/${id}`, { pinned: true });
+
+  expect({
+    before,
+    pinned: await list('all'),
+    read: await toolOutputs(headers, own),
+    unread: unread.body.chats.map((item: { id: number }) => item.id),
+  }).toEqual({
+    before: [[listed(own)], [listed(own)]],
+    pinned: [listed(own), listed(id, { pinned: true })],
+    read: [
+      'No matching chats.',
+      'No matching chats.',
+      `No chat has the id ${id}.`,
+    ],
+    unread: [own],
+  });
+});
+
+test('an agent’s chat reaches you only for what you have to approve', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }, 'one'),
+    toolCall('project_create', { name: 'bar' }, 'two'),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await agentChat(headers);
+
+  const path = `/conversations/${id}/answers`;
+
+  const reply = { answer: 'bar', callId: 'one' };
+
+  while ((await call(headers, 'POST', path, reply)).status !== 204) {
+    expect((await call(headers, 'GET', '/conversations/unread')).body).toEqual({
+      chats: [],
+      messages: [],
+      runs: [],
+      waiting: [],
+    });
+
+    await Bun.sleep(100);
+  }
+
+  const news = await waiting(headers);
+
+  await answer(headers, id, 'two', 'denied');
+
+  await settle(id);
+
+  expect(news).toEqual({
+    chats: [],
+    messages: [],
+    runs: [],
+    waiting: [
+      {
+        ask: {
+          action: 'Create a project',
+          callId: 'two',
+          kind: 'approval',
+          summary: ['bar'],
+        },
+        id,
+        projectId: null,
+        title: 'foo',
+      },
+    ],
+  });
 });
