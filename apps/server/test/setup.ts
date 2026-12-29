@@ -62,6 +62,8 @@ Object.assign(process.env, {
   AI_GATEWAY_API_KEY: 'foo',
   BETTER_AUTH_SECRET: 'foo'.repeat(11),
   DATABASE_URL: url.href,
+  GITHUB_CLIENT_ID: 'foo',
+  GITHUB_CLIENT_SECRET: 'foo',
   GOOGLE_CLIENT_ID: 'foo',
   GOOGLE_CLIENT_SECRET: 'foo',
   LAB_ADMIN_EMAIL: 'foo@example.com',

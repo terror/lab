@@ -17,6 +17,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { env } from '../env';
 import { openSecret, sealSecret } from '../models/credentials';
+import { connectorService } from './services';
 
 const table = schema.connectorAuth;
 
@@ -32,6 +33,8 @@ const stateSchema = z.object({
 });
 
 type AuthState = z.infer<typeof stateSchema>;
+
+type Target = Pick<typeof schema.connector.$inferSelect, 'id' | 'url'>;
 
 export const redirectUrl = new URL('/api/connectors/callback', env.LAB_ORIGIN)
   .href;
@@ -99,8 +102,24 @@ function client(value: unknown) {
   );
 }
 
-export async function connectorIssuer(connectorId: number) {
-  return client((await load(connectorId)).client)?.issuer;
+async function clientInformation({ id, url }: Target) {
+  const service = connectorService(url);
+
+  if (service) {
+    return {
+      ...clientMetadata,
+      client_id: service.clientId,
+      client_secret: service.clientSecret,
+      issuer: service.issuer,
+      token_endpoint_auth_method: 'client_secret_post',
+    };
+  }
+
+  return client((await load(id)).client);
+}
+
+export async function connectorIssuer(connector: Target) {
+  return (await clientInformation(connector))?.issuer;
 }
 
 export async function signInScope(serverUrl: string, fetchFn: Fetch) {
@@ -186,13 +205,15 @@ export async function connectorFetch({
 }
 
 export function connectorAuth(
-  connectorId: number,
+  connector: Target,
   onRedirect?: (url: URL) => void
 ): OAuthClientProvider {
+  const { id: connectorId } = connector;
+
   const interactive = onRedirect !== undefined;
 
   return {
-    clientInformation: async () => client((await load(connectorId)).client),
+    clientInformation: () => clientInformation(connector),
     clientMetadata,
     ...(new URL(env.LAB_ORIGIN).protocol === 'https:' && { clientMetadataUrl }),
     codeVerifier: async () => {

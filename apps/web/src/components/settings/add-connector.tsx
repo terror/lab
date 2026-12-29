@@ -18,14 +18,16 @@ import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
   type ConnectorFields,
+  connectorServicesQueryOptions,
   createConnector,
   openSignIn,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-const services = [
+const openServices = [
   {
     about: 'Pages and databases',
     name: 'Notion',
@@ -163,6 +165,10 @@ function Services({
   onClose: () => void;
 }) {
   const create = useConnectorsUpdate(createConnector);
+
+  const configured = useQuery(connectorServicesQueryOptions);
+
+  const services = [...(configured.data?.services ?? []), ...openServices];
 
   const add = (service: ConnectorFields) =>
     create.mutate(service, {

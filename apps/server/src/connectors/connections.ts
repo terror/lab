@@ -160,9 +160,11 @@ async function connect({
 }: Row): Promise<Entry> {
   const client = connectorClient();
 
+  const authProvider = connectorAuth({ id, url });
+
   try {
     const transport = new StreamableHTTPClientTransport(new URL(url), {
-      authProvider: connectorAuth(id),
+      authProvider,
       fetch: withoutListening(await connectorFetch({ id, ownerId })),
     });
 
@@ -202,7 +204,7 @@ async function connect({
     await client.close().catch(() => undefined);
 
     if (error instanceof UnauthorizedError) {
-      const tokens = await connectorAuth(id).tokens();
+      const tokens = await authProvider.tokens();
 
       return {
         kind: tokens?.refresh_token ? 'refreshFailed' : 'signedOut',

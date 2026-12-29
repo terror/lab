@@ -66,3 +66,21 @@ test('picking a service adds it and goes straight to its sign-in, once', async (
     .element(screen.getByRole('button', { name: 'NotionAdded' }))
     .toBeDisabled();
 });
+
+test('services the server has a client for are offered', async () => {
+  stubFetch(({ pathname }) =>
+    Response.json(
+      pathname === '/api/connectors/services'
+        ? { services: [{ about: 'bar', name: 'Foo', url: 'https://foo.com' }] }
+        : { connectors: [] }
+    )
+  );
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Foobar' }))
+    .toBeEnabled();
+});
