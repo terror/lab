@@ -26,6 +26,7 @@ export const scheduledTask = pgTable(
     description: text('description').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     quiet: boolean('quiet').notNull().default(false),
+    computer: text('computer', { enum: ['cloud', 'mac'] }),
     nextRunAt: timestamp('next_run_at'),
     lastRunAt: timestamp('last_run_at'),
     lastError: text('last_error'),

@@ -44,6 +44,7 @@ import { Choose } from '@/lib/chat/choose';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
+import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useNote } from '@/lib/data/hints';
@@ -177,6 +178,8 @@ function ConversationView({
   const agent = agentState(view);
 
   const shared = Boolean(summary.data?.shared);
+
+  const computer = useChatComputer(id, summary.data?.computer ?? 'cloud');
 
   const speakerOf = useSpeakers(id);
 
@@ -406,6 +409,11 @@ function ConversationView({
                   <Composer
                     {...composer}
                     commandContext={commandContext}
+                    computer={
+                      summary.data?.owned && !shared
+                        ? { ...computer, disabled: running }
+                        : undefined
+                    }
                     model={chosen}
                     onModelChange={
                       view && !reader ? composer.onModelChange : undefined

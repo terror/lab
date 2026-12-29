@@ -4,7 +4,6 @@ import {
   int,
   obj,
   opt,
-  caught,
   failure,
   readTool,
   page,
@@ -14,6 +13,8 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolDetails } from '@lab/protocol/details';
 
+import { looking } from './changing';
+import type { Where } from './chat-computer';
 import {
   type UnreadableFile,
   isPdf,
@@ -21,23 +22,20 @@ import {
   readComputerFile,
   unreadable,
 } from './files';
-import { type Chosen, at, computer, path } from './parameters';
+import { path } from './parameters';
 import { renderPage } from './pdf-page';
 import { preparePicture, readPicture } from './pictures';
 
 const SANDBOX_OUTPUT_LENGTH = 100_000;
 
 async function showPage(
-  {
-    computer: place,
-    page: number = 1,
-    path: target,
-  }: Chosen & { page?: number; path: string },
+  where: Where,
+  { page: number = 1, path: target }: { page?: number; path: string },
   file: UnreadableFile,
   api: ToolExecutionApi,
   context: Context
 ) {
-  const rendered = await renderPage(at(api, { computer: place }), {
+  const rendered = await renderPage(where, {
     page: number,
     path: target,
     signal: context.abortSignal,
@@ -98,7 +96,6 @@ export const sandboxRead = readTool({
   name: 'sandbox_read',
   description: descriptions.sandboxRead,
   parameters: obj({
-    computer,
     offset: opt(
       int({ description: 'Character offset to continue from.', minimum: 0 })
     ),
@@ -111,8 +108,8 @@ export const sandboxRead = readTool({
     path,
   }),
   execute: (args, api, context) =>
-    caught<ToolDetails<'sandbox_read'>>(async () => {
-      const file = await readComputerFile(at(api, args), args.path);
+    looking<ToolDetails<'sandbox_read'>>(api, async (where) => {
+      const file = await readComputerFile(where, args.path);
 
       if (!file) {
         return failure(missing(args.path));
@@ -127,7 +124,7 @@ export const sandboxRead = readTool({
               ...(file.kind === 'binary' && { size: file.size }),
             },
             output: isPdf(file.content)
-              ? await showPage(args, file, api, context)
+              ? await showPage(where, args, file, api, context)
               : await showPicture(args.path, file, api, context),
           };
         case 'text': {

@@ -68,6 +68,51 @@ async function ending(...entries: unknown[]) {
   return text;
 }
 
+test('a chat moves to the computer you pick', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const chat = { computer: 'cloud', forks: [], id: 1, owned: true };
+
+  const fetch = stubFetch(({ pathname }, init) => {
+    if (init?.method === 'PATCH') {
+      chat.computer = 'mac';
+
+      return new Response(null, { status: 204 });
+    }
+
+    const replies: Record<string, object> = {
+      '/api/computer/places': {
+        cloud: true,
+        mac: { connected: true, folder: '/foo', name: 'bar' },
+      },
+      '/api/conversations/1': chat,
+    };
+
+    return Response.json(replies[pathname] ?? { default: null, models: [] });
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  FakeEventSource.current?.emit('value', {
+    conversation: { id: 1 },
+    docs: { 'pi.live': {} },
+    entries: [user, reply],
+  });
+
+  await screen.getByRole('button', { name: 'Computer: Cloud' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Your Mac/ }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Computer: Your Mac' }))
+    .toBeVisible();
+
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/conversations/1', '{"computer":"mac"}'],
+  ]);
+});
+
 test('an answer that stops early without failing says why', async () => {
   const [message] = reply.model;
 

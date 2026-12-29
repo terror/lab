@@ -49,6 +49,13 @@ type Fact = {
   text: string;
 };
 
+type ReachableMac = {
+  ask: boolean;
+  connected: boolean;
+  folder: string;
+  name: string;
+};
+
 export { descriptions } from './descriptions';
 
 export const templates = {
@@ -103,7 +110,8 @@ export const templates = {
   restarted: fixed(restarted),
   sandbox: template<{
     cloud: { network: NetworkMode } | null;
-    mac: { ask: boolean; folder: string; name: string } | null;
+    mac: ReachableMac | null;
+    other: { mac: ReachableMac | null } | null;
   }>(sandbox),
   schedule: template<{ quiet: boolean; wrote: string; zone: string }>(schedule),
   shared: fixed(shared),

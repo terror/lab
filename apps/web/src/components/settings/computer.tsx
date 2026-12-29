@@ -17,7 +17,7 @@ import {
   useDevice,
 } from '@/lib/data/computer';
 import { useAdmin } from '@/lib/data/profile';
-import { shortDate } from '@/lib/format';
+import { homePath, shortDate } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
@@ -132,7 +132,7 @@ function MacDetails({ mac }: { mac: Mac }) {
             </Button>
           )
         }
-        description={folder.replace(/^\/Users\/[^/]+/, '~')}
+        description={homePath(folder)}
         label='Folder'
       />
       <SettingRow

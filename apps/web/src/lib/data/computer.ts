@@ -19,6 +19,12 @@ export const computerQueryOptions = queryOptions({
     call(client.computer.$get(undefined, { init: { signal } })),
 });
 
+export const computerPlacesQueryOptions = queryOptions({
+  queryKey: [...computerQueryOptions.queryKey, 'places'],
+  queryFn: ({ signal }) =>
+    call(client.computer.places.$get(undefined, { init: { signal } })),
+});
+
 const deviceSchema = z.object({
   ask: z.boolean().default(true),
   folder: z.string().nullable(),
@@ -44,6 +50,7 @@ function changeComputer(json: Change) {
 
 export function useComputerChange() {
   return useRefreshMutation(changeComputer, {
+    invalidate: [computerPlacesQueryOptions.queryKey],
     set: computerQueryOptions.queryKey,
   });
 }
@@ -67,6 +74,7 @@ export function useChooseFolder() {
       };
     },
     {
+      invalidate: [computerPlacesQueryOptions.queryKey],
       onSuccess: async (chosen, queryClient) => {
         if (chosen) {
           await queryClient.cancelQueries(computerQueryOptions);

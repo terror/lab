@@ -3,7 +3,6 @@ import {
   obj,
   opt,
   str,
-  caught,
   labTool,
   once,
   text,
@@ -11,9 +10,9 @@ import {
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
-import { changing } from './changing';
+import { changing, looking } from './changing';
 import { saveFile, uploadFile } from './library';
-import { at, changingAt, computer, path } from './parameters';
+import { path } from './parameters';
 
 export const sandboxUpload = labTool({
   name: 'sandbox_upload',
@@ -21,17 +20,12 @@ export const sandboxUpload = labTool({
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({
-    computer,
     libraryId: int({ description: 'The library file id.', minimum: 1 }),
     path: opt(path),
   }),
   execute: (args, api, context) =>
-    changing<ToolDetails<'sandbox_upload'>>(api, context, async () => {
-      const written = await uploadFile(
-        changingAt(api, context, args),
-        args.libraryId,
-        args.path
-      );
+    changing<ToolDetails<'sandbox_upload'>>(api, context, async (where) => {
+      const written = await uploadFile(where, args.libraryId, args.path);
 
       return {
         details: written,
@@ -47,7 +41,6 @@ export const sandboxSave = labTool({
   description: descriptions.sandboxSave,
   callers: ['model'],
   parameters: obj({
-    computer,
     name: opt(
       str({
         description:
@@ -59,9 +52,9 @@ export const sandboxSave = labTool({
     path,
   }),
   execute: (args, api, context) =>
-    caught(async () => {
+    looking(api, async (where) => {
       const saved = await once(api, 'saved', context, () =>
-        saveFile(at(api, args), args.path, args.name)
+        saveFile(where, args.path, args.name)
       );
 
       return {

@@ -79,6 +79,7 @@ test('conversations can be fetched', async () => {
   const id = await create(headers);
 
   const summary = {
+    computer: null,
     forks: [],
     id,
     owned: true,

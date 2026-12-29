@@ -30,6 +30,10 @@ export const APPROVED = 'approved';
 
 export const DENIED = 'denied';
 
+export const computerPlaces = ['cloud', 'mac'] as const;
+
+export type ComputerPlace = (typeof computerPlaces)[number];
+
 export const libraryKinds = ['file', 'image'] as const;
 
 export const travelModes = ['bicycle', 'drive', 'walk'] as const;
@@ -146,6 +150,7 @@ const task = record({
   nextRunAt: nullable(str()),
   prompt: str(),
   quiet: opt(bool()),
+  computer: opt(nullable(oneOf(computerPlaces))),
   timezone: str(),
   title: str(),
 });
@@ -232,6 +237,12 @@ const validators = {
         })
       )
     ),
+  }),
+  computer_move: details({
+    asking: opt(bool()),
+    computer: opt(oneOf(computerPlaces)),
+    files: opt(arr(str())),
+    moved: opt(bool()),
   }),
   connector_add: details({ connector: opt(connector) }),
   connector_list: details({ connectors: arr(connector), count: int() }),

@@ -4,7 +4,8 @@ import { useUnsentAttachments } from '@/lib/data/attachments';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import { useStartChat } from '@/lib/data/start-chat';
-import type { ComponentProps, Ref } from 'react';
+import type { ComputerPlace } from '@lab/protocol/details';
+import { type ComponentProps, type Ref, useState } from 'react';
 
 export function StartComposer({
   background = false,
@@ -14,7 +15,7 @@ export function StartComposer({
   people,
   placeholder,
   projectId,
-  prompt = (content) => content,
+  prompt,
 }: {
   background?: boolean;
   draft: Parameters<typeof useDraft>[0];
@@ -29,13 +30,21 @@ export function StartComposer({
   const [model, setModel] = useChatModel();
   const [attachments, setAttachments] = useUnsentAttachments(draftKey);
 
-  const start = useStartChat({ people, projectId });
+  const [place, setPlace] = useState<ComputerPlace>();
 
-  const behind = useStartChat({ background: true, people, projectId });
+  const target = { computer: place, people, projectId };
+
+  const start = useStartChat(target);
+
+  const behind = useStartChat({ ...target, background: true });
 
   const send = async (via: typeof start, content: string) => {
     try {
-      await via.mutateAsync({ attachments, content: prompt(content), model });
+      await via.mutateAsync({
+        attachments,
+        content: prompt?.(content) ?? content,
+        model,
+      });
     } catch {
       return;
     }
@@ -50,6 +59,11 @@ export function StartComposer({
   return (
     <Composer
       attachments={attachments}
+      computer={
+        people === undefined && prompt === undefined
+          ? { onChange: setPlace, value: place ?? 'cloud' }
+          : undefined
+      }
       draft={draft}
       inputRef={inputRef}
       model={model}

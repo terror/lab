@@ -1,0 +1,142 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import type { MacRequest } from '@lab/protocol/mac';
+import { afterEach, expect, onTestFinished, test } from 'bun:test';
+
+import { signIn } from '../../test/auth';
+import {
+  answered,
+  call,
+  chat,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
+import { memoryProvider } from '../../test/computer';
+import { connect, share } from '../../test/mac';
+import { script, toolCall } from '../../test/models';
+import { useSandboxProvider } from './active-provider';
+import { patience } from './mac';
+
+afterEach(() => {
+  useSandboxProvider(undefined);
+});
+
+function useCloud() {
+  const provider = memoryProvider();
+
+  useSandboxProvider({
+    ...provider,
+    read: async (_computer, path) =>
+      provider.files.get(path.replace(/^chats\/\d+\//, '')),
+  });
+
+  return provider;
+}
+
+const move = (args: object) =>
+  toolCall('computer_move', { reason: 'foo', to: 'mac', ...args }, 'foo');
+
+test('a chat moves with the files it names once the user approves', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  const { files } = useCloud();
+
+  for (const name of ['bar/new', 'same', 'taken']) {
+    files.set(name, Buffer.from('foo'));
+  }
+
+  const { seen } = await connect(headers, (request) => {
+    if (request.kind === 'write') {
+      return [{ done: true }];
+    }
+
+    const found = new Map([
+      ['/foo/same', 'foo'],
+      ['/foo/taken', 'bar'],
+    ]).get((request as Extract<MacRequest, { kind: 'read' }>).path);
+
+    return [found ?? { error: { message: 'baz', missing: true } }];
+  });
+
+  script(
+    move({ files: ['bar/new', 'same', 'taken'] }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await answered(headers, [['foo', 'approved']]);
+
+  expect({
+    computer: (await call(headers, 'GET', `/conversations/${id}`)).body
+      .computer,
+    details: await toolDetails(headers, id),
+    outputs: await toolOutputs(headers, id),
+    written: seen.filter((work) => (work as MacRequest).kind === 'write'),
+  }).toEqual({
+    computer: 'mac',
+    details: [
+      {
+        approval: {
+          action: 'Move this chat to your Mac',
+          decision: 'approved',
+          summary: [
+            'foo',
+            'Works in /foo on Bar',
+            'Copies bar/new, same, taken',
+          ],
+        },
+        computer: 'mac',
+        files: ['bar/new', 'same'],
+        moved: true,
+      },
+    ],
+    outputs: [
+      "This chat now works on the user's Mac. Copied to the working directory: bar/new, same. Not copied, because a different file is already there: taken.",
+    ],
+    written: [{ content: 'Zm9v', kind: 'write', path: '/foo/bar/new' }],
+  });
+});
+
+test('a chat stays where it is unless the move can happen', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  useCloud();
+
+  const wait = patience.ms;
+
+  onTestFinished(() => {
+    patience.ms = wait;
+  });
+
+  patience.ms = 0;
+
+  script(move({ to: 'cloud' }), move({}), fauxAssistantMessage('bar'));
+
+  const away = await chat(headers, { content: 'foo' });
+
+  await connect(headers, () => []);
+
+  script(move({}), fauxAssistantMessage('bar'));
+
+  const declined = await answered(headers, [['foo', 'denied']]);
+
+  expect({
+    computer: (await call(headers, 'GET', `/conversations/${declined}`)).body
+      .computer,
+    outputs: [
+      await toolOutputs(headers, away),
+      await toolOutputs(headers, declined),
+    ],
+  }).toEqual({
+    computer: 'cloud',
+    outputs: [
+      [
+        'This chat already works on the cloud computer.',
+        "The user's Mac, Bar, isn't connected. Ask them to open Lab on it.",
+      ],
+      ['The user declined, so this chat stays where it is.'],
+    ],
+  });
+});

@@ -20,7 +20,13 @@ type Row = typeof table.$inferSelect;
 
 type ScheduleInput = Pick<
   ScheduledTask,
-  'cron' | 'description' | 'prompt' | 'quiet' | 'timezone' | 'title'
+  | 'computer'
+  | 'cron'
+  | 'description'
+  | 'prompt'
+  | 'quiet'
+  | 'timezone'
+  | 'title'
 >;
 
 type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
@@ -77,6 +83,7 @@ function nextRun(
 
 export function toTask(row: Row): ScheduledTask {
   return {
+    computer: row.computer,
     conversationId: row.conversationId,
     cron: row.cron,
     description: row.description,

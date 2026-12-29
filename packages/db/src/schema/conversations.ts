@@ -30,6 +30,7 @@ export const conversation = pgTable(
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
     sharedAt: timestamp('shared_at'),
     agent: text('agent'),
+    computer: text('computer', { enum: ['cloud', 'mac'] }),
   },
   (table) => [
     check(

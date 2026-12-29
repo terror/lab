@@ -1,6 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import type { JsonObject, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { begin, caught } from '@lab/harness';
+
+import { report } from '../core/report';
+import type { Where } from './chat-computer';
+import { placeOf } from './place';
 
 type Changed = {
   asking?: boolean;
@@ -9,14 +13,44 @@ type Changed = {
   path?: string;
 };
 
+type Run<T extends JsonObject> = (where: Where) => ReturnType<typeof caught<T>>;
+
+export function looking<T extends JsonObject>(
+  { conversationId }: Pick<ToolExecutionApi, 'conversationId'>,
+  run: Run<T>
+) {
+  return caught(async () => {
+    const { place } = await placeOf(conversationId);
+
+    const result = await caught(() => run({ conversationId, place }));
+
+    return {
+      ...result,
+      details: result.details && { ...result.details, computer: place },
+    };
+  });
+}
+
 export function changing<T extends Changed>(
   api: ToolExecutionApi,
   context: Context,
-  run: () => ReturnType<typeof caught<T>>
+  run: Run<T>
 ) {
-  return caught<T>(async () => {
+  return looking<T>(api, async (where) => {
     await begin(api, context);
 
-    return run();
+    const computer = where.place;
+
+    await api.details({ computer }, context);
+
+    return run({
+      ...where,
+      change: {
+        onAsking: (asking) => {
+          void api.details({ asking, computer }, context).catch(report);
+        },
+        signal: context.abortSignal,
+      },
+    });
   });
 }

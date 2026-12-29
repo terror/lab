@@ -13,14 +13,16 @@ import {
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
-import { requireOwner } from '../core/records';
+import { requireChat } from '../core/records';
 import { sandboxEdit, sandboxWrite } from './change-tools';
 import { changing } from './changing';
 import { computersOf } from './chat-computer';
 import { runCommand } from './commands';
 import { sandboxList, sandboxSearch } from './find-tools';
 import { sandboxSave, sandboxUpload } from './library-tools';
-import { changingAt, computer } from './parameters';
+import { macConnected } from './mac';
+import { computerMove } from './move-tool';
+import { placeOf } from './place';
 import { sandboxRead } from './read-tool';
 
 const DEFAULT_TIMEOUT_SECONDS = 120;
@@ -38,7 +40,6 @@ const sandboxExec = labTool({
       maxLength: 10_000,
       minLength: 1,
     }),
-    computer,
     timeout: opt(
       int({
         description: `Seconds before the command is killed. Defaults to ${DEFAULT_TIMEOUT_SECONDS}.`,
@@ -47,21 +48,14 @@ const sandboxExec = labTool({
       })
     ),
   }),
-  execute: (
-    { command, computer: place, timeout = DEFAULT_TIMEOUT_SECONDS },
-    api,
-    context
-  ) =>
-    changing<ToolDetails<'sandbox_exec'>>(api, context, async () => {
-      const run = await runCommand(
-        changingAt(api, context, { computer: place }),
-        {
-          command,
-          onOutput: (chunk) => api.output(chunk),
-          signal: context.abortSignal,
-          timeoutMs: timeout * 1_000,
-        }
-      );
+  execute: ({ command, timeout = DEFAULT_TIMEOUT_SECONDS }, api, context) =>
+    changing<ToolDetails<'sandbox_exec'>>(api, context, async (where) => {
+      const run = await runCommand(where, {
+        command,
+        onOutput: (chunk) => api.output(chunk),
+        signal: context.abortSignal,
+        timeoutMs: timeout * 1_000,
+      });
 
       const killed =
         KILLED_CODES.has(run.exitCode) && run.durationMs >= timeout * 1_000;
@@ -85,23 +79,46 @@ export const sandbox = defineExtension({
   name: 'lab.sandbox',
   sections: [
     section('sandbox', async ({ conversationId, read }, context) => {
-      const ownerId = await requireOwner(conversationId);
+      const { id, ownerId } = await requireChat(conversationId);
 
-      const { cloud, mac } = await computersOf(ownerId);
+      const computers = await computersOf(ownerId);
 
-      if (!cloud && !mac) {
+      if (!computers.cloud && !computers.mac) {
         return undefined;
       }
 
       const settings = await read.snapshot(userDocs.computer, ownerId, context);
 
+      const cloud = { network: settings?.network ?? defaultNetwork };
+
+      const mac = computers.mac
+        ? {
+            ...computers.mac,
+            connected: macConnected(ownerId, computers.mac),
+          }
+        : null;
+
+      const { place, scheduled } = await placeOf(conversationId);
+
+      const movable = !scheduled && id === conversationId;
+
+      if (place === 'mac') {
+        return templates.sandbox({
+          cloud: null,
+          mac,
+          other: movable && computers.cloud ? { mac: null } : null,
+        });
+      }
+
       return templates.sandbox({
-        cloud: cloud ? { network: settings?.network ?? defaultNetwork } : null,
-        mac: mac ?? null,
+        cloud: computers.cloud ? cloud : null,
+        mac: null,
+        other: movable && mac ? { mac } : null,
       });
     }),
   ],
   tools: [
+    computerMove,
     sandboxEdit,
     sandboxExec,
     sandboxList,

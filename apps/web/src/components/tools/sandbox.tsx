@@ -4,6 +4,7 @@ import { ImageCard } from '@/components/files/image-card';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
 import {
+  ArrowLeftRight,
   Download,
   FilePen,
   FileSearch,
@@ -114,7 +115,7 @@ function placed<View extends Pick<ToolView, 'active' | 'args' | 'details'>>(
       return 'Waiting for you to answer on your Mac';
     }
 
-    return view.args.computer === 'mac'
+    return [view.args.computer, field(view.details, 'computer')].includes('mac')
       ? `${title(view)} ${where} your Mac`
       : title(view);
   };
@@ -125,7 +126,32 @@ const savedTitle = namedTitle(
   { named: (name) => `${name} to your library`, unnamed: 'a file' }
 );
 
+function moveTitle({ active, args, details }: TypedView<'computer_move'>) {
+  const place = args.to === 'mac' ? 'your Mac' : 'the cloud';
+
+  if (active) {
+    return details?.asking
+      ? 'Waiting for you to answer on your Mac'
+      : `Moving to ${place}`;
+  }
+
+  return details?.moved === false
+    ? `Copied files to ${place}`
+    : `Moved to ${place}`;
+}
+
 export const sandboxRenderers = {
+  computer_move: {
+    declined: 'Didn’t move this chat',
+    icon: ArrowLeftRight,
+    preview: ({ details }) =>
+      details?.files?.length ? (
+        <PreviewList
+          items={details.files.map((name) => ({ key: name, label: name }))}
+        />
+      ) : undefined,
+    title: moveTitle,
+  },
   sandbox_edit: {
     icon: FilePen,
     preview: (view) => {

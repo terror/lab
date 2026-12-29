@@ -3,6 +3,7 @@ import {
   bool,
   int,
   obj,
+  oneOf,
   opt,
   str,
   failure,
@@ -18,7 +19,11 @@ import {
   descriptions,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
-import type { ScheduledTask } from '@lab/protocol/details';
+import {
+  type ComputerPlace,
+  type ScheduledTask,
+  computerPlaces,
+} from '@lab/protocol/details';
 import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
@@ -49,10 +54,21 @@ function line(task: ScheduledTask) {
     task.timezone,
     state,
     ...(task.quiet ? ['tells the user only about changes'] : []),
+    ...(task.computer === 'mac' ? ["runs on the user's Mac"] : []),
   ];
 
   return `[${task.id}] ${task.title}: ${task.description} (${facts.join(', ')})`;
 }
+
+const computer = oneOf(computerPlaces, {
+  description:
+    "The computer its runs use: cloud, or mac for the user's own Mac. Leave it out to use the cloud, which is always on. Pass mac only when the user wants that, because runs then need the Lab app open on it.",
+});
+
+const computerWords: Record<ComputerPlace, string> = {
+  cloud: 'Runs in the cloud',
+  mac: 'Runs on your Mac, while the Lab app is open on it',
+};
 
 const cron = str({
   description:
@@ -122,6 +138,7 @@ const scheduleCreate = waitingTool({
   name: 'schedule_create',
   description: descriptions.scheduleCreate,
   parameters: obj({
+    computer: opt(computer),
     cron,
     description,
     prompt,
@@ -146,6 +163,7 @@ const scheduleCreate = waitingTool({
           scheduleWords(args.cron, zone) ??
             `${args.description} (${args.cron}, ${zone})`,
           ...(args.quiet ? [quietWords] : []),
+          ...(args.computer === 'mac' ? [computerWords.mac] : []),
           args.prompt,
         ],
       }),
@@ -185,6 +203,7 @@ const scheduleUpdate = waitingTool({
   name: 'schedule_update',
   description: descriptions.scheduleUpdate,
   parameters: obj({
+    computer: opt(computer),
     cron: opt(cron),
     description: opt(description),
     enabled: opt(
@@ -248,6 +267,7 @@ const scheduleUpdate = waitingTool({
             ? ''
             : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
           change.quiet === undefined ? '' : tells(change.quiet),
+          change.computer ? computerWords[change.computer] : '',
           change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
         ].filter(Boolean),
       }),

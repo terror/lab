@@ -134,6 +134,7 @@ function TaskSummary({
         <span className='truncate text-muted-foreground'>
           {taskSchedule(task, now)}
           {task.quiet && ' · Only changes'}
+          {task.computer === 'mac' && ' · On your Mac'}
         </span>
         <Problem now={now} task={task} />
       </span>

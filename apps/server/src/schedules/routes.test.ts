@@ -7,7 +7,7 @@ import {
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { QuestionsDoc } from '@lab/harness';
-import { expect, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -22,6 +22,8 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
+import { memoryProvider } from '../../test/computer';
+import { connect, share } from '../../test/mac';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -29,6 +31,7 @@ import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { models } from '../models/models';
+import { useSandboxProvider } from '../sandbox/active-provider';
 import { runDueTasks } from './scheduler';
 import { updateTask } from './service';
 
@@ -947,6 +950,57 @@ test('telling you only about changes is part of what you approve', async () => {
         'bar',
       ],
       ['Tells you about every run'],
+    ],
+  });
+});
+
+test('a task runs on its own computer, not its chat’s', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  await connect(headers, () => [{ exitCode: 0 }]);
+
+  useSandboxProvider(memoryProvider());
+
+  onTestFinished(() => useSandboxProvider(undefined));
+
+  script(
+    toolCall('schedule_create', { ...task, computer: 'mac' }, 'foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await answered(headers, [['foo', 'approved']]);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo' }),
+    toolCall('computer_move', { reason: 'foo', to: 'cloud' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await call(headers, 'POST', `/schedules/${taskId}/run`);
+
+  await settle(id);
+
+  const [approval, run] = await toolDetails(headers, id);
+
+  expect({
+    computer: z.object({ computer: z.string() }).parse(run).computer,
+    moved: (await toolOutputs(headers, id))[2],
+    summary: z
+      .object({ approval: z.object({ summary: z.unknown() }) })
+      .parse(approval).approval.summary,
+  }).toEqual({
+    computer: 'mac',
+    moved:
+      'A scheduled task stays on the computer it is set to. The user can ask for that to change.',
+    summary: [
+      'Every day at 9:00 AM, UTC',
+      'Runs on your Mac, while the Lab app is open on it',
+      'bar',
     ],
   });
 });
