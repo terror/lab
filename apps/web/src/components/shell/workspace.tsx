@@ -205,7 +205,7 @@ function MobileWorkspace({
         <Content />
       </SheetSwipeArea>
       <SheetContent
-        className='bg-transparent bg-linear-to-r from-sidebar from-80% to-transparent mask-r-from-90% p-0 pt-safe pr-12 shadow-none backdrop-blur-xl data-[side=left]:w-84 data-[side=left]:border-r-0'
+        className='w-72 p-0 pt-safe'
         showCloseButton={false}
         side='left'
       >
