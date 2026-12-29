@@ -224,7 +224,14 @@ test('a chat starts on the computer you pick', async () => {
         typeof body === 'string' ? JSON.parse(body) : body
       )
     )
-    .toEqual([{ attachments: [], computer: 'mac', content: 'foo' }]);
+    .toEqual([
+      {
+        attachments: [],
+        computer: 'mac',
+        content: 'foo',
+        requestId: expect.any(String),
+      },
+    ]);
 });
 
 function Listed() {
@@ -277,4 +284,42 @@ test('an attached file waits for you to come back and goes once it is sent', asy
 
   await expect.element(screen.getByLabelText('Message')).toBeVisible();
   await expect.element(attached).not.toBeInTheDocument();
+});
+
+test('a chat is the same request until it starts or changes', async () => {
+  const statuses = [500, 201, 500, 201];
+
+  const fetch = stubStart(() =>
+    Response.json({ id: 1 }, { status: statuses.shift() })
+  );
+
+  const { client, screen } = await renderWithRouter(() => (
+    <StartComposer background draft='scheduled' />
+  ));
+
+  const message = screen.getByLabelText('Message');
+
+  const requests = () =>
+    sent(fetch, 'POST').flatMap(([, , body]) =>
+      typeof body === 'string' ? [JSON.parse(body).requestId] : []
+    );
+
+  const start = async (content: string) => {
+    const before = requests().length;
+
+    await message.fill(content);
+    await message.click();
+    await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+    await expect.poll(() => requests().length).toBe(before + 1);
+    await expect.poll(() => client.isMutating()).toBe(0);
+  };
+
+  await start('foo');
+  await start('foo');
+  await start('foo');
+  await start('bar');
+
+  const ids = requests();
+
+  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3]);
 });

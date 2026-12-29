@@ -15,7 +15,7 @@ import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { findModel, modelChange } from '../models/models';
 import { checkSpend } from '../usage/spend';
-import { ownedChat, readChat, readableChat } from './actions';
+import { ownedChat, readChat, readableChat, startOnce } from './actions';
 import { answerAsk } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {
@@ -70,7 +70,11 @@ const modelSelection = validator('json', modelSchema);
 
 const retrying = validator('json', z.object({ model: modelSchema.optional() }));
 
-const branching = validator('json', branchSchema, MESSAGE_BYTES);
+const branching = validator(
+  'json',
+  branchSchema.and(z.object({ requestId: z.uuid().optional() })),
+  MESSAGE_BYTES
+);
 
 const turns = new Hono()
   .post(
@@ -113,11 +117,17 @@ const turns = new Hono()
         });
       }
 
-      const id = await branchChat(
-        c.get('user').id,
-        c.var.conversation,
-        c.var.projectId ?? undefined,
-        c.req.valid('json')
+      const { requestId, ...request } = c.req.valid('json');
+
+      const { id: ownerId } = c.get('user');
+
+      const id = await startOnce(ownerId, requestId, () =>
+        branchChat(
+          ownerId,
+          c.var.conversation,
+          c.var.projectId ?? undefined,
+          request
+        )
       );
 
       return c.json({ id }, 201);

@@ -5,7 +5,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create, listed } from '../../test/client';
+import { call, create, idle, listed } from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -155,4 +155,26 @@ test('conversations can be pinned', async () => {
     pinned: [[pinned, true]],
     recent: [[recent, false]],
   });
+});
+
+test('a chat started twice with the same request is started once', async () => {
+  const headers = await signIn();
+
+  const chat = { content: 'foo', requestId: crypto.randomUUID() };
+
+  const start = () => call(headers, 'POST', '/conversations', chat);
+
+  const [first, second] = await Promise.all([start(), start()]);
+
+  expect(second).toEqual(first);
+
+  await idle(first.body.id);
+
+  const { body } = await call(headers, 'GET', '/conversations');
+
+  expect(body.conversations).toEqual([listed(first.body.id)]);
+
+  await call(headers, 'DELETE', `/conversations/${first.body.id}`);
+
+  expect((await start()).body.id).not.toBe(first.body.id);
 });

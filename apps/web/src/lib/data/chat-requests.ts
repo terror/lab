@@ -41,10 +41,14 @@ type Unsent = {
   requestId: string;
 };
 
-const unsent = new Map<number, Unsent>();
+const unsent = new Map<number | string, Unsent>();
 
-function unsentRequest(id: number, content: string, attachments: Attachment[]) {
-  const last = unsent.get(id);
+function unsentRequest(
+  key: number | string,
+  content: string,
+  attachments: Attachment[]
+) {
+  const last = unsent.get(key);
 
   if (
     last?.content === content &&
@@ -58,9 +62,22 @@ function unsentRequest(id: number, content: string, attachments: Attachment[]) {
 
   const requestId = crypto.randomUUID();
 
-  unsent.set(id, { attachments, content, requestId });
+  unsent.set(key, { attachments, content, requestId });
 
   return requestId;
+}
+
+export async function sendOnce<T>(
+  key: number | string,
+  content: string,
+  attachments: Attachment[],
+  send: (requestId: string) => Promise<T>
+) {
+  const sent = await send(unsentRequest(key, content, attachments));
+
+  unsent.delete(key);
+
+  return sent;
 }
 
 export async function sendMessage(
@@ -69,16 +86,14 @@ export async function sendMessage(
   attachments: Attachment[],
   steer: boolean
 ) {
-  const requestId = unsentRequest(id, content, attachments);
-
-  await call(
-    client.conversations[':id'].messages.$post({
-      param: { id: String(id) },
-      json: { attachments, content, requestId, steer },
-    })
+  await sendOnce(id, content, attachments, (requestId) =>
+    call(
+      client.conversations[':id'].messages.$post({
+        param: { id: String(id) },
+        json: { attachments, content, requestId, steer },
+      })
+    )
   );
-
-  unsent.delete(id);
 }
 
 export async function compactConversation(id: number) {

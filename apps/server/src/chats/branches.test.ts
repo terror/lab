@@ -477,3 +477,19 @@ test('a chat whose model sent a broken app can still be retried', async () => {
     [{ text: 'baz', type: 'text' }]
   );
 });
+
+test('a branch asked for twice with the same request is made once', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const request = {
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'retry',
+    requestId: crypto.randomUUID(),
+  };
+
+  const first = await branch(headers, id, request);
+
+  expect(await branch(headers, id, request)).toBe(first);
+});

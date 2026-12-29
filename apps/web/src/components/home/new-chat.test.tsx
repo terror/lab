@@ -11,6 +11,7 @@ import {
   renderWithQuery,
   sent,
   stubFetch,
+  stubRequestId,
 } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import {
@@ -458,6 +459,8 @@ test('a shared chat says who is in it and starts with them', async () => {
 
   await expect.element(screen.getByRole('textbox')).toHaveFocus();
 
+  const requestId = stubRequestId();
+
   await screen.getByRole('textbox').fill('baz');
   await screen.getByRole('button', { name: 'Send' }).click();
 
@@ -467,7 +470,12 @@ test('a shared chat says who is in it and starts with them', async () => {
       [
         'POST',
         '/api/conversations',
-        JSON.stringify({ attachments: [], content: 'baz', people: ['bar'] }),
+        JSON.stringify({
+          content: 'baz',
+          people: ['bar'],
+          attachments: [],
+          requestId,
+        }),
       ],
     ]);
 });
