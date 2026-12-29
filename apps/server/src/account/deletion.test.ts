@@ -10,7 +10,9 @@ import { call, chat } from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
+import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import * as sandbox from '../sandbox/service';
+import { deleteAccount } from './deletion';
 
 test('a chat started while its account is deleted is still purged from storage', async () => {
   const headers = await signIn();
@@ -70,6 +72,22 @@ test('deleting an account removes its data and signs it out', async () => {
     memory: undefined,
     users: [],
   });
+});
+
+test('memories written while an account is deleted are removed too', async () => {
+  const headers = await signIn();
+
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  const ownerId = body.user.id;
+
+  await deleteAccount(ownerId, async () => {
+    await changeUserDoc(userDocs.memory, ownerId, (doc) => {
+      doc.instructions = 'foo';
+    });
+  });
+
+  expect(await readUserDoc(userDocs.memory, ownerId)).toBeUndefined();
 });
 
 test('the admin account cannot be deleted', async () => {
