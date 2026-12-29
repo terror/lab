@@ -1,4 +1,4 @@
-import { Tile, TileSkeletons } from '@/components/library/library-tile';
+import { Tile, TileSkeletons } from '@/components/files/library-tile';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
