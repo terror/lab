@@ -1,10 +1,20 @@
 import { useFlag } from '@/lib/data/flags';
 import { usePreference } from '@/lib/data/preferences';
 import { useMoment } from '@/lib/feel/moment';
-import { Suspense, use, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  use,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { StreamdownProps } from 'streamdown';
 
 import { loadMarkdown } from './load-markdown';
+import { loadMaths } from './load-maths';
+import { withMaths } from './maths';
 import { Words } from './words';
 
 const linkSafety = { enabled: false };
@@ -17,6 +27,7 @@ const scrollable = [
   ],
   ['[data-markdown=code-block] pre', 'Code'],
   ['[data-markdown=table]', 'Table'],
+  ['.katex-display', 'Formula'],
 ] as const;
 
 function openInNewTab(root: HTMLElement) {
@@ -75,19 +86,35 @@ function usePrepared() {
   return ref;
 }
 
-function Streamdown(props: StreamdownProps) {
+function Streamdown({
+  children,
+  ...props
+}: StreamdownProps & { children: string }) {
   const { components, plugins, remarkPlugins, streamdown } =
     use(loadMarkdown());
+
+  const text = withMaths(children, '$$');
+
+  const formulas = useDeferredValue(text.includes('$$'), false);
+
+  const math = formulas ? use(loadMaths()) : undefined;
+
+  const extended = useMemo(
+    () => (math ? { ...plugins, math } : plugins),
+    [math, plugins]
+  );
 
   return (
     <streamdown.Streamdown
       components={components}
       linkSafety={linkSafety}
-      plugins={plugins}
+      plugins={extended}
       remarkPlugins={remarkPlugins}
       tableMaxHeight='none'
       {...props}
-    />
+    >
+      {text}
+    </streamdown.Streamdown>
   );
 }
 

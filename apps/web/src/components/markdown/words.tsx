@@ -2,6 +2,7 @@ import { use } from 'react';
 
 import { toIslands } from './islands';
 import { loadWords } from './load-words';
+import { withMaths } from './maths';
 
 const allowedHtml = {
   br: [],
@@ -31,10 +32,11 @@ export function Words({
       animated
       isAnimating={streaming}
       islands={islands}
+      math
       plugins={plugins}
       {...props}
     >
-      {toIslands(children, streaming)}
+      {toIslands(withMaths(children, '$'), streaming)}
     </words.Markdown>
   );
 }
