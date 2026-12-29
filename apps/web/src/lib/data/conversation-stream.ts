@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { type Op, applyImmutable } from '@earendil-works/chord/delta';
+import { applyImmutable } from '@earendil-works/chord/delta';
 import {
   type ConversationView,
   type Cursor,
@@ -13,7 +13,7 @@ import {
 import { liveState } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
 import type { Plan } from '@lab/protocol/plan';
-import type { ChatEvent } from '@lab/protocol/schemas';
+import type { ChatEvents } from '@lab/protocol/schemas';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -276,36 +276,38 @@ export function useConversation(id: number, agent?: number) {
       });
     };
 
-    return followEvents<ChatEvent>(
+    return followEvents<ChatEvents>(
       () => eventsUrl(id, agent, kept.transcript.resume?.from),
       {
-        ops: (data) => {
-          if (base) {
-            const before = live();
+        json: {
+          ops: (ops) => {
+            if (base) {
+              const before = live();
 
-            base = applyImmutable(base, JSON.parse(data) as Op[]);
-            show(kept.transcript.merge(base));
+              base = applyImmutable(base, ops);
+              show(kept.transcript.merge(base));
 
-            if (live() !== before) {
+              if (live() !== before) {
+                beat(true);
+              }
+            }
+          },
+          plan: (next) => {
+            setPlan(kept.keepPlan(next));
+          },
+          value: (value) => {
+            base = value;
+            show(kept.transcript.merge(value));
+            beat(false);
+          },
+        },
+        text: {
+          status: (status) => {
+            if (live()?.run) {
+              run.status = status;
               beat(true);
             }
-          }
-        },
-        plan: (data) => {
-          setPlan(kept.keepPlan(JSON.parse(data) as Plan));
-        },
-        status: (data) => {
-          if (live()?.run) {
-            run.status = data;
-            beat(true);
-          }
-        },
-        value: (data) => {
-          const value = JSON.parse(data) as ConversationView;
-
-          base = value;
-          show(kept.transcript.merge(value));
-          beat(false);
+          },
         },
       },
       () => setPulse((last) => ({ ...last, open: false }))

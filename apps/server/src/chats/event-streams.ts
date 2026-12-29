@@ -4,12 +4,12 @@ import type {
   ConversationId,
   EntryId,
 } from '@earendil-works/pi-durable';
-import type { ChatEvent } from '@lab/protocol/schemas';
+import type { ChatEvents } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 
 import { allowed, auth } from '../account/auth';
 import { canOpen } from '../core/records';
-import { liveStream, onAbort } from '../http/live-stream';
+import { eventSender, liveStream, onAbort } from '../http/live-stream';
 import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';
 import { stripOps, stripView } from './strip';
@@ -102,8 +102,7 @@ export function streamEvents(
     openStream(userId),
     (headers) => watching(headers, chatId),
     async (stream, signal) => {
-      const send = (event: ChatEvent, data: string) =>
-        stream.writeSSE({ data, event });
+      const send = eventSender<ChatEvents>(stream);
 
       const watch = await conversation.watch(BACKGROUND_CONTEXT, { from });
 
@@ -123,17 +122,14 @@ export function streamEvents(
         return;
       }
 
-      await send('value', JSON.stringify(stripView(watch.value, hiddenBefore)));
+      await send('value', stripView(watch.value, hiddenBefore));
 
       watch.start(async (call) => {
         if (call.kind === 'value') {
           const replaced = call.ops.some(([kind]) => kind === 'r');
 
           if (replaced) {
-            await send(
-              'value',
-              JSON.stringify(stripView(call.value, hiddenBefore))
-            );
+            await send('value', stripView(call.value, hiddenBefore));
           } else {
             await send('ops', stripOps(call.ops, hiddenBefore));
           }
@@ -143,11 +139,11 @@ export function streamEvents(
       });
 
       if (plan) {
-        await send('plan', JSON.stringify(plan.value));
+        await send('plan', plan.value);
 
         plan.start(async (call) => {
           if (call.kind === 'value') {
-            await send('plan', JSON.stringify(call.value));
+            await send('plan', call.value);
           }
         });
       }

@@ -3,7 +3,7 @@ import { followEvents } from '@/lib/data/event-source';
 import { onNative } from '@/lib/native';
 import { assertNever } from '@lab/protocol/assert';
 import { type MacRequest, macRequestSchema } from '@lab/protocol/mac';
-import type { MacEvent } from '@lab/protocol/schemas';
+import type { MacEvents } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 const CHUNKS = 8;
@@ -186,9 +186,7 @@ export function connectMac(device: string, onChange: () => void) {
     }
   };
 
-  const onRequest = async (data: string) => {
-    const message: unknown = JSON.parse(data);
-
+  const onRequest = async (message: unknown) => {
     const { id } = addressSchema.parse(message);
 
     try {
@@ -253,12 +251,15 @@ export function connectMac(device: string, onChange: () => void) {
       return;
     }
 
-    link.unfollow = followEvents<MacEvent>(
+    link.unfollow = followEvents<MacEvents>(
       () =>
         client.computer.mac.requests.$url({
           query: { device, prompts: 'true' },
         }),
-      { ready: onChange, request: (data) => void onRequest(data) },
+      {
+        json: { request: (message) => void onRequest(message) },
+        text: { ready: onChange },
+      },
       () => {
         void cancelAll().catch(() => {});
         onChange();

@@ -1,4 +1,5 @@
 import type { Op } from '@earendil-works/chord/delta';
+import type { JsonValue } from '@earendil-works/chord/json';
 import type {
   ConversationView,
   EntryRecord,
@@ -155,7 +156,7 @@ export function stripView(
 
 const INBOX = `docs/${docKinds.inbox}`;
 
-function stripOp(op: Op, hiddenBefore: Date | undefined) {
+function stripOp(op: Op, hiddenBefore: Date | undefined): Op {
   if (op[0] === 's' && op[1].join('/') === INBOX) {
     const [kind, path, inbox] = op;
 
@@ -177,7 +178,7 @@ function stripOp(op: Op, hiddenBefore: Date | undefined) {
         removed,
         (added as unknown as EntryRecord[]).map((entry) =>
           stripEntry(entry, hiddenBefore)
-        ),
+        ) as unknown as JsonValue[],
       ];
     case `${INBOX}/items`:
       return [
@@ -193,5 +194,5 @@ function stripOp(op: Op, hiddenBefore: Date | undefined) {
 }
 
 export function stripOps(ops: readonly Op[], hiddenBefore: Date | undefined) {
-  return JSON.stringify(ops.map((op) => stripOp(op, hiddenBefore)));
+  return ops.map((op) => stripOp(op, hiddenBefore));
 }
