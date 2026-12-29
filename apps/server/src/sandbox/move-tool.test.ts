@@ -1,18 +1,22 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { readDetails } from '@lab/protocol/details';
 import type { MacRequest } from '@lab/protocol/mac';
 import { afterEach, expect, onTestFinished, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
+  answer,
   answered,
   call,
   chat,
+  stopsQuickly,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
+import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
 
@@ -138,5 +142,50 @@ test('a chat stays where it is unless the move can happen', async () => {
       ],
       ['The user declined, so this chat stays where it is.'],
     ],
+  });
+});
+
+test('a move still shows what you approved while your Mac asks', async () => {
+  const headers = await signIn();
+
+  await share(headers, { ask: true });
+
+  useCloud().files.set('bar', Buffer.from('foo'));
+
+  await connect(headers, ({ kind }) =>
+    kind === 'write'
+      ? [{ asking: true }]
+      : [{ error: { message: 'baz', missing: true } }]
+  );
+
+  script(move({ files: ['bar'] }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'foo', 'approved');
+
+  const shown = async () =>
+    (await chatState(body.id)).calls.find(
+      ({ details }) => readDetails('computer_move', details)?.asking
+    )?.details;
+
+  while (!(await shown())) {
+    await Bun.sleep(1);
+  }
+
+  const details = await shown();
+
+  await stopsQuickly(headers, body.id);
+
+  expect(details).toEqual({
+    approval: {
+      action: 'Move this chat to your Mac',
+      decision: 'approved',
+      summary: ['foo', 'Works in /foo on Bar', 'Copies bar'],
+    },
+    asking: true,
+    computer: 'mac',
   });
 });

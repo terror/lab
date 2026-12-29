@@ -170,7 +170,7 @@ export const computerMove = waitingTool({
           ],
         }),
         'The user declined, so this chat stays where it is.',
-        async () => {
+        async (approval) => {
           const kept = await once(api, 'moved', context, async () => {
             const skipped = await copyFiles(
               { conversationId, place: other(to) },
@@ -178,7 +178,7 @@ export const computerMove = waitingTool({
                 change: {
                   onAsking: (asking) => {
                     void api
-                      .details({ asking, computer: to }, context)
+                      .details({ approval, asking, computer: to }, context)
                       .catch(report);
                   },
                   signal: context.abortSignal,
