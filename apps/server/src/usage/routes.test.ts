@@ -3,8 +3,16 @@ import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { artifactChat, call, create, settle, spent } from '../../test/client';
+import {
+  artifactChat,
+  call,
+  chat,
+  create,
+  settle,
+  spent,
+} from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
+import { person, say } from '../../test/people';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
@@ -217,6 +225,29 @@ test('trashed chats are left out of the most expensive chats', async () => {
   const { body } = await call(headers, 'GET', '/usage?days=7');
 
   expect(body.conversations).toEqual([]);
+});
+
+test('shared chats are left out of the most expensive chats once you can’t open them', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await chat(owner.headers, {
+    content: 'foo',
+    people: [member.id],
+  });
+
+  await say(member, id, '@Lab bar');
+  await settle(id);
+
+  const listed = async () =>
+    (await call(member.headers, 'GET', '/usage?days=7')).body.conversations.map(
+      (row: { id: number }) => row.id
+    );
+
+  const before = await listed();
+
+  await call(member.headers, 'POST', `/conversations/${id}/leave`);
+
+  expect([before, await listed()]).toEqual([[id], []]);
 });
 
 test('users other than the admin stop at the monthly limit', async () => {
