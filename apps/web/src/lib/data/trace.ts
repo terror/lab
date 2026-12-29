@@ -5,10 +5,11 @@ import { call, client } from './client';
 
 const trace = client.conversations[':id'].trace;
 
-export type TraceStep = InferResponseType<
-  typeof trace.$get,
-  200
->['steps'][number];
+const REFRESH_MS = 5_000;
+
+export type Trace = InferResponseType<typeof trace.$get, 200>;
+
+export type TraceStep = Trace['steps'][number];
 
 export function traceQueryOptions(id: number) {
   return queryOptions({
@@ -16,5 +17,6 @@ export function traceQueryOptions(id: number) {
     queryFn: ({ signal }) =>
       call(trace.$get({ param: { id: String(id) } }, { init: { signal } })),
     gcTime: 0,
+    refetchInterval: ({ state }) => (state.data?.running ? REFRESH_MS : false),
   });
 }

@@ -8,7 +8,9 @@ import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
 import { ownedChat, readableChat } from './actions';
+import { running } from './activity';
 import { newestEntry } from './branches';
+import { chatEnding } from './ending';
 import { openingView, streamEvents } from './event-streams';
 import { flushHistory } from './history';
 import { imageAt } from './images';
@@ -78,9 +80,21 @@ const transcript = new Hono()
   .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
     c.json(await entryPage(c.var.conversation, c.req.valid('query')))
   )
-  .get('/:id/trace', idParam, ownedChat, async (c) =>
-    c.json({ steps: await traceChat(c.var.conversation) })
-  )
+  .get('/:id/trace', idParam, ownedChat, async (c) => {
+    const { conversation } = c.var;
+
+    const [busy, ending, steps] = await Promise.all([
+      running(),
+      chatEnding(conversation.id),
+      traceChat(conversation),
+    ]);
+
+    return c.json({
+      ending: ending ?? null,
+      running: busy.has(conversation.id),
+      steps,
+    });
+  })
   .get('/:id/matches', idParam, readableChat, findQuery, async (c) => {
     await flushHistory();
 

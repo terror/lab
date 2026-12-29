@@ -85,6 +85,10 @@ export function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+export function capitalized(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 export function withinSentence(label: string) {
   return label.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase());
 }

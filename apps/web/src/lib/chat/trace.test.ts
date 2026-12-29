@@ -6,14 +6,10 @@ import { expect, test } from 'vitest';
 import {
   type ModelStep,
   contextOf,
-  errorOf,
   everyAction,
-  failureGroups,
-  foldRuns,
-  openingAction,
-  pathTo,
+  outcomeOf,
+  placeOf,
   runTurns,
-  segmentsOf,
   spanOf,
   traceTurns,
 } from './trace';
@@ -34,69 +30,33 @@ const steps = [
 
 const turns = traceTurns(steps);
 
-const actions = turns.flatMap((turn) => everyAction(turn.actions));
-
 test('steps are grouped into turns, calls and subagents', () => {
-  expect(
-    actions.map(({ failed, key, leads, stopped }) => ({
-      failed,
-      key,
-      leads,
-      path: pathTo(turns, key),
-      stopped,
-    }))
-  ).toEqual([
-    {
-      failed: true,
-      key: '2:foo',
-      leads: true,
-      path: ['turn:1'],
-      stopped: false,
-    },
-    {
-      failed: false,
-      key: '2:bar',
-      leads: false,
-      path: ['turn:1'],
-      stopped: false,
-    },
-    {
-      failed: false,
-      key: '4',
-      leads: true,
-      path: ['turn:1', 'agent:9'],
-      stopped: false,
-    },
-    {
-      failed: true,
-      key: '5',
-      leads: true,
-      path: ['turn:1', 'agent:9'],
-      stopped: true,
-    },
-    { failed: false, key: '7', leads: true, path: ['turn:1'], stopped: false },
-    {
-      failed: true,
-      key: '9:qux',
-      leads: true,
-      path: ['turn:8'],
-      stopped: false,
-    },
-    { failed: false, key: '11', leads: true, path: ['turn:8'], stopped: false },
-  ]);
-
-  expect(pathTo(turns, 'foo')).toEqual([]);
-});
-
-test('a trace opens on what stopped it, and repeated errors are merged', () => {
   expect({
-    groups: failureGroups(turns).map((group) => group.map(errorOf)),
-    opening: openingAction(turns)?.key,
-    plain: openingAction(traceTurns([message(1), model(2)]))?.key,
+    actions: turns.map((turn) =>
+      everyAction(turn.actions).map(({ failed, key, leads }) => ({
+        failed,
+        key,
+        leads,
+      }))
+    ),
+    place: placeOf(turns, '5')?.agents.map(({ key }) => key),
+    span: turns[0] && spanOf(turns[0].actions, turns[0].start),
   }).toEqual({
-    groups: [['Failed https://foo', 'Failed https://bar'], ['qux']],
-    opening: '5',
-    plain: '2',
+    actions: [
+      [
+        { failed: true, key: '2:foo', leads: true },
+        { failed: false, key: '2:bar', leads: false },
+        { failed: false, key: '4', leads: true },
+        { failed: true, key: '5', leads: true },
+        { failed: false, key: '7', leads: true },
+      ],
+      [
+        { failed: true, key: '9:qux', leads: true },
+        { failed: false, key: '11', leads: true },
+      ],
+    ],
+    place: ['agent:9'],
+    span: { end: 7_500, start: 1_000 },
   });
 });
 
@@ -113,21 +73,6 @@ test('a run is the turn its reply is in, nudges included', () => {
   expect(
     [2, 6, 7].map((id) => runTurns(all, id).map(({ key }) => key))
   ).toEqual([['turn:1'], ['turn:3'], []]);
-});
-
-test('time is split between the model and its tools', () => {
-  const [first] = actions;
-
-  expect({
-    segments: first && segmentsOf(first),
-    span: turns[0] && spanOf(turns[0].actions, turns[0].start),
-  }).toEqual({
-    segments: [
-      { end: 2_500, kind: 'model', start: 2_000 },
-      { end: 3_000, kind: 'tool', start: 2_900 },
-    ],
-    span: { end: 7_500, start: 1_000 },
-  });
 });
 
 test('a call that loses most of the cache is a miss', () => {
@@ -147,25 +92,6 @@ test('a call that loses most of the cache is a miss', () => {
     false,
     false,
   ]);
-});
-
-test('four of the same call made together fold into one', () => {
-  const calls = ['foo', 'bar', 'baz', 'qux'];
-
-  const folded = traceTurns([
-    message(1),
-    model(2, calls),
-    ...calls.map((call, index) => tool(index + 3, call)),
-    model(7, ['bob']),
-    tool(8, 'bob'),
-  ]);
-
-  expect({
-    path: pathTo(folded, '2:bar'),
-    runs: folded
-      .flatMap((turn) => foldRuns(turn.actions))
-      .map((run) => run.length),
-  }).toEqual({ path: ['turn:1', 'run:2:foo'], runs: [4, 1] });
 });
 
 test('context leaves out what the model could no longer see', () => {
@@ -191,4 +117,41 @@ test('context leaves out what the model could no longer see', () => {
     next: next?.id,
     previous: previous?.id,
   }).toEqual({ earlier: [5], fresh: [6], next: 8, previous: 5 });
+});
+
+test('a call that was declined or cut short is not a failure', () => {
+  const details = {
+    declined: { approval: { action: 'foo', decision: 'denied', summary: [] } },
+    stopped: { error: { issues: [], kind: 'aborted', message: 'foo' } },
+  };
+
+  const calls = [
+    step(3, {
+      callId: 'foo',
+      details: details.declined,
+      durationMs: 1,
+      kind: 'tool',
+    }),
+    step(
+      4,
+      { callId: 'bar', details: details.stopped, durationMs: 1, kind: 'tool' },
+      { failed: true }
+    ),
+    tool(5, 'baz', { failed: true }),
+    tool(6, 'qux'),
+  ];
+
+  const [turn] = traceTurns([
+    message(1),
+    model(2, ['foo', 'bar', 'baz', 'qux', 'bob']),
+    ...calls,
+  ]);
+
+  expect(turn?.actions.map(outcomeOf)).toEqual([
+    'declined',
+    'stopped',
+    'failed',
+    'done',
+    'stopped',
+  ]);
 });

@@ -1,6 +1,11 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import { ListSkeleton } from '@/components/ui/list-row';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { usePreference } from '@/lib/data/preferences';
 import { traceQueryOptions } from '@/lib/data/trace';
 import { usePhone } from '@/lib/media';
@@ -8,30 +13,23 @@ import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { TraceHeader } from './trace/trace-header';
 import { TraceView } from './trace/trace-view';
 
 function Trace({ id, run }: { id: number; run?: number }) {
   const trace = useQuery(traceQueryOptions(id));
 
   if (trace.data) {
-    return <TraceView id={id} run={run} steps={trace.data.steps} />;
+    return <TraceView id={id} run={run} trace={trace.data} />;
   }
 
   return (
-    <>
-      <TraceHeader summary='Everything the model read, wrote, and ran in this chat.' />
-      <div className='p-4'>
-        {trace.isLoadingError ? (
-          <CompactLoadError
-            onRetry={() => trace.refetch()}
-            subject='the trace'
-          />
-        ) : (
-          <ListSkeleton />
-        )}
-      </div>
-    </>
+    <div className='px-6 pt-13'>
+      {trace.isLoadingError ? (
+        <CompactLoadError onRetry={() => trace.refetch()} subject='the trace' />
+      ) : (
+        <ListSkeleton />
+      )}
+    </div>
   );
 }
 
@@ -52,7 +50,7 @@ function ChatTrace({
     <Sheet onOpenChange={onOpenChange} open={open}>
       <SheetContent
         className={cn(
-          'gap-0 data-[side=right]:w-full data-[side=right]:sm:w-11/12 data-[side=right]:sm:max-w-6xl',
+          'gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-120',
           phone && 'rounded-t-dialog data-[side=bottom]:h-11/12'
         )}
         onOpenAutoFocus={(event) => {
@@ -64,6 +62,10 @@ function ChatTrace({
         }}
         side={phone ? 'bottom' : 'right'}
       >
+        <SheetTitle className='sr-only'>Trace</SheetTitle>
+        <SheetDescription className='sr-only'>
+          What Lab did in this chat
+        </SheetDescription>
         <Trace id={id} run={run} />
       </SheetContent>
     </Sheet>

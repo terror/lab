@@ -252,12 +252,16 @@ test('a trace includes subagents and opens only for the owner', async () => {
   );
 
   expect({
+    ending: body.ending as unknown,
     refused: refused.status,
+    running: body.running as unknown,
     steps: (body.steps as ReturnType<typeof traceStep>[]).map(
       ({ agent, title }) => [agent && agent.title, title]
     ),
   }).toEqual({
+    ending: null,
     refused: 404,
+    running: false,
     steps: [
       [null, 'User'],
       [null, 'System prompt'],
