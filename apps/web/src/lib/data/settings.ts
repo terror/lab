@@ -23,7 +23,10 @@ import {
 import { z } from 'zod';
 
 import { computerQueryOptions } from './computer';
-import { connectorsQueryOptions } from './connectors';
+import {
+  connectorServicesQueryOptions,
+  connectorsQueryOptions,
+} from './connectors';
 import { memoryQueryOptions } from './memory';
 import { modelsQueryOptions } from './models';
 import { peopleQueryOptions } from './people';
@@ -72,6 +75,10 @@ const sectionQueries: Partial<
   ],
   connectors: (queryClient) => [
     queryClient.query({ ...connectorsQueryOptions, staleTime: 'static' }),
+    queryClient.query({
+      ...connectorServicesQueryOptions,
+      staleTime: 'static',
+    }),
   ],
   memory: (queryClient) => [
     queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),

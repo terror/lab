@@ -20,6 +20,12 @@ export const connectorsQueryOptions = queryOptions({
       : false,
 });
 
+export const connectorServicesQueryOptions = queryOptions({
+  queryKey: ['connector-services'],
+  queryFn: ({ signal }) =>
+    call(client.connectors.services.$get(undefined, { init: { signal } })),
+});
+
 export function createConnector(json: ConnectorFields) {
   return call(client.connectors.$post({ json }));
 }

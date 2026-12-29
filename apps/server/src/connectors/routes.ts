@@ -28,6 +28,7 @@ import {
   trustConnector,
   updateConnector,
 } from './service';
+import { connectorService, listServices } from './services';
 
 const creation = validator('json', connectorFields);
 
@@ -75,6 +76,7 @@ function withoutSlash(issuer: string) {
 const connectors = new Hono()
   .use(requireUser)
   .get('/', async (c) => c.json(await listConnectors(c.get('user').id)))
+  .get('/services', (c) => c.json({ services: listServices() }))
   .post('/', rateLimit('connectors'), creation, async (c) => {
     const user = c.get('user');
 
@@ -112,12 +114,14 @@ const connectors = new Hono()
         const redirects = new Array<URL>();
 
         const result = await auth(
-          connectorAuth(row.id, (url) => {
+          connectorAuth(row, (url) => {
             redirects.push(url);
           }),
           {
             fetchFn,
-            scope: await signInScope(row.url, fetchFn),
+            scope:
+              connectorService(row.url)?.scope ??
+              (await signInScope(row.url, fetchFn)),
             serverUrl: row.url,
           }
         );
@@ -155,13 +159,13 @@ const connectors = new Hono()
           return SETTINGS;
         }
 
-        const issuer = await connectorIssuer(id);
+        const issuer = await connectorIssuer(row);
 
         if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
           return `${SETTINGS}&error=unexpected`;
         }
 
-        await auth(connectorAuth(id), {
+        await auth(connectorAuth(row), {
           authorizationCode: code,
           fetchFn: await signInFetch(row),
           serverUrl: row.url,
