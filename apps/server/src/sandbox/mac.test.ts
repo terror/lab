@@ -1,7 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { assertNever } from '@lab/protocol/assert';
 import type { MacRequest } from '@lab/protocol/mac';
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { isDeepStrictEqual } from 'node:util';
 
 import { signIn } from '../../test/auth';
@@ -19,7 +19,13 @@ import { connect, mac, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
 import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
-import { patience } from './mac';
+import {
+  answerMac,
+  answerMacFile,
+  macTools,
+  openMacLink,
+  patience,
+} from './mac';
 
 test('chats work on the Mac the user picked', async () => {
   const headers = await signIn();
@@ -336,4 +342,33 @@ test('only the picked Mac connects, until the user goes back to the cloud', asyn
     closed: 'event: ready\ndata: \n\n',
     mac: null,
   });
+});
+
+test('a Mac gets longer to copy a larger file', async () => {
+  const release = openMacLink('foo', {
+    close: () => {},
+    device: mac.id,
+    send: ({ id, kind }) => {
+      if (kind === 'read') {
+        answerMacFile('foo', id, new Uint8Array());
+      } else {
+        answerMac('foo', id, { done: true });
+      }
+    },
+  });
+
+  onTestFinished(release);
+
+  const timers = spyOn(globalThis, 'setTimeout');
+
+  const { provider } = macTools('foo', mac);
+
+  const computer = { name: 'bar', networkMode: async () => 'ask' as const };
+
+  await provider.read(computer, 'baz', 100_000_000);
+  await provider.write(computer, 'baz', new Uint8Array(20_000_000));
+
+  expect(timers.mock.calls.map(([, ms]) => ms)).toEqual(
+    expect.arrayContaining([560_000, 160_000])
+  );
 });
