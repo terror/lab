@@ -31,3 +31,20 @@ test('text can be expanded once its box or its words change so it is cut', async
 
   await expect.element(more).toBeVisible();
 });
+
+test('blank lines are left out until the text is expanded', async () => {
+  const screen = await render(
+    <ClampedText>{'foo\n\nbar\n\nbaz\n\nbob'}</ClampedText>
+  );
+
+  const text = () => screen.container.querySelector('p')?.textContent;
+
+  const before = text();
+
+  await screen.getByRole('button', { name: 'Show more' }).click();
+
+  expect([before, text()]).toEqual([
+    'foo\nbar\nbaz\nbob',
+    'foo\n\nbar\n\nbaz\n\nbob',
+  ]);
+});

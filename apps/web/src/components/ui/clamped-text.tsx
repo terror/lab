@@ -14,7 +14,7 @@ export function ClampedText({ children }: { children: string }) {
         )}
         ref={ref}
       >
-        {children}
+        {expanded ? children : children.replace(/\n\s*\n/g, '\n')}
       </p>
       {cut && (
         <button
