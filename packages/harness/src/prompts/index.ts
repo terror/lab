@@ -13,6 +13,7 @@ import tweaks from './examples/tweaks.html' with { type: 'text' };
 import ask from './helpers/ask.jinja' with { type: 'text' };
 import compaction from './helpers/compaction.jinja' with { type: 'text' };
 import status from './helpers/status.jinja' with { type: 'text' };
+import takeaway from './helpers/takeaway.jinja' with { type: 'text' };
 import tidy from './helpers/tidy.jinja' with { type: 'text' };
 import title from './helpers/title.jinja' with { type: 'text' };
 import appProblems from './notes/app_problems.jinja' with { type: 'text' };
@@ -120,6 +121,7 @@ export const templates = {
   }>(skills),
   status: fixed(status),
   subagent: fixed(subagent),
+  takeaway: fixed(takeaway),
   tidy: fixed(tidy),
   title: fixed(title),
   web: fixed(web),

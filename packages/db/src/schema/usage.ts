@@ -17,6 +17,7 @@ export const usageEvent = pgTable(
     entryId: integer('entry_id').$type<EntryId>().unique(),
     kind: text('kind', {
       enum: [
+        'alert',
         'artifact',
         'compaction',
         'dictation',

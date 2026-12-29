@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { alertsFor } from '@lab/protocol/alerts';
+import { alertsFor, finishedKey } from '@lab/protocol/alerts';
 import { and, eq, getTableColumns, gt } from 'drizzle-orm';
 
 import type { User } from '../account/auth';
@@ -9,6 +9,7 @@ import { policy } from '../core/policy';
 import { every } from '../core/records';
 import { report } from '../core/report';
 import { sendPush } from './send';
+import { takeaway } from './takeaway';
 
 const table = schema.pushSubscription;
 
@@ -16,7 +17,7 @@ const SCAN_MS = 5_000;
 
 const TOLD_LIMIT = 500;
 
-type Watched = Map<string, { next: number; wait: number }>;
+type Watched = Map<string, { body?: string; next: number; wait: number }>;
 
 const watched = new Map<string, Watched>();
 
@@ -52,6 +53,11 @@ async function watch(user: User) {
   return {
     alerts,
     due: alerts.filter(({ key }) => (known?.get(key)?.next ?? Infinity) <= now),
+    replies: new Map(
+      chats
+        .filter(({ failure }) => !failure)
+        .map((chat) => [finishedKey(chat), chat])
+    ),
     watching,
   };
 }
@@ -94,6 +100,32 @@ async function send(subscription: Subscription, due: Alerts) {
   return failed;
 }
 
+function untold(due: Alerts, rows: readonly Subscriber[]) {
+  return due.filter(({ key }) =>
+    rows.some(
+      ({ subscription: { told } }) => told !== null && !told.includes(key)
+    )
+  );
+}
+
+async function sumUp(
+  alert: Alerts[number],
+  { replies, watching }: Awaited<ReturnType<typeof watch>>,
+  userId: string
+) {
+  const reply = replies.get(alert.key);
+
+  const state = watching.get(alert.key);
+
+  if (!reply || !state) {
+    return alert;
+  }
+
+  state.body ??= (await takeaway(reply, userId)) || alert.body;
+
+  return { ...alert, body: state.body };
+}
+
 async function tell(id: string, rows: readonly Subscriber[]) {
   const [first] = rows;
 
@@ -101,7 +133,13 @@ async function tell(id: string, rows: readonly Subscriber[]) {
     return;
   }
 
-  const { alerts, due, watching } = await watch(first.user);
+  const news = await watch(first.user);
+
+  const { alerts, watching } = news;
+
+  const due = await Promise.all(
+    untold(news.due, rows).map((alert) => sumUp(alert, news, id))
+  );
 
   const failed = await Promise.all(
     rows.map(async ({ subscription }) => {
@@ -119,9 +157,9 @@ async function tell(id: string, rows: readonly Subscriber[]) {
   );
 
   for (const key of new Set(failed.flat())) {
-    const { wait } = watching.get(key) ?? { wait: SCAN_MS };
+    const { body, wait } = watching.get(key) ?? { wait: SCAN_MS };
 
-    watching.set(key, { next: Date.now() + wait, wait: wait * 2 });
+    watching.set(key, { body, next: Date.now() + wait, wait: wait * 2 });
   }
 }
 
