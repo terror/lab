@@ -22,6 +22,23 @@ export const models = builtinModels({
   credentials,
 });
 
+function withStrictChoice(model: Model<Api>): Model<Api> {
+  return model.api === 'openai-responses' && model.id.startsWith('gpt-')
+    ? { ...model, compat: { ...model.compat, supportsStrictMode: true } }
+    : model;
+}
+
+for (const id of ['opencode', 'opencode-go']) {
+  const provider = models.getProvider(id);
+
+  if (provider) {
+    models.setProvider({
+      ...provider,
+      getModels: () => provider.getModels().map(withStrictChoice),
+    });
+  }
+}
+
 const unsupported = new Set([
   'amazon-bedrock',
   'azure',

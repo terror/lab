@@ -141,7 +141,11 @@ const stateUpdate = labTool({
   }),
   execute: async ({ chat, edits, id, key, value }, api, context) => {
     if ((edits === undefined) === (value === undefined)) {
-      return failure('Pass either edits or value.');
+      return failure(
+        edits
+          ? 'Pass either edits or value, not both. To replace the whole value, call this again with value and leave edits out.'
+          : 'Pass either edits or value.'
+      );
     }
 
     const artifact = await findArtifact(api, context, { chat, id });

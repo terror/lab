@@ -41,6 +41,22 @@ test('a model without a chosen level reports how much it really thinks', () => {
   ]).toEqual(['off', 'high', 'minimal', 'medium', 'off']);
 });
 
+function compat(id: string): unknown {
+  return models.getModel('opencode-go', id)?.compat;
+}
+
+test('OpenAI models on OpenCode keep optional tool parameters optional', () => {
+  expect([compat('gpt-6-luna'), compat('grok-4.7')]).toEqual([
+    {
+      sessionAffinityFormat: 'openai-nosession',
+      supportsAdditionalTools: true,
+      supportsMidConvoSystemMessages: true,
+      supportsStrictMode: true,
+    },
+    { sessionAffinityFormat: 'openai-nosession' },
+  ]);
+});
+
 test('models are sorted newest first within each provider', async () => {
   const { body } = await call(await signIn(), 'GET', '/models');
 
