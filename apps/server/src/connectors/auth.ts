@@ -1,5 +1,8 @@
 import { schema } from '@lab/db';
-import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
+import {
+  type OAuthClientProvider,
+  discoverOAuthServerInfo,
+} from '@modelcontextprotocol/sdk/client/auth.js';
 import {
   OAuthClientInformationFullSchema,
   OAuthClientInformationSchema,
@@ -98,6 +101,20 @@ function client(value: unknown) {
 
 export async function connectorIssuer(connectorId: number) {
   return client((await load(connectorId)).client)?.issuer;
+}
+
+export async function signInScope(serverUrl: string, fetchFn: Fetch) {
+  const { authorizationServerMetadata, resourceMetadata } =
+    await discoverOAuthServerInfo(serverUrl, { fetchFn });
+
+  const scopes = resourceMetadata?.scopes_supported ?? [];
+
+  const renewable =
+    authorizationServerMetadata?.scopes_supported?.includes('offline_access');
+
+  return renewable && scopes.length > 0
+    ? [...new Set([...scopes, 'offline_access'])].join(' ')
+    : undefined;
 }
 
 export function stateConnector(state: string) {

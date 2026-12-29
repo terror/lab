@@ -14,6 +14,7 @@ import {
   connectorFetch,
   connectorIssuer,
   finishAuthorization,
+  signInScope,
   stateConnector,
 } from './auth';
 import { refreshConnector } from './connections';
@@ -106,13 +107,19 @@ const connectors = new Hono()
 
     return c.redirect(
       await signIn(async () => {
+        const fetchFn = await signInFetch(row);
+
         const redirects = new Array<URL>();
 
         const result = await auth(
           connectorAuth(row.id, (url) => {
             redirects.push(url);
           }),
-          { fetchFn: await signInFetch(row), serverUrl: row.url }
+          {
+            fetchFn,
+            scope: await signInScope(row.url, fetchFn),
+            serverUrl: row.url,
+          }
         );
 
         const [target] = redirects;

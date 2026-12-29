@@ -618,7 +618,11 @@ async function startSignIn(headers: Headers, url: string) {
 
   const { searchParams } = new URL(authorize.headers.get('location') ?? '');
 
-  return { id: id as number, state: searchParams.get('state') };
+  return {
+    id: id as number,
+    scope: searchParams.get('scope'),
+    state: searchParams.get('state'),
+  };
 }
 
 async function signInConnector(headers: Headers, url: string) {
@@ -628,6 +632,16 @@ async function signInConnector(headers: Headers, url: string) {
 
   return id;
 }
+
+test('a sign-in asks to stay signed in when the server offers it', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveProtectedMcp());
+
+  expect((await startSignIn(headers, server.url)).scope).toBe(
+    'foo offline_access'
+  );
+});
 
 test('a sign-in only comes back from the server it started with', async () => {
   const headers = await signInAdmin();
