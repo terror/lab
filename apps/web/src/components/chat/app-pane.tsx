@@ -49,6 +49,7 @@ export function useAppPane({
           key={app}
           artifactId={app}
           beside={{
+            focusComposer,
             made: madeApp(history, app),
             onClose: () => show(undefined),
             updating: busy && updatesApp(app, steps, results),

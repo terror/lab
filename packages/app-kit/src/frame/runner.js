@@ -1,10 +1,17 @@
 const LOADED_MS = 200;
 
-function startRunner({ bridge, errorLength, messageLength, prefetch }) {
+function startRunner({
+  bridge,
+  errorLength,
+  messageLength,
+  partLength,
+  prefetch,
+}) {
   const frames = [document.getElementById('a'), document.getElementById('b')];
   let shown = 0;
   let pending = -1;
   let held = false;
+  let picking = false;
   let port;
 
   const states = frames.map(() => ({ broke: false, keep: false }));
@@ -140,6 +147,15 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
           );
         }
 
+        if (message && message.type === 'picking') {
+          picking = message.on === true;
+
+          frames[shown].contentWindow.postMessage(
+            { on: picking, type: 'picking' },
+            '*'
+          );
+        }
+
         if (message && message.type === 'saved') {
           frames.forEach((frame) =>
             frame.contentWindow.postMessage(
@@ -212,6 +228,25 @@ function startRunner({ bridge, errorLength, messageLength, prefetch }) {
         held = false;
         drop(index);
       }
+    }
+
+    if (
+      data.type === 'picked' &&
+      picking &&
+      event.source === frames[shown].contentWindow &&
+      navigator.userActivation.isActive &&
+      [data.html, data.label, data.path].every(
+        (value) => typeof value === 'string'
+      )
+    ) {
+      picking = false;
+
+      port.postMessage({
+        type: 'picked',
+        html: data.html.slice(0, partLength),
+        label: data.label.slice(0, partLength),
+        path: data.path.slice(0, partLength),
+      });
     }
 
     if (data.type === 'watch') {

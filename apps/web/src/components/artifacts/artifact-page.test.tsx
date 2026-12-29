@@ -1,5 +1,6 @@
 import { artifactIdParam } from '@/lib/data/artifact-ids';
 import {
+  captureFrame,
   drag,
   fetchedPaths,
   renderWithQuery,
@@ -610,4 +611,42 @@ test('versions that can’t load are retried from their menu', async () => {
   await expect
     .element(screen.getByRole('menuitemradio', { name: /^Version 1/ }))
     .toBeVisible();
+});
+
+test('a part of an app you point at is quoted in the change you ask for', async () => {
+  const ports = captureFrame();
+
+  const { rendered } = renderPage('bar', 1, false);
+
+  const { screen } = await rendered;
+
+  await expect.poll(() => ports).toHaveLength(1);
+
+  const [port] = ports;
+
+  const picking: unknown[] = [];
+
+  port?.addEventListener('message', ({ data }) => {
+    if (data.type === 'picking') {
+      picking.push(data.on);
+    }
+  });
+  port?.start();
+
+  const button = screen.getByRole('button', { name: 'Point at a part' });
+
+  await button.click();
+  await userEvent.keyboard('{Escape}');
+  await button.click();
+
+  await expect.poll(() => picking).toEqual([true, false, true]);
+
+  port?.postMessage({ html: 'foo', label: 'qux', path: 'foo', type: 'picked' });
+
+  await expect
+    .element(screen.getByRole('list', { name: 'Quotes' }))
+    .toHaveTextContent('Part of the app “baz”: qux');
+
+  await expect.element(screen.getByRole('textbox')).toHaveFocus();
+  await expect.element(button).toHaveAttribute('aria-pressed', 'false');
 });

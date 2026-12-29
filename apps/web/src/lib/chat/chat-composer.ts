@@ -16,6 +16,10 @@ export type OutgoingMessage = {
 
 const noQuotes: string[] = [];
 
+export function useQuotes(id: number) {
+  return useUnsent(`quotes:${id}`, noQuotes);
+}
+
 export function useChatComposer(
   id: number,
   about?: string,
@@ -24,7 +28,7 @@ export function useChatComposer(
   const queryClient = useQueryClient();
   const [draft, setDraft] = useDraft(id);
   const [attachments, setAttachments] = useUnsentAttachments(id);
-  const [quotes, setQuotes] = useUnsent(`quotes:${id}`, noQuotes);
+  const [quotes, setQuotes] = useQuotes(id);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const send = useMutation({

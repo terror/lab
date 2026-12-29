@@ -2,7 +2,11 @@ import { useDark } from '@/lib/feel/dark';
 import { spring } from '@/lib/feel/motion';
 import type { TweakValues } from '@lab/app-kit/tweaks';
 import { assertNever } from '@lab/protocol/assert';
-import { APP_ERROR_LENGTH, APP_MESSAGE_LENGTH } from '@lab/protocol/lengths';
+import {
+  APP_ERROR_LENGTH,
+  APP_MESSAGE_LENGTH,
+  APP_PART_LENGTH,
+} from '@lab/protocol/lengths';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -16,7 +20,18 @@ const MAX_HEIGHT = 10_000;
 
 const SETTLED_MS = 300;
 
+const partText = z.string().max(APP_PART_LENGTH);
+
+const partSchema = z.object({
+  html: partText,
+  label: partText,
+  path: partText,
+});
+
+export type AppPart = z.infer<typeof partSchema>;
+
 const messageSchema = z.discriminatedUnion('type', [
+  partSchema.extend({ type: z.literal('picked') }),
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('held') }),
   z.object({ type: z.literal('shown') }),
@@ -94,10 +109,12 @@ export function SandboxFrame({
   onCall,
   onError,
   onHeld,
+  onPicked,
   onSend,
   onSettled,
   onWatch,
   past = false,
+  picking = false,
   place,
   preview = false,
   scripts = true,
@@ -114,10 +131,12 @@ export function SandboxFrame({
   onCall?: FrameCall;
   onError?: (message: string) => void;
   onHeld?: () => void;
+  onPicked?: (part: AppPart) => void;
   onSend?: (text: string) => void;
   onSettled?: (blank: boolean) => void;
   onWatch?: (onSaved: (key?: string) => void) => () => void;
   past?: boolean;
+  picking?: boolean;
   place?: string;
   preview?: boolean;
   scripts?: boolean;
@@ -139,6 +158,8 @@ export function SandboxFrame({
     tweaks,
   });
   const hold = useRef(onHeld);
+  const picked = useRef(onPicked);
+  const point = useRef(picking);
   const report = useRef(onError);
   const sendText = useRef(onSend);
   const handle = useRef(onCall);
@@ -159,15 +180,21 @@ export function SandboxFrame({
   useEffect(() => {
     handle.current = onCall;
     hold.current = onHeld;
+    picked.current = onPicked;
     report.current = onError;
     sendText.current = onSend;
     settled.current = onSettled;
-  }, [onCall, onError, onHeld, onSend, onSettled]);
+  }, [onCall, onError, onHeld, onPicked, onSend, onSettled]);
 
   useEffect(() => {
     latest.current = { ...latest.current, fill, html, kit, past, scripts };
     port.current?.postMessage(renderMessage(latest.current));
   }, [fill, html, kit, past, scripts]);
+
+  useEffect(() => {
+    point.current = picking;
+    port.current?.postMessage({ on: picking, type: 'picking' });
+  }, [picking]);
 
   useEffect(() => {
     latest.current = { ...latest.current, title };
@@ -241,6 +268,9 @@ export function SandboxFrame({
         case 'held':
           hold.current?.();
           break;
+        case 'picked':
+          picked.current?.(message);
+          break;
         case 'ready':
           channel.port1.postMessage(renderMessage(latest.current));
           break;
@@ -255,6 +285,11 @@ export function SandboxFrame({
           break;
         case 'shown':
           advance(['waiting'], 'drawn');
+
+          if (point.current) {
+            channel.port1.postMessage({ on: true, type: 'picking' });
+          }
+
           break;
         case 'size':
           advance(['drawn', 'waiting'], 'sized');

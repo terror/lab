@@ -111,6 +111,16 @@ export async function runner() {
     documents: () => [a.html, b.html],
     names: () => [a.title, b.title],
     navigator,
+    pick(data: object) {
+      dispatch({
+        data: { ...data, type: 'picked' },
+        ports: [],
+        source: rendered.contentWindow,
+      });
+    },
+    picking(on: boolean) {
+      receive({ on, type: 'picking' });
+    },
     posted,
     received: () => rendered.received,
     rename(title: string) {

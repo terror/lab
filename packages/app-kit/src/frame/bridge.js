@@ -47,7 +47,7 @@ function isBlank(drawn) {
   return !shown && document.body.innerText.trim() === '';
 }
 
-function startBridge({ messageLength, settledMs }) {
+function startBridge({ labelLength, messageLength, settledMs }) {
   delete window.RTCPeerConnection;
   delete window.webkitRTCPeerConnection;
 
@@ -76,6 +76,11 @@ function startBridge({ messageLength, settledMs }) {
 
   const { changed, store } = createStore(call, () => send({ type: 'watch' }));
 
+  const setPicking = createPicker(
+    (part) => send({ ...part, type: 'picked' }),
+    labelLength
+  );
+
   addEventListener('message', (event) => {
     const reply =
       event.source === parent &&
@@ -86,6 +91,14 @@ function startBridge({ messageLength, settledMs }) {
     if (event.source === parent && event.data && event.data.type === 'theme') {
       document.getElementById('lab-theme').textContent = event.data.theme;
       dispatchEvent(new Event('themechange'));
+    }
+
+    if (
+      event.source === parent &&
+      event.data &&
+      event.data.type === 'picking'
+    ) {
+      setPicking(event.data.on);
     }
 
     if (event.source === parent && event.data && event.data.type === 'saved') {

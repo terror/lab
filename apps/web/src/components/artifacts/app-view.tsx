@@ -13,12 +13,17 @@ import {
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
-import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import {
+  type AppPart,
+  SandboxFrame,
+} from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
+import { useQuotes } from '@/lib/chat/chat-composer';
+import { partQuote } from '@/lib/chat/quotes';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
 import {
   artifactCalls,
@@ -43,6 +48,7 @@ import {
   MessageSquare,
   Pencil,
   SlidersHorizontal,
+  SquareMousePointer,
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -60,7 +66,12 @@ type View =
   | { changing: boolean; kind: 'tweaking'; values: TweakValues }
   | { kind: 'past'; version: number };
 
-type Beside = { made?: Shown; onClose: () => void; updating: boolean };
+type Beside = {
+  focusComposer: () => void;
+  made?: Shown;
+  onClose: () => void;
+  updating: boolean;
+};
 
 function Placeholder({
   beside,
@@ -119,6 +130,9 @@ export function AppView({
   const latest = newest(artifact.data, beside?.made);
 
   const [draft, setDraft] = useDraft(conversationId);
+  const [, setQuotes] = useQuotes(conversationId);
+  const [picking, setPicking] = useState(false);
+  const [pointed, setPointed] = useState(0);
 
   const [view, setView] = useState<View>({
     changing: draft !== '',
@@ -188,6 +202,22 @@ export function AppView({
     [inPane, queryClient, running]
   );
 
+  useEffect(() => {
+    if (!picking) {
+      return undefined;
+    }
+
+    const cancel = ({ key }: KeyboardEvent) => {
+      if (key === 'Escape') {
+        setPicking(false);
+      }
+    };
+
+    window.addEventListener('keydown', cancel);
+
+    return () => window.removeEventListener('keydown', cancel);
+  }, [picking]);
+
   const setChanging = (next: boolean) =>
     setView((current) =>
       current.kind === 'past'
@@ -255,7 +285,23 @@ export function AppView({
 
   const old = showing !== version;
 
+  const noted = beside?.updating ? 'Updating' : status;
+
   const Heading = beside ? 'h2' : 'h1';
+
+  const pointable = changeable && !old;
+
+  const onPicked = (part: AppPart) => {
+    setPicking(false);
+    setQuotes((current) => [...current, partQuote(latest.title, part)]);
+    setPointed((count) => count + 1);
+
+    if (beside) {
+      beside.focusComposer();
+    } else {
+      setChanging(true);
+    }
+  };
 
   const composing = chat && owned && changing && !old && !beside;
   const tweaks = owned && !old ? (readTweaks(latest.content) ?? []) : [];
@@ -280,8 +326,19 @@ export function AppView({
             version={version}
           />
         )}
-        <StatusNote>{beside?.updating ? 'Updating' : status}</StatusNote>
+        <StatusNote>
+          {picking && pointable ? 'Choose a part to change' : noted}
+        </StatusNote>
         <div className='ml-auto flex items-center gap-1 pointer-coarse:gap-3'>
+          {pointable && (
+            <IconButton
+              aria-pressed={picking}
+              label='Point at a part'
+              onClick={() => setPicking(!picking)}
+            >
+              <SquareMousePointer aria-hidden='true' />
+            </IconButton>
+          )}
           {tweaks.length > 0 && (
             <IconButton
               aria-pressed={tweaked !== undefined}
@@ -391,10 +448,12 @@ export function AppView({
               onCall={old ? onPreview : onCall}
               onError={onError}
               onHeld={onHeld}
+              onPicked={onPicked}
               onSend={old ? undefined : onSend}
               onSettled={onSettled}
               onWatch={onWatch}
               past={old}
+              picking={picking && pointable}
               title={title}
               tweaks={tweaked}
             />
@@ -410,6 +469,7 @@ export function AppView({
       {composing && (
         <AppComposer
           conversationId={conversationId}
+          pointed={pointed}
           running={running}
           shared={Boolean(chat.shared)}
           title={title}
