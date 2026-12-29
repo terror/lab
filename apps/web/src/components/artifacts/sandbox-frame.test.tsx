@@ -9,6 +9,7 @@ import store from '@lab/app-kit/store.js?raw';
 import { callScript, scriptElement } from '@lab/app-kit/template';
 import tester from '@lab/app-kit/tester.js?raw';
 import type { AppTestStep } from '@lab/protocol/app-test';
+import { LazyMotion, domAnimation } from 'motion/react';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -177,6 +178,39 @@ test('an app that watches its data hears about saves until it closes', async () 
   expect(stop).toHaveBeenCalledTimes(1);
 });
 
+test('an app glides to its height the first time it opens', async () => {
+  onTestFinished(setStorageUser('foo'));
+
+  const ports = captureFrame();
+
+  const screen = await render(
+    <LazyMotion features={domAnimation}>
+      <SandboxFrame html='foo' place='bar' title='baz' />
+    </LazyMotion>
+  );
+
+  const frame = screen.getByTitle('baz').element();
+
+  const height = () => Number.parseFloat(getComputedStyle(frame).height);
+
+  const heights = [height()];
+
+  const observer = new MutationObserver(() => heights.push(height()));
+
+  observer.observe(frame, { attributeFilter: ['style'] });
+
+  await expect.poll(() => ports.length).toBe(1);
+
+  ports[0]?.postMessage({ height: 500, type: 'size' });
+
+  await expect.poll(height).toBe(500);
+
+  expect({
+    first: heights[0],
+    gliding: heights.some((each) => each > 48 && each < 500),
+  }).toEqual({ first: 48, gliding: true });
+});
+
 test('an app opens again at the height it had, hidden until it is drawn', async () => {
   onTestFinished(setStorageUser('foo'));
 
@@ -184,7 +218,9 @@ test('an app opens again at the height it had, hidden until it is drawn', async 
 
   const open = async () => {
     const screen = await render(
-      <SandboxFrame html='foo' place='bar' title='baz' />
+      <LazyMotion features={domAnimation}>
+        <SandboxFrame html='foo' place='bar' title='baz' />
+      </LazyMotion>
     );
 
     const frame = screen.getByTitle('baz').element();

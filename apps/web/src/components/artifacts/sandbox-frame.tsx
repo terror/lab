@@ -200,11 +200,12 @@ export function SandboxFrame({
   const steps = useRef(test);
   const tested = useRef(onTested);
 
-  const [height, setHeight] = useState(
-    () => from ?? keptHeight(place) ?? MIN_HEIGHT
-  );
+  const [kept] = useState(() => keptHeight(place));
+  const [height, setHeight] = useState(from ?? kept ?? MIN_HEIGHT);
   const [phase, setPhase] = useState<Phase>('waiting');
-  const [gliding, setGliding] = useState(from !== undefined);
+  const [gliding, setGliding] = useState(
+    from !== undefined || (place !== undefined && kept === undefined)
+  );
   const [watching, setWatching] = useState(false);
 
   const sized = phase === 'arrived' || phase === 'sized';
