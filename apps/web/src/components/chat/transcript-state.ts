@@ -45,10 +45,9 @@ export function useTranscript(
 ) {
   const { fillGap, loadEarlier, loadTo, pulse, view } = stream;
 
-  const items = useMemo(
-    () => view && itemsAfter(view.items, after),
-    [after, view]
-  );
+  const all = view?.items;
+
+  const items = useMemo(() => all && itemsAfter(all, after), [after, all]);
 
   const earlier = useMutation({
     mutationFn: () =>
