@@ -1,7 +1,7 @@
-import { LabMark } from '@/components/shared/lab-mark';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
+import { LabMark } from '@/components/ui/lab-mark';
 import { Spinner } from '@/components/ui/spinner';
 import {
   Tooltip,

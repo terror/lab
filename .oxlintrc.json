@@ -193,7 +193,6 @@
                   "../**",
                   "!../../../.storybook/**",
                   "@/components/**",
-                  "!@/components/shared/**",
                   "!@/components/ui/**",
                   "@/lib/data/**",
                   "@lab/**"
@@ -231,10 +230,7 @@
       }
     },
     {
-      "files": [
-        "apps/web/src/components/shared/lab-mark.tsx",
-        "apps/web/src/components/ui/**"
-      ],
+      "files": ["apps/web/src/components/ui/**"],
       "rules": {
         "tailwindcss/no-restricted-classes": [
           "error",

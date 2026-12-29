@@ -1,5 +1,5 @@
 import type { Asker } from '@/components/chat/voices';
-import { LabMark } from '@/components/shared/lab-mark';
+import { LabMark } from '@/components/ui/lab-mark';
 import { cn } from '@/lib/utils';
 
 export function Answering({ asker }: { asker: Asker }) {

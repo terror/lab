@@ -1,5 +1,5 @@
-import { LabMark } from '@/components/shared/lab-mark';
 import { Button } from '@/components/ui/button';
+import { LabMark } from '@/components/ui/lab-mark';
 import { signOut, useUser } from '@/lib/data/auth';
 import { offerHandoff } from '@/lib/data/handoff';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

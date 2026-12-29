@@ -1,7 +1,7 @@
 import type { Speaker } from '@/components/chat/speakers';
 import { OptionMenu, useOptionMenu } from '@/components/composer/option-menu';
-import { LabMark } from '@/components/shared/lab-mark';
 import { UserAvatar } from '@/components/sidebar/account-menu';
+import { LabMark } from '@/components/ui/lab-mark';
 import { useState } from 'react';
 
 type Mentionable = { label: string; person?: Speaker };

@@ -1,4 +1,4 @@
-import { markShapes } from '@/components/shared/lab-mark';
+import { markShapes } from '@/components/ui/lab-mark';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import * as React from 'react';

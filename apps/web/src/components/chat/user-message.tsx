@@ -4,12 +4,12 @@ import type { Voice } from '@/components/chat/voices';
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
-import { LabMark } from '@/components/shared/lab-mark';
 import { UserAvatar } from '@/components/sidebar/account-menu';
 import { ToolConversation } from '@/components/tools';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
+import { LabMark } from '@/components/ui/lab-mark';
 import { Mention } from '@/components/ui/mention';
 import {
   Message,

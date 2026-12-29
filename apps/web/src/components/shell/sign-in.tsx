@@ -1,7 +1,7 @@
 import { ErrorMessage } from '@/components/shared/error-message';
-import { LabMark } from '@/components/shared/lab-mark';
 import { GoogleLogo } from '@/components/shell/google-logo';
 import { Button } from '@/components/ui/button';
+import { LabMark } from '@/components/ui/lab-mark';
 import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { inDesktopApp, onNative } from '@/lib/native';

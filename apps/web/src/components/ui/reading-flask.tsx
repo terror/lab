@@ -1,4 +1,4 @@
-import { markOutline } from '@/components/shared/lab-mark';
+import { markOutline } from '@/components/ui/lab-mark';
 import { interior, surface } from '@/components/ui/meter';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
