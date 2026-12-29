@@ -245,6 +245,7 @@ test('Lab gets only the shared tools and nothing private in a shared chat', asyn
       'artifact_create',
       'artifact_read',
       'artifact_state_read',
+      'artifact_state_update',
       'artifact_update',
       'ask_user',
       'codemode',

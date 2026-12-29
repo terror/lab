@@ -201,6 +201,7 @@ const validators = {
   }),
   artifact_read: details({ id: str(), title: str(), version: int() }),
   artifact_state_read: details({ id: str(), keys: int(), title: str() }),
+  artifact_state_update: details({ id: str(), key: str(), title: str() }),
   artifact_update: details({
     content: opt(str()),
     id: str(),

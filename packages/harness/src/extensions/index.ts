@@ -19,6 +19,7 @@ export {
   artifactVersions,
   changeArtifact,
   rewindArtifacts,
+  artifactEdits,
 } from './artifacts';
 export { DeadlineSandbox, workerSlots } from './codemode';
 export {
