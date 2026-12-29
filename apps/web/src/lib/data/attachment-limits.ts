@@ -1,15 +1,17 @@
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
-import { attachmentTextLimit } from '@lab/protocol/schemas';
+import {
+  MAX_ATTACHMENT_TEXT,
+  attachmentTextLimit,
+} from '@lab/protocol/schemas';
 
 export type TextLimit = { chars: number; model: string };
 
 export function textLimit(
   model: { contextWindow: number; name: string } | undefined
 ): TextLimit {
-  return {
-    chars: attachmentTextLimit(model?.contextWindow),
-    model: model?.name ?? 'this model',
-  };
+  return model
+    ? { chars: attachmentTextLimit(model.contextWindow), model: model.name }
+    : { chars: MAX_ATTACHMENT_TEXT, model: 'this model' };
 }
 
 export function checkText(name: string, text: string, limit: TextLimit) {
