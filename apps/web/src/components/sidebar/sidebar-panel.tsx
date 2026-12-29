@@ -48,7 +48,7 @@ export function SidebarPanel({
           <LabMark className='size-6' />
         </button>
         <div className='flex items-center gap-1'>
-          <SearchButton />
+          <SearchButton onOpen={onSelect} />
           {onToggle && (
             <RailButton label='Collapse sidebar' onClick={onToggle}>
               <PanelLeftClose aria-hidden='true' className='size-4' />

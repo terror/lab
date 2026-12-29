@@ -49,12 +49,26 @@ export function RailButton({
   );
 }
 
-export function SearchButton({ side }: { side?: Side }) {
+export function SearchButton({
+  onOpen,
+  side,
+}: {
+  onOpen?: () => void;
+  side?: Side;
+}) {
   const { openSearch } = useSearch();
   const keys = useShortcutKeys().search;
 
   return (
-    <RailButton label='Search' onClick={openSearch} shortcut={keys} side={side}>
+    <RailButton
+      label='Search'
+      onClick={() => {
+        onOpen?.();
+        openSearch();
+      }}
+      shortcut={keys}
+      side={side}
+    >
       <Search aria-hidden='true' className='size-4' />
     </RailButton>
   );
