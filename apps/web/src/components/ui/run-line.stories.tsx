@@ -104,7 +104,6 @@ export const Narrow = meta.story({
             Searching your chats for “balcony herb garden layout”
           </RunLineVerb>
           <RunLineTime>1m 12s</RunLineTime>
-          <RunLineNote>You can leave this</RunLineNote>
           <RunLineToggle aria-label='Steps' className='min-w-4 shrink-0'>
             <RunLineChevron open={false} />
           </RunLineToggle>

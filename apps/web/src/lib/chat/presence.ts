@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
 export const presence = {
-  bands: { leave: 60_000, summary: 10_000, verb: 2_000 },
+  bands: { summary: 10_000, verb: 2_000 },
   drift: 2_000,
   slow: 20_000,
   stall: 3_000,
 } as const;
 
-type Band = 'leave' | 'mark' | 'summary' | 'verb';
+type Band = 'mark' | 'summary' | 'verb';
 
 type Pose = 'pondering' | 'waiting' | 'working' | 'writing';
 
@@ -42,11 +42,7 @@ function bandFor(elapsed: number): Band {
     return 'mark';
   }
 
-  if (elapsed < presence.bands.summary) {
-    return 'verb';
-  }
-
-  return elapsed < presence.bands.leave ? 'summary' : 'leave';
+  return elapsed < presence.bands.summary ? 'verb' : 'summary';
 }
 
 function poseFor({ tool, waiting, writing }: Events): Pose {
