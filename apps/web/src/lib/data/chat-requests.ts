@@ -32,18 +32,50 @@ export async function editPlan(id: number, steps: PlanStep[]) {
   );
 }
 
+type Unsent = {
+  attachments: Attachment[];
+  content: string;
+  requestId: string;
+};
+
+const unsent = new Map<number, Unsent>();
+
+function unsentRequest(id: number, content: string, attachments: Attachment[]) {
+  const last = unsent.get(id);
+
+  if (
+    last?.content === content &&
+    last.attachments.length === attachments.length &&
+    last.attachments.every(
+      (attachment, index) => attachment === attachments[index]
+    )
+  ) {
+    return last.requestId;
+  }
+
+  const requestId = crypto.randomUUID();
+
+  unsent.set(id, { attachments, content, requestId });
+
+  return requestId;
+}
+
 export async function sendMessage(
   id: number,
   content: string,
   attachments: Attachment[],
   steer: boolean
 ) {
+  const requestId = unsentRequest(id, content, attachments);
+
   await call(
     client.conversations[':id'].messages.$post({
       param: { id: String(id) },
-      json: { attachments, content, steer },
+      json: { attachments, content, requestId, steer },
     })
   );
+
+  unsent.delete(id);
 }
 
 export async function compactConversation(id: number) {
@@ -63,6 +95,8 @@ export async function abortConversation(id: number) {
     client.conversations[':id'].abort.$post({ param: { id: String(id) } })
   );
 
+  unsent.delete(id);
+
   return withdrawn;
 }
 
@@ -81,4 +115,6 @@ export async function cancelSubmission(id: number, submission: number) {
       param: { id: String(id), submissionId: String(submission) },
     })
   );
+
+  unsent.delete(id);
 }

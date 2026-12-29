@@ -5,6 +5,7 @@ import {
   sent,
   stubChat,
   stubFetch,
+  stubRequestId,
 } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -468,6 +469,8 @@ test('Lab can be asked about a message that didn’t ask it', async () => {
     { owner: null, people: [{ ...author, image: null }] }
   );
 
+  const requestId = stubRequestId();
+
   await screen
     .getByLabelText('Transcript')
     .getByRole('button', { name: 'Ask Lab' })
@@ -486,6 +489,7 @@ test('Lab can be asked about a message that didn’t ask it', async () => {
         JSON.stringify({
           attachments: [],
           content: '> qux\n\n@Lab',
+          requestId,
           steer: false,
         }),
       ],

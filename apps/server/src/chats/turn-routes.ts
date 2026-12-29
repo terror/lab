@@ -43,7 +43,10 @@ const submissionParams = validator(
 const message = validator(
   'json',
   draftSchema
-    .extend({ steer: z.boolean().default(false) })
+    .extend({
+      requestId: z.uuid().optional(),
+      steer: z.boolean().default(false),
+    })
     .refine(nonEmpty, emptyMessage),
   DRAFT_BYTES
 );
