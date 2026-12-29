@@ -15,7 +15,7 @@ import {
   SidebarRow,
   rowAction,
   useRowPresence,
-} from '@/components/sidebar/sidebar-row';
+} from '@/components/ui/sidebar-row';
 import { activityLabels } from '@/lib/data/chats';
 import {
   useConversationSummary,

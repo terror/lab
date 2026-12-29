@@ -1,7 +1,3 @@
-import {
-  MotionSidebarRow,
-  useRowPresence,
-} from '@/components/sidebar/sidebar-row';
 import { Dot } from '@/components/ui/dot';
 import {
   DropdownMenu,
@@ -18,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { usePeeking } from '@/components/ui/peek';
+import { MotionSidebarRow, useRowPresence } from '@/components/ui/sidebar-row';
 import {
   type PinnedApp,
   useMoveApp,
