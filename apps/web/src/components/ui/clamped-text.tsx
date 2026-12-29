@@ -1,30 +1,9 @@
 import { cn } from '@/lib/utils';
-import { useLayoutEffect, useRef, useState } from 'react';
+
+import { useClamped } from './use-clamped';
 
 export function ClampedText({ children }: { children: string }) {
-  const paragraph = useRef<HTMLParagraphElement>(null);
-
-  const [expanded, setExpanded] = useState(false);
-  const [overflowing, setOverflowing] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = paragraph.current;
-
-    if (!element || expanded) {
-      return undefined;
-    }
-
-    const measure = () =>
-      setOverflowing(element.scrollHeight > element.clientHeight);
-
-    measure();
-
-    const observer = new ResizeObserver(measure);
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  });
+  const { cut, expanded, ref, toggle } = useClamped<HTMLParagraphElement>();
 
   return (
     <div className='flex flex-col items-start gap-1'>
@@ -33,14 +12,14 @@ export function ClampedText({ children }: { children: string }) {
           'text-sm whitespace-pre-wrap text-muted-foreground',
           !expanded && 'line-clamp-3'
         )}
-        ref={paragraph}
+        ref={ref}
       >
         {children}
       </p>
-      {(overflowing || expanded) && (
+      {cut && (
         <button
           className='text-xs text-muted-foreground transition-colors hover:text-foreground'
-          onClick={() => setExpanded(!expanded)}
+          onClick={toggle}
           type='button'
         >
           {expanded ? 'Show less' : 'Show more'}

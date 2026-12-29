@@ -67,14 +67,12 @@ const chat = [
   },
 ];
 
-const brief = 'foo '.repeat(400).trim();
-
-const thread = [
+const thread = (words: number) => [
   {
     conversationId: 2,
     id: 1,
     kind: 'pi.user',
-    model: [{ content: brief, role: 'user', timestamp: 0 }],
+    model: [{ content: 'foo '.repeat(words), role: 'user', timestamp: 0 }],
   },
   {
     conversationId: 2,
@@ -90,7 +88,7 @@ const thread = [
   },
 ];
 
-async function open(width: number, entries = chat, loaded = true) {
+async function open(width: number, entries = chat, words = 400) {
   await page.viewport(width, 800);
 
   sources.clear();
@@ -114,8 +112,8 @@ async function open(width: number, entries = chat, loaded = true) {
 
   emit('/api/conversations/1/events', entries);
 
-  if (loaded) {
-    emit('/api/conversations/1/subagents/2/events', thread);
+  if (words > 0) {
+    emit('/api/conversations/1/subagents/2/events', thread(words));
   }
 
   return {
@@ -163,6 +161,19 @@ test('a subagent opens beside its chat as a read-only thread that steps through 
   });
 });
 
+test('a brief can be expanded once the pane is narrow enough to cut it', async () => {
+  const { pane } = await open(2400, chat, 36);
+
+  const more = pane.getByRole('button', { name: 'Show more' });
+
+  await expect.element(pane.getByText('Brief from Lab')).toBeVisible();
+  await expect.element(more).not.toBeInTheDocument();
+
+  await page.viewport(1280, 800);
+
+  await expect.element(more).toBeVisible();
+});
+
 test('a subagent whose call is not loaded does not claim to be running', async () => {
   const { pane } = await open(1280, []);
 
@@ -178,7 +189,7 @@ test('a subagent whose call is not loaded does not claim to be running', async (
 });
 
 test('a subagent says its messages are loading', async () => {
-  const { pane } = await open(1280, chat, false);
+  const { pane } = await open(1280, chat, 0);
 
   await expect.element(pane.getByText('Loading messages')).toBeInTheDocument();
 });
