@@ -14,6 +14,11 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
@@ -23,9 +28,13 @@ import {
   openSignIn,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
+import { cn } from '@/lib/utils';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
+
+const SHOWN = 4;
 
 const openServices = [
   {
@@ -155,6 +164,13 @@ function status(added: boolean, adding: boolean, about: string) {
   return adding ? 'Connecting…' : about;
 }
 
+function matches(
+  { about, name }: { about: string; name: string },
+  query: string
+) {
+  return `${name} ${about}`.toLowerCase().includes(query);
+}
+
 function Services({
   connectors,
   onByUrl,
@@ -168,7 +184,23 @@ function Services({
 
   const configured = useQuery(connectorServicesQueryOptions);
 
-  const services = [...(configured.data?.services ?? []), ...openServices];
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const [owned] = useState(() => new Set(connectors.map(({ url }) => url)));
+
+  const all = [...(configured.data?.services ?? []), ...openServices];
+
+  const services = [
+    ...all.filter(({ url }) => !owned.has(url)),
+    ...all.filter(({ url }) => owned.has(url)),
+  ];
+
+  const query = search.trim().toLowerCase();
+
+  const found = services.filter((service) => matches(service, query));
+
+  const shown = query || expanded ? found : found.slice(0, SHOWN);
 
   const add = (service: ConnectorFields) =>
     create.mutate(service, {
@@ -192,32 +224,67 @@ function Services({
         </DialogDescription>
       </DialogHeader>
       <div className='flex flex-col gap-3'>
-        <ul className='grid gap-2 sm:grid-cols-2'>
-          {services.map(({ about, name, url }) => {
-            const added = connectors.some((connector) => connector.url === url);
+        <InputGroup>
+          <InputGroupAddon>
+            <Search aria-hidden='true' />
+          </InputGroupAddon>
+          <InputGroupInput
+            aria-label='Search services'
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder='Search services'
+            value={search}
+          />
+        </InputGroup>
+        <div
+          className={cn(
+            'flex flex-col gap-3',
+            expanded ? 'h-96' : 'h-82 sm:h-45'
+          )}
+        >
+          <ul className='-m-1 grid min-h-0 content-start gap-2 overflow-y-auto p-1 sm:grid-cols-2'>
+            {shown.map(({ about, name, url }) => {
+              const added = connectors.some(
+                (connector) => connector.url === url
+              );
 
-            const adding = create.isPending && create.variables.url === url;
+              const adding = create.isPending && create.variables.url === url;
 
-            return (
-              <li key={url}>
-                <Button
-                  className='h-auto w-full justify-start gap-3 rounded-card p-3 text-left font-normal'
-                  disabled={added || create.isPending}
-                  onClick={() => add({ name, url })}
-                  variant='outline'
-                >
-                  <ConnectorLogo host={new URL(url).host} />
-                  <span className='flex min-w-0 flex-col'>
-                    <span className='font-medium'>{name}</span>
-                    <span className='truncate text-muted-foreground'>
-                      {status(added, adding, about)}
+              return (
+                <li key={url}>
+                  <Button
+                    className='h-auto w-full justify-start gap-3 rounded-card p-3 text-left font-normal'
+                    disabled={added || create.isPending}
+                    onClick={() => add({ name, url })}
+                    variant='outline'
+                  >
+                    <ConnectorLogo host={new URL(url).host} />
+                    <span className='flex min-w-0 flex-col'>
+                      <span className='font-medium'>{name}</span>
+                      <span className='truncate text-muted-foreground'>
+                        {status(added, adding, about)}
+                      </span>
                     </span>
-                  </span>
-                </Button>
+                  </Button>
+                </li>
+              );
+            })}
+            {shown.length === 0 && (
+              <li className='col-span-full py-6 text-center text-muted-foreground'>
+                No matches
               </li>
-            );
-          })}
-        </ul>
+            )}
+          </ul>
+          {shown.length < found.length && (
+            <Button
+              className='self-center'
+              onClick={() => setExpanded(true)}
+              size='sm'
+              variant='quiet'
+            >
+              Show more
+            </Button>
+          )}
+        </div>
       </div>
       <DialogFooter>
         <Button onClick={onClose} variant='ghost'>

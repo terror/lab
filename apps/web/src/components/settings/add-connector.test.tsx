@@ -62,9 +62,32 @@ test('picking a service adds it and goes straight to its sign-in, once', async (
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
 
-  await expect
-    .element(screen.getByRole('button', { name: 'NotionAdded' }))
-    .toBeDisabled();
+  const again = screen.getByRole('button', { name: 'NotionAdded' });
+
+  await expect.element(screen.getByText('Todoist')).toBeVisible();
+  await expect.element(again).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Show more' }).click();
+
+  await expect.element(again).toBeDisabled();
+});
+
+test('searching finds services that are not shown yet', async () => {
+  stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithQuery(<Connectors />);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  const search = screen.getByLabelText('Search services');
+
+  await search.fill('DNS');
+
+  await expect.element(screen.getByText('Cloudflare')).toBeVisible();
+
+  await search.fill('foo');
+
+  await expect.element(screen.getByText('No matches')).toBeVisible();
 });
 
 test('services the server has a client for are offered', async () => {
