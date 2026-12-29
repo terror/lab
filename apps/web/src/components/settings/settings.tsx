@@ -1,6 +1,9 @@
 import { Appearance } from '@/components/settings/appearance';
 import { Computer } from '@/components/settings/computer';
-import { ConnectorPage } from '@/components/settings/connector-page';
+import {
+  BackToConnectors,
+  ConnectorPage,
+} from '@/components/settings/connector-page';
 import { Connectors } from '@/components/settings/connectors';
 import { Labs } from '@/components/settings/labs';
 import { Memory } from '@/components/settings/memory';
@@ -141,12 +144,7 @@ function BackToSettings() {
   const listed = useLocation({ select: ({ state }) => state.listed });
 
   return (
-    <Button
-      asChild
-      className='-mb-4 -ml-2 self-start @2xl:hidden'
-      size='sm'
-      variant='quiet'
-    >
+    <Button asChild className='@2xl:hidden' size='sm' variant='quiet'>
       <Link
         onClick={(event) => {
           if (listed) {
@@ -164,7 +162,7 @@ function BackToSettings() {
   );
 }
 
-function BackToChat() {
+function BackToChat({ className }: { className?: string }) {
   const router = useRouter();
 
   const {
@@ -178,7 +176,7 @@ function BackToChat() {
   const steps = (listed ? 2 : 1) + opened;
 
   return (
-    <Button asChild size='sm' variant='quiet'>
+    <Button asChild className={className} size='sm' variant='quiet'>
       <Link
         onClick={(event) => {
           if (index >= steps) {
@@ -207,6 +205,8 @@ export function Settings() {
   const section =
     requested && groups.flat().includes(requested) ? requested : undefined;
 
+  const connecting = section === 'connectors' && connector !== undefined;
+
   const current = section ?? openingSection;
 
   const Panel = panels[current];
@@ -222,7 +222,9 @@ export function Settings() {
   return (
     <div className='@container fill-visible flex view-screen flex-col bg-background pt-safe px-safe'>
       <header className='view-header flex shrink-0 items-center bg-background px-2 py-2'>
-        <BackToChat />
+        {section && !connecting && <BackToSettings />}
+        {connecting && <BackToConnectors className='@2xl:hidden' />}
+        <BackToChat className={cn(section && 'hidden @2xl:inline-flex')} />
       </header>
       <div className='min-h-0 flex-1 overflow-y-auto' ref={scroller}>
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
@@ -234,14 +236,7 @@ export function Settings() {
           >
             {!section && <SettingsList groups={groups} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
-              {section === 'connectors' && connector !== undefined ? (
-                <ConnectorPage id={connector} />
-              ) : (
-                <>
-                  <BackToSettings />
-                  <Panel />
-                </>
-              )}
+              {connecting ? <ConnectorPage id={connector} /> : <Panel />}
             </Page>
           </div>
         </div>
