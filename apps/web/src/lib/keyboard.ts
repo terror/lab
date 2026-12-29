@@ -47,9 +47,26 @@ export function watchKeyboard() {
     return;
   }
 
+  const tallest = new Map<number, number>();
+
+  const fullHeight = () => {
+    const { clientHeight, clientWidth } = root;
+
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      return clientHeight;
+    }
+
+    const height = Math.max(tallest.get(clientWidth) ?? 0, clientHeight);
+
+    tallest.set(clientWidth, height);
+
+    return height;
+  };
+
   const covered = () =>
-    viewport.scale < 1.01 &&
-    root.clientHeight - viewport.height > SMALLEST_KEYBOARD;
+    viewport.scale < 1.01 && fullHeight() - viewport.height > SMALLEST_KEYBOARD;
+
+  fullHeight();
 
   viewport.addEventListener('resize', () => {
     if (!covered()) {

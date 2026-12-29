@@ -112,3 +112,32 @@ test('dragging the page down puts the keyboard away', async () => {
     up: focusedAfter(page, 0, -50),
   }).toEqual({ across: true, down: false, inField: true, up: true });
 });
+
+test('the keyboard is noticed when the page shrinks with it', async () => {
+  await emulateTouch();
+
+  const root = document.documentElement;
+  const full = root.clientHeight;
+
+  const viewport = Object.assign(new EventTarget(), {
+    height: full,
+    offsetTop: 0,
+    scale: 1,
+  });
+
+  const height = vi.spyOn(root, 'clientHeight', 'get');
+
+  const resize = (next: number) => {
+    height.mockReturnValue(next);
+    viewport.height = next;
+    viewport.dispatchEvent(new Event('resize'));
+
+    return root.dataset.keyboard;
+  };
+
+  vi.stubGlobal('visualViewport', viewport);
+
+  watchKeyboard();
+
+  expect([resize(300), resize(full)]).toEqual(['open', undefined]);
+});
