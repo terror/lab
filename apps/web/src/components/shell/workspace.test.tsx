@@ -6,6 +6,7 @@ import { defaultPreferences } from '@lab/protocol/preferences';
 import { RouterProvider } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
 import { expect, onTestFinished, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 
 async function renderWorkspace(style?: CSSProperties) {
   stubFetch(({ pathname }) => {
@@ -149,4 +150,36 @@ test('the phone header names every page but home', async () => {
   await router.navigate({ to: '/scheduled', viewTransition: false });
 
   await expect.poll(title).toBe('Scheduled');
+});
+
+function width() {
+  return document.getElementById('sidebar')?.getBoundingClientRect().width;
+}
+
+test('a sidebar left collapsed opens as wide as it was before Lab was reloaded', async () => {
+  await page.viewport(1280, 800);
+
+  const before = await renderWorkspace();
+
+  await expect.poll(width).toBe(300);
+
+  before.getByRole('separator').element().focus();
+
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.poll(width).toBeGreaterThan(300);
+
+  const chosen = width()!;
+
+  await before.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect.poll(width).toBe(56);
+
+  await before.unmount();
+
+  const after = await renderWorkspace();
+
+  await after.getByRole('button', { name: 'Expand sidebar' }).click();
+
+  await expect
+    .poll(() => Math.abs((width() ?? 0) - chosen))
+    .toBeLessThanOrEqual(1);
 });

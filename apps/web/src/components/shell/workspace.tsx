@@ -31,11 +31,15 @@ import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 import { PanelLeft, Search, SquarePen } from 'lucide-react';
-import { useState } from 'react';
-import { usePanelRef } from 'react-resizable-panels';
+import { useRef, useState } from 'react';
+import { type Layout, usePanelRef } from 'react-resizable-panels';
 import { z } from 'zod';
 
 const layoutSchema = z.record(z.string(), z.number()).optional();
+
+const widthSchema = z.number();
+
+const SIDEBAR_WIDTH = 300;
 
 const SIDEBAR_ANIMATION_MS = 300;
 
@@ -87,27 +91,44 @@ function DesktopWorkspace({
   user: User;
 }) {
   const { leaveTo, navigateTo, openProject } = useNavigation();
+  const group = useRef<HTMLDivElement>(null);
   const panel = usePanelRef();
   const [collapsed, setCollapsed] = useState(false);
   const [animating, setAnimating] = useState(false);
-
-  const toggle = () => {
-    setAnimating(true);
-
-    if (panel.current?.isCollapsed()) {
-      panel.current.expand();
-    } else {
-      panel.current?.collapse();
-    }
-
-    window.setTimeout(() => setAnimating(false), SIDEBAR_ANIMATION_MS);
-  };
 
   const [layout, setLayout] = usePersistentState(
     'layout',
     layoutSchema,
     undefined
   );
+
+  const [width, setWidth] = usePersistentState(
+    'sidebar-width',
+    widthSchema,
+    SIDEBAR_WIDTH
+  );
+
+  const keep = (next: Layout) => {
+    setLayout(next);
+
+    if (group.current && panel.current?.isCollapsed() === false) {
+      setWidth(
+        Math.round(((next.sidebar ?? 0) / 100) * group.current.offsetWidth)
+      );
+    }
+  };
+
+  const toggle = () => {
+    setAnimating(true);
+
+    if (panel.current?.isCollapsed()) {
+      panel.current.resize(width);
+    } else {
+      panel.current?.collapse();
+    }
+
+    window.setTimeout(() => setAnimating(false), SIDEBAR_ANIMATION_MS);
+  };
 
   return (
     <div className='h-full bg-sidebar pt-safe px-safe'>
@@ -117,14 +138,15 @@ function DesktopWorkspace({
             '[&>[data-panel]]:transition-all [&>[data-panel]]:duration-300 [&>[data-panel]]:ease-out motion-reduce:[&>[data-panel]]:transition-none'
         )}
         defaultLayout={layout}
-        onLayoutChanged={setLayout}
+        elementRef={group}
+        onLayoutChanged={keep}
         orientation='horizontal'
       >
         <ResizablePanel
           className='overflow-hidden!'
           collapsedSize={56}
           collapsible
-          defaultSize={300}
+          defaultSize={SIDEBAR_WIDTH}
           groupResizeBehavior='preserve-pixel-size'
           id='sidebar'
           maxSize={480}
