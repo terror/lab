@@ -23,6 +23,11 @@ import {
   THEMES,
 } from './preferences';
 
+export type AppEvents = {
+  ready: '';
+  saved: { artifactId: string; key: string };
+};
+
 export type ChatEvents = {
   ops: Extract<DocumentContent, { kind: 'delta' }>['ops'];
   plan: Plan;

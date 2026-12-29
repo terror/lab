@@ -20,6 +20,8 @@ function startBridge({ messageLength }) {
       send({ args, id: called, method, type: 'call' });
     });
 
+  const { changed, store } = createStore(call, () => send({ type: 'watch' }));
+
   addEventListener('message', (event) => {
     const reply =
       event.source === parent &&
@@ -30,6 +32,10 @@ function startBridge({ messageLength }) {
     if (event.source === parent && event.data && event.data.type === 'theme') {
       document.getElementById('lab-theme').textContent = event.data.theme;
       dispatchEvent(new Event('themechange'));
+    }
+
+    if (event.source === parent && event.data && event.data.type === 'saved') {
+      changed(event.data.key);
     }
 
     if (reply) {
@@ -43,7 +49,7 @@ function startBridge({ messageLength }) {
     }
   });
 
-  window.lab = createLab(call, send, messageLength);
+  window.lab = createLab(call, send, store, messageLength);
 
   const size = () =>
     send({

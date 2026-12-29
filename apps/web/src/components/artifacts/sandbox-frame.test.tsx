@@ -1,6 +1,6 @@
 import { setStorageUser } from '@/lib/storage';
 import { captureFrame } from '@/test/helpers';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { SandboxFrame } from './sandbox-frame';
@@ -132,6 +132,40 @@ test('calls from the frame get the handler’s answer or its error', async () =>
       { id: 1, type: 'reply', value: 'foo' },
       { error: 'baz', id: 2, type: 'reply' },
     ]);
+});
+
+test('an app that watches its data hears about saves until it closes', async () => {
+  const ports = captureFrame();
+
+  const stop = vi.fn<() => void>();
+
+  const screen = await render(
+    <SandboxFrame
+      html='foo'
+      onWatch={(onSaved) => {
+        onSaved('bar');
+
+        return stop;
+      }}
+      title='baz'
+    />
+  );
+
+  await expect.poll(() => ports.length).toBe(1);
+
+  const heard: unknown[] = [];
+
+  const [port] = ports;
+
+  port?.addEventListener('message', ({ data }) => heard.push(data));
+  port?.start();
+  port?.postMessage({ type: 'watch' });
+
+  await expect.poll(() => heard).toEqual([{ key: 'bar', type: 'saved' }]);
+
+  await screen.unmount();
+
+  expect(stop).toHaveBeenCalledTimes(1);
 });
 
 test('an app opens again at the height it had, hidden until it is drawn', async () => {

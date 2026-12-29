@@ -35,6 +35,7 @@ const messageSchema = z.discriminatedUnion('type', [
     method: z.string().max(100),
     type: z.literal('call'),
   }),
+  z.object({ type: z.literal('watch') }),
 ]);
 
 type Phase = 'arrived' | 'closed' | 'drawn' | 'sized' | 'waiting';
@@ -89,6 +90,7 @@ export function SandboxFrame({
   onCall,
   onError,
   onSend,
+  onWatch,
   place,
   preview = false,
   scripts = true,
@@ -105,6 +107,7 @@ export function SandboxFrame({
   onCall?: FrameCall;
   onError?: (message: string) => void;
   onSend?: (text: string) => void;
+  onWatch?: (onSaved: (key?: string) => void) => () => void;
   place?: string;
   preview?: boolean;
   scripts?: boolean;
@@ -133,6 +136,7 @@ export function SandboxFrame({
   );
   const [phase, setPhase] = useState<Phase>('waiting');
   const [gliding, setGliding] = useState(from !== undefined);
+  const [watching, setWatching] = useState(false);
 
   const sized = phase === 'arrived' || phase === 'sized';
 
@@ -173,6 +177,14 @@ export function SandboxFrame({
 
     return () => clearTimeout(timer);
   }, [height, place, sized]);
+
+  useEffect(
+    () =>
+      watching
+        ? onWatch?.((key) => port.current?.postMessage({ key, type: 'saved' }))
+        : undefined,
+    [onWatch, watching]
+  );
 
   useEffect(() => () => port.current?.close(), []);
 
@@ -226,6 +238,9 @@ export function SandboxFrame({
         case 'size':
           advance(['drawn', 'waiting'], 'sized');
           setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
+          break;
+        case 'watch':
+          setWatching(true);
           break;
         default:
           assertNever(message);

@@ -101,6 +101,46 @@ test('the frame runner passes a new theme to its content without rendering again
   });
 });
 
+test('the frame runner tells its content what was saved once it watches', async () => {
+  const frame = await runner();
+
+  frame.render('foo', true);
+  frame.watch();
+  frame.save('bar');
+
+  expect({ posted: frame.posted, received: frame.received() }).toEqual({
+    posted: [{ type: 'ready' }, { type: 'shown' }, { type: 'watch' }],
+    received: [{ key: 'bar', type: 'saved' }],
+  });
+});
+
+test('frame content reads a value it watches again when it is saved elsewhere', async () => {
+  const { lab, posted, reply, save } = await bridge();
+
+  const values: unknown[] = [];
+
+  lab?.store.watch('foo', (value) => values.push(value));
+
+  reply({ id: 1, value: '1' });
+
+  await Bun.sleep(0);
+
+  save('foo');
+  save('bar');
+  reply({ id: 2, value: '2' });
+
+  await Bun.sleep(0);
+
+  expect({ posted, values }).toEqual({
+    posted: [
+      { type: 'watch' },
+      { args: { key: 'foo' }, id: 1, method: 'store.get', type: 'call' },
+      { args: { key: 'foo' }, id: 2, method: 'store.get', type: 'call' },
+    ],
+    values: [1, 2],
+  });
+});
+
 test('the frame runner unloads the content it replaces', async () => {
   const frame = await runner();
 

@@ -23,12 +23,13 @@ import { ownedChat, readableChat } from '../chats/actions';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { positiveId, validator } from '../http/validator';
+import { idParam, positiveId, validator } from '../http/validator';
 import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { copyArtifact, withChatImages } from './copy';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
+import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
 
 const artifactIds = new RegExp(
@@ -68,6 +69,14 @@ const stateKey = validator(
 const stateValue = validator(
   'json',
   z.object({ value: z.string().max(STORE_VALUE_LENGTH) })
+);
+
+const stateSwap = validator(
+  'json',
+  z.object({
+    base: z.string().max(STORE_VALUE_LENGTH).nullable(),
+    value: z.string().max(STORE_VALUE_LENGTH),
+  })
 );
 
 const asking = validator(
@@ -323,6 +332,23 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
+  .patch(
+    '/:artifactId/state',
+    artifactParams,
+    readableChat,
+    artifact,
+    stateKey,
+    stateSwap,
+    async (c) =>
+      c.json(
+        await saveValue(
+          { ownerId: c.var.ownerId, userId: c.get('user').id },
+          c.var.conversation.id,
+          c.req.valid('param').artifactId,
+          { ...c.req.valid('json'), key: c.req.valid('query').key }
+        )
+      )
+  )
   .delete(
     '/:artifactId/state',
     artifactParams,
@@ -360,6 +386,12 @@ const artifacts = new Hono()
         ),
       });
     }
+  );
+
+export const appEvents = new Hono()
+  .use(requireUser)
+  .get('/', idParam, readableChat, (c) =>
+    streamSaves(c, c.var.conversation.id, c.get('user').id)
   );
 
 export default artifacts;

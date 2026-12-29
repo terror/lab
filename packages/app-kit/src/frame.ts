@@ -4,11 +4,12 @@ import bridge from './frame/bridge.js' with { type: 'text' };
 import page from './frame/page.html' with { type: 'text' };
 import runner from './frame/runner.js' with { type: 'text' };
 import lab from './lab.js' with { type: 'text' };
+import store from './store.js' with { type: 'text' };
 import { callScript, fillTemplate, scriptElement } from './template';
 
 const runScript = callScript([runner], 'startRunner', {
   bridge: scriptElement(
-    callScript([lab, bridge], 'startBridge', {
+    callScript([lab, store, bridge], 'startBridge', {
       messageLength: APP_MESSAGE_LENGTH,
     })
   ),

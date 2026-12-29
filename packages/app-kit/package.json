@@ -12,6 +12,7 @@
     "./scripts": "./src/scripts.ts",
     "./standalone/page.html": "./src/standalone/page.html",
     "./standalone/storage.js": "./src/standalone/storage.js",
+    "./store.js": "./src/store.js",
     "./template": "./src/template.ts",
     "./tweaks": "./src/tweaks.ts"
   },

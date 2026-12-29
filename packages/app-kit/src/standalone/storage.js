@@ -7,6 +7,7 @@ function startStorage({ messageLength }) {
     'store.delete': ({ key }) => localStorage.removeItem(name(key)),
     'store.get': ({ key }) => localStorage.getItem(name(key)),
     'store.set': ({ key, value }) => localStorage.setItem(name(key), value),
+    'store.swap': ({ key, value }) => localStorage.setItem(name(key), value),
   };
 
   const call = async (method, args) => {
@@ -17,5 +18,7 @@ function startStorage({ messageLength }) {
     return stored[method](args);
   };
 
-  window.lab = createLab(call, () => undefined, messageLength);
+  const { store } = createStore(call, () => undefined);
+
+  window.lab = createLab(call, () => undefined, store, messageLength);
 }

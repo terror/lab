@@ -11,6 +11,7 @@ type Lab = {
     delete: (key: string) => Promise<void>;
     get: (key: string) => Promise<unknown>;
     set: (key: string, value: unknown) => Promise<void>;
+    watch: (key: string, run: (value: unknown) => void) => () => void;
   };
 };
 
@@ -124,10 +125,20 @@ export async function runner() {
     retheme(theme: string, dark: boolean) {
       receive({ dark, theme, type: 'theme' });
     },
+    save(key: string) {
+      receive({ key, type: 'saved' });
+    },
     scheme: () => style.colorScheme,
     send(text: string) {
       dispatch({
         data: { text, type: 'send' },
+        ports: [],
+        source: rendered.contentWindow,
+      });
+    },
+    watch() {
+      dispatch({
+        data: { type: 'watch' },
         ports: [],
         source: rendered.contentWindow,
       });
@@ -168,6 +179,10 @@ export async function bridge(
     reply: (data: object) =>
       listeners.forEach((listener) =>
         listener({ data: { ...data, type: 'reply' }, source: parent })
+      ),
+    save: (key: string) =>
+      listeners.forEach((listener) =>
+        listener({ data: { key, type: 'saved' }, source: parent })
       ),
   };
 }

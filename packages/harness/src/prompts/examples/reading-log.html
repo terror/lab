@@ -24,10 +24,9 @@
   };
   add.onsubmit = async (event) => {
     event.preventDefault();
-    days = [{ date: new Date().toLocaleDateString(), pages: Number(add.pages.value) }, ...days];
+    const day = { date: new Date().toLocaleDateString(), pages: Number(add.pages.value) };
     add.reset();
-    draw();
-    await lab.store.set('days', days);
+    await lab.store.update('days', (saved) => [day, ...(saved ?? [])]);
   };
-  lab.store.get('days').then((saved) => { days = saved ?? []; draw(); });
+  lab.store.watch('days', (saved) => { days = saved ?? []; draw(); });
 </script>

@@ -16,7 +16,11 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import { artifactCalls, previewCalls } from '@/lib/data/artifact-calls';
+import {
+  artifactCalls,
+  previewCalls,
+  useSaves,
+} from '@/lib/data/artifact-calls';
 import {
   useArtifact,
   useArtifactVersion,
@@ -146,6 +150,8 @@ export function AppView({
   );
 
   const download = useDownloadApp();
+
+  const onWatch = useSaves(conversationId, artifactId);
 
   const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
@@ -362,6 +368,7 @@ export function AppView({
               onCall={old ? onPreview : onCall}
               onError={onError}
               onSend={old ? undefined : onSend}
+              onWatch={onWatch}
               title={title}
               tweaks={tweaked}
             />
