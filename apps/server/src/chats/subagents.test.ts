@@ -14,6 +14,7 @@ import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
 import {
+  type Item,
   branch,
   call,
   chat,
@@ -644,4 +645,39 @@ test('subagents stop once the chat reaches the monthly limit', async () => {
   await settle(id);
 
   expect(prompts.length - before).toBe(2);
+});
+
+test('a tool that fails in a subagent says why', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('delegate', { tasks: [{ prompt: 'foo', title: 'bar' }] }),
+    toolCall('baz', {}),
+    reporting(),
+    fauxAssistantMessage('done')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const [agent] = await subagents(harness(), id);
+
+  const { body } = await call(
+    headers,
+    'GET',
+    `/conversations/${id}/subagents/${agent}/entries?order=ascending`
+  );
+
+  expect(
+    (body.items as Item[]).flatMap(({ model: [message] = [] }) =>
+      message?.role === 'toolResult' ? [message.details] : []
+    )
+  ).toEqual([
+    {
+      error: {
+        issues: [],
+        kind: 'unavailable',
+        message: 'Tool baz is not available',
+      },
+    },
+  ]);
 });

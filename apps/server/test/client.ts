@@ -118,6 +118,7 @@ export type Item = {
   kind: string;
   model?: {
     content: unknown;
+    details?: unknown;
     isError?: boolean;
     model?: string;
     role: string;

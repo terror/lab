@@ -142,6 +142,8 @@ function withError(details: JsonValue | undefined, error: ToolError) {
   return isObject(details) ? { ...details, error } : details;
 }
 
+export const TOOL_ERRORS = 'lab.errors';
+
 export function toolErrors(registry: RegistryReader) {
   return defineExtension({
     hooks: [
@@ -172,6 +174,6 @@ export function toolErrors(registry: RegistryReader) {
         },
       }),
     ],
-    name: 'lab.errors',
+    name: TOOL_ERRORS,
   });
 }
