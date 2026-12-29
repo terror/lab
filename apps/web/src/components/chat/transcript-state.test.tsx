@@ -1,8 +1,18 @@
-import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
+import {
+  FakeEventSource,
+  renderHookWithQuery,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
+import type {
+  ConversationRecord,
+  TranscriptItem,
+} from '@earendil-works/pi-durable';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
+import { useTranscript } from './transcript-state';
 
 function messages(from: number, count: number) {
   return Array.from({ length: count }, (_, index) => ({
@@ -56,4 +66,31 @@ test('loading earlier messages leaves the ones on screen where they are', async 
 
   await expect.element(screen.getByText('foo 11')).toBeInTheDocument();
   await expect.poll(top).toBe(before);
+});
+
+test('an update without new messages keeps the ones already worked out', async () => {
+  const conversation = { id: 1 } as unknown as ConversationRecord;
+
+  const items: TranscriptItem[] = [];
+
+  const { rerender, result } = await renderHookWithQuery(() =>
+    useTranscript(
+      1,
+      {
+        fillGap: vi.fn(),
+        loadEarlier: vi.fn(),
+        loadTo: vi.fn(),
+        plan: undefined,
+        pulse: { at: 0, began: 0, fresh: false, open: true },
+        view: { conversation, docs: {}, items },
+      },
+      { current: null }
+    )
+  );
+
+  const before = result.current.items;
+
+  await rerender();
+
+  expect(result.current.items).toBe(before);
 });
