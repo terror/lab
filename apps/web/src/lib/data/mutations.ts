@@ -2,6 +2,7 @@ import {
   type DataTag,
   type QueryClient,
   type QueryKey,
+  hashKey,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -47,6 +48,7 @@ export function useRefreshMutation<T = void, R = unknown>(
 ) {
   const queryClient = useQueryClient();
   const mounted = useMounted();
+  const serial = scope ?? (set && hashKey(set));
 
   return useMutation({
     meta: {
@@ -63,6 +65,6 @@ export function useRefreshMutation<T = void, R = unknown>(
       return onSuccess?.(result, queryClient, value);
     },
     onSettled: () => invalidateAll(queryClient, invalidate),
-    scope: scope === undefined ? undefined : { id: scope },
+    scope: serial === undefined ? undefined : { id: serial },
   });
 }

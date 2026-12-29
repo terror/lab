@@ -8,7 +8,7 @@ import { createAtom, useSelector } from '@tanstack/react-store';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
-import { preferencesQueryOptions } from './preferences';
+import { type Preferences, preferencesQueryOptions } from './preferences';
 
 const NOTE_MS = 12_000;
 
@@ -66,6 +66,13 @@ function claimed(id: string, fresh: boolean, seen: readonly string[]): Session {
   return seen.includes(id) ? untaught : { kind: 'spent' };
 }
 
+function keepHints(queryClient: QueryClient, { hints }: Preferences) {
+  queryClient.setQueryData(
+    preferencesQueryOptions.queryKey,
+    (current) => current && { ...current, hints }
+  );
+}
+
 async function claim(id: string, queryClient: QueryClient) {
   const claiming: Session = { id, kind: 'claiming' };
 
@@ -82,7 +89,7 @@ async function claim(id: string, queryClient: QueryClient) {
       client.preferences.hints.$post({ json: { id } })
     );
 
-    queryClient.setQueryData(preferencesQueryOptions.queryKey, preferences);
+    keepHints(queryClient, preferences);
 
     settle(claimed(id, fresh, preferences.hints));
   } catch {
@@ -96,10 +103,7 @@ async function remember(id: string, queryClient: QueryClient) {
   ).catch(() => undefined);
 
   if (response) {
-    queryClient.setQueryData(
-      preferencesQueryOptions.queryKey,
-      response.preferences
-    );
+    keepHints(queryClient, response.preferences);
   }
 }
 

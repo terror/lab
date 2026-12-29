@@ -1,11 +1,14 @@
-import { preferencesQueryOptions } from '@/lib/data/preferences';
+import {
+  type Preferences,
+  preferencesQueryOptions,
+} from '@/lib/data/preferences';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { act } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { resetHints, useCurrentNote, useHint, useNote } from './hints';
+import { resetHints, useCurrentNote, useHint, useNote, useSeen } from './hints';
 
 afterEach(resetHints);
 
@@ -122,4 +125,53 @@ test('a claim the full ledger refuses spends the session instead of retrying', a
     1,
     [false, false],
   ]);
+});
+
+function answer(hints: string[]) {
+  return Response.json({
+    fresh: true,
+    preferences: { ...defaultPreferences, hints },
+  });
+}
+
+test('an answer about a hint keeps the settings changed since it was asked', async () => {
+  const client = new QueryClient();
+
+  const { queryKey } = preferencesQueryOptions;
+
+  client.setQueryData(queryKey, defaultPreferences);
+
+  const answers = [
+    Promise.withResolvers<Response>(),
+    Promise.withResolvers<Response>(),
+  ];
+
+  const [claimed, seen] = answers;
+
+  const fetch = stubFetch(
+    () => answers[fetch.mock.calls.length - 1]?.promise ?? Response.error()
+  );
+
+  await renderHookWithQuery(() => {
+    useHint('foo', true);
+    useSeen('bar', true);
+  }, client);
+
+  await expect.poll(() => fetch.mock.calls.length).toBe(2);
+
+  const changed: Preferences = { ...defaultPreferences, theme: 'dark' };
+
+  client.setQueryData(queryKey, changed);
+
+  claimed?.resolve(answer(['foo']));
+
+  await expect
+    .poll(() => client.getQueryData(queryKey))
+    .toEqual({ ...changed, hints: ['foo'] });
+
+  seen?.resolve(answer(['foo', 'bar']));
+
+  await expect
+    .poll(() => client.getQueryData(queryKey))
+    .toEqual({ ...changed, hints: ['foo', 'bar'] });
 });
