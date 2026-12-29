@@ -77,6 +77,7 @@ const work: Record<ToolName, Work> = {
   chat_pin: 'thinking',
   chat_read: 'searching',
   chat_rename: 'thinking',
+  chat_share: 'thinking',
   chat_search: 'searching',
   codemode: 'running',
   computer_move: 'thinking',

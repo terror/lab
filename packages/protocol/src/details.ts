@@ -243,6 +243,7 @@ const validators = {
     title: nullable(str()),
   }),
   chat_rename: details({ chat }),
+  chat_share: details({ chat: opt(chat), people: opt(arr(str())) }),
   chat_search: details({ count: int(), matches: arr(chatMatch) }),
   codemode: details({
     calls: opt(

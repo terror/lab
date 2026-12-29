@@ -29,9 +29,10 @@ import {
   trashKinds,
 } from '@lab/protocol/details';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
+import { HTTPException } from 'hono/http-exception';
 
 import { toConversationId } from '../core/ids';
-import { requireOwner } from '../core/records';
+import { isShared, requireConversation, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import {
   listTrash,
@@ -40,6 +41,14 @@ import {
   restoreFromTrash,
 } from '../trash/service';
 import { chatSummary, pinChat, renameChat } from './actions';
+import {
+  changedPeople,
+  nameList,
+  namedPeople,
+  peopleParameter,
+} from './named-people';
+import { shareChat } from './share';
+import { chatPeople, setPeople } from './sharing';
 
 const missingChat = 'No chat has that id.';
 
@@ -53,6 +62,20 @@ const kind = oneOf(trashKinds, {
 });
 
 const trashId = int({ description: 'The id from trash_list.', minimum: 1 });
+
+const names = new Intl.ListFormat('en');
+
+type Person = { id: string; name: string };
+
+function sharingWords(shared: boolean, open: boolean) {
+  if (!shared) {
+    return 'They can’t read or write in it any more.';
+  }
+
+  return open
+    ? 'They can read the whole chat, including what Lab looked up, and write in it.'
+    : 'They can read the whole chat, including what Lab looked up, and write in it. You can’t make it private again.';
+}
 
 type Purged = { approval: Approval; item: TrashEntry };
 
@@ -150,6 +173,101 @@ const chatDelete = labTool({
     ),
 });
 
+async function shareWith(
+  ownerId: string,
+  id: ConversationId,
+  { picked, shared }: { picked: readonly Person[]; shared: boolean }
+) {
+  const now = changedPeople(
+    (await chatPeople(ownerId, id)).people,
+    picked,
+    shared
+  );
+
+  const ids = now.map((person) => person.id);
+
+  if (await isShared(id)) {
+    await setPeople(ownerId, id, ids);
+  } else {
+    await shareChat(ownerId, await requireConversation(id), ids);
+  }
+
+  return now.map(({ name }) => name);
+}
+
+const chatShare = waitingTool({
+  name: 'chat_share',
+  description: descriptions.chatShare,
+  parameters: obj({
+    chat_id: int({ description: 'The chat id.', minimum: 1 }),
+    people: peopleParameter,
+    shared: bool({
+      description: 'True to share it with them, false to remove them from it.',
+    }),
+  }),
+  execute: async ({ chat_id, people, shared }, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const id = toConversationId(chat_id);
+
+    if (id === api.conversationId) {
+      return failure(
+        'This chat can’t be shared while you are answering in it. The user can share it from its menu.'
+      );
+    }
+
+    const chat = await chatSummary(ownerId, id);
+
+    if (!chat) {
+      return failure(missingChat);
+    }
+
+    const open = await once(api, 'shared', context, () => isShared(id));
+
+    if (!open && !shared) {
+      return failure('That chat is not shared.');
+    }
+
+    const { people: picked, problem } = await namedPeople(ownerId, people);
+
+    if (!picked) {
+      return failure(problem);
+    }
+
+    const title = conversationTitle(chat.title);
+
+    return whenApproved(
+      requestApproval(api, context, {
+        action: shared
+          ? `Share “${title}” with ${nameList(picked)}`
+          : `Remove ${nameList(picked)} from “${title}”`,
+        summary: [sharingWords(shared, open)],
+      }),
+      'The user declined to change who is in it.',
+      async () => {
+        try {
+          const now = await shareWith(ownerId, id, { picked, shared });
+
+          return {
+            details: { chat, people: now },
+            output: text(
+              now.length > 0
+                ? `"${title}" is shared with ${names.format(now)}.`
+                : `Nobody else is in "${title}" now.`
+            ),
+          };
+        } catch (error) {
+          if (error instanceof HTTPException) {
+            return failure(error.message);
+          }
+
+          throw error;
+        }
+      }
+    );
+  },
+});
+
 const trashList = readTool({
   name: 'trash_list',
   description: descriptions.trashList,
@@ -236,8 +354,6 @@ const trashPurge = waitingTool({
 
 const NAMED_ITEMS = 10;
 
-const names = new Intl.ListFormat('en');
-
 function itemNames(items: readonly TrashEntry[]) {
   const named = items
     .slice(0, NAMED_ITEMS)
@@ -294,6 +410,7 @@ export const chats = defineExtension({
     chatDelete,
     chatPin,
     chatRename,
+    chatShare,
     trashEmpty,
     trashList,
     trashPurge,

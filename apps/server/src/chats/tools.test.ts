@@ -18,6 +18,7 @@ import {
   untilAsked,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { person, status } from '../../test/people';
 import { db } from '../core/db';
 import { extensions } from '../extensions';
 
@@ -229,5 +230,125 @@ test('emptying the trash deletes only what was in it when you were asked', async
     kept: listed,
     left: [later],
     outputs: ['Permanently deleted “bar” and “foo”.'],
+  });
+});
+
+test('Lab shares a chat, or takes people out of it, only once you approve', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await create(owner.headers);
+
+  const ask = async (shared: boolean, decision: string) => {
+    script(
+      toolCall(
+        'chat_share',
+        { chat_id: id, people: [member.name], shared },
+        'qux'
+      ),
+      fauxAssistantMessage('bar')
+    );
+
+    const asked = await answered(owner.headers, [['qux', decision]]);
+
+    return {
+      details: await toolDetails(owner.headers, asked),
+      outputs: await toolOutputs(owner.headers, asked),
+      status: await status(member.headers, 'GET', `/conversations/${id}`),
+    };
+  };
+
+  const approval = {
+    action: `Share “foo” with ${member.name}`,
+    summary: [
+      'They can read the whole chat, including what Lab looked up, and write in it. You can’t make it private again.',
+    ],
+  };
+
+  const target = { id, pinned: false, title: 'foo' };
+
+  expect([
+    await ask(true, 'denied'),
+    await ask(true, 'approved'),
+    await ask(false, 'approved'),
+  ]).toEqual([
+    {
+      details: [{ approval: { ...approval, decision: 'denied' } }],
+      outputs: ['The user declined to change who is in it.'],
+      status: 404,
+    },
+    {
+      details: [
+        {
+          approval: { ...approval, decision: 'approved' },
+          chat: target,
+          people: [member.name],
+        },
+      ],
+      outputs: [`"foo" is shared with ${member.name}.`],
+      status: 200,
+    },
+    {
+      details: [
+        {
+          approval: {
+            action: `Remove ${member.name} from “foo”`,
+            decision: 'approved',
+            summary: ['They can’t read or write in it any more.'],
+          },
+          chat: target,
+          people: [],
+        },
+      ],
+      outputs: ['Nobody else is in "foo" now.'],
+      status: 404,
+    },
+  ]);
+});
+
+function share(chat_id: number, people: string[], shared: boolean) {
+  return toolCall('chat_share', { chat_id, people, shared });
+}
+
+test('sharing a chat says why it can’t', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const [mine, theirs] = await Promise.all([
+    create(owner.headers),
+    create(member.headers),
+  ]);
+
+  script(
+    share(theirs, ['bar'], true),
+    share(mine, ['bar'], false),
+    share(mine, ['bar'], true),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  script(share(id, ['bar'], true), fauxAssistantMessage('baz'));
+
+  await call(owner.headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
+
+  await settle(id);
+
+  const [missing, unshared, unknown, answering] = await toolOutputs(
+    owner.headers,
+    id
+  );
+
+  expect({
+    answering,
+    missing,
+    unknown: unknown?.split('. ')[0],
+    unshared,
+  }).toEqual({
+    answering:
+      'This chat can’t be shared while you are answering in it. The user can share it from its menu.',
+    missing: 'No chat has that id.',
+    unknown: 'No one person here is called "bar"',
+    unshared: 'That chat is not shared.',
   });
 });

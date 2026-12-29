@@ -23,6 +23,7 @@ export const toolPolicy: Record<
   chat_pin: { outside: false, withheld: true },
   chat_read: { outside: true, withheld: false },
   chat_rename: { outside: false, withheld: true },
+  chat_share: { outside: false, withheld: true },
   chat_search: { outside: true, withheld: false },
   codemode: { outside: true, withheld: false },
   computer_move: { outside: false, withheld: false },
