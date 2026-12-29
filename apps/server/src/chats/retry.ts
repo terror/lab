@@ -55,5 +55,5 @@ export async function retryAnswer(
     throw error;
   }
 
-  await markUnread(conversation.id);
+  await markUnread(userId, conversation.id);
 }

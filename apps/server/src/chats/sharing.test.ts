@@ -626,11 +626,23 @@ test('only the person who asked can try again in a shared chat', async () => {
 
   const refused = await retry(owner);
 
+  for (const { headers } of [owner, member]) {
+    await call(headers, 'POST', `/conversations/${id}/read`);
+  }
+
   const retried = await retry(member);
 
   await settle(id);
 
-  expect({ refused, retried: retried.status }).toEqual({
+  expect({
+    news: await Promise.all([owner, member].map(news)),
+    refused,
+    retried: retried.status,
+  }).toEqual({
+    news: [
+      { chats: [], messages: [] },
+      { chats: [id], messages: [] },
+    ],
     refused: {
       body: { error: 'Only the person who asked can try again' },
       status: 403,
