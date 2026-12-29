@@ -9,8 +9,11 @@ export type PagedList<T> =
   | { retry: () => Promise<unknown>; status: 'failed' }
   | { items: T[]; next: NextPage<T>; status: 'ready' };
 
-function pageStatus({ isError, isFetchingNextPage }: UseInfiniteQueryResult) {
-  if (isError) {
+function pageStatus({
+  isFetchNextPageError,
+  isFetchingNextPage,
+}: UseInfiniteQueryResult) {
+  if (isFetchNextPageError) {
     return 'failed';
   }
 
