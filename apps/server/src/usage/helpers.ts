@@ -58,7 +58,8 @@ export function usageFields({
 
 export async function recordUsage(
   conversationId: ConversationId,
-  event: Omit<UsageEvent, 'conversationId' | 'ownerId'>
+  event: Omit<UsageEvent, 'conversationId' | 'ownerId'>,
+  payer?: string
 ) {
   const chat = await chatOf(conversationId);
 
@@ -66,7 +67,7 @@ export async function recordUsage(
     await db.insert(schema.usageEvent).values({
       ...event,
       conversationId: chat.id,
-      ownerId: await chatPayer(chat),
+      ownerId: payer ?? (await chatPayer(chat)),
     });
   }
 }
@@ -76,7 +77,8 @@ const queue = serial();
 export function recordHelperUsage(
   conversationId: ConversationId,
   kind: HelperKind,
-  message: AssistantMessage
+  message: AssistantMessage,
+  payer?: string
 ) {
   if (message.stopReason === 'error') {
     report(
@@ -88,7 +90,7 @@ export function recordHelperUsage(
   }
 
   queue.run(() =>
-    recordUsage(conversationId, { ...usageFields(message), kind })
+    recordUsage(conversationId, { ...usageFields(message), kind }, payer)
   );
 }
 

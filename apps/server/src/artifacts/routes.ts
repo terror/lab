@@ -347,10 +347,13 @@ const artifacts = new Hono()
     artifact,
     asking,
     async (c) => {
-      await checkSpend(c.get('user').id);
+      const { id } = c.get('user');
+
+      await checkSpend(id);
 
       return c.json({
         text: await askModel(
+          id,
           c.var.conversation.id,
           c.req.valid('json').prompt,
           c.req.raw.signal

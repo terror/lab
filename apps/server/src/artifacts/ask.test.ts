@@ -1,9 +1,12 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { artifactChat, call } from '../../test/client';
+import { artifactChat, call, chat, settle } from '../../test/client';
+import { script, toolCall } from '../../test/models';
+import { person, say } from '../../test/people';
 import { db } from '../core/db';
 import { env } from '../env';
 import { flushHelperUsage } from '../usage/helpers';
@@ -65,4 +68,39 @@ test('artifacts ask a helper model within spend and rate limits', async () => {
       status: 402,
     },
   });
+});
+
+test('whoever uses an app that asks Lab in a shared chat pays for it', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(owner.headers, {
+    content: '@Lab foo',
+    people: [member.id],
+  });
+
+  await say(member, id, '@Lab bar');
+  await settle(id);
+
+  await call(owner.headers, 'POST', `/conversations/${id}/artifacts/bar/ask`, {
+    prompt: 'foo',
+  });
+
+  await flushHelperUsage();
+
+  expect(
+    await db
+      .select({ ownerId: schema.usageEvent.ownerId })
+      .from(schema.usageEvent)
+      .where(
+        and(
+          eq(schema.usageEvent.conversationId, id),
+          eq(schema.usageEvent.kind, 'artifact')
+        )
+      )
+  ).toEqual([{ ownerId: owner.id }]);
 });

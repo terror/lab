@@ -11,6 +11,7 @@ export const ASK_PROMPT_LENGTH = 10_000;
 const ASK_TOKENS = 2_000;
 
 export async function askModel(
+  userId: string,
   conversationId: ConversationId,
   prompt: string,
   signal: AbortSignal
@@ -28,7 +29,7 @@ export async function askModel(
       input: prompt,
       maxTokens: ASK_TOKENS,
       onUsage: (message) =>
-        recordHelperUsage(conversationId, 'artifact', message),
+        recordHelperUsage(conversationId, 'artifact', message, userId),
       prompt: templates.ask,
       signal,
     }

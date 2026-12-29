@@ -403,6 +403,28 @@ test('someone at their limit can still write to the others in a shared chat', as
   await settle(id);
 });
 
+test('compacting a shared chat counts toward the limit of whoever asked last', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await share(owner, [member]);
+
+  await say(member, id, '@Lab foo');
+  await settle(id);
+
+  await spent(await create(member.headers));
+
+  env.LAB_MONTHLY_LIMIT = 1;
+
+  expect(
+    await call(owner.headers, 'POST', `/conversations/${id}/compact`)
+  ).toEqual({
+    body: {
+      error: 'You’ve used this month’s $1.00 limit. Ask the admin to raise it.',
+    },
+    status: 402,
+  });
+});
+
 test('stopping or canceling in a shared chat leaves what others asked alone', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
