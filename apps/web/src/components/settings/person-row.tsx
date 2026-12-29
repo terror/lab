@@ -36,9 +36,9 @@ export function PersonRow({ person }: { person: Person }) {
   const update = usePeopleUpdate(setSuspended);
   const remove = usePeopleUpdate(setRemoved);
 
-  const [confirming, setConfirming] = useState(false);
-  const [limiting, setLimiting] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const [open, setOpen] = useState<'limit' | 'remove' | 'suspend'>();
+
+  const onClose = () => setOpen(undefined);
 
   return (
     <>
@@ -46,7 +46,7 @@ export function PersonRow({ person }: { person: Person }) {
         actions={
           !admin && (
             <Options name={name}>
-              <DropdownMenuItem onSelect={() => setLimiting(true)}>
+              <DropdownMenuItem onSelect={() => setOpen('limit')}>
                 Change limit
               </DropdownMenuItem>
               {suspended ? (
@@ -59,7 +59,7 @@ export function PersonRow({ person }: { person: Person }) {
               ) : (
                 <DropdownMenuItem
                   disabled={update.isPending}
-                  onSelect={() => setConfirming(true)}
+                  onSelect={() => setOpen('suspend')}
                   variant='destructive'
                 >
                   Suspend
@@ -67,7 +67,7 @@ export function PersonRow({ person }: { person: Person }) {
               )}
               <DropdownMenuItem
                 disabled={remove.isPending}
-                onSelect={() => setRemoving(true)}
+                onSelect={() => setOpen('remove')}
                 variant='destructive'
               >
                 Remove
@@ -101,23 +101,21 @@ export function PersonRow({ person }: { person: Person }) {
         action='Suspend'
         description='They’re signed out and anything Lab is doing for them stops. Their chats and files are kept, and you can restore their access anytime.'
         onConfirm={() => update.mutate({ id, suspended: true })}
-        onOpenChange={setConfirming}
-        open={confirming}
+        onOpenChange={onClose}
+        open={open === 'suspend'}
         title={`Suspend ${name}?`}
       />
       <ConfirmDialog
         action='Remove'
         description={`They’re signed out and anything Lab is doing for them stops. You can restore their access within ${REMOVAL_DAYS} days. After that, everything they have in Lab is permanently deleted.`}
         onConfirm={() => remove.mutate({ id, removed: true })}
-        onOpenChange={setRemoving}
-        open={removing}
+        onOpenChange={onClose}
+        open={open === 'remove'}
         title={`Remove ${name}?`}
       />
-      <Dialog onOpenChange={setLimiting} open={limiting}>
+      <Dialog onOpenChange={onClose} open={open === 'limit'}>
         <DialogContent className='sm:max-w-md'>
-          {limiting && (
-            <LimitForm onClose={() => setLimiting(false)} person={person} />
-          )}
+          {open === 'limit' && <LimitForm onClose={onClose} person={person} />}
         </DialogContent>
       </Dialog>
     </>

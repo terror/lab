@@ -1,11 +1,15 @@
+type Destination =
+  | { element: HTMLElement; kind: 'row' }
+  | { kind: 'listed' }
+  | { kind: 'waiting' };
+
 type Landing = {
   closed: boolean;
+  destination: Destination;
   id: number;
   left: boolean;
   origin: HTMLElement;
   project: number | null;
-  settled: boolean;
-  target?: HTMLElement;
 };
 
 let landing: Landing | undefined;
@@ -13,11 +17,11 @@ let landing: Landing | undefined;
 export function land(id: number, origin: HTMLElement, project: number | null) {
   landing = {
     closed: false,
+    destination: { kind: 'waiting' },
     id,
     left: false,
     origin,
     project,
-    settled: false,
   };
 }
 
@@ -30,12 +34,14 @@ function settle() {
     return false;
   }
 
-  const target =
-    landing.target ?? (landing.settled ? projectRow(landing.project) : null);
+  const { destination, project } = landing;
 
-  if (!target && !landing.settled) {
+  if (destination.kind === 'waiting') {
     return false;
   }
+
+  const target =
+    destination.kind === 'row' ? destination.element : projectRow(project);
 
   target?.focus();
   landing = undefined;
@@ -45,16 +51,16 @@ function settle() {
 
 export function landed(id: number) {
   setTimeout(() => {
-    if (landing?.id === id) {
-      landing.settled = true;
+    if (landing?.id === id && landing.destination.kind === 'waiting') {
+      landing.destination = { kind: 'listed' };
       settle();
     }
   });
 }
 
-export function arrive(id: number, target: HTMLElement | null | undefined) {
-  if (target && landing?.id === id && landing.origin !== target) {
-    landing.target = target;
+export function arrive(id: number, element: HTMLElement | null | undefined) {
+  if (element && landing?.id === id && landing.origin !== element) {
+    landing.destination = { element, kind: 'row' };
     settle();
   }
 }

@@ -310,8 +310,9 @@ function Advanced() {
 export function YourData() {
   const admin = useAdmin();
   const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [open, setOpen] = useState<'delete' | 'leave'>();
+
+  const onClose = () => setOpen(undefined);
 
   const depart = useMutation({
     mutationFn: leave,
@@ -345,7 +346,7 @@ export function YourData() {
             control={
               <Button
                 disabled={pending}
-                onClick={() => setLeaving(true)}
+                onClick={() => setOpen('leave')}
                 size='sm'
                 variant='outline'
               >
@@ -361,7 +362,7 @@ export function YourData() {
             control={
               <Button
                 disabled={pending}
-                onClick={() => setConfirming(true)}
+                onClick={() => setOpen('delete')}
                 size='sm'
                 variant='destructive'
               >
@@ -377,8 +378,8 @@ export function YourData() {
         action='Leave Lab'
         description={`You’ll be signed out right away. The admin can restore your access within ${REMOVAL_DAYS} days. After that, everything you have in Lab is permanently deleted.`}
         onConfirm={() => depart.mutate()}
-        onOpenChange={setLeaving}
-        open={leaving}
+        onOpenChange={onClose}
+        open={open === 'leave'}
         title='Leave Lab?'
       >
         <Button asChild variant='outline'>
@@ -391,8 +392,8 @@ export function YourData() {
         action='Delete account'
         description='Your chats, projects, files, memories, connectors, and computer will be permanently deleted. This can’t be undone.'
         onConfirm={() => remove.mutate()}
-        onOpenChange={setConfirming}
-        open={confirming}
+        onOpenChange={onClose}
+        open={open === 'delete'}
         title='Delete your account?'
       />
     </section>
