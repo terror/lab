@@ -23,6 +23,8 @@ export default mergeConfig(
       entries: ['src/**/*.{ts,tsx}', '.storybook/*.{ts,tsx}'],
     },
     test: {
+      onUnhandledError: ({ message, name }) =>
+        name !== 'AbortError' || !message.startsWith('Transition was skipped'),
       restoreMocks: true,
       setupFiles: ['./src/test/setup.ts'],
       unstubGlobals: true,
