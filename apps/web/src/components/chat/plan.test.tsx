@@ -227,33 +227,40 @@ test('a step you are editing keeps what you typed when Lab changes it', async ()
   expect(sent(fetch, 'PUT').length).toBe(1);
 });
 
-test('a touch on the edge of a move button moves instead of removing', async () => {
+test('on a touch screen each step has one menu', async () => {
   await emulateTouch();
 
-  const { screen } = await renderWithQuery(
-    <ToolConversation value={7}>
-      <Plan
-        editable
-        steps={[
-          { status: 'pending', text: 'foo' },
-          { status: 'pending', text: 'bar' },
-          { status: 'pending', text: 'baz' },
-        ]}
-      />
-    </ToolConversation>
-  );
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
-  const button = screen
-    .getByRole('button', { name: 'Move “bar” down' })
-    .element();
-  const { height, right, top } = button.getBoundingClientRect();
+  const { screen } = await renderWithQuery(activePlan('bar'));
 
-  expect(
-    document
-      .elementFromPoint(right - 2, top + height / 2)
-      ?.closest('button')
-      ?.getAttribute('aria-label')
-  ).toBe('Move “bar” down');
+  const choose = async (name: string) => {
+    await screen.getByRole('button', { name: 'Options for “bar”' }).click();
+    await screen.getByRole('menuitem', { name }).click();
+  };
+
+  await choose('Edit');
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Edit “bar”' }))
+    .toHaveFocus();
+
+  await userEvent.keyboard('{Escape}');
+
+  await choose('Move up');
+  await choose('Move down');
+  await choose('Remove');
+
+  const foo = { status: 'done', text: 'foo' };
+  const bar = { status: 'active', text: 'bar' };
+
+  await expect
+    .poll(() => sent(fetch, 'PUT').map(([, , body]) => body))
+    .toEqual([
+      JSON.stringify({ base: [foo, bar], steps: [bar, foo] }),
+      JSON.stringify({ base: [bar, foo], steps: [foo, bar] }),
+      JSON.stringify({ base: [foo, bar], steps: [foo] }),
+    ]);
 });
 
 function plan(status: 'active' | 'done') {

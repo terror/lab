@@ -1,11 +1,14 @@
+import { Options } from '@/components/shared/options';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dot } from '@/components/ui/dot';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressCount } from '@/components/ui/progress-count';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
+import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { PLAN_LIMIT, type PlanStep, STEP_LENGTH } from '@lab/protocol/plan';
 import { useMutation } from '@tanstack/react-query';
@@ -110,6 +113,86 @@ function StepText({
   );
 }
 
+function StepActions({
+  first,
+  last,
+  onEdit,
+  onMove,
+  onRemove,
+  text,
+}: {
+  first: boolean;
+  last: boolean;
+  onEdit: () => void;
+  onMove: (offset: number) => void;
+  onRemove: () => void;
+  text: string;
+}) {
+  const touch = useMediaQuery('(pointer: coarse)');
+
+  if (touch) {
+    return (
+      <Options name={`“${text}”`}>
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil aria-hidden='true' />
+          Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={first} onSelect={() => onMove(-1)}>
+          <ArrowUp aria-hidden='true' />
+          Move up
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={last} onSelect={() => onMove(1)}>
+          <ArrowDown aria-hidden='true' />
+          Move down
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRemove}>
+          <X aria-hidden='true' />
+          Remove
+        </DropdownMenuItem>
+      </Options>
+    );
+  }
+
+  return (
+    <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100'>
+      <IconButton
+        label={`Edit “${text}”`}
+        onClick={onEdit}
+        size='icon-xs'
+        tip='Edit'
+      >
+        <Pencil aria-hidden='true' />
+      </IconButton>
+      <IconButton
+        disabled={first}
+        label={`Move “${text}” up`}
+        onClick={() => onMove(-1)}
+        size='icon-xs'
+        tip='Move up'
+      >
+        <ArrowUp aria-hidden='true' />
+      </IconButton>
+      <IconButton
+        disabled={last}
+        label={`Move “${text}” down`}
+        onClick={() => onMove(1)}
+        size='icon-xs'
+        tip='Move down'
+      >
+        <ArrowDown aria-hidden='true' />
+      </IconButton>
+      <IconButton
+        label={`Remove “${text}”`}
+        onClick={onRemove}
+        size='icon-xs'
+        tip='Remove'
+      >
+        <X aria-hidden='true' />
+      </IconButton>
+    </div>
+  );
+}
+
 function Step({
   draft,
   editable,
@@ -140,7 +223,7 @@ function Step({
   const done = step.status === 'done';
 
   return (
-    <li className='group/step flex min-h-8 items-center gap-2.5 text-sm pointer-coarse:min-h-11'>
+    <li className='group/step flex min-h-8 items-center gap-2.5 py-1.5 text-sm pointer-coarse:min-h-11'>
       <span className='relative flex'>
         <Checkbox
           checked={done}
@@ -182,42 +265,14 @@ function Step({
         </label>
       )}
       {editable && !editing && (
-        <div className='flex shrink-0 items-center hover-reveal group-focus-within/step:opacity-100 group-hover/step:opacity-100 pointer-coarse:gap-5'>
-          <IconButton
-            label={`Edit “${step.text}”`}
-            onClick={onEdit}
-            size='icon-xs'
-            tip='Edit'
-          >
-            <Pencil aria-hidden='true' />
-          </IconButton>
-          <IconButton
-            disabled={first}
-            label={`Move “${step.text}” up`}
-            onClick={() => onMove(-1)}
-            size='icon-xs'
-            tip='Move up'
-          >
-            <ArrowUp aria-hidden='true' />
-          </IconButton>
-          <IconButton
-            disabled={last}
-            label={`Move “${step.text}” down`}
-            onClick={() => onMove(1)}
-            size='icon-xs'
-            tip='Move down'
-          >
-            <ArrowDown aria-hidden='true' />
-          </IconButton>
-          <IconButton
-            label={`Remove “${step.text}”`}
-            onClick={onRemove}
-            size='icon-xs'
-            tip='Remove'
-          >
-            <X aria-hidden='true' />
-          </IconButton>
-        </div>
+        <StepActions
+          first={first}
+          last={last}
+          onEdit={onEdit}
+          onMove={onMove}
+          onRemove={onRemove}
+          text={step.text}
+        />
       )}
     </li>
   );
