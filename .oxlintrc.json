@@ -132,8 +132,8 @@
   },
   "overrides": [
     {
-      "files": ["apps/server/src/**/*.ts"],
-      "excludeFiles": ["**/*.test.ts"],
+      "files": ["apps/{server,web}/src/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.stories.tsx", "**/*.test.{ts,tsx}"],
       "rules": {
         "lab/layers": "error"
       }

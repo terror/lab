@@ -1,9 +1,41 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
-const layers = ['env', 'core', 'account', 'http', 'transcript', 'models'];
+const layers = {
+  '/apps/server/src/': [
+    'env',
+    'core',
+    'account',
+    'http',
+    'transcript',
+    'models',
+  ],
+  '/apps/web/src/': [
+    ['assets', 'components/ui', 'lib', 'scenes'],
+    'components/shared',
+    'components/markdown',
+    'components/asks',
+    'components/files',
+    'components/maps',
+    'components/composer',
+    'components/artifacts',
+    'components/tools',
+    'components/library',
+    'components/chats',
+    'components/settings',
+    'components/projects',
+    'components/scheduled',
+    'components/chat',
+    'components/search',
+    'components/sidebar',
+    'components/shell',
+    'components/home',
+  ],
+};
 
-const server = '/apps/server/src/';
+function layerOf(path) {
+  return path.split('/', path.startsWith('components/') ? 2 : 1).join('/');
+}
 
 const pairedTests = {
   create(context) {
@@ -31,27 +63,42 @@ const pairedTests = {
 
 const orderedLayers = {
   create(context) {
-    const [root, path = ''] = context.filename.split(server);
+    const app = Object.keys(layers).find((directory) =>
+      context.filename.includes(directory)
+    );
 
-    const [layer] = path.split('/');
+    if (app === undefined) {
+      return {};
+    }
 
-    const allowed = layers.slice(0, layers.indexOf(layer) + 1);
+    const [root, path] = context.filename.split(app);
+
+    const layer = layerOf(path);
+
+    const index = layers[app].findIndex((tier) =>
+      [tier].flat().includes(layer)
+    );
+
+    const allowed = layers[app].slice(0, index + 1).flat();
 
     if (allowed.length === 0) {
       return {};
     }
 
-    const check = ({ source }) => {
-      if (!source?.value?.startsWith('.')) {
-        return;
+    const targetOf = (specifier) => {
+      if (specifier?.startsWith('@/')) {
+        return specifier.slice(2);
       }
 
-      const target = relative(
-        root + server,
-        join(dirname(context.filename), source.value)
-      );
+      return specifier?.startsWith('.')
+        ? relative(root + app, join(dirname(context.filename), specifier))
+        : undefined;
+    };
 
-      if (!allowed.includes(target.split('/')[0])) {
+    const check = ({ source }) => {
+      const target = targetOf(source?.value);
+
+      if (target !== undefined && !allowed.includes(layerOf(target))) {
         context.report({
           message: `${layer} may import only ${allowed.join(', ')}. Move what you need from ${target} into one of those, or move this code to a directory that may import it.`,
           node: source,
