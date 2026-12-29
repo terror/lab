@@ -1,9 +1,18 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  ConversationId,
+  EntryRecord,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { AppEntry, pages } from '@lab/harness';
+import {
+  AppDeletionEntry,
+  AppEntry,
+  deleteArtifact,
+  pages,
+} from '@lab/harness';
 import { appWriters, readDetails } from '@lab/protocol/details';
-import { and, desc, eq, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
@@ -16,11 +25,25 @@ import { entryPipeline } from '../transcript/pipeline';
 const table = schema.app;
 
 function made(entry: EntryRecord) {
+  if (AppDeletionEntry.is(entry)) {
+    const { id, title } = entry.data;
+
+    const at = new Date(entry.data.at);
+
+    return {
+      artifactId: id,
+      deletedAt: at,
+      title: storable(title),
+      updatedAt: at,
+    };
+  }
+
   if (AppEntry.is(entry)) {
     const { at, id, title } = entry.data;
 
     return {
       artifactId: id,
+      deletedAt: null,
       title: storable(title),
       updatedAt: new Date(at),
     };
@@ -41,6 +64,7 @@ function made(entry: EntryRecord) {
   return (
     details && {
       artifactId: details.id,
+      deletedAt: null,
       title: storable(details.title),
       updatedAt: new Date(message.timestamp),
     }
@@ -81,6 +105,7 @@ export const appPipeline = entryPipeline({
       .values(rows)
       .onConflictDoUpdate({
         set: {
+          deletedAt: sql`excluded.deleted_at`,
           entryId: sql`excluded.entry_id`,
           title: sql`excluded.title`,
           updatedAt: sql`excluded.updated_at`,
@@ -116,6 +141,35 @@ async function lastChange(id: ConversationId, artifactId: string) {
   return undefined;
 }
 
+export const kept = isNull(table.deletedAt);
+
+export async function deleteApp(
+  conversation: Conversation,
+  artifactId: string
+) {
+  const { id } = conversation;
+
+  await conversation.commit(
+    (tx) => deleteArtifact(tx, id, artifactId),
+    BACKGROUND_CONTEXT
+  );
+
+  await db.transaction(async (tx) => {
+    for (const held of [
+      schema.appHome,
+      schema.appMember,
+      schema.artifactPin,
+      schema.artifactState,
+    ]) {
+      await tx
+        .delete(held)
+        .where(
+          and(eq(held.conversationId, id), eq(held.artifactId, artifactId))
+        );
+    }
+  });
+}
+
 async function inheritedApps(ownerId: string) {
   const own = alias(table, 'own');
 
@@ -126,6 +180,7 @@ async function inheritedApps(ownerId: string) {
       artifactId: table.artifactId,
       changed: sql<boolean>`${table.entryId} > ancestor.cutoff`,
       conversationId: id,
+      deletedAt: table.deletedAt,
       entryId: table.entryId,
       source: table.conversationId,
       title: table.title,
@@ -175,7 +230,7 @@ async function inheritedApps(ownerId: string) {
         ? await lastChange(conversationId, artifactId)
         : nearest;
 
-      return shown && trashed.has(shown.source)
+      return shown && !shown.deletedAt && trashed.has(shown.source)
         ? [
             {
               artifactId,
@@ -215,6 +270,7 @@ export async function listApps(
     .where(
       and(
         eq(table.ownerId, ownerId),
+        kept,
         notTrashed,
         ...terms.map((term) => contains(table.title, term))
       )

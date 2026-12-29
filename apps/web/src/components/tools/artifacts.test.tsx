@@ -2,7 +2,7 @@ import { toolRenderer } from '@/components/tools';
 import { OpenApp } from '@/components/tools/artifact-card';
 import { type ToolView } from '@/components/tools/types';
 import { ToolConversation } from '@/lib/chat/tool-history';
-import { renderWithQuery } from '@/test/helpers';
+import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 function card(active: boolean, history: ToolView['history'] = []) {
@@ -140,4 +140,16 @@ test('an app stays on screen when a restored version is read later', async () =>
   );
 
   expect(screen.container.querySelector('iframe')?.title).toBe('baz');
+});
+
+test('a deleted app leaves a note in its chat', async () => {
+  stubFetch(() => Response.json({ error: 'foo' }, { status: 404 }));
+
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>{card(false)}</ToolConversation>
+  );
+
+  await expect
+    .poll(() => screen.container.textContent)
+    .toBe('baz was deleted.');
 });

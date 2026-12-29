@@ -21,6 +21,7 @@ export const app = pgTable(
     entryId: integer('entry_id').$type<EntryId>().notNull(),
     title: text('title').notNull(),
     updatedAt: timestamp('updated_at').notNull(),
+    deletedAt: timestamp('deleted_at'),
   },
   (table) => [
     primaryKey({ columns: [table.conversationId, table.artifactId] }),

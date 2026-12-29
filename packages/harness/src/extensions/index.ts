@@ -11,6 +11,7 @@ export { plan } from './plan';
 export { spend } from './spend';
 export { title } from './title';
 export {
+  AppDeletionEntry,
   AppEntry,
   type Artifact,
   ArtifactsDoc,
@@ -18,6 +19,7 @@ export {
   artifactId,
   artifactVersions,
   changeArtifact,
+  deleteArtifact,
   rewindArtifacts,
   artifactEdits,
 } from './artifacts';

@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { readUserDocs } from '@lab/harness';
-import { and, asc, eq, exists, gte, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gte, isNull, not, or, sql } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { listConnectors } from '../connectors/service';
@@ -72,6 +72,7 @@ async function ownedRows(ownerId: string) {
       .where(
         and(
           eq(schema.app.ownerId, ownerId),
+          isNull(schema.app.deletedAt),
           not(purged(schema.app.conversationId))
         )
       )

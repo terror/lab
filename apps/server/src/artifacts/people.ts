@@ -9,7 +9,7 @@ import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains, follows, notTrashed } from '../core/records';
-import { appPipeline, listApps } from './apps';
+import { appPipeline, kept, listApps } from './apps';
 import { addToHome } from './home';
 
 const app = schema.app;
@@ -106,6 +106,7 @@ async function followedApps(userId: string, terms: readonly string[]) {
     .where(
       and(
         follows(userId),
+        kept,
         notTrashed,
         ...terms.map((term) => contains(app.title, term))
       )
