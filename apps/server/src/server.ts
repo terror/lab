@@ -9,7 +9,7 @@ import { env } from './env';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';
-import { closeLabHarness, exitOnFailure, openLabHarness } from './runtime';
+import { exitOnFailure, openLabHarness, shutDown } from './runtime';
 import { startScheduler } from './schedules/scheduler';
 
 const CONNECTORS_MS = 5_000;
@@ -26,22 +26,22 @@ await startConnectors(CONNECTORS_MS).catch(report);
 
 harness().resume();
 
-const stops = [startNotifier(), startScheduler(), startRemovals()];
+const jobs = [startNotifier(), startScheduler(), startRemovals()];
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
-    void Promise.all(stops.map((stop) => stop()))
-      .then(closeLabHarness)
-      .catch(report)
-      .finally(() => process.exit());
-  });
+if (import.meta.main) {
+  const server = Bun.serve({ hostname: env.LAB_HOST, fetch: app.fetch });
+
+  console.log(`Started server: ${server.url.href}`);
+
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      void shutDown(server, jobs)
+        .catch(report)
+        .finally(() => process.exit());
+    });
+  }
 }
 
 backfillAll();
 void resealSecrets().catch(report);
 void sealOAuthTokens().catch(report);
-
-export default {
-  hostname: env.LAB_HOST,
-  fetch: app.fetch,
-};

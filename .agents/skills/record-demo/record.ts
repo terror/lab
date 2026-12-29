@@ -216,7 +216,9 @@ async function serve(port) {
 
   await users.close();
 
-  const { default: server } = await source('src/server.ts');
+  await source('src/server.ts');
+
+  const { default: app } = await source('src/app.ts');
 
   const listen = (up) =>
     Bun.serve({
@@ -225,7 +227,7 @@ async function serve(port) {
 
         if (/^\/(api|frame)(\/|$)/.test(pathname)) {
           return up
-            ? server.fetch(request, listener)
+            ? app.fetch(request, listener)
             : Response.json({ error: 'Unavailable' }, { status: 502 });
         }
 
