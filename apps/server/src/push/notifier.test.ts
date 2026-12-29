@@ -1,13 +1,17 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { createECDH, randomBytes } from 'node:crypto';
 
 import { signIn } from '../../test/auth';
-import { call, create } from '../../test/client';
+import { call, chat, create } from '../../test/client';
+import { script } from '../../test/models';
 import * as unread from '../chats/unread';
 import { db } from '../core/db';
 import { env } from '../env';
+import { models } from '../models/models';
 import { notify } from './notifier';
+import * as push from './send';
 
 const endpoint = 'https://web.push.apple.com/foo';
 
@@ -122,6 +126,48 @@ test('an alert that could not be sent is sent again', async () => {
   await notify();
 
   expect(sent).toEqual([endpoint, endpoint]);
+});
+
+test('a finished chat’s alert is summed up once, even when it is sent again', async () => {
+  Object.assign(env, { LAB_ORIGIN: 'https://foo.com' });
+
+  spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const headers = await signIn();
+
+  await call(headers, 'PUT', '/push', subscription());
+
+  await notify();
+
+  const send = spyOn(push, 'sendPush')
+    .mockRejectedValueOnce(new Error('foo'))
+    .mockResolvedValue(undefined);
+
+  script(fauxAssistantMessage('foo '.repeat(50)));
+
+  await chat(headers, { content: 'foo' });
+
+  const complete = spyOn(models, 'completeSimple').mockResolvedValue(
+    fauxAssistantMessage('bar')
+  );
+
+  await notify();
+  await notify();
+
+  setSystemTime(Date.now() + 5_000);
+
+  await notify();
+
+  expect({
+    sent: send.mock.calls.map(([, { body, title }]) => ({ body, title })),
+    summed: complete.mock.calls.length,
+  }).toEqual({
+    sent: [
+      { body: 'bar', title: 'foo' },
+      { body: 'bar', title: 'foo' },
+    ],
+    summed: 1,
+  });
 });
 
 test('an alert raised just before a restart is sent after it', async () => {

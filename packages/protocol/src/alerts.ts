@@ -85,6 +85,10 @@ function wanted(ask: Ask | null) {
   }
 }
 
+function oneLine(text: string) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 export function alertsFor({
   finished,
   messages,
@@ -102,16 +106,18 @@ export function alertsFor({
       title: `Needs you · ${conversationTitle(chat.title)}`,
     })),
     ...messages.map((chat) => ({
-      body: chat.preview,
+      body: oneLine(chat.preview),
       id: chat.id,
       key: saidKey(chat),
       title: `${chat.from}${chat.mentioned ? ' mentioned you' : ''} · ${conversationTitle(chat.title)}`,
     })),
     ...finished.map((chat) => ({
-      body: chat.failure ? runEndingTitles[chat.failure] : chat.preview,
+      body: chat.failure
+        ? runEndingTitles[chat.failure]
+        : oneLine(chat.preview),
       id: chat.id,
       key: finishedKey(chat),
-      title: `${chat.failure ? 'Didn’t finish' : 'Done'} · ${conversationTitle(chat.title)}`,
+      title: conversationTitle(chat.title),
     })),
   ];
 }

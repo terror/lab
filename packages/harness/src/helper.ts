@@ -7,6 +7,7 @@ import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import type { ConversationId, ModelRef } from '@earendil-works/pi-durable';
 
 export type HelperKind =
+  | 'alert'
   | 'artifact'
   | 'compaction'
   | 'memory'
