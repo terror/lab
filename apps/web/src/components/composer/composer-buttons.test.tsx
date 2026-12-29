@@ -14,10 +14,11 @@ function point(pointer: 'coarse' | 'fine') {
   );
 }
 
-async function hint(
+async function expectHint(
   pointer: 'coarse' | 'fine',
   followUp: FollowUp,
-  shared: boolean
+  shared: boolean,
+  expected: string
 ) {
   stubFetch(({ pathname }) =>
     Response.json(
@@ -29,7 +30,7 @@ async function hint(
 
   point(pointer);
 
-  const { client, screen } = await renderWithQuery(
+  const { screen } = await renderWithQuery(
     composer({
       draft: 'foo',
       onStop: () => undefined,
@@ -38,37 +39,29 @@ async function hint(
     })
   );
 
-  await expect.poll(() => client.isFetching()).toBe(0);
-
   const button = screen.getByRole('button', { name: 'Send' });
 
   button.element().focus();
 
-  await expect.element(button).toHaveAttribute('aria-describedby');
-
-  const text = document.getElementById(
-    button.element().getAttribute('aria-describedby') ?? ''
-  )?.textContent;
+  await expect
+    .poll(
+      () =>
+        document.getElementById(
+          button.element().getAttribute('aria-describedby') ?? ''
+        )?.textContent
+    )
+    .toBe(expected);
 
   await screen.unmount();
 
   vi.restoreAllMocks();
-
-  return text;
 }
 
 test('sending during a run says when the message arrives, and its shortcut only where there is a keyboard', async () => {
-  expect([
-    await hint('fine', 'steer', false),
-    await hint('coarse', 'steer', false),
-    await hint('coarse', 'queue', false),
-    await hint('coarse', 'steer', true),
-  ]).toEqual([
-    'Steer the current answer↵',
-    'Steer the current answer',
-    'Send after this answer',
-    'Send to everyone here',
-  ]);
+  await expectHint('fine', 'steer', false, 'Steer the current answer↵');
+  await expectHint('coarse', 'steer', false, 'Steer the current answer');
+  await expectHint('coarse', 'queue', false, 'Send after this answer');
+  await expectHint('coarse', 'steer', true, 'Send to everyone here');
 });
 
 test('the send arrow turns into the stop square when a run starts', async () => {
