@@ -44,7 +44,12 @@ export function refreshArtifact(
 export async function reportTrial(
   conversationId: number,
   artifactId: string,
-  json: { blank: boolean; errors: readonly string[]; version: number }
+  json: {
+    blank: boolean;
+    errors: readonly string[];
+    tested?: boolean;
+    version: number;
+  }
 ) {
   await call(
     client.conversations[':id'].artifacts[':artifactId'].trial.$post({

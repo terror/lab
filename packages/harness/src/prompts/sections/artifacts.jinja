@@ -21,6 +21,8 @@ Rules:
 
 A game, an invitation or a poster may have its own look. Keep Lab's buttons and text around it, and read colors for a canvas with getComputedStyle, again on the window's themechange event. If the user asks for a look, that always wins over these rules.
 
+When a new app has controls, or an update changes what they do, pass test with the 2 to 6 steps that matter most, ending in what the user should see: type “Milk” in “Add item”, click “Add”, see “Milk”. Use the exact words on the screen, and leave test out for a page or chart that only shows something.
+
 When someone may want to adjust how an app looks or a number it starts from, list 1 to 6 controls in it. Lab draws them, so never build a settings panel for this:
 
 ```html

@@ -7,6 +7,8 @@ import picker from '@lab/app-kit/picker.js?raw';
 import runner from '@lab/app-kit/runner.js?raw';
 import store from '@lab/app-kit/store.js?raw';
 import { callScript, scriptElement } from '@lab/app-kit/template';
+import tester from '@lab/app-kit/tester.js?raw';
+import type { AppTestStep } from '@lab/protocol/app-test';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
@@ -333,6 +335,67 @@ test('a version that breaks as it loads leaves the last one that worked in place
     [error, 'held', 'settled'],
     ['shown', 'settled'],
     [error, 'shown', 'settled'],
+  ]);
+});
+
+test('an app is tested step by step until one goes wrong', async () => {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  frame.srcdoc = `<script>${picker}${tester}</script>
+    <form onsubmit="event.preventDefault(); list.append(foo.value); foo.value = ''">
+      <label>Foo <input id="foo"></label>
+      <button>Add</button>
+    </form>
+    <button disabled>Bar</button>
+    <p onclick="list.replaceChildren()">Clear</p>
+    <p id="list"></p>`;
+
+  const opened = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  document.body.append(frame);
+
+  await opened;
+
+  const { startTest } = frame.contentWindow as Window & {
+    startTest: (steps: AppTestStep[]) => Promise<string>;
+  };
+
+  const add: AppTestStep[] = [
+    { do: 'type', target: 'foo', text: 'baz' },
+    { do: 'click', target: 'add' },
+    { do: 'see', target: 'baz' },
+  ];
+
+  expect(
+    await startTest([
+      ...add,
+      { do: 'type', target: 'foo', text: 'qux' },
+      { do: 'press', target: 'Enter' },
+      { do: 'see', target: 'bazqux' },
+      { do: 'click', target: 'Clear' },
+      { do: 'gone', target: 'baz' },
+    ])
+  ).toBe('');
+
+  expect([
+    await startTest([{ do: 'click', target: 'Bar' }]),
+    await startTest([...add, { do: 'gone', target: 'baz' }]),
+    await startTest([
+      { do: 'type', target: 'foo', text: 'corge' },
+      { do: 'see', target: 'corge' },
+    ]),
+    await startTest([{ do: 'click', target: 'corge' }]),
+    await startTest([{ do: 'type', target: 'corge', text: 'baz' }]),
+  ]).toEqual([
+    'Step 1 of the test, click “Bar”: it is disabled.',
+    'Step 4 of the test, gone “baz”: it is still on the screen.',
+    'Step 2 of the test, see “corge”: it is not on the screen.',
+    'Step 1 of the test, click “corge”: nothing to click is called that. It shows “Foo”, “Add”, “Bar”, “Clear”.',
+    'Step 1 of the test, type “corge”: no field is called that. It shows “Foo”.',
   ]);
 });
 

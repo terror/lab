@@ -5,6 +5,7 @@
   "exports": {
     "./activity": "./src/activity.ts",
     "./alerts": "./src/alerts.ts",
+    "./app-test": "./src/app-test.ts",
     "./assert": "./src/assert.ts",
     "./cards": "./src/cards.ts",
     "./chats": "./src/chats.ts",

@@ -67,6 +67,7 @@ export const templates = {
     blank: boolean;
     errors: readonly string[];
     stop: boolean;
+    tested: boolean;
   }>(appTrial),
   apps: fixed(apps),
   artifactApps: template<{ keys: number; length: string }>(artifactApps)({

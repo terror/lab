@@ -3,6 +3,7 @@ import {
   useAppErrors,
   useAppTrial,
 } from '@/components/artifacts/app-errors';
+import { AppTest } from '@/components/artifacts/app-test';
 import type { Shown } from '@/components/artifacts/app-view';
 import {
   AppProjectSubmenu,
@@ -430,10 +431,12 @@ function Preview({
 export function Live({
   artifact: made,
   callId,
+  test,
   trying,
 }: {
   artifact: Shown;
   callId: string;
+  test: unknown;
   trying: boolean;
 }) {
   const artifact = useCurrent(made);
@@ -459,9 +462,19 @@ export function Live({
     );
   }
 
-  return conversationId !== undefined && beside ? (
-    <Beside artifact={artifact} place={appSeed(conversationId, artifact.id)} />
-  ) : (
-    <Preview artifact={artifact} callId={callId} trying={trying} />
+  return (
+    <>
+      {trying && conversationId !== undefined && test !== undefined && (
+        <AppTest artifact={made} conversationId={conversationId} test={test} />
+      )}
+      {conversationId !== undefined && beside ? (
+        <Beside
+          artifact={artifact}
+          place={appSeed(conversationId, artifact.id)}
+        />
+      ) : (
+        <Preview artifact={artifact} callId={callId} trying={trying} />
+      )}
+    </>
   );
 }

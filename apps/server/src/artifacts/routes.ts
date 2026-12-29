@@ -133,6 +133,7 @@ const trying = validator(
   z.object({
     blank: z.boolean(),
     errors: z.array(z.string().max(APP_ERROR_LENGTH)).max(TRIAL_ERRORS),
+    tested: z.boolean().default(false),
     version: positiveId,
   })
 );

@@ -160,11 +160,11 @@ test('a deleted app leaves a note in its chat', async () => {
     .toBe('baz was deleted.');
 });
 
-const trial = (active: boolean) => (
+const trial = (active: boolean, steps?: object[]) => (
   <ToolConversation value={7}>
     {toolRenderer('artifact_create').inline?.({
       active,
-      args: { content: 'foo', id: 'bar', title: 'baz' },
+      args: { content: 'foo', id: 'bar', test: steps, title: 'baz' },
       callId: 'quux',
       details: { id: 'bar', title: 'baz', version: 1 },
       history: [],
@@ -172,6 +172,59 @@ const trial = (active: boolean) => (
     })}
   </ToolConversation>
 );
+
+test('a hidden copy of an app runs Lab’s test without saving anything', async () => {
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+  const ports = captureFrame();
+  const steps = [{ do: 'click', target: 'foo' }];
+
+  await renderWithRouter(() => trial(true, steps));
+
+  await expect.poll(() => ports).toHaveLength(2);
+
+  const received: unknown[] = [];
+  const [port] = ports;
+
+  port?.addEventListener('message', ({ data }) => {
+    if (data.type === 'reply' || data.type === 'test') {
+      received.push(data);
+    }
+  });
+  port?.start();
+
+  const call = (id: number, method: string, args: object) =>
+    port?.postMessage({ active: false, args, id, method, type: 'call' });
+
+  call(1, 'store.set', { key: 'foo', value: '1' });
+  call(2, 'store.get', { key: 'foo' });
+  port?.postMessage({ blank: false, type: 'settled' });
+
+  await expect
+    .poll(() => received)
+    .toEqual([
+      { id: 1, type: 'reply', value: undefined },
+      { id: 2, type: 'reply', value: '1' },
+      { steps, type: 'test' },
+    ]);
+
+  port?.postMessage({ message: 'corge', type: 'error' });
+  port?.postMessage({ problem: 'grault', type: 'tested' });
+
+  await expect
+    .poll(() => sent(fetch, 'POST'))
+    .toEqual([
+      [
+        'POST',
+        '/api/conversations/7/artifacts/bar/trial',
+        JSON.stringify({
+          blank: false,
+          errors: ['grault', 'corge'],
+          tested: true,
+          version: 1,
+        }),
+      ],
+    ]);
+});
 
 test('an app reports how it ran while Lab waits for it, and only then', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));

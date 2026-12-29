@@ -6,13 +6,22 @@ import {
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
-import { arr, compile, int, obj, opt, str } from '@earendil-works/pi-schema';
+import {
+  arr,
+  compile,
+  int,
+  obj,
+  oneOf,
+  opt,
+  str,
+} from '@earendil-works/pi-schema';
 import {
   type AppProblems,
   checkAppEdit,
   checkNewApp,
 } from '@lab/app-kit/check';
 import { APP_KIT } from '@lab/app-kit/kit';
+import { APP_TEST_ACTIONS } from '@lab/protocol/app-test';
 import { assertNever } from '@lab/protocol/assert';
 import {
   ARTIFACT_ID_CHARACTERS,
@@ -281,15 +290,25 @@ export async function deleteArtifact(
 export type AppTrial = {
   blank: boolean;
   errors: readonly string[];
+  tested: boolean;
   tries: number;
 };
 
 export type TryApp = (
-  app: { artifactId: string; conversationId: ConversationId; version: number },
+  app: {
+    artifactId: string;
+    conversationId: ConversationId;
+    testing: boolean;
+    version: number;
+  },
   signal: AbortSignal | undefined
 ) => Promise<AppTrial | undefined>;
 
 const APP_REPAIRS = 2;
+
+const TEST_STEPS = 10;
+
+const TEST_TARGET_LENGTH = 200;
 
 async function review(
   tryApp: TryApp,
@@ -307,6 +326,35 @@ async function review(
     ? `\n\n${templates.appTrial({ ...trial, stop: trial.tries > APP_REPAIRS })}`
     : '';
 }
+
+const appTest = opt(
+  arr(
+    obj({
+      do: oneOf(APP_TEST_ACTIONS, {
+        description:
+          'click a control, type text in a field, press a key such as Enter in the last field, see that text is on the screen, or check that it is gone.',
+      }),
+      target: str({
+        description:
+          'The words on the control or its label, the key, or the text to look for.',
+        maxLength: TEST_TARGET_LENGTH,
+        minLength: 1,
+      }),
+      text: opt(
+        str({
+          description: 'What to type, or the option to choose.',
+          maxLength: TEST_TARGET_LENGTH,
+        })
+      ),
+    }),
+    {
+      description:
+        'What a person does first with the app and what they should then see, run in a hidden copy that starts with nothing saved.',
+      maxItems: TEST_STEPS,
+      minItems: 1,
+    }
+  )
+);
 
 const artifactCreate = (tryApp: TryApp) =>
   labTool({
@@ -330,8 +378,9 @@ const artifactCreate = (tryApp: TryApp) =>
         maxLength: ARTIFACT_LENGTH,
         minLength: 1,
       }),
+      test: appTest,
     }),
-    execute: async ({ content, id, title }, api, context) => {
+    execute: async ({ content, id, test, title }, api, context) => {
       const result = await api.commit(async (tx) => {
         const doc = await tx.doc(ArtifactsDoc, api.conversationId);
 
@@ -369,7 +418,12 @@ const artifactCreate = (tryApp: TryApp) =>
           const notes = await review(
             tryApp,
             checkNewApp(content),
-            { artifactId: id, conversationId: api.conversationId, version: 1 },
+            {
+              artifactId: id,
+              conversationId: api.conversationId,
+              testing: test !== undefined,
+              version: 1,
+            },
             context.abortSignal
           );
 
@@ -470,6 +524,7 @@ const artifactUpdate = (tryApp: TryApp) =>
       ),
       edits: opt(artifactEdits),
       id: artifactId,
+      test: appTest,
       title: opt(
         str({
           description: 'A new title.',
@@ -539,7 +594,12 @@ const artifactUpdate = (tryApp: TryApp) =>
       const notes = await review(
         tryApp,
         checkAppEdit(result.before, content),
-        { artifactId: args.id, conversationId: api.conversationId, version },
+        {
+          artifactId: args.id,
+          conversationId: api.conversationId,
+          testing: args.test !== undefined,
+          version,
+        },
         context.abortSignal
       );
 

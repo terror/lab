@@ -6,6 +6,8 @@ import { onAbort } from '../http/live-stream';
 
 const TRIAL_MS = 5000;
 
+const TEST_MS = 20_000;
+
 type Report = Omit<AppTrial, 'tries'>;
 
 const waiting = new Map<string, (report: Report) => void>();
@@ -29,8 +31,12 @@ export function reportTrial(
   waiting.get(trialKey(conversationId, artifactId, version))?.(report);
 }
 
+function hasFailed({ blank, errors }: Report) {
+  return blank || errors.length > 0;
+}
+
 export const tryApp: TryApp = async (
-  { artifactId, conversationId, version },
+  { artifactId, conversationId, testing, version },
   signal
 ) => {
   if (!isWatched(conversationId)) {
@@ -40,9 +46,19 @@ export const tryApp: TryApp = async (
   const key = trialKey(conversationId, artifactId, version);
 
   const report = await new Promise<Report | undefined>((resolve) => {
-    const timer = setTimeout(() => resolve(undefined), TRIAL_MS);
+    let shown: Report | undefined;
+
+    const timer = setTimeout(
+      () => resolve(shown),
+      testing ? TEST_MS : TRIAL_MS
+    );
 
     waiting.set(key, (arrived) => {
+      if (testing && !arrived.tested && !hasFailed(arrived)) {
+        shown = arrived;
+        return;
+      }
+
       clearTimeout(timer);
       resolve(arrived);
     });
@@ -62,7 +78,7 @@ export const tryApp: TryApp = async (
   }
 
   const app = `${conversationId}/${artifactId}`;
-  const failed = report.blank || report.errors.length > 0;
+  const failed = hasFailed(report);
   const tries = failed ? (failures.get(app) ?? 0) + 1 : 0;
 
   if (failed) {
