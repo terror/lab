@@ -17,6 +17,7 @@ import {
   Folder,
   FolderInput,
   FolderMinus,
+  GitFork,
   LogOut,
   Pencil,
   Pin,
@@ -92,6 +93,7 @@ function MoveItems({
 
 export function ChatMenuItems({
   onDelete,
+  onFork,
   onLeave,
   onMove,
   onPeople,
@@ -104,6 +106,7 @@ export function ChatMenuItems({
   projectId,
 }: {
   onDelete: () => void;
+  onFork?: () => void;
   onLeave?: () => void;
   onMove: (projectId: number | null) => void;
   onPeople?: () => void;
@@ -151,6 +154,12 @@ export function ChatMenuItems({
         <Item onSelect={onShare}>
           <UserPlus aria-hidden='true' />
           Share
+        </Item>
+      )}
+      {onFork && (
+        <Item onSelect={onFork}>
+          <GitFork aria-hidden='true' />
+          Fork chat
         </Item>
       )}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />

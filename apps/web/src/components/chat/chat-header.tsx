@@ -95,13 +95,14 @@ function useChatHeader(id: number) {
 
   const projectId = summary.data?.projectId ?? null;
 
+  const people = summary.data?.shared;
+
   const actions = useChatActions({
     id,
     pinned: summary.data?.pinned ?? false,
     projectId,
+    shared: Boolean(people),
   });
-
-  const people = summary.data?.shared;
 
   const reader = summary.data?.owned === false;
 

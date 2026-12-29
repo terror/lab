@@ -13,6 +13,7 @@ import {
   rewindPlan,
 } from '@lab/harness';
 import { modelSchema } from '@lab/protocol/schemas';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { copyValues } from '../artifacts/state';
@@ -21,15 +22,16 @@ import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
-import { type Parent, parentOf } from '../transcript/lineage';
+import { type Branch, type Parent, placeOf } from '../transcript/lineage';
 import { checkSpend } from '../usage/spend';
 import { startChat } from './actions';
+import { running } from './activity';
 import { checkAttachments, entryAttachments, submitMessage } from './messages';
 import { answeringModel, settleModel } from './model';
 
 export async function newestEntry(
   conversation: Conversation,
-  { maxEntryId, minEntryId }: { maxEntryId: EntryId; minEntryId?: EntryId }
+  { maxEntryId, minEntryId }: { maxEntryId?: EntryId; minEntryId?: EntryId }
 ) {
   const { items } = await conversation.entries(
     { maxEntryId, minEntryId },
@@ -61,15 +63,19 @@ export async function branchPoint(
   });
 
   if (previous) {
+    const own = previous.conversationId === entry.conversationId;
+
     return {
+      branch: own ? null : (await placeOf(entry.conversationId)).branch,
       entry,
       parent: { conversationId: previous.conversationId, entryId: previous.id },
     };
   }
 
-  const parent = await parentOf(entry.conversationId);
+  const { parent } = await placeOf(entry.conversationId);
 
   return {
+    branch: null,
     entry,
     parent: {
       conversationId:
@@ -80,6 +86,10 @@ export async function branchPoint(
 }
 
 export const branchSchema = z.discriminatedUnion('kind', [
+  z.object({
+    entryId: z.number().int().positive().transform(toEntryId).optional(),
+    kind: z.literal('fork'),
+  }),
   z.object({
     content: z.string().trim().min(1, 'A message needs text'),
     entryId: z.number().int().positive().transform(toEntryId),
@@ -92,26 +102,32 @@ export const branchSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-async function resend(
-  source: Conversation,
-  entry: EntryRecord,
-  content: string
-) {
+async function currentAgent(source: Conversation) {
   const agent = await harness().snapshot(
     AgentDoc,
     source.id,
     BACKGROUND_CONTEXT
   );
 
+  return (
+    agent?.model && {
+      model: agent.model,
+      thinkingLevel: agent.thinkingLevel,
+    }
+  );
+}
+
+async function resend(
+  source: Conversation,
+  entry: EntryRecord,
+  content: string
+) {
   const draft = { attachments: entryAttachments(entry), content };
 
   checkAttachments(await answeringModel(source.id), draft.attachments);
 
   return {
-    change: agent?.model && {
-      model: agent.model,
-      thinkingLevel: agent.thinkingLevel,
-    },
+    change: await currentAgent(source),
     start: (conversation: Conversation) => submitMessage(conversation, draft),
   };
 }
@@ -163,37 +179,36 @@ async function openBranch(parent: Parent, agent: AgentChange | undefined) {
   return branch;
 }
 
-const roles = { edit: 'user', retry: 'assistant' } as const;
-
-export async function branchChat(
+async function startBranch(
   ownerId: string,
   source: Conversation,
-  projectId: number | undefined,
-  request: z.infer<typeof branchSchema>
+  {
+    agent,
+    branch,
+    parent,
+    projectId,
+    start,
+  }: {
+    agent: AgentChange | undefined;
+    branch: Branch | null;
+    parent: Parent;
+    projectId: number | undefined;
+    start: (conversation: Conversation) => Promise<unknown>;
+  }
 ) {
-  const { entry, parent } = await branchPoint(
-    source,
-    request.entryId,
-    roles[request.kind]
-  );
-
-  const plan =
-    request.kind === 'edit'
-      ? await resend(source, entry, request.content)
-      : await regenerate(ownerId, request.model);
-
   const title = await harness().snapshot(
     TitleDoc,
     source.id,
     BACKGROUND_CONTEXT
   );
 
-  const conversation = await openBranch(parent, plan.change);
+  const conversation = await openBranch(parent, agent);
 
   return startChat(
     ownerId,
     conversation,
     {
+      branch: branch ?? undefined,
       computer: await chatPlace(source.id),
       parent,
       projectId,
@@ -213,7 +228,64 @@ export async function branchChat(
         Object.keys(artifacts?.artifacts ?? {})
       );
 
-      await plan.start(conversation);
+      await start(conversation);
     }
   );
+}
+
+async function forkPoint(source: Conversation, entryId: EntryId | undefined) {
+  if (entryId !== undefined) {
+    return (await branchPoint(source, entryId, 'assistant')).entry;
+  }
+
+  if ((await running()).has(source.id)) {
+    throw new HTTPException(409, {
+      message: 'Lab is still answering. Fork this chat when it’s done.',
+    });
+  }
+
+  return found(await newestEntry(source, {}), 'Message not found');
+}
+
+const roles = { edit: 'user', retry: 'assistant' } as const;
+
+export async function branchChat(
+  ownerId: string,
+  source: Conversation,
+  projectId: number | undefined,
+  request: z.infer<typeof branchSchema>
+) {
+  if (request.kind === 'fork') {
+    const { conversationId, id } = await forkPoint(source, request.entryId);
+
+    return startBranch(ownerId, source, {
+      agent: await currentAgent(source),
+      branch: 'fork',
+      parent: { conversationId, entryId: id },
+      projectId,
+      start: (conversation) =>
+        conversation.commit(async (tx) => {
+          (await tx.doc(TitleDoc, conversation.id)).after = id;
+        }, BACKGROUND_CONTEXT),
+    });
+  }
+
+  const { branch, entry, parent } = await branchPoint(
+    source,
+    request.entryId,
+    roles[request.kind]
+  );
+
+  const { change, start } =
+    request.kind === 'edit'
+      ? await resend(source, entry, request.content)
+      : await regenerate(ownerId, request.model);
+
+  return startBranch(ownerId, source, {
+    agent: change,
+    branch,
+    parent,
+    projectId,
+    start,
+  });
 }

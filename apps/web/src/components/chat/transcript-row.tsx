@@ -4,6 +4,7 @@ import {
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
 import type { Backoff } from '@/components/chat/run-facts';
+import { TranscriptNote } from '@/components/chat/transcript-note';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
 import type { Versions } from '@/components/chat/versions';
 import type { Voice } from '@/components/chat/voices';
@@ -99,6 +100,7 @@ const RowContent = memo(function RowContent({
   onAsk,
   onBranch,
   onEarlier,
+  onFork,
   onGap,
   place,
   plan,
@@ -122,6 +124,7 @@ const RowContent = memo(function RowContent({
   onAsk?: (text: string) => void;
   onBranch?: (request: BranchRequest) => void;
   onEarlier: () => void;
+  onFork?: (request: BranchRequest) => void;
   onGap: (gap: Gap) => void;
   plan?: ShownPlan;
   progress: Progress;
@@ -145,6 +148,15 @@ const RowContent = memo(function RowContent({
               onBranch({ entryId: saved.entryId, kind: 'retry', model })
           : undefined;
 
+      const fork =
+        onFork && saved
+          ? () =>
+              onFork({
+                entryId: saved.rounds.at(-1)?.entryId ?? saved.entryId,
+                kind: 'fork',
+              })
+          : undefined;
+
       return (
         <AssistantMessage
           activity={activity}
@@ -155,6 +167,7 @@ const RowContent = memo(function RowContent({
           hop={hop}
           latest={latest}
           model={saved?.model}
+          onFork={fork}
           onRetry={retry}
           parts={row.parts}
           plan={plan}
@@ -173,13 +186,7 @@ const RowContent = memo(function RowContent({
     case 'checks':
       return <QuietChecks row={row} />;
     case 'compaction':
-      return (
-        <div className='flex items-center gap-3 text-xs text-muted-foreground'>
-          <span className='h-px flex-1 bg-border' />
-          Earlier messages summarized
-          <span className='h-px flex-1 bg-border' />
-        </div>
-      );
+      return <TranscriptNote>Earlier messages summarized</TranscriptNote>;
     case 'earlier':
       return (
         <LoadRow

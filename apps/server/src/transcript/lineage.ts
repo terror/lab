@@ -18,39 +18,49 @@ import { follows } from '../core/records';
 
 const table = schema.conversation;
 
+export type Branch = NonNullable<typeof table.$inferSelect.branch>;
+
 export type Parent = {
   conversationId: ConversationId;
   entryId: EntryId | null;
 };
 
 export type Segment = {
+  branch: Branch | null;
   cutoff: EntryId | undefined;
   id: ConversationId;
   parent?: Parent;
 };
 
-export async function parentOf(
+export async function placeOf(
   id: ConversationId
-): Promise<Parent | undefined> {
+): Promise<{ branch: Branch | null; parent?: Parent }> {
   const [row] = await db
-    .select({ entryId: table.parentEntryId, parentId: table.parentId })
+    .select({
+      branch: table.branch,
+      entryId: table.parentEntryId,
+      parentId: table.parentId,
+    })
     .from(table)
     .where(eq(table.id, id));
 
   if (!row || row.parentId === null) {
-    return undefined;
+    return { branch: null };
   }
 
-  return { conversationId: row.parentId, entryId: row.entryId };
+  return {
+    branch: row.branch,
+    parent: { conversationId: row.parentId, entryId: row.entryId },
+  };
 }
 
 export async function lineage(
   id: ConversationId,
   cutoff?: EntryId
 ): Promise<Segment[]> {
-  const parent = await parentOf(id);
+  const { branch, parent } = await placeOf(id);
 
-  const segment = { cutoff, id, parent };
+  const segment = { branch, cutoff, id, parent };
 
   if (parent === undefined || parent.entryId === null) {
     return [segment];

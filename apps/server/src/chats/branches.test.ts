@@ -13,6 +13,7 @@ import {
   create,
   entries,
   idle,
+  pretendRunning,
   raw,
   spent,
   type Item,
@@ -131,6 +132,52 @@ test('a reply is retried with another model in a branch beside the original', as
     usage: [
       { conversationId: id, entryId: reply!.id },
       { conversationId: retried, entryId: answer },
+    ],
+  });
+});
+
+test('a fork copies a chat up to an answer and waits for a message', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const original = await entries(headers, id);
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'bar',
+  });
+
+  await idle(id);
+
+  const forked = await branch(headers, id, {
+    entryId: original.at(-1)!.id,
+    kind: 'fork',
+  });
+
+  await pretendRunning(id);
+
+  expect({
+    busy: await call(headers, 'POST', `/conversations/${id}/branches`, {
+      kind: 'fork',
+    }),
+    entries: await entries(headers, forked),
+    listed: (
+      await call(headers, 'GET', '/conversations')
+    ).body.conversations.map((row: { id: number; unread: boolean }) => [
+      row.id,
+      row.unread,
+    ]),
+  }).toEqual({
+    busy: {
+      body: {
+        error: 'Lab is still answering. Fork this chat when it’s done.',
+      },
+      status: 409,
+    },
+    entries: original,
+    listed: [
+      [forked, false],
+      [id, true],
     ],
   });
 });

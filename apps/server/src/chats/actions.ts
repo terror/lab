@@ -19,7 +19,7 @@ import { liveChat, openChat } from '../core/records';
 import { registry } from '../core/registry';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
-import type { Parent } from '../transcript/lineage';
+import type { Branch, Parent } from '../transcript/lineage';
 import { submitMessage } from './messages';
 import { flushProjections } from './projections';
 import { addPeople, sharedAgent } from './sharing';
@@ -103,7 +103,10 @@ export async function renameChat(
   }
 
   await conversation.commit(async (tx) => {
-    (await tx.doc(TitleDoc, conversation.id)).title = title;
+    const doc = await tx.doc(TitleDoc, conversation.id);
+
+    doc.title = title;
+    delete doc.after;
   }, BACKGROUND_CONTEXT);
 
   return { ...chat, title };
@@ -190,6 +193,7 @@ export async function startChat(
   conversation: Conversation,
   {
     agent,
+    branch,
     computer,
     parent,
     people,
@@ -197,6 +201,7 @@ export async function startChat(
     title,
   }: {
     agent?: string;
+    branch?: Branch;
     computer?: ComputerPlace;
     parent?: Parent;
     people?: readonly string[];
@@ -205,17 +210,21 @@ export async function startChat(
   },
   start: () => Promise<unknown>
 ) {
+  const now = new Date();
+
   try {
     await db.transaction(async (tx) => {
       await tx.insert(schema.conversation).values({
         agent,
+        branch,
         computer,
         id: conversation.id,
         ownerId,
         parentEntryId: parent?.entryId,
         parentId: parent?.conversationId,
-        sharedAt: people && new Date(),
+        sharedAt: people && now,
         title,
+        ...(branch && { lastMessageAt: now, readAt: now }),
       });
 
       await addPeople(tx, conversation.id, people ?? []);

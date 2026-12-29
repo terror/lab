@@ -28,6 +28,7 @@ export const conversation = pgTable(
     projectId: integer('project_id').references(() => project.id),
     parentId: integer('parent_id').$type<ConversationId>(),
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
+    branch: text('branch', { enum: ['fork'] }),
     sharedAt: timestamp('shared_at'),
     agent: text('agent'),
     computer: text('computer', { enum: ['cloud', 'mac'] }),

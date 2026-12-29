@@ -3,6 +3,43 @@ import { expect, test } from 'bun:test';
 import { signIn } from '../../test/auth';
 import { branch, call, create, entries, idle, forks } from '../../test/client';
 
+test('a chat’s versions leave out its forks and keep to their own side of one', async () => {
+  const headers = await signIn();
+
+  const original = await create(headers);
+
+  const reply = (await entries(headers, original)).at(-1)!;
+
+  const forked = await branch(headers, original, {
+    entryId: reply.id,
+    kind: 'fork',
+  });
+
+  await call(headers, 'POST', `/conversations/${original}/messages`, {
+    content: 'bar',
+  });
+
+  await idle(original);
+
+  const message = (await entries(headers, original)).findLast(
+    ({ kind }) => kind === 'lab.message'
+  )!;
+
+  const edited = await branch(headers, original, {
+    content: 'baz',
+    entryId: message.id,
+    kind: 'edit',
+  });
+
+  const versions = [{ after: reply.id, chats: [original, edited] }];
+
+  expect([
+    await forks(headers, original),
+    await forks(headers, edited),
+    await forks(headers, forked),
+  ]).toEqual([versions, versions, []]);
+});
+
 test('forks list every chat that branches where a chat does', async () => {
   const headers = await signIn();
 

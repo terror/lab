@@ -10,7 +10,7 @@ import type { Row } from '@/lib/chat/rows';
 import { ToolConversation, ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress } from '@/lib/chat/tool-results';
 import { type ModelChoice } from '@/lib/data/models';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, Fragment, type ReactNode } from 'react';
 
 const noProgress: Progress = new Map();
 
@@ -37,6 +37,7 @@ type RowExtras = Pick<
   | 'latest'
   | 'onAsk'
   | 'onBranch'
+  | 'onFork'
   | 'place'
   | 'plan'
   | 'retrying'
@@ -52,6 +53,7 @@ export function Transcript({
   item,
   mark,
   model,
+  note,
   onRetry,
   renderUser,
   transcript,
@@ -65,6 +67,7 @@ export function Transcript({
   ) => Omit<ComponentProps<typeof MessageScrollerItem>, 'children'>;
   mark?: ComponentProps<typeof RunFailure>['mark'];
   model?: ModelChoice;
+  note?: { after: string; content: ReactNode };
   onRetry?: Retry;
   renderUser?: (row: Extract<Row, { kind: 'user' }>) => ReactNode;
   transcript: ReturnType<typeof useTranscript>;
@@ -93,31 +96,34 @@ export function Transcript({
     <ToolConversation value={id}>
       <ToolHistory value={history}>
         {rows.map(({ key, row }, index) => (
-          <MessageScrollerItem
-            key={key}
-            messageId={key}
-            {...item({ key, row }, index)}
-          >
-            {renderUser && row.kind === 'user' ? (
-              renderUser(row)
-            ) : (
-              <TranscriptRow
-                activity={row === last ? activity : undefined}
-                backoff={row === last ? backoff : undefined}
-                clock={busy && row === last ? clock : undefined}
-                failed={earlier.isError || gap.isError}
-                failure={row === failedReply ? failure : undefined}
-                loading={loading}
-                onEarlier={onEarlier}
-                onGap={onGap}
-                progress={row === last ? progress : noProgress}
-                results={results}
-                row={row}
-                working={busy && row === last}
-                {...extras?.(row)}
-              />
+          <Fragment key={key}>
+            <MessageScrollerItem messageId={key} {...item({ key, row }, index)}>
+              {renderUser && row.kind === 'user' ? (
+                renderUser(row)
+              ) : (
+                <TranscriptRow
+                  activity={row === last ? activity : undefined}
+                  backoff={row === last ? backoff : undefined}
+                  clock={busy && row === last ? clock : undefined}
+                  failed={earlier.isError || gap.isError}
+                  failure={row === failedReply ? failure : undefined}
+                  loading={loading}
+                  onEarlier={onEarlier}
+                  onGap={onGap}
+                  progress={row === last ? progress : noProgress}
+                  results={results}
+                  row={row}
+                  working={busy && row === last}
+                  {...extras?.(row)}
+                />
+              )}
+            </MessageScrollerItem>
+            {note?.after === key && (
+              <MessageScrollerItem messageId='note'>
+                {note.content}
+              </MessageScrollerItem>
             )}
-          </MessageScrollerItem>
+          </Fragment>
         ))}
         {summarizing && <Summarizing />}
         {failure !== undefined && failedReply === undefined && (

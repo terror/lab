@@ -6,7 +6,7 @@ import { withoutCitations } from '@/lib/chat/citations';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
-import { RotateCcw, Shuffle, Square, Volume2 } from 'lucide-react';
+import { GitFork, RotateCcw, Shuffle, Square, Volume2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 function plain(markdown: string) {
@@ -125,6 +125,7 @@ function RetryActions({
 export function MessageActions({
   latest,
   model,
+  onFork,
   onRetry,
   spin,
   text,
@@ -132,6 +133,7 @@ export function MessageActions({
 }: {
   latest: boolean;
   model: ModelChoice | undefined;
+  onFork?: () => void;
   onRetry: Retry | undefined;
   spin: boolean;
   text: string;
@@ -150,6 +152,11 @@ export function MessageActions({
         {text && 'speechSynthesis' in window && <SpeakAction text={text} />}
         {onRetry && (
           <RetryActions model={model} onRetry={onRetry} spin={spin} />
+        )}
+        {onFork && (
+          <IconButton label='Fork from here' onClick={onFork}>
+            <GitFork aria-hidden='true' className='size-4' />
+          </IconButton>
         )}
       </div>
     </MessageFooter>
