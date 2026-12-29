@@ -1,8 +1,4 @@
-import { notifyError } from './feel/notify';
-
-function canceled(error: unknown) {
-  return error instanceof DOMException && error.name === 'AbortError';
-}
+import { orNotify } from './share';
 
 function fileName(name: string, type: string) {
   const [kind, extension] = type.split('/');
@@ -37,11 +33,7 @@ function open(event: MouseEvent) {
 
   event.preventDefault();
 
-  share(link).catch((error: unknown) => {
-    if (!canceled(error)) {
-      notifyError(`Couldn’t download ${link.download}. Try again.`);
-    }
-  });
+  orNotify(share(link), `Couldn’t download ${link.download}. Try again.`);
 }
 
 export function installPhoneDownloads() {
