@@ -22,6 +22,7 @@ import { LoadingMessages, Transcript } from '@/components/chat/transcript';
 import { useTranscript } from '@/components/chat/transcript-state';
 import { useVersions } from '@/components/chat/versions';
 import { type Voice, voicesOf } from '@/components/chat/voices';
+import { useRunTrace } from '@/components/chats/chat-trace';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
@@ -42,6 +43,7 @@ import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
 import { bubbleSpeaker, useOthers, useSpeakers } from '@/lib/chat/speakers';
 import { rowAt } from '@/lib/chat/transcript';
+import { ViewRun } from '@/lib/chat/view-run';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -172,6 +174,8 @@ function ConversationView({
   }, [open, refetch]);
 
   const reader = summary.data?.owned === false;
+
+  const trace = useRunTrace({ id, owned: summary.data?.owned === true });
 
   const agent = agentState(view);
 
@@ -344,69 +348,72 @@ function ConversationView({
                       className='mx-auto max-w-3xl px-6 py-8'
                       spacerClassName={cn(!running && 'hidden!')}
                     >
-                      <Choose value={choose}>
-                        <AskCard value={card}>
-                          <RunHead value={head}>
-                            <Transcript
-                              extras={(row) => ({
-                                ...voices.get(row),
-                                hop: row === latest ? hop : undefined,
-                                latest:
-                                  row.kind === 'user'
-                                    ? row === rows.at(-1)?.row
-                                    : row === latest && !busy,
-                                onAsk:
-                                  row.kind === 'user' &&
-                                  row.bubble.asked === false
-                                    ? askAbout
+                      <ViewRun value={trace.onView}>
+                        <Choose value={choose}>
+                          <AskCard value={card}>
+                            <RunHead value={head}>
+                              <Transcript
+                                extras={(row) => ({
+                                  ...voices.get(row),
+                                  hop: row === latest ? hop : undefined,
+                                  latest:
+                                    row.kind === 'user'
+                                      ? row === rows.at(-1)?.row
+                                      : row === latest && !busy,
+                                  onAsk:
+                                    row.kind === 'user' &&
+                                    row.bubble.asked === false
+                                      ? askAbout
+                                      : undefined,
+                                  onBranch,
+                                  onFork,
+                                  plan: ownsPlan(row, plan?.callId)
+                                    ? shownPlan
                                     : undefined,
-                                onBranch,
-                                onFork,
-                                plan: ownsPlan(row, plan?.callId)
-                                  ? shownPlan
-                                  : undefined,
-                                retrying:
-                                  row.kind === 'assistant' &&
-                                  row.state === 'saved' &&
-                                  row.entryId === retried,
-                                slip: row === failedReply && slip,
-                                speaker:
-                                  row.kind === 'user'
-                                    ? bubbleSpeaker(row.bubble, speakerOf)
-                                    : undefined,
-                                versions: versions.get(row),
-                              })}
-                              id={id}
-                              item={({ key, row }, index) => ({
-                                className: cn(
-                                  voices.get(row)?.place === 'next' && '-mt-5',
-                                  row === anchor &&
-                                    arrived(key) &&
-                                    'animate-in duration-base fade-in slide-in-from-bottom-1'
-                                ),
-                                eager:
-                                  index >= rows.length - EAGER_ROWS ||
-                                  key === find.row,
-                                scrollAnchor: row === anchor && !loading,
-                              })}
-                              mark={mark}
-                              model={chosen}
-                              note={note}
-                              onRetry={asker ? onRetry : undefined}
-                              transcript={transcript}
-                            >
-                              {view === undefined && <LoadingMessages />}
-                              <QueuedMessages
+                                  retrying:
+                                    row.kind === 'assistant' &&
+                                    row.state === 'saved' &&
+                                    row.entryId === retried,
+                                  slip: row === failedReply && slip,
+                                  speaker:
+                                    row.kind === 'user'
+                                      ? bubbleSpeaker(row.bubble, speakerOf)
+                                      : undefined,
+                                  versions: versions.get(row),
+                                })}
                                 id={id}
-                                inbox={inboxState(view)}
-                                onSend={onRetry}
-                                speakerOf={speakerOf}
-                                stalled={stalled}
-                              />
-                            </Transcript>
-                          </RunHead>
-                        </AskCard>
-                      </Choose>
+                                item={({ key, row }, index) => ({
+                                  className: cn(
+                                    voices.get(row)?.place === 'next' &&
+                                      '-mt-5',
+                                    row === anchor &&
+                                      arrived(key) &&
+                                      'animate-in duration-base fade-in slide-in-from-bottom-1'
+                                  ),
+                                  eager:
+                                    index >= rows.length - EAGER_ROWS ||
+                                    key === find.row,
+                                  scrollAnchor: row === anchor && !loading,
+                                })}
+                                mark={mark}
+                                model={chosen}
+                                note={note}
+                                onRetry={asker ? onRetry : undefined}
+                                transcript={transcript}
+                              >
+                                {view === undefined && <LoadingMessages />}
+                                <QueuedMessages
+                                  id={id}
+                                  inbox={inboxState(view)}
+                                  onSend={onRetry}
+                                  speakerOf={speakerOf}
+                                  stalled={stalled}
+                                />
+                              </Transcript>
+                            </RunHead>
+                          </AskCard>
+                        </Choose>
+                      </ViewRun>
                     </MessageScrollerContent>
                   </MessageScrollerViewport>
                   <MessageScrollerButton
@@ -441,6 +448,7 @@ function ConversationView({
             </OpenApp>
           </ChatSplit>
         </ComposerDrop>
+        {trace.sheet}
       </OpenSubagent>
     </ReadOnly>
   );

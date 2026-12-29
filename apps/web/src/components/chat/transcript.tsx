@@ -92,6 +92,8 @@ export function Transcript({
     summarizing,
   } = transcript;
 
+  const asked = rows.findLast(({ row }) => row.kind === 'user')?.row;
+
   return (
     <ToolConversation value={id}>
       <ToolHistory value={history}>
@@ -136,6 +138,7 @@ export function Transcript({
               />
               {onRetry && failure !== 'nothing_to_answer' && (
                 <MessageActions
+                  entryId={asked?.kind === 'user' ? asked.entryId : undefined}
                   latest
                   model={model}
                   onRetry={onRetry}

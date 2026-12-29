@@ -163,6 +163,7 @@ const RowContent = memo(function RowContent({
           asker={asker}
           backoff={backoff}
           clock={clock}
+          entryId={saved?.entryId}
           failure={failure}
           hop={hop}
           latest={latest}

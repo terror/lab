@@ -1,4 +1,5 @@
 import type { TraceStep } from '@/lib/data/trace';
+import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 
 type Detail = TraceStep['detail'];
 
@@ -51,8 +52,14 @@ function isTool(step: TraceStep): step is ToolStep {
   return step.detail.kind === 'tool';
 }
 
+export function isNudge({ text }: TraceStep) {
+  return text === CONTINUE_PROMPT;
+}
+
 function isTurn(step: TraceStep) {
-  return step.agent === null && step.detail.kind === 'message';
+  return (
+    step.agent === null && step.detail.kind === 'message' && !isNudge(step)
+  );
 }
 
 function cacheMisses(steps: readonly TraceStep[]) {
@@ -223,6 +230,10 @@ export function traceTurns(steps: readonly TraceStep[]): TraceTurn[] {
       },
     ];
   });
+}
+
+export function runTurns(turns: readonly TraceTurn[], entryId: number) {
+  return turns.filter(({ steps }) => steps.some(({ id }) => id === entryId));
 }
 
 export function spanOf(

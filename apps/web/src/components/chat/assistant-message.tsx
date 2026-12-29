@@ -220,6 +220,7 @@ export function AssistantMessage({
   asker,
   backoff,
   clock,
+  entryId,
   failure,
   hop,
   latest = false,
@@ -242,6 +243,7 @@ export function AssistantMessage({
   asker?: Asker;
   backoff?: Backoff;
   clock?: Clock;
+  entryId?: number;
   failure?: RunEnding;
   hop?: 'done' | 'proud';
   latest?: boolean;
@@ -335,6 +337,7 @@ export function AssistantMessage({
         )}
         {answer && (
           <MessageActions
+            entryId={entryId}
             latest={latest}
             model={model}
             onFork={failure === undefined ? onFork : undefined}

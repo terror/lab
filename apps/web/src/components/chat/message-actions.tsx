@@ -3,11 +3,19 @@ import { CopyAction } from '@/components/shared/copy-action';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
 import { withoutCitations } from '@/lib/chat/citations';
+import { ViewRun } from '@/lib/chat/view-run';
 import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
-import { GitFork, RotateCcw, Shuffle, Square, Volume2 } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  GitFork,
+  RotateCcw,
+  ScrollText,
+  Shuffle,
+  Square,
+  Volume2,
+} from 'lucide-react';
+import { type ReactNode, use, useEffect, useRef, useState } from 'react';
 
 function plain(markdown: string) {
   return withoutCitations(markdown)
@@ -123,6 +131,7 @@ function RetryActions({
 }
 
 export function MessageActions({
+  entryId,
   latest,
   model,
   onFork,
@@ -131,6 +140,7 @@ export function MessageActions({
   text,
   versions,
 }: {
+  entryId?: number;
   latest: boolean;
   model: ModelChoice | undefined;
   onFork?: () => void;
@@ -139,6 +149,8 @@ export function MessageActions({
   text: string;
   versions: ReactNode;
 }) {
+  const viewRun = use(ViewRun);
+
   return (
     <MessageFooter className='gap-0.5 px-0 pointer-coarse:gap-4'>
       {versions}
@@ -156,6 +168,11 @@ export function MessageActions({
         {onFork && (
           <IconButton label='Fork from here' onClick={onFork}>
             <GitFork aria-hidden='true' className='size-4' />
+          </IconButton>
+        )}
+        {viewRun && entryId !== undefined && (
+          <IconButton label='View trace' onClick={() => viewRun(entryId)}>
+            <ScrollText aria-hidden='true' className='size-4' />
           </IconButton>
         )}
       </div>

@@ -1,5 +1,6 @@
 import type { TraceStep } from '@/lib/data/trace';
 import { agent, message, model, step, tool } from '@/test/trace';
+import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
   foldRuns,
   openingAction,
   pathTo,
+  runTurns,
   segmentsOf,
   spanOf,
   traceTurns,
@@ -96,6 +98,21 @@ test('a trace opens on what stopped it, and repeated errors are merged', () => {
     opening: '5',
     plain: '2',
   });
+});
+
+test('a run is the turn its reply is in, nudges included', () => {
+  const all = traceTurns([
+    message(1),
+    model(2),
+    message(3),
+    model(4),
+    step(5, { kind: 'message' }, { text: CONTINUE_PROMPT }),
+    model(6),
+  ]);
+
+  expect(
+    [2, 6, 7].map((id) => runTurns(all, id).map(({ key }) => key))
+  ).toEqual([['turn:1'], ['turn:3'], []]);
 });
 
 test('time is split between the model and its tools', () => {

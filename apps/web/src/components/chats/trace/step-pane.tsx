@@ -378,12 +378,14 @@ export function StepPane({
   action,
   onBack,
   onSelect,
+  shown,
   steps,
   turns,
 }: {
   action: TraceAction;
   onBack?: () => void;
   onSelect: (key: string) => void;
+  shown: readonly TraceTurn[];
   steps: readonly TraceStep[];
   turns: readonly TraceTurn[];
 }) {
@@ -399,7 +401,7 @@ export function StepPane({
     <div className='flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-5'>
       <PaneHeader
         action={action}
-        actions={actions}
+        actions={shown.flatMap((turn) => everyAction(turn.actions))}
         onBack={onBack}
         onSelect={onSelect}
         turns={turns}
