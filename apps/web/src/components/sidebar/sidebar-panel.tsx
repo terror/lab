@@ -1,6 +1,6 @@
 import { AccountMenu } from '@/components/sidebar/account-menu';
-import { SidebarRow } from '@/components/sidebar/sidebar-row';
 import { LabMark } from '@/components/ui/lab-mark';
+import { SidebarRow } from '@/components/ui/sidebar-row';
 import type { User } from '@/lib/data/auth';
 import type { ListedChat } from '@/lib/data/conversations';
 import type { PagedList } from '@/lib/data/paged-list';

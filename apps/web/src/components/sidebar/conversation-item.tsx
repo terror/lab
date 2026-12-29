@@ -8,11 +8,6 @@ import {
 } from '@/components/sidebar/chat-menu';
 import { RenameInput, useRenaming } from '@/components/sidebar/chat-rename';
 import {
-  MotionSidebarRow,
-  rowAction,
-  useRowPresence,
-} from '@/components/sidebar/sidebar-row';
-import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
@@ -24,6 +19,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveMark } from '@/components/ui/live-mark';
+import {
+  MotionSidebarRow,
+  rowAction,
+  useRowPresence,
+} from '@/components/ui/sidebar-row';
 import { useNewTitle } from '@/lib/data/chat-title';
 import { activityLabels, chatActivity } from '@/lib/data/chats';
 import { useHandoff } from '@/lib/feel/handoff';
