@@ -5,7 +5,7 @@ import { Run, RunHead } from '@/components/chat/run';
 import { type Backoff, callsOf } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
 import type { Asker } from '@/components/chat/voices';
-import { Markdown } from '@/components/shared/markdown';
+import { Markdown } from '@/components/markdown/markdown';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Message, MessageContent } from '@/components/ui/message';
 import { StatusIcon } from '@/components/ui/status-icon';

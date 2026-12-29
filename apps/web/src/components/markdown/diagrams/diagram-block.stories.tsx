@@ -1,7 +1,7 @@
 import { expect, waitFor } from 'storybook/test';
 
-import preview from '../../../.storybook/preview';
-import { themes } from '../../../.storybook/themes';
+import preview from '../../../../.storybook/preview';
+import { themes } from '../../../../.storybook/themes';
 import { DiagramBlock } from './diagram-block';
 
 const meta = preview.meta({

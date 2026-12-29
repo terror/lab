@@ -1,8 +1,8 @@
 import { cardExample } from '@lab/protocol/cards';
 
-import preview from '../../../.storybook/preview';
-import { themes } from '../../../.storybook/themes';
-import { Choose } from '../../lib/chat/choose';
+import preview from '../../../../.storybook/preview';
+import { themes } from '../../../../.storybook/themes';
+import { Choose } from '../../../lib/chat/choose';
 import { CardBlock } from './card-block';
 
 const table = `root = Card([options, next])

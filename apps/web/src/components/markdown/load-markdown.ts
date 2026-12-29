@@ -22,8 +22,8 @@ export function loadMarkdown(): Promise<Modules> {
     import('streamdown'),
     import('@streamdown/code'),
     import('remark-breaks'),
-    import('@/components/cards/card-block'),
-    import('@/components/diagrams/diagram-block'),
+    import('@/components/markdown/cards/card-block'),
+    import('@/components/markdown/diagrams/diagram-block'),
   ]).then(
     ([
       streamdown,
