@@ -216,6 +216,20 @@ test('an app is shared with people without its chat', async () => {
     ]);
 });
 
+test('an app is deleted forever from its menu', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Options for baz' }).click();
+  await screen.getByRole('menuitem', { name: 'Delete app' }).click();
+  await screen.getByRole('button', { name: 'Delete forever' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'DELETE'))
+    .toEqual([['DELETE', '/api/conversations/1/artifacts/bar', undefined]]);
+});
+
 test('someone an app is shared with can use it or leave it', async () => {
   const { rendered } = renderPage('bar', 2, false, {}, true);
 
@@ -521,7 +535,7 @@ test('an earlier version that can’t load says so', async () => {
         .elements()
         .map(({ textContent }) => textContent)
     )
-    .toEqual(['Share', 'Add to home', 'Rename', 'Make your own']);
+    .toEqual(['Share', 'Add to home', 'Rename', 'Make your own', 'Delete app']);
 });
 
 test('versions that can’t load are retried from their menu', async () => {

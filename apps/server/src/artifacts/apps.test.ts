@@ -4,8 +4,9 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat } from '../../test/client';
+import { artifactChat, branch, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { type Person, person, status } from '../../test/people';
 import { db } from '../core/db';
 import { appPipeline } from './apps';
 
@@ -78,5 +79,57 @@ test('apps are listed once under their latest title until their chat is deleted'
     others: { apps: [] },
     recorded: [app],
     trashed: [],
+  });
+});
+
+test('a deleted app is gone for everyone and stays gone', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await artifactChat(owner.headers);
+
+  await settle(id);
+
+  const app = `/conversations/${id}/artifacts/bar`;
+
+  await call(owner.headers, 'PUT', `${app}/state?key=foo`, { value: '1' });
+  await call(owner.headers, 'PUT', `${app}/home`);
+  await call(owner.headers, 'PUT', `${app}/people`, { people: [member.id] });
+
+  const refused = await status(member.headers, 'DELETE', app);
+  const deleted = await status(owner.headers, 'DELETE', app);
+
+  await appPipeline.backfill();
+
+  const fork = await branch(owner.headers, id, { kind: 'fork' });
+
+  const seen = async ({ headers }: Person) => [
+    await status(headers, 'GET', app),
+    (await call(headers, 'GET', '/library/apps')).body.apps,
+    (await call(headers, 'GET', '/conversations/home')).body.apps,
+  ];
+
+  expect({
+    chat: await status(owner.headers, 'GET', `/conversations/${id}`),
+    deleted,
+    fork: await status(
+      owner.headers,
+      'GET',
+      `/conversations/${fork}/artifacts/bar`
+    ),
+    member: await seen(member),
+    owner: await seen(owner),
+    refused,
+    saved: await db.$count(
+      schema.artifactState,
+      eq(schema.artifactState.conversationId, id)
+    ),
+  }).toEqual({
+    chat: 200,
+    deleted: 204,
+    fork: 404,
+    member: [404, [], []],
+    owner: [404, [], []],
+    refused: 404,
+    saved: 0,
   });
 });

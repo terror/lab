@@ -216,8 +216,12 @@ export function Superseded({ artifact }: { artifact: Shown }) {
   );
 }
 
-function useCurrent(made: Shown): Shown {
+function useCurrent(made: Shown): Shown | null {
   const current = useArtifact(useContext(ToolConversation), made.id).data;
+
+  if (current === null) {
+    return null;
+  }
 
   return current && current.version >= made.version
     ? { ...current, html: current.content, id: made.id }
@@ -421,6 +425,12 @@ export function Live({
   useEffect(() => {
     built.delete(callId);
   }, [callId]);
+
+  if (!artifact) {
+    return (
+      <p className='text-sm text-muted-foreground'>{made.title} was deleted.</p>
+    );
+  }
 
   return conversationId !== undefined && opener?.shown === artifact.id ? (
     <Beside artifact={artifact} place={appSeed(conversationId, artifact.id)} />

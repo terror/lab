@@ -30,6 +30,7 @@ import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { readOutside } from '../transcript/outside';
 import { checkSpend } from '../usage/spend';
+import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact, withChatImages } from './copy';
 import { addToHome, removeFromHome } from './home';
@@ -252,6 +253,11 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
+  .delete('/:artifactId', artifactParams, ownedChat, artifact, async (c) => {
+    await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
+
+    return c.body(null, 204);
+  })
   .post(
     '/:artifactId/copy',
     rateLimit('messages'),

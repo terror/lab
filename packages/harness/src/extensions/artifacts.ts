@@ -61,6 +61,9 @@ type AppChange = {
 
 export const AppEntry = defineEntry<AppChange>('lab.app');
 
+export const AppDeletionEntry =
+  defineEntry<Pick<AppChange, 'at' | 'id' | 'title'>>('lab.app-deletion');
+
 const authored = compile(obj({ content: str() }, { open: true }));
 
 type Rewind = {
@@ -107,6 +110,12 @@ function rewoundResult(
 }
 
 function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
+  if (AppDeletionEntry.is(entry)) {
+    const { [entry.data.id]: _, ...rest } = artifacts;
+
+    return { artifacts: rest, created };
+  }
+
   if (AppEntry.is(entry)) {
     const { at: _, id, ...change } = entry.data;
 
@@ -188,7 +197,11 @@ export async function artifactVersions(
 
       const artifact = next.artifacts[id];
 
-      if (!artifact || artifact === rewind.artifacts[id]) {
+      if (!artifact) {
+        return { rewind: next, versions: [] };
+      }
+
+      if (artifact === rewind.artifacts[id]) {
         return { rewind: next, versions };
       }
 
@@ -240,6 +253,28 @@ export async function changeArtifact(
   });
 
   return changed;
+}
+
+export async function deleteArtifact(
+  tx: Tx,
+  conversationId: ConversationId,
+  id: string
+) {
+  const { artifacts } = await tx.doc(ArtifactsDoc, conversationId);
+
+  const current = artifacts[id];
+
+  if (!current) {
+    return;
+  }
+
+  const { title } = current;
+
+  delete artifacts[id];
+
+  await tx.appendEntry(AppDeletionEntry, conversationId, {
+    data: { at: Date.now(), id, title },
+  });
 }
 
 function fixes(problems: AppProblems | undefined) {

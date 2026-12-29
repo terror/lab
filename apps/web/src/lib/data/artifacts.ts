@@ -168,6 +168,22 @@ export function useAppPeopleUpdate(conversationId: number, artifactId: string) {
   );
 }
 
+export function useDeleteApp(
+  conversationId: number,
+  artifactId: string,
+  onSuccess: () => Promise<void>
+) {
+  return useRefreshMutation(
+    () =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].$delete({
+          param: { artifactId, id: String(conversationId) },
+        })
+      ),
+    { invalidate: [conversationsQueryKey, libraryQueryKey], onSuccess }
+  );
+}
+
 export function useLeaveApp(
   conversationId: number,
   artifactId: string,

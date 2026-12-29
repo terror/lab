@@ -6,6 +6,7 @@ import { ListSkeleton } from '@/components/ui/list-row';
 import {
   useAppPeople,
   useAppPeopleUpdate,
+  useDeleteApp,
   useLeaveApp,
 } from '@/lib/data/artifacts';
 import { notify } from '@/lib/feel/notify';
@@ -72,20 +73,45 @@ export function ShareApp({ app, onClose, open }: Closing & { app: AppPlace }) {
   );
 }
 
-export function LeaveApp({
-  app: { artifactId, conversationId },
-  onClose,
-  open,
-}: Closing & { app: AppPlace }) {
+function useClosePage({ artifactId, conversationId }: AppPlace) {
   const navigate = useNavigate();
   const currentPath = useCurrentPath();
 
-  const leave = useLeaveApp(conversationId, artifactId, async () => {
-    notify('You left the app.');
-
+  return async () => {
     if (currentPath() === `/apps/${conversationId}/${artifactId}`) {
       await navigate({ to: '/library' });
     }
+  };
+}
+
+export function DeleteApp({
+  app,
+  onClose,
+  open,
+}: Closing & { app: AppPlace & { title: string } }) {
+  const closePage = useClosePage(app);
+
+  const remove = useDeleteApp(app.conversationId, app.artifactId, closePage);
+
+  return (
+    <ConfirmDialog
+      action='Delete forever'
+      description='Everything saved in it will be permanently deleted too, for everyone who uses it. This can’t be undone.'
+      onConfirm={() => remove.mutate()}
+      onOpenChange={(next) => !next && onClose()}
+      open={open}
+      title={`Delete ${app.title} forever?`}
+    />
+  );
+}
+
+export function LeaveApp({ app, onClose, open }: Closing & { app: AppPlace }) {
+  const closePage = useClosePage(app);
+
+  const leave = useLeaveApp(app.conversationId, app.artifactId, () => {
+    notify('You left the app.');
+
+    return closePage();
   });
 
   return (
