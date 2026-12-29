@@ -1,6 +1,8 @@
 function createLab(call, send, store, messageLength) {
   return {
     ask: (prompt) => call('ask', { prompt: String(prompt) }),
+    holidays: (options) => call('holidays', options),
+    rates: (options) => call('rates', options),
     send: (text) =>
       send({ type: 'send', text: String(text).slice(0, messageLength) }),
     store,

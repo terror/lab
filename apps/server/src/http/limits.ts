@@ -13,9 +13,9 @@ const buckets = {
   computer: 30,
   connectors: 10,
   dictation: 10,
+  live: 60,
   messages: 30,
   uploads: 30,
-  weather: 60,
 };
 
 const hits = new Map<string, number[]>();

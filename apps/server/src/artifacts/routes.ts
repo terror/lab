@@ -43,9 +43,11 @@ import { checkSpend } from '../usage/spend';
 import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact, withChatImages } from './copy';
+import { holidaysQuery, readHolidays } from './holidays';
 import { addToHome, removeFromHome } from './home';
 import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
+import { ratesQuery, readRates } from './rates';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
 import { reportTrial } from './trial';
@@ -54,6 +56,18 @@ import { readWeather, weatherQuery } from './weather';
 const artifactIds = new RegExp(
   `^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`
 );
+
+async function live<T>(reading: Promise<T>, subject: string) {
+  try {
+    return await reading;
+  } catch (error) {
+    report(error);
+
+    throw new HTTPException(502, {
+      message: `The ${subject} couldn’t be loaded.`,
+    });
+  }
+}
 
 const artifactParams = validator(
   'param',
@@ -527,21 +541,30 @@ const artifacts = new Hono()
   })
   .get(
     '/:artifactId/weather',
-    rateLimit('weather'),
+    rateLimit('live'),
     artifactParams,
     readableApp,
     validator('query', weatherQuery),
-    async (c) => {
-      try {
-        return c.json(await readWeather(c.req.valid('query')));
-      } catch (error) {
-        report(error);
-
-        throw new HTTPException(502, {
-          message: 'The forecast couldn’t be loaded.',
-        });
-      }
-    }
+    async (c) =>
+      c.json(await live(readWeather(c.req.valid('query')), 'forecast'))
+  )
+  .get(
+    '/:artifactId/rates',
+    rateLimit('live'),
+    artifactParams,
+    readableApp,
+    validator('query', ratesQuery),
+    async (c) =>
+      c.json(await live(readRates(c.req.valid('query')), 'exchange rates'))
+  )
+  .get(
+    '/:artifactId/holidays',
+    rateLimit('live'),
+    artifactParams,
+    readableApp,
+    validator('query', holidaysQuery),
+    async (c) =>
+      c.json(await live(readHolidays(c.req.valid('query')), 'holidays'))
   )
   .post(
     '/:artifactId/ask',

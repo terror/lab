@@ -116,13 +116,15 @@ test('an app can’t ask Lab for someone reading a shared chat', async () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test('a preview can read the weather but not save', async () => {
+test('a preview can read live data but not save', async () => {
   const fetch = stubFetch(() => Response.json({ foo: 'bar' }));
 
   const calls = previewCalls(artifactCalls(1, 'foo'));
 
   expect([
     await calls('weather', { latitude: 1, longitude: 2 }, false),
+    await calls('rates', { base: 'bar', to: ['baz', 'qux'] }, false),
+    await calls('holidays', { country: 'bar', year: 1 }, false),
     await calls('store.set', { key: 'bar', value: '1' }, false),
     fetch.mock.calls.map(([input]) => {
       const { pathname, search } = requestUrl(input);
@@ -131,9 +133,13 @@ test('a preview can read the weather but not save', async () => {
     }),
   ]).toEqual([
     { foo: 'bar' },
+    { foo: 'bar' },
+    { foo: 'bar' },
     undefined,
     [
       '/api/conversations/1/artifacts/foo/weather?latitude=1&longitude=2&units=metric',
+      '/api/conversations/1/artifacts/foo/rates?base=bar&days=0&to=baz%2Cqux',
+      '/api/conversations/1/artifacts/foo/holidays?country=bar&year=1',
     ],
   ]);
 });

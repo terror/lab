@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
+import { fetchLive, keepFresh } from './live';
+
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
 const FRESH_MS = 15 * 60_000;
-
-const CACHE_LIMIT = 500;
 
 export const weatherQuery = z.object({
   latitude: z.coerce.number().min(-90).max(90),
@@ -106,8 +106,6 @@ function weatherOf({ current, daily, hourly }: Forecast) {
   };
 }
 
-export type Weather = ReturnType<typeof weatherOf>;
-
 async function fetchWeather({ latitude, longitude, units }: WeatherQuery) {
   const query = new URLSearchParams({
     current:
@@ -125,48 +123,14 @@ async function fetchWeather({ latitude, longitude, units }: WeatherQuery) {
     }),
   });
 
-  const response = await fetch(`${FORECAST_URL}?${query.toString()}`, {
-    signal: AbortSignal.timeout(10_000),
-  });
-
-  if (!response.ok) {
-    throw new Error(`The forecast answered ${response.status}`);
-  }
-
-  return weatherOf(forecastSchema.parse(await response.json()));
+  return weatherOf(
+    await fetchLive(`${FORECAST_URL}?${query.toString()}`, forecastSchema)
+  );
 }
 
-const cached = new Map<string, { at: number; weather: Promise<Weather> }>();
-
-export async function readWeather(query: WeatherQuery) {
-  const key = [
-    query.latitude.toFixed(2),
-    query.longitude.toFixed(2),
-    query.units,
-  ].join();
-
-  const kept = cached.get(key);
-
-  if (kept && Date.now() - kept.at < FRESH_MS) {
-    return kept.weather;
-  }
-
-  const weather = fetchWeather(query);
-
-  cached.delete(key);
-  cached.set(key, { at: Date.now(), weather });
-
-  for (const oldest of [...cached.keys()].slice(0, -CACHE_LIMIT)) {
-    cached.delete(oldest);
-  }
-
-  try {
-    return await weather;
-  } catch (error) {
-    if (cached.get(key)?.weather === weather) {
-      cached.delete(key);
-    }
-
-    throw error;
-  }
-}
+export const readWeather = keepFresh(
+  FRESH_MS,
+  ({ latitude, longitude, units }: WeatherQuery) =>
+    [latitude.toFixed(2), longitude.toFixed(2), units].join(),
+  fetchWeather
+);
