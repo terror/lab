@@ -20,6 +20,7 @@ import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
+import { chatPlace } from '../sandbox/place';
 import { checkSpend } from '../usage/spend';
 import { startChat } from './actions';
 import { type Parent, parentOf } from './lineage';
@@ -192,7 +193,12 @@ export async function branchChat(
   return startChat(
     ownerId,
     conversation,
-    { parent, projectId, title: title?.title ?? undefined },
+    {
+      computer: await chatPlace(source.id),
+      parent,
+      projectId,
+      title: title?.title ?? undefined,
+    },
     async () => {
       const artifacts = await harness().snapshot(
         ArtifactsDoc,

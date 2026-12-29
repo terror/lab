@@ -188,6 +188,45 @@ test('what you type while a chat starts in the background stays', async () => {
   await expect.element(message).toHaveValue('bar');
 });
 
+test('a chat starts on the computer you pick', async () => {
+  const fetch = stubFetch(({ pathname }, init) => {
+    if (init?.method === 'POST') {
+      return Response.json({ id: 1 }, { status: 201 });
+    }
+
+    return Response.json(
+      pathname === '/api/computer/places'
+        ? {
+            cloud: true,
+            mac: { connected: true, folder: '/Users/foo/bar', name: 'baz' },
+          }
+        : { default: null, models: [] }
+    );
+  });
+
+  const { screen } = await renderWithRouter(() => (
+    <StartComposer draft='new' />
+  ));
+
+  await screen.getByRole('button', { name: 'Computer: Cloud' }).click();
+  await screen
+    .getByRole('menuitemradio', {
+      name: /^Your Mac/,
+    })
+    .click();
+
+  await screen.getByLabelText('Message').fill('foo');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .poll(() =>
+      sent(fetch, 'POST').map(([, , body]) =>
+        typeof body === 'string' ? JSON.parse(body) : body
+      )
+    )
+    .toEqual([{ attachments: [], computer: 'mac', content: 'foo' }]);
+});
+
 function Listed() {
   useLatestChats();
 

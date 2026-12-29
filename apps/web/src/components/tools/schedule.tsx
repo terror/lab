@@ -26,7 +26,12 @@ function upcoming({ enabled, nextRunAt }: Task, now = Date.now()) {
 }
 
 function schedule(task: Task) {
-  return [task.description, upcoming(task), task.quiet && 'Only changes']
+  return [
+    task.description,
+    upcoming(task),
+    task.quiet && 'Only changes',
+    task.computer === 'mac' && 'On your Mac',
+  ]
     .filter(Boolean)
     .join(' · ');
 }

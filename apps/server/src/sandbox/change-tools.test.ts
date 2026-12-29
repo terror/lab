@@ -70,7 +70,7 @@ test('part of a file is changed only when every edit fits', async () => {
     outputs: await toolOutputs(headers, id),
   }).toEqual({
     content: '\uFEFF$& baz baz',
-    details: { path: 'foo', size: 13 },
+    details: { computer: 'cloud', path: 'foo', size: 13 },
     outputs: [
       'Edited foo, now 13 bytes.',
       'Edit 2 must match exactly once, but its old text matches 2 times.',

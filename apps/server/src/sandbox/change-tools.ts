@@ -21,7 +21,7 @@ import {
   unreadable,
   writeFile,
 } from './files';
-import { changingAt, computer, path } from './parameters';
+import { path } from './parameters';
 
 const WRITE_LENGTH = 1_000_000;
 
@@ -52,7 +52,6 @@ export const sandboxEdit = labTool({
   executionMode: 'sequential',
   replay: 'safe',
   parameters: obj({
-    computer,
     edits: arr(
       obj({
         all: opt(
@@ -74,9 +73,7 @@ export const sandboxEdit = labTool({
     path,
   }),
   execute: (args, api, context) =>
-    changing<ToolDetails<'sandbox_edit'>>(api, context, async () => {
-      const where = changingAt(api, context, args);
-
+    changing<ToolDetails<'sandbox_edit'>>(api, context, async (where) => {
       const edited = await editedFile(where, args.path, args.edits);
 
       if (edited.error !== undefined) {
@@ -98,7 +95,6 @@ export const sandboxWrite = labTool({
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({
-    computer,
     content: str({
       description: 'The full file contents.',
       maxLength: WRITE_LENGTH,
@@ -106,12 +102,8 @@ export const sandboxWrite = labTool({
     path,
   }),
   execute: (args, api, context) =>
-    changing<ToolDetails<'sandbox_write'>>(api, context, async () => {
-      const written = await writeFile(
-        changingAt(api, context, args),
-        args.path,
-        args.content
-      );
+    changing<ToolDetails<'sandbox_write'>>(api, context, async (where) => {
+      const written = await writeFile(where, args.path, args.content);
 
       return {
         details: written,

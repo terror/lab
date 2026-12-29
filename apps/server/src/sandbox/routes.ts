@@ -6,6 +6,7 @@ import { requireUser } from '../account/auth';
 import { changeUserDoc } from '../core/user-docs';
 import { rateLimit } from '../http/limits';
 import { validator } from '../http/validator';
+import { computersOf } from './chat-computer';
 import { disconnectMac, macConnected, macOf } from './mac';
 import macRoutes from './mac-routes';
 import {
@@ -45,6 +46,22 @@ async function status(ownerId: string) {
 const computer = new Hono()
   .route('/mac', macRoutes)
   .use(requireUser)
+  .get('/places', async (c) => {
+    const { id } = c.get('user');
+
+    const { cloud, mac } = await computersOf(id);
+
+    return c.json({
+      cloud,
+      mac: mac
+        ? {
+            connected: macConnected(id, mac),
+            folder: mac.folder,
+            name: mac.name,
+          }
+        : null,
+    });
+  })
   .use(rateLimit('computer'))
   .get('/', async (c) => c.json(await status(c.get('user').id)))
   .patch('/', settings, async (c) => {

@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
+import { computerPlaces } from '@lab/protocol/details';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
@@ -14,6 +15,7 @@ import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
 import { findModel, modelChange, requireDefaultModel } from '../models/models';
 import { moveChat } from '../projects/service';
+import { setChatPlace } from '../sandbox/place';
 import { moveToTrash } from '../trash/service';
 import {
   createChat,
@@ -58,6 +60,7 @@ const creation = validator(
   'json',
   draftSchema
     .extend({
+      computer: z.enum(computerPlaces).optional(),
       model: z
         .object({ id: z.string().min(1), provider: z.string().min(1) })
         .optional(),
@@ -78,6 +81,7 @@ const update = validator(
   'json',
   z
     .object({
+      computer: z.enum(computerPlaces).optional(),
       pinned: z.boolean().optional(),
       projectId: z.number().int().positive().nullable().optional(),
       title: z.string().trim().min(1).max(CHAT_TITLE_LENGTH).optional(),
@@ -114,6 +118,7 @@ const conversations = new Hono()
     const user = c.get('user');
     const {
       attachments,
+      computer,
       content: text,
       model,
       people,
@@ -133,6 +138,7 @@ const conversations = new Hono()
 
     const id = await createChat(user.id, {
       change: modelChange(chosen.model, thinkingLevel ?? chosen.thinkingLevel),
+      computer,
       draft: {
         attachments,
         author: people && { id: user.id, name: user.name },
@@ -158,6 +164,7 @@ const conversations = new Hono()
     const busy = await running();
 
     return c.json({
+      computer: owned ? c.var.computer : null,
       forks: await chatForks(c.get('user').id, conversation.id),
       id: conversation.id,
       owned,
@@ -192,7 +199,7 @@ const conversations = new Hono()
   .patch('/:id', idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
-    const { pinned, projectId, title } = c.req.valid('json');
+    const { computer, pinned, projectId, title } = c.req.valid('json');
 
     if (
       projectId !== undefined &&
@@ -203,6 +210,10 @@ const conversations = new Hono()
 
     if (title !== undefined) {
       await renameChat(c.get('user').id, conversation.id, title);
+    }
+
+    if (computer !== undefined) {
+      await setChatPlace(conversation.id, computer);
     }
 
     if (pinned !== undefined) {

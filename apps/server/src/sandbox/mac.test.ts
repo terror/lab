@@ -5,101 +5,21 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { isDeepStrictEqual } from 'node:util';
 
 import { signIn } from '../../test/auth';
-import { call, chat, raw, stopsQuickly, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  raw,
+  settle,
+  stopsQuickly,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
+import { memoryProvider } from '../../test/computer';
+import { connect, mac, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
-import app from '../app';
 import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
-
-const mac = {
-  ask: false,
-  folder: '/foo',
-  id: '00000000-0000-4000-8000-000000000000',
-  name: 'Bar',
-};
-
-async function share(headers: Headers, change: Partial<typeof mac> = {}) {
-  return call(headers, 'PATCH', '/computer', { mac: { ...mac, ...change } });
-}
-
-function answer(headers: Headers, id: string, reply: object | string) {
-  return typeof reply === 'string'
-    ? app.request(`/api/computer/mac/requests/${id}/file`, {
-        body: reply,
-        headers,
-        method: 'PUT',
-      })
-    : raw(headers, `/computer/mac/requests/${id}`, 'POST', reply);
-}
-
-async function connect(
-  headers: Headers,
-  replies: (request: MacRequest) => (object | string)[]
-) {
-  const response = await raw(
-    headers,
-    `/computer/mac/requests?device=${mac.id}&prompts=true`
-  );
-
-  const reader = response.body?.getReader();
-
-  if (!reader) {
-    throw new Error('No stream');
-  }
-
-  const seen: object[] = [];
-
-  const ready = Promise.withResolvers<void>();
-
-  const follow = async () => {
-    const decoder = new TextDecoder();
-
-    let pending = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-
-      if (done) {
-        return;
-      }
-
-      pending += decoder.decode(value, { stream: true });
-
-      const events = pending.split('\n\n');
-
-      pending = events.pop() ?? '';
-
-      for (const event of events) {
-        ready.resolve();
-
-        const data = /^data: (.+)$/m.exec(event)?.[1];
-
-        if (data) {
-          const request = JSON.parse(data) as MacRequest;
-
-          const { id, ...work } = request;
-
-          seen.push(work);
-
-          for (const reply of replies(request)) {
-            await answer(headers, id, reply);
-          }
-        }
-      }
-    }
-  };
-
-  void follow();
-
-  const disconnect = () => reader.cancel();
-
-  onTestFinished(disconnect);
-
-  await ready.promise;
-
-  return { disconnect, seen };
-}
 
 test('chats work on the Mac the user picked', async () => {
   const headers = await signIn();
@@ -185,79 +105,74 @@ test('chats work on the Mac the user picked', async () => {
   });
 });
 
-test('a chat uses the cloud computer and the Mac side by side', async () => {
+test('each chat works on its own computer', async () => {
   const headers = await signIn();
 
   await share(headers);
 
-  const files = new Map<string, Uint8Array>();
-
   onTestFinished(() => useSandboxProvider(undefined));
 
   useSandboxProvider({
-    destroy: async () => {},
-    inspect: async () => undefined,
-    label: 'Foo',
-    network: async () => {},
-    read: async () => undefined,
-    remove: async () => {},
+    ...memoryProvider(),
     run: async (_computer, { onOutput }) => {
       onOutput('cloud');
 
       return { exitCode: 0 };
     },
-    stop: async () => {},
-    write: async (_computer, path, content) => {
-      files.set(path, content);
-    },
   });
 
-  const { seen } = await connect(headers, ({ kind }) =>
-    kind === 'read'
-      ? ['bar']
-      : [{ output: [Buffer.from('mac').toString('base64')] }, { exitCode: 0 }]
-  );
+  await connect(headers, () => [
+    { output: [Buffer.from('mac').toString('base64')] },
+    { exitCode: 0 },
+  ]);
 
-  const [cloud, onMac] = [{ computer: 'cloud' }, { computer: 'mac' }];
-
-  script(
-    toolCall('sandbox_exec', { ...cloud, command: 'foo' }),
-    toolCall('sandbox_exec', { ...onMac, command: 'foo' }),
+  const run = [
     toolCall('sandbox_exec', { command: 'foo' }),
-    toolCall('sandbox_list', {}),
-    toolCall('sandbox_read', { ...onMac, path: 'foo' }),
-    toolCall('sandbox_write', { ...cloud, content: 'baz', path: '/foo' }),
-    fauxAssistantMessage('bob')
-  );
+    fauxAssistantMessage('bar'),
+  ];
 
-  const id = await chat(headers, { content: 'foo' });
+  script(...run, ...run, ...run);
 
-  const unclear =
-    'The user has two computers. Set computer to cloud or mac to say which one to use.';
+  const cloud = await chat(headers, { content: 'foo' });
+
+  const onMac = await chat(headers, { computer: 'mac', content: 'foo' });
+
+  const place = async (id: number) =>
+    (await call(headers, 'GET', `/conversations/${id}`)).body.computer;
+
+  const before = [await place(cloud), await place(onMac)];
+
+  await call(headers, 'PATCH', `/conversations/${cloud}`, { computer: 'mac' });
+
+  await call(headers, 'POST', `/conversations/${cloud}/messages`, {
+    content: 'foo',
+  });
+
+  await settle(cloud);
 
   expect({
-    files: [...files].map(([path, content]) => [
-      path,
-      new TextDecoder().decode(content),
-    ]),
-    outputs: await toolOutputs(headers, id),
-    provider: (await call(headers, 'GET', '/computer')).body.provider,
-    seen,
-  }).toEqual({
-    files: [['/foo', 'baz']],
+    after: await place(cloud),
+    before,
+    computers: (await toolDetails(headers, cloud)).map(
+      (details) => (details as { computer: string }).computer
+    ),
     outputs: [
-      'Exit code 0\n\ncloud',
-      'Exit code 0\n\nmac',
-      unclear,
-      unclear,
-      'bar\n\n[End of file at character 3.]',
-      'Wrote 3 bytes to /foo.',
+      await toolOutputs(headers, cloud),
+      await toolOutputs(headers, onMac),
     ],
-    provider: 'Foo',
-    seen: [
-      { command: 'foo', kind: 'run', timeoutMs: 120_000 },
-      { kind: 'read', limit: 5_000_001, path: '/foo/foo' },
+    places: (await call(headers, 'GET', '/computer/places')).body,
+  }).toEqual({
+    after: 'mac',
+    before: ['cloud', 'mac'],
+    computers: ['cloud', 'mac'],
+    outputs: [
+      ['Exit code 0\n\ncloud', 'Exit code 0\n\nmac'],
+      ['Exit code 0\n\nmac'],
     ],
+    places: {
+      cloud: true,
+      mac: { connected: true, folder: '/foo', name: 'Bar' },
+    },
   });
 });
 
@@ -307,7 +222,7 @@ test('a Mac that asks its user first is waited for', async () => {
     const { calls } = await chatState(body.id);
 
     return calls.some(({ details }) =>
-      isDeepStrictEqual(details, { asking: true })
+      isDeepStrictEqual(details, { asking: true, computer: 'mac' })
     );
   };
 

@@ -359,7 +359,7 @@ test('subagents count as part of the chat that started them', async () => {
     write: async () => {},
   });
 
-  await readComputerFile({ conversationId: first, place: undefined }, 'foo');
+  await readComputerFile({ conversationId: first, place: 'cloud' }, 'foo');
 
   const usage = () =>
     db

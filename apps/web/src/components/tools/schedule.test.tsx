@@ -67,7 +67,7 @@ test('a deleted schedule does not say when it runs next', async () => {
         active: false,
         args: {},
         callId: 'foo',
-        details: { task: { ...stored, enabled: false } },
+        details: { task: { ...stored, computer: 'mac', enabled: false } },
         history: [],
         output: '',
       })}

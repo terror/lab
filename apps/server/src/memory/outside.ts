@@ -31,6 +31,7 @@ const outside: Record<ToolName, boolean> = {
   chat_rename: false,
   chat_search: true,
   codemode: true,
+  computer_move: false,
   connector_add: true,
   connector_list: true,
   connector_remove: false,

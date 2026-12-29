@@ -108,9 +108,9 @@ test('pictures on the computer are shown to the agent', async () => {
     seen,
   }).toEqual({
     details: [
-      { path: 'foo', size: png.byteLength },
-      { path: 'foo', size: png.byteLength },
-      { path: 'foo', size: 40 },
+      { computer: 'cloud', path: 'foo', size: png.byteLength },
+      { computer: 'cloud', path: 'foo', size: png.byteLength },
+      { computer: 'cloud', path: 'foo', size: 40 },
     ],
     outputs: [
       `foo (image/png, ${png.byteLength} bytes)`,

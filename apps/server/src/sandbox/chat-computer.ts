@@ -1,4 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
+import type { ComputerPlace } from '@lab/protocol/details';
 import { posix } from 'node:path';
 
 import { requireChat } from '../core/records';
@@ -23,14 +24,10 @@ type MacComputer = SandboxComputer & {
 
 export type Computer = CloudComputer | MacComputer;
 
-export const places = ['cloud', 'mac'] as const;
-
-export type Place = (typeof places)[number];
-
 export type Where = {
   change?: MacChange;
   conversationId: ConversationId;
-  place: Place | undefined;
+  place: ComputerPlace;
 };
 
 export async function computersOf(ownerId: string) {
@@ -42,22 +39,16 @@ export async function computersOf(ownerId: string) {
   return { cloud: provider !== undefined, mac };
 }
 
-export async function chosenMac(ownerId: string, place: Place | undefined) {
-  const { cloud, mac } = await computersOf(ownerId);
+export async function requireMac(ownerId: string) {
+  const mac = await macOf(ownerId);
 
-  if (place === undefined && cloud && mac) {
-    throw new Error(
-      'The user has two computers. Set computer to cloud or mac to say which one to use.'
-    );
-  }
-
-  if (place === 'mac' && !mac) {
+  if (!mac) {
     throw new Error(
       "The user hasn't let Lab use their Mac. They can turn it on in the Lab app on it, in Settings, under Computer."
     );
   }
 
-  return place === 'cloud' ? undefined : mac;
+  return mac;
 }
 
 export async function computerFor({
@@ -69,9 +60,9 @@ export async function computerFor({
 
   const computer = computerOf(ownerId);
 
-  const mac = await chosenMac(ownerId, place);
+  if (place === 'mac') {
+    const mac = await requireMac(ownerId);
 
-  if (mac) {
     const tools = macTools(ownerId, mac, change);
 
     return {

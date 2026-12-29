@@ -148,7 +148,7 @@ export function answerMacFile(
   return pending !== undefined;
 }
 
-async function connected(
+export async function reachMac(
   ownerId: string,
   mac: Mac,
   signal: AbortSignal | undefined
@@ -188,7 +188,7 @@ async function ask(
     timeoutMs?: number;
   } = {}
 ) {
-  const link = await connected(ownerId, mac, signal);
+  const link = await reachMac(ownerId, mac, signal);
 
   const id = crypto.randomUUID();
 

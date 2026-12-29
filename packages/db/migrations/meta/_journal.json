@@ -407,6 +407,13 @@
       "when": 1798502540410,
       "tag": "0057_agent_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798505771606,
+      "tag": "0058_chat_computer",
+      "breakpoints": true
     }
   ]
 }

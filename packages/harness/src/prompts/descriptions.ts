@@ -18,6 +18,7 @@ import chatSend from './tools/chat_send.jinja' with { type: 'text' };
 import chatStart from './tools/chat_start.jinja' with { type: 'text' };
 import chatStop from './tools/chat_stop.jinja' with { type: 'text' };
 import chatWait from './tools/chat_wait.jinja' with { type: 'text' };
+import computerMove from './tools/computer_move.jinja' with { type: 'text' };
 import connectorAdd from './tools/connector_add.jinja' with { type: 'text' };
 import connectorList from './tools/connector_list.jinja' with { type: 'text' };
 import connectorRemove from './tools/connector_remove.jinja' with { type: 'text' };
@@ -92,6 +93,7 @@ export const descriptions = {
   chatStart: fixed(chatStart),
   chatStop: fixed(chatStop),
   chatWait: template<{ seconds: number }>(chatWait),
+  computerMove: fixed(computerMove),
   connectorAdd: fixed(connectorAdd),
   connectorList: fixed(connectorList),
   connectorRemove: fixed(connectorRemove),

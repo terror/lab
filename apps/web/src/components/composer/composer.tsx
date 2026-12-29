@@ -21,6 +21,7 @@ import {
   Placeholder,
   useComposerTip,
 } from '@/components/composer/composer-tip';
+import { ComputerPicker } from '@/components/composer/computer-picker';
 import { DraftMarks } from '@/components/composer/draft-marks';
 import {
   MentionMenu,
@@ -45,6 +46,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type ComponentProps,
   type Dispatch,
   type KeyboardEvent,
   type Ref,
@@ -87,6 +89,7 @@ export function Composer({
   answering = false,
   attachments,
   commandContext = noCommandContext,
+  computer,
   draft,
   inputRef,
   model: chosen,
@@ -109,6 +112,7 @@ export function Composer({
   answering?: boolean;
   attachments: Attachment[];
   commandContext?: CommandContext;
+  computer?: ComponentProps<typeof ComputerPicker>;
   draft: string;
   inputRef?: Ref<HTMLTextAreaElement>;
   model: ModelChoice | undefined;
@@ -358,6 +362,7 @@ export function Composer({
             }
             intake={intake}
           />
+          {computer && <ComputerPicker {...computer} />}
           {shared && !answering && (
             <AskLabButton
               asking={asking}

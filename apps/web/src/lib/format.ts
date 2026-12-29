@@ -35,6 +35,10 @@ const sizeUnits = ['B', 'KB', 'MB', 'GB'] as const;
 
 const sizeNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
+export function homePath(path: string) {
+  return path.replace(/^\/Users\/[^/]+/, '~');
+}
+
 export function shortDate(value: string | number | Date, now = new Date()) {
   const date = new Date(value);
 

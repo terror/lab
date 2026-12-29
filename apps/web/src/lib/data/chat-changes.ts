@@ -1,5 +1,6 @@
 import { undoToast } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
+import type { ComputerPlace } from '@lab/protocol/details';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
@@ -12,7 +13,12 @@ import { trashedQueryKeys, useUndoTrash } from './trash';
 
 async function updateConversation(
   id: number,
-  json: { pinned?: boolean; projectId?: number | null; title?: string }
+  json: {
+    computer?: ComputerPlace;
+    pinned?: boolean;
+    projectId?: number | null;
+    title?: string;
+  }
 ) {
   await call(
     client.conversations[':id'].$patch({ param: { id: String(id) }, json })
@@ -43,6 +49,22 @@ export function usePinChat(
   return {
     pin: pin.mutate,
     pinned: pin.isPending ? pin.variables : pinned,
+  };
+}
+
+export function useChatComputer(id: number, computer: ComputerPlace) {
+  const queryClient = useQueryClient();
+
+  const change = useMutation({
+    mutationFn: (next: ComputerPlace) =>
+      updateConversation(id, { computer: next }),
+    onSettled: () => invalidateAll(queryClient, [conversationsQueryKey]),
+    scope: { id: `composer:${id}` },
+  });
+
+  return {
+    onChange: change.mutate,
+    value: change.isPending ? change.variables : computer,
   };
 }
 

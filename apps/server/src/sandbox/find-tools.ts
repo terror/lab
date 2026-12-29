@@ -2,7 +2,6 @@ import {
   obj,
   opt,
   str,
-  caught,
   failure,
   listing,
   readTool,
@@ -11,19 +10,17 @@ import {
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
+import { looking } from './changing';
 import { listFiles, searchFiles } from './listing';
-import { at, computer, path } from './parameters';
+import { path } from './parameters';
 
 export const sandboxList = readTool({
   name: 'sandbox_list',
   description: descriptions.sandboxList,
-  parameters: obj({
-    computer,
-    path: opt(path),
-  }),
+  parameters: obj({ path: opt(path) }),
   execute: (args, api) =>
-    caught(async () => {
-      const files = await listFiles(at(api, args), args.path ?? '.');
+    looking(api, async (where) => {
+      const files = await listFiles(where, args.path ?? '.');
 
       return {
         details: { path: args.path ?? '.' },
@@ -36,7 +33,6 @@ export const sandboxSearch = readTool({
   name: 'sandbox_search',
   description: descriptions.sandboxSearch,
   parameters: obj({
-    computer,
     glob: opt(
       str({
         description: 'A file name pattern, like *.ts.',
@@ -54,13 +50,13 @@ export const sandboxSearch = readTool({
       })
     ),
   }),
-  execute: ({ computer: place, glob, path: target = '.', pattern }, api) =>
-    caught<ToolDetails<'sandbox_search'>>(async () => {
+  execute: ({ glob, path: target = '.', pattern }, api) =>
+    looking<ToolDetails<'sandbox_search'>>(api, async (where) => {
       if (glob === undefined && pattern === undefined) {
         return failure('Pass a pattern, a glob, or both.');
       }
 
-      const { lines, more } = await searchFiles(at(api, { computer: place }), {
+      const { lines, more } = await searchFiles(where, {
         glob,
         path: target,
         pattern,

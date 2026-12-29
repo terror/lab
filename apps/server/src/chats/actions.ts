@@ -6,7 +6,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
-import type { ChatSummary } from '@lab/protocol/details';
+import type { ChatSummary, ComputerPlace } from '@lab/protocol/details';
 import { type SQL, and, eq, sql } from 'drizzle-orm';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
@@ -30,6 +30,7 @@ function chatGate(
 ) {
   return createMiddleware<{
     Variables: {
+      computer: ComputerPlace | null;
       conversation: Conversation;
       ownerId: string;
       pinned: boolean;
@@ -40,6 +41,7 @@ function chatGate(
   }>(async (c, next) => {
     const [record] = await db
       .select({
+        computer: table.computer,
         id: table.id,
         ownerId: table.ownerId,
         pinnedAt: table.pinnedAt,
@@ -58,6 +60,7 @@ function chatGate(
       throw new HTTPException(404, { message: 'Conversation not found' });
     }
 
+    c.set('computer', record.computer);
     c.set('conversation', conversation);
     c.set('ownerId', record.ownerId);
     c.set('pinned', record.pinnedAt !== null);
@@ -153,12 +156,14 @@ export async function startChat(
   conversation: Conversation,
   {
     agent,
+    computer,
     parent,
     people,
     projectId,
     title,
   }: {
     agent?: string;
+    computer?: ComputerPlace;
     parent?: Parent;
     people?: readonly string[];
     projectId?: number;
@@ -170,6 +175,7 @@ export async function startChat(
     await db.transaction(async (tx) => {
       await tx.insert(schema.conversation).values({
         agent,
+        computer,
         id: conversation.id,
         ownerId,
         parentEntryId: parent?.entryId,
@@ -218,6 +224,7 @@ export async function createChat(
   {
     agent,
     change,
+    computer,
     draft,
     people,
     projectId,
@@ -225,6 +232,7 @@ export async function createChat(
   }: {
     agent?: string;
     change: AgentChange;
+    computer?: ComputerPlace;
     draft: Parameters<typeof submitMessage>[1];
     people?: readonly string[];
     projectId?: number;
@@ -242,7 +250,7 @@ export async function createChat(
   const id = await startChat(
     ownerId,
     conversation,
-    { agent, people, projectId, title },
+    { agent, computer, people, projectId, title },
     () => submitMessage(conversation, { ...draft, agent })
   );
 

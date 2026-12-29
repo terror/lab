@@ -225,6 +225,8 @@ test('an edited first message starts a branch with the current model', async () 
     provider: model.provider,
   });
 
+  await call(headers, 'PATCH', `/conversations/${id}`, { computer: 'mac' });
+
   const [first] = await entries(headers, id);
 
   const edited = await branch(headers, id, {
@@ -239,6 +241,8 @@ test('an edited first message starts a branch with the current model', async () 
     agent: (await harness().snapshot(AgentDoc, edited, BACKGROUND_CONTEXT))
       ?.model,
     branch: messages(await entries(headers, edited)),
+    computer: (await call(headers, 'GET', `/conversations/${edited}`)).body
+      .computer,
     forks: [await forks(headers, id), await forks(headers, edited)],
     titles: (
       await call(headers, 'GET', '/conversations')
@@ -248,6 +252,7 @@ test('an edited first message starts a branch with the current model', async () 
   }).toEqual({
     agent: model,
     branch: [[edited, { files: [], text: 'bar' }, 'bar']],
+    computer: 'mac',
     forks: [[fork], [fork]],
     titles: [
       [edited, 'foo'],

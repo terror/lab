@@ -129,6 +129,21 @@ test('tools describe themselves while running and when done', () => {
       { path: 'bar.txt', size: 3 }
     ),
     line(
+      'sandbox_list',
+      false,
+      { path: 'bar' },
+      { computer: 'mac', path: 'bar' }
+    ),
+    line('computer_move', true, { to: 'mac' }),
+    line('computer_move', true, { to: 'mac' }, { asking: true }),
+    line('computer_move', false, { to: 'cloud' }, { files: [], moved: true }),
+    line(
+      'computer_move',
+      false,
+      { to: 'mac' },
+      { files: ['bar'], moved: false }
+    ),
+    line(
       'sandbox_search',
       false,
       { computer: 'mac', pattern: 'foo' },
@@ -205,6 +220,11 @@ test('tools describe themselves while running and when done', () => {
     ['Created a project', undefined],
     ['Ran ls', 'exit 0 · 1.5s'],
     ['Edited bar.txt', '3 B'],
+    ['Listed bar on your Mac', undefined],
+    ['Moving to your Mac', undefined],
+    ['Waiting for you to answer on your Mac', undefined],
+    ['Moved to the cloud', undefined],
+    ['Copied files to your Mac', undefined],
     ['Searched files for “foo” on your Mac', '2 results'],
     ['Wrote bar.txt', '3 B'],
     ['Saved bar.csv to your library', undefined],
@@ -236,6 +256,7 @@ function declined(name: string) {
 
 test('a tool the user declined says what it didn’t do', () => {
   expect([
+    declined('computer_move'),
     declined('connector_add'),
     declined('connector_remove'),
     declined('connector_update'),
@@ -255,6 +276,7 @@ test('a tool the user declined says what it didn’t do', () => {
     declined('trash_purge'),
     declined('web_fetch'),
   ]).toEqual([
+    'Didn’t move this chat',
     'Didn’t add a connector',
     'Didn’t remove a connector',
     'Didn’t turn on a connector',
