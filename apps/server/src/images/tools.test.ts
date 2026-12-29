@@ -183,7 +183,7 @@ test('the agent creates and edits images that land in the library', async () => 
           },
         ],
         modalities: ['text', 'image'],
-        model: 'google/gemini-3.1-flash-image',
+        model: 'google/gemini-nano-banana-3',
       },
     },
     library: [
@@ -217,14 +217,14 @@ test('the agent creates and edits images that land in the library', async () => 
       {
         cost: 0.04,
         input: 1,
-        model: 'google/gemini-3.1-flash-image',
+        model: 'google/gemini-nano-banana-3',
         output: 2,
         provider: 'vercel-ai-gateway',
       },
       {
         cost: 0.5,
         input: 0,
-        model: 'google/gemini-3.1-flash-image',
+        model: 'google/gemini-nano-banana-3',
         output: 0,
         provider: 'vercel-ai-gateway',
       },
