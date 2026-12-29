@@ -28,7 +28,6 @@ type ToolLabel<View> = {
   icon: LucideIcon;
   summary?: (view: View) => string | undefined;
   title: (view: View) => string;
-  yields?: 'app' | 'file' | 'source';
 };
 
 export type FallbackRenderer = ToolLabel<ToolView> & {

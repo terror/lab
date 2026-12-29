@@ -42,13 +42,14 @@ test('a finished turn folds only its steps behind how long it worked', async () 
     />
   );
 
-  const fold = screen.getByRole('button', { name: '2 steps' });
+  const fold = screen.getByRole('button', { name: 'Worked for 2m 31s' });
 
   await expect.element(fold).toHaveAttribute('aria-expanded', 'false');
-  await expect.element(screen.getByText('Worked for 2m 31s')).toBeVisible();
-  await expect
-    .element(screen.getByRole('button', { name: '1 failed' }))
-    .toBeVisible();
+
+  expect(
+    screen.container.querySelector('[data-slot=run-line-row]')?.textContent
+  ).toBe('Worked for 2m 31s');
+
   await expect.element(screen.getByText('bar')).toBeVisible();
   await expect.element(screen.getByText('baz')).toBeVisible();
   await expect
@@ -282,11 +283,7 @@ test('unfinished actions settle as stopped once the turn ends', async () => {
     />
   );
 
-  await expect
-    .element(screen.getByRole('button', { name: '2 stopped' }))
-    .toBeVisible();
-
-  await screen.getByRole('button', { name: '2 steps' }).click();
+  await screen.getByRole('button', { name: 'Worked for 5s' }).click();
 
   expect(
     [...screen.container.querySelectorAll('[data-slot=trace-line]')].map(
@@ -577,19 +574,26 @@ test('a run’s line starts as the mark alone, then counts, sums up, stalls and 
   expect(seen).toEqual([
     ['pondering', null, 'Thinking'],
     ['pondering', null, 'ThinkingThinking'],
-    ['pondering', null, 'Thinking·10s·1 stepThinking'],
+    ['pondering', null, 'Thinking·10sThinking'],
     [
       'pondering',
       'true',
-      'Thinking·30s·1 step·still on it, the model is slow right nowThinking',
+      'Thinking·30s·still on it, the model is slow right nowThinking',
     ],
     [
       'pondering',
       'true',
-      'Thinking·1m 0s·1 step·You can leave this·still on it, the model is slow right nowThinking',
+      'Thinking·1m 0s·You can leave this·still on it, the model is slow right nowThinking',
     ],
-    ['pondering', null, 'Thinking·1m 0s·1 step·You can leave thisThinking'],
+    ['pondering', null, 'Thinking·1m 0s·You can leave thisThinking'],
   ]);
+
+  expect(
+    screen
+      .getByRole('button', { name: 'Steps' })
+      .element()
+      .getAttribute('aria-expanded')
+  ).toBe('false');
 });
 
 test('a finished turn’s steps say how long they took and where the model thought or stalled', async () => {
@@ -621,7 +625,7 @@ test('a finished turn’s steps say how long they took and where the model thoug
     />
   );
 
-  await screen.getByRole('button', { name: '2 steps' }).click();
+  await screen.getByRole('button', { name: 'Worked for 16s' }).click();
 
   expect(
     [...screen.container.querySelectorAll('[data-slot=trace-line]')].map(
@@ -666,70 +670,6 @@ test('a short one-step turn’s receipt is the step itself', async () => {
   await expect.element(screen.getByText('baz')).toBeVisible();
 
   expect(line?.textContent).toBe('Searched the web for “foo”·3 results');
-});
-
-test('a receipt links to what the turn read and made, and washes the result it made', async () => {
-  const { screen } = await renderWithQuery(
-    <AssistantMessage
-      parts={[
-        parts[2],
-        {
-          arguments: { prompt: 'foo' },
-          id: 'c',
-          name: 'image_generate',
-          type: 'toolCall',
-        },
-        { text: 'bar', type: 'text' },
-      ]}
-      progress={new Map()}
-      results={
-        new Map<string, ToolResult>([
-          ['b', { output: '', status: 'done' }],
-          [
-            'c',
-            {
-              details: {
-                mimeType: 'image/png',
-                name: 'foo.png',
-                size: 1,
-                uploadId: 'baz',
-              },
-              output: '',
-              status: 'done',
-            },
-          ],
-        ])
-      }
-      span={{ end: 20_000, start: 0 }}
-      streaming={false}
-    />
-  );
-
-  await screen.getByRole('button', { name: '1 file' }).click();
-
-  const made = screen.container.querySelector('#result-c');
-
-  expect({
-    focused: document.activeElement === made,
-    line: screen.container.querySelector('[data-slot=run-line-row]')
-      ?.textContent,
-    located: made?.hasAttribute('data-located'),
-    open: screen
-      .getByRole('button', { name: '2 steps' })
-      .element()
-      .getAttribute('aria-expanded'),
-  }).toEqual({
-    focused: true,
-    line: 'Worked for 20s·2 steps·1 source·1 file',
-    located: true,
-    open: 'false',
-  });
-
-  await screen.getByRole('button', { name: '1 source' }).click();
-
-  await expect
-    .element(screen.getByRole('button', { name: '2 steps' }))
-    .toHaveAttribute('aria-expanded', 'true');
 });
 
 test('a model backing off shows on the line with its countdown and reason', async ({

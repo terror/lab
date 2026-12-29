@@ -16,7 +16,6 @@ export const webRenderers = {
     preview: passagePreview,
     summary: ({ details }) => text(details?.domain),
     title: pageTitle('Reading a page', 'Read'),
-    yields: 'source',
   },
   web_search: {
     icon: Globe,

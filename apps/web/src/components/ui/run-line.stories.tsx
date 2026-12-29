@@ -4,7 +4,6 @@ import { LiveMark } from './live-mark';
 import {
   RunLine,
   RunLineChevron,
-  RunLineLink,
   RunLineNote,
   RunLineTime,
   RunLineToggle,
@@ -43,8 +42,9 @@ export const Working = meta.story({
       <RunLine mark={<LiveMark className='size-3.5' state='thinking' />}>
         <RunLineVerb live>Reading carris.pt/avisos</RunLineVerb>
         <RunLineTime>34s</RunLineTime>
-        <RunLineToggle compact>6 steps</RunLineToggle>
-        <RunLineChevron open={false} />
+        <RunLineToggle aria-label='Steps' className='min-w-4 shrink-0'>
+          <RunLineChevron open={false} />
+        </RunLineToggle>
       </RunLine>
       <TraceCollapsibleContent>Six steps</TraceCollapsibleContent>
     </TraceCollapsible>
@@ -60,9 +60,10 @@ export const Stalled = meta.story({
       >
         <RunLineVerb live>Thinking</RunLineVerb>
         <RunLineTime>47s</RunLineTime>
-        <RunLineToggle compact>6 steps</RunLineToggle>
         <RunLineNote>still on it, the model is slow right now</RunLineNote>
-        <RunLineChevron open={false} />
+        <RunLineToggle aria-label='Steps' className='min-w-4 shrink-0'>
+          <RunLineChevron open={false} />
+        </RunLineToggle>
       </RunLine>
       <TraceCollapsibleContent>Six steps</TraceCollapsibleContent>
     </TraceCollapsible>
@@ -73,11 +74,7 @@ export const Receipt = meta.story({
   render: () => (
     <TraceCollapsible>
       <RunLine mark={<LiveMark className='size-3.5' />}>
-        <RunLineVerb>Worked for 1m 17s</RunLineVerb>
-        <RunLineToggle>9 steps</RunLineToggle>
-        <RunLineLink detail>3 sources</RunLineLink>
-        <RunLineLink detail>1 file</RunLineLink>
-        <RunLineLink tone='error'>1 failed</RunLineLink>
+        <RunLineToggle>Worked for 1m 17s</RunLineToggle>
         <RunLineChevron open={false} />
       </RunLine>
       <TraceCollapsibleContent>Nine steps</TraceCollapsibleContent>
@@ -89,7 +86,7 @@ export const OneStep = meta.story({
   render: () => (
     <TraceCollapsible>
       <RunLine>
-        <RunLineToggle lead>Searched your chats for “garden”</RunLineToggle>
+        <RunLineToggle>Searched your chats for “garden”</RunLineToggle>
         <RunLineNote>3 chats</RunLineNote>
         <RunLineChevron open={false} />
       </RunLine>
@@ -107,9 +104,10 @@ export const Narrow = meta.story({
             Searching your chats for “balcony herb garden layout”
           </RunLineVerb>
           <RunLineTime>1m 12s</RunLineTime>
-          <RunLineToggle compact>12 steps</RunLineToggle>
           <RunLineNote>You can leave this</RunLineNote>
-          <RunLineChevron open={false} />
+          <RunLineToggle aria-label='Steps' className='min-w-4 shrink-0'>
+            <RunLineChevron open={false} />
+          </RunLineToggle>
         </RunLine>
         <TraceCollapsibleContent>Twelve steps</TraceCollapsibleContent>
       </TraceCollapsible>

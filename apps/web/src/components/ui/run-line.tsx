@@ -139,56 +139,19 @@ function RunLineSummary({ className, ...props }: React.ComponentProps<'span'>) {
 function RunLineToggle({
   children,
   className,
-  compact = false,
-  lead = false,
   ...props
-}: Omit<React.ComponentProps<typeof CollapsibleTrigger>, 'asChild'> & {
-  compact?: boolean;
-  lead?: boolean;
-}) {
+}: Omit<React.ComponentProps<typeof CollapsibleTrigger>, 'asChild'>) {
   return (
-    <>
-      {!lead && <Separator className={cn(compact && 'hidden @sm:inline')} />}
-      <CollapsibleTrigger
-        data-slot='run-line-toggle'
-        className={cn(
-          'cursor-pointer text-left transition-colors after:absolute after:inset-0 hover:text-foreground',
-          lead ? 'min-w-12 shrink-100' : 'shrink-0',
-          className
-        )}
-        {...props}
-      >
-        <span
-          className={cn('block truncate', compact && 'sr-only @sm:not-sr-only')}
-        >
-          {children}
-        </span>
-      </CollapsibleTrigger>
-    </>
-  );
-}
-
-function RunLineLink({
-  className,
-  detail = false,
-  tone,
-  ...props
-}: React.ComponentProps<'button'> & { detail?: boolean; tone?: 'error' }) {
-  return (
-    <>
-      <Separator className={cn(detail && 'hidden @sm:inline')} />
-      <button
-        data-slot='run-line-link'
-        data-tone={tone}
-        className={cn(
-          'relative shrink-0 cursor-pointer rounded-control underline-offset-4 focus-ring-inset transition-colors hover:text-foreground hover:underline data-[tone=error]:text-destructive',
-          detail && 'hidden @sm:inline',
-          className
-        )}
-        type='button'
-        {...props}
-      />
-    </>
+    <CollapsibleTrigger
+      data-slot='run-line-toggle'
+      className={cn(
+        'min-w-12 shrink-100 cursor-pointer text-left transition-colors after:absolute after:inset-0 hover:text-foreground',
+        className
+      )}
+      {...props}
+    >
+      <span className='block truncate'>{children}</span>
+    </CollapsibleTrigger>
   );
 }
 
@@ -222,7 +185,6 @@ function RunTab({ className, ...props }: React.ComponentProps<'button'>) {
 export {
   RunLine,
   RunLineChevron,
-  RunLineLink,
   RunLineNote,
   RunLineSummary,
   RunLineTime,

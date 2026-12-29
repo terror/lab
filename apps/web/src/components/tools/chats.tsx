@@ -17,7 +17,6 @@ export const chatRenderers = {
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: chatTitle('Reading a chat', 'Read'),
-    yields: 'source',
   },
   chat_search: {
     icon: MessagesSquare,

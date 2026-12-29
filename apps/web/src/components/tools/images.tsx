@@ -45,6 +45,5 @@ export const imageRenderers = {
     icon: ImagePlus,
     inline: (view) => <Generated {...view} />,
     title: (view) => titles[mode(view)](view),
-    yields: 'file',
   },
 } satisfies Partial<ToolRenderers>;

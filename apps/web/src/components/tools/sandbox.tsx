@@ -199,7 +199,6 @@ export const sandboxRenderers = {
     icon: Download,
     inline: (view) => <SavedFile {...view} />,
     title: placed(savedTitle('Saving a file', 'Saved'), 'from'),
-    yields: 'file',
   },
   sandbox_search: {
     icon: FileSearch,

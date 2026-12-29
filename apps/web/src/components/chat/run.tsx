@@ -3,7 +3,6 @@ import {
   callsOf,
   countdown,
   currentCall,
-  facts,
   workOf,
 } from '@/components/chat/run-facts';
 import {
@@ -22,7 +21,6 @@ import { LiveMark } from '@/components/ui/live-mark';
 import {
   RunLine,
   RunLineChevron,
-  RunLineLink,
   RunLineNote,
   RunLineSummary,
   RunLineTime,
@@ -34,7 +32,6 @@ import {
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
 import { useKeptWaiting } from '@/lib/chat/asking';
-import { locate } from '@/lib/chat/locate';
 import type { Call } from '@/lib/chat/parts';
 import { type Clock, presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
@@ -44,7 +41,6 @@ import { ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
-import { plural } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { awaitsUser, readApproval } from '@lab/protocol/details';
@@ -251,9 +247,6 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
         />
       )}
       {timed && <RunLineTime>{duration(elapsed)}</RunLineTime>}
-      {steps && (
-        <RunLineToggle compact>{plural(calls.length, 'step')}</RunLineToggle>
-      )}
       {wait && <span className='shrink-0 tabular-nums'>{wait}</span>}
       {leave && <RunLineNote>You can leave this</RunLineNote>}
       {stalled && (
@@ -262,7 +255,11 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
         </RunLineNote>
       )}
       {retry && <RunLineSummary>{retry.error}</RunLineSummary>}
-      {steps && <RunLineChevron open={open} />}
+      {steps && (
+        <RunLineToggle aria-label='Steps' className='min-w-4 shrink-0'>
+          <RunLineChevron open={open} />
+        </RunLineToggle>
+      )}
       <output className='sr-only'>
         {retry ? 'Retrying' : (stages[pose] ?? verb)}
       </output>
@@ -273,7 +270,6 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
 function Receipt({
   calls,
   mark,
-  onOpen,
   open,
   results,
   single,
@@ -281,7 +277,6 @@ function Receipt({
 }: {
   calls: readonly Call[];
   mark: ReactNode;
-  onOpen: () => void;
   open: boolean;
   results: Results;
   single: boolean;
@@ -306,7 +301,6 @@ function Receipt({
       <RunLine mark={mark}>
         <RunLineToggle
           className={cn(status === 'failed' && 'text-destructive')}
-          lead
         >
           {stepTitle(only.name, view, status)}
         </RunLineToggle>
@@ -318,29 +312,9 @@ function Receipt({
 
   return (
     <RunLine mark={mark}>
-      <RunLineVerb>
+      <RunLineToggle>
         {total === undefined ? 'Worked' : `Worked for ${duration(total)}`}
-      </RunLineVerb>
-      <RunLineToggle>{plural(calls.length, 'step')}</RunLineToggle>
-      {facts(calls, results).map((fact) => (
-        <RunLineLink
-          key={fact.label}
-          detail={!('tone' in fact)}
-          onClick={() => {
-            const located =
-              'target' in fact &&
-              fact.target !== undefined &&
-              locate(resultId(fact.target));
-
-            if (!located) {
-              onOpen();
-            }
-          }}
-          tone={'tone' in fact ? fact.tone : undefined}
-        >
-          {fact.label}
-        </RunLineLink>
-      ))}
+      </RunLineToggle>
       <RunLineChevron open={open} />
     </RunLine>
   );
@@ -418,7 +392,6 @@ export function Run({
             latest &&
             !failed && <LiveMark className='size-3.5' state={hop ?? 'idle'} />
           }
-          onOpen={() => setOpen(true)}
           open={open}
           results={results}
           single={single}

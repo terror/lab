@@ -16,7 +16,6 @@ export const libraryRenderers = {
     icon: FileText,
     summary: ({ details }) => readRange(details),
     title: fileTitle('Reading a file', 'Read'),
-    yields: 'source',
   },
   library_search: {
     preview: ({ details }) => {

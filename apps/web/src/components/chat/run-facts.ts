@@ -1,11 +1,8 @@
-import { callStatus } from '@/components/chat/tool-steps';
-import { toolRenderer } from '@/components/tools';
 import { cheerFor } from '@/lib/chat/cheer';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import { plural } from '@/lib/format';
 import {
   type ToolName,
   asksQuestion,
@@ -15,8 +12,6 @@ import {
 
 export type Backoff = { at: number; error: string };
 
-const MAX_FACTS = 2;
-
 export function countdown({ at }: Backoff, now: number | undefined) {
   if (now === undefined) {
     return undefined;
@@ -25,53 +20,6 @@ export function countdown({ at }: Backoff, now: number | undefined) {
   const seconds = Math.ceil((at - now) / 1_000);
 
   return seconds > 0 ? `in ${seconds}s` : undefined;
-}
-
-export function facts(calls: readonly Call[], results: Results) {
-  const statuses = calls.map(({ id }) => callStatus(results.get(id), false));
-
-  const yielded = (kind: 'app' | 'file' | 'source') =>
-    calls.filter(
-      ({ name }, index) =>
-        statuses[index] === 'done' && toolRenderer(name).yields === kind
-    );
-
-  const failed = statuses.filter((status) => status === 'failed').length;
-
-  const stopped = statuses.filter((status) => status === 'stopped').length;
-
-  const apps = yielded('app');
-
-  const files = yielded('file');
-
-  const sources = yielded('source').length;
-
-  const found = [
-    { count: sources, label: plural(sources, 'source'), rank: 3 },
-    {
-      count: apps.length,
-      label: plural(apps.length, 'app'),
-      rank: 2,
-      target: apps[0]?.id,
-    },
-    {
-      count: files.length,
-      label: plural(files.length, 'file'),
-      rank: 2,
-      target: files[0]?.id,
-    },
-    { count: failed, label: `${failed} failed`, rank: 0, tone: 'error' },
-    { count: stopped, label: `${stopped} stopped`, rank: 1 },
-  ] as const;
-
-  const kept = new Set(
-    found
-      .filter(({ count }) => count > 0)
-      .toSorted((first, second) => first.rank - second.rank)
-      .slice(0, MAX_FACTS)
-  );
-
-  return found.filter((fact) => kept.has(fact));
 }
 
 export function callsOf(steps: readonly Step[]) {

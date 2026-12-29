@@ -107,7 +107,6 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: artifactTitle('Building an app', 'Built'),
-    yields: 'app',
   },
   artifact_read: {
     icon: LayoutTemplate,
