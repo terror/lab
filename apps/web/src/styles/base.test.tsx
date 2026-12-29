@@ -154,8 +154,14 @@ async function inset(bottom: number) {
   });
 }
 
-test('padding grows to clear the home indicator', async () => {
-  onTestFinished(() => inset(0));
+test('padding grows to clear the home indicator and shrinks above the keyboard', async () => {
+  const { dataset } = document.documentElement;
+
+  onTestFinished(() => {
+    delete dataset.keyboard;
+
+    return inset(0);
+  });
 
   const screen = await render(<p className='pb-safe-6'>foo</p>);
 
@@ -167,4 +173,8 @@ test('padding grows to clear the home indicator', async () => {
   await inset(34);
 
   await expect.poll(padding).toBe('34px');
+
+  dataset.keyboard = 'open';
+
+  expect(padding()).toBe('8px');
 });

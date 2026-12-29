@@ -64,6 +64,9 @@
     calc(var(--spacing) * --value(integer)),
     env(safe-area-inset-bottom)
   );
+  [data-keyboard='open'] & {
+    padding-bottom: calc(var(--spacing) * min(--value(integer), 2));
+  }
 }
 
 @utility pt-safe {
