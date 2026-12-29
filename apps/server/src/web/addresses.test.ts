@@ -71,6 +71,8 @@ test('addresses are found whole', () => {
   found('https://foo.example/bar', 'https://foo.example/bar', true);
   found('(http://www.foo.example/bar/).', 'https://foo.example/bar#baz', true);
   found('see Foo.example, please', 'https://foo.example/', true);
+  found('https://WWW.Foo.Example/Bar', 'https://foo.example/Bar', true);
+  found('https://Foo.Example/Bar', 'https://foo.example/bar', false);
   found('https://foo.example/bar', 'https://foo.example/ba', false);
   found('https://foo.example/bar', 'https://foo.example/bar?baz', false);
   found('https://foo.example/bar', 'https://foo.example', false);
