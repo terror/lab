@@ -109,7 +109,7 @@ export function ProjectFiles({
 
   return (
     <div className='flex flex-col items-start gap-4'>
-      <ul className='flex flex-col gap-0.5 self-stretch px-3'>
+      <ul className='flex flex-col gap-0.5 self-stretch'>
         {files.data?.map((file) => (
           <FileRow key={file.id} file={file} projectId={projectId} />
         ))}

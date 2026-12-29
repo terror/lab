@@ -28,9 +28,9 @@ export function ProjectMemories({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className='px-3'>
+    <>
       <MemoryList memories={memories.data ?? []} onEdit={setEditing} />
       <MemoryDialog editing={editing} onClose={() => setEditing(undefined)} />
-    </div>
+    </>
   );
 }
