@@ -2,9 +2,13 @@ import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { hide, renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { useDocumentTitle } from './title';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function Title() {
   useDocumentTitle('foo');
@@ -65,7 +69,14 @@ async function arrive(before: object, after: object, away: string[]) {
 
   unread = after;
 
-  await expect.poll(() => fetch.mock.calls.length, { timeout: 3_000 }).toBe(2);
+  await expect
+    .poll(() => {
+      vi.advanceTimersByTime(2_000);
+
+      return fetch.mock.calls.length;
+    })
+    .toBeGreaterThan(1);
+
   await expect.poll(tab).toEqual(away);
 
   hide(false);
@@ -79,6 +90,8 @@ async function arrive(before: object, after: object, away: string[]) {
 }
 
 test('the tab marks a chat that finished or needs you while it was hidden', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
   const finished = { ...working, chats: [chat] };
   const waiting = { ...working, waiting: [{ id: 2, title: 'baz' }] };
 
