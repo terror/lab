@@ -5,6 +5,7 @@ import {
   fauxThinking,
 } from '@earendil-works/pi-ai';
 import {
+  AgentDoc,
   AssistantEntry,
   type ConversationId,
   type JsonObject,
@@ -12,7 +13,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { templates } from '@lab/harness';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import {
@@ -29,6 +30,7 @@ import { script, toolCall } from '../../test/models';
 import { type Person, news, person, say, status } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { HANDOFF_KIND } from './message-entry';
 
 function share(owner: Person, id: number, people: Person[]) {
   return call(owner.headers, 'PUT', `/conversations/${id}/people`, {
@@ -210,6 +212,35 @@ test('a chat is shared with someone, once Lab is done answering', async () => {
     },
     404,
   ]);
+});
+
+test('a chat is only shared once, and only when everything about it is', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  const agent = () => harness().snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
+
+  const before = await agent();
+
+  spyOn(db, 'transaction').mockRejectedValueOnce(new Error('foo'));
+
+  const failed = await share(owner, id, [member]);
+
+  const after = await agent();
+
+  const shared = await Promise.all([
+    share(owner, id, [member]),
+    share(owner, id, [member]),
+  ]);
+
+  expect({
+    after,
+    handoffs: (await entries(owner.headers, id)).filter(
+      ({ kind }) => kind === HANDOFF_KIND
+    ).length,
+    statuses: [failed, ...shared].map(({ status: code }) => code),
+  }).toEqual({ after: before, handoffs: 1, statuses: [500, 204, 204] });
 });
 
 test('a chat counts as new from when it is shared', async () => {

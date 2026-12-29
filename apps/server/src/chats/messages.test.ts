@@ -1,4 +1,6 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -11,7 +13,9 @@ import {
   pendingToolCall,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { MESSAGE_LENGTH } from './messages';
+import { harness } from '../core/harness';
+import { MESSAGE_LENGTH, selectConnectors } from './messages';
+import { sharedAgent, sharedExtensions } from './sharing';
 
 test('messages longer than the limit are rejected', async () => {
   const headers = await signIn();
@@ -160,4 +164,24 @@ test('stopping an answer returns the messages it withdrew', async () => {
   expect(
     await call(headers, 'POST', `/conversations/${body.id}/abort`)
   ).toEqual({ body: { withdrawn: [draft] }, status: 200 });
+});
+
+test('a chat shared while a message is sent keeps only the shared tools', async () => {
+  const conversation = await harness().createConversation(
+    { ownership: { kind: 'ownerless' } },
+    BACKGROUND_CONTEXT
+  );
+
+  await Promise.all([
+    selectConnectors(conversation, 'foo'),
+    conversation.configure(sharedAgent, BACKGROUND_CONTEXT),
+  ]);
+
+  const agent = await harness().snapshot(
+    AgentDoc,
+    conversation.id,
+    BACKGROUND_CONTEXT
+  );
+
+  expect(agent?.extensions).toEqual([...sharedExtensions]);
 });
