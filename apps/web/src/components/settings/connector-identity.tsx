@@ -1,5 +1,6 @@
 import { ConnectorLogo } from '@/components/shared/connector-logo';
 import { Dot } from '@/components/ui/dot';
+import { countChoices } from '@/lib/data/connector-tools';
 import type { Connector } from '@/lib/data/connectors';
 import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -13,7 +14,13 @@ const statuses: Record<
   }
 > = {
   connected: {
-    label: ({ tools }) => plural(tools.length, 'tool'),
+    label: ({ tools }) => {
+      const { off } = countChoices(tools);
+
+      const total = plural(tools.length, 'tool');
+
+      return off > 0 ? `${tools.length - off} of ${total}` : total;
+    },
     tone: 'on',
   },
   connecting: { label: () => 'Connecting…', tone: 'live' },
@@ -26,7 +33,11 @@ const statuses: Record<
   },
 };
 
-export function Identity({
+export function connectorHost({ url }: Pick<Connector, 'url'>) {
+  return new URL(url).host;
+}
+
+export function ConnectorStatus({
   children,
   connector,
 }: {
@@ -35,10 +46,40 @@ export function Identity({
 }) {
   const { label, tone } = statuses[connector.status];
 
-  const { host } = new URL(connector.url);
-
   const blocked =
     connector.status === 'error' || connector.status === 'unauthorized';
+
+  return (
+    <span className='flex min-w-0 items-baseline text-sm text-muted-foreground sm:items-center'>
+      <Dot className='mr-2' tone={tone} />
+      <span
+        className={cn(
+          blocked ? 'max-sm:line-clamp-2 sm:truncate' : 'shrink-0',
+          connector.status === 'error' && 'text-destructive'
+        )}
+      >
+        {label(connector)}
+      </span>
+      {children && (
+        <span className={cn('truncate', blocked && 'max-sm:hidden')}>
+          <span aria-hidden='true' className='mx-1.5'>
+            ·
+          </span>
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function Identity({
+  children,
+  connector,
+}: {
+  children?: ReactNode;
+  connector: Connector;
+}) {
+  const host = connectorHost(connector);
 
   const off = connector.status === 'off';
 
@@ -58,23 +99,7 @@ export function Identity({
           <span className='truncate'>{connector.name}</span>
           {children}
         </span>
-        <span className='flex min-w-0 items-baseline text-muted-foreground sm:items-center'>
-          <Dot className='mr-2' tone={tone} />
-          <span
-            className={cn(
-              blocked ? 'max-sm:line-clamp-2 sm:truncate' : 'shrink-0',
-              connector.status === 'error' && 'text-destructive'
-            )}
-          >
-            {label(connector)}
-          </span>
-          <span className={cn('truncate', blocked && 'max-sm:hidden')}>
-            <span aria-hidden='true' className='mx-1.5'>
-              ·
-            </span>
-            {host}
-          </span>
-        </span>
+        <ConnectorStatus connector={connector}>{host}</ConnectorStatus>
       </span>
     </>
   );

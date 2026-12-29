@@ -1,10 +1,15 @@
 import { schema } from '@lab/db';
 import { errorMessage } from '@lab/harness';
 import {
+  type SavedToolChoice,
+  TOOL_CHOICES,
+  type ToolChoice,
+} from '@lab/protocol/connectors';
+import {
   CONNECTOR_KEY_LENGTH,
   CONNECTOR_NAME_LENGTH,
 } from '@lab/protocol/lengths';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -255,14 +260,47 @@ export async function changeConnectorKey(
   await refreshConnector(connector);
 }
 
-export async function trustConnector(
+export const toolChange = z.object({
+  choices: z.record(z.string(), z.enum(TOOL_CHOICES)),
+  trustReadOnly: z.boolean().optional(),
+});
+
+function savedChoices(id: number, choices: Record<string, ToolChoice>) {
+  const state = connectorState(id);
+
+  const tools = new Map(
+    state.kind === 'connected'
+      ? state.tools.map(({ name, readOnly }) => [name, readOnly])
+      : []
+  );
+
+  return Object.fromEntries(
+    Object.entries(choices).map(([name, choice]): [string, SavedToolChoice] => {
+      found(tools.has(name), 'Tool not found');
+
+      return [
+        name,
+        choice === 'allow' && tools.get(name) ? 'allowReads' : choice,
+      ];
+    })
+  );
+}
+
+export async function chooseTools(
   owner: Owner,
   id: number,
-  trustReadOnly: boolean
+  { choices, trustReadOnly }: z.infer<typeof toolChange>
 ) {
+  await existing(owner.id, id);
+
+  const saved = JSON.stringify(savedChoices(id, choices));
+
   const [connector] = await db
     .update(table)
-    .set({ trustReadOnly })
+    .set({
+      toolChoices: sql`${table.toolChoices} || ${saved}::text::jsonb`,
+      trustReadOnly,
+    })
     .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
     .returning();
 

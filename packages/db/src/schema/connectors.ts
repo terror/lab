@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -19,6 +20,10 @@ export const connector = pgTable(
     url: text('url').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     trustReadOnly: boolean('trust_read_only').notNull().default(false),
+    toolChoices: jsonb('tool_choices')
+      .$type<Record<string, 'allow' | 'allowReads' | 'ask' | 'off'>>()
+      .notNull()
+      .default({}),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [index('connector_ownerId_idx').on(table.ownerId)]

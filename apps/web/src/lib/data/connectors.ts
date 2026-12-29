@@ -1,3 +1,4 @@
+import type { ToolChoice } from '@lab/protocol/connectors';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
@@ -7,6 +8,8 @@ import { useRefreshMutation } from './mutations';
 type ConnectorsState = InferResponseType<typeof client.connectors.$get, 200>;
 
 export type Connector = ConnectorsState['connectors'][number];
+
+export type ConnectorTool = Connector['tools'][number];
 
 export type ConnectorFields = Pick<Connector, 'name' | 'url'> & {
   apiKey?: string;
@@ -74,16 +77,18 @@ export function setConnectorEnabled({
   );
 }
 
-export function trustConnector({
+export function chooseTools({
+  choices,
   id,
-  readOnly,
+  trustReadOnly,
 }: {
+  choices: Record<string, ToolChoice>;
   id: number;
-  readOnly: boolean;
+  trustReadOnly?: boolean;
 }) {
   return call(
-    client.connectors[':id'].trust.$put({
-      json: { readOnly },
+    client.connectors[':id'].tools.$put({
+      json: { choices, trustReadOnly },
       param: { id: String(id) },
     })
   );

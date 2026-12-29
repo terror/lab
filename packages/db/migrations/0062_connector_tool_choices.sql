@@ -1,0 +1,1 @@
+ALTER TABLE "connector" ADD COLUMN "tool_choices" jsonb DEFAULT '{}'::jsonb NOT NULL;

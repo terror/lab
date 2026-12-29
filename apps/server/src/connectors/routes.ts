@@ -21,13 +21,14 @@ import { refreshConnector } from './connections';
 import {
   addConnector,
   changeConnectorKey,
+  chooseTools,
   connectorChange,
   connectorFields,
   connectorKeyField,
   deleteConnector,
   existing,
   listConnectors,
-  trustConnector,
+  toolChange,
   updateConnector,
 } from './service';
 import { connectorService, listServices } from './services';
@@ -48,7 +49,7 @@ const change = validator('json', connectorChange);
 
 const key = validator('json', z.object({ apiKey: connectorKeyField }));
 
-const trust = validator('json', z.object({ readOnly: z.boolean() }));
+const tools = validator('json', toolChange);
 
 const SETTINGS = '/settings?section=connectors';
 
@@ -106,14 +107,10 @@ const connectors = new Hono()
 
     return c.json(await listConnectors(user.id));
   })
-  .put('/:id/trust', idParam, trust, async (c) => {
+  .put('/:id/tools', idParam, tools, async (c) => {
     const user = c.get('user');
 
-    await trustConnector(
-      user,
-      c.req.valid('param').id,
-      c.req.valid('json').readOnly
-    );
+    await chooseTools(user, c.req.valid('param').id, c.req.valid('json'));
 
     return c.json(await listConnectors(user.id));
   })

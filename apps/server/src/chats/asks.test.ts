@@ -521,7 +521,13 @@ test('an approval can still be given after a restart', async () => {
   ).toEqual([[{ text: 'true', type: 'text' }]]);
 });
 
-async function cutOff(readOnly: boolean) {
+async function cutOff({
+  allowed,
+  readOnly,
+}: {
+  allowed: boolean;
+  readOnly: boolean;
+}) {
   const started = Promise.withResolvers<void>();
 
   const run = mock<Connector['call']>(async (_tool, _args, signal) => {
@@ -539,6 +545,7 @@ async function cutOff(readOnly: boolean) {
   const connectors = connectorsExtension('foo', [
     {
       call: run,
+      choices: allowed ? { foo: 'allow' } : {},
       name: 'Foo',
       slug: 'foo',
       tools: [
@@ -550,7 +557,7 @@ async function cutOff(readOnly: boolean) {
           title: 'foo',
         },
       ],
-      trustReadOnly: true,
+      trustReadOnly: false,
     },
   ]);
 
@@ -568,16 +575,23 @@ async function cutOff(readOnly: boolean) {
 }
 
 test('a connector call cut off by a restart runs again only when it just reads', async () => {
-  expect([await cutOff(true), await cutOff(false)]).toEqual([
+  const unsure = {
+    calls: 1,
+    output: [
+      {
+        text: 'Lab restarted while this was running, so it may or may not have finished. Check before running it again.',
+        type: 'text' as const,
+      },
+    ],
+  };
+
+  expect([
+    await cutOff({ allowed: true, readOnly: true }),
+    await cutOff({ allowed: true, readOnly: false }),
+    await cutOff({ allowed: false, readOnly: false }),
+  ]).toEqual([
     { calls: 2, output: [{ text: 'qux', type: 'text' }] },
-    {
-      calls: 1,
-      output: [
-        {
-          text: 'Lab restarted while this was running, so it may or may not have finished. Check before running it again.',
-          type: 'text',
-        },
-      ],
-    },
+    unsure,
+    unsure,
   ]);
 });

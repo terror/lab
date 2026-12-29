@@ -25,6 +25,7 @@ export {
   type Connector,
   type ConnectorTool,
   connectorsExtension,
+  toolChoice,
 } from './connector';
 export {
   QuestionsDoc,

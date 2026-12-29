@@ -435,6 +435,13 @@
       "when": 1798519672518,
       "tag": "0061_chat_request",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798523257872,
+      "tag": "0062_connector_tool_choices",
+      "breakpoints": true
     }
   ]
 }

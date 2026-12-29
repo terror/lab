@@ -1,6 +1,6 @@
 import { Toaster } from '@/components/ui/sonner';
 import { connector } from '@/test/connectors';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -15,7 +15,7 @@ test('a connecting connector updates on its own', async () => {
     })
   );
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await expect.element(screen.getByText('Connecting…')).toBeVisible();
 
@@ -27,7 +27,7 @@ test('a connecting connector updates on its own', async () => {
 test('a half-written connector is still there after closing', async () => {
   stubFetch(() => Response.json({ connectors: [] }));
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   const name = screen.getByLabelText('Name');
 
@@ -52,7 +52,7 @@ test('a connector added after its dialog closed is not offered again', async () 
       : Response.json({ connectors: [] })
   );
 
-  const { screen } = await renderWithQuery(<Connectors />);
+  const { screen } = await renderWithRouter(Connectors);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByRole('button', { name: 'Add by URL' }).click();
@@ -77,12 +77,12 @@ test('a connector sign-in that failed says why, once', async () => {
 
   window.history.replaceState(null, '', '?error=expired');
 
-  const { screen } = await renderWithQuery(
+  const { screen } = await renderWithRouter(() => (
     <>
       <Connectors />
       <Toaster />
     </>
-  );
+  ));
 
   await expect
     .element(

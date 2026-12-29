@@ -1,5 +1,6 @@
 import { Appearance } from '@/components/settings/appearance';
 import { Computer } from '@/components/settings/computer';
+import { ConnectorPage } from '@/components/settings/connector-page';
 import { Connectors } from '@/components/settings/connectors';
 import { Memory } from '@/components/settings/memory';
 import { Notifications } from '@/components/settings/notifications';
@@ -34,6 +35,7 @@ import { type ComponentType, useCallback, useRef } from 'react';
 declare module '@tanstack/react-router' {
   interface HistoryState {
     listed?: boolean;
+    opened?: number;
   }
 }
 
@@ -163,11 +165,15 @@ function BackToSettings() {
 function BackToChat() {
   const router = useRouter();
 
-  const { __TSR_index: index, listed } = useLocation({
+  const {
+    __TSR_index: index,
+    listed,
+    opened = 0,
+  } = useLocation({
     select: ({ state }) => state,
   });
 
-  const steps = listed ? 2 : 1;
+  const steps = (listed ? 2 : 1) + opened;
 
   return (
     <Button asChild size='sm' variant='quiet'>
@@ -190,9 +196,9 @@ function BackToChat() {
 export function Settings() {
   useDocumentTitle('Settings');
 
-  const requested = settingsSearchSchema.parse(
+  const { connector, section: requested } = settingsSearchSchema.parse(
     useSearch({ strict: false })
-  ).section;
+  );
 
   const groups = useSettingsGroups();
 
@@ -220,14 +226,20 @@ export function Settings() {
         <div className='mx-auto flex min-h-full w-full max-w-5xl'>
           <SettingsNav current={current} groups={groups} />
           <div
-            key={section}
+            key={`${section}:${connector}`}
             className='min-w-0 flex-1 view-page bg-background'
             ref={openAtTop}
           >
             {!section && <SettingsList groups={groups} />}
             <Page className={cn(!section && 'hidden @2xl:flex')}>
-              <BackToSettings />
-              <Panel />
+              {section === 'connectors' && connector !== undefined ? (
+                <ConnectorPage id={connector} />
+              ) : (
+                <>
+                  <BackToSettings />
+                  <Panel />
+                </>
+              )}
             </Page>
           </div>
         </div>
