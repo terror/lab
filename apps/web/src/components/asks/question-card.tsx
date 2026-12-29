@@ -44,7 +44,7 @@ export function QuestionCard({
   active: boolean;
   answer: string | undefined;
   callId: string;
-  conversationId: number | undefined;
+  conversationId: number;
   options: readonly string[];
   question: string;
 }) {
@@ -54,11 +54,7 @@ export function QuestionCard({
 
   const chosen = answer ?? (send.isSuccess ? send.variables : undefined);
 
-  const locked =
-    !active ||
-    chosen !== undefined ||
-    send.isPending ||
-    conversationId === undefined;
+  const locked = !active || chosen !== undefined || send.isPending;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

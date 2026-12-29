@@ -12,7 +12,7 @@ function AskUser({ active, args, callId, details }: TypedView<'ask_user'>) {
 
   const options = details?.options ?? args.options;
 
-  if (!question || !Array.isArray(options)) {
+  if (conversationId === undefined || !question || !Array.isArray(options)) {
     return null;
   }
 

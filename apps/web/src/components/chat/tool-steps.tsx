@@ -190,7 +190,7 @@ function Cards({ call, progress, result, working }: CallProps) {
 
   return (
     <>
-      {approval && (
+      {approval && conversationId !== undefined && (
         <div
           className='mt-1.5 mb-2 rounded-card'
           id={approvalId(call.id)}

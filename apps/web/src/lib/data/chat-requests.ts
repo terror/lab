@@ -6,16 +6,13 @@ import { conversationsQueryKey } from './conversations';
 import type { ModelChoice } from './models';
 import { useRefreshMutation } from './mutations';
 
-export function useAnswer<T extends string>(
-  id: number | undefined,
-  callId: string
-) {
+export function useAnswer<T extends string>(id: number, callId: string) {
   return useRefreshMutation(
     async (answer: T) => {
       await call(
         client.conversations[':id'].answers.$post({
           json: { answer, callId },
-          param: { id: String(id ?? 0) },
+          param: { id: String(id) },
         })
       );
     },

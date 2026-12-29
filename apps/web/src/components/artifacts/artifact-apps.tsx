@@ -149,6 +149,8 @@ function statusText({
   return first ? 'Saved. It’ll be here next time.' : 'Saved';
 }
 
+type AppPlace = { artifactId: string; conversationId: number };
+
 export function useAppStatus(
   conversationId: number | undefined,
   artifactId: string
@@ -160,12 +162,9 @@ export function useAppStatus(
   return { asking, status: statusText({ asking, first, saved }) };
 }
 
-export function useSeenVersion(
-  conversationId: number | undefined,
-  artifactId: string
-) {
-  const pin = usePin(conversationId ?? 0, artifactId);
-  const { see } = usePinUpdate(conversationId ?? 0, artifactId);
+export function useSeenVersion(conversationId: number, artifactId: string) {
+  const pin = usePin(conversationId, artifactId);
+  const { see } = usePinUpdate(conversationId, artifactId);
   const [from, setFrom] = useState<number | null>();
 
   const seen = pin.data?.seenVersion;
@@ -176,10 +175,7 @@ export function useSeenVersion(
   }
 
   const behind =
-    conversationId !== undefined &&
-    version !== undefined &&
-    seen !== undefined &&
-    (seen ?? 0) < version;
+    version !== undefined && seen !== undefined && (seen ?? 0) < version;
 
   const { mutate } = see;
 
@@ -192,7 +188,11 @@ export function useSeenVersion(
   return from;
 }
 
-type AppPlace = { artifactId: string; conversationId: number };
+export function MarkSeen({ artifactId, conversationId }: AppPlace) {
+  useSeenVersion(conversationId, artifactId);
+
+  return null;
+}
 
 function useCanAddToProject(conversationId: number) {
   const projects = useProjects();
