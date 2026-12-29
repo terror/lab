@@ -248,6 +248,16 @@ test('opening settings loads who is an admin first', async () => {
   expect(client.getQueryData(['profile'])).toEqual({ admin: true });
 });
 
+test('opening usage loads the past year first', async () => {
+  stubFetch(() => Response.json({}));
+
+  const client = new QueryClient();
+
+  await openSettings(client, 'usage');
+
+  expect(client.getQueryData(['usage', 365])).toEqual({});
+});
+
 test('the line numbers setting saves to the account', async () => {
   await page.viewport(1280, 800);
 

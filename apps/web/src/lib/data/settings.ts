@@ -33,7 +33,12 @@ import { readySoon } from './ready';
 import { matches, matchesWords } from './search';
 import { skillsQueryOptions } from './skills';
 import { trashQueryOptions } from './trash';
-import { budgetQueryOptions, usageQueryOptions, usageRange } from './usage';
+import {
+  USAGE_YEAR,
+  budgetQueryOptions,
+  usageQueryOptions,
+  usageRange,
+} from './usage';
 
 const settingsGroups = [
   ['profile', 'appearance', 'notifications', 'shortcuts'],
@@ -189,6 +194,10 @@ const sectionQueries: Partial<
     queryClient.query({ ...budgetQueryOptions, staleTime: 'static' }),
     queryClient.query({
       ...usageQueryOptions(readStored(...usageRange)),
+      staleTime: 'static',
+    }),
+    queryClient.query({
+      ...usageQueryOptions(USAGE_YEAR),
       staleTime: 'static',
     }),
   ],
