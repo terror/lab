@@ -92,8 +92,20 @@ export function connectMac(device: string, onChange: () => void) {
     await invoke('computer_cancel');
   };
 
+  const giveUp = async (id: string) => {
+    await cancel(id).catch(() => {});
+
+    await reply(id, {
+      error: {
+        message:
+          "The user's Mac couldn't send this command's output, so it may have partly run. Check before running it again.",
+        missing: false,
+      },
+    }).catch(() => {});
+  };
+
   const send = (id: string, run: Run, task: () => Promise<unknown>) => {
-    run.sending = run.sending.then(() => task()).catch(() => cancel(id));
+    run.sending = run.sending.then(() => task()).catch(() => giveUp(id));
   };
 
   const change = async (

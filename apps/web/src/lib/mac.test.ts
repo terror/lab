@@ -1,5 +1,5 @@
 import { FakeEventSource, sent, stubFetch } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { connectMac } from './mac';
 
@@ -107,4 +107,52 @@ test('requests are done by the Mac and answered', async () => {
     ],
     closed: true,
   });
+});
+
+test('a command whose output could not be sent is stopped and reported', async () => {
+  FakeEventSource.current = undefined;
+
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const output = JSON.stringify({ output: ['Zm9v'] });
+
+  const fetch = stubFetch(
+    (_url, init) =>
+      new Response(null, { status: init?.body === output ? 500 : 204 })
+  );
+
+  const invoke = vi.fn((command: string, _args?: Record<string, unknown>) =>
+    Promise.resolve(command === 'computer_device' ? { ask: false } : undefined)
+  );
+
+  window.labDesktop = { invoke };
+
+  const stop = connectMac('foo', () => {});
+
+  onTestFinished(stop);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  ask({ command: 'foo', id: 'run', kind: 'run', timeoutMs: 1 });
+
+  await expect
+    .poll(() => invoke.mock.calls.map(([command]) => command))
+    .toContain('computer_run');
+
+  progress({ id: 'run', output: 'Zm9v' });
+
+  await expect
+    .poll(() => sent(fetch, 'POST').map(([, , body]) => body))
+    .toEqual([
+      output,
+      JSON.stringify({
+        error: {
+          message:
+            "The user's Mac couldn't send this command's output, so it may have partly run. Check before running it again.",
+          missing: false,
+        },
+      }),
+    ]);
+
+  expect(invoke).toHaveBeenCalledWith('computer_cancel', { id: 'run' });
 });
