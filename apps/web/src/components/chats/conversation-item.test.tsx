@@ -4,7 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { conversationsQueryKey } from '@/lib/data/conversations';
 import { projectsQueryOptions } from '@/lib/data/projects';
-import { listedChat, renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import {
+  listedChat,
+  renderWithRouter,
+  sent,
+  stubFetch,
+  stubRequestId,
+} from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, useState } from 'react';
 import { expect, test } from 'vitest';
@@ -375,6 +381,41 @@ test('a shared chat offers its people wherever it is listed', async () => {
   await expect
     .element(screen.getByRole('menuitem', { name: 'People' }))
     .toBeVisible();
+});
+
+test('a chat can be forked from its menu unless it is shared', async () => {
+  const fetch = stubFetch((_, init) =>
+    init?.method === 'POST'
+      ? Response.json({ id: 2 })
+      : new Response(null, { status: 204 })
+  );
+
+  const requestId = stubRequestId();
+
+  const { router, screen } = await renderItem();
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Fork chat' }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/c/2');
+
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/conversations/1/branches',
+      JSON.stringify({ kind: 'fork', requestId }),
+    ],
+  ]);
+
+  await screen.unmount();
+
+  const { screen: shared } = await renderItem({ shared: true });
+
+  await shared.getByRole('button', { name: 'Options for foo' }).click();
+
+  await expect
+    .element(shared.getByRole('menuitem', { name: 'Fork chat' }))
+    .not.toBeInTheDocument();
 });
 
 async function visited(then: string) {

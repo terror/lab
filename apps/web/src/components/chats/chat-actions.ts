@@ -1,3 +1,4 @@
+import { useBranch } from '@/lib/data/branches';
 import {
   useDeleteChat,
   useMoveChat,
@@ -10,7 +11,12 @@ import { type RefObject, useLayoutEffect } from 'react';
 import { arrive, close, land, landed, leave } from './chat-landing';
 
 export function useChatActions(
-  chat: { id: number; pinned: boolean; projectId: number | null },
+  chat: {
+    id: number;
+    pinned: boolean;
+    projectId: number | null;
+    shared: boolean;
+  },
   trigger?: RefObject<HTMLElement | null>
 ) {
   const present = useIsPresent();
@@ -43,11 +49,13 @@ export function useChatActions(
   const rename = useRenameChat(chat.id);
   const move = useMoveChat(chat.id, listed);
   const remove = useDeleteChat(chat.id);
+  const branch = useBranch(chat.id);
 
   return {
     closed: (event: Event) => close(event, chat.id),
     menu: {
       onDelete: () => remove.mutate(),
+      onFork: chat.shared ? undefined : () => branch.mutate({ kind: 'fork' }),
       onMove: (projectId: number | null) => {
         landIn(projectId);
         move.mutate({ from: chat.projectId, to: projectId });

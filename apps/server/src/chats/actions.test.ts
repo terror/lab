@@ -9,6 +9,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { signIn } from '../../test/auth';
 import {
   answer,
+  branch,
   call,
   chat,
   idle,
@@ -75,6 +76,40 @@ test('a title cut off by an error is not kept', async () => {
   expect(
     (await call(headers, 'GET', `/conversations/${id}`)).body.title
   ).toBeNull();
+});
+
+test('a fork is titled from where it starts unless it was renamed first', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const complete = spyOn(models, 'completeSimple');
+
+  const retitle = async (title?: string) => {
+    const forked = await branch(headers, id, { kind: 'fork' });
+
+    if (title) {
+      await call(headers, 'PATCH', `/conversations/${forked}`, { title });
+    }
+
+    complete.mockResolvedValueOnce(fauxAssistantMessage('bar'));
+
+    await call(headers, 'POST', `/conversations/${forked}/messages`, {
+      content: 'baz',
+    });
+
+    await settle(forked);
+
+    return (await call(headers, 'GET', `/conversations/${forked}`)).body.title;
+  };
+
+  expect([await retitle(), await retitle('qux')]).toEqual(['bar', 'qux']);
+
+  expect(
+    complete.mock.calls.map(([, request]) =>
+      contentText(request.messages[0]?.content ?? '', '')
+    )
+  ).toEqual(['assistant: foo\n\nuser: baz\n\nassistant: foo']);
 });
 
 test('a rename during title generation is kept', async () => {

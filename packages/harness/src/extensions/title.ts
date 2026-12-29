@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
   type Conversation,
+  type EntryId,
   GenerationTask,
   type RegistryReader,
   type TaskId,
@@ -34,10 +35,19 @@ export function plainTitle(value: string) {
     .trim();
 }
 
-export const TitleDoc = conversationDoc<{
+type Title = {
+  after?: EntryId;
   task?: TaskId;
   title: string | null;
-}>('lab.title', () => ({ title: null }));
+};
+
+export const TitleDoc = conversationDoc<Title>('lab.title', () => ({
+  title: null,
+}));
+
+function settled(doc: Title) {
+  return Boolean(doc.title) && doc.after === undefined;
+}
 
 async function unfinished(tx: Tx, id: TaskId | undefined) {
   const task = id === undefined ? undefined : await tx.task(id);
@@ -48,7 +58,7 @@ async function unfinished(tx: Tx, id: TaskId | undefined) {
 function generateTitle(onHelperUsage: HelperUsage) {
   return defineTask<
     Record<string, never>,
-    { phase: 'claim' } | { phase: 'generate' },
+    { phase: 'claim' } | { after?: EntryId; phase: 'generate' },
     null
   >({
     name: TITLE_TASK,
@@ -59,7 +69,7 @@ function generateTitle(onHelperUsage: HelperUsage) {
         await runtime.commit(async (tx) => {
           const doc = await tx.doc(TitleDoc, runtime.conversationId);
 
-          if (doc.title) {
+          if (settled(doc)) {
             return {
               status: 'terminal',
               outcome: { status: 'completed', result: null },
@@ -79,16 +89,23 @@ function generateTitle(onHelperUsage: HelperUsage) {
 
           doc.task = runtime.taskId;
 
-          return { status: 'running', checkpoint: { phase: 'generate' } };
+          return {
+            status: 'running',
+            checkpoint: {
+              ...(doc.after !== undefined && { after: doc.after }),
+              phase: 'generate',
+            },
+          };
         }, context);
       },
-      generate: async (_task, runtime, context) => {
+      generate: async ({ state }, runtime, context) => {
         const finish = (value: string) =>
           runtime.commit(async (tx) => {
             const doc = await tx.doc(TitleDoc, runtime.conversationId);
 
-            if (value && !doc.title) {
+            if (value && !settled(doc)) {
               doc.title = value;
+              delete doc.after;
             }
 
             return {
@@ -106,7 +123,7 @@ function generateTitle(onHelperUsage: HelperUsage) {
         }
 
         const { items } = await runtime.entries(
-          { order: 'ascending' },
+          { minEntryId: state.checkpoint.after, order: 'ascending' },
           8,
           undefined,
           context
@@ -160,7 +177,7 @@ export function title(onHelperUsage: HelperUsage) {
         afterRun: async (_run, api, context) => {
           const doc = await api.snapshot(TitleDoc, api.conversationId, context);
 
-          if (doc?.title) {
+          if (doc && settled(doc)) {
             return undefined;
           }
 
@@ -187,7 +204,7 @@ export async function titleChat(
   await conversation.commit(async (tx) => {
     const doc = await tx.doc(TitleDoc, conversation.id);
 
-    if (!doc.title && (await unfinished(tx, doc.task)) === undefined) {
+    if (!settled(doc) && (await unfinished(tx, doc.task)) === undefined) {
       doc.task = await tx.createTask(
         task,
         {},

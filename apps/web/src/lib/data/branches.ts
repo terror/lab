@@ -8,10 +8,14 @@ import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 
-export type Fork = InferResponseType<
+type Summary = InferResponseType<
   (typeof client.conversations)[':id']['$get'],
   200
->['forks'][number];
+>;
+
+export type Fork = Summary['forks'][number];
+
+export type Origin = NonNullable<Summary['origin']>;
 
 export type BranchRequest = InferRequestType<
   (typeof client.conversations)[':id']['branches']['$post']
@@ -50,7 +54,11 @@ export function useBranch(id: number) {
     onMutate: currentPath,
     onSuccess: async (branch, json, from) => {
       if (currentPath() === from) {
-        await navigate({ params: { id: branch }, to: '/c/$id' });
+        await navigate({
+          params: { id: branch },
+          state: { write: json.kind === 'fork' ? Date.now() : undefined },
+          to: '/c/$id',
+        });
       }
 
       if (json.kind === 'edit') {

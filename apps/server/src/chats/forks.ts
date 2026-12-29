@@ -1,6 +1,6 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { type Segment, lineage } from '../transcript/lineage';
@@ -25,6 +25,16 @@ function current(group: Group, segments: readonly Segment[]) {
   return segments[index]?.cutoff === group.after
     ? segments[index - 1]?.id
     : group.original;
+}
+
+function before(segment: Segment, below: Segment | undefined) {
+  if (segment.cutoff === undefined) {
+    return isNotNull(table.parentEntryId);
+  }
+
+  return below?.branch
+    ? lt(table.parentEntryId, segment.cutoff)
+    : lte(table.parentEntryId, segment.cutoff);
 }
 
 async function liveChats(ownerId: string, ids: readonly ConversationId[]) {
@@ -66,15 +76,14 @@ export async function chatForks(
     .where(
       and(
         eq(table.ownerId, ownerId),
+        isNull(table.branch),
         isNull(table.deletedAt),
         or(
           and(eq(table.parentId, origin), isNull(table.parentEntryId)),
-          ...segments.map((segment) =>
+          ...segments.map((segment, index) =>
             and(
               eq(table.parentId, segment.id),
-              segment.cutoff === undefined
-                ? isNotNull(table.parentEntryId)
-                : lte(table.parentEntryId, segment.cutoff)
+              before(segment, segments[index - 1])
             )
           )
         )

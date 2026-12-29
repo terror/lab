@@ -40,6 +40,7 @@ import {
   nonEmpty,
   checkAttachments,
 } from './messages';
+import { chatOrigin } from './origin';
 import { shareChat } from './share';
 import {
   chatPeople,
@@ -176,6 +177,7 @@ const conversations = new Hono()
       computer: owned ? c.var.computer : null,
       forks: await chatForks(c.get('user').id, conversation.id),
       id: conversation.id,
+      origin: owned ? await chatOrigin(ownerId, conversation.id) : null,
       owned,
       pinned: owned && c.var.pinned,
       projectId: owned ? c.var.projectId : null,

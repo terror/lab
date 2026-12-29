@@ -71,6 +71,20 @@ async function open(
           },
         ],
       },
+      {
+        conversationId: 1,
+        id: 9,
+        kind: 'pi.assistant',
+        model: [
+          {
+            content: [{ text: 'baz', type: 'text' }],
+            model: 'foo',
+            provider: 'bar',
+            role: 'assistant',
+            timestamp: 0,
+          },
+        ],
+      },
     ],
   });
 
@@ -129,6 +143,11 @@ test('messages and replies branch into a new chat', async () => {
       await form.getByRole('button', { name: 'Send' }).click();
     },
     { content: 'baz', entryId: 5, kind: 'edit' }
+  );
+
+  await branched(
+    (screen) => screen.getByRole('button', { name: 'Fork from here' }).click(),
+    { entryId: 9, kind: 'fork' }
   );
 });
 

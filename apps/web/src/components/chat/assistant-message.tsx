@@ -224,6 +224,7 @@ export function AssistantMessage({
   hop,
   latest = false,
   model,
+  onFork,
   onRetry,
   parts,
   plan,
@@ -245,6 +246,7 @@ export function AssistantMessage({
   hop?: 'done' | 'proud';
   latest?: boolean;
   model?: ModelChoice;
+  onFork?: () => void;
   onRetry?: Retry;
   parts: readonly Part[];
   plan?: ShownPlan;
@@ -335,6 +337,7 @@ export function AssistantMessage({
           <MessageActions
             latest={latest}
             model={model}
+            onFork={failure === undefined ? onFork : undefined}
             onRetry={onRetry}
             spin={failure === undefined || failure === 'aborted'}
             text={text}

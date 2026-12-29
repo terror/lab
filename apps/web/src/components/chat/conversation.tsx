@@ -4,6 +4,7 @@ import { ChatHeader } from '@/components/chat/chat-header';
 import { useCommandContext } from '@/components/chat/command-context';
 import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
+import { OriginNote } from '@/components/chat/origin-note';
 import { QueuedMessages } from '@/components/chat/queued-messages';
 import { RunHead } from '@/components/chat/run';
 import { useRunDock } from '@/components/chat/run-dock';
@@ -40,6 +41,7 @@ import { ReadOnly } from '@/lib/chat/read-only';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
 import { steps } from '@/lib/chat/spans';
 import { bubbleSpeaker, useOthers, useSpeakers } from '@/lib/chat/speakers';
+import { rowAt } from '@/lib/chat/transcript';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -192,7 +194,20 @@ function ConversationView({
     [rows, shared, speakerOf]
   );
 
-  const { onBranch, retried, versions } = useVersions(id, committed, running);
+  const { onBranch, onFork, retried, versions } = useVersions(
+    id,
+    committed,
+    running
+  );
+
+  const origin = summary.data?.origin ?? undefined;
+
+  const fork = origin && rowAt(transcript.keyed, origin.after ?? 0);
+
+  const note = fork && {
+    after: fork.key,
+    content: <OriginNote origin={origin} />,
+  };
 
   const commandContext = useCommandContext(reader ? undefined : id, committed);
 
@@ -346,6 +361,7 @@ function ConversationView({
                                     ? askAbout
                                     : undefined,
                                 onBranch,
+                                onFork,
                                 plan: ownsPlan(row, plan?.callId)
                                   ? shownPlan
                                   : undefined,
@@ -375,6 +391,7 @@ function ConversationView({
                               })}
                               mark={mark}
                               model={chosen}
+                              note={note}
                               onRetry={asker ? onRetry : undefined}
                               transcript={transcript}
                             >

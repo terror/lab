@@ -82,6 +82,7 @@ test('conversations can be fetched', async () => {
     computer: null,
     forks: [],
     id,
+    origin: null,
     owned: true,
     pinned: false,
     projectId: null,
