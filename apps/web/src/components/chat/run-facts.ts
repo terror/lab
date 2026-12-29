@@ -123,6 +123,7 @@ const work: Record<ToolName, Work> = {
   skill_read: 'thinking',
   skill_update: 'thinking',
   tool_output_read: 'thinking',
+  trash_empty: 'thinking',
   trash_list: 'thinking',
   trash_purge: 'thinking',
   trash_restore: 'thinking',

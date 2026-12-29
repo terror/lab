@@ -12,10 +12,12 @@ import {
   bool,
   int,
   obj,
+  once,
   oneOf,
   opt,
   str,
   waitingTool,
+  whenApproved,
   descriptions,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
@@ -232,7 +234,69 @@ const trashPurge = waitingTool({
   },
 });
 
+const NAMED_ITEMS = 10;
+
+const names = new Intl.ListFormat('en');
+
+function itemNames(items: readonly TrashEntry[]) {
+  const named = items
+    .slice(0, NAMED_ITEMS)
+    .map(({ title }) => `“${conversationTitle(title)}”`);
+
+  const rest = items.length - named.length;
+
+  return names.format(rest > 0 ? [...named, `${rest} more`] : named);
+}
+
+const trashEmpty = waitingTool({
+  name: 'trash_empty',
+  description: descriptions.trashEmpty,
+  parameters: obj({}),
+  execute: async (_args, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const items = await once(api, 'items', context, () => listTrash(ownerId));
+
+    if (items.length === 0) {
+      return failure('The Trash is already empty.');
+    }
+
+    const inside = items.some((item) => item.kind === 'project')
+      ? ', with everything in the deleted projects'
+      : '';
+
+    return whenApproved(
+      requestApproval(api, context, {
+        action: 'Empty the Trash',
+        summary: [
+          itemNames(items),
+          `${items.length} ${items.length === 1 ? 'item' : 'items'} will be permanently deleted${inside}. Any apps they made stay in your Library.`,
+        ],
+      }),
+      'The user declined to empty the Trash.',
+      async () => {
+        for (const item of items) {
+          await purgeFromTrash(item.kind, ownerId, item.id);
+        }
+
+        return {
+          details: { items },
+          output: text(`Permanently deleted ${itemNames(items)}.`),
+        };
+      }
+    );
+  },
+});
+
 export const chats = defineExtension({
   name: 'lab.chats',
-  tools: [chatDelete, chatPin, chatRename, trashList, trashPurge, trashRestore],
+  tools: [
+    chatDelete,
+    chatPin,
+    chatRename,
+    trashEmpty,
+    trashList,
+    trashPurge,
+    trashRestore,
+  ],
 });

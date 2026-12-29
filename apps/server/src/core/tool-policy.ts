@@ -69,6 +69,7 @@ export const toolPolicy: Record<
   skill_read: { outside: false, withheld: false },
   skill_update: { outside: false, withheld: false },
   tool_output_read: { outside: true, withheld: false },
+  trash_empty: { outside: false, withheld: true },
   trash_list: { outside: true, withheld: false },
   trash_purge: { outside: false, withheld: false },
   trash_restore: { outside: false, withheld: true },

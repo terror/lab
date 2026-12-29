@@ -330,6 +330,7 @@ const validators = {
   skill_read: details(skill),
   skill_update: compile(skillChange),
   tool_output_read: details(range),
+  trash_empty: details({ items: opt(arr(trashEntry)) }),
   trash_list: details({ count: int(), items: arr(trashEntry) }),
   trash_purge: details({ item: opt(trashEntry) }),
   trash_restore: details({ item: trashEntry }),
