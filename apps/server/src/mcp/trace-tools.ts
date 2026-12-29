@@ -105,7 +105,7 @@ function preview(text: string) {
 }
 
 function heading({ agent, at, facts, id, title }: TraceStep) {
-  const name = agent === null ? title : `${agent} · ${title}`;
+  const name = agent === null ? title : `${agent.title} · ${title}`;
 
   return [`[${id}] ${name}`, at, ...facts].filter(Boolean).join(' · ');
 }
