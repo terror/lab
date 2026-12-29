@@ -4,15 +4,8 @@ import {
   fauxAssistantMessage,
   fauxThinking,
 } from '@earendil-works/pi-ai';
-import {
-  AgentDoc,
-  AssistantEntry,
-  type ConversationId,
-  type JsonObject,
-  ToolResultEntry,
-} from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { templates } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -24,12 +17,12 @@ import {
   settle,
   toolDetails,
   toolOutputs,
-  upload,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, news, person, say, status } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { models } from '../models/models';
 import { HANDOFF_KIND } from '../transcript/message-entry';
 
 function share(owner: Person, id: number, people: Person[]) {
@@ -38,83 +31,7 @@ function share(owner: Person, id: number, people: Person[]) {
   });
 }
 
-async function located(id: ConversationId) {
-  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
-
-  const details: JsonObject = {
-    places: [
-      {
-        address: 'secret',
-        here: true,
-        id: 'foo',
-        latitude: 0,
-        longitude: 0,
-        name: 'secret',
-      },
-    ],
-  };
-
-  await conversation?.commit(async (tx) => {
-    await tx.appendEntry(AssistantEntry, id, {
-      model: [
-        { ...toolCall('map_show', { places: ['foo'] }, 'map'), timestamp: 0 },
-      ],
-    });
-
-    await tx.appendEntry(ToolResultEntry, id, {
-      data: { diagnostics: [] },
-      model: [
-        {
-          content: [{ text: 'secret', type: 'text' }],
-          details,
-          isError: false,
-          role: 'toolResult',
-          timestamp: 0,
-          toolCallId: 'map',
-          toolName: 'map_show',
-        },
-      ],
-    });
-  }, BACKGROUND_CONTEXT);
-}
-
-test('sharing a private chat keeps what Lab looked up, thought and remembered private', async () => {
-  const [owner, member] = await Promise.all([person(), person()]);
-
-  const { id: uploadId } = (await upload(owner.headers)).body;
-
-  await call(owner.headers, 'POST', '/memory', { text: 'secret' });
-
-  script(
-    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
-    toolCall('library_search', { query: 'secret' }),
-    toolCall('codemode', { code: "store('foo', 'secret')" }),
-    toolCall('plan_update', { steps: [{ status: 'pending', text: 'secret' }] }),
-    toolCall('delegate', { tasks: [{ prompt: 'secret', title: 'bar' }] }),
-    fauxAssistantMessage('secret'),
-    fauxAssistantMessage([
-      fauxThinking('secret'),
-      { text: 'qux', type: 'text' },
-    ])
-  );
-
-  const id = await chat(owner.headers, {
-    attachments: [{ name: 'foo.pdf', text: 'bar', type: 'file', uploadId }],
-    content: 'foo',
-  });
-
-  await located(id);
-
-  const [delegated = { id: 0 }] = (
-    await toolDetails(owner.headers, id)
-  ).flatMap(
-    (details) => (details as { subagents?: { id: number }[] }).subagents ?? []
-  );
-
-  const shared = await share(owner, id, [member]);
-
-  await settle(id);
-
+function hearing() {
   const heard: string[] = [];
 
   const hear = (next: ReturnType<typeof fauxAssistantMessage>) =>
@@ -124,66 +41,124 @@ test('sharing a private chat keeps what Lab looked up, thought and remembered pr
       return next;
     }) satisfies FauxResponseFactory;
 
-  const told = await news(member);
+  return { hear, heard };
+}
 
-  const items = await entries(member.headers, id);
+test('sharing a private chat shares all of it, but nothing else of its owner', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
 
-  const { body: view } = await call(
-    member.headers,
-    'GET',
-    `/conversations/${id}/view`
-  );
+  await call(owner.headers, 'POST', '/memory', { text: 'secret' });
+  await call(owner.headers, 'PATCH', '/memory', { instructions: 'secret' });
+
+  const { hear, heard } = hearing();
 
   script(
-    hear(toolCall('codemode', { code: "return load('foo') ?? 'corge'" })),
+    hear(toolCall('codemode', { code: "store('foo', 'corge')" })),
+    toolCall('plan_update', { steps: [{ status: 'pending', text: 'bar' }] }),
+    toolCall('delegate', { tasks: [{ prompt: 'bar', title: 'baz' }] }),
+    fauxAssistantMessage('grault'),
+    fauxAssistantMessage([
+      fauxThinking('garply'),
+      { text: 'qux', type: 'text' },
+    ])
+  );
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  const [delegated = { id: 0 }] = (
+    await toolDetails(owner.headers, id)
+  ).flatMap(
+    (details) => (details as { subagents?: { id: number }[] }).subagents ?? []
+  );
+
+  const before = await entries(owner.headers, id);
+
+  const shared = await share(owner, id, [member]);
+
+  await settle(id);
+
+  const told = await news(member);
+
+  script(
+    hear(toolCall('codemode', { code: "return load('foo')" })),
     hear(fauxAssistantMessage('quux'))
   );
 
   await say(member, id, '@Lab baz');
   await settle(id);
 
-  const handoff = templates.handoff({
-    apps: [{ id: 'bar', title: 'Baz' }],
-    cut: false,
-    messages: [
-      `<message from="${owner.name}">\nfoo\n\n<file name="foo.pdf">\nbar\n</file>\n</message>`,
-      '<message from="Lab">\nqux\n</message>',
-    ],
+  const read = async ({ headers }: Person) => ({
+    entries: await entries(headers, id),
+    subagent: await call(
+      headers,
+      'GET',
+      `/conversations/${id}/subagents/${delegated.id}/entries`
+    ),
+    view: await call(headers, 'GET', `/conversations/${id}/view`),
   });
 
-  const subagent = `/conversations/${id}/subagents/${delegated.id}/entries`;
+  const seen = await read(member);
+
+  const own = await read(owner);
+
+  const [alone, ...together] = heard;
 
   expect({
-    file: await status(member.headers, 'GET', `/uploads/${uploadId}`),
-    handed: heard.map((messages) => messages.includes(JSON.stringify(handoff))),
-    kept: JSON.stringify(await entries(owner.headers, id)).includes('secret'),
-    leaked: JSON.stringify([items, view, heard]).includes('secret'),
+    kept: together.map((messages) =>
+      ['foo', 'corge', 'garply', 'qux'].every((text) => messages.includes(text))
+    ),
+    leaked: [seen, ...together].map((value) =>
+      JSON.stringify(value).includes('secret')
+    ),
     outputs: (await toolOutputs(member.headers, id)).at(-1),
+    private: alone?.includes('secret'),
+    seen,
     shared: shared.status,
-    shown: items.flatMap(({ kind, model = [] }) =>
-      kind === AssistantEntry.kind
-        ? model.map(({ content }) =>
-            (content as { name?: string; type: string }[]).map(
-              ({ name, type }) => name ?? type
-            )
-          )
-        : []
-    ),
-    subagent: await Promise.all(
-      [owner, member].map(({ headers }) => status(headers, 'GET', subagent))
-    ),
     told,
   }).toEqual({
-    file: 200,
-    handed: [true, true],
-    kept: true,
-    leaked: false,
+    kept: [true, true],
+    leaked: [false, false, false],
     outputs: expect.stringContaining('corge'),
+    private: true,
+    seen: {
+      ...own,
+      entries: [...before, ...own.entries.slice(before.length)],
+      subagent: { ...own.subagent, status: 200 },
+    },
     shared: 204,
-    shown: [['artifact_create'], [], [], [], [], ['text'], ['map_show']],
-    subagent: [200, 404],
     told: { chats: [], messages: [[owner.name, 'foo']] },
   });
+});
+
+test('Lab still knows what it summarized once a chat is shared', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await chat(owner.headers, { content: 'foo' });
+
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  await conversation?.configure(
+    { compaction: { keepRecentTokens: 1 } },
+    BACKGROUND_CONTEXT
+  );
+
+  spyOn(models, 'completeSimple').mockResolvedValueOnce(
+    fauxAssistantMessage('garply')
+  );
+
+  await call(owner.headers, 'POST', `/conversations/${id}/compact`);
+  await settle(id);
+
+  await share(owner, id, [member]);
+
+  const { hear, heard } = hearing();
+
+  script(hear(fauxAssistantMessage('qux')));
+
+  await say(member, id, '@Lab baz');
+  await settle(id);
+
+  expect(heard.map((messages) => messages.includes('garply'))).toEqual([true]);
 });
 
 test('a chat is shared with someone, once Lab is done answering', async () => {

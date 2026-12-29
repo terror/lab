@@ -1,21 +1,17 @@
 import { type Context, awaitWithContext } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
 import {
-  type ConversationId,
   type Extension,
   LiveDoc,
   type Registry,
   type ToolExecutionApi,
   type ToolExecutionResult,
-  type Tx,
   defineExtension,
 } from '@earendil-works/pi-durable';
-import { CodemodeStoreDoc } from '@earendil-works/pi-durable/codemode';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 
 import { descriptions } from '../prompts';
 import { conversationDoc } from './docs';
-import { PlanDoc } from './plan';
 import { failure, page } from './results';
 import { readTool } from './tool';
 
@@ -50,17 +46,6 @@ function newest(outputs: readonly [callId: string, text: string][]) {
       return room >= 0;
     })
     .toReversed();
-}
-
-export async function forgetResults(tx: Tx, id: ConversationId) {
-  const outputs = await tx.doc(OutputDoc, id);
-  const store = await tx.doc(CodemodeStoreDoc, id);
-  const plan = await tx.doc(PlanDoc, id);
-
-  outputs.outputs = {};
-  store.values = {};
-
-  Object.assign(plan, PlanDoc.definition.initial());
 }
 
 async function outputRoom(api: ToolExecutionApi, context: Context) {

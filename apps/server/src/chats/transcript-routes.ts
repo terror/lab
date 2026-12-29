@@ -13,7 +13,6 @@ import { openingView, streamEvents } from './event-streams';
 import { flushHistory } from './history';
 import { imageAt } from './images';
 import { findMessages } from './message-search';
-import { withoutPrivate } from './private';
 import { stripEntry } from './strip';
 import { ownedSubagent } from './subagents';
 import { traceChat } from './trace';
@@ -53,8 +52,7 @@ const findQuery = validator('query', z.object({ q: searchText }));
 
 async function entryPage(
   conversation: Conversation,
-  { limit, maxEntryId, minEntryId, order }: z.infer<typeof entriesSchema>,
-  hiddenBefore: Date | undefined
+  { limit, maxEntryId, minEntryId, order }: z.infer<typeof entriesSchema>
 ) {
   const page = await conversation.entries(
     {
@@ -68,23 +66,17 @@ async function entryPage(
   );
 
   return {
-    items: page.items.map((entry) => stripEntry(entry, hiddenBefore)),
+    items: page.items.map(stripEntry),
     next: page.next,
   };
 }
 
 const transcript = new Hono()
   .get('/:id/view', idParam, readableChat, async (c) =>
-    c.json(await openingView(c.var.conversation, c.var.hiddenBefore))
+    c.json(await openingView(c.var.conversation))
   )
   .get('/:id/entries', idParam, readableChat, entriesQuery, async (c) =>
-    c.json(
-      await entryPage(
-        c.var.conversation,
-        c.req.valid('query'),
-        c.var.hiddenBefore
-      )
-    )
+    c.json(await entryPage(c.var.conversation, c.req.valid('query')))
   )
   .get('/:id/trace', idParam, ownedChat, async (c) =>
     c.json({ steps: await traceChat(c.var.conversation) })
@@ -102,14 +94,7 @@ const transcript = new Hono()
     readableChat,
     ownedSubagent,
     entriesQuery,
-    async (c) =>
-      c.json(
-        await entryPage(
-          c.var.subagent,
-          c.req.valid('query'),
-          c.var.hiddenBefore
-        )
-      )
+    async (c) => c.json(await entryPage(c.var.subagent, c.req.valid('query')))
   )
   .get(
     '/:id/entries/:entryId/images/:index',
@@ -123,10 +108,7 @@ const transcript = new Hono()
         minEntryId: entryId,
       });
 
-      const image = found(
-        imageAt(entry && withoutPrivate(entry, c.var.hiddenBefore), index),
-        'Image not found'
-      );
+      const image = found(imageAt(entry, index), 'Image not found');
 
       return c.body(
         Buffer.from(image.data, 'base64'),
@@ -139,7 +121,6 @@ const transcript = new Hono()
     streamEvents(c, c.var.conversation, {
       chatId: c.var.conversation.id,
       from: c.req.valid('query').from,
-      hiddenBefore: c.var.hiddenBefore,
       plans: true,
       userId: c.get('user').id,
     })
@@ -154,7 +135,6 @@ const transcript = new Hono()
       streamEvents(c, c.var.subagent, {
         chatId: c.var.conversation.id,
         from: c.req.valid('query').from,
-        hiddenBefore: c.var.hiddenBefore,
         plans: false,
         userId: c.get('user').id,
       })

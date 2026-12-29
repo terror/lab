@@ -10,12 +10,10 @@ import type {
 import { docKinds, inboxState } from '@lab/protocol/activity';
 
 import {
-  HANDOFF_KIND,
   type MessageData,
   queuedEntry,
   storedMessage,
 } from '../transcript/message-entry';
-import { withoutPrivate } from './private';
 
 type Part = { data?: string; text?: string; type: string };
 
@@ -42,32 +40,17 @@ function attachedText(entry: Parameters<typeof storedMessage>[0]) {
     : undefined;
 }
 
-export function stripEntry(
-  stored: EntryRecord,
-  hiddenBefore: Date | undefined
-): EntryRecord {
-  const entry = withoutPrivate(stored, hiddenBefore);
-
+export function stripEntry(entry: EntryRecord): EntryRecord {
   const message = entry.model?.[0];
 
   if (!message) {
     return entry;
   }
 
-  if (entry.kind === HANDOFF_KIND) {
-    return {
-      ...entry,
-      model: [{ content: '', role: 'user', timestamp: message.timestamp }],
-    };
-  }
-
   if (message.role === 'system') {
-    const { content, role, timestamp } = message;
+    const { role, timestamp } = message;
 
-    return {
-      ...entry,
-      model: [{ content, role, timestamp }, ...(entry.model?.slice(1) ?? [])],
-    };
+    return { ...entry, model: [{ content: '', role, timestamp }] };
   }
 
   const attached = attachedText(entry);
@@ -138,10 +121,7 @@ function stripInbox({ items }: InboxState) {
   return { items: items.map(stripQueued) };
 }
 
-export function stripView(
-  view: ConversationView,
-  hiddenBefore: Date | undefined
-): ConversationView {
+export function stripView(view: ConversationView): ConversationView {
   const inbox = inboxState(view);
 
   return {
@@ -150,13 +130,13 @@ export function stripView(
       ...view.docs,
       ...(inbox && { [docKinds.inbox]: stripInbox(inbox) }),
     },
-    entries: view.entries.map((entry) => stripEntry(entry, hiddenBefore)),
+    entries: view.entries.map(stripEntry),
   };
 }
 
 const INBOX = `docs/${docKinds.inbox}`;
 
-function stripOp(op: Op, hiddenBefore: Date | undefined): Op {
+function stripOp(op: Op): Op {
   if (op[0] === 's' && op[1].join('/') === INBOX) {
     const [kind, path, inbox] = op;
 
@@ -176,8 +156,8 @@ function stripOp(op: Op, hiddenBefore: Date | undefined): Op {
         path,
         start,
         removed,
-        (added as unknown as EntryRecord[]).map((entry) =>
-          stripEntry(entry, hiddenBefore)
+        (added as unknown as EntryRecord[]).map(
+          stripEntry
         ) as unknown as JsonValue[],
       ];
     case `${INBOX}/items`:
@@ -193,6 +173,6 @@ function stripOp(op: Op, hiddenBefore: Date | undefined): Op {
   }
 }
 
-export function stripOps(ops: readonly Op[], hiddenBefore: Date | undefined) {
-  return ops.map((op) => stripOp(op, hiddenBefore));
+export function stripOps(ops: readonly Op[]) {
+  return ops.map(stripOp);
 }
