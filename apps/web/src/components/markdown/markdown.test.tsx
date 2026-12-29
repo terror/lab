@@ -38,29 +38,18 @@ test('a streaming reply ends in a pulsing caret that fades once it finishes', as
     </>
   );
 
-  const carets = () => {
-    const streamed = screen.container.querySelector('[data-streaming]');
+  const carets = () =>
+    [...screen.container.querySelectorAll('p')].map((paragraph) => {
+      const caret = getComputedStyle(paragraph, '::after');
 
-    return {
-      paragraphs: [...screen.container.querySelectorAll('p')].map(
-        (paragraph) => {
-          const caret = getComputedStyle(paragraph, '::after');
+      return [paragraph.textContent, caret.content, caret.animationName];
+    });
 
-          return [paragraph.textContent, caret.content, caret.animationName];
-        }
-      ),
-      pulse: streamed && getComputedStyle(streamed).animationName,
-    };
-  };
-
-  await expect.poll(carets).toEqual({
-    paragraphs: [
-      ['foo', 'none', 'none'],
-      ['bar', '""', 'none'],
-      ['baz', 'none', 'none'],
-    ],
-    pulse: 'caret-pulse, caret-pulse',
-  });
+  await expect.poll(carets).toEqual([
+    ['foo', 'none', 'none'],
+    ['bar', '""', 'caret-pulse, caret-pulse'],
+    ['baz', 'none', 'none'],
+  ]);
 
   await screen.rerender(
     <>
@@ -69,14 +58,11 @@ test('a streaming reply ends in a pulsing caret that fades once it finishes', as
     </>
   );
 
-  await expect.poll(carets).toEqual({
-    paragraphs: [
-      ['foo', 'none', 'none'],
-      ['bar', '""', 'caret-out'],
-      ['baz', 'none', 'none'],
-    ],
-    pulse: 'none',
-  });
+  await expect.poll(carets).toEqual([
+    ['foo', 'none', 'none'],
+    ['bar', '""', 'caret-out'],
+    ['baz', 'none', 'none'],
+  ]);
 });
 
 test('finished messages are not patched as if they were cut off', async () => {
