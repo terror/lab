@@ -60,6 +60,11 @@ test('files that can’t be attached say why', async () => {
     'Couldn’t attach foo.xlsx because it has a password. Remove the password and try again.'
   );
   await refused(
+    'foo.csv',
+    [new Uint8Array([0xe9])],
+    'Couldn’t read foo.csv as text. Attach text files, PDFs, Word or Excel files, or images.'
+  );
+  await refused(
     'foo.docx',
     ['bar'],
     'Couldn’t read foo.docx. Open it in Word, save it as .docx and try again.'
