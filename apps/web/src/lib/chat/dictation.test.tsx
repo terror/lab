@@ -321,3 +321,34 @@ test('sending while recording keeps the draft when writing it down fails', async
 
   expect(onSubmit).not.toHaveBeenCalled();
 });
+
+test('a recording that couldn’t be written down can be tried again', async () => {
+  const answers = [
+    Response.json({ error: 'bar' }, { status: 502 }),
+    Response.json({ error: 'baz' }, { status: 502 }),
+    Response.json({ text: 'qux' }),
+  ];
+
+  const { bodies, screen } = await renderRecorder(
+    () => answers.shift() ?? Response.error()
+  );
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.getByRole('button', { name: 'Stop dictation' }).click();
+
+  for (const message of ['bar', 'baz']) {
+    await screen
+      .getByRole('listitem')
+      .filter({ hasText: message })
+      .getByRole('button', { name: 'Retry' })
+      .click();
+  }
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo qux');
+
+  const recordings = bodies.map(
+    (body) => body instanceof FormData && body.get('audio')
+  );
+
+  expect([recordings.length, new Set(recordings).size]).toEqual([3, 1]);
+});

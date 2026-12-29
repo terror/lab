@@ -1,5 +1,5 @@
 import { call, client } from '@/lib/data/client';
-import { notifyError } from '@/lib/feel/notify';
+import { notifyError, notifyWhile, retryToast } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/native';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
@@ -28,10 +28,12 @@ const dictationQueryOptions = queryOptions({
   staleTime: Infinity,
 });
 
-function reason(error: Error) {
-  return error instanceof DOMException
-    ? (reasons[error.name] ?? 'Couldn’t keep dictating. Try again.')
-    : error.message;
+function reason(error: unknown) {
+  if (error instanceof DOMException) {
+    return reasons[error.name] ?? 'Couldn’t keep dictating. Try again.';
+  }
+
+  return error instanceof Error ? error.message : String(error);
 }
 
 async function record(signal: AbortSignal, stopped: AbortSignal) {
@@ -76,6 +78,18 @@ async function record(signal: AbortSignal, stopped: AbortSignal) {
   }
 }
 
+async function transcribe(audio: File, signal?: AbortSignal) {
+  const [type = ''] = audio.type.split(';');
+
+  const { text } = await call(
+    client.dictation.$post({ form: { audio, type } }, { init: { signal } })
+  );
+
+  signal?.throwIfAborted();
+
+  return text;
+}
+
 export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
   const [state, setState] = useState<DictationState>(idle);
   const canceling = useRef<AbortController>(undefined);
@@ -88,27 +102,39 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
 
   useEffect(() => () => canceling.current?.abort(), []);
 
+  const add = (text: string) => {
+    if (text) {
+      onDraftChange((draft) =>
+        [draft.trimEnd(), text].filter(Boolean).join(' ')
+      );
+    }
+  };
+
+  const offerRetry = (audio: File, error: unknown) =>
+    retryToast(reason(error), async () => {
+      try {
+        add(
+          await notifyWhile('Writing down what you said…', transcribe(audio))
+        );
+      } catch (failure) {
+        offerRetry(audio, failure);
+      }
+    });
+
   const run = async (signal: AbortSignal, stopped: AbortSignal) => {
     const audio = await record(signal, stopped);
 
     signal.throwIfAborted();
     setState({ kind: 'writing' });
 
-    const [type = ''] = audio.type.split(';');
-
-    const { text } = await call(
-      client.dictation.$post({ form: { audio, type } }, { init: { signal } })
-    );
-
-    signal.throwIfAborted();
-
-    if (text) {
-      onDraftChange((draft) =>
-        [draft.trimEnd(), text].filter(Boolean).join(' ')
-      );
+    try {
+      add(await transcribe(audio, signal));
+      setState({ kind: 'written' });
+    } catch (error) {
+      signal.throwIfAborted();
+      setState(idle);
+      offerRetry(audio, error);
     }
-
-    setState({ kind: 'written' });
   };
 
   const start = () => {
