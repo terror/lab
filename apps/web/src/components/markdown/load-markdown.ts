@@ -13,13 +13,13 @@ type Modules = {
 export const loadMarkdown = loadOnce(async (): Promise<Modules> => {
   const [
     streamdown,
-    { code },
+    { createCodePlugin },
     { default: remarkBreaks },
     { CardBlock },
     { DiagramBlock },
   ] = await Promise.all([
     import('streamdown'),
-    import('@streamdown/code'),
+    import('./code-plugin'),
     import('remark-breaks'),
     import('./cards/card-block'),
     import('./diagrams/diagram-block'),
@@ -28,7 +28,7 @@ export const loadMarkdown = loadOnce(async (): Promise<Modules> => {
   return {
     components: { a: citing(streamdown.defaultComponents.a) },
     plugins: {
-      code,
+      code: createCodePlugin(),
       renderers: [
         { component: CardBlock, language: 'card' },
         { component: DiagramBlock, language: 'mermaid' },
