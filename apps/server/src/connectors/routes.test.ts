@@ -14,6 +14,7 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { clearConnectors, mcp, track } from '../../test/connectors';
 import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
@@ -192,7 +193,10 @@ test('a connector change needs a field to change', async () => {
 test('the agent finds connector tools and asks before using them, even ones that say they only read', async () => {
   const headers = await signInAdmin();
 
-  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
 
   script(
     toolCall('tool_search', { query: 'foo' }),
@@ -216,6 +220,7 @@ test('the agent finds connector tools and asks before using them, even ones that
           action: 'Use read from Foo',
           decision: 'approved',
           summary: ['value: "qux"'],
+          tool: { connector: added.connectors[0].id, name: 'read' },
         },
       },
       {
@@ -223,6 +228,7 @@ test('the agent finds connector tools and asks before using them, even ones that
           action: 'Use write from Foo',
           decision: 'approved',
           summary: ['value: "qux"'],
+          tool: { connector: added.connectors[0].id, name: 'write' },
         },
       },
     ],
@@ -237,7 +243,10 @@ test('the agent finds connector tools and asks before using them, even ones that
 test('connector approvals show every argument in full', async () => {
   const headers = await signInAdmin();
 
-  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
 
   const value = 'a'.repeat(300);
 
@@ -254,6 +263,7 @@ test('connector approvals show every argument in full', async () => {
       action: 'Use write from Foo',
       decision: 'denied',
       summary: [`value: "${value}"`],
+      tool: { connector: added.connectors[0].id, name: 'write' },
     },
   });
 });
@@ -298,6 +308,7 @@ test('a connector the user trusts runs its read-only tools without asking, also 
           action: 'Use write from Foo',
           decision: 'approved',
           summary: ['value: "qux"'],
+          tool: { connector: added.connectors[0].id, name: 'write' },
         },
       },
     ],
@@ -351,6 +362,41 @@ test('each tool of a connector can be allowed or turned off', async () => {
     ],
     unknown: { body: { error: 'Tool not found' }, status: 404 },
   });
+});
+
+test('a tool allowed while it waits still runs, and does not ask again', async () => {
+  const headers = await signInAdmin();
+
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'foo' }, 'bar'),
+    toolCall('mcp__foo__write', { value: 'baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await untilAsked(headers, body.id, 'bar');
+
+  await call(headers, 'PUT', `/connectors/${added.connectors[0].id}/tools`, {
+    choices: { write: 'allow' },
+  });
+
+  await answer(headers, body.id, 'bar', 'approved');
+
+  await settle(body.id);
+
+  expect((await toolOutputs(headers, body.id)).slice(1)).toEqual([
+    'wrote foo',
+    'wrote baz',
+  ]);
 });
 
 test('the end of a long connector result can be read', async () => {
@@ -475,7 +521,10 @@ test('an approved connector that can’t be added keeps its approval', async () 
 test('an approved connector call that fails keeps its error', async () => {
   const headers = await signInAdmin();
 
-  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
 
   spyOn(Client.prototype, 'callTool').mockRejectedValueOnce(new Error('bar'));
 
@@ -492,6 +541,7 @@ test('an approved connector call that fails keeps its error', async () => {
       action: 'Use write from Foo',
       decision: 'approved',
       summary: ['value: "qux"'],
+      tool: { connector: added.connectors[0].id, name: 'write' },
     },
     error: { issues: [], kind: 'failed', message: 'bar' },
   });

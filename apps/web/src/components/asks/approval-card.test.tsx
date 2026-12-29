@@ -1,4 +1,5 @@
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { Toaster } from '@/components/ui/sonner';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { ApprovalCard } from './approval-card';
@@ -25,6 +26,41 @@ test('approving sends the decision and shows it', async () => {
     answer: 'approved',
     callId: 'baz',
   });
+});
+
+test('always approving a connector tool answers this time too, and can be undone', async () => {
+  const fetch = stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithQuery(
+    <>
+      <ApprovalCard
+        active
+        approval={{
+          action: 'foo',
+          summary: [],
+          tool: { connector: 1, name: 'bar' },
+        }}
+        callId='baz'
+        conversationId={7}
+      />
+      <Toaster />
+    </>
+  );
+
+  await screen.getByRole('button', { name: 'Always approve' }).click();
+  await screen.getByRole('button', { name: 'Undo' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'POST', 'PUT'))
+    .toEqual([
+      ['PUT', '/api/connectors/1/tools', '{"choices":{"bar":"allow"}}'],
+      [
+        'POST',
+        '/api/conversations/7/answers',
+        '{"answer":"approved","callId":"baz"}',
+      ],
+      ['PUT', '/api/connectors/1/tools', '{"choices":{"bar":"ask"}}'],
+    ]);
 });
 
 async function shown(summary: string[]) {

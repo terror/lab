@@ -219,6 +219,7 @@ async function connect({
           };
         },
         choices: toolChoices,
+        id,
         name,
         slug: connectorSlug({ name, slug }),
         tools,

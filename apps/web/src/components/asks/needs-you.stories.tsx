@@ -49,6 +49,21 @@ export const Approval = meta.story({
   ),
 });
 
+export const ConnectorApproval = meta.story({
+  render: () => (
+    <ApprovalCard
+      active
+      approval={{
+        action: 'Use create_issue from Linear',
+        summary: ['title: "Water the balcony garden"'],
+        tool: { connector: 1, name: 'create_issue' },
+      }}
+      callId='call-4'
+      conversationId={1}
+    />
+  ),
+});
+
 export const Stopped = meta.story({
   render: () => (
     <QuestionCard

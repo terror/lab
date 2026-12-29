@@ -56,6 +56,7 @@ const approval = record({
   action: str(),
   decision: opt(oneOf([APPROVED, DENIED])),
   summary: arr(str()),
+  tool: opt(record({ connector: int(), name: str() })),
 });
 
 const chat = record({ id: int(), pinned: bool(), title: nullable(str()) });

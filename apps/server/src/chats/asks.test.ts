@@ -546,6 +546,7 @@ async function cutOff({
     {
       call: run,
       choices: allowed ? { foo: 'allow' } : {},
+      id: 1,
       name: 'Foo',
       slug: 'foo',
       tools: [
