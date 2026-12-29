@@ -135,11 +135,12 @@ export function AppView({
   const shown = past.data ?? latest;
 
   const guest = artifact.data?.guest === true;
+  const chatless = artifact.data?.chat === false;
 
   const html = useLibraryImages(
     shown?.content ?? '',
     conversationId,
-    guest ? artifactId : undefined
+    chatless ? artifactId : undefined
   );
 
   const save = useSaveTweaks(conversationId, artifactId);
@@ -148,7 +149,8 @@ export function AppView({
   const from = useSeenVersion(conversationId, artifactId);
 
   const chat = useConversationSummary(conversationId).data;
-  const owned = !guest && chat?.owned !== false;
+  const owned = artifact.data?.owned !== false;
+  const changeable = owned && !chatless;
 
   const onCall = useMemo(
     () => artifactCalls(conversationId, artifactId, !owned),
@@ -200,7 +202,7 @@ export function AppView({
         ),
     });
 
-  const onSend = owned
+  const onSend = changeable
     ? (message: string) => {
         setDraft((current) => addToDraft(current, message));
         setChanging(true);
@@ -252,7 +254,7 @@ export function AppView({
     <div className='flex min-h-0 flex-1 flex-col'>
       <header className='flex h-12 shrink-0 items-center gap-2 px-4'>
         <Heading className='truncate text-sm font-medium'>{title}</Heading>
-        {from !== undefined && !guest && (
+        {from !== undefined && !chatless && (
           <VersionMenu
             artifactId={artifactId}
             conversationId={conversationId}
@@ -299,7 +301,7 @@ export function AppView({
             </>
           ) : (
             <>
-              {owned && !old && (
+              {changeable && !old && (
                 <IconButton
                   aria-pressed={changing}
                   label='Change app'
@@ -308,18 +310,18 @@ export function AppView({
                   <Pencil aria-hidden='true' />
                 </IconButton>
               )}
-              {!guest && (
-                <>
-                  <IconButton asChild label='Open chat'>
-                    <Link params={{ id: conversationId }} to='/c/$id'>
-                      <MessageSquare aria-hidden='true' />
-                    </Link>
-                  </IconButton>
-                  <AppProjectMenu
-                    artifactId={artifactId}
-                    conversationId={conversationId}
-                  />
-                </>
+              {!chatless && (
+                <IconButton asChild label='Open chat'>
+                  <Link params={{ id: conversationId }} to='/c/$id'>
+                    <MessageSquare aria-hidden='true' />
+                  </Link>
+                </IconButton>
+              )}
+              {owned && (
+                <AppProjectMenu
+                  artifactId={artifactId}
+                  conversationId={conversationId}
+                />
               )}
               <AppMenu
                 app={{ artifactId, conversationId, title: latest.title }}

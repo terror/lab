@@ -106,7 +106,7 @@ test('a project deleted forever leaves at once and comes back if that fails', as
   await expect
     .element(screen.getByRole('alertdialog', { name: 'Delete foo forever?' }))
     .toHaveAccessibleDescription(
-      'Its chats, files, and memories will be permanently deleted too. This can’t be undone.'
+      'Its chats, files, and memories will be permanently deleted too. Any apps made in it stay in your Library. This can’t be undone.'
     );
   await screen
     .getByRole('alertdialog')

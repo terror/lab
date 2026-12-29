@@ -5,7 +5,7 @@ import { signIn } from '../../test/auth';
 import { artifactChat, call, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 
-test('artifacts pin to the sidebar or a project and hide with their chat or project', async () => {
+test('artifacts pin to the sidebar or a project and hide with their project', async () => {
   const headers = await signIn();
 
   const id = await artifactChat(headers);
@@ -40,7 +40,7 @@ test('artifacts pin to the sidebar or a project and hide with their chat or proj
   await call(headers, 'DELETE', `/conversations/${id}`);
 
   const trashed = {
-    content: await call(headers, 'GET', artifact),
+    chat: (await call(headers, 'GET', artifact)).body.chat,
     pins: await pins(),
   };
 
@@ -69,9 +69,11 @@ test('artifacts pin to the sidebar or a project and hide with their chat or proj
   }).toEqual({
     content: {
       body: {
+        chat: true,
         content: '<p>foo</p>',
         guest: false,
         kit: 1,
+        owned: true,
         title: 'Baz',
         version: 1,
       },
@@ -109,10 +111,7 @@ test('artifacts pin to the sidebar or a project and hide with their chat or proj
         version: 1,
       },
     ],
-    trashed: {
-      content: { body: { error: 'Conversation not found' }, status: 404 },
-      pins: [],
-    },
+    trashed: { chat: false, pins: project },
     trashedProject: [],
     unpinned: [],
   });

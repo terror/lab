@@ -26,7 +26,7 @@ function renderPage(
   version = 1,
   pinned = true,
   summary: { running?: boolean; shared?: boolean } = {},
-  guest = false
+  access: { chat?: boolean; guest?: boolean; owned?: boolean } = {}
 ) {
   const state = { failing: false };
 
@@ -68,7 +68,7 @@ function renderPage(
     if (pathname === '/api/conversations/1/artifacts/bar') {
       return Response.json({
         content: `<script type="application/json" id="lab-tweaks">[{"type":"color","name":"foo","label":"Foo","value":0}]</script><p>foo</p>`,
-        guest,
+        ...access,
         title: 'baz',
         version,
       });
@@ -231,7 +231,13 @@ test('an app is deleted forever from its menu', async () => {
 });
 
 test('someone an app is shared with can use it or leave it', async () => {
-  const { rendered } = renderPage('bar', 2, false, {}, true);
+  const { rendered } = renderPage(
+    'bar',
+    2,
+    false,
+    {},
+    { chat: false, guest: true, owned: false }
+  );
 
   const { screen } = await rendered;
 
@@ -260,6 +266,48 @@ test('someone an app is shared with can use it or leave it', async () => {
   });
 });
 
+test('an app whose chat was deleted can be used but not changed by asking', async () => {
+  const { rendered } = renderPage('bar', 2, false, {}, { chat: false });
+
+  const { screen } = await rendered;
+
+  const menu = screen.getByRole('button', { name: 'Options for baz' });
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Add to project' }))
+    .toBeVisible();
+
+  const buttons = screen
+    .getByRole('banner')
+    .getByRole('button')
+    .elements()
+    .map((button) => button.getAttribute('aria-label'));
+
+  const links = screen.getByRole('link').elements();
+
+  await menu.click();
+
+  expect({
+    buttons,
+    items: screen
+      .getByRole('menuitem')
+      .elements()
+      .map(({ textContent }) => textContent),
+    links,
+  }).toEqual({
+    buttons: ['Tweak app', 'Add to project', 'Options for baz'],
+    items: [
+      'Share',
+      'Add to home',
+      'Rename',
+      'Make your own',
+      'Download',
+      'Delete app',
+    ],
+    links: [],
+  });
+});
+
 test('an open app stays when a refresh fails', async () => {
   const { rendered, state } = renderPage('bar');
 
@@ -282,7 +330,7 @@ test('an open app stays when a refresh fails', async () => {
     .not.toBeInTheDocument();
 });
 
-test('an app from a deleted chat is unavailable', async () => {
+test('an app that is gone is unavailable', async () => {
   const { rendered } = renderPage('qux');
 
   const { screen } = await rendered;

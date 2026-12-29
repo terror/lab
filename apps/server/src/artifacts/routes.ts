@@ -19,7 +19,12 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { ownedChat, readableApp, readableChat } from '../chats/actions';
+import {
+  changeableApp,
+  ownedChat,
+  readableApp,
+  readableChat,
+} from '../chats/actions';
 import { sharing } from '../chats/sharing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -34,7 +39,7 @@ import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact, withChatImages } from './copy';
 import { addToHome, removeFromHome } from './home';
-import { appPeople, leaveApp, setAppPeople } from './people';
+import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { streamSaves } from './saves';
 import { deleteValue, readValue, saveValue } from './state';
@@ -134,9 +139,22 @@ const artifacts = new Hono()
   .get('/:artifactId', artifactParams, readableApp, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 
-    const guest = !(await canOpen(c.get('user').id, c.var.conversation.id));
+    const { id: userId } = c.get('user');
 
-    return c.json({ content, guest, kit, title, version });
+    const { id } = c.var.conversation;
+
+    const chat = await canOpen(userId, id);
+
+    return c.json({
+      chat,
+      content,
+      guest:
+        !chat && (await isGuest(userId, id, c.req.valid('param').artifactId)),
+      kit,
+      owned: c.var.ownerId === userId,
+      title,
+      version,
+    });
   })
   .get(
     '/:artifactId/images/:image',
@@ -157,18 +175,23 @@ const artifacts = new Hono()
       return c.body(new Uint8Array(content), 200, fileHeaders(mimeType));
     }
   )
-  .get('/:artifactId/people', artifactParams, ownedChat, artifact, async (c) =>
-    c.json({
-      people: await appPeople(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      ),
-    })
+  .get(
+    '/:artifactId/people',
+    artifactParams,
+    changeableApp,
+    artifact,
+    async (c) =>
+      c.json({
+        people: await appPeople(
+          c.var.conversation.id,
+          c.req.valid('param').artifactId
+        ),
+      })
   )
   .put(
     '/:artifactId/people',
     artifactParams,
-    ownedChat,
+    changeableApp,
     artifact,
     sharing,
     async (c) => {
@@ -219,7 +242,7 @@ const artifacts = new Hono()
   .patch(
     '/:artifactId',
     artifactParams,
-    ownedChat,
+    changeableApp,
     artifact,
     changing,
     async (c) => {
@@ -253,11 +276,17 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete('/:artifactId', artifactParams, ownedChat, artifact, async (c) => {
-    await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
+  .delete(
+    '/:artifactId',
+    artifactParams,
+    changeableApp,
+    artifact,
+    async (c) => {
+      await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
 
-    return c.body(null, 204);
-  })
+      return c.body(null, 204);
+    }
+  )
   .post(
     '/:artifactId/copy',
     rateLimit('messages'),
@@ -359,7 +388,7 @@ const artifacts = new Hono()
   .put(
     '/:artifactId/pin',
     artifactParams,
-    ownedChat,
+    changeableApp,
     artifact,
     pinning,
     async (c) => {
@@ -380,7 +409,7 @@ const artifacts = new Hono()
   .post(
     '/:artifactId/pin/seen',
     artifactParams,
-    ownedChat,
+    changeableApp,
     artifact,
     async (c) => {
       await seeArtifact(
@@ -392,7 +421,7 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete('/:artifactId/pin', artifactParams, ownedChat, async (c) => {
+  .delete('/:artifactId/pin', artifactParams, changeableApp, async (c) => {
     await unpinArtifact(c.var.conversation.id, c.req.valid('param').artifactId);
 
     return c.body(null, 204);
@@ -470,7 +499,7 @@ const artifacts = new Hono()
     '/:artifactId/ask',
     rateLimit('asks'),
     artifactParams,
-    ownedChat,
+    changeableApp,
     artifact,
     asking,
     async (c) => {

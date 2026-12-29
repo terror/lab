@@ -2,13 +2,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { ArtifactsDoc } from '@lab/harness';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { closeStreams } from '../chats/event-streams';
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { contains, follows, notTrashed } from '../core/records';
+import { contains, follows, keepsApps, notTrashed } from '../core/records';
 import { appPipeline, kept, listApps } from './apps';
 import { addToHome } from './home';
 
@@ -34,6 +34,19 @@ export async function appPeople(id: ConversationId, artifactId: string) {
   const chosen = new Set(members.map(({ userId }) => userId));
 
   return people.filter((person) => chosen.has(person.id));
+}
+
+export async function isGuest(
+  userId: string,
+  id: ConversationId,
+  artifactId: string
+) {
+  return (
+    (await db.$count(
+      table,
+      and(sharing(id, artifactId), eq(table.userId, userId))
+    )) > 0
+  );
 }
 
 export async function setAppPeople(
@@ -95,6 +108,7 @@ async function followedApps(userId: string, terms: readonly string[]) {
   const rows = await db
     .select({
       artifactId: app.artifactId,
+      chat: sql<boolean>`${notTrashed}`,
       conversationId: app.conversationId,
       from: schema.user.name,
       title: app.title,
@@ -107,7 +121,7 @@ async function followedApps(userId: string, terms: readonly string[]) {
       and(
         follows(userId),
         kept,
-        notTrashed,
+        keepsApps,
         ...terms.map((term) => contains(app.title, term))
       )
     );
@@ -140,7 +154,7 @@ async function guestApps(userId: string, terms: readonly string[]) {
         eq(app.artifactId, table.artifactId)
       )
     )
-    .where(and(eq(table.userId, userId), notTrashed));
+    .where(and(eq(table.userId, userId), keepsApps));
 
   const apps = await Promise.all(
     rows.map(async ({ joinedAt, updatedAt, ...row }) => {
@@ -157,6 +171,7 @@ async function guestApps(userId: string, terms: readonly string[]) {
         ? [
             {
               ...row,
+              chat: false,
               guest: true,
               title,
               updatedAt: (updatedAt ?? joinedAt).toISOString(),

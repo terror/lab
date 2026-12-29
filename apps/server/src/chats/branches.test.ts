@@ -463,10 +463,7 @@ test('what a branch shows stays findable until the last branch is trashed', asyn
     await trash(retried),
   ]).toEqual([
     {
-      apps: [
-        [late, 'two'],
-        [retried, 'one'],
-      ],
+      apps: [[original, 'two']],
       files: [retried],
       searches: [
         [[retried], 1],
@@ -475,7 +472,7 @@ test('what a branch shows stays findable until the last branch is trashed', asyn
       ],
     },
     {
-      apps: [[retried, 'one']],
+      apps: [[original, 'two']],
       files: [retried],
       searches: [
         [[retried], 1],
@@ -484,7 +481,7 @@ test('what a branch shows stays findable until the last branch is trashed', asyn
       ],
     },
     {
-      apps: [[retried, 'one']],
+      apps: [[original, 'two']],
       files: [retried],
       searches: [
         [[retried], 1],
@@ -493,7 +490,7 @@ test('what a branch shows stays findable until the last branch is trashed', asyn
       ],
     },
     {
-      apps: [],
+      apps: [[original, 'two']],
       files: [],
       searches: [
         [[], 0],

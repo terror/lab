@@ -10,7 +10,7 @@ import { type Person, person, status } from '../../test/people';
 import { db } from '../core/db';
 import { appPipeline } from './apps';
 
-test('apps are listed once under their latest title until their chat is deleted', async () => {
+test('apps are listed once under their latest title, also when their chat is deleted', async () => {
   const headers = await signIn();
 
   script(
@@ -78,7 +78,7 @@ test('apps are listed once under their latest title until their chat is deleted'
     matches: [[app], []],
     others: { apps: [] },
     recorded: [app],
-    trashed: [],
+    trashed: [app],
   });
 });
 

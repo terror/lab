@@ -34,7 +34,7 @@ function useReached(element: Element | null) {
 }
 
 function AppCover({
-  app: { artifactId, conversationId, guest, title },
+  app: { artifactId, chat, conversationId, title },
 }: {
   app: LibraryApp;
 }) {
@@ -43,7 +43,7 @@ function AppCover({
   const html = useLibraryImages(
     artifact?.content ?? '',
     conversationId,
-    guest ? artifactId : undefined
+    chat ? undefined : artifactId
   );
 
   const onCall = useMemo(

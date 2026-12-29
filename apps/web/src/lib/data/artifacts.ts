@@ -6,7 +6,7 @@ import { conversationsQueryKey } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
 
-const GUEST_APP_MS = 30_000;
+const CHATLESS_APP_MS = 30_000;
 
 export function useArtifact(
   conversationId: number | undefined,
@@ -24,7 +24,8 @@ export function useArtifact(
                 { init: { signal } }
               )
             ),
-    refetchInterval: ({ state }) => (state.data?.guest ? GUEST_APP_MS : false),
+    refetchInterval: ({ state }) =>
+      state.data?.chat === false ? CHATLESS_APP_MS : false,
     retry: false,
   });
 }

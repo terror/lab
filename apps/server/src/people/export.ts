@@ -7,9 +7,9 @@ import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { purged } from '../core/records';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
-import { purged } from '../trash/chats';
 
 type Owned = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends

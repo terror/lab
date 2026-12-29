@@ -194,7 +194,7 @@ export function Trash() {
       )}
       <ConfirmDialog
         action='Empty Trash'
-        description={`${plural(count, 'item')} will be permanently deleted${inside}. This can’t be undone.`}
+        description={`${plural(count, 'item')} will be permanently deleted${inside}. Any apps they made stay in your Library. This can’t be undone.`}
         onConfirm={() => {
           setEmptying(true);
           empty.mutate(undefined, { onError: () => setEmptying(false) });

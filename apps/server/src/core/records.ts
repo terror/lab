@@ -9,7 +9,9 @@ import {
   inArray,
   isNotNull,
   isNull,
+  not,
   or,
+  sql,
 } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
@@ -95,6 +97,14 @@ export async function owners(ids: readonly ConversationId[]) {
 
 export const notTrashed = isNull(schema.conversation.deletedAt);
 
+export function purged(id: AnyPgColumn) {
+  const deletion = schema.conversationDeletion;
+
+  return sql`exists (select 1 from ${deletion} where ${deletion.id} = ${id})`;
+}
+
+export const keepsApps = not(purged(schema.conversation.id));
+
 export const listed = and(eq(schema.conversation.aside, false), notTrashed);
 
 export function liveChatsOf(ownerId: string) {
@@ -169,6 +179,14 @@ function sharesApp(userId: string, artifactId: string | undefined) {
   );
 }
 
+export function ownedApp(ownerId: string, id: ConversationId) {
+  return and(
+    eq(schema.conversation.id, id),
+    eq(schema.conversation.ownerId, ownerId),
+    keepsApps
+  );
+}
+
 export function openApp(
   userId: string,
   id: ConversationId,
@@ -176,7 +194,7 @@ export function openApp(
 ) {
   return and(
     eq(schema.conversation.id, id),
-    notTrashed,
+    keepsApps,
     or(ownsOrFollows(userId), sharesApp(userId, artifactId))
   );
 }

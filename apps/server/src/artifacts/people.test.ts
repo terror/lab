@@ -99,7 +99,7 @@ test('people an app is shared with can use it and nothing else in its chat', asy
     guest: [200, 204, 200, 200],
     listed: [[id, 'bar', 'Bar', owner.name, true]],
     outsider: [404, 404, 404, 404],
-    trashed: [[404, 404, 404, 404], []],
+    trashed: [[200, 204, 200, 200], [[id, 'bar', 'Bar', owner.name, true]]],
   });
 });
 
