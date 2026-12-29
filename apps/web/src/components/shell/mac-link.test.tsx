@@ -18,8 +18,13 @@ async function open(id: string) {
 
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  const fetch = stubFetch(() =>
-    Response.json({ mac: { ask: false, folder: '/foo', id, name: 'baz' } })
+  const fetch = stubFetch(({ pathname }) =>
+    pathname === '/api/computer/places'
+      ? Response.json({
+          cloud: true,
+          mac: { ask: false, folder: '/foo', id, name: 'baz' },
+        })
+      : Response.json({ error: 'foo' }, { status: 500 })
   );
 
   const invoke = vi.fn((_command: string) =>

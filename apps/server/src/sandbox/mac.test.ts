@@ -75,12 +75,7 @@ test('chats work on the Mac the user picked', async () => {
     outputs: await toolOutputs(headers, id),
     seen,
   }).toEqual({
-    before: {
-      computer: null,
-      mac: { ...mac, connected: false },
-      network: 'ask',
-      provider: null,
-    },
+    before: { mac: { ...mac, connected: false }, network: 'ask' },
     connected: true,
     outputs: [
       'Exit code 0\n\né',
@@ -171,7 +166,7 @@ test('each chat works on its own computer', async () => {
     ],
     places: {
       cloud: true,
-      mac: { connected: true, folder: '/foo', name: 'Bar' },
+      mac: { ...mac, connected: true },
     },
   });
 });

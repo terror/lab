@@ -1,4 +1,4 @@
-import { networkModes, userDocs } from '@lab/harness';
+import { type Mac, networkModes, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -33,12 +33,13 @@ const settings = validator(
   })
 );
 
-async function status(ownerId: string) {
-  const mac = await macOf(ownerId);
+function macStatus(ownerId: string, mac: Mac | undefined) {
+  return mac ? { ...mac, connected: macConnected(ownerId, mac) } : null;
+}
 
+async function saved(ownerId: string) {
   return {
-    ...(await inspectComputer(ownerId)),
-    mac: mac ? { ...mac, connected: macConnected(ownerId, mac) } : null,
+    mac: macStatus(ownerId, await macOf(ownerId)),
     network: await networkMode(ownerId),
   };
 }
@@ -51,19 +52,14 @@ const computer = new Hono()
 
     const { cloud, mac } = await computersOf(id);
 
-    return c.json({
-      cloud,
-      mac: mac
-        ? {
-            connected: macConnected(id, mac),
-            folder: mac.folder,
-            name: mac.name,
-          }
-        : null,
-    });
+    return c.json({ cloud, mac: macStatus(id, mac) });
   })
   .use(rateLimit('computer'))
-  .get('/', async (c) => c.json(await status(c.get('user').id)))
+  .get('/', async (c) => {
+    const { id } = c.get('user');
+
+    return c.json({ ...(await inspectComputer(id)), ...(await saved(id)) });
+  })
   .patch('/', settings, async (c) => {
     const { mac, network } = c.req.valid('json');
 
@@ -91,7 +87,7 @@ const computer = new Hono()
       await applyComputerNetwork(id);
     }
 
-    return c.json(await status(id));
+    return c.json(await saved(id));
   })
   .post('/stop', async (c) => {
     await stopComputer(c.get('user').id);
