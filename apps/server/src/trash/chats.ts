@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, isNotNull, not, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
@@ -20,7 +21,9 @@ const deletion = schema.conversationDeletion;
 
 const outsideTrashedProject = sql`not exists (select 1 from ${projectTable} where ${projectTable.id} = ${table.projectId} and ${projectTable.deletedAt} is not null)`;
 
-const purged = sql`exists (select 1 from ${deletion} where ${deletion.id} = ${table.id})`;
+export function purged(id: AnyPgColumn) {
+  return sql`exists (select 1 from ${deletion} where ${deletion.id} = ${id})`;
+}
 
 async function branched(reader: Reader, id: ConversationId) {
   const [branch] = await reader
@@ -37,7 +40,7 @@ function inTrash(ownerId: string) {
     eq(table.ownerId, ownerId),
     isNotNull(table.deletedAt),
     outsideTrashedProject,
-    not(purged)
+    not(purged(table.id))
   );
 }
 
