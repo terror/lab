@@ -12,6 +12,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetSwipeArea,
   SheetTitle,
 } from '@/components/ui/sheet';
 import { appSeed } from '@/lib/data/artifact-ids';
@@ -166,71 +167,71 @@ function MobileWorkspace({
   const home = useShownPath() === '/';
 
   return (
-    <div className='flex h-full flex-col pt-safe px-safe'>
-      <header className='flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
-        <Button
-          aria-label='Open menu'
-          onClick={() => setOpen(true)}
-          size='icon'
-          variant='ghost'
-        >
-          <PanelLeft aria-hidden='true' />
-        </Button>
-        {selected === undefined ? (
-          <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
-            {!home && title}
-          </span>
-        ) : (
-          <MobileChatHeader key={selected} id={selected} />
-        )}
-        <Button
-          aria-label='Search'
-          onClick={openSearch}
-          size='icon'
-          variant='ghost'
-        >
-          <Search aria-hidden='true' />
-        </Button>
-        <Button
-          aria-label='New chat'
-          onClick={() => navigateTo('/')}
-          size='icon'
-          variant='ghost'
-        >
-          <SquarePen aria-hidden='true' />
-        </Button>
-      </header>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          className='bg-transparent bg-linear-to-r from-sidebar from-80% to-transparent mask-r-from-90% p-0 pt-safe pr-12 shadow-none backdrop-blur-xl data-[side=left]:w-84 data-[side=left]:border-r-0'
-          showCloseButton={false}
-          side='left'
-        >
-          <SheetTitle className='sr-only'>Menu</SheetTitle>
-          <SheetDescription className='sr-only'>
-            Your chats and account
-          </SheetDescription>
-          <Sidebar
-            selected={selected}
-            onLeave={(to) => {
-              setOpen(false);
-              leaveTo(to);
-            }}
-            onNavigate={(to) => {
-              setOpen(false);
-              navigateTo(to);
-            }}
-            onProject={(id) => {
-              setOpen(false);
-              openProject(id);
-            }}
-            onSelect={() => setOpen(false)}
-            user={user}
-          />
-        </SheetContent>
-      </Sheet>
-      <Content />
-    </div>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetSwipeArea className='flex h-full flex-col pt-safe px-safe'>
+        <header className='flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
+          <Button
+            aria-label='Open menu'
+            onClick={() => setOpen(true)}
+            size='icon'
+            variant='ghost'
+          >
+            <PanelLeft aria-hidden='true' />
+          </Button>
+          {selected === undefined ? (
+            <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
+              {!home && title}
+            </span>
+          ) : (
+            <MobileChatHeader key={selected} id={selected} />
+          )}
+          <Button
+            aria-label='Search'
+            onClick={openSearch}
+            size='icon'
+            variant='ghost'
+          >
+            <Search aria-hidden='true' />
+          </Button>
+          <Button
+            aria-label='New chat'
+            onClick={() => navigateTo('/')}
+            size='icon'
+            variant='ghost'
+          >
+            <SquarePen aria-hidden='true' />
+          </Button>
+        </header>
+        <Content />
+      </SheetSwipeArea>
+      <SheetContent
+        className='bg-transparent bg-linear-to-r from-sidebar from-80% to-transparent mask-r-from-90% p-0 pt-safe pr-12 shadow-none backdrop-blur-xl data-[side=left]:w-84 data-[side=left]:border-r-0'
+        showCloseButton={false}
+        side='left'
+      >
+        <SheetTitle className='sr-only'>Menu</SheetTitle>
+        <SheetDescription className='sr-only'>
+          Your chats and account
+        </SheetDescription>
+        <Sidebar
+          selected={selected}
+          onLeave={(to) => {
+            setOpen(false);
+            leaveTo(to);
+          }}
+          onNavigate={(to) => {
+            setOpen(false);
+            navigateTo(to);
+          }}
+          onProject={(id) => {
+            setOpen(false);
+            openProject(id);
+          }}
+          onSelect={() => setOpen(false)}
+          user={user}
+        />
+      </SheetContent>
+    </Sheet>
   );
 }
 

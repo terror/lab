@@ -1,7 +1,7 @@
 import '@/index.css';
 import { queryClient } from '@/lib/data/query-client';
 import { router } from '@/router';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, stubFetch, swipe } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { RouterProvider } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
@@ -61,6 +61,37 @@ test('new chat in the menu closes it and puts the cursor in the message box, eve
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+});
+
+test('swiping right opens the menu and swiping left closes it', async () => {
+  const screen = await renderWorkspace();
+
+  const main = screen.getByRole('main');
+
+  await expect.element(main).toBeVisible();
+
+  const right = (x: number) =>
+    swipe(main.element(), [
+      [0, 0, 0],
+      [x, 0, 1000],
+    ]);
+
+  right(50).finish(2000);
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+
+  right(250).finish(2000);
+
+  const menu = screen.getByRole('dialog', { name: 'Menu' });
+
+  await expect.element(menu).toBeVisible();
+
+  swipe(menu.element(), [
+    [250, 0, 0],
+    [0, 0, 1000],
+  ]).finish(2000);
+
+  await expect.element(menu).not.toBeInTheDocument();
 });
 
 test('the workspace stays in view behind an open menu', async () => {

@@ -195,6 +195,37 @@ export function drag(
   );
 }
 
+type Point = [x: number, y: number, at: number];
+
+export function swipe(
+  target: Element,
+  points: Point[],
+  end: 'touchcancel' | 'touchend' = 'touchend'
+) {
+  const send = (type: string, [clientX, clientY, at]: Point) => {
+    const touch = new Touch({ clientX, clientY, identifier: 1, target });
+
+    const event = new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      changedTouches: [touch],
+      touches: type === end ? [] : [touch],
+    });
+
+    Object.defineProperty(event, 'timeStamp', { value: at });
+
+    target.dispatchEvent(event);
+  };
+
+  for (const [index, point] of points.entries()) {
+    send(index === 0 ? 'touchstart' : 'touchmove', point);
+  }
+
+  const [x, y] = points.at(-1)!;
+
+  return { finish: (at: number) => send(end, [x, y, at]) };
+}
+
 type Listener = (event: { data: string }) => void;
 
 export class FakeEventSource {
