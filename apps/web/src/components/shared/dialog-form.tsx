@@ -42,7 +42,7 @@ export function DialogForm({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       {children}
-      <DialogFooter>
+      <DialogFooter className='sticky -bottom-5 -mx-5 -my-3 bg-popover px-5 py-3'>
         {aside && <div className='mr-auto'>{aside}</div>}
         <Button onClick={onCancel} type='button' variant='ghost'>
           {cancel}
