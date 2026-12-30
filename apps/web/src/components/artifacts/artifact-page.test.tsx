@@ -180,7 +180,7 @@ test('an app opens as a page that moves between projects or leaves them', async 
     .element(screen.getByRole('link', { name: 'Open chat' }))
     .toHaveAttribute('href', '/c/1');
 
-  await screen.getByRole('button', { name: 'Add to project' }).click();
+  await screen.getByRole('button', { name: 'Move to project' }).click();
 
   await expect
     .element(screen.getByRole('menuitemradio', { name: 'foo' }))
@@ -188,7 +188,7 @@ test('an app opens as a page that moves between projects or leaves them', async 
 
   await screen.getByRole('menuitemradio', { name: 'qux' }).click();
 
-  await screen.getByRole('button', { name: 'Add to project' }).click();
+  await screen.getByRole('button', { name: 'Move to project' }).click();
 
   await screen.getByRole('menuitem', { name: 'Remove from project' }).click();
 
@@ -318,7 +318,7 @@ test('an app whose chat was deleted can be used but not changed by asking', asyn
   const menu = screen.getByRole('button', { name: 'Options for baz' });
 
   await expect
-    .element(screen.getByRole('button', { name: 'Add to project' }))
+    .element(screen.getByRole('button', { name: 'Move to project' }))
     .toBeVisible();
 
   const buttons = screen
@@ -339,7 +339,7 @@ test('an app whose chat was deleted can be used but not changed by asking', asyn
       .map(({ textContent }) => textContent),
     links,
   }).toEqual({
-    buttons: ['Tweak app', 'Add to project', 'Options for baz'],
+    buttons: ['Tweak app', 'Move to project', 'Options for baz'],
     items: [
       'Share',
       'Add to home',

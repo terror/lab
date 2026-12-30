@@ -244,12 +244,12 @@ export function AppProjectMenu(app: AppPlace) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton label='Add to project'>
+        <IconButton label='Move to project'>
           <FolderInput aria-hidden='true' />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='max-h-80 overflow-y-auto'>
-        <DropdownMenuLabel>Add to project</DropdownMenuLabel>
+        <DropdownMenuLabel>Move to project</DropdownMenuLabel>
         <ProjectItems {...app} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -265,7 +265,7 @@ export function AppProjectSubmenu(app: AppPlace) {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <FolderInput aria-hidden='true' />
-        Add to project
+        Move to project
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className='max-h-80 overflow-y-auto'>
         <ProjectItems {...app} />
