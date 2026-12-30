@@ -903,11 +903,11 @@
   }
 }
 
-[data-slot='live-mark'] [data-react='show'] {
+[data-outfit] [data-react='show'] {
   opacity: 0;
 }
 
-[data-slot='live-mark'] :is([data-motion], [data-react]) {
+[data-outfit] :is([data-motion], [data-react]) {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -1206,7 +1206,7 @@
     transform: translateY(-3px);
   }
 
-  [data-slot='live-mark'] [data-lively] [data-react='show'] {
+  [data-lively] [data-react='show'] {
     opacity: 1;
   }
 

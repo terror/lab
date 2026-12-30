@@ -16,10 +16,10 @@ export function DinnerTask() {
   const [chosen, setChosen] = useState('Mon');
 
   return (
-    <div className='px-4 py-3.5 md:px-4.5 md:py-4'>
-      <h4 className='text-base font-medium'>Dinner ideas</h4>
+    <div className='p-4'>
+      <h2 className='text-base font-semibold tracking-tight'>Dinner ideas</h2>
       <p className='text-sm text-muted-foreground'>Every weekday at 5 PM</p>
-      <fieldset className='mt-4.5 grid grid-cols-5 gap-1.5'>
+      <fieldset className='mt-3 grid grid-cols-5 gap-1.5'>
         <legend className='sr-only'>Choose a day</legend>
         {dishes.map(({ day }) => (
           <Button
@@ -33,7 +33,7 @@ export function DinnerTask() {
           </Button>
         ))}
       </fieldset>
-      <p aria-live='polite' className='mt-5 text-lg/7 text-balance'>
+      <p aria-live='polite' className='mt-4 min-h-18 text-base/6 text-pretty'>
         {dishes.find(({ day }) => day === chosen)?.text}
       </p>
     </div>

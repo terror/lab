@@ -2,6 +2,8 @@ import { markShapes } from '@/components/ui/lab-mark';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
+import { type Look, Outfit } from './outfit';
+
 type PourPhase = 'brew' | 'gulp' | 'idle' | 'pour';
 
 const bubbles = [
@@ -15,7 +17,11 @@ const drops = [
   'bg-spark-yellow',
   'bg-spark-blue',
   'bg-spark-yellow',
+  'bg-spark-blue',
+  'bg-spark-yellow',
 ];
+
+const LIVELY = 2;
 
 function Layer({
   children,
@@ -38,14 +44,22 @@ function Layer({
 
 function PourFlask({
   className,
-  phase,
+  dressed = false,
+  look,
+  phase = 'idle',
+  ref,
 }: {
   className?: string;
-  phase: PourPhase;
+  dressed?: boolean;
+  look?: Look;
+  phase?: PourPhase;
+  ref?: React.Ref<HTMLSpanElement>;
 }) {
   return (
     <span
+      ref={ref}
       aria-hidden='true'
+      data-dressed={dressed || undefined}
       data-phase={phase}
       data-slot='pour-flask'
       className={cn('relative block size-24 shrink-0', className)}
@@ -61,6 +75,11 @@ function PourFlask({
         </Layer>
         <Layer part='neck'>
           <path className='fill-spark-coral' d={markShapes.coral} />
+          {look && (
+            <g key={look.name} data-part='outfit'>
+              <Outfit look={look} pace={phase === 'brew' ? LIVELY : 1} />
+            </g>
+          )}
         </Layer>
         <Layer part='bubbles'>
           {bubbles.map(({ color, x, y }) => (
@@ -78,7 +97,7 @@ function PourFlask({
       {drops.map((color, index) => (
         <span
           key={index}
-          className={cn('absolute top-0 left-0 z-1 size-3', color)}
+          className={cn('absolute -top-[4%] left-[93%] z-1 size-3.5', color)}
           data-part='drop'
           style={{ '--order': index } as React.CSSProperties}
         />

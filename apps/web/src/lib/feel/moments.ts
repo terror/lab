@@ -183,49 +183,35 @@ export const moments = {
     tier: 'run',
     use: 'An image develops from a grey blur into color as it loads.',
   },
-  'landing.answer': {
+  'landing.dress': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'The question you ask on the signed-out page flies into place, and its answer appears a word at a time.',
+    use: 'You change what the flask on the signed-out page wears, and the new outfit drops on.',
   },
   'landing.feed': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'A chore you finish on the signed-out page flies into the monster, which chews it.',
+    use: 'You feed the cat on one screen of the signed-out page, and the other screen follows a moment later.',
   },
-  'landing.gulp': {
-    mark: 'gulp',
-    ms: 640,
-    reduced: 'skip',
-    tier: 'run',
-    use: 'You ask a question on the signed-out page, and the mark swallows it.',
-  },
-  'landing.hop': {
-    mark: 'done',
-    ms: 700,
-    reduced: 'skip',
-    tier: 'run',
-    use: 'An answer on the signed-out page finishes, or the mark changes its outfit, and it hops.',
-  },
-  'landing.lean': {
+  'landing.poke': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'The mark on the signed-out page leans towards the question you point at.',
+    use: 'You press an object on the signed-out page, so it hops and its neighbours jolt. A flask fizzes and a bell swings.',
   },
   'landing.pour': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'A flask on the signed-out page brews what you asked for and pours it into the card.',
+    use: 'You drop something in the flask on the signed-out page, which brews it and pours out the result.',
+  },
+  'landing.ring': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'The watched tickets go on sale on the signed-out page, so the bell rings.',
   },
   'landing.talk': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'The shared chat on the signed-out page waits a moment before someone answers.',
-  },
-  'landing.watch': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'The nights on the signed-out page pass by themselves until the comet comes.',
+    use: 'Lab searches for a moment before it answers in the shared chat on the signed-out page.',
   },
   'memory.saved': {
     reduced: 'still',

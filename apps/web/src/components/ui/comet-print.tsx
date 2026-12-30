@@ -35,12 +35,15 @@ const rows = [
   'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
 ];
 
-function CometPrint() {
+const COMET_PRINTS = 3;
+
+function CometPrint({ version }: { version: number }) {
   return (
     <svg
       aria-label='A comet over a house with lit windows'
       className='size-full'
       data-slot='comet-print'
+      data-version={version % COMET_PRINTS}
       preserveAspectRatio='xMidYMid slice'
       role='img'
       shapeRendering='crispEdges'

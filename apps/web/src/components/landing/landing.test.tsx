@@ -1,59 +1,54 @@
+import '@/index.css';
 import { reduceMotion } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { Landing } from './landing';
 
-test('typed questions stay in the chat with their answers', async () => {
-  await reduceMotion();
-
-  const screen = await render(
+function renderLanding() {
+  return render(
     <Landing busy={false} onSignIn={vi.fn()}>
       {null}
     </Landing>
   );
+}
 
-  const asked = () =>
-    [...screen.container.querySelectorAll('article')]
-      .slice(0, 3)
-      .map((turn) => [
-        turn.querySelector('h2')?.textContent,
-        turn.querySelector('h2 ~ p, div ~ div > p')?.textContent,
-      ]);
+test('an ingredient turns into its result, and the page scrolls to it', async () => {
+  await reduceMotion();
+  await page.viewport(390, 700);
 
-  const input = screen.getByRole('textbox', { name: 'Message' });
+  const screen = await renderLanding();
 
-  for (const question of ['foo', 'bar', 'Can you search the web?']) {
-    await input.fill(question);
-    await userEvent.keyboard('{Enter}');
+  const cases = {
+    'Dinner ideas': '“Dinner ideas at 5 PM”',
+    'Will it fit': '“Will the sofa fit?”',
+  };
+
+  for (const [name, request] of Object.entries(cases)) {
+    window.scrollTo(0, 0);
+    await screen.getByRole('button', { name: request }).click();
+
+    await expect
+      .element(screen.getByRole('heading', { name }))
+      .toBeInViewport({ ratio: 1 });
   }
-
-  expect(asked()).toEqual([
-    ['foo', 'That isn’t on this page'],
-    ['bar', 'That isn’t on this page'],
-    ['Can you search the web?', 'Yes, I search the web'],
-  ]);
-
-  await expect.element(input).toHaveFocus();
 });
 
-test('picking a question moves it into the chat and focuses its answer', async () => {
-  const screen = await render(
-    <Landing busy={false} onSignIn={vi.fn()}>
-      {null}
-    </Landing>
+test('an ingredient carried to the flask is poured out', async () => {
+  const screen = await renderLanding();
+
+  await userEvent.dragAndDrop(
+    screen.getByRole('button', { name: '“Draw me a comet”' }),
+    screen.getByRole('button', { name: 'Poke the flask' })
   );
 
-  const question = screen.getByRole('button', { name: 'Who sees my chats?' });
-
-  await question.click();
-
-  await expect.element(question).not.toBeInTheDocument();
-
   await expect
-    .element(screen.getByRole('article', { name: 'Who sees my chats?' }))
-    .toHaveFocus();
-
-  await expect.element(screen.getByText('Lab answered')).toBeInTheDocument();
+    .element(
+      screen.getByRole('button', {
+        name: 'A comet over a house. Show another version',
+      }),
+      { timeout: 5_000 }
+    )
+    .toBeVisible();
 });
