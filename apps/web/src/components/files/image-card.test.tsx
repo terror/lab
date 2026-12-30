@@ -27,14 +27,21 @@ test('an image develops from blurred and grey once it loads', async () => {
   expect(getComputedStyle(image.element()).animationName).toBe('develop');
 });
 
-test('an image that fails to load says so', async () => {
+test('an image that fails to load says so and can be tried again', async () => {
   const { screen } = await renderWithQuery(
     <ImageCard name='foo' src='data:,' />
   );
 
   await expect
     .poll(() => screen.container.textContent)
-    .toBe('Couldn’t load this image.');
+    .toBe('Couldn’t load this image.Retry');
+
+  await screen.rerender(<ImageCard name='foo' src={pixel} />);
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  await expect
+    .element(screen.getByRole('img', { name: 'foo' }))
+    .toHaveAttribute('data-loaded');
 });
 
 test('a generated image keeps the square frame it reserved while it was being made', async () => {
