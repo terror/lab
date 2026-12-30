@@ -97,9 +97,12 @@ export const templates = {
   }),
   codemode: template<{ tools: string }>(codemode),
   compaction: template<{ instructions: string | null }>(compaction),
-  connector: template<{ count: number; name: string; prefix: string }>(
-    connector
-  ),
+  connector: template<{
+    count: number;
+    name: string;
+    prefix: string;
+    scripts: string | null;
+  }>(connector),
   date: template<{ today: string }>(date),
   formatting: fixed(formatting),
   identity: fixed(identity),
