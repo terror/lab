@@ -202,6 +202,20 @@ export function settleUnsent(key: string, sent: string) {
   }
 }
 
+function readUnsent<T>(place: string, fallback: T) {
+  return unsent.has(place) ? (unsent.get(place) as T) : fallback;
+}
+
+export function changeUnsent<T>(
+  key: string,
+  fallback: T,
+  change: (current: T) => T
+) {
+  const place = scoped(key);
+
+  setUnsent(place, change(readUnsent(place, fallback)));
+}
+
 export function useUnsent<T>(
   key: string,
   fallback: T
@@ -209,7 +223,7 @@ export function useUnsent<T>(
   const place = scoped(key);
 
   const read = useCallback(
-    () => (unsent.has(place) ? (unsent.get(place) as T) : fallback),
+    () => readUnsent(place, fallback),
     [fallback, place]
   );
 

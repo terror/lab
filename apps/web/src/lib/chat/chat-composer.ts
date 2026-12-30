@@ -1,5 +1,9 @@
 import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
-import { type Attachment, useUnsentAttachments } from '@/lib/data/attachments';
+import {
+  type Attachment,
+  settleAttachments,
+  useUnsentAttachments,
+} from '@/lib/data/attachments';
 import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
 import { conversationsQueryKey } from '@/lib/data/conversations';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
@@ -45,13 +49,10 @@ export function useChatComposer(
       ),
     onSuccess: (_, sent) => {
       settleDraft(id, sent.content);
+      settleAttachments(id, sent.attachments);
 
       setQuotes((current) =>
         current.filter((quote) => !sent.quotes.includes(quote))
-      );
-
-      setAttachments((current) =>
-        current.filter((attachment) => !sent.attachments.includes(attachment))
       );
 
       void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
