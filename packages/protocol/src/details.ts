@@ -188,8 +188,12 @@ const trashEntry = record({
   title: nullable(str()),
 });
 
+const onComputer = { computer: opt(oneOf(computerPlaces)) };
+
+const changesComputer = { ...onComputer, asking: opt(bool()) };
+
 const written = record({
-  asking: opt(bool()),
+  ...changesComputer,
   path: opt(str()),
   size: opt(int()),
 });
@@ -283,8 +287,7 @@ const validators = {
     ),
   }),
   computer_move: details({
-    asking: opt(bool()),
-    computer: opt(oneOf(computerPlaces)),
+    ...changesComputer,
     files: opt(arr(str())),
     moved: opt(bool()),
   }),
@@ -347,14 +350,19 @@ const validators = {
   remember: details({ id: str(), text: opt(str()) }),
   sandbox_edit: compile(written),
   sandbox_exec: details({
-    asking: opt(bool()),
+    ...changesComputer,
     durationMs: opt(num()),
     exitCode: opt(int()),
   }),
-  sandbox_list: details({ path: str() }),
-  sandbox_read: details({ ...passage, path: str(), size: opt(int()) }),
-  sandbox_save: saved,
-  sandbox_search: details({ count: int(), path: str() }),
+  sandbox_list: details({ ...onComputer, path: str() }),
+  sandbox_read: details({
+    ...onComputer,
+    ...passage,
+    path: str(),
+    size: opt(int()),
+  }),
+  sandbox_save: details({ ...onComputer, ...savedFields }),
+  sandbox_search: details({ ...onComputer, count: int(), path: str() }),
   sandbox_upload: compile(written),
   sandbox_write: compile(written),
   schedule_create: details({ task }),
