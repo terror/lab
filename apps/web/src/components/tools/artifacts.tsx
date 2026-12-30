@@ -1,7 +1,7 @@
 import type { Shown } from '@/components/artifacts/app-view';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
-import { appWriters, readDetails } from '@lab/protocol/details';
+import { appWriters, readArgs, readDetails } from '@lab/protocol/details';
 import {
   Copy,
   Folder,
@@ -19,7 +19,7 @@ import {
 import { Building, Live, Superseded } from './artifact-card';
 import { counted, namedTitle, quoted, text } from './format';
 import { PreviewList } from './previews';
-import type { ToolRenderers, ToolView, TypedView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
 function shown({
   args,
@@ -43,14 +43,14 @@ export function madeApp(
   const record = history.findLast(
     ({ args, details, name }) =>
       appWriters.has(name) &&
-      text(args.id) === id &&
+      text(readArgs('artifact_update', args).id) === id &&
       readDetails('artifact_update', details) !== undefined
   );
 
   return (
     record &&
     shown({
-      args: record.args,
+      args: readArgs('artifact_update', record.args),
       details: readDetails('artifact_update', record.details),
     })
   );
@@ -60,7 +60,11 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
   return Math.max(
     0,
     ...history
-      .filter(({ args, name }) => appWriters.has(name) && text(args.id) === id)
+      .filter(
+        ({ args, name }) =>
+          appWriters.has(name) &&
+          text(readArgs('artifact_update', args).id) === id
+      )
       .map(
         ({ details }) => readDetails('artifact_update', details)?.version ?? 0
       )
@@ -101,11 +105,19 @@ function artifactCard(view: TypedView<'artifact_update'>) {
   );
 }
 
-const artifactTitle = namedTitle(
+const appTitle = namedTitle(
+  ({ details }: { active: boolean; details: { title: string } | undefined }) =>
+    details?.title,
+  { unnamed: 'an app' }
+);
+
+const writtenTitle = namedTitle(
   ({
     args,
     details,
-  }: Pick<ToolView, 'active' | 'args'> & {
+  }: {
+    active: boolean;
+    args: { title: unknown };
     details: { title: string } | undefined;
   }) => text(details?.title) ?? text(args.title),
   { unnamed: 'an app' }
@@ -151,7 +163,7 @@ export const artifactRenderers = {
   artifact_create: {
     icon: LayoutTemplate,
     inline: artifactCard,
-    title: artifactTitle('Building an app', 'Built'),
+    title: writtenTitle('Building an app', 'Built'),
   },
   artifact_delete: {
     icon: Trash2,
@@ -212,7 +224,7 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     preview: ({ details }) =>
       details && appPreview(details.title, `version ${details.version}`),
-    title: artifactTitle('Reading an app', 'Read'),
+    title: appTitle('Reading an app', 'Read'),
   },
   artifact_rename: {
     icon: Pencil,
@@ -263,17 +275,17 @@ export const artifactRenderers = {
     icon: LayoutTemplate,
     preview: ({ details }) =>
       details && appPreview(details.title, plural(details.keys, 'saved value')),
-    title: artifactTitle('Reading saved data', 'Read saved data from'),
+    title: appTitle('Reading saved data', 'Read saved data from'),
   },
   artifact_state_update: {
     icon: LayoutTemplate,
     preview: ({ details }) => details && appPreview(details.title, details.key),
-    title: artifactTitle('Changing saved data', 'Changed saved data in'),
+    title: appTitle('Changing saved data', 'Changed saved data in'),
   },
   artifact_update: {
     icon: LayoutTemplate,
     inline: artifactCard,
-    title: artifactTitle('Updating an app', 'Updated'),
+    title: writtenTitle('Updating an app', 'Updated'),
   },
   artifact_versions: {
     icon: History,

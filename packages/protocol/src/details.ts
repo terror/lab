@@ -418,6 +418,54 @@ type Details = {
 
 export type ToolDetails<Name extends ToolName> = Details[Name];
 
+type ShownArgs = {
+  artifact_create: 'content' | 'id' | 'test' | 'title';
+  artifact_home: 'shown';
+  artifact_list: 'query';
+  artifact_share: 'shared';
+  artifact_update: 'content' | 'id' | 'test' | 'title';
+  ask_user: 'options' | 'question';
+  chat_pin: 'pinned';
+  chat_search: 'query';
+  chat_share: 'shared';
+  codemode: 'code';
+  computer_move: 'to';
+  delegate: 'tasks';
+  image_generate: 'images';
+  library_search: 'query';
+  memory_update: 'text';
+  place_search: 'near' | 'query';
+  plan_update: 'steps';
+  remember: 'text';
+  sandbox_edit: 'edits' | 'path';
+  sandbox_exec: 'command';
+  sandbox_list: 'path';
+  sandbox_read: 'path';
+  sandbox_search: 'glob' | 'pattern';
+  sandbox_upload: 'path';
+  sandbox_write: 'content' | 'path';
+  web_search: 'query';
+};
+
+export type ShownArg<Name extends ToolName> = Name extends keyof ShownArgs
+  ? ShownArgs[Name]
+  : never;
+
+type RetiredArg<Name extends ToolName> = Name extends `sandbox_${string}`
+  ? 'computer'
+  : never;
+
+export type ToolArgs<Name extends ToolName> = Name extends ToolName
+  ? Record<RetiredArg<Name> | ShownArg<Name>, unknown>
+  : never;
+
+export function readArgs<Name extends ToolName>(
+  _name: Name,
+  args: Record<string, unknown>
+) {
+  return args as ToolArgs<Name>;
+}
+
 export type Approval = Static<typeof approval>;
 
 export type ApprovalDetails = { approval: Approval };
