@@ -25,18 +25,19 @@ import {
   useRowPresence,
 } from '@/components/ui/sidebar-row';
 import { useNewTitle } from '@/lib/data/chat-title';
-import { activityLabels, chatActivity } from '@/lib/data/chats';
+import { activityLabels } from '@/lib/data/chats';
 import { useHandoff } from '@/lib/feel/handoff';
 import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
+import type { ListedActivity } from '@lab/protocol/activity';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { Fragment, type ReactNode, memo, useRef } from 'react';
 
 export const indicators: Record<
-  ReturnType<typeof chatActivity>,
+  ListedActivity,
   { attention: boolean; mark: ReactNode } | undefined
 > = {
   idle: undefined,
@@ -76,15 +77,13 @@ export const ConversationItem = memo(function ConversationItem({
   selected,
 }: {
   conversation: {
+    activity: ListedActivity;
     id: number;
     owned: boolean;
     pinned: boolean;
     projectId: number | null;
-    running: boolean;
     shared: boolean;
     title: string | null;
-    unread: boolean;
-    waiting: boolean;
   };
   onSelect?: () => void;
   selected: boolean;
@@ -96,7 +95,9 @@ export const ConversationItem = memo(function ConversationItem({
   const shared = useSharedMenu(conversation);
   const trace = useTraceMenu(conversation);
 
-  const current = chatActivity(conversation, selected);
+  const { activity } = conversation;
+
+  const current = selected && activity === 'unread' ? 'idle' : activity;
 
   const handoff = useHandoff(current);
 

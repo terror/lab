@@ -11,6 +11,7 @@ import {
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
+import type { ListedActivity } from '@lab/protocol/activity';
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentProps, useState } from 'react';
 import { expect, test } from 'vitest';
@@ -34,14 +35,11 @@ function renderItem(
   ));
 }
 
-async function row(
-  change: { running?: boolean; unread?: boolean; waiting?: boolean },
-  selected = false
-) {
+async function row(activity: ListedActivity, selected = false) {
   const { screen } = await renderWithRouter(() => (
     <ul>
       <ConversationItem
-        conversation={{ ...chat, ...change }}
+        conversation={{ ...chat, activity }}
         onSelect={() => undefined}
         selected={selected}
       />
@@ -65,11 +63,11 @@ async function row(
 
 test('chat rows show and name what each chat is doing', async () => {
   expect([
-    await row({}),
-    await row({ running: true }),
-    await row({ running: true, waiting: true }),
-    await row({ unread: true }),
-    await row({ unread: true }, true),
+    await row('idle'),
+    await row('running'),
+    await row('waiting'),
+    await row('unread'),
+    await row('unread', true),
   ]).toEqual([
     ['foo', undefined],
     ['fooRunning', 'live-mark'],
@@ -120,16 +118,16 @@ test('a chat’s first title fades in word by word with a yellow wash', async ()
 });
 
 function Finishing() {
-  const [running, setRunning] = useState(true);
+  const [activity, setActivity] = useState<ListedActivity>('running');
 
   return (
     <>
-      <Button onClick={() => setRunning(false)}>qux</Button>
+      <Button onClick={() => setActivity('unread')}>qux</Button>
       <ul>
         {[1, 2, 3, 4, 5, 6, 7].map((id) => (
           <ConversationItem
             key={id}
-            conversation={{ ...chat, id, running, unread: !running }}
+            conversation={{ ...chat, activity, id }}
             selected={false}
           />
         ))}

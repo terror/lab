@@ -9,6 +9,8 @@ import { awaitsUser } from './details';
 
 export type ChatActivity = 'asking' | 'idle' | 'running' | 'stalled';
 
+export type ListedActivity = 'idle' | 'running' | 'unread' | 'waiting';
+
 export type LiveCall =
   | NonNullable<LiveState['nestedTools']>[number]
   | NonNullable<LiveState['tools']>[number];
@@ -56,4 +58,24 @@ export function chatActivity(
   }
 
   return hasQueued(inbox) ? 'stalled' : 'idle';
+}
+
+export function listedActivity({
+  running,
+  unread,
+  waiting,
+}: {
+  running: boolean;
+  unread: boolean;
+  waiting: boolean;
+}): ListedActivity {
+  if (waiting) {
+    return 'waiting';
+  }
+
+  if (running) {
+    return 'running';
+  }
+
+  return unread ? 'unread' : 'idle';
 }

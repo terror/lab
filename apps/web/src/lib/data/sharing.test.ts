@@ -5,6 +5,7 @@ import { useSharedChats } from './sharing';
 
 test('shared chats keep their identity between renders and are never pinned or in a project', async () => {
   const chat = {
+    activity: 'idle',
     id: 1,
     owned: false,
     running: false,

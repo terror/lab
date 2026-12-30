@@ -190,6 +190,7 @@ async function openApp() {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   const chat = {
+    activity: 'idle',
     forks: [],
     id: 1,
     owned: true,

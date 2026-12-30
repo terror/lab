@@ -6,6 +6,7 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
     people: [{ id: 'qux', image: null, name: 'qux' }],
     shared: [
       {
+        activity: 'idle',
         id: 3,
         owned: false,
         running: false,

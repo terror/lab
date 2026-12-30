@@ -1,11 +1,10 @@
+import type { ListedActivity } from '@lab/protocol/activity';
 import type { Preferences } from '@lab/protocol/preferences';
 import type { InferResponseType } from 'hono/client';
 
 import type { client } from './client';
 
-type Activity = 'idle' | 'running' | 'unread' | 'waiting';
-
-export const activityLabels: Record<Activity, string | undefined> = {
+export const activityLabels: Record<ListedActivity, string | undefined> = {
   idle: undefined,
   running: 'Running',
   unread: 'Unread',
@@ -26,28 +25,13 @@ type Marks = Pick<
     typeof client.conversations.$get,
     200
   >['conversations'][number],
-  'id' | 'running' | 'unread' | 'waiting'
+  'activity' | 'id'
 >;
 
 type Active = InferResponseType<
   typeof client.conversations.active.$get,
   200
 >['chats'][number];
-
-export function chatActivity(
-  { running, unread, waiting }: Omit<Marks, 'id'>,
-  selected = false
-): Activity {
-  if (waiting) {
-    return 'waiting';
-  }
-
-  if (running) {
-    return 'running';
-  }
-
-  return unread && !selected ? 'unread' : 'idle';
-}
 
 export const ACTIVE_CHATS_MS = 2_000;
 
@@ -56,17 +40,19 @@ export const IDLE_CHATS_MS = 30_000;
 export function markActive<T extends Marks>(
   chats: readonly T[],
   active: readonly Active[] | undefined
-) {
+): T[] {
   const waiting = new Map(active?.map((chat) => [chat.id, chat.waiting]));
 
   return chats.map((chat) => {
     const asks = waiting.get(chat.id);
 
     if (asks !== undefined) {
-      return { ...chat, running: true, unread: false, waiting: asks };
+      return { ...chat, activity: asks ? 'waiting' : 'running' };
     }
 
-    return active && chat.waiting ? { ...chat, waiting: false } : chat;
+    return active && chat.activity === 'waiting'
+      ? { ...chat, activity: 'running' }
+      : chat;
   });
 }
 
@@ -76,7 +62,10 @@ export function hasStaleRun(
 ) {
   const ids = new Set(active?.map(({ id }) => id));
 
-  return chats.some(({ id, running }) => running && !ids.has(id));
+  return chats.some(
+    ({ activity, id }) =>
+      (activity === 'running' || activity === 'waiting') && !ids.has(id)
+  );
 }
 
 export function activeKey(active: readonly Active[] | undefined) {
