@@ -85,6 +85,20 @@ async function checkAddress() {
   return `People open Lab at ${origin}`;
 }
 
+async function checkComputer(lab: Lab) {
+  const api = await lab.api();
+
+  const { provider } = await call(api.computer.$get());
+
+  if (!provider) {
+    return 'Lab has no computer to run code on, which is optional';
+  }
+
+  await call(api.computer.cloud.$get());
+
+  return 'Lab can reach its computer';
+}
+
 const checks: ((lab: Lab) => Promise<string>)[] = [
   async (lab) => {
     if (await lab.healthy()) {
@@ -94,6 +108,7 @@ const checks: ((lab: Lab) => Promise<string>)[] = [
     throw new Error(NOT_RUNNING);
   },
   checkModel,
+  checkComputer,
   checkAddress,
   checkBackups,
   checkSpace,

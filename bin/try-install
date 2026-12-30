@@ -14,7 +14,7 @@ grep "^Open this link to set up Lab: http://localhost:.*/set-password#" "$LAB_DI
 
 cd "$LAB_DIRECTORY"
 
-trap 'docker compose down --volumes' EXIT
+trap 'docker compose --profile "*" down --volumes' EXIT
 
 query() {
   docker compose exec -T postgres psql -U lab -d lab -Atc "$1"
@@ -30,9 +30,25 @@ curl --fail --silent --show-error \
   --json "{\"name\":\"foo\",\"password\":\"foo bar baz bob\",\"token\":\"${link#*#}\"}" \
   "$origin/api/auth/password/set"
 
-
+./lab computer | grep "Lab can now run code"
 ./lab searxng | grep "Connected SearXNG"
+
+{ ./lab doctor || true; } | grep "Lab can reach its computer"
+
+test "$(
+  docker compose exec -T computer \
+    curl --silent --proxy http://127.0.0.1:3128 http://example.com
+)" = "Sign in first."
+
+if docker compose exec -T computer curl --silent http://lab:3000/api/health; then
+  exit 1
+fi
+
 ./lab searxng off | grep "Disconnected SearXNG"
+grep "^COMPOSE_PROFILES=computer$" .env
+
+./lab computer off | grep "The computer is off"
+grep "^COMPOSE_PROFILES=$" .env
 
 query "create table foo as select 'bar' as value"
 ./lab backup
