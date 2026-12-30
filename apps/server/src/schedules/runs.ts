@@ -11,7 +11,7 @@ import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
 import { plain } from '../chats/message-search';
-import { db } from '../core/db';
+import { type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
@@ -33,6 +33,20 @@ export function settlesRun({ requestId, status }: SubmissionRecord) {
   return (
     requestId?.startsWith(REQUEST_PREFIX) === true &&
     (status === 'done' || status === 'unanswered')
+  );
+}
+
+function submissionOf(conversationId: ConversationId, requestId: string) {
+  return harness().commit(
+    (tx) => tx.submissionByRequest(conversationId, requestId),
+    BACKGROUND_CONTEXT
+  );
+}
+
+export async function wasSent({ conversationId, requestId }: Run) {
+  return (
+    conversationId !== null &&
+    (await submissionOf(conversationId, requestId)) !== undefined
   );
 }
 
@@ -79,8 +93,12 @@ export async function skipRun(id: number, reason: string) {
     .where(eq(table.id, id));
 }
 
-export async function moveRun(id: number, conversationId: ConversationId) {
-  await db.update(table).set({ conversationId }).where(eq(table.id, id));
+export async function moveRun(
+  tx: Transaction,
+  id: number,
+  conversationId: ConversationId
+) {
+  await tx.update(table).set({ conversationId }).where(eq(table.id, id));
 }
 
 export async function noteRun(id: number, note: string) {
@@ -219,10 +237,7 @@ export async function settleRuns(conversationId: ConversationId) {
     .orderBy(asc(table.id));
 
   for (const run of open) {
-    const submission = await harness().commit(
-      (tx) => tx.submissionByRequest(conversationId, run.requestId),
-      BACKGROUND_CONTEXT
-    );
+    const submission = await submissionOf(conversationId, run.requestId);
 
     const change = submission && (await outcome(run, submission));
 

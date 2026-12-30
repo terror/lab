@@ -794,6 +794,101 @@ test('runs do not pile up behind a question', async () => {
   ]);
 });
 
+test('a run that was still waiting before a crash is not skipped', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux'),
+    fauxAssistantMessage('foo'),
+    fauxAssistantMessage('bob')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await question(id);
+
+  const errors = [await fire(headers, id, 1), await fire(headers, id, 1)];
+
+  await call(headers, 'POST', `/conversations/${id}/answers`, {
+    answer: 'foo',
+    callId: 'qux',
+  });
+
+  await settle(id);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  expect({
+    errors,
+    runs: runs.map(({ status, text }: { status: string; text: string }) => [
+      status,
+      text,
+    ]),
+  }).toEqual({ errors: [null, null], runs: [['done', 'bob']] });
+});
+
+async function loseChat(headers: Headers) {
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ conversationId: null, nextRunAt: new Date('2026-01-01T00:00:00Z') })
+    .where(eq(schema.scheduledTask.id, id));
+
+  await db
+    .update(schema.scheduledRun)
+    .set({ conversationId: null })
+    .where(eq(schema.scheduledRun.taskId, id));
+
+  return id;
+}
+
+async function chatCount(headers: Headers) {
+  await settle();
+
+  return (await call(headers, 'GET', '/conversations')).body.conversations
+    .length;
+}
+
+test('a run that started a chat before a crash carries on in it', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const now = new Date('2026-01-01T00:00:30Z');
+
+  await loseChat(headers);
+  await runDueTasks(now);
+
+  await loseChat(headers);
+  await runDueTasks(now);
+
+  expect(await chatCount(headers)).toBe(2);
+});
+
+test('runs that overlap share one new chat', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const id = await loseChat(headers);
+
+  await Promise.all([
+    runDueTasks(new Date('2026-01-01T00:00:30Z')),
+    call(headers, 'POST', `/schedules/${id}/run`),
+  ]);
+
+  expect(await chatCount(headers)).toBe(2);
+});
+
 test('stopping an answer does not hand back a scheduled prompt', async () => {
   const headers = await signIn();
 
