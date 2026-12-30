@@ -5,7 +5,12 @@ import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { Attachment } from '@lab/protocol/schemas';
 
 import { isHeic, isImageType, readImage } from './attachment-images';
-import { checkText, type TextLimit, tooLarge } from './attachment-limits';
+import {
+  type TextLimit,
+  checkText,
+  tooLarge,
+  tooMuchText,
+} from './attachment-limits';
 import { checkOldOffice, officeFormat, readOffice } from './attachment-office';
 import { isPdf, readPdf } from './attachment-pdf';
 import {
@@ -70,9 +75,7 @@ export async function readAttachment(
   }
 
   if (file.size > limit.chars * 4) {
-    throw new Error(
-      `Couldn’t attach ${file.name} because it has too much text for ${limit.model}. Try a shorter file.`
-    );
+    throw new Error(tooMuchText(file.name, limit));
   }
 
   const text = decodeText(await file.arrayBuffer());

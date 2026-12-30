@@ -14,6 +14,7 @@ import {
   runTurns,
   traceTurns,
 } from '@/lib/chat/trace';
+import { copyWith } from '@/lib/clipboard';
 import type { Trace } from '@/lib/data/trace';
 import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,6 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { AllSteps } from './all-steps';
-import { copyWith } from './copy';
 import { StepView } from './step-view';
 import { openingTurn, statusOf, verdictOf } from './story';
 import { StoryView } from './story-view';
