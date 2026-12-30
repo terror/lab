@@ -78,7 +78,7 @@ function ProviderFields({
         );
       })}
       <FieldDescription>
-        Stored encrypted and only used by this server.
+        {provider.about ?? 'Stored encrypted and only used by this server.'}
       </FieldDescription>
     </>
   );

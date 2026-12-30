@@ -24,8 +24,14 @@ import { LocalModels } from './local-models';
 
 const list = new Intl.ListFormat('en');
 
-function savedFields({ fields }: Provider) {
-  return list.format(fields.map(({ label }) => withinSentence(label)));
+function deletion({ fields, name }: Provider) {
+  if (fields.length === 0) {
+    return `Lab will stop using ${name}. You can add it again later.`;
+  }
+
+  const saved = list.format(fields.map(({ label }) => withinSentence(label)));
+
+  return `Lab will delete the saved ${saved} for ${name}. This can’t be undone.`;
 }
 
 function ConnectedProvider({
@@ -50,14 +56,16 @@ function ConnectedProvider({
             </Button>
           )}
           {testing && <LocalModels onClose={() => setTesting(false)} />}
-          <Button
-            aria-label={`Edit ${provider.name}`}
-            onClick={onEdit}
-            size='sm'
-            variant='quiet'
-          >
-            Edit
-          </Button>
+          {provider.fields.length > 0 && (
+            <Button
+              aria-label={`Edit ${provider.name}`}
+              onClick={onEdit}
+              size='sm'
+              variant='quiet'
+            >
+              Edit
+            </Button>
+          )}
           <Options name={provider.name}>
             <DropdownMenuItem
               disabled={remove.isPending}
@@ -69,7 +77,7 @@ function ConnectedProvider({
           </Options>
           <ConfirmDialog
             action='Delete'
-            description={`Lab will delete the saved ${savedFields(provider)} for ${provider.name}. This can’t be undone.`}
+            description={deletion(provider)}
             onConfirm={() => remove.mutate()}
             onOpenChange={setConfirming}
             open={confirming}
@@ -82,7 +90,8 @@ function ConnectedProvider({
       <span className='flex min-w-0 flex-col'>
         <span className='truncate font-medium'>{provider.name}</span>
         <span className='truncate text-muted-foreground'>
-          {provider.fields.map(({ label }) => label).join(', ')}
+          {provider.fields.map(({ label }) => label).join(', ') ||
+            provider.kindLabel}
         </span>
       </span>
     </ListRow>

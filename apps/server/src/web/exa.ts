@@ -20,7 +20,7 @@ const EXA_URL = 'https://api.exa.ai';
 
 const MAX_PAGE_LENGTH = 1_000_000;
 
-const SNIPPET_LENGTH = 4_000;
+export const SNIPPET_LENGTH = 4_000;
 
 const DAY = 86_400_000;
 
@@ -28,7 +28,7 @@ const PAGE_AGE_HOURS = 24;
 
 const PAGE_IMAGES = 30;
 
-const RESULTS = 5;
+export const RESULTS = 5;
 
 const recencyDays: Record<WebRecency, number> = {
   day: 1,
@@ -37,16 +37,18 @@ const recencyDays: Record<WebRecency, number> = {
   year: 366,
 };
 
-const searchSchema = z.object({
-  results: z.array(
-    z.object({
-      highlights: z.array(z.string()).optional(),
-      image: z.string().nullish(),
-      publishedDate: z.string().nullish(),
-      title: z.string().nullish(),
-      url: z.string(),
-    })
-  ),
+export const searchSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        highlights: z.array(z.string()).optional(),
+        image: z.string().nullish(),
+        publishedDate: z.string().nullish(),
+        title: z.string().nullish(),
+        url: z.string(),
+      })
+    )
+    .default([]),
 });
 
 const contentsSchema = z.object({
@@ -189,12 +191,28 @@ export async function readWithExa(
   };
 }
 
+export function publishedSince(recency: WebRecency) {
+  return new Date(Date.now() - recencyDays[recency] * DAY).toISOString();
+}
+
+export function exaResults({
+  results,
+}: z.infer<typeof searchSchema>): WebResult[] {
+  return results.map(({ highlights, image, publishedDate, title, url }) => ({
+    image: image && isWebAddress(image) ? image : null,
+    published: publishedDate ?? null,
+    snippet: highlights?.join(' ').slice(0, SNIPPET_LENGTH) ?? '',
+    title: title ?? url,
+    url,
+  }));
+}
+
 export async function searchExa(
   conversationId: ConversationId,
   { domains, limit = RESULTS, query, recency }: SearchOptions,
   signal: AbortSignal | undefined
-): Promise<WebResult[]> {
-  const { results } = searchSchema.parse(
+) {
+  const found = searchSchema.parse(
     await exa(
       conversationId,
       '/search',
@@ -204,21 +222,11 @@ export async function searchExa(
         query,
         type: 'auto',
         ...(domains?.length && { includeDomains: domains }),
-        ...(recency && {
-          startPublishedDate: new Date(
-            Date.now() - recencyDays[recency] * DAY
-          ).toISOString(),
-        }),
+        ...(recency && { startPublishedDate: publishedSince(recency) }),
       },
       signal
     )
   );
 
-  return results.map(({ highlights, image, publishedDate, title, url }) => ({
-    image: image && isWebAddress(image) ? image : null,
-    published: publishedDate ?? null,
-    snippet: highlights?.join(' ') ?? '',
-    title: title ?? url,
-    url,
-  }));
+  return exaResults(found);
 }

@@ -4,12 +4,14 @@ import { PrivateAddressError } from '../core/addresses';
 import { apiKey } from '../core/credentials';
 import { within } from '../core/requests';
 import { EXA, readWithExa, searchExa } from './exa';
+import { EXA_FREE, searchExaFree } from './exa-free';
 import { readPage } from './page-reader';
 import { SEARXNG, searchSearxng, searxngAddress } from './searxng';
 import type { PageOptions, SearchOptions, WebPage } from './types';
 
 export const searchProviders = [
   { id: EXA, name: 'Exa' },
+  { id: EXA_FREE, name: 'Exa without a key' },
   { id: SEARXNG, name: 'SearXNG' },
 ];
 
@@ -18,7 +20,10 @@ const DIRECT_TIMEOUT = 8_000;
 const THIN_PAGE = 500;
 
 export async function searchAvailable() {
-  return ((await searxngAddress()) ?? (await apiKey(EXA))) !== undefined;
+  const connected =
+    (await searxngAddress()) ?? (await apiKey(EXA)) ?? (await apiKey(EXA_FREE));
+
+  return connected !== undefined;
 }
 
 export async function fetchPage(
@@ -58,7 +63,13 @@ export async function searchWeb(
 ) {
   const address = await searxngAddress();
 
-  return address
-    ? searchSearxng(address, options, signal)
-    : searchExa(conversationId, options, signal);
+  if (address) {
+    return searchSearxng(address, options, signal);
+  }
+
+  if (!(await apiKey(EXA)) && (await apiKey(EXA_FREE))) {
+    return searchExaFree(options, signal);
+  }
+
+  return searchExa(conversationId, options, signal);
 }
