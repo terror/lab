@@ -9,6 +9,15 @@ export type WebPage = {
   url: string;
 };
 
+export type UnparsedPage = {
+  html: string;
+  images?: boolean;
+  links?: boolean;
+  url: string;
+};
+
+export type ParsedPage = Pick<WebPage, 'images' | 'text' | 'title'>;
+
 export type WebResult = {
   image: string | null;
   published: string | null;

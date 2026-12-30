@@ -1,21 +1,25 @@
-import { Defuddle } from 'defuddle/node';
-import { parseHTML } from 'linkedom';
+import { once } from 'node:events';
+import { Worker } from 'node:worker_threads';
 
 import { openPublic } from '../core/open-public';
-import type { PageOptions, WebImage, WebPage } from './types';
+import { within } from '../core/requests';
+import { takeTurns } from '../core/turns';
+import { pageWorkerCode } from './page-worker-code' with { type: 'macro' };
+import type { PageOptions, ParsedPage, UnparsedPage, WebPage } from './types';
 
 const ACCEPT = 'text/html,application/xhtml+xml,text/*;q=0.9,*/*;q=0.5';
 
 const HTML_LENGTH = 3_000_000;
 
-const PAGE_IMAGES = 30;
+const PARSE_TIMEOUT = 10_000;
 
 const HTML = /^(?:text\/html|application\/xhtml\+xml)\b/i;
 
 const TEXT = /^(?:text\/|application\/(?:[\w.-]+\+)?(?:json|xml)\b)/i;
 
-const LINK =
-  /(!?)\[((?:\\.|[^\]\\]){0,1000})\]\((?:\([^()]{0,1000}\)|[^()]){0,4000}\)/g;
+const workerCode = pageWorkerCode();
+
+const inTurn = takeTurns(2);
 
 function charset(type: string, bytes: Uint8Array) {
   const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
@@ -36,22 +40,32 @@ function decode(type: string, bytes: Uint8Array) {
   }
 }
 
-function imagesIn(html: string, page: string) {
-  const images: WebImage[] = [];
+async function parsePage(page: UnparsedPage, stopped: AbortSignal | undefined) {
+  stopped?.throwIfAborted();
 
-  new HTMLRewriter()
-    .on('img[src]', {
-      element: (image) => {
-        const url = URL.parse(image.getAttribute('src') ?? '', page)?.href;
+  const signal = within(PARSE_TIMEOUT, stopped);
 
-        if (url && /^https?:/.test(url)) {
-          images.push({ alt: image.getAttribute('alt') ?? '', url });
-        }
-      },
-    })
-    .transform(html);
+  const worker = new Worker(workerCode, { eval: true, workerData: page });
 
-  return images.slice(0, PAGE_IMAGES);
+  try {
+    const [parsed] = (await once(worker, 'message', { signal })) as [
+      ParsedPage,
+    ];
+
+    return parsed;
+  } catch (error) {
+    stopped?.throwIfAborted();
+
+    if (signal.aborted) {
+      throw new Error(`Unable to read ${page.url}. It took too long.`, {
+        cause: error,
+      });
+    }
+
+    throw error;
+  } finally {
+    await worker.terminate();
+  }
 }
 
 export async function readPage(
@@ -76,30 +90,15 @@ export async function readPage(
 
   const html = source.slice(0, HTML_LENGTH);
 
-  const { document } = parseHTML(html) as unknown as { document: never };
+  const parsed = await inTurn(() =>
+    parsePage({ html, images, links, url }, signal)
+  );
 
-  const { content, title } = await Defuddle(document, url, {
-    markdown: true,
-    removeImages: true,
-    useAsync: false,
-  });
-
-  const text = links
-    ? content
-    : content.replaceAll(LINK, (_, image: string, label: string) =>
-        image ? '' : label
-      );
-
-  if (!text.trim()) {
+  if (!parsed.text.trim()) {
     throw new Error(
       `Unable to read ${url}. It has no text without running its scripts.`
     );
   }
 
-  return {
-    images: images ? imagesIn(html, url) : [],
-    text,
-    title: title || url,
-    url,
-  };
+  return { ...parsed, title: parsed.title || url, url };
 }
