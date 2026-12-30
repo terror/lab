@@ -24,6 +24,8 @@ type Run = { due?: boolean; key?: number | string };
 
 const POLL_MS = 30_000;
 
+const RETRY_MS = 5 * 60_000;
+
 async function waiting({ conversationId }: Row) {
   if (conversationId === null) {
     return false;
@@ -150,18 +152,33 @@ export async function runNow(ownerId: string, id: number, key: string) {
   return updated && toTask(updated);
 }
 
-async function attempt(row: Row, dueAt: Date) {
+async function runDue(row: Row, now: Date) {
+  const { nextRunAt: dueAt, ownerId } = row;
+
+  if (!dueAt || !(await policy(ownerId)).active) {
+    return;
+  }
+
+  const finish = (lastError: string | null) =>
+    transitionTask(row, { dueAt, kind: 'ran', lastError }, now);
+
   try {
     await runTask(row, { due: true, key: dueAt.getTime() });
-
-    return null;
   } catch (error) {
     if (!(error instanceof HTTPException)) {
       report(error);
+
+      if (now.getTime() - dueAt.getTime() < RETRY_MS) {
+        return;
+      }
     }
 
-    return reasonFor(error);
+    await finish(reasonFor(error));
+
+    return;
   }
+
+  await finish(null);
 }
 
 export async function runDueTasks(now = new Date()) {
@@ -171,17 +188,7 @@ export async function runDueTasks(now = new Date()) {
     .where(and(eq(table.enabled, true), lte(table.nextRunAt, now)));
 
   for (const row of due) {
-    if (!row.nextRunAt || !(await policy(row.ownerId)).active) {
-      continue;
-    }
-
-    const lastError = await attempt(row, row.nextRunAt);
-
-    await transitionTask(
-      row,
-      { dueAt: row.nextRunAt, kind: 'ran', lastError },
-      now
-    );
+    await runDue(row, now).catch(report);
   }
 }
 

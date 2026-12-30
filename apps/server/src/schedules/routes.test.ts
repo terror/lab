@@ -597,7 +597,7 @@ test('a task that could not start says why until it next runs', async () => {
       .set({ conversationId, nextRunAt: new Date('2026-01-01T00:00:00Z') })
       .where(eq(schema.scheduledTask.id, created.id));
 
-    await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+    await runDueTasks(new Date('2026-01-01T00:05:00Z'));
 
     return lastError();
   }
@@ -624,6 +624,70 @@ test('a task that could not start says why until it next runs', async () => {
     ran: null,
     unexpected: 'Something went wrong',
   });
+});
+
+test('a run that hits a passing problem is tried again', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: new Date('2026-01-01T00:00:00Z') })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
+
+  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  await runDueTasks(new Date('2026-01-01T00:01:00Z'));
+  await settle(id);
+
+  const [{ id: taskId, lastError, lastRunAt }] = (
+    await call(headers, 'GET', '/schedules')
+  ).body.tasks;
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  expect({
+    lastError,
+    lastRunAt,
+    runs: runs.map(({ status }: { status: string }) => status),
+  }).toEqual({
+    lastError: null,
+    lastRunAt: '2026-01-01T00:01:00.000Z',
+    runs: ['done'],
+  });
+});
+
+test('a task that can’t be scheduled does not hold up the others', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  await db.insert(schema.scheduledTask).values({
+    ...task,
+    cron: 'foo',
+    nextRunAt: new Date('2025-12-31T00:00:00Z'),
+    ownerId: (await conversationOwner(id)) ?? '',
+  });
+
+  onTestFinished(async () => {
+    await db
+      .delete(schema.scheduledTask)
+      .where(eq(schema.scheduledTask.cron, 'foo'));
+  });
+
+  await fire(headers, id, 1);
+
+  const [stored] = await db
+    .select({ lastRunAt: schema.scheduledTask.lastRunAt })
+    .from(schema.scheduledTask)
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  await settle();
+
+  expect(stored?.lastRunAt).toEqual(new Date(Date.UTC(2026, 0, 1, 1)));
 });
 
 test('a task says why its last run failed until the chat moves on', async () => {
