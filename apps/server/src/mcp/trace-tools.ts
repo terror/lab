@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { page, userDocs, descriptions } from '@lab/harness';
+import { page, descriptions } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
@@ -12,12 +12,10 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId, toEntryId } from '../core/ids';
 import { privateChat } from '../core/records';
-import { dayFormat } from '../core/timezone';
-import { readUserDoc } from '../core/user-docs';
+import { dayFormat, ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
 import { searchText } from '../http/validator';
 import { flushUsage } from '../usage/events';
-import { flushHelperUsage } from '../usage/helpers';
 import { chatSpends } from '../usage/spend';
 import { readOnlyTool } from './tool';
 
@@ -56,8 +54,7 @@ async function newestChats(
 ) {
   await flushHistory();
 
-  const timezone =
-    (await readUserDoc(userDocs.profile, ownerId))?.timezone ?? 'UTC';
+  const timezone = await ownerTimezone(ownerId);
 
   const chats = await findChats(ownerId, query, {
     limit: limit + 1,
@@ -130,7 +127,7 @@ const chatList = readOnlyTool({
       limit: LISTED_CHATS,
     });
 
-    await Promise.all([flushUsage(), flushHelperUsage()]);
+    await flushUsage();
 
     const spends = await chatSpends(chats.map(({ id }) => id));
 

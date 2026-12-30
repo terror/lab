@@ -1,5 +1,4 @@
 import { schema } from '@lab/db';
-import { userDocs } from '@lab/harness';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -9,11 +8,10 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { openChats } from '../core/records';
 import { queryRows } from '../core/rows';
-import { readUserDoc } from '../core/user-docs';
+import { ownerTimezone } from '../core/timezone';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
 import { flushUsage } from './events';
-import { flushHelperUsage } from './helpers';
 import { monthSpend, spendSchema } from './spend';
 
 const table = schema.usageEvent;
@@ -65,7 +63,7 @@ async function budget(ownerId: string) {
 const usage = new Hono()
   .use(requireUser)
   .get('/budget', async (c) => {
-    await Promise.all([flushUsage(), flushHelperUsage()]);
+    await flushUsage();
 
     return c.json(await budget(c.get('user').id));
   })
@@ -95,10 +93,9 @@ const usage = new Hono()
 
     const { days } = c.req.valid('query');
 
-    await Promise.all([flushUsage(), flushHelperUsage()]);
+    await flushUsage();
 
-    const zone =
-      (await readUserDoc(userDocs.profile, user.id))?.timezone ?? 'UTC';
+    const zone = await ownerTimezone(user.id);
 
     const today = sql`date_trunc('day', now() at time zone ${zone})`;
     const first = sql`${today} - make_interval(days => ${days - 1})`;

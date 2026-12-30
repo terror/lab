@@ -5,7 +5,7 @@ import { db } from '../core/db';
 import { chatOf } from '../core/records';
 import { chatPayer } from '../transcript/payer';
 import { entryPipeline } from '../transcript/pipeline';
-import { usageFields } from './helpers';
+import { flushHelperUsage, usageFields } from './helpers';
 
 const table = schema.usageEvent;
 
@@ -44,4 +44,6 @@ export const usagePipeline = entryPipeline({
   subagents: true,
 });
 
-export const flushUsage = usagePipeline.flush;
+export async function flushUsage() {
+  await Promise.all([usagePipeline.flush(), flushHelperUsage()]);
+}
