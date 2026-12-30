@@ -1,0 +1,36 @@
+# Documentation
+
+Run Lab on a computer of your own, with your own models if you like. One command
+sets it up.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
+```
+
+## Start
+
+- [Install](start/install.md): What you need, what the command does and how to
+  sign in.
+- [Use your own models](start/local-models.md): Connect Ollama, LM Studio,
+  llama.cpp or another server.
+- [Connect other services](start/services.md): Hosted models, web search, maps,
+  pictures and a computer for Lab.
+
+## Look after it
+
+- [Open Lab on your phone](running/address.md): Give Lab an address that works
+  on every device.
+- [People](running/people.md): Invite others, help them sign in and set limits.
+- [Updates and backups](running/backups.md): Stay up to date, go back to a
+  backup and move to another computer.
+- [When something is wrong](running/problems.md): Find out what broke and how to
+  fix it.
+
+## Reference
+
+- [Command line](reference/command-line.md): Ask Lab things and manage it from a
+  terminal.
+- [Coding agents](reference/coding-agents.md): Let Claude Code, Codex and others
+  work with Lab.
+- [Settings file](reference/settings-file.md): Every setting Lab reads when it
+  starts.

@@ -8,6 +8,7 @@ import { type Entry, GoogleButton } from './google-button';
 import { WorkspaceShot } from './workspace-shot';
 
 const pages = [
+  { href: '/docs', name: 'Documentation' },
   { href: '/privacy.html', name: 'Privacy' },
   { href: '/terms.html', name: 'Terms' },
   { href: 'https://github.com/terror/lab', name: 'GitHub' },

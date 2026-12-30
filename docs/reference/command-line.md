@@ -1,0 +1,96 @@
+# Command line
+
+The `lab` command is in the folder where you installed Lab. Run it on its own to
+see everything it can do.
+
+```sh
+cd ~/lab
+./lab
+```
+
+Commands about chats act as the admin. Those outside the first table came after
+version 0.9.0, so [update](../running/backups.md) if yours doesn’t have them.
+
+## Run Lab
+
+| Command          | What it does                          |
+| ---------------- | ------------------------------------- |
+| `start`          | Start Lab                             |
+| `stop`           | Stop Lab                              |
+| `update`         | Update to the latest version          |
+| `address URL`    | Change the address people open Lab at |
+| `logs`           | Show what Lab is doing                |
+| `backup`         | Back up Lab now                       |
+| `backups`        | See your backups, the newest last     |
+| `restore BACKUP` | Go back to a backup                   |
+
+## Check on it
+
+| Command   | What it does                                                        |
+| --------- | ------------------------------------------------------------------- |
+| `restart` | Stop Lab and start it again                                         |
+| `status`  | See the version, address and default model                          |
+| `doctor`  | Check that everything works, and how to fix what doesn’t            |
+| `usage`   | See what your chats used in the last 30 days. `--days 7` for a week |
+
+## Ask
+
+```sh
+./lab ask "What should we cook tonight?"
+```
+
+The answer appears as Lab writes it, followed by a link to the chat. To carry
+on, pass the number at the end of the link:
+
+```sh
+./lab ask --chat 12 "Something without fish"
+```
+
+End with `-` to add what you pipe in:
+
+```sh
+cat notes.txt | ./lab ask "Summarize this" -
+```
+
+| Command             | What it does                                 |
+| ------------------- | -------------------------------------------- |
+| `ask MESSAGE`       | Ask Lab something. `--model` picks the model |
+| `chats`             | See your latest chats. `--limit 50` for more |
+| `chats read CHAT`   | Read a chat                                  |
+| `chats delete CHAT` | Move a chat to the trash                     |
+| `search WORDS`      | Search your chats                            |
+
+## Scheduled tasks
+
+| Command                 | What it does             |
+| ----------------------- | ------------------------ |
+| `schedules`             | See your scheduled tasks |
+| `schedules run TASK`    | Run one now              |
+| `schedules pause TASK`  | Pause one                |
+| `schedules resume TASK` | Resume one               |
+
+## People
+
+| Command                     | What it does                                         |
+| --------------------------- | ---------------------------------------------------- |
+| `people`                    | See who uses Lab                                     |
+| `people invite EMAIL`       | Invite someone                                       |
+| `people link EMAIL`         | Get a link to set a password, yours without an email |
+| `people limit EMAIL AMOUNT` | Set how many dollars someone can spend a month       |
+| `people suspend EMAIL`      | Pause someone’s access                               |
+| `people remove EMAIL`       | Remove someone, or cancel their invite               |
+| `people restore EMAIL`      | Give someone their access back                       |
+
+## Models
+
+| Command                         | What it does                                             |
+| ------------------------------- | -------------------------------------------------------- |
+| `models`                        | See the models people can use                            |
+| `models default MODEL`          | Choose the model new chats use                           |
+| `models test MODEL`             | Check that a local model works with Lab, and how fast    |
+| `providers`                     | See what’s connected. `--all` for everything that can be |
+| `providers connect PROVIDER`    | Connect a provider                                       |
+| `providers disconnect PROVIDER` | Disconnect a provider and forget its key                 |
+
+`providers connect` asks for the key, so it doesn’t end up in your terminal’s
+history.

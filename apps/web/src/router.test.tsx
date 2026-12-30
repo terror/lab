@@ -378,3 +378,27 @@ test('home loads what a chat needs before one is opened', async () => {
 
   expect(router.state.location.pathname).toBe('/');
 });
+
+test('the documentation opens without signing in', async () => {
+  stubFetch(() => Response.json(null));
+
+  const screen = await renderApp();
+
+  void router.navigate({ href: '/docs' });
+
+  await screen
+    .getByRole('main')
+    .getByRole('link', { name: /^Updates and backups/ })
+    .click();
+
+  await expect
+    .element(screen.getByRole('heading', { level: 1 }))
+    .toHaveTextContent('Updates and backups');
+
+  expect([document.title, window.location.pathname]).toEqual([
+    'Updates and backups · Lab',
+    '/docs/running/backups',
+  ]);
+
+  router.history.push('/');
+});

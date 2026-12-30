@@ -1,0 +1,28 @@
+# Connect other services
+
+Lab can chat as soon as it has a model. Other things need a key from the service
+that does them. Add keys in Settings, then Providers, or from a terminal:
+
+```sh
+./lab providers --all
+./lab providers connect exa
+```
+
+| For                                                 | Connect                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| Hosted models                                       | Any provider in the list, such as Anthropic, OpenAI or OpenRouter |
+| Web search and reading pages                        | [Exa](https://exa.ai)                                             |
+| Maps and places                                     | [Geoapify](https://www.geoapify.com)                              |
+| Pictures and dictation                              | [Vercel AI Gateway](https://vercel.com/ai-gateway)                |
+| A computer where Lab runs code and works with files | [Vercel Sandbox](https://vercel.com/sandbox)                      |
+
+Lab hides what isn’t connected, so the model doesn’t try to use it.
+
+Keys are encrypted before Lab saves them. Everyone who uses your Lab shares
+them, so you may want to [set limits](../running/people.md).
+
+## What leaves your computer
+
+Each service gets what it needs to do its part: a hosted model gets the chat,
+Exa gets the search, and so on. A chat that uses a local model doesn’t move to a
+hosted one unless you say so.
