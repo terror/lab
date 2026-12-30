@@ -1,5 +1,9 @@
 const LOADED_MS = 200;
 
+function tell(frame, message) {
+  frame.contentWindow.postMessage(message, '*');
+}
+
 function startRunner({
   bridge,
   errorLength,
@@ -65,271 +69,222 @@ function startRunner({
     });
   });
 
-  const current = (source) =>
-    [shown, pending].some(
-      (index) => index >= 0 && frames[index].contentWindow === source
-    );
+  const fromLab = {
+    grabbable: () => tell(frames[shown], { type: 'grabbable' }),
+    picking: ({ on }) => {
+      picking = on === true;
+      tell(frames[shown], { on: picking, type: 'picking' });
+    },
+    render: ({ html, keep, run, scripts: allowed, title }) => {
+      if (typeof html !== 'string') {
+        return;
+      }
 
-  addEventListener('message', (event) => {
-    const data = event.data;
+      const scripts = allowed !== false;
+      const next = 1 - shown;
+      const frame = frames[next];
 
-    if (
-      !port &&
-      event.source === parent &&
-      data &&
-      data.type === 'lab:connect' &&
-      event.ports[0]
-    ) {
-      port = event.ports[0];
+      pending = next;
+      held = false;
 
-      port.addEventListener('message', ({ data: message }) => {
-        if (message && typeof message.dark === 'boolean') {
-          document.documentElement.style.colorScheme = message.dark
-            ? 'dark'
-            : 'light';
-        }
+      states[next] = { broke: false, keep: keep === true, run, scripts };
 
-        if (
-          message &&
-          message.type === 'render' &&
-          typeof message.html === 'string'
-        ) {
-          const scripts = message.scripts !== false;
-          const next = 1 - shown;
-
-          pending = next;
-          held = false;
-
-          states[next] = {
-            broke: false,
-            keep: message.keep === true,
-            run: message.run,
-            scripts,
-          };
-
-          calls.forEach((call, id) => {
-            if (call.source === frames[next].contentWindow) {
-              calls.delete(id);
-            }
-          });
-
-          frames[next].title =
-            typeof message.title === 'string' ? message.title : '';
-
-          frames[next].setAttribute(
-            'sandbox',
-            scripts ? 'allow-scripts allow-forms' : 'allow-forms'
-          );
-
-          frames[next].srcdoc =
-            prefetch + (scripts ? bridge : '') + message.html;
-        }
-
-        if (
-          message &&
-          message.type === 'title' &&
-          typeof message.title === 'string'
-        ) {
-          frames.forEach((frame) => {
-            frame.title = message.title;
-          });
-        }
-
-        if (
-          message &&
-          message.type === 'theme' &&
-          typeof message.theme === 'string'
-        ) {
-          frames.forEach((frame) =>
-            frame.contentWindow.postMessage(
-              { theme: message.theme, type: 'theme' },
-              '*'
-            )
-          );
-        }
-
-        if (message && message.type === 'picking') {
-          picking = message.on === true;
-
-          frames[shown].contentWindow.postMessage(
-            { on: picking, type: 'picking' },
-            '*'
-          );
-        }
-
-        if (message && message.type === 'grabbable') {
-          frames[shown].contentWindow.postMessage({ type: 'grabbable' }, '*');
-        }
-
-        if (message && message.type === 'test') {
-          frames[shown].contentWindow.postMessage(
-            { steps: message.steps, type: 'test' },
-            '*'
-          );
-        }
-
-        if (message && message.type === 'saved') {
-          frames.forEach((frame) =>
-            frame.contentWindow.postMessage(
-              { key: message.key, type: 'saved' },
-              '*'
-            )
-          );
-        }
-
-        const call =
-          message && message.type === 'reply' && calls.get(message.id);
-
-        if (call) {
-          calls.delete(message.id);
-
-          call.source.postMessage(
-            {
-              error: message.error,
-              id: call.id,
-              type: 'reply',
-              value: message.value,
-            },
-            '*'
-          );
+      calls.forEach((call, id) => {
+        if (call.frame === frame) {
+          calls.delete(id);
         }
       });
 
-      port.start();
-      port.postMessage({ type: 'ready' });
-      return;
-    }
+      frame.title = typeof title === 'string' ? title : '';
 
-    if (!port || !current(event.source) || !data) {
-      return;
-    }
+      frame.setAttribute(
+        'sandbox',
+        scripts ? 'allow-scripts allow-forms' : 'allow-forms'
+      );
 
-    if (data.type === 'size' && Number.isFinite(data.height)) {
-      if (event.source === frames[shown].contentWindow) {
-        port.postMessage({
-          type: 'size',
-          height: Math.min(Math.max(data.height, 0), 10000),
+      frame.srcdoc = prefetch + (scripts ? bridge : '') + html;
+    },
+    reply: ({ error, id, value }) => {
+      const call = calls.get(id);
+
+      if (call) {
+        calls.delete(id);
+        tell(call.frame, { error, id: call.id, type: 'reply', value });
+      }
+    },
+    saved: ({ key }) =>
+      frames.forEach((frame) => tell(frame, { key, type: 'saved' })),
+    test: ({ steps }) => tell(frames[shown], { steps, type: 'test' }),
+    theme: ({ theme }) => {
+      if (typeof theme === 'string') {
+        frames.forEach((frame) => tell(frame, { theme, type: 'theme' }));
+      }
+    },
+    title: ({ title }) => {
+      if (typeof title === 'string') {
+        frames.forEach((frame) => {
+          frame.title = title;
         });
       }
-    }
+    },
+  };
 
-    const index = frames.findIndex(
-      (frame) => frame.contentWindow === event.source
-    );
+  const fromApp = {
+    call: ({ args, id, method }, index) => {
+      if (typeof method !== 'string' || !Number.isInteger(id)) {
+        return;
+      }
 
-    if (data.type === 'loaded') {
-      loaded(index);
-    }
+      called += 1;
+      calls.set(called, { frame: frames[index], id });
 
-    if (data.type === 'error' && typeof data.message === 'string') {
-      if (index === pending && data.broke === true) {
+      port.postMessage({
+        active: navigator.userActivation.isActive,
+        args,
+        id: called,
+        method,
+        type: 'call',
+      });
+    },
+    error: ({ broke, message }, index) => {
+      if (typeof message !== 'string') {
+        return;
+      }
+
+      if (index === pending && broke === true) {
         states[index].broke = true;
       }
 
       port.postMessage({
         type: 'error',
-        message: data.message.slice(0, errorLength),
+        message: message.slice(0, errorLength),
         run: states[index].run,
       });
-    }
+    },
+    grab: ({ free, left, phase, top, touch, x, y }, index) => {
+      if (
+        index === shown &&
+        ['cancel', 'drop', 'move', 'start'].includes(phase) &&
+        [left, top, x, y].every(Number.isFinite)
+      ) {
+        port.postMessage({
+          type: 'grab',
+          free: free === true,
+          left,
+          phase,
+          top,
+          touch: touch === true,
+          x,
+          y,
+        });
+      }
+    },
+    loaded: (_, index) => loaded(index),
+    open: ({ url }, index) => {
+      if (
+        typeof url === 'string' &&
+        index === shown &&
+        navigator.userActivation.isActive
+      ) {
+        port.postMessage({ type: 'open', url: url.slice(0, messageLength) });
+      }
+    },
+    picked: ({ html, label, path }, index) => {
+      if (
+        picking &&
+        index === shown &&
+        navigator.userActivation.isActive &&
+        [html, label, path].every((value) => typeof value === 'string')
+      ) {
+        picking = false;
 
-    if (data.type === 'settled' && typeof data.blank === 'boolean') {
-      port.postMessage({
-        type: 'settled',
-        blank: data.blank,
-        run: states[index].run,
-      });
+        port.postMessage({
+          type: 'picked',
+          html: html.slice(0, partLength),
+          label: label.slice(0, partLength),
+          path: path.slice(0, partLength),
+        });
+      }
+    },
+    send: ({ text }) => {
+      if (typeof text === 'string' && navigator.userActivation.isActive) {
+        port.postMessage({ type: 'send', text: text.slice(0, messageLength) });
+      }
+    },
+    settled: ({ blank }, index) => {
+      if (typeof blank !== 'boolean') {
+        return;
+      }
+
+      port.postMessage({ type: 'settled', blank, run: states[index].run });
 
       if (held && index === pending) {
         pending = -1;
         held = false;
         drop(index);
       }
+    },
+    size: ({ height }, index) => {
+      if (Number.isFinite(height) && index === shown) {
+        port.postMessage({
+          type: 'size',
+          height: Math.min(Math.max(height, 0), 10000),
+        });
+      }
+    },
+    tested: ({ problem }) => {
+      if (typeof problem === 'string') {
+        port.postMessage({
+          type: 'tested',
+          problem: problem.slice(0, errorLength),
+        });
+      }
+    },
+    watch: () => port.postMessage({ type: 'watch' }),
+  };
+
+  const connect = (opened) => {
+    port = opened;
+
+    port.addEventListener('message', ({ data }) => {
+      if (!data) {
+        return;
+      }
+
+      if (typeof data.dark === 'boolean') {
+        document.documentElement.style.colorScheme = data.dark
+          ? 'dark'
+          : 'light';
+      }
+
+      if (Object.hasOwn(fromLab, data.type)) {
+        fromLab[data.type](data);
+      }
+    });
+
+    port.start();
+    port.postMessage({ type: 'ready' });
+  };
+
+  addEventListener('message', ({ data, ports, source }) => {
+    if (!data) {
+      return;
     }
 
-    if (
-      data.type === 'picked' &&
-      picking &&
-      event.source === frames[shown].contentWindow &&
-      navigator.userActivation.isActive &&
-      [data.html, data.label, data.path].every(
-        (value) => typeof value === 'string'
-      )
-    ) {
-      picking = false;
+    if (!port) {
+      if (source === parent && data.type === 'lab:connect' && ports[0]) {
+        connect(ports[0]);
+      }
 
-      port.postMessage({
-        type: 'picked',
-        html: data.html.slice(0, partLength),
-        label: data.label.slice(0, partLength),
-        path: data.path.slice(0, partLength),
-      });
+      return;
     }
 
-    if (
-      data.type === 'grab' &&
-      event.source === frames[shown].contentWindow &&
-      ['cancel', 'drop', 'move', 'start'].includes(data.phase) &&
-      [data.left, data.top, data.x, data.y].every(Number.isFinite)
-    ) {
-      port.postMessage({
-        type: 'grab',
-        free: data.free === true,
-        left: data.left,
-        phase: data.phase,
-        top: data.top,
-        touch: data.touch === true,
-        x: data.x,
-        y: data.y,
-      });
-    }
+    const index = [shown, pending].find(
+      (each) => each >= 0 && frames[each].contentWindow === source
+    );
 
-    if (data.type === 'tested' && typeof data.problem === 'string') {
-      port.postMessage({
-        type: 'tested',
-        problem: data.problem.slice(0, errorLength),
-      });
-    }
-
-    if (data.type === 'watch') {
-      port.postMessage({ type: 'watch' });
-    }
-
-    if (
-      data.type === 'send' &&
-      typeof data.text === 'string' &&
-      navigator.userActivation.isActive
-    ) {
-      port.postMessage({
-        type: 'send',
-        text: data.text.slice(0, messageLength),
-      });
-    }
-
-    if (
-      data.type === 'open' &&
-      typeof data.url === 'string' &&
-      event.source === frames[shown].contentWindow &&
-      navigator.userActivation.isActive
-    ) {
-      port.postMessage({ type: 'open', url: data.url.slice(0, messageLength) });
-    }
-
-    if (
-      data.type === 'call' &&
-      typeof data.method === 'string' &&
-      Number.isInteger(data.id)
-    ) {
-      called += 1;
-      calls.set(called, { id: data.id, source: event.source });
-
-      port.postMessage({
-        active: navigator.userActivation.isActive,
-        args: data.args,
-        id: called,
-        method: data.method,
-        type: 'call',
-      });
+    if (index !== undefined && Object.hasOwn(fromApp, data.type)) {
+      fromApp[data.type](data, index);
     }
   });
 }
