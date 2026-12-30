@@ -125,14 +125,11 @@ export function Landing({
           >
             <Say title='Your data'>
               <p>
-                No ads, nothing sold, and nothing used to train AI models. The
-                admin can’t open your chats in Lab, but does run the server that
-                stores them. AI providers and the companies that host Lab handle
-                messages too, as the{' '}
+                No ads, nothing sold, and nothing used to train AI models. The{' '}
                 <a className={inlineLink} href='/privacy.html'>
                   privacy page
                 </a>{' '}
-                explains.
+                says who handles your messages.
               </p>
               <p>
                 The{' '}
