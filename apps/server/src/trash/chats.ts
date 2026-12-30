@@ -12,7 +12,7 @@ import { liveChatsOf, purged, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { removeChatFolder } from '../sandbox/service';
-import type { Trashable } from './trashable';
+import type { Purge, Trashable } from './trashable';
 
 const table = schema.conversation;
 
@@ -145,6 +145,15 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
   return true;
 }
 
+async function unpurged(id: ConversationId): Promise<Purge> {
+  const left = await db.$count(
+    table,
+    and(eq(table.id, id), not(purged(table.id)))
+  );
+
+  return { status: left > 0 ? 'kept' : 'gone' };
+}
+
 export const conversations: Trashable = {
   trash: async (ownerId, id) => {
     const rows = await db
@@ -174,7 +183,7 @@ export const conversations: Trashable = {
       .where(trashed(ownerId, chat));
 
     if (!row?.deletedAt) {
-      return undefined;
+      return unpurged(chat);
     }
 
     const rows = await db
@@ -185,11 +194,14 @@ export const conversations: Trashable = {
 
     for (const { id: purging } of rows) {
       if (!(await purgeChat(ownerId, purging))) {
-        return undefined;
+        return unpurged(chat);
       }
     }
 
-    return rows.map(({ id: purgedId }) => purgedId);
+    return {
+      chats: rows.map(({ id: purgedId }) => purgedId),
+      status: 'purged',
+    };
   },
   restore: async (ownerId, id) => {
     const chat = toConversationId(id);

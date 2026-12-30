@@ -9,7 +9,7 @@ import { pruneUploads } from '../files/storage';
 import { removeProjectMemories } from '../memory/service';
 import { restoreProject, trashProject } from '../projects/service';
 import { purgeChat } from './chats';
-import type { Trashable } from './trashable';
+import type { Purge, Trashable } from './trashable';
 
 const table = schema.conversation;
 
@@ -26,6 +26,12 @@ function trashedProject(reader: Reader, ownerId: string, id: number) {
         isNotNull(projectTable.deletedAt)
       )
     );
+}
+
+async function unpurged(id: number): Promise<Purge> {
+  const left = await db.$count(projectTable, eq(projectTable.id, id));
+
+  return { status: left > 0 ? 'kept' : 'gone' };
 }
 
 export const projects: Trashable = {
@@ -60,7 +66,7 @@ export const projects: Trashable = {
       const [project] = await trashedProject(db, ownerId, id);
 
       if (!project || !(await purgeChat(ownerId, chat.id))) {
-        return undefined;
+        return unpurged(id);
       }
     }
 
@@ -86,12 +92,12 @@ export const projects: Trashable = {
     });
 
     if (!released) {
-      return undefined;
+      return unpurged(id);
     }
 
     await pruneUploads(ownerId, released).catch(report);
 
-    return chats.map((chat) => chat.id);
+    return { chats: chats.map((chat) => chat.id), status: 'purged' };
   },
   restore: restoreProject,
 };

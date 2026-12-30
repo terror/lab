@@ -40,8 +40,10 @@ const trash = new Hono()
   .delete('/:kind/:id', params, async (c) => {
     const { id, kind } = c.req.valid('param');
 
+    const purge = await purgeFromTrash(kind, c.get('user').id, id);
+
     const chats = found(
-      await purgeFromTrash(kind, c.get('user').id, id),
+      purge.status === 'purged' && purge.chats,
       'Not in the Trash'
     );
 

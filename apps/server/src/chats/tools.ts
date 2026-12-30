@@ -393,7 +393,9 @@ const trashPurge = waitingTool({
       };
     }
 
-    if (!(await purgeFromTrash(args.kind, ownerId, args.id))) {
+    const purge = await purgeFromTrash(args.kind, ownerId, args.id);
+
+    if (purge.status !== 'purged') {
       return failure('Nothing in the Trash has that id.');
     }
 
@@ -441,24 +443,28 @@ const trashEmpty = waitingTool({
       }),
       'The user declined to empty the Trash.',
       async () => {
-        const { failed } = await purgeAll(ownerId, items);
+        const { failed, kept } = await purgeAll(ownerId, items);
 
-        const deleted = items.filter((item) => !failed.includes(item));
+        const deleted = items.filter(
+          (item) => !failed.includes(item) && !kept.includes(item)
+        );
+
+        const left = [
+          failed.length > 0 &&
+            `Couldn’t delete ${itemNames(failed)}, still in the Trash.`,
+          kept.length > 0 &&
+            `Left ${itemNames(kept)} alone, no longer in the Trash.`,
+        ].filter((note) => note !== false);
 
         if (deleted.length === 0) {
-          return failure(
-            'Nothing could be deleted. It’s all still in the Trash.'
-          );
+          return failure(['Nothing was deleted.', ...left].join(' '));
         }
-
-        const left =
-          failed.length > 0
-            ? ` Couldn’t delete ${itemNames(failed)}, still in the Trash.`
-            : '';
 
         return {
           details: { items: deleted },
-          output: text(`Permanently deleted ${itemNames(deleted)}.${left}`),
+          output: text(
+            [`Permanently deleted ${itemNames(deleted)}.`, ...left].join(' ')
+          ),
         };
       }
     );
