@@ -211,18 +211,21 @@ export function SandboxFrame({
     title,
     tweaks,
   });
-  const grab = useRef(onGrab);
+  const props = {
+    onCall,
+    onError,
+    onGrab,
+    onHeld,
+    onPicked,
+    onSend,
+    onSettled,
+    onTested,
+    picking,
+    test,
+  };
+  const live = useRef(props);
   const grabbed = useRef({ left: 0, top: 0, x: 0, y: 0 });
-  const hold = useRef(onHeld);
-  const picked = useRef(onPicked);
-  const point = useRef(picking);
-  const report = useRef(onError);
   const reported = useRef(false);
-  const sendText = useRef(onSend);
-  const handle = useRef(onCall);
-  const settled = useRef(onSettled);
-  const steps = useRef(test);
-  const tested = useRef(onTested);
 
   const [kept] = useState(() => keptHeight(place));
   const [height, setHeight] = useState(from ?? kept ?? MIN_HEIGHT);
@@ -238,26 +241,8 @@ export function SandboxFrame({
     setPhase((current) => (before.includes(current) ? next : current));
 
   useEffect(() => {
-    grab.current = onGrab;
-    handle.current = onCall;
-    hold.current = onHeld;
-    picked.current = onPicked;
-    report.current = onError;
-    sendText.current = onSend;
-    settled.current = onSettled;
-    steps.current = test;
-    tested.current = onTested;
-  }, [
-    onCall,
-    onError,
-    onGrab,
-    onHeld,
-    onPicked,
-    onSend,
-    onSettled,
-    onTested,
-    test,
-  ]);
+    live.current = props;
+  });
 
   useEffect(() => {
     latest.current = {
@@ -273,7 +258,6 @@ export function SandboxFrame({
   }, [fill, html, kit, past, scripts]);
 
   useEffect(() => {
-    point.current = picking;
     port.current?.postMessage({ on: picking, type: 'picking' });
   }, [picking]);
 
@@ -342,7 +326,7 @@ export function SandboxFrame({
     const start = grabbed.current;
     const zoom = pageZoom(window);
 
-    grab.current?.({
+    live.current.onGrab?.({
       at: {
         x: start.left + (x - start.x) / zoom,
         y: start.top + (y - start.y) / zoom,
@@ -380,7 +364,7 @@ export function SandboxFrame({
 
       switch (message.type) {
         case 'call':
-          void answer(message, handle.current).then((reply) =>
+          void answer(message, live.current.onCall).then((reply) =>
             channel.port1.postMessage({
               ...reply,
               id: message.id,
@@ -389,13 +373,13 @@ export function SandboxFrame({
           );
           break;
         case 'error':
-          report.current?.(message.message);
+          live.current.onError?.(message.message);
           break;
         case 'grab':
           relayGrab(message);
           break;
         case 'held':
-          hold.current?.();
+          live.current.onHeld?.();
           break;
         case 'open':
           if (navigator.userActivation.isActive) {
@@ -404,33 +388,36 @@ export function SandboxFrame({
 
           break;
         case 'picked':
-          picked.current?.(message);
+          live.current.onPicked?.(message);
           break;
         case 'ready':
           channel.port1.postMessage(renderMessage(latest.current));
           break;
         case 'send':
           if (navigator.userActivation.isActive) {
-            sendText.current?.(message.text);
+            live.current.onSend?.(message.text);
           }
 
           break;
         case 'settled':
-          settled.current?.(message.blank);
+          live.current.onSettled?.(message.blank);
 
-          if (steps.current) {
-            channel.port1.postMessage({ steps: steps.current, type: 'test' });
+          if (live.current.test) {
+            channel.port1.postMessage({
+              steps: live.current.test,
+              type: 'test',
+            });
           }
 
           break;
         case 'shown':
           advance(['waiting'], 'drawn');
 
-          if (grab.current) {
+          if (live.current.onGrab) {
             channel.port1.postMessage({ type: 'grabbable' });
           }
 
-          if (point.current) {
+          if (live.current.picking) {
             channel.port1.postMessage({ on: true, type: 'picking' });
           }
 
@@ -440,7 +427,7 @@ export function SandboxFrame({
           setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
           break;
         case 'tested':
-          tested.current?.(message.problem);
+          live.current.onTested?.(message.problem);
           break;
         case 'watch':
           setWatching(true);
