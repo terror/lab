@@ -1,10 +1,10 @@
 import { useBranch } from '@/lib/data/branches';
 import {
-  useDeleteChat,
   useMoveChat,
   usePinChat,
   useRenameChat,
 } from '@/lib/data/chat-changes';
+import { useMoveToTrash } from '@/lib/data/trash';
 import { useIsPresent } from 'motion/react';
 import { type RefObject, useLayoutEffect } from 'react';
 
@@ -48,7 +48,10 @@ export function useChatActions(
   const { pin, pinned } = usePinChat(chat, listed);
   const rename = useRenameChat(chat.id);
   const move = useMoveChat(chat.id, listed);
-  const remove = useDeleteChat(chat.id);
+  const remove = useMoveToTrash(
+    { id: chat.id, kind: 'conversation' },
+    (path) => path === `/c/${chat.id}`
+  );
   const branch = useBranch(chat.id);
 
   return {

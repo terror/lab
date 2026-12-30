@@ -1,4 +1,3 @@
-import { undoToast } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +8,6 @@ import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 import { invalidateAll } from './mutations';
 import { movedToast, projectsQueryOptions } from './projects';
-import { trashedQueryKeys, useUndoTrash } from './trash';
 
 async function updateConversation(
   id: number,
@@ -23,12 +21,6 @@ async function updateConversation(
 ) {
   await call(
     client.conversations[':id'].$patch({ param: { id: String(id) }, json })
-  );
-}
-
-async function deleteConversation(id: number) {
-  await call(
-    client.conversations[':id'].$delete({ param: { id: String(id) } })
   );
 }
 
@@ -113,34 +105,6 @@ export function useKeepChat(id: number) {
       }
 
       await invalidateAll(queryClient, [conversationsQueryKey]);
-    },
-  });
-}
-
-export function useDeleteChat(id: number) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const currentPath = useCurrentPath();
-  const undo = useUndoTrash();
-
-  return useMutation({
-    mutationFn: () => deleteConversation(id),
-    onSuccess: async () => {
-      const viewing = currentPath() === `/c/${id}`;
-
-      undoToast('Chat moved to Trash.', () =>
-        undo({ id, kind: 'conversation' }, async () => {
-          if (viewing) {
-            await navigate({ params: { id }, to: '/c/$id' });
-          }
-        })
-      );
-
-      if (viewing) {
-        await navigate({ to: '/' });
-      }
-
-      await invalidateAll(queryClient, trashedQueryKeys);
     },
   });
 }
