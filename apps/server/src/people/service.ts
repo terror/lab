@@ -7,7 +7,6 @@ import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
 import { flushUsage } from '../usage/events';
-import { flushHelperUsage } from '../usage/helpers';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
 
@@ -20,7 +19,7 @@ async function joined() {
 }
 
 export async function listPeople() {
-  await Promise.all([flushUsage(), flushHelperUsage()]);
+  await flushUsage();
 
   const [users, members, spends] = await Promise.all([
     joined(),

@@ -94,23 +94,25 @@ export async function branchPoint(
   };
 }
 
+const givenEntry = z.number().int().positive().transform(toEntryId);
+
 export const branchSchema = z.discriminatedUnion('kind', [
   z.object({
-    entryId: z.number().int().positive().transform(toEntryId).optional(),
+    entryId: givenEntry.optional(),
     kind: z.literal('fork'),
   }),
   z.object({
     content: z.string().trim().min(1, 'A message needs text'),
-    entryId: z.number().int().positive().transform(toEntryId),
+    entryId: givenEntry,
     kind: z.literal('edit'),
   }),
   z.object({
-    entryId: z.number().int().positive().transform(toEntryId),
+    entryId: givenEntry,
     kind: z.literal('retry'),
     model: modelSchema.optional(),
   }),
   draftSchema.extend({
-    entryId: z.number().int().positive().transform(toEntryId),
+    entryId: givenEntry,
     kind: z.literal('side'),
     model: modelSchema.optional(),
   }),
