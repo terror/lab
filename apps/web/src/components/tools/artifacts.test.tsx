@@ -183,12 +183,12 @@ const trial = (active: boolean, steps?: object[]) => (
 
 test('a hidden copy of an app runs Lab’s test without saving anything', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
-  const ports = captureFrame();
+  const ports = captureFrame('baz test');
   const steps = [{ do: 'click', target: 'foo' }];
 
   await renderWithRouter(() => trial(true, steps));
 
-  await expect.poll(() => ports).toHaveLength(2);
+  await expect.poll(() => ports).toHaveLength(1);
 
   const received: unknown[] = [];
   const [port] = ports;
