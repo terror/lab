@@ -17,6 +17,8 @@ export type SandboxComputer = {
   networkMode: () => Promise<NetworkMode>;
 };
 
+export type RunningCommand = { group: string; id: string; startedAt: number };
+
 export type SandboxProvider = {
   destroy(computer: string): Promise<void>;
   inspect(computer: string): Promise<ComputerState | undefined>;
@@ -33,6 +35,8 @@ export type SandboxProvider = {
       command: string;
       cwd: string;
       onOutput: (chunk: string) => void;
+      onStart?: (running: RunningCommand) => Promise<unknown>;
+      running?: RunningCommand;
       signal: AbortSignal | undefined;
       sites?: readonly string[];
       timeoutMs: number;

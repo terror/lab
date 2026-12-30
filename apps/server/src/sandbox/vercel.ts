@@ -1,4 +1,4 @@
-import type { NetworkMode } from '@lab/harness';
+import { type NetworkMode, templates } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import {
   APIError,
@@ -8,8 +8,14 @@ import {
 } from '@vercel/sandbox';
 import { Writable } from 'node:stream';
 
+import { harnessClosed } from '../core/harness';
 import { report } from '../core/report';
-import { type SandboxComputer, type SandboxProvider, quoted } from './provider';
+import {
+  type RunningCommand,
+  type SandboxComputer,
+  type SandboxProvider,
+  quoted,
+} from './provider';
 
 const IDLE_TIMEOUT_MS = 10 * 60_000;
 
@@ -223,6 +229,28 @@ async function hangUp(state: Computer, sandbox: Sandbox) {
   });
 }
 
+async function follow(
+  sandbox: Sandbox,
+  { id }: RunningCommand,
+  onOutput: (chunk: string) => void,
+  signal: AbortSignal
+) {
+  try {
+    const command = await sandbox.getCommand(id, { signal });
+
+    for await (const { data } of command.logs({ signal })) {
+      onOutput(data);
+    }
+
+    return await command.wait({ signal });
+  } catch (error) {
+    signal.throwIfAborted();
+    report(error);
+
+    throw new Error(templates.restarted, { cause: error });
+  }
+}
+
 function cancelStop(state: Computer) {
   clearTimeout(state.stopping);
   state.stopping = undefined;
@@ -346,7 +374,16 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
     },
     run: async (
       computer,
-      { command, cwd, onOutput, signal, sites = [], timeoutMs }
+      {
+        command,
+        cwd,
+        onOutput,
+        onStart,
+        running,
+        signal,
+        sites = [],
+        timeoutMs,
+      }
     ) => {
       const sandbox = await open(computer);
 
@@ -370,9 +407,15 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
       const connection = new AbortController();
 
-      const group = `/tmp/lab-${crypto.randomUUID()}`;
+      const group = running?.group ?? `/tmp/lab-${crypto.randomUUID()}`;
 
       const stop = async () => {
+        if (await harnessClosed()) {
+          connection.abort(signal?.reason);
+
+          return;
+        }
+
         await sandbox
           .runCommand({
             args: [
@@ -405,6 +448,19 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
           await applyNetwork();
         }
 
+        if (running) {
+          const { exitCode } = await follow(
+            sandbox,
+            running,
+            onOutput,
+            connection.signal
+          );
+
+          return { exitCode };
+        }
+
+        const startedAt = Date.now();
+
         const finished = await sandbox.runCommand({
           args: [
             '-s',
@@ -415,6 +471,9 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
             `echo $PPID > ${group}; trap 'rm -f ${group}' EXIT; mkdir -p ${quoted(cwd)} && cd ${quoted(cwd)} || exit 1\n${command}`,
           ],
           cmd: 'timeout',
+          onStart: async ({ cmdId: id }) => {
+            await onStart?.({ group, id, startedAt }).catch(report);
+          },
           signal: connection.signal,
           stderr: sink,
           stdout: sink,
@@ -427,13 +486,15 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
         state.running -= 1;
 
-        if (state.approved.delete(sites)) {
+        const left = signal?.aborted === true && (await harnessClosed());
+
+        if (state.approved.delete(sites) && !left) {
           state.lingering = true;
 
           await applyNetwork().catch(report);
         }
 
-        if (state.lingering) {
+        if (state.lingering && !left) {
           await state.enqueue(() => hangUp(state, sandbox)).catch(report);
         }
       }

@@ -26,6 +26,7 @@ import { sandboxSave, sandboxUpload } from './library-tools';
 import { macConnected } from './mac';
 import { computerMove } from './move-tool';
 import { placeOf } from './place';
+import type { RunningCommand } from './provider';
 import { sandboxRead } from './read-tool';
 import { sitesToApprove } from './sites';
 
@@ -79,14 +80,18 @@ const sandboxExec = waitingTool({
       return whenApproved(
         asked,
         'The user declined to run this command.',
-        (approval) =>
-          changing<ToolDetails<'sandbox_exec'>>(
+        async (approval) => {
+          const running = await api.memo<RunningCommand>('command', context);
+
+          return changing<ToolDetails<'sandbox_exec'>>(
             api,
             context,
             async (where) => {
               const run = await runCommand(where, {
                 command,
                 onOutput: (chunk) => api.output(chunk),
+                onStart: (started) => api.memo('command', started, context),
+                running,
                 signal: context.abortSignal,
                 sites: approving,
                 timeoutMs: timeout * 1_000,
@@ -111,8 +116,9 @@ const sandboxExec = waitingTool({
                 ),
               };
             },
-            approval
-          )
+            { approval, resuming: running !== undefined }
+          );
+        }
       );
     }),
 });

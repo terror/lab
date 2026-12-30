@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import type { NetworkMode } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
@@ -8,9 +9,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle } from '../../test/client';
+import { call, chat, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../core/credentials';
+import { harness } from '../core/harness';
+import { startPipelines } from '../pipelines';
+import { openLabHarness } from '../runtime';
 import { downloads, readUpTo, settling, vercel } from './vercel';
 
 test('reading a file stops at the limit', async () => {
@@ -435,6 +439,82 @@ test.skipIf(!Bun.which('timeout'))(
     });
   }
 );
+
+test('a command carries on while Lab restarts', async () => {
+  const headers = await signIn();
+
+  await useVercel();
+
+  const started = Promise.withResolvers<void>();
+
+  const commands: string[] = [];
+
+  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    getCommand: async (id: string) => ({
+      logs: async function* () {
+        yield { data: `${id} bar`, stream: 'stdout' };
+      },
+      wait: async () => ({ exitCode: 0 }),
+    }),
+    runCommand: async ({
+      cmd,
+      onStart,
+      signal,
+    }: {
+      cmd: string;
+      onStart?: (command: { cmdId: string }) => Promise<void>;
+      signal: AbortSignal;
+    }) => {
+      commands.push(cmd);
+
+      await onStart?.({ cmdId: 'foo' });
+
+      started.resolve();
+
+      const stopped = Promise.withResolvers<never>();
+
+      signal.addEventListener('abort', () => stopped.reject(signal.reason));
+
+      return stopped.promise;
+    },
+    update: async () => undefined,
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { value: new Date(Date.now() + 600_000) },
+    keepLastSnapshots: { value: { count: 1 } },
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  script(
+    toolCall('sandbox_exec', { command: 'baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await started.promise;
+
+  await harness().close(BACKGROUND_CONTEXT);
+  await openLabHarness();
+
+  startPipelines();
+  harness().resume();
+
+  await settle(body.id);
+
+  expect({
+    commands,
+    outputs: await toolOutputs(headers, body.id),
+  }).toEqual({
+    commands: ['timeout'],
+    outputs: ['Exit code 0\n\nfoo bar'],
+  });
+});
 
 test('a computer outlives a long command, keeps one saved copy, and leaves none when reset', async () => {
   const headers = await signIn();
