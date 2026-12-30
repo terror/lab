@@ -24,24 +24,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useToolConversation } from '@/lib/chat/tool-history';
-import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
+import { useAppFrame } from '@/lib/data/app-frame';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { refreshArtifact, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
-import { useLibraryImages } from '@/lib/data/library';
 import { useMoment } from '@/lib/feel/moment';
 import { APP_KIT } from '@lab/app-kit/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AppWindow, Code, Download, Eye } from 'lucide-react';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { PreviewCode } from './previews';
 
@@ -106,26 +98,20 @@ function painted(html: string) {
 function Working({ artifact }: { artifact: Shown }) {
   const conversationId = useToolConversation();
 
-  const readOnly = useContext(ReadOnly);
-
-  const html = useLibraryImages(artifact.html, conversationId);
-
-  const onCall = useMemo(
-    () => artifactCalls(conversationId, artifact.id, readOnly),
-    [artifact.id, conversationId, readOnly]
-  );
-
-  const onWatch = useSaves(conversationId, artifact.id);
+  const frame = useAppFrame({
+    artifactId: artifact.id,
+    conversationId,
+    html: artifact.html,
+    reader: useContext(ReadOnly),
+  });
 
   return (
     <div style={{ height: PREVIEW_HEIGHT }}>
-      {html !== undefined && (
+      {frame && (
         <SandboxFrame
+          {...frame}
           fill
-          html={html}
           kit={artifact.kit}
-          onCall={onCall}
-          onWatch={onWatch}
           title={artifact.title}
         />
       )}
@@ -306,20 +292,18 @@ function Preview({
   const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
 
-  const onCall = useMemo(
-    () => artifactCalls(conversationId, artifact.id, readOnly),
-    [artifact.id, conversationId, readOnly]
-  );
-
-  const onWatch = useSaves(conversationId, artifact.id);
+  const frame = useAppFrame({
+    artifactId: artifact.id,
+    conversationId,
+    html: artifact.html,
+    reader: readOnly,
+  });
 
   const onSend = readOnly
     ? undefined
     : (message: string) => setDraft((current) => addToDraft(current, message));
 
   const { title, version } = artifact;
-
-  const html = useLibraryImages(artifact.html, conversationId);
 
   const place = appSeed(conversationId, artifact.id);
 
@@ -351,7 +335,7 @@ function Preview({
               <DropdownMenuItem
                 onSelect={() =>
                   download.mutate({
-                    html: html ?? artifact.html,
+                    html: frame?.html ?? artifact.html,
                     kit: artifact.kit,
                     title,
                   })
@@ -383,25 +367,20 @@ function Preview({
           <div
             hidden={showCode}
             style={{
-              minHeight:
-                html === undefined
-                  ? (keptHeight(place) ?? MIN_HEIGHT)
-                  : undefined,
+              minHeight: frame ? undefined : (keptHeight(place) ?? MIN_HEIGHT),
             }}
           >
-            {html !== undefined && (
+            {frame && (
               <SandboxFrame
+                {...frame}
                 arriving={arrival && develop}
                 from={arrival ? PREVIEW_HEIGHT : undefined}
                 glide={glide}
-                html={html}
                 kit={artifact.kit}
-                onCall={onCall}
                 onError={onError}
                 onHeld={onHeld}
                 onSend={onSend}
                 onSettled={onSettled}
-                onWatch={onWatch}
                 place={place}
                 title={title}
               />
