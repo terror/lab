@@ -183,30 +183,10 @@ export const moments = {
     tier: 'run',
     use: 'An image develops from a grey blur into color as it loads.',
   },
-  'landing.dress': {
+  'landing.run': {
     reduced: 'skip',
     tier: 'ambient',
-    use: 'You change what the flask on the signed-out page wears, and the new outfit drops on.',
-  },
-  'landing.feed': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'You feed the cat on one screen of the signed-out page, and the other screen follows a moment later.',
-  },
-  'landing.poke': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'You press an object on the signed-out page, so it hops and its neighbours jolt. A flask fizzes and a bell swings.',
-  },
-  'landing.pour': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'You drop something in the flask on the signed-out page, which brews it and pours out the result.',
-  },
-  'landing.ring': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'The watched tickets go on sale on the signed-out page, so the bell rings.',
+    use: 'The example run on the signed-out page works through its steps one at a time, and the flask above it works too.',
   },
   'landing.talk': {
     reduced: 'skip',

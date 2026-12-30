@@ -1,4 +1,4 @@
-import type { ApprovedAnswer } from '@/components/asks/approval-card';
+import type { ApprovedAnswer } from '@/components/asks/approval-prompt';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import type { ToolDetails, ToolName } from '@lab/protocol/details';

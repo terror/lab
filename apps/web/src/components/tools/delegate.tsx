@@ -1,35 +1,19 @@
 import { Markdown } from '@/components/markdown/markdown';
+import { SubagentCard, SubagentLine } from '@/components/shared/subagent-card';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ProgressCount } from '@/components/ui/progress-count';
-import { StatusIcon } from '@/components/ui/status-icon';
 import {
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
 } from '@/components/ui/trace';
-import { fade, spring, stagger } from '@/lib/feel/motion';
-import { plural } from '@/lib/format';
 import type { ToolDetails } from '@lab/protocol/details';
-import { ChevronRight, PanelRight, Split } from 'lucide-react';
-import { AnimatePresence, m } from 'motion/react';
+import { PanelRight, Split } from 'lucide-react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 import { field, text } from './format';
 import type { ToolRenderers, TypedView } from './types';
 
 export type Subagent = ToolDetails<'delegate'>['subagents'][number];
-
-export const states = {
-  done: { label: 'Done', line: undefined },
-  failed: { label: 'Failed', line: 'error' },
-  running: { label: 'Running', line: undefined },
-  stopped: { label: 'Stopped', line: 'pending' },
-} as const;
 
 export const OpenSubagent = createContext<
   { open: (id: number) => void; shown: number | undefined } | undefined
@@ -76,32 +60,7 @@ function Row({
 
   const state = laneState(status, active);
 
-  const { label, line } = states[state];
-
-  const heading = (
-    <TraceLine className='h-6.5' status={line}>
-      <TraceIcon className='relative'>
-        <AnimatePresence initial={false}>
-          <m.span
-            key={state}
-            animate={{ opacity: 1, scale: 1 }}
-            className='absolute inset-0 flex items-center justify-center'
-            exit={{ opacity: 0, scale: 0 }}
-            initial={{ opacity: 0, scale: 0.6 }}
-            transition={{
-              ...fade.fast,
-              delay: index * stagger,
-              scale: { ...spring.pop, delay: index * stagger },
-            }}
-          >
-            <StatusIcon status={state} />
-          </m.span>
-        </AnimatePresence>
-      </TraceIcon>
-      <TraceTitle>{title}</TraceTitle>
-      <span className='sr-only'>{label}</span>
-    </TraceLine>
-  );
+  const heading = <SubagentLine index={index} state={state} title={title} />;
 
   const reason = state === 'failed' && summary && (
     <p className='pb-1.5 pl-6 text-sm wrap-break-word text-destructive'>
@@ -177,35 +136,19 @@ function Subagents(view: TypedView<'delegate'>) {
   }
 
   return (
-    <Card className='gap-0 py-3.5' variant='inset'>
-      <TraceCollapsible onOpenChange={setOpen} open={open}>
-        <CollapsibleTrigger className='group/lanes flex w-full items-center gap-2 rounded-control text-left text-sm'>
-          <Split aria-hidden='true' className='size-4 text-muted-foreground' />
-          <span className='min-w-0 truncate font-medium'>
-            {plural(list.length, 'subagent')}
-          </span>
-          <span className='ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
-            <ProgressCount done={tally(list, 'done')} total={list.length} />
-            {failures(list)}
-          </span>
-          <ChevronRight
-            aria-hidden='true'
-            className='size-4 text-muted-foreground transition-transform group-aria-expanded/lanes:rotate-90'
-          />
-        </CollapsibleTrigger>
-        <div className='-mx-2'>
-          <TraceCollapsibleContent className='mt-2 mb-0 ml-0 border-l-0 pr-0 pl-0'>
-            <ul className='flex flex-col px-2'>
-              {list.map((subagent, index) => (
-                <li key={index} className='flex min-w-0 flex-col'>
-                  <Row active={view.active} index={index} subagent={subagent} />
-                </li>
-              ))}
-            </ul>
-          </TraceCollapsibleContent>
-        </div>
-      </TraceCollapsible>
-    </Card>
+    <SubagentCard
+      done={tally(list, 'done')}
+      note={failures(list)}
+      onOpenChange={setOpen}
+      open={open}
+      total={list.length}
+    >
+      {list.map((subagent, index) => (
+        <li key={index} className='flex min-w-0 flex-col'>
+          <Row active={view.active} index={index} subagent={subagent} />
+        </li>
+      ))}
+    </SubagentCard>
   );
 }
 
