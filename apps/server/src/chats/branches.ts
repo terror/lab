@@ -354,6 +354,8 @@ export async function branchChat(
       ? await resend(source, entry, request.content)
       : await regenerate(ownerId, request.model);
 
+  await keepChat(source.id);
+
   return startBranch(ownerId, source, {
     agent: change,
     projectId,

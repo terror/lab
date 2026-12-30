@@ -62,6 +62,22 @@ test('a side chat knows the chat up to an answer and is listed once it is kept',
   );
 });
 
+test('editing a message in a side chat keeps it too', async () => {
+  const { headers, id, side } = await started();
+
+  const asked = (await entries(headers, side)).findLast(
+    ({ kind }) => kind === 'lab.message'
+  )!;
+
+  const edited = await branch(headers, side, {
+    content: 'baz',
+    entryId: asked.id,
+    kind: 'edit',
+  });
+
+  expect(await listedIn(headers)).toEqual([edited, side, id]);
+});
+
 test('a side chat whose title can’t be asked for is still started', async () => {
   const conversationOf = harness().conversation.bind(harness());
 
