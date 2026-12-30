@@ -1,3 +1,4 @@
+import type { AgentState } from '@earendil-works/pi-durable';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -25,17 +26,7 @@ export const workspaceMember = pgTable('workspace_member', {
 
 type ModelKey = { id: string; provider: string };
 
-type DefaultModel = ModelKey & {
-  thinkingLevel?:
-    | 'off'
-    | 'minimal'
-    | 'low'
-    | 'medium'
-    | 'high'
-    | 'xhigh'
-    | 'max'
-    | undefined;
-};
+type DefaultModel = ModelKey & Pick<AgentState, 'thinkingLevel'>;
 
 export const workspace = pgTable(
   'workspace',
