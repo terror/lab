@@ -17,13 +17,8 @@ import {
 } from '@lab/harness';
 
 import { domain, mayOpen, rememberFound } from './addresses';
-import {
-  type WebImage,
-  type WebResult,
-  fetchPage,
-  searchAvailable,
-  searchWeb,
-} from './service';
+import { fetchPage, searchAvailable, searchWeb } from './service';
+import type { WebImage, WebResult } from './types';
 
 const UNSEEN =
   'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat. Find it with web_search, or read a page that links to it with links set to true. If neither turns it up, ask the user for the link.';

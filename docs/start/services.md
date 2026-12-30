@@ -19,8 +19,8 @@ that does them. Add keys in Settings, then Providers, or from a terminal:
 Lab hides what isn’t connected, so the model doesn’t try to use it.
 
 Lab can read web pages without any of these. Send it a link and it opens the
-page from your computer. Pages that only appear once their scripts run need Exa,
-which reads pages for Lab when it’s connected.
+page from your computer. Some pages refuse that, or only appear once their
+scripts run. When Exa is connected, Lab asks it for those.
 
 Keys are encrypted before Lab saves them. Everyone who uses your Lab shares
 them, so you may want to [set limits](../running/people.md).
@@ -28,5 +28,5 @@ them, so you may want to [set limits](../running/people.md).
 ## What leaves your computer
 
 Each service gets what it needs to do its part: a hosted model gets the chat,
-Exa gets the search, and so on. A chat that uses a local model doesn’t move to a
-hosted one unless you say so.
+Exa gets the search or the address of a page Lab couldn’t read, and so on. A
+chat that uses a local model doesn’t move to a hosted one unless you say so.

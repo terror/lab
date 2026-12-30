@@ -14,6 +14,7 @@ const article = `<html><head><title>Foo</title></head><body>
 </body></html>`;
 
 const pages: Record<string, () => Response> = {
+  '/bare': html('<article><a href="/foo"><img src="/foo.png"></a></article>'),
   '/empty': html('<div id="foo"></div><script>bar()</script>'),
   '/foo': html(article),
   '/inside': () => Response.redirect('http://127.0.0.1/foo'),
@@ -27,9 +28,10 @@ const pages: Record<string, () => Response> = {
 };
 
 function read(path: string, options = {}) {
-  return readPage(`${pictureSite}${path}`, options, undefined).catch(
-    (error: Error) => error.message
-  );
+  return readPage(
+    { url: `${pictureSite}${path}`, ...options },
+    undefined
+  ).catch((error: Error) => error.message);
 }
 
 test('pages are read as text without a service', async () => {
@@ -42,6 +44,7 @@ test('pages are read as text without a service', async () => {
   const page = { images: [], title: 'Foo', url: `${pictureSite}/foo` };
 
   expect({
+    bare: await read('/bare'),
     empty: await read('/empty'),
     full: await read('/foo', { images: true, links: true }),
     inside: await read('/inside'),
@@ -51,6 +54,7 @@ test('pages are read as text without a service', async () => {
     moved: await read('/moved'),
     pdf: await read('/pdf'),
   }).toEqual({
+    bare: `Unable to read ${pictureSite}/bare. It has no text without running its scripts.`,
     empty: `Unable to read ${pictureSite}/empty. It has no text without running its scripts.`,
     full: {
       ...page,
