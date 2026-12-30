@@ -2,7 +2,9 @@ import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { BlockList, isIP } from 'node:net';
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
+import web from 'node:stream/web';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 
 const blocked = new BlockList();
 
@@ -100,6 +102,13 @@ export async function resolveAddress(host: string, refuse: Check) {
 
 const NULL_BODY = new Set([204, 205, 304]);
 
+const decoders = new Map([
+  ['br', createBrotliDecompress],
+  ['deflate', createInflate],
+  ['gzip', createGunzip],
+  ['x-gzip', createGunzip],
+]);
+
 const RESPONSE_LIMIT = 10_000_000;
 
 export type Fetch = (
@@ -137,6 +146,23 @@ export function limitResponses(fetcher: Fetch): Fetch {
   };
 }
 
+function contentOf(response: http.IncomingMessage) {
+  const encoding = response.headers['content-encoding']?.toLowerCase() ?? '';
+
+  const decoder = decoders.get(encoding)?.();
+
+  if (!decoder) {
+    return Readable.toWeb(response) as unknown as ReadableStream<Uint8Array>;
+  }
+
+  delete response.headers['content-encoding'];
+  delete response.headers['content-length'];
+
+  return web.ReadableStream.from(
+    pipeline(response, decoder, () => undefined)
+  ) as unknown as ReadableStream<Uint8Array>;
+}
+
 export async function guardedFetch(
   url: string | URL,
   init: RequestInit | undefined,
@@ -157,7 +183,11 @@ export async function guardedFetch(
   return new Promise<Response>((resolve, reject) => {
     const outgoing = (target.protocol === 'https:' ? https : http).request(
       {
-        headers: { ...Object.fromEntries(request.headers), host: target.host },
+        headers: {
+          'accept-encoding': 'identity',
+          ...Object.fromEntries(request.headers),
+          host: target.host,
+        },
         host: address,
         method: request.method,
         path: `${target.pathname}${target.search}`,
@@ -178,14 +208,12 @@ export async function guardedFetch(
           return;
         }
 
+        const stream = NULL_BODY.has(status) ? null : contentOf(response);
+
         const headers = Object.entries(response.headers).flatMap(
           ([name, value]) =>
             [value ?? []].flat().map((item): [string, string] => [name, item])
         );
-
-        const stream = NULL_BODY.has(status)
-          ? null
-          : (Readable.toWeb(response) as unknown as ReadableStream<Uint8Array>);
 
         resolve(
           new Response(stream, {
