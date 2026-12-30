@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { descriptions } from '@lab/harness';
+import { mcpDescriptions } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
@@ -188,7 +188,7 @@ async function progress(id: ConversationId) {
 
 const modelList = readOnlyTool({
   name: 'model_list',
-  description: descriptions.modelList,
+  description: mcpDescriptions.modelList,
   input: z.object({}),
   run: async () => {
     const [{ models }, usual] = await Promise.all([
@@ -212,7 +212,7 @@ const modelList = readOnlyTool({
 
 const chatStart = changingTool({
   name: 'chat_start',
-  description: descriptions.chatStart,
+  description: mcpDescriptions.chatStart,
   input: z.object({ message, model }),
   run: async ({ agent, user }, { message: content, model: wanted }) => {
     checkRate('agentMessages', user.id);
@@ -232,7 +232,7 @@ const chatStart = changingTool({
 
 const chatSend = changingTool({
   name: 'chat_send',
-  description: descriptions.chatSend,
+  description: mcpDescriptions.chatSend,
   input: z.object({
     chat,
     message,
@@ -260,7 +260,7 @@ const chatSend = changingTool({
 
 const chatWait = readOnlyTool({
   name: 'chat_wait',
-  description: descriptions.chatWait({ seconds: WAIT_SECONDS }),
+  description: mcpDescriptions.chatWait({ seconds: WAIT_SECONDS }),
   input: z.object({ chat }),
   run: async (user, { chat: id }) =>
     progress((await agentChat(user.id, id)).id),
@@ -268,7 +268,7 @@ const chatWait = readOnlyTool({
 
 const chatAnswer = changingTool({
   name: 'chat_answer',
-  description: descriptions.chatAnswer,
+  description: mcpDescriptions.chatAnswer,
   input: z.object({
     answer: z.string().trim().min(1).max(ANSWER_LENGTH),
     call: z.string().min(1).max(200).describe('The call from chat_wait.'),
@@ -304,7 +304,7 @@ const chatAnswer = changingTool({
 
 const chatStop = changingTool({
   name: 'chat_stop',
-  description: descriptions.chatStop,
+  description: mcpDescriptions.chatStop,
   input: z.object({ chat }),
   run: async ({ user }, { chat: id }) => {
     const conversation = await agentChat(user.id, id);
@@ -319,7 +319,7 @@ const chatStop = changingTool({
 
 const chatRetry = changingTool({
   name: 'chat_retry',
-  description: descriptions.chatRetry,
+  description: mcpDescriptions.chatRetry,
   input: z.object({ chat, model }),
   run: async ({ user }, { chat: id, model: wanted }) => {
     const conversation = await agentChat(user.id, id);

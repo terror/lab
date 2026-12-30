@@ -15,7 +15,6 @@ import {
   readTool,
   text,
   templates,
-  descriptions,
 } from '@lab/harness';
 import { homeSizeNames } from '@lab/protocol/home';
 import {
@@ -68,7 +67,6 @@ function savedText(
 
 const stateRead = readTool({
   name: 'artifact_state_read',
-  description: descriptions.artifactStateRead,
   parameters: obj({ chat: chatParameter, id: artifactId }),
   execute: async ({ chat, id }, api, context) => {
     const artifact = await findArtifact(api, context, { chat, id });
@@ -106,7 +104,6 @@ function checked(value: string) {
 
 const stateUpdate = labTool({
   name: 'artifact_state_update',
-  description: descriptions.artifactStateUpdate,
   callers: ['model', 'tools'],
   parameters: obj({
     chat: chatParameter,
@@ -175,7 +172,6 @@ const stateUpdate = labTool({
 
 const list = readTool({
   name: 'artifact_list',
-  description: descriptions.artifactList,
   parameters: obj({
     query: opt(
       str({
@@ -227,7 +223,6 @@ const HOME_LIMIT = 50;
 
 const arrange = labTool({
   name: 'artifact_arrange',
-  description: descriptions.artifactArrange,
   callers: ['model', 'tools'],
   executionMode: 'sequential',
   parameters: obj({
@@ -281,7 +276,6 @@ const arrange = labTool({
 
 const home = labTool({
   name: 'artifact_home',
-  description: descriptions.artifactHome,
   callers: ['model', 'tools'],
   parameters: obj({
     chat: chatParameter,

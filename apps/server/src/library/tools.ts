@@ -10,16 +10,13 @@ import {
   listing,
   page,
   text,
-  descriptions,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { type LibraryEntry, libraryKinds } from '@lab/protocol/details';
-import { SEARCH_LENGTH } from '@lab/protocol/lengths';
+import { FILE_READ_LENGTH, SEARCH_LENGTH } from '@lab/protocol/lengths';
 
 import { requireOwner } from '../core/records';
 import { readLibrary, searchLibrary } from './service';
-
-const READ_LENGTH = 100_000;
 
 const SEARCH_LIMIT = 20;
 
@@ -29,7 +26,6 @@ function line({ chat, createdAt, id, kind, name, size }: LibraryEntry) {
 
 const search = readTool({
   name: 'library_search',
-  description: descriptions.librarySearch,
   parameters: obj({
     kind: opt(oneOf(libraryKinds)),
     query: opt(
@@ -64,10 +60,9 @@ const search = readTool({
 
 const read = readTool({
   name: 'library_read',
-  description: descriptions.libraryRead({ length: READ_LENGTH }),
   parameters: obj({
     id: int({ minimum: 1 }),
-    length: opt(int({ maximum: READ_LENGTH, minimum: 1 })),
+    length: opt(int({ maximum: FILE_READ_LENGTH, minimum: 1 })),
     offset: opt(int({ minimum: 0 })),
   }),
   execute: async ({ id, length, offset }, api) => {
@@ -86,10 +81,15 @@ const read = readTool({
           ),
         };
       case 'file': {
-        const shown = page(content.text, offset ?? 0, length ?? READ_LENGTH, {
-          ending: 'file',
-          next: (end) => `Call library_read with offset ${end} to continue.`,
-        });
+        const shown = page(
+          content.text,
+          offset ?? 0,
+          length ?? FILE_READ_LENGTH,
+          {
+            ending: 'file',
+            next: (end) => `Call library_read with offset ${end} to continue.`,
+          }
+        );
 
         return {
           details: {

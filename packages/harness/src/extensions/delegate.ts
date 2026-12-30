@@ -14,7 +14,7 @@ import {
 import { arr, obj, str } from '@earendil-works/pi-schema';
 import type { ToolName } from '@lab/protocol/details';
 
-import { descriptions, templates } from '../prompts';
+import { templates } from '../prompts';
 import { TOOL_ERRORS } from './errors';
 import { errorMessage, failure, once, text } from './results';
 import { labTool } from './tool';
@@ -137,7 +137,6 @@ async function report(
 export function delegate(admit: Admit, granted: Granted) {
   const delegateTool = labTool({
     name: 'delegate',
-    description: descriptions.delegate,
     callers: ['model'],
     replay: 'safe',
     parameters: obj({

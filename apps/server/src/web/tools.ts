@@ -14,7 +14,6 @@ import {
   page,
   text,
   templates,
-  descriptions,
 } from '@lab/harness';
 
 import { domain, mayOpen, rememberFound } from './addresses';
@@ -58,7 +57,6 @@ function pictured(images: readonly WebImage[]) {
 
 const webSearch = readTool({
   name: 'web_search',
-  description: descriptions.webSearch,
   parameters: obj({
     domains: opt(
       arr(str({ minLength: 1 }), {
@@ -117,7 +115,6 @@ const webSearch = readTool({
 
 const webFetch = readTool({
   name: 'web_fetch',
-  description: descriptions.webFetch,
   parameters: obj({
     fresh: opt(
       bool({

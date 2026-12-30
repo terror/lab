@@ -13,7 +13,6 @@ import {
   text,
   userDocs,
   templates,
-  descriptions,
 } from '@lab/harness';
 import type { Approval, ToolDetails } from '@lab/protocol/details';
 
@@ -40,7 +39,6 @@ const list = new Intl.ListFormat('en');
 
 const sandboxExec = waitingTool({
   name: 'sandbox_exec',
-  description: descriptions.sandboxExec,
   parameters: obj({
     command: str({
       description: 'The shell command to run.',

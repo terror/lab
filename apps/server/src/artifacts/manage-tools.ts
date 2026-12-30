@@ -3,7 +3,6 @@ import {
   artifactId,
   bool,
   changeArtifact,
-  descriptions,
   failure,
   int,
   labTool,
@@ -45,7 +44,6 @@ const foreign = (title: string) =>
 export const rename = labTool({
   name: 'artifact_rename',
   trims: ['title'],
-  description: descriptions.artifactRename,
   callers: ['model', 'tools'],
   executionMode: 'sequential',
   parameters: obj({
@@ -88,7 +86,6 @@ export const rename = labTool({
 
 export const move = labTool({
   name: 'artifact_move',
-  description: descriptions.artifactMove,
   callers: ['model', 'tools'],
   parameters: obj({
     chat: chatParameter,
@@ -137,7 +134,6 @@ export const move = labTool({
 
 export const copy = labTool({
   name: 'artifact_copy',
-  description: descriptions.artifactCopy,
   callers: ['model', 'tools'],
   parameters: obj({ chat: chatParameter, id: artifactId }),
   execute: async ({ chat, id }, api, context) => {
@@ -167,7 +163,6 @@ export const copy = labTool({
 
 export const versions = readTool({
   name: 'artifact_versions',
-  description: descriptions.artifactVersions,
   parameters: obj({ chat: chatParameter, id: artifactId }),
   execute: async ({ chat, id }, api, context) => {
     const found = await findArtifact(api, context, { chat, id });
@@ -199,7 +194,6 @@ export const versions = readTool({
 
 export const restore = labTool({
   name: 'artifact_restore',
-  description: descriptions.artifactRestore,
   callers: ['model', 'tools'],
   executionMode: 'sequential',
   parameters: obj({
@@ -242,7 +236,6 @@ export const restore = labTool({
 
 export const remove = waitingTool({
   name: 'artifact_delete',
-  description: descriptions.artifactDelete,
   parameters: obj({ chat: chatParameter, id: artifactId }),
   execute: async ({ chat, id }, api, context) => {
     const target = await once(api, 'target', context, async () => {
@@ -292,7 +285,6 @@ export const remove = waitingTool({
 
 export const share = waitingTool({
   name: 'artifact_share',
-  description: descriptions.artifactShare,
   parameters: obj({
     chat: chatParameter,
     id: artifactId,

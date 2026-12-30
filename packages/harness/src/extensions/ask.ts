@@ -1,14 +1,12 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
 
-import { descriptions } from '../prompts';
 import { waitForAnswer } from './host-input';
 import { failure, text } from './results';
 import { waitingTool } from './tool';
 
 const askUser = waitingTool({
   name: 'ask_user',
-  description: descriptions.askUser,
   parameters: obj({
     options: arr(str({ maxLength: 200, minLength: 1 }), {
       description: 'Two to six short answers to choose from.',

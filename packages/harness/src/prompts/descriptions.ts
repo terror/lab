@@ -1,3 +1,10 @@
+import type { ToolName } from '@lab/protocol/details';
+import {
+  CHAT_LIST_LIMIT,
+  CHAT_READ_LENGTH,
+  FILE_READ_LENGTH,
+} from '@lab/protocol/lengths';
+
 import saving from './notes/saving.jinja' with { type: 'text' };
 import { fixed, template } from './template';
 import artifactArrange from './tools/artifact_arrange.jinja' with { type: 'text' };
@@ -16,21 +23,14 @@ import artifactStateUpdate from './tools/artifact_state_update.jinja' with { typ
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
 import artifactVersions from './tools/artifact_versions.jinja' with { type: 'text' };
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
-import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
 import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
 import chatFork from './tools/chat_fork.jinja' with { type: 'text' };
-import chatList from './tools/chat_list.jinja' with { type: 'text' };
 import chatMove from './tools/chat_move.jinja' with { type: 'text' };
 import chatPin from './tools/chat_pin.jinja' with { type: 'text' };
 import chatRead from './tools/chat_read.jinja' with { type: 'text' };
 import chatRename from './tools/chat_rename.jinja' with { type: 'text' };
-import chatRetry from './tools/chat_retry.jinja' with { type: 'text' };
 import chatSearch from './tools/chat_search.jinja' with { type: 'text' };
-import chatSend from './tools/chat_send.jinja' with { type: 'text' };
 import chatShare from './tools/chat_share.jinja' with { type: 'text' };
-import chatStart from './tools/chat_start.jinja' with { type: 'text' };
-import chatStop from './tools/chat_stop.jinja' with { type: 'text' };
-import chatWait from './tools/chat_wait.jinja' with { type: 'text' };
 import computerMove from './tools/computer_move.jinja' with { type: 'text' };
 import connectorAdd from './tools/connector_add.jinja' with { type: 'text' };
 import connectorList from './tools/connector_list.jinja' with { type: 'text' };
@@ -47,7 +47,6 @@ import locationAsk from './tools/location_ask.jinja' with { type: 'text' };
 import mapShow from './tools/map_show.jinja' with { type: 'text' };
 import memoryRead from './tools/memory_read.jinja' with { type: 'text' };
 import memoryUpdate from './tools/memory_update.jinja' with { type: 'text' };
-import modelList from './tools/model_list.jinja' with { type: 'text' };
 import placeSearch from './tools/place_search.jinja' with { type: 'text' };
 import planUpdate from './tools/plan_update.jinja' with { type: 'text' };
 import preferencesUpdate from './tools/preferences_update.jinja' with { type: 'text' };
@@ -80,9 +79,6 @@ import skillDelete from './tools/skill_delete.jinja' with { type: 'text' };
 import skillRead from './tools/skill_read.jinja' with { type: 'text' };
 import skillUpdate from './tools/skill_update.jinja' with { type: 'text' };
 import toolOutputRead from './tools/tool_output_read.jinja' with { type: 'text' };
-import traceFailures from './tools/trace_failures.jinja' with { type: 'text' };
-import traceRead from './tools/trace_read.jinja' with { type: 'text' };
-import traceStep from './tools/trace_step.jinja' with { type: 'text' };
 import trashEmpty from './tools/trash_empty.jinja' with { type: 'text' };
 import trashList from './tools/trash_list.jinja' with { type: 'text' };
 import trashPurge from './tools/trash_purge.jinja' with { type: 'text' };
@@ -95,93 +91,90 @@ function guarded(source: string) {
 }
 
 export const descriptions = {
-  artifactArrange: fixed(artifactArrange),
-  artifactCopy: fixed(artifactCopy),
-  artifactCreate: fixed(artifactCreate),
-  artifactDelete: fixed(artifactDelete),
-  artifactHome: fixed(artifactHome),
-  artifactList: fixed(artifactList),
-  artifactMove: fixed(artifactMove),
-  artifactRead: fixed(artifactRead),
-  artifactRename: fixed(artifactRename),
-  artifactRestore: fixed(artifactRestore),
-  artifactShare: fixed(artifactShare),
-  artifactStateRead: fixed(artifactStateRead),
-  artifactStateUpdate: fixed(artifactStateUpdate),
-  artifactUpdate: fixed(artifactUpdate),
-  artifactVersions: fixed(artifactVersions),
-  askUser: fixed(askUser),
-  chatAnswer: fixed(chatAnswer),
-  chatDelete: fixed(chatDelete),
-  chatList: template<{ limit: number }>(chatList),
-  chatFork: fixed(chatFork),
-  chatMove: fixed(chatMove),
-  chatPin: fixed(chatPin),
-  chatRead: template<{ length: number }>(chatRead),
-  chatRename: fixed(chatRename),
-  chatRetry: fixed(chatRetry),
-  chatShare: fixed(chatShare),
-  chatSearch: template<{ limit: number }>(chatSearch),
-  chatSend: fixed(chatSend),
-  chatStart: fixed(chatStart),
-  chatStop: fixed(chatStop),
-  chatWait: template<{ seconds: number }>(chatWait),
-  computerMove: fixed(computerMove),
-  connectorAdd: fixed(connectorAdd),
-  connectorList: fixed(connectorList),
-  connectorRemove: fixed(connectorRemove),
-  connectorUpdate: fixed(connectorUpdate),
+  artifact_arrange: fixed(artifactArrange),
+  artifact_copy: fixed(artifactCopy),
+  artifact_create: fixed(artifactCreate),
+  artifact_delete: fixed(artifactDelete),
+  artifact_home: fixed(artifactHome),
+  artifact_list: fixed(artifactList),
+  artifact_move: fixed(artifactMove),
+  artifact_read: fixed(artifactRead),
+  artifact_rename: fixed(artifactRename),
+  artifact_restore: fixed(artifactRestore),
+  artifact_share: fixed(artifactShare),
+  artifact_state_read: fixed(artifactStateRead),
+  artifact_state_update: fixed(artifactStateUpdate),
+  artifact_update: fixed(artifactUpdate),
+  artifact_versions: fixed(artifactVersions),
+  ask_user: fixed(askUser),
+  chat_delete: fixed(chatDelete),
+  chat_fork: fixed(chatFork),
+  chat_move: fixed(chatMove),
+  chat_pin: fixed(chatPin),
+  chat_read: template<{ length: number }>(chatRead)({
+    length: CHAT_READ_LENGTH,
+  }),
+  chat_rename: fixed(chatRename),
+  chat_search: template<{ limit: number }>(chatSearch)({
+    limit: CHAT_LIST_LIMIT,
+  }),
+  chat_share: fixed(chatShare),
+  computer_move: fixed(computerMove),
+  connector_add: fixed(connectorAdd),
+  connector_list: fixed(connectorList),
+  connector_remove: fixed(connectorRemove),
+  connector_update: fixed(connectorUpdate),
   delegate: fixed(delegate),
   directions: fixed(directions),
   forget: fixed(forget),
-  imageGenerate: fixed(imageGenerate),
-  imageShow: fixed(imageShow),
-  libraryRead: template<{ length: number }>(libraryRead),
-  librarySearch: fixed(librarySearch),
-  locationAsk: fixed(locationAsk),
-  mapShow: fixed(mapShow),
-  memoryRead: fixed(memoryRead),
-  memoryUpdate: guarded(memoryUpdate),
-  modelList: fixed(modelList),
-  placeSearch: fixed(placeSearch),
-  planUpdate: fixed(planUpdate),
-  preferencesUpdate: fixed(preferencesUpdate),
-  projectCreate: fixed(projectCreate),
-  projectDelete: fixed(projectDelete),
-  projectFileAdd: fixed(projectFileAdd),
-  projectFileDelete: fixed(projectFileDelete),
-  projectFileList: fixed(projectFileList),
-  projectFileRead: template<{ length: number }>(projectFileRead),
-  projectList: fixed(projectList),
-  projectUpdate: fixed(projectUpdate),
+  image_generate: fixed(imageGenerate),
+  image_show: fixed(imageShow),
+  library_read: template<{ length: number }>(libraryRead)({
+    length: FILE_READ_LENGTH,
+  }),
+  library_search: fixed(librarySearch),
+  location_ask: fixed(locationAsk),
+  map_show: fixed(mapShow),
+  memory_read: fixed(memoryRead),
+  memory_update: guarded(memoryUpdate),
+  place_search: fixed(placeSearch),
+  plan_update: fixed(planUpdate),
+  preferences_update: fixed(preferencesUpdate),
+  project_create: fixed(projectCreate),
+  project_delete: fixed(projectDelete),
+  project_file_add: fixed(projectFileAdd),
+  project_file_delete: fixed(projectFileDelete),
+  project_file_list: fixed(projectFileList),
+  project_file_read: template<{ length: number }>(projectFileRead)({
+    length: FILE_READ_LENGTH,
+  }),
+  project_list: fixed(projectList),
+  project_update: fixed(projectUpdate),
   remember: guarded(remember),
-  sandboxEdit: fixed(sandboxEdit),
-  sandboxExec: fixed(sandboxExec),
-  sandboxList: fixed(sandboxList),
-  sandboxRead: fixed(sandboxRead),
-  sandboxSave: fixed(sandboxSave),
-  sandboxSearch: fixed(sandboxSearch),
-  sandboxUpload: fixed(sandboxUpload),
-  sandboxWrite: fixed(sandboxWrite),
-  scheduleCreate: fixed(scheduleCreate),
-  scheduleDelete: fixed(scheduleDelete),
-  scheduleList: fixed(scheduleList),
-  scheduleRun: fixed(scheduleRun),
-  scheduleRuns: fixed(scheduleRuns),
-  scheduleUnchanged: fixed(scheduleUnchanged),
-  scheduleUpdate: fixed(scheduleUpdate),
-  skillCreate: fixed(skillCreate),
-  skillDelete: fixed(skillDelete),
-  skillRead: fixed(skillRead),
-  skillUpdate: fixed(skillUpdate),
-  toolOutputRead: fixed(toolOutputRead),
-  traceFailures: template<{ chats: number }>(traceFailures),
-  traceRead: template<{ steps: number }>(traceRead),
-  traceStep: template<{ length: number }>(traceStep),
-  trashEmpty: fixed(trashEmpty),
-  trashList: fixed(trashList),
-  trashPurge: fixed(trashPurge),
-  trashRestore: fixed(trashRestore),
-  webFetch: fixed(webFetch),
-  webSearch: fixed(webSearch),
-};
+  sandbox_edit: fixed(sandboxEdit),
+  sandbox_exec: fixed(sandboxExec),
+  sandbox_list: fixed(sandboxList),
+  sandbox_read: fixed(sandboxRead),
+  sandbox_save: fixed(sandboxSave),
+  sandbox_search: fixed(sandboxSearch),
+  sandbox_upload: fixed(sandboxUpload),
+  sandbox_write: fixed(sandboxWrite),
+  schedule_create: fixed(scheduleCreate),
+  schedule_delete: fixed(scheduleDelete),
+  schedule_list: fixed(scheduleList),
+  schedule_run: fixed(scheduleRun),
+  schedule_runs: fixed(scheduleRuns),
+  schedule_unchanged: fixed(scheduleUnchanged),
+  schedule_update: fixed(scheduleUpdate),
+  skill_create: fixed(skillCreate),
+  skill_delete: fixed(skillDelete),
+  skill_read: fixed(skillRead),
+  skill_update: fixed(skillUpdate),
+  tool_output_read: fixed(toolOutputRead),
+  trash_empty: fixed(trashEmpty),
+  trash_list: fixed(trashList),
+  trash_purge: fixed(trashPurge),
+  trash_restore: fixed(trashRestore),
+  web_fetch: fixed(webFetch),
+  web_search: fixed(webSearch),
+} satisfies Record<Exclude<ToolName, 'codemode'>, string>;

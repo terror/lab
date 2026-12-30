@@ -1,5 +1,7 @@
 import { type ToolRegistration, defineTool } from '@earendil-works/pi-durable';
-import type { StoredDetails, ToolName } from '@lab/protocol/details';
+import type { StoredDetails } from '@lab/protocol/details';
+
+import { descriptions } from '../prompts';
 
 type ToolArgs<TParameters extends object> = Parameters<
   ToolRegistration<TParameters>['execute']
@@ -19,15 +21,17 @@ export function trimmed<Args>(args: Args, keys: readonly (keyof Args)[]): Args {
   return { ...args, ...Object.fromEntries(texts) };
 }
 
-type Definition<
-  Name extends ToolName,
-  TParameters extends object,
-> = ToolRegistration<TParameters, StoredDetails<Name>> & {
+type Described = keyof typeof descriptions;
+
+type Definition<Name extends Described, TParameters extends object> = Pick<
+  ToolRegistration<TParameters, StoredDetails<Name>>,
+  Exclude<keyof ToolRegistration, 'description'>
+> & {
   name: Name;
   trims?: readonly (keyof ToolArgs<TParameters>)[];
 };
 
-export function labTool<Name extends ToolName, TParameters extends object>({
+export function labTool<Name extends Described, TParameters extends object>({
   trims,
   ...definition
 }: Definition<Name, TParameters> & {
@@ -35,13 +39,14 @@ export function labTool<Name extends ToolName, TParameters extends object>({
 }) {
   return defineTool<TParameters, StoredDetails<Name>>({
     ...definition,
+    description: descriptions[definition.name],
     ...(trims && {
       prepareArguments: (args: ToolArgs<TParameters>) => trimmed(args, trims),
     }),
   });
 }
 
-export function readTool<Name extends ToolName, TParameters extends object>(
+export function readTool<Name extends Described, TParameters extends object>(
   definition: Definition<Name, TParameters>
 ) {
   return labTool({
@@ -51,7 +56,7 @@ export function readTool<Name extends ToolName, TParameters extends object>(
   });
 }
 
-export function waitingTool<Name extends ToolName, TParameters extends object>(
+export function waitingTool<Name extends Described, TParameters extends object>(
   definition: Definition<Name, TParameters>
 ) {
   return labTool({ ...definition, callers: ['model'], replay: 'safe' });

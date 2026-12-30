@@ -11,7 +11,6 @@ import {
   text,
   userDocs,
   templates,
-  descriptions,
 } from '@lab/harness';
 import {
   CHAT_SORTS,
@@ -46,7 +45,6 @@ function describe({
 
 const preferencesUpdate = labTool({
   name: 'preferences_update',
-  description: descriptions.preferencesUpdate,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_sort: opt(

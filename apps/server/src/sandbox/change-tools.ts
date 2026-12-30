@@ -8,7 +8,6 @@ import {
   failure,
   labTool,
   text,
-  descriptions,
 } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -48,7 +47,6 @@ async function editedFile(computer: Computer, target: string, edits: Edit[]) {
 
 export const sandboxEdit = labTool({
   name: 'sandbox_edit',
-  description: descriptions.sandboxEdit,
   callers: ['model', 'tools'],
   executionMode: 'sequential',
   replay: 'safe',
@@ -101,7 +99,6 @@ export const sandboxEdit = labTool({
 
 export const sandboxWrite = labTool({
   name: 'sandbox_write',
-  description: descriptions.sandboxWrite,
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({

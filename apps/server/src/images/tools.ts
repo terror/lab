@@ -14,7 +14,6 @@ import {
   labTool,
   text,
   templates,
-  descriptions,
 } from '@lab/harness';
 
 import { isShared, requireChat, requireOwner } from '../core/records';
@@ -53,7 +52,6 @@ async function sources(conversationId: ConversationId) {
 
 const imageGenerate = labTool({
   name: 'image_generate',
-  description: descriptions.imageGenerate,
   callers: ['model'],
   parameters: obj({
     images: opt(
@@ -95,7 +93,6 @@ const imageGenerate = labTool({
 
 const imageShow = labTool({
   name: 'image_show',
-  description: descriptions.imageShow,
   callers: ['model'],
   parameters: obj({
     name,

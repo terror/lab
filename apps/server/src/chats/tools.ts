@@ -18,7 +18,6 @@ import {
   str,
   waitingTool,
   whenApproved,
-  descriptions,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import {
@@ -121,7 +120,6 @@ async function trashChat(conversationId: ConversationId, id: ConversationId) {
 const chatRename = labTool({
   name: 'chat_rename',
   trims: ['title'],
-  description: descriptions.chatRename,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
@@ -144,7 +142,6 @@ const chatRename = labTool({
 
 const chatPin = labTool({
   name: 'chat_pin',
-  description: descriptions.chatPin,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(chatId),
@@ -164,7 +161,6 @@ const chatPin = labTool({
 
 const chatDelete = labTool({
   name: 'chat_delete',
-  description: descriptions.chatDelete,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: int({ description: 'The chat id.', minimum: 1 }),
@@ -192,7 +188,6 @@ async function forkOf(
 
 const chatFork = labTool({
   name: 'chat_fork',
-  description: descriptions.chatFork,
   callers: ['model', 'tools'],
   parameters: obj({ chat_id: opt(chatId) }),
   execute: async (args, api) => {
@@ -256,7 +251,6 @@ async function shareWith(
 
 const chatShare = waitingTool({
   name: 'chat_share',
-  description: descriptions.chatShare,
   parameters: obj({
     chat_id: int({ description: 'The chat id.', minimum: 1 }),
     people: peopleParameter,
@@ -329,7 +323,6 @@ const chatShare = waitingTool({
 
 const trashList = readTool({
   name: 'trash_list',
-  description: descriptions.trashList,
   parameters: obj({}),
   execute: async (_args, api, context) => {
     const items = await listTrash(await requireOwner(api.conversationId));
@@ -349,7 +342,6 @@ const trashList = readTool({
 
 const trashRestore = labTool({
   name: 'trash_restore',
-  description: descriptions.trashRestore,
   callers: ['model', 'tools'],
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api) => {
@@ -370,7 +362,6 @@ const trashRestore = labTool({
 
 const trashPurge = waitingTool({
   name: 'trash_purge',
-  description: descriptions.trashPurge,
   parameters: obj({ id: trashId, kind }),
   execute: async (args, api, context) => {
     const purged = await api.memo<Purged>('purged', context);
@@ -425,7 +416,6 @@ function itemNames(items: readonly TrashEntry[]) {
 
 const trashEmpty = waitingTool({
   name: 'trash_empty',
-  description: descriptions.trashEmpty,
   parameters: obj({}),
   execute: async (_args, api, context) => {
     const ownerId = await requireOwner(api.conversationId);

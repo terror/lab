@@ -1,4 +1,4 @@
-import { int, obj, opt, str, labTool, text, descriptions } from '@lab/harness';
+import { int, obj, opt, str, labTool, text } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { changing, looking } from './changing';
@@ -7,7 +7,6 @@ import { path } from './parameters';
 
 export const sandboxUpload = labTool({
   name: 'sandbox_upload',
-  description: descriptions.sandboxUpload,
   callers: ['model', 'tools'],
   replay: 'safe',
   parameters: obj({
@@ -29,7 +28,6 @@ export const sandboxUpload = labTool({
 
 export const sandboxSave = labTool({
   name: 'sandbox_save',
-  description: descriptions.sandboxSave,
   callers: ['model'],
   parameters: obj({
     name: opt(
