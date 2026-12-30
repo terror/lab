@@ -38,7 +38,7 @@ export async function currentAgent(source: Conversation) {
   return (
     agent?.model && {
       model: agent.model,
-      thinkingLevel: agent.thinkingLevel,
+      thinkingLevel: agent.thinkingLevel ?? null,
     }
   );
 }

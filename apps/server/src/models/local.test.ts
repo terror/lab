@@ -6,7 +6,7 @@ import type { RunEnding } from '@lab/protocol/schemas';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
-import { call, chat, entries } from '../../test/client';
+import { call, chat, create, entries } from '../../test/client';
 import { chatFailure } from '../chats/ending';
 import { harness } from '../core/harness';
 import {
@@ -498,4 +498,43 @@ test('a chat leaves its local model only for one you choose', async () => {
     },
     sent: 202,
   });
+});
+
+test('a model without a chosen level gets its own, not the one before it', async () => {
+  const headers = await signInAdmin();
+
+  await connect(
+    headers,
+    serve({
+      '/api/ps': { models: [] },
+      '/api/tags': {
+        models: [
+          {
+            capabilities: ['thinking', 'tools'],
+            details: {},
+            digest: 'gemma4',
+            name: 'gemma4',
+          },
+        ],
+      },
+      '/v1/models': listed,
+    })
+  );
+
+  const id = await create(headers);
+
+  async function levelOf(key: { id: string; provider: string }) {
+    await call(headers, 'PUT', `/conversations/${id}/model`, key);
+
+    const agent = await harness().snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
+
+    return agent?.thinkingLevel;
+  }
+
+  const { model: hosted } = await requireDefaultModel();
+
+  expect([
+    await levelOf({ id: 'gemma4', provider: 'local' }),
+    await levelOf({ id: hosted.id, provider: hosted.provider }),
+  ]).toEqual(['high', undefined]);
 });
