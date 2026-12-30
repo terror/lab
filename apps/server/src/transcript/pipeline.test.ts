@@ -1,9 +1,13 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { schema } from '@lab/db';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, spyOn, test } from 'bun:test';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { chat, create } from '../../test/client';
+import { chat, create, settle } from '../../test/client';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
 import { entryPipeline } from './pipeline';
 
 test('the backfill skips a row the database rejects and continues', async () => {
@@ -65,6 +69,43 @@ test('the backfill skips a row the database rejects and continues', async () => 
     ],
     saved: [foo, bar],
   });
+});
+
+test('a new message of a chat that is gone is skipped', async () => {
+  const id = await create(await signIn());
+
+  await settle();
+
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  const table = schema.conversation;
+
+  const [row] = await db
+    .delete(table)
+    .where(eq(table.id, id))
+    .returning({ ownerId: table.ownerId });
+
+  await db
+    .insert(schema.conversationDeletion)
+    .values({ id, ownerId: row?.ownerId });
+
+  const report = spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const entry = await conversation?.commit(
+    (tx) =>
+      tx.appendEntry(id, {
+        data: { files: [], text: 'foo' },
+        kind: MESSAGE_KIND,
+        model: [{ content: 'foo', role: 'user', timestamp: 0 }],
+      }),
+    BACKGROUND_CONTEXT
+  );
+
+  await settle();
+
+  expect(report.mock.calls.map(([message]) => String(message))).toEqual([
+    `Skipped entry ${entry?.id} of conversation ${id} in the history pipeline`,
+  ]);
 });
 
 test('the backfill retries a row that failed for another reason', async () => {
