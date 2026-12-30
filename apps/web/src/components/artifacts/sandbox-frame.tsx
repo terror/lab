@@ -65,6 +65,10 @@ const messageSchema = z.discriminatedUnion('type', [
     type: z.literal('call'),
   }),
   z.object({
+    type: z.literal('open'),
+    url: z.string().max(APP_MESSAGE_LENGTH),
+  }),
+  z.object({
     blank: z.boolean(),
     run: z.number(),
     type: z.literal('settled'),
@@ -104,6 +108,18 @@ async function answer(
     return { value: await onCall(method, args, active) };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function openLink(url: string, html: string) {
+  const written = html.replaceAll('&amp;', '&');
+
+  const linked = ['"', "'"].some((quote) =>
+    written.includes(`href=${quote}${url}${quote}`)
+  );
+
+  if (linked && url.startsWith('https://')) {
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 }
 
@@ -380,6 +396,12 @@ export function SandboxFrame({
           break;
         case 'held':
           hold.current?.();
+          break;
+        case 'open':
+          if (navigator.userActivation.isActive) {
+            openLink(message.url, latest.current.html);
+          }
+
           break;
         case 'picked':
           picked.current?.(message);
