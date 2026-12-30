@@ -1,8 +1,6 @@
 import { createAtom, useSelector } from '@tanstack/react-store';
-import { useCallback } from 'react';
 import { z } from 'zod';
 
-import { type OnSaved, followSaves } from './app-saves';
 import { appSeed } from './artifact-ids';
 import { call, client } from './client';
 
@@ -64,13 +62,6 @@ export function useArtifactActivity(
   const key = appSeed(conversationId, artifactId);
 
   return useSelector(activities, (current) => current.get(key) ?? idle);
-}
-
-export function useSaves(conversationId: number, artifactId: string) {
-  return useCallback(
-    (onSaved: OnSaved) => followSaves(conversationId, artifactId, onSaved),
-    [artifactId, conversationId]
-  );
 }
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {

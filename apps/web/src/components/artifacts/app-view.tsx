@@ -25,11 +25,8 @@ import { StatusNote } from '@/components/ui/status-note';
 import { useQuotes } from '@/lib/chat/chat-composer';
 import { partQuote } from '@/lib/chat/quotes';
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
-import {
-  artifactCalls,
-  previewCalls,
-  useSaves,
-} from '@/lib/data/artifact-calls';
+import { useAppFrame } from '@/lib/data/app-frame';
+import { previewCalls } from '@/lib/data/artifact-calls';
 import {
   useArtifact,
   useArtifactVersion,
@@ -38,7 +35,6 @@ import {
 } from '@/lib/data/artifacts';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
-import { useLibraryImages } from '@/lib/data/library';
 import { cn } from '@/lib/utils';
 import { type TweakValues, readTweaks } from '@lab/app-kit/tweaks';
 import { useQueryClient } from '@tanstack/react-query';
@@ -51,7 +47,7 @@ import {
   SquareMousePointer,
   X,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 export type Shown = {
   html: string;
@@ -155,12 +151,6 @@ export function AppView({
   const guest = artifact.data?.guest === true;
   const chatless = artifact.data?.chat === false;
 
-  const html = useLibraryImages(
-    shown?.content ?? '',
-    conversationId,
-    chatless ? artifactId : undefined
-  );
-
   const save = useSaveTweaks(conversationId, artifactId);
 
   const { status } = useAppStatus(conversationId, artifactId);
@@ -170,16 +160,15 @@ export function AppView({
   const owned = artifact.data?.owned !== false;
   const changeable = owned && !chatless;
 
-  const onCall = useMemo(
-    () => artifactCalls(conversationId, artifactId, !owned),
-    [artifactId, conversationId, owned]
-  );
+  const frame = useAppFrame({
+    artifactId,
+    chatless,
+    conversationId,
+    html: shown?.content ?? '',
+    reader: !owned,
+  });
 
   const download = useDownloadApp();
-
-  const onWatch = useSaves(conversationId, artifactId);
-
-  const onPreview = useMemo(() => previewCalls(onCall), [onCall]);
 
   const { errors, held, onError, onHeld } = useAppErrors(shown?.version);
   const onSettled = useAppTrial(
@@ -267,7 +256,7 @@ export function AppView({
     );
   }
 
-  if (!latest || html === undefined) {
+  if (!latest || !frame) {
     return (
       <Placeholder beside={beside} busy>
         <div className='flex-1 p-4'>
@@ -396,7 +385,7 @@ export function AppView({
                 onDownload={
                   past.isLoadingError
                     ? undefined
-                    : () => download.mutate({ html, kit, title })
+                    : () => download.mutate({ html: frame.html, kit, title })
                 }
                 owned={owned}
               />
@@ -442,16 +431,15 @@ export function AppView({
             )}
           >
             <SandboxFrame
+              {...frame}
               fill
-              html={html}
               kit={kit}
-              onCall={old ? onPreview : onCall}
+              onCall={old ? previewCalls(frame.onCall) : frame.onCall}
               onError={onError}
               onHeld={onHeld}
               onPicked={onPicked}
               onSend={old ? undefined : onSend}
               onSettled={onSettled}
-              onWatch={onWatch}
               past={old}
               picking={picking && pointable}
               title={title}

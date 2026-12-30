@@ -1,13 +1,12 @@
 import { type Grab, SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Sigil } from '@/components/ui/sigil';
-import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
+import { useAppFrame } from '@/lib/data/app-frame';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
 import { appendDraft } from '@/lib/data/drafts';
-import { useLibraryImages } from '@/lib/data/library';
 import { useNavigate } from '@tanstack/react-router';
-import { type RefObject, memo, useCallback, useMemo } from 'react';
+import { type RefObject, memo, useCallback } from 'react';
 
 export const HomeApp = memo(function HomeApp({
   artifactId,
@@ -37,18 +36,13 @@ export const HomeApp = memo(function HomeApp({
   const owned = app?.owned !== false;
   const chat = app?.chat !== false;
 
-  const html = useLibraryImages(
-    app?.content ?? '',
+  const frame = useAppFrame({
+    artifactId,
+    chatless: !chat,
     conversationId,
-    chat ? undefined : artifactId
-  );
-
-  const onCall = useMemo(
-    () => artifactCalls(conversationId, artifactId, !owned),
-    [artifactId, conversationId, owned]
-  );
-
-  const onWatch = useSaves(conversationId, artifactId);
+    html: app?.content ?? '',
+    reader: !owned,
+  });
 
   const onSend = useCallback(
     (text: string) => {
@@ -72,21 +66,19 @@ export const HomeApp = memo(function HomeApp({
     [grabber, place]
   );
 
-  const ready = app && html !== undefined;
+  const ready = app && frame;
 
   return (
     <div className='flex min-h-0 flex-1 items-center justify-center text-foreground/80'>
       {ready && (
         <div className='size-full animate-in duration-slow fade-in'>
           <SandboxFrame
+            {...frame}
             fill
-            html={html}
             kit={app.kit}
-            onCall={onCall}
             onGrab={onGrab}
             onHeight={onFit}
             onSend={owned && chat ? onSend : undefined}
-            onWatch={onWatch}
             place={place}
             title={title}
           />
