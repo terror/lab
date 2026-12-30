@@ -179,9 +179,9 @@ export function AttachMenu({
     setPicking(true);
   };
 
-  const addFromLibrary = async (items: LibraryItem[]) => {
-    await intake.addItems(items);
+  const addFromLibrary = (items: LibraryItem[]) => {
     setPicking(false);
+    void intake.addItems(items);
   };
 
   return (

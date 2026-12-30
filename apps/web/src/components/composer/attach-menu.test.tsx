@@ -29,6 +29,34 @@ test('on a phone the attach menu opens as a sheet', async () => {
   ).toEqual(['Add photos and files', 'Add from library']);
 });
 
+test('adding from the library closes it while the file is still being read', async () => {
+  const item = {
+    conversation: { id: 1, title: 'bar' },
+    createdAt: new Date(0).toISOString(),
+    id: 1,
+    kind: 'file',
+    name: 'foo',
+    size: 1,
+    upload: null,
+  };
+
+  stubFetch(({ pathname }) =>
+    pathname === '/api/library/1'
+      ? new Promise<Response>(() => undefined)
+      : Response.json({ default: null, items: [item], models: [], next: null })
+  );
+
+  const { screen } = await renderWithQuery(composer());
+
+  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('menuitem', { name: 'Add from library' }).click();
+  await screen.getByRole('button', { name: 'foo' }).click();
+  await screen.getByRole('button', { name: 'Add 1' }).click();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  await expect.element(screen.getByLabelText('Reading foo')).toBeVisible();
+});
+
 test('a message with no room for more files can still start in the background', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 

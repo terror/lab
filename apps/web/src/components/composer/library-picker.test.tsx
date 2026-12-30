@@ -10,7 +10,7 @@ test('the library picker says when the library is empty', async () => {
     <LibraryPicker
       attached={new Set()}
       limit={1}
-      onAdd={async () => undefined}
+      onAdd={() => undefined}
       onOpenChange={() => undefined}
       open
     />

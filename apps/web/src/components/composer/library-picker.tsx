@@ -22,7 +22,7 @@ const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4';
 type PickerProps = {
   attached: ReadonlySet<number>;
   limit: number;
-  onAdd: (items: LibraryItem[]) => Promise<void>;
+  onAdd: (items: LibraryItem[]) => void;
   onCancel: () => void;
 };
 
@@ -53,19 +53,8 @@ function PickerEmpty({ searched }: { searched: boolean }) {
 
 function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
   const [selected, setSelected] = useState<LibraryItem[]>([]);
-  const [adding, setAdding] = useState(false);
 
   const full = selected.length >= limit;
-
-  const add = async () => {
-    setAdding(true);
-
-    try {
-      await onAdd(selected);
-    } finally {
-      setAdding(false);
-    }
-  };
 
   const { empty, list, query, search, setSearch } = useLibrarySearch(undefined);
 
@@ -115,10 +104,10 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
           Cancel
         </Button>
         <Button
-          disabled={selected.length === 0 || adding}
-          onClick={() => void add()}
+          disabled={selected.length === 0}
+          onClick={() => onAdd(selected)}
         >
-          {adding ? 'Adding…' : `Add ${selected.length || ''}`.trim()}
+          {`Add ${selected.length || ''}`.trim()}
         </Button>
       </DialogFooter>
     </>
