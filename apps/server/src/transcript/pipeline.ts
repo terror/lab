@@ -130,7 +130,7 @@ type Keyed = { conversationId: ConversationId; entryId: EntryId };
 
 const RETRY_MS = 500;
 
-const rejections = ['22', '54'];
+const rejections = ['22', '23503', '54'];
 
 function rejected(error: unknown) {
   const cause = error instanceof DrizzleQueryError ? error.cause : error;
