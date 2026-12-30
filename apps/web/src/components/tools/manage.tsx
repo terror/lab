@@ -57,9 +57,7 @@ function trashItem({ deletedAt, id, kind, title }: TrashEntry) {
 }
 
 function itemPreview({ details }: TypedView<'trash_purge' | 'trash_restore'>) {
-  return details?.item ? (
-    <PreviewList items={[trashItem(details.item)]} />
-  ) : undefined;
+  return details && <PreviewList items={[trashItem(details.item)]} />;
 }
 
 export const manageRenderers = {
@@ -99,8 +97,7 @@ export const manageRenderers = {
   chat_share: {
     icon: UserPlus,
     preview: ({ details }) =>
-      details?.chat &&
-      details.people && (
+      details && (
         <PreviewList
           items={[
             {
@@ -128,7 +125,7 @@ export const manageRenderers = {
   trash_empty: {
     icon: Trash2,
     preview: ({ details }) =>
-      details?.items && <PreviewList items={details.items.map(trashItem)} />,
+      details && <PreviewList items={details.items.map(trashItem)} />,
     title: ({ active }) =>
       active ? 'Emptying the Trash' : 'Emptied the Trash',
   },

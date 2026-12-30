@@ -133,22 +133,13 @@ const savedFields = {
 
 const savedFile = record(savedFields);
 
-const skill = {
+const skill = record({
   createdAt: num(),
   description: str(),
   id: str(),
   instructions: str(),
   name: str(),
   updatedAt: num(),
-};
-
-const skillChange = record({
-  createdAt: opt(num()),
-  description: opt(str()),
-  id: opt(str()),
-  instructions: opt(str()),
-  name: opt(str()),
-  updatedAt: opt(num()),
 });
 
 const task = record({
@@ -213,7 +204,7 @@ const validators = {
     title: str(),
     version: int(),
   }),
-  artifact_delete: details({ app: opt(record({ id: str(), title: str() })) }),
+  artifact_delete: details({ app: record({ id: str(), title: str() }) }),
   artifact_home: details({ id: str(), shown: bool(), title: str() }),
   artifact_list: details({
     apps: arr(record({ chat: int(), id: str(), title: str() })),
@@ -228,7 +219,7 @@ const validators = {
   artifact_rename: details({ id: str(), title: str() }),
   artifact_restore: details({ id: str(), title: str(), version: int() }),
   artifact_share: details({
-    app: opt(record({ id: str(), people: arr(str()), title: str() })),
+    app: record({ id: str(), people: arr(str()), title: str() }),
   }),
   artifact_state_read: details({ id: str(), keys: int(), title: str() }),
   artifact_state_update: details({ id: str(), key: str(), title: str() }),
@@ -260,7 +251,7 @@ const validators = {
     title: nullable(str()),
   }),
   chat_rename: details({ chat }),
-  chat_share: details({ chat: opt(chat), people: opt(arr(str())) }),
+  chat_share: details({ chat, people: arr(str()) }),
   chat_search: details({ count: int(), matches: arr(chatMatch) }),
   codemode: details({
     calls: opt(
@@ -280,10 +271,10 @@ const validators = {
     files: opt(arr(str())),
     moved: opt(bool()),
   }),
-  connector_add: details({ connector: opt(connector) }),
+  connector_add: details({ connector }),
   connector_list: details({ connectors: arr(connector), count: int() }),
-  connector_remove: details({ connector: opt(connector) }),
-  connector_update: details({ connector: opt(connector) }),
+  connector_remove: details({ connector }),
+  connector_update: details({ connector }),
   delegate: details({
     subagents: arr(
       record({
@@ -301,7 +292,7 @@ const validators = {
     mode: oneOf(travelModes),
     places: arr(place),
   }),
-  forget: details({ id: opt(str()), text: opt(str()) }),
+  forget: details({ id: str(), text: opt(str()) }),
   image_generate: saved,
   image_show: details({ ...savedFields, domain: str() }),
   location_ask: details({ answer: opt(str()), place: opt(place) }),
@@ -309,7 +300,7 @@ const validators = {
   library_search: details({ count: int(), entries: opt(arr(libraryEntry)) }),
   map_show: details({ places: arr(place) }),
   memory_read: details({ details: opt(str()), id: str(), text: str() }),
-  memory_update: details({ id: opt(str()), text: opt(str()) }),
+  memory_update: details({ id: str(), text: str() }),
   place_search: details({
     count: int(),
     near: opt(str()),
@@ -319,15 +310,15 @@ const validators = {
     steps: arr(record({ status: oneOf(PLAN_STATUSES), text: str() })),
   }),
   preferences_update: details({ change: settings, preferences: opt(settings) }),
-  project_create: details({ project: opt(project) }),
+  project_create: details({ project }),
   project_delete: details({ chats: opt(int()), project }),
   project_file_add: details({
-    file: opt(record({ id: int(), name: str() })),
-    project: opt(project),
+    file: record({ id: int(), name: str() }),
+    project,
   }),
   project_file_delete: details({
-    file: opt(record({ id: int(), name: str() })),
-    project: opt(project),
+    file: record({ id: int(), name: str() }),
+    project,
   }),
   project_file_list: details({
     count: int(),
@@ -335,8 +326,8 @@ const validators = {
   }),
   project_file_read: details({ ...passage, id: int(), name: opt(str()) }),
   project_list: details({ count: int(), projects: arr(project) }),
-  project_update: details({ project: opt(project) }),
-  remember: details({ id: opt(str()), text: opt(str()) }),
+  project_update: details({ project }),
+  remember: details({ id: str(), text: opt(str()) }),
   sandbox_edit: compile(written),
   sandbox_exec: details({
     asking: opt(bool()),
@@ -349,25 +340,25 @@ const validators = {
   sandbox_search: details({ count: int(), path: str() }),
   sandbox_upload: compile(written),
   sandbox_write: compile(written),
-  schedule_create: details({ task: opt(task) }),
-  schedule_delete: details({ task: opt(task) }),
+  schedule_create: details({ task }),
+  schedule_delete: details({ task }),
   schedule_list: details({ count: int(), tasks: arr(task) }),
-  schedule_run: details({ task: opt(task) }),
+  schedule_run: details({ task }),
   schedule_runs: details({
     count: int(),
     runs: arr(record({ startedAt: str(), status: oneOf(runStatuses) })),
     title: str(),
   }),
   schedule_unchanged: details({ note: str() }),
-  schedule_update: details({ task: opt(task) }),
-  skill_create: compile(skillChange),
-  skill_delete: compile(skillChange),
-  skill_read: details(skill),
-  skill_update: compile(skillChange),
+  schedule_update: details({ task }),
+  skill_create: compile(skill),
+  skill_delete: compile(skill),
+  skill_read: compile(skill),
+  skill_update: compile(skill),
   tool_output_read: details(range),
-  trash_empty: details({ items: opt(arr(trashEntry)) }),
+  trash_empty: details({ items: arr(trashEntry) }),
   trash_list: details({ count: int(), items: arr(trashEntry) }),
-  trash_purge: details({ item: opt(trashEntry) }),
+  trash_purge: details({ item: trashEntry }),
   trash_restore: details({ item: trashEntry }),
   web_fetch: details({
     domain: opt(str()),
@@ -404,6 +395,8 @@ export type ToolDetails<Name extends ToolName> = Details[Name];
 
 export type Approval = Static<typeof approval>;
 
+export type ApprovalDetails = { approval: Approval };
+
 export type ApprovalRequest = Omit<Approval, 'decision'>;
 
 export type ChatSummary = Static<typeof chat>;
@@ -425,6 +418,7 @@ export type TrashEntry = Static<typeof trashEntry>;
 export type FailureDetails = { approval?: Approval; error: ToolError };
 
 export type StoredDetails<Name extends ToolName> =
+  | ApprovalDetails
   | FailureDetails
   | (ToolDetails<Name> & { approval?: Approval });
 

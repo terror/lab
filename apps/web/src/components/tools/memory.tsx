@@ -75,7 +75,7 @@ const manageMemories = (
 );
 
 function savedText({ args, details }: TypedView<'memory_update' | 'remember'>) {
-  return details?.id ? (text(details.text) ?? text(args.text)) : undefined;
+  return details && (text(details.text) ?? text(args.text));
 }
 
 function savedPreview(view: TypedView<'memory_update' | 'remember'>) {
@@ -96,7 +96,7 @@ export const memoryRenderers = {
       ) : undefined;
     },
     preview: ({ details }) => {
-      if (!details?.id) {
+      if (!details) {
         return undefined;
       }
 

@@ -498,12 +498,12 @@ test('an approval can still be given after a restart', async () => {
         execute: async (_args, api, context) => {
           asked.resolve();
 
-          const { approved } = await requestApproval(api, context, {
+          const { decision } = await requestApproval(api, context, {
             action: 'foo',
             summary: [],
           });
 
-          return { output: text(String(approved)) };
+          return { output: text(String(decision)) };
         },
         name: 'skill_update',
         parameters: obj({}),
@@ -518,7 +518,7 @@ test('an approval can still be given after a restart', async () => {
       asked.promise,
       { after: 'approved' }
     )
-  ).toEqual([[{ text: 'true', type: 'text' }]]);
+  ).toEqual([[{ text: 'approved', type: 'text' }]]);
 });
 
 async function cutOff({

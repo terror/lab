@@ -56,5 +56,5 @@ export async function approve(
 ) {
   return (await readOutside(api.conversationId, context))
     ? requestApproval(api, context, request)
-    : { approval: undefined, approved: true };
+    : undefined;
 }

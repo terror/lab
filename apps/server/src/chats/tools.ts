@@ -22,6 +22,7 @@ import {
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import {
+  APPROVED,
   type Approval,
   type ChatSummary,
   type TrashEntry,
@@ -388,12 +389,12 @@ const trashPurge = waitingTool({
       return failure('Nothing in the Trash has that id.');
     }
 
-    const { approval, approved } = await requestApproval(api, context, {
+    const approval = await requestApproval(api, context, {
       action: `Delete “${conversationTitle(item.title)}” forever`,
       summary: [purges[args.kind]],
     });
 
-    if (!approved) {
+    if (approval.decision !== APPROVED) {
       return {
         details: { approval, item },
         output: text('The user declined to delete it.'),

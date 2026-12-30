@@ -155,7 +155,7 @@ export const artifactRenderers = {
   artifact_delete: {
     icon: Trash2,
     preview: ({ details }) =>
-      details?.app && appPreview(details.app.title, 'Deleted'),
+      details && appPreview(details.app.title, 'Deleted'),
     title: ({ active }) => (active ? 'Deleting an app' : 'Deleted an app'),
   },
   artifact_home: {
@@ -227,7 +227,7 @@ export const artifactRenderers = {
   artifact_share: {
     icon: UserPlus,
     preview: ({ details }) =>
-      details?.app &&
+      details &&
       appPreview(
         details.app.title,
         details.app.people.length > 0

@@ -71,11 +71,11 @@ function Scheduled({ live, task }: { live: boolean; task: Task }) {
 
 function taskPreview(describe: (task: Task) => string) {
   return ({ details }: View) => {
-    const task = details?.task;
-
-    if (!task) {
+    if (!details) {
       return undefined;
     }
+
+    const { task } = details;
 
     return (
       <div className='flex flex-col gap-1.5'>
@@ -97,7 +97,7 @@ function approvedTask({ details }: View, live: boolean) {
   );
 }
 
-const taskTitle = namedTitle(({ details }: View) => details?.task?.title, {
+const taskTitle = namedTitle(({ details }: View) => details?.task.title, {
   unnamed: 'a task',
 });
 
