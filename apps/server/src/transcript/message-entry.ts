@@ -1,14 +1,14 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type {
   Conversation,
   EntryDraft,
   EntryRecord,
   InboxItem,
 } from '@earendil-works/pi-durable';
-import { pages } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
+
+import { entryPages } from './entries';
 
 const messageDataSchema = z.object({
   agent: z.string().optional(),
@@ -131,9 +131,7 @@ export async function recentMessages(
 ): Promise<EntryRecord[]> {
   const messages = new Array<EntryRecord>();
 
-  for await (const items of pages((cursor) =>
-    conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT)
-  )) {
+  for await (const items of entryPages(conversation)) {
     messages.push(...items.filter(isMessage));
 
     const reached = items.some(

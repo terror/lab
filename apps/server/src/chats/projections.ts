@@ -8,7 +8,7 @@ import type {
   JsonObject,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { TitleDoc, pages } from '@lab/harness';
+import { TitleDoc } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -18,6 +18,7 @@ import { report } from '../core/report';
 import { storable } from '../core/text';
 import { inOrder } from '../core/turns';
 import { settleRuns, settlesRun, unreported } from '../schedules/runs';
+import { entryPages } from '../transcript/entries';
 import { isMessage, messageSchedule } from '../transcript/message-entry';
 import { observe } from '../transcript/pipeline';
 
@@ -50,9 +51,7 @@ function projection<T extends JsonObject>(
 async function latestReported(
   conversation: Conversation
 ): Promise<EntryRecord | undefined> {
-  for await (const items of pages((cursor) =>
-    conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT)
-  )) {
+  for await (const items of entryPages(conversation)) {
     const messages = items
       .filter(isMessage)
       .map((entry) => ({ entry, run: messageSchedule(entry)?.run }));

@@ -15,6 +15,7 @@ import { harness } from '../core/harness';
 import { owners } from '../core/records';
 import { report } from '../core/report';
 import { retrying } from '../core/retry';
+import { entryPages } from './entries';
 
 export function observe<T>(
   select: (changes: readonly CommitChange[]) => readonly T[],
@@ -57,17 +58,13 @@ export async function eachEntry(
     return;
   }
 
-  for await (const items of pages((cursor) =>
-    conversation.entries(
-      {
-        minEntryId:
-          after === undefined ? undefined : ((after + 1) as EntryRecord['id']),
-        order: 'ascending',
-      },
-      100,
-      cursor,
-      BACKGROUND_CONTEXT
-    )
+  const minEntryId =
+    after === undefined ? undefined : ((after + 1) as EntryRecord['id']);
+
+  for await (const items of entryPages(
+    conversation,
+    { minEntryId, order: 'ascending' },
+    100
   )) {
     await visit(items);
   }
