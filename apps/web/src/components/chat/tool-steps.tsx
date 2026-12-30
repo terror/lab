@@ -21,15 +21,20 @@ import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
 import {
-  ToolConversation,
   ToolHistory,
   type ToolRecord,
+  useToolConversation,
 } from '@/lib/chat/tool-history';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
 import { readApproval } from '@lab/protocol/details';
 import { CatchBoundary } from '@tanstack/react-router';
-import { type ReactNode, useContext, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useContext,
+  useState,
+} from 'react';
 
 const steps: Record<
   CallStatus,
@@ -177,12 +182,16 @@ export function ToolCards(props: CallProps) {
   );
 }
 
+function Approval(
+  props: Omit<ComponentProps<typeof ApprovalCard>, 'conversationId'>
+) {
+  return <ApprovalCard {...props} conversationId={useToolConversation()} />;
+}
+
 function Cards({ call, progress, result, working }: CallProps) {
   const view = useToolView(call, progress, result, working);
 
   const [live] = useState(view.active);
-
-  const conversationId = useContext(ToolConversation);
 
   const approval = readApproval(view.details);
 
@@ -192,18 +201,17 @@ function Cards({ call, progress, result, working }: CallProps) {
 
   return (
     <>
-      {approval && conversationId !== undefined && (
+      {approval && (
         <div
           className='mt-1.5 mb-2 rounded-card'
           id={approvalId(call.id)}
           tabIndex={-1}
         >
-          <ApprovalCard
+          <Approval
             active={view.active}
             approval={approval}
             approved={approved?.(view, live)}
             callId={call.id}
-            conversationId={conversationId}
           />
         </div>
       )}

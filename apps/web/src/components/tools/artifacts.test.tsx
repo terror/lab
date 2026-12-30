@@ -12,14 +12,20 @@ import {
 import { expect, test } from 'vitest';
 
 function card(active: boolean, history: ToolView['history'] = []) {
-  return toolRenderer('artifact_create').inline?.({
-    active,
-    args: { content: 'foo', id: 'bar', title: 'baz' },
-    callId: 'qux',
-    details: active ? undefined : { id: 'bar', title: 'baz', version: 1 },
-    history,
-    output: '',
-  });
+  return (
+    <OpenApp value={{ open: () => undefined, shown: undefined }}>
+      <ToolConversation value={7}>
+        {toolRenderer('artifact_create').inline?.({
+          active,
+          args: { content: 'foo', id: 'bar', title: 'baz' },
+          callId: 'qux',
+          details: active ? undefined : { id: 'bar', title: 'baz', version: 1 },
+          history,
+          output: '',
+        })}
+      </ToolConversation>
+    </OpenApp>
+  );
 }
 
 function frame(container: HTMLElement) {
@@ -32,6 +38,8 @@ function frame(container: HTMLElement) {
 }
 
 test('an artifact built in view switches on from its grey preview height, and one opened later does not', async () => {
+  stubFetch(() => new Response(null, { status: 204 }));
+
   const { screen } = await renderWithQuery(card(true));
 
   expect(frame(screen.container)).toEqual({ height: '360px', preview: true });
@@ -135,6 +143,8 @@ test('an app being changed keeps its working version on screen, once', async () 
 });
 
 test('an app stays on screen when a restored version is read later', async () => {
+  stubFetch(() => new Response(null, { status: 204 }));
+
   const { screen } = await renderWithQuery(
     card(false, [
       {
@@ -151,9 +161,7 @@ test('an app stays on screen when a restored version is read later', async () =>
 test('a deleted app leaves a note in its chat', async () => {
   stubFetch(() => Response.json({ error: 'foo' }, { status: 404 }));
 
-  const { screen } = await renderWithRouter(() => (
-    <ToolConversation value={7}>{card(false)}</ToolConversation>
-  ));
+  const { screen } = await renderWithRouter(() => card(false));
 
   await expect
     .poll(() => screen.container.textContent)

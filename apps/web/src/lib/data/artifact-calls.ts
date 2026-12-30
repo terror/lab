@@ -1,5 +1,5 @@
 import { createAtom, useSelector } from '@tanstack/react-store';
-import { useMemo } from 'react';
+import { useCallback } from 'react';
 import { z } from 'zod';
 
 import { type OnSaved, followSaves } from './app-saves';
@@ -58,25 +58,17 @@ function report(key: string, change: (activity: Activity) => Activity) {
 }
 
 export function useArtifactActivity(
-  conversationId: number | undefined,
+  conversationId: number,
   artifactId: string
 ) {
-  const key =
-    conversationId === undefined ? '' : appSeed(conversationId, artifactId);
+  const key = appSeed(conversationId, artifactId);
 
   return useSelector(activities, (current) => current.get(key) ?? idle);
 }
 
-export function useSaves(
-  conversationId: number | undefined,
-  artifactId: string
-) {
-  return useMemo(
-    () =>
-      conversationId === undefined
-        ? undefined
-        : (onSaved: OnSaved) =>
-            followSaves(conversationId, artifactId, onSaved),
+export function useSaves(conversationId: number, artifactId: string) {
+  return useCallback(
+    (onSaved: OnSaved) => followSaves(conversationId, artifactId, onSaved),
     [artifactId, conversationId]
   );
 }

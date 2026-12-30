@@ -30,13 +30,13 @@ export function useAppErrors(version: number | undefined) {
 }
 
 export function useAppTrial(
-  conversationId: number | undefined,
+  conversationId: number,
   { id, version }: { id: string; version: number | undefined },
   errors: readonly string[],
   trying: boolean
 ) {
   return (blank: boolean) => {
-    if (trying && conversationId !== undefined && version !== undefined) {
+    if (trying && version !== undefined) {
       void reportTrial(conversationId, id, { blank, errors, version });
     }
   };

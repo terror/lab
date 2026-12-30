@@ -5,7 +5,7 @@ import { Dot } from '@/components/ui/dot';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressCount } from '@/components/ui/progress-count';
-import { ToolConversation } from '@/lib/chat/tool-history';
+import { useToolConversation } from '@/lib/chat/tool-history';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
 import { useMediaQuery } from '@/lib/media';
@@ -16,7 +16,6 @@ import { ArrowDown, ArrowUp, Pencil, Plus, X } from 'lucide-react';
 import {
   type KeyboardEvent,
   type SubmitEvent,
-  useContext,
   useEffect,
   useId,
   useRef,
@@ -316,21 +315,15 @@ function AddStep({
 
 type Pending = { from: readonly PlanStep[]; steps: PlanStep[] };
 
-type PlanProps = { editable: boolean; steps: readonly PlanStep[] };
-
-export function Plan(props: PlanProps) {
-  const conversationId = useContext(ToolConversation);
-
-  return conversationId === undefined ? null : (
-    <ChatPlan {...props} conversationId={conversationId} />
-  );
-}
-
-function ChatPlan({
-  conversationId,
+export function Plan({
   editable,
   steps,
-}: PlanProps & { conversationId: number }) {
+}: {
+  editable: boolean;
+  steps: readonly PlanStep[];
+}) {
+  const conversationId = useToolConversation();
+
   const [edit, setEdit] = useState<Edit>();
   const [pending, setPending] = useState<Pending>();
 

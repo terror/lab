@@ -1,9 +1,8 @@
 import { LocationCard } from '@/components/asks/location-card';
 import { PlaceMap } from '@/components/maps/place-map';
-import { ToolConversation } from '@/lib/chat/tool-history';
+import { useToolConversation } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
 import { LocateFixed, MapPin, MapPinned, Route } from 'lucide-react';
-import { useContext } from 'react';
 
 import { counted, quoted, text } from './format';
 import { PreviewList } from './previews';
@@ -16,11 +15,7 @@ function around(value: unknown) {
 }
 
 function AskLocation({ active, callId, details }: TypedView<'location_ask'>) {
-  const conversationId = useContext(ToolConversation);
-
-  if (conversationId === undefined) {
-    return null;
-  }
+  const conversationId = useToolConversation();
 
   return (
     <LocationCard

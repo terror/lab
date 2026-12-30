@@ -183,11 +183,11 @@ function appImageUrl(image: number, chat: number, artifactId: string) {
 
 function libraryImageQueryOptions(
   id: number,
-  chat: number | undefined,
+  chat: number,
   guestApp: string | undefined
 ) {
   const url =
-    chat === undefined || guestApp === undefined
+    guestApp === undefined
       ? libraryItemUrl(id, false, chat)
       : appImageUrl(id, chat, guestApp);
 
@@ -211,7 +211,7 @@ function libraryImageQueryOptions(
 
 export function useLibraryImages(
   html: string,
-  chat: number | undefined,
+  chat: number,
   guestApp?: string
 ) {
   const ids = [
