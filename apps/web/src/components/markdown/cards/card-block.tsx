@@ -1,6 +1,7 @@
 import { cardText } from '@lab/protocol/cards';
 import { type ParseResult, createParser } from '@openuidev/lang-core';
-import { Component, type ReactNode, useMemo } from 'react';
+import { CatchBoundary } from '@tanstack/react-router';
+import { useMemo } from 'react';
 import type { CustomRendererProps } from 'streamdown';
 
 import { CardPart, library } from './library';
@@ -44,21 +45,6 @@ function complete({ meta, root }: ParseResult) {
   );
 }
 
-class Boundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
-  { failed: boolean }
-> {
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override state = { failed: false };
-
-  override render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
 export function CardBlock({ code, isIncomplete }: CustomRendererProps) {
   const card = useMemo(() => read(code), [code]);
 
@@ -69,11 +55,11 @@ export function CardBlock({ code, isIncomplete }: CustomRendererProps) {
   }
 
   return (
-    <Boundary
-      key={isIncomplete ? 'writing' : 'written'}
-      fallback={isIncomplete ? null : text}
+    <CatchBoundary
+      errorComponent={() => (isIncomplete ? null : text)}
+      getResetKey={() => isIncomplete}
     >
       {card?.root && <CardPart node={card.root} />}
-    </Boundary>
+    </CatchBoundary>
   );
 }
