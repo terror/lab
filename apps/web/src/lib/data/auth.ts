@@ -1,4 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { createAuthClient } from 'better-auth/react';
 
 import { leaveAccount } from './account';
@@ -23,6 +27,12 @@ export async function signOut(queryClient: QueryClient) {
   }
 
   leaveAccount(queryClient);
+}
+
+export function useSignOut() {
+  const queryClient = useQueryClient();
+
+  return useMutation({ mutationFn: () => signOut(queryClient) });
 }
 
 export type User = typeof authClient.$Infer.Session.user;

@@ -6,8 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { type User, signOut } from '@/lib/data/auth';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type User, useSignOut } from '@/lib/data/auth';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronsUpDown, LogOut, Settings } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -63,10 +62,9 @@ export function AccountMenu({
   compact?: boolean;
   user: User;
 }) {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const leave = useMutation({ mutationFn: () => signOut(queryClient) });
+  const leave = useSignOut();
 
   return (
     <DropdownMenu>
