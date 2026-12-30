@@ -11,6 +11,7 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 
 import { toolErrors } from './extensions/errors';
 import { installExtension } from './extensions/output';
+import { smallModels } from './window';
 
 export * from './extensions';
 export {
@@ -54,7 +55,13 @@ export async function openHarness({
         models,
         onReport,
         registry,
-        settings: { extensions: builtins, retry: { maxRetries: MAX_RETRIES } },
+        settings: {
+          get compaction() {
+            return { modelOverrides: smallModels(models) };
+          },
+          extensions: builtins,
+          retry: { maxRetries: MAX_RETRIES },
+        },
       },
       BACKGROUND_CONTEXT
     );
