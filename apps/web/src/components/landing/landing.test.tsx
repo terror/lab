@@ -1,5 +1,5 @@
+import { renderWithRouter } from '@/test/helpers';
 import { afterEach, expect, test, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
 
 import { Landing } from './landing';
 
@@ -10,11 +10,11 @@ afterEach(() => {
 async function worn(day: Date) {
   vi.useFakeTimers({ now: day, toFake: ['Date'] });
 
-  const screen = await render(
+  const { screen } = await renderWithRouter(() => (
     <Landing busy={false} onSignIn={vi.fn()}>
       {null}
     </Landing>
-  );
+  ));
 
   const outfit = screen.container
     .querySelector('[data-outfit]')

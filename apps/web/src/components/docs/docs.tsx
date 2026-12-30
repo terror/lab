@@ -1,15 +1,14 @@
-import { Button } from '@/components/ui/button';
-import { LabMark } from '@/components/ui/lab-mark';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
 
+import { Frame } from './frame';
 import { type Page, docs } from './pages';
 import { Prose } from './prose';
 
 const all = docs.sections.flatMap(({ pages }) => pages);
 
-function Frame({ children, title }: { children: ReactNode; title: string }) {
+function useTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · Lab`;
 
@@ -17,27 +16,6 @@ function Frame({ children, title }: { children: ReactNode; title: string }) {
       document.title = 'Lab';
     };
   }, [title]);
-
-  return (
-    <div className='min-h-svh px-6 text-base'>
-      <div className='mx-auto max-w-5xl'>
-        <header className='flex h-20 items-center justify-between'>
-          <Link
-            aria-label='All documentation'
-            className='flex h-11 items-center'
-            params={{ _splat: '' }}
-            to='/docs/$'
-          >
-            <LabMark />
-          </Link>
-          <Button asChild className='h-11 px-4 text-base' variant='secondary'>
-            <a href='/'>Open Lab</a>
-          </Button>
-        </header>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 function Contents() {
@@ -143,21 +121,13 @@ function Article({ page }: { page: Page }) {
 }
 
 export function Docs({ path }: { path: string }) {
-  if (path === '') {
-    return (
-      <Frame title='Documentation'>
-        <Contents />
-      </Frame>
-    );
-  }
-
   const page = all.find((candidate) => candidate.path === path);
 
-  return page ? (
-    <Frame title={page.title}>
-      <Article page={page} />
-    </Frame>
-  ) : (
-    <Navigate params={{ _splat: '' }} replace to='/docs/$' />
-  );
+  useTitle(page?.title ?? 'Documentation');
+
+  if (!page && path !== '') {
+    return <Navigate params={{ _splat: '' }} replace to='/docs/$' />;
+  }
+
+  return <Frame>{page ? <Article page={page} /> : <Contents />}</Frame>;
 }

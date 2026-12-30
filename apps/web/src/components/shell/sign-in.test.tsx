@@ -1,7 +1,7 @@
 import { Toaster } from '@/components/ui/sonner';
 import { authClient } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { SignIn } from './sign-in';
@@ -31,7 +31,7 @@ test('a refused account is told why where it signs in', async () => {
   for (const [error, message] of Object.entries(cases)) {
     window.history.replaceState(null, '', `/?error=${error}`);
 
-    const { screen } = await renderWithQuery(<SignIn />);
+    const { screen } = await renderWithRouter(SignIn);
 
     await expect
       .element(
@@ -50,12 +50,14 @@ test('a refused account is told why where it signs in', async () => {
 test('a browser that can’t sign in says so', async () => {
   stubFetch(() => Response.json({}, { status: 500 }));
 
-  const { screen } = await renderWithQuery(
-    <>
-      <SignIn />
-      <Toaster />
-    </>,
-    queryClient
+  const { screen } = await renderWithRouter(
+    () => (
+      <>
+        <SignIn />
+        <Toaster />
+      </>
+    ),
+    { client: queryClient }
   );
 
   await screen
@@ -88,7 +90,7 @@ test('the desktop app signs in with what the browser hands back', async () => {
     );
   });
 
-  const { screen } = await renderWithQuery(<App />);
+  const { screen } = await renderWithRouter(App);
 
   await screen
     .getByRole('button', { name: 'Continue with Google' })

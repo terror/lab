@@ -1,4 +1,5 @@
 import { Conversation } from '@/components/chat/conversation';
+import { DocsLoading } from '@/components/docs/loading';
 import { NewChat } from '@/components/home/new-chat';
 import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { preloadMarkdown } from '@/components/markdown/preload';
@@ -278,19 +279,29 @@ const setPasswordRoute = createRoute({
 
 const DocsPage = lazyPage(() => import('@/components/docs/docs'), 'Docs');
 
-function DocsRoute() {
-  const path = useLocation({
+function useDocsPath() {
+  return useLocation({
     select: ({ pathname }) => pathname.slice('/docs/'.length),
   });
+}
 
-  return <DocsPage path={path} />;
+function DocsRoute() {
+  return <DocsPage path={useDocsPath()} />;
+}
+
+function DocsPending() {
+  return <DocsLoading path={useDocsPath()} />;
 }
 
 const docsRoute = createRoute({
   component: DocsRoute,
   getParentRoute: () => rootRoute,
-  loader: () => Promise.allSettled([loadMarkdown()]),
+  loader: () => {
+    void DocsPage.preload?.();
+    void loadMarkdown().catch(() => undefined);
+  },
   path: '/docs/$',
+  pendingComponent: DocsPending,
 });
 
 const routeTree = rootRoute.addChildren([

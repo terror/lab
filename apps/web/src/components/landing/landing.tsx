@@ -1,8 +1,7 @@
+import { SeasonalMark } from '@/components/shared/seasonal-mark';
 import { Button } from '@/components/ui/button';
-import { LiveMark } from '@/components/ui/live-mark';
-import { outfitFor } from '@/lib/feel/outfits';
-import { sceneFor } from '@/scenes/scenes';
-import { type ReactNode, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 
 import { type Entry, GoogleButton } from './google-button';
 import { WorkspaceShot } from './workspace-shot';
@@ -18,24 +17,16 @@ export function Landing({
   children,
   onSignIn,
 }: Entry & { children: ReactNode }) {
-  const [day] = useState(() => new Date());
-
   return (
     <div className='flex min-h-svh flex-col px-3 text-base md:px-6'>
       <div className='mx-auto flex w-full max-w-400 flex-1 flex-col'>
         <header className='flex h-20 items-center justify-between px-3 md:px-10 xl:px-14'>
-          <LiveMark
-            className='mt-3'
-            outfit={outfitFor({
-              day,
-              milestone: null,
-              picked: false,
-              scene: sceneFor('auto', day),
-            })}
-          />
+          <SeasonalMark className='mt-3' />
           <div className='flex items-center gap-1'>
             <Button asChild className='h-11 px-4 text-base' variant='ghost'>
-              <a href='/docs'>Documentation</a>
+              <Link params={{ _splat: '' }} to='/docs/$'>
+                Documentation
+              </Link>
             </Button>
             <Button
               className='h-11 px-4 text-base'
