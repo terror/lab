@@ -3,11 +3,15 @@ import { render } from 'vitest-browser-react';
 
 import { SignInPage } from './sign-in-page';
 
-vi.mock('@/components/landing/landing', () => {
+const loading = vi.hoisted(() => Promise.withResolvers<void>());
+
+vi.mock('@/components/landing/landing', async () => {
+  await loading.promise;
+
   throw new Error('foo');
 });
 
-test('a landing page that can’t load leaves a plain way in', async () => {
+test('the plain way in shows only once the landing page can’t load', async () => {
   const onSignIn = vi.fn();
 
   const screen = await render(
@@ -15,6 +19,10 @@ test('a landing page that can’t load leaves a plain way in', async () => {
       {null}
     </SignInPage>
   );
+
+  expect(screen.container.textContent).toBe('');
+
+  loading.resolve();
 
   await screen.getByRole('button', { name: 'Continue with Google' }).click();
 
