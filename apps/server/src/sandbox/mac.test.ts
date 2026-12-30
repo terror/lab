@@ -268,32 +268,45 @@ test('time spent asking on the Mac is not time the command ran', async () => {
   expect(await toolOutputs(headers, id)).toEqual(['Exit code 137']);
 });
 
-test('stopping a chat stops its command on the Mac', async () => {
+test('stopping a chat stops its work on the Mac', async () => {
   const headers = await signIn();
 
   await share(headers);
 
-  const running = Promise.withResolvers<void>();
+  const { seen } = await connect(headers, () => []);
 
-  const { seen } = await connect(headers, () => {
-    running.resolve();
+  const kinds = () => seen.map((work) => (work as MacRequest).kind);
 
-    return [];
-  });
+  const steps = [
+    ['run', toolCall('sandbox_exec', { command: 'foo' })],
+    ['list', toolCall('sandbox_list', {})],
+    ['search', toolCall('sandbox_search', { pattern: 'foo' })],
+    ['read', toolCall('sandbox_read', { path: 'foo' })],
+  ] as const;
 
-  script(toolCall('sandbox_exec', { command: 'foo' }));
+  for (const [kind, step] of steps) {
+    script(step);
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+    });
 
-  await running.promise;
+    while (!kinds().includes(kind)) {
+      await Bun.sleep(1);
+    }
 
-  await stopsQuickly(headers, body.id);
+    await stopsQuickly(headers, body.id);
+  }
 
-  expect(seen).toEqual([
-    { command: 'foo', kind: 'run', timeoutMs: 120_000 },
-    { kind: 'cancel' },
+  expect(kinds()).toEqual([
+    'run',
+    'cancel',
+    'list',
+    'cancel',
+    'search',
+    'cancel',
+    'read',
+    'cancel',
   ]);
 });
 

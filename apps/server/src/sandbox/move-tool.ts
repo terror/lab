@@ -50,7 +50,12 @@ function carriedPath(source: string) {
   return /^(\/|~|\.\.)/.test(relative) ? posix.basename(relative) : relative;
 }
 
-async function copyFile(from: Computer, to: Computer, source: string) {
+async function copyFile(
+  from: Computer,
+  to: Computer,
+  source: string,
+  signal: AbortSignal | undefined
+) {
   const content = await readFile(from, source, MAX_SAVE_BYTES);
 
   if (!content) {
@@ -71,6 +76,8 @@ async function copyFile(from: Computer, to: Computer, source: string) {
     return Buffer.from(existing).equals(content);
   }
 
+  signal?.throwIfAborted();
+
   await to.provider.write(to, target, content);
 
   return true;
@@ -89,7 +96,7 @@ async function copyFiles(from: Where, to: Where, files: readonly string[]) {
   const kept: string[] = [];
 
   for (const file of files) {
-    if (!(await copyFile(source, target, file))) {
+    if (!(await copyFile(source, target, file, to.change?.signal))) {
       kept.push(file);
     }
   }
@@ -173,7 +180,11 @@ export const computerMove = waitingTool({
         async (approval) => {
           const kept = await once(api, 'moved', context, async () => {
             const skipped = await copyFiles(
-              { conversationId, place: other(to) },
+              {
+                change: { signal: context.abortSignal },
+                conversationId,
+                place: other(to),
+              },
               {
                 change: {
                   onAsking: (asking) => {
@@ -188,6 +199,8 @@ export const computerMove = waitingTool({
               },
               files
             );
+
+            context.abortSignal?.throwIfAborted();
 
             if (moving) {
               await setChatPlace(id, to);

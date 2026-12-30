@@ -80,6 +80,8 @@ export async function saveFile(
     );
   }
 
+  where.change?.signal?.throwIfAborted();
+
   const fileName = name ?? posix.basename(path);
 
   const type =

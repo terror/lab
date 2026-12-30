@@ -16,6 +16,7 @@ import {
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
+import app from '../app';
 import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
@@ -38,6 +39,11 @@ function useCloud() {
 
 const move = (args: object) =>
   toolCall('computer_move', { reason: 'foo', to: 'mac', ...args }, 'foo');
+
+const gate = () => ({
+  reached: Promise.withResolvers<void>(),
+  stopped: Promise.withResolvers<void>(),
+});
 
 test('a chat moves with the files it names once the user approves', async () => {
   const headers = await signIn();
@@ -188,4 +194,116 @@ test('a move still shows what you approved while your Mac asks', async () => {
     asking: true,
     computer: 'mac',
   });
+});
+
+test('a move stopped while the Mac reads a file changes nothing', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  const { files } = useCloud();
+
+  const reading = Promise.withResolvers<string>();
+
+  const { seen } = await connect(headers, ({ id, kind }) => {
+    if (kind === 'read') {
+      reading.resolve(id);
+    }
+
+    return [];
+  });
+
+  script(move({ files: ['bar'], to: 'cloud' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    computer: 'mac',
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'foo', 'approved');
+
+  const request = await reading.promise;
+
+  await stopsQuickly(headers, body.id);
+
+  await app.request(`/api/computer/mac/requests/${request}/file`, {
+    body: 'baz',
+    headers,
+    method: 'PUT',
+  });
+
+  await Bun.sleep(100);
+
+  expect({
+    computer: (await call(headers, 'GET', `/conversations/${body.id}`)).body
+      .computer,
+    files: [...files.values()],
+    seen: seen.map((work) => (work as MacRequest).kind),
+  }).toEqual({ computer: 'mac', files: [], seen: ['read', 'cancel'] });
+});
+
+test('a move stopped on the cloud computer goes no further', async () => {
+  const headers = await signIn();
+
+  await share(headers);
+
+  await connect(headers, () => ['foo']);
+
+  const steps = ['read', 'write'] as const;
+
+  const gates = { read: gate(), write: gate() };
+
+  const pass = async (step: (typeof steps)[number], path: string) => {
+    if (path.endsWith(step)) {
+      gates[step].reached.resolve();
+
+      await gates[step].stopped.promise;
+    }
+  };
+
+  const provider = memoryProvider();
+
+  useSandboxProvider({
+    ...provider,
+    read: async (computer, path, limit) => {
+      await pass('read', path);
+
+      return provider.read(computer, path, limit);
+    },
+    write: async (computer, path, content) => {
+      await pass('write', path);
+
+      return provider.write(computer, path, content);
+    },
+  });
+
+  const computers: unknown[] = [];
+
+  for (const step of steps) {
+    script(move({ files: [step], to: 'cloud' }));
+
+    const { body } = await call(headers, 'POST', '/conversations', {
+      computer: 'mac',
+      content: 'foo',
+    });
+
+    await answer(headers, body.id, 'foo', 'approved');
+
+    await gates[step].reached.promise;
+
+    await stopsQuickly(headers, body.id);
+
+    gates[step].stopped.resolve();
+
+    await Bun.sleep(100);
+
+    computers.push(
+      (await call(headers, 'GET', `/conversations/${body.id}`)).body.computer
+    );
+  }
+
+  expect({
+    computers,
+    files: [...provider.files.keys()].map((path) => path.split('/').at(-1)),
+  }).toEqual({ computers: ['mac', 'mac'], files: ['write'] });
 });

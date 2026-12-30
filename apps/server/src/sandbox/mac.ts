@@ -257,14 +257,21 @@ function listing(result: Result): Listing {
 export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
   return {
     list: async (path: string, limit: number) =>
-      listing(await ask(ownerId, mac, { kind: 'list', limit, path })),
+      listing(
+        await ask(
+          ownerId,
+          mac,
+          { kind: 'list', limit, path },
+          { signal: change?.signal }
+        )
+      ),
     provider: {
       read: async (_computer, path, limit) => {
         const result = await ask(
           ownerId,
           mac,
           { kind: 'read', limit, path },
-          { timeoutMs: transferMs(limit) }
+          { signal: change?.signal, timeoutMs: transferMs(limit) }
         );
 
         if ('missing' in result) {
@@ -309,6 +316,13 @@ export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
       },
     } satisfies Pick<SandboxProvider, 'read' | 'run' | 'write'>,
     search: async (options: SearchOptions) =>
-      listing(await ask(ownerId, mac, { kind: 'search', ...options })),
+      listing(
+        await ask(
+          ownerId,
+          mac,
+          { kind: 'search', ...options },
+          { signal: change?.signal }
+        )
+      ),
   };
 }

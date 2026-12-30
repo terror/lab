@@ -18,8 +18,8 @@ export const sandboxList = readTool({
   name: 'sandbox_list',
   description: descriptions.sandboxList,
   parameters: obj({ path: opt(path) }),
-  execute: (args, api) =>
-    looking(api, async (where) => {
+  execute: (args, api, context) =>
+    looking(api, context, async (where) => {
       const files = await listFiles(where, args.path ?? '.');
 
       return {
@@ -50,8 +50,8 @@ export const sandboxSearch = readTool({
       })
     ),
   }),
-  execute: ({ glob, path: target = '.', pattern }, api) =>
-    looking<ToolDetails<'sandbox_search'>>(api, async (where) => {
+  execute: ({ glob, path: target = '.', pattern }, api, context) =>
+    looking<ToolDetails<'sandbox_search'>>(api, context, async (where) => {
       if (glob === undefined && pattern === undefined) {
         return failure('Pass a pattern, a glob, or both.');
       }

@@ -42,8 +42,8 @@ export const sandboxSave = labTool({
     ),
     path,
   }),
-  execute: (args, api) =>
-    looking(api, async (where) => {
+  execute: (args, api, context) =>
+    looking(api, context, async (where) => {
       const saved = await saveFile(where, args.path, args.name);
 
       return {

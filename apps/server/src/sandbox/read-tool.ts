@@ -108,7 +108,7 @@ export const sandboxRead = readTool({
     path,
   }),
   execute: (args, api, context) =>
-    looking<ToolDetails<'sandbox_read'>>(api, async (where) => {
+    looking<ToolDetails<'sandbox_read'>>(api, context, async (where) => {
       const file = await readComputerFile(await computerFor(where), args.path);
 
       if (!file) {
