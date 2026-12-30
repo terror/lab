@@ -7,7 +7,6 @@ import {
 import {
   arr,
   caught,
-  descriptions,
   failure,
   int,
   labTool,
@@ -65,7 +64,6 @@ function line({ address, distance, hours, id, name, website }: Place) {
 const placeSearch = labTool({
   name: 'place_search',
   callers: ['model'],
-  description: descriptions.placeSearch,
   parameters: obj({
     category: opt(
       oneOf(categories, {
@@ -192,7 +190,6 @@ async function choosePlaces(
 const mapShow = labTool({
   name: 'map_show',
   callers: ['model'],
-  description: descriptions.mapShow,
   parameters: obj({
     places: arr(str({ minLength: 1 }), {
       description: 'Ids from place_search, in the order to number them.',
@@ -219,7 +216,6 @@ const mapShow = labTool({
 const directions = labTool({
   name: 'directions',
   callers: ['model'],
-  description: descriptions.directions,
   parameters: obj({
     mode: oneOf(travelModes, { description: 'How they travel.' }),
     places: arr(str({ minLength: 1 }), {
@@ -261,7 +257,6 @@ function readPosition(answer: string) {
 
 const locationAsk = waitingTool({
   name: 'location_ask',
-  description: descriptions.locationAsk,
   parameters: obj({}),
   execute: (_, api, context) =>
     caught<StoredDetails<'location_ask'>>(async () => {

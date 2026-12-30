@@ -23,7 +23,6 @@ import {
   waitingTool,
   whenApproved,
   templates,
-  descriptions,
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import {
@@ -154,7 +153,6 @@ function updateResult(result: ScheduleUpdate) {
 
 const scheduleCreate = waitingTool({
   name: 'schedule_create',
-  description: descriptions.scheduleCreate,
   parameters: obj({
     computer: opt(computer),
     cron,
@@ -202,7 +200,6 @@ const scheduleCreate = waitingTool({
 
 const scheduleList = readTool({
   name: 'schedule_list',
-  description: descriptions.scheduleList,
   parameters: obj({}),
   execute: async (_args, api) => {
     const tasks = await listTasks(await requireOwner(api.conversationId));
@@ -225,7 +222,6 @@ function clipped(said: string) {
 
 const scheduleRuns = readTool({
   name: 'schedule_runs',
-  description: descriptions.scheduleRuns,
   parameters: obj({
     before: opt(
       int({
@@ -281,7 +277,6 @@ const scheduleRuns = readTool({
 
 const scheduleUpdate = waitingTool({
   name: 'schedule_update',
-  description: descriptions.scheduleUpdate,
   parameters: obj({
     computer: opt(computer),
     cron: opt(cron),
@@ -364,7 +359,6 @@ const scheduleUpdate = waitingTool({
 
 const scheduleDelete = waitingTool({
   name: 'schedule_delete',
-  description: descriptions.scheduleDelete,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const ownerId = await requireOwner(api.conversationId);
@@ -416,7 +410,6 @@ async function start(ownerId: string, taskId: number, key: string) {
 
 const scheduleRun = waitingTool({
   name: 'schedule_run',
-  description: descriptions.scheduleRun,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const ownerId = await requireOwner(api.conversationId);
@@ -447,7 +440,6 @@ const scheduleUnchanged = labTool({
   callers: ['model'],
   replay: 'safe',
   trims: ['note'],
-  description: descriptions.scheduleUnchanged,
   parameters: obj({
     note: str({
       description: 'What you found, in a few words, like "Still £112".',

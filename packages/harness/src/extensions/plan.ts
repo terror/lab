@@ -15,7 +15,7 @@ import {
 } from '@lab/protocol/plan';
 
 import { pages } from '../pages';
-import { descriptions, templates } from '../prompts';
+import { templates } from '../prompts';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
 import { labTool, trimmed } from './tool';
@@ -153,7 +153,6 @@ export async function editPlan(
 
 const planUpdate = labTool({
   name: 'plan_update',
-  description: descriptions.planUpdate,
   callers: ['model'],
   replay: 'safe',
   prepareArguments: (args: { steps: PlanStep[] }) => ({

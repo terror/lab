@@ -12,7 +12,6 @@ import {
   waitingTool,
   whenApproved,
   templates,
-  descriptions,
 } from '@lab/harness';
 import {
   SKILL_DESCRIPTION_LENGTH,
@@ -80,7 +79,6 @@ const id = str({ description: 'The id of the skill.' });
 
 const skillRead = readTool({
   name: 'skill_read',
-  description: descriptions.skillRead,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const doc = await api.snapshot(
@@ -105,7 +103,6 @@ const skillRead = readTool({
 const skillCreate = waitingTool({
   name: 'skill_create',
   trims: ['description', 'instructions', 'name'],
-  description: descriptions.skillCreate,
   parameters: obj({ description, instructions, name }),
   execute: async (fields, api, context) => {
     return whenApproved(
@@ -138,7 +135,6 @@ const skillCreate = waitingTool({
 const skillUpdate = waitingTool({
   name: 'skill_update',
   trims: ['description', 'instructions', 'name'],
-  description: descriptions.skillUpdate,
   parameters: obj({
     description: opt(description),
     id,
@@ -188,7 +184,6 @@ const skillUpdate = waitingTool({
 
 const skillDelete = waitingTool({
   name: 'skill_delete',
-  description: descriptions.skillDelete,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const key = await requireOwner(api.conversationId);

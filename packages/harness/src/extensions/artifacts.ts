@@ -32,7 +32,7 @@ import {
 } from '@lab/protocol/details';
 
 import { pages } from '../pages';
-import { descriptions, templates } from '../prompts';
+import { templates } from '../prompts';
 import { closestText } from './closest';
 import { conversationDoc } from './docs';
 import { failure, text } from './results';
@@ -359,7 +359,6 @@ const appTest = opt(
 const artifactCreate = (tryApp: TryApp) =>
   labTool({
     name: 'artifact_create',
-    description: descriptions.artifactCreate,
     callers: ['model'],
     parameters: obj({
       id: str({
@@ -512,7 +511,6 @@ export const artifactEdits = arr(
 const artifactUpdate = (tryApp: TryApp) =>
   labTool({
     name: 'artifact_update',
-    description: descriptions.artifactUpdate,
     callers: ['model'],
     parameters: obj({
       content: opt(
@@ -655,7 +653,6 @@ function foundText(content: string, find: string) {
 
 const artifactRead = readTool({
   name: 'artifact_read',
-  description: descriptions.artifactRead,
   parameters: obj({
     find: opt(
       str({

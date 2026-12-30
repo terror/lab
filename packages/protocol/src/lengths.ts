@@ -10,6 +10,10 @@ export const ATTACHMENT_LIMIT = 8;
 
 export const ATTACHMENT_NAME_LENGTH = 200;
 
+export const CHAT_LIST_LIMIT = 50;
+
+export const CHAT_READ_LENGTH = 100_000;
+
 export const CHAT_TITLE_LENGTH = 200;
 
 export const CONNECTOR_KEY_LENGTH = 2_000;
@@ -21,6 +25,8 @@ export const DICTATION_BYTES = 10_000_000;
 export const DOCUMENT_BYTES = 20_000_000;
 
 export const EMAIL_LENGTH = 254;
+
+export const FILE_READ_LENGTH = 100_000;
 
 export const INSTRUCTIONS_LENGTH = 4_000;
 

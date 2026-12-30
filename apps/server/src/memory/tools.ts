@@ -13,7 +13,6 @@ import {
   waitingTool,
   whenApproved,
   templates,
-  descriptions,
 } from '@lab/harness';
 import {
   MEMORY_DETAILS_LENGTH,
@@ -78,7 +77,6 @@ const missing = (id: string) => `No memory has the id ${id}.`;
 
 const recall = readTool({
   name: 'memory_read',
-  description: descriptions.memoryRead,
   parameters: obj({ id: memoryId }),
   execute: async ({ id }, api, context) => {
     const doc = await api.snapshot(
@@ -109,7 +107,6 @@ const recall = readTool({
 const remember = waitingTool({
   name: 'remember',
   trims: ['details', 'text'],
-  description: descriptions.remember,
   parameters: obj({
     details: opt(detailsText),
     project: opt(
@@ -175,7 +172,6 @@ const remember = waitingTool({
 const update = waitingTool({
   name: 'memory_update',
   trims: ['details', 'text'],
-  description: descriptions.memoryUpdate,
   parameters: obj({
     details: opt(detailsText),
     id: memoryId,
@@ -238,7 +234,6 @@ const update = waitingTool({
 
 const forget = waitingTool({
   name: 'forget',
-  description: descriptions.forget,
   parameters: obj({
     id: memoryId,
   }),

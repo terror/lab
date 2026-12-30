@@ -1,13 +1,4 @@
-import {
-  obj,
-  opt,
-  str,
-  failure,
-  listing,
-  readTool,
-  text,
-  descriptions,
-} from '@lab/harness';
+import { obj, opt, str, failure, listing, readTool, text } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 
 import { looking } from './changing';
@@ -16,7 +7,6 @@ import { path } from './parameters';
 
 export const sandboxList = readTool({
   name: 'sandbox_list',
-  description: descriptions.sandboxList,
   parameters: obj({ path: opt(path) }),
   execute: (args, api, context) =>
     looking(api, context, async (where) => {
@@ -31,7 +21,6 @@ export const sandboxList = readTool({
 
 export const sandboxSearch = readTool({
   name: 'sandbox_search',
-  description: descriptions.sandboxSearch,
   parameters: obj({
     glob: opt(
       str({

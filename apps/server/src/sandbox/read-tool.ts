@@ -1,15 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import {
-  int,
-  obj,
-  opt,
-  failure,
-  readTool,
-  page,
-  text,
-  descriptions,
-} from '@lab/harness';
+import { int, obj, opt, failure, readTool, page, text } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolDetails } from '@lab/protocol/details';
 
@@ -94,7 +85,6 @@ async function showPicture(
 
 export const sandboxRead = readTool({
   name: 'sandbox_read',
-  description: descriptions.sandboxRead,
   parameters: obj({
     offset: opt(
       int({ description: 'Character offset to continue from.', minimum: 0 })

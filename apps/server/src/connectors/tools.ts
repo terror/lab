@@ -19,7 +19,6 @@ import {
   text,
   waitingTool,
   whenApproved,
-  descriptions,
 } from '@lab/harness';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 
@@ -144,7 +143,6 @@ async function attempt(
 
 const connectorList = readTool({
   name: 'connector_list',
-  description: descriptions.connectorList,
   parameters: obj({}),
   execute: async (_, api) => {
     const connectors = await summaries(await requireOwner(api.conversationId));
@@ -161,7 +159,6 @@ const connectorList = readTool({
 
 const connectorAdd = waitingTool({
   name: 'connector_add',
-  description: descriptions.connectorAdd,
   parameters: obj({
     name,
     url: str({ description: 'The MCP server URL.', minLength: 1 }),
@@ -194,7 +191,6 @@ const connectorAdd = waitingTool({
 
 const connectorUpdate = waitingTool({
   name: 'connector_update',
-  description: descriptions.connectorUpdate,
   parameters: obj({
     enabled: opt(bool({ description: 'Whether its tools are available.' })),
     id,
@@ -234,7 +230,6 @@ const connectorUpdate = waitingTool({
 
 const connectorRemove = waitingTool({
   name: 'connector_remove',
-  description: descriptions.connectorRemove,
   parameters: obj({ id }),
   execute: async (args, api, context) => {
     const current = await requested(api, context, args.id);

@@ -16,10 +16,13 @@ import {
   obj,
   opt,
   str,
-  descriptions,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
-import { SEARCH_LENGTH } from '@lab/protocol/lengths';
+import {
+  CHAT_LIST_LIMIT,
+  CHAT_READ_LENGTH,
+  SEARCH_LENGTH,
+} from '@lab/protocol/lengths';
 import { and, asc, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -30,13 +33,9 @@ import { dayFormat, userTimezone } from '../core/timezone';
 import { lineage, within } from '../transcript/lineage';
 import { type Period, findChats } from './message-search';
 
-const HISTORY_READ_LENGTH = 100_000;
-
 const table = schema.messageText;
 
 const SEARCH_LIMIT = 8;
-
-const LIST_LIMIT = 50;
 
 async function readTranscript(
   conversationId: ConversationId,
@@ -77,7 +76,7 @@ export async function searchChats(
   return findChats(chat.ownerId, query, {
     agents: false,
     exclude: chat.id,
-    limit: (query ? SEARCH_LIMIT : LIST_LIMIT) + 1,
+    limit: (query ? SEARCH_LIMIT : CHAT_LIST_LIMIT) + 1,
     period,
   });
 }
@@ -101,7 +100,6 @@ const isDate = (value: string) => z.iso.date().safeParse(value).success;
 
 const search = readTool({
   name: 'chat_search',
-  description: descriptions.chatSearch({ limit: LIST_LIMIT }),
   parameters: obj({
     after: opt(
       str({
@@ -140,7 +138,7 @@ const search = readTool({
       timezone,
     });
 
-    const limit = query ? SEARCH_LIMIT : LIST_LIMIT;
+    const limit = query ? SEARCH_LIMIT : CHAT_LIST_LIMIT;
 
     const matches = found.slice(0, limit);
 
@@ -163,7 +161,6 @@ const search = readTool({
 
 const read = readTool({
   name: 'chat_read',
-  description: descriptions.chatRead({ length: HISTORY_READ_LENGTH }),
   parameters: obj({
     id: int({ minimum: 1 }),
     offset: opt(int({ minimum: 0 })),
@@ -182,7 +179,7 @@ const read = readTool({
       return failure(`No chat has the id ${id}.`);
     }
 
-    const shown = page(transcript.text, offset ?? 0, HISTORY_READ_LENGTH, {
+    const shown = page(transcript.text, offset ?? 0, CHAT_READ_LENGTH, {
       next: (end) => `Call chat_read with offset ${end} to continue.`,
     });
 

@@ -61,6 +61,7 @@ type ReachableMac = {
 };
 
 export { descriptions } from './descriptions';
+export { mcpDescriptions } from './mcp-descriptions';
 
 export const templates = {
   appProblems: template<AppProblems>(appProblems),

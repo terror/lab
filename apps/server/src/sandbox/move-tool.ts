@@ -5,7 +5,6 @@ import {
   opt,
   str,
   caught,
-  descriptions,
   failure,
   once,
   requestApproval,
@@ -106,7 +105,6 @@ async function copyFiles(from: Where, to: Where, files: readonly string[]) {
 
 export const computerMove = waitingTool({
   name: 'computer_move',
-  description: descriptions.computerMove,
   executionMode: 'sequential',
   parameters: obj({
     files: opt(

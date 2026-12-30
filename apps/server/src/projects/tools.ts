@@ -20,9 +20,9 @@ import {
   waitingTool,
   whenApproved,
   templates,
-  descriptions,
 } from '@lab/harness';
 import {
+  FILE_READ_LENGTH,
   PROJECT_INSTRUCTIONS_LENGTH,
   PROJECT_NAME_LENGTH,
 } from '@lab/protocol/lengths';
@@ -107,7 +107,6 @@ function updated(changed: Project | undefined) {
 
 const projectList = readTool({
   name: 'project_list',
-  description: descriptions.projectList,
   parameters: obj({}),
   execute: async (_args, api) => {
     const projects = await listProjects(await requireOwner(api.conversationId));
@@ -125,7 +124,6 @@ const projectList = readTool({
 const projectCreate = waitingTool({
   name: 'project_create',
   trims: ['name'],
-  description: descriptions.projectCreate,
   parameters: obj({ name }),
   execute: async (args, api, context) =>
     whenApproved(
@@ -159,7 +157,6 @@ const projectCreate = waitingTool({
 const projectUpdate = waitingTool({
   name: 'project_update',
   trims: ['name'],
-  description: descriptions.projectUpdate,
   parameters: obj({
     id: projectId,
     instructions: opt(
@@ -211,7 +208,6 @@ const projectUpdate = waitingTool({
 
 const projectDelete = labTool({
   name: 'project_delete',
-  description: descriptions.projectDelete,
   callers: ['model', 'tools'],
   parameters: obj({ id: projectId }),
   execute: async (args, api) => {
@@ -228,7 +224,6 @@ const projectDelete = labTool({
 
 const chatMove = labTool({
   name: 'chat_move',
-  description: descriptions.chatMove,
   callers: ['model', 'tools'],
   parameters: obj({
     chat_id: opt(
@@ -261,14 +256,11 @@ const chatMove = labTool({
   },
 });
 
-const READ_LENGTH = 100_000;
-
 const projectFileRead = readTool({
   name: 'project_file_read',
-  description: descriptions.projectFileRead({ length: READ_LENGTH }),
   parameters: obj({
     id: int({ minimum: 1 }),
-    length: opt(int({ maximum: READ_LENGTH, minimum: 1 })),
+    length: opt(int({ maximum: FILE_READ_LENGTH, minimum: 1 })),
     offset: opt(int({ minimum: 0 })),
   }),
   execute: async ({ id, length, offset }, api) => {
@@ -278,7 +270,7 @@ const projectFileRead = readTool({
       return failure(`No file in this project has the id ${id}.`);
     }
 
-    const shown = page(file.text, offset ?? 0, length ?? READ_LENGTH, {
+    const shown = page(file.text, offset ?? 0, length ?? FILE_READ_LENGTH, {
       ending: 'file',
       next: (end) => `Call project_file_read with offset ${end} to continue.`,
     });
@@ -307,7 +299,6 @@ type FileSource = { library_id?: number; name?: string; text?: string };
 
 const projectFileList = readTool({
   name: 'project_file_list',
-  description: descriptions.projectFileList,
   parameters: obj({ project_id: projectId }),
   execute: async ({ project_id }, api) => {
     const files = await ownedFiles(
@@ -352,7 +343,6 @@ async function newFile(
 const projectFileAdd = waitingTool({
   name: 'project_file_add',
   trims: ['name'],
-  description: descriptions.projectFileAdd,
   parameters: obj({
     library_id: opt(
       int({
@@ -435,7 +425,6 @@ const projectFileAdd = waitingTool({
 
 const projectFileDelete = waitingTool({
   name: 'project_file_delete',
-  description: descriptions.projectFileDelete,
   parameters: obj({
     id: int({ description: 'The file id.', minimum: 1 }),
     project_id: projectId,

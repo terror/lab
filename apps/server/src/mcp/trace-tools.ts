@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { page, descriptions } from '@lab/harness';
+import { page, mcpDescriptions } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
@@ -116,7 +116,7 @@ function joined(blocks: readonly (string | false)[]) {
 
 const chatList = readOnlyTool({
   name: 'chat_list',
-  description: descriptions.chatList({ limit: LISTED_CHATS }),
+  description: mcpDescriptions.chatList({ limit: LISTED_CHATS }),
   input: z.object({
     ...days,
     query: searchText.optional().describe('Words or a phrase to look for.'),
@@ -148,7 +148,7 @@ const chatList = readOnlyTool({
 
 const traceFailures = readOnlyTool({
   name: 'trace_failures',
-  description: descriptions.traceFailures({ chats: CHECKED_CHATS }),
+  description: mcpDescriptions.traceFailures({ chats: CHECKED_CHATS }),
   input: z.object(days),
   run: async (user, input) => {
     const { chats, more } = await newestChats(user.id, {
@@ -186,7 +186,7 @@ const traceFailures = readOnlyTool({
 
 const traceRead = readOnlyTool({
   name: 'trace_read',
-  description: descriptions.traceRead({ steps: STEPS }),
+  description: mcpDescriptions.traceRead({ steps: STEPS }),
   input: z.object({
     chat: chatId,
     failed: z.boolean().default(false).describe('Only steps that failed.'),
@@ -209,7 +209,7 @@ const traceRead = readOnlyTool({
 
 const traceStep = readOnlyTool({
   name: 'trace_step',
-  description: descriptions.traceStep({ length: STEP_LENGTH }),
+  description: mcpDescriptions.traceStep({ length: STEP_LENGTH }),
   input: z.object({
     chat: chatId,
     offset: z.number().int().min(0).default(0).describe('Characters to skip.'),

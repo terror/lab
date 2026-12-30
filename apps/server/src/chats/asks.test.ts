@@ -494,7 +494,6 @@ test('an approval can still be given after a restart', async () => {
     name: 'foo',
     tools: [
       waitingTool({
-        description: 'foo',
         execute: async (_args, api, context) => {
           asked.resolve();
 
