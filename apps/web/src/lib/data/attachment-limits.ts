@@ -14,11 +14,13 @@ export function textLimit(
     : { chars: MAX_ATTACHMENT_TEXT, model: 'this model' };
 }
 
+export function tooMuchText(name: string, { model }: TextLimit) {
+  return `Couldn’t attach ${name} because it has too much text for ${model}. Try a shorter file.`;
+}
+
 export function checkText(name: string, text: string, limit: TextLimit) {
   if (text.length > limit.chars) {
-    throw new Error(
-      `Couldn’t attach ${name} because it has too much text for ${limit.model}. Try a shorter file.`
-    );
+    throw new Error(tooMuchText(name, limit));
   }
 }
 

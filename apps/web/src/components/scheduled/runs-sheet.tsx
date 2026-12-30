@@ -27,7 +27,7 @@ import {
   useScheduleAction,
 } from '@/lib/data/schedules';
 import { restoreFromTrash, useTrashAction } from '@/lib/data/trash';
-import { plural } from '@/lib/format';
+import { capitalized, plural } from '@/lib/format';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/protocol/alerts';
@@ -45,7 +45,7 @@ const endings: Partial<Record<string, string>> = runEndingTitles;
 function when(run: TaskRun) {
   const { day, time } = dayTime(run.startedAt);
 
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${time}`;
+  return `${capitalized(day)} ${time}`;
 }
 
 function result({ quiet, status, text }: TaskRun) {

@@ -10,7 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/list-row';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { copyText } from '@/lib/clipboard';
+import { copyWith } from '@/lib/clipboard';
 import { fieldMessage } from '@/lib/data/client';
 import {
   type Invite,
@@ -18,7 +18,7 @@ import {
   useCancelInvite,
   usePeopleUpdate,
 } from '@/lib/data/people';
-import { notify, notifyError } from '@/lib/feel/notify';
+import { notify } from '@/lib/feel/notify';
 import { shortDate } from '@/lib/format';
 import { EMAIL_LENGTH } from '@lab/protocol/lengths';
 import { useState } from 'react';
@@ -36,10 +36,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
         notify(`${invited} can now sign in.`, {
           action: {
             label: 'Copy link',
-            onClick: () =>
-              void copyText(window.location.origin)
-                .then(() => notify('Link copied.'))
-                .catch((error: Error) => notifyError(error.message)),
+            onClick: () => copyWith('Link copied.', window.location.origin),
           },
         });
         onClose();
