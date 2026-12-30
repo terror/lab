@@ -25,7 +25,7 @@ import {
   useDeleteSkill,
   useSkillsUpdate,
 } from '@/lib/data/skills';
-import { useFormDraft } from '@/lib/form-draft';
+import { changed, useFormDraft } from '@/lib/form-draft';
 import {
   SKILL_DESCRIPTION_LENGTH,
   SKILL_INSTRUCTIONS_LENGTH,
@@ -81,6 +81,7 @@ function SkillForm({
 }) {
   const {
     discard,
+    from,
     setValue: setFields,
     settle,
     value: fields,
@@ -100,7 +101,12 @@ function SkillForm({
   const save = useSkillsUpdate(
     (skill: SkillFields) =>
       editing.kind === 'edit'
-        ? updateSkill({ ...skill, id: editing.skill.id })
+        ? updateSkill({
+            description: changed(skill.description, from.description),
+            id: editing.skill.id,
+            instructions: changed(skill.instructions, from.instructions),
+            name: changed(skill.name, from.name),
+          })
         : createSkill(skill),
     { fieldStatuses: nameStatuses, onSaved: settle }
   );

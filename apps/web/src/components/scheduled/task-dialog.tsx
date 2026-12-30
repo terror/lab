@@ -17,7 +17,7 @@ import {
   currentTimezone,
   useScheduleAction,
 } from '@/lib/data/schedules';
-import { useFormDraft } from '@/lib/form-draft';
+import { changed, useFormDraft } from '@/lib/form-draft';
 import { computerPlaces } from '@lab/protocol/details';
 import {
   SCHEDULE_PROMPT_LENGTH,
@@ -47,10 +47,6 @@ const placeOptions = [
   { label: 'Cloud', value: 'cloud' },
   { label: 'Your Mac', value: 'mac' },
 ] as const;
-
-function changed<T>(next: T, saved: T) {
-  return next === saved ? undefined : next;
-}
 
 function changesTo(saved: Fields, next: Fields) {
   const cron = cronOf(next.timing);
@@ -83,6 +79,7 @@ function TaskForm({
 
   const {
     discard,
+    from,
     setValue,
     settle,
     value: fields,
@@ -93,7 +90,7 @@ function TaskForm({
   const { data: places } = useQuery(computerPlacesQueryOptions);
 
   const save = useScheduleAction((next: Fields) =>
-    changeTask({ ...changesTo(saved, next), id: task.id })
+    changeTask({ ...changesTo(from, next), id: task.id })
   );
 
   const edit = (change: Partial<Fields>) => setValue({ ...fields, ...change });

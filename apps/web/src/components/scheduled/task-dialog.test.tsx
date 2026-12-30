@@ -86,6 +86,22 @@ test('everything about a task can be edited', async () => {
   );
 });
 
+test('saving an edit keeps what changed in the task meanwhile', async () => {
+  const { save, screen } = await open();
+
+  await screen.getByLabelText('Name').fill('qux');
+
+  await screen.rerender(
+    <TaskDialog
+      onOpenChange={() => undefined}
+      open
+      task={{ ...task, prompt: 'quux' }}
+    />
+  );
+
+  expect(await save()).toBe('{"title":"qux"}');
+});
+
 test('renaming a task leaves its unusual schedule alone', async () => {
   const { save, screen } = await open({ cron: '0 9 * * 1#2' });
 

@@ -7,6 +7,10 @@ function same(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+export function changed<T>(next: T, saved: T) {
+  return next === saved ? undefined : next;
+}
+
 export function useFormDraft<T>(
   id: string,
   schema: z.ZodType<T | undefined>,
@@ -30,6 +34,7 @@ export function useFormDraft<T>(
 
   return {
     discard,
+    from: shown === undefined ? saved : (base ?? saved),
     setValue: (next: T) => {
       if (same(next, saved)) {
         discard();
