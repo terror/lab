@@ -1,4 +1,5 @@
 import { type Entry, GoogleButton } from '@/components/landing/google-button';
+import { Button } from '@/components/ui/button';
 import { lazyPage } from '@/lib/lazy-page';
 import { type ReactNode, Suspense } from 'react';
 
@@ -12,6 +13,24 @@ function PlainSignInPage({ busy, children, onSignIn }: SignInPageProps) {
       <h1 className='sr-only'>Sign in to Lab</h1>
       <div className='flex w-full flex-col items-center gap-3'>
         <GoogleButton busy={busy} onSignIn={onSignIn} />
+        {children}
+      </div>
+    </StandalonePage>
+  );
+}
+
+export function BrowserPage({ busy, children, onSignIn }: SignInPageProps) {
+  return (
+    <StandalonePage>
+      <h1 className='text-xl font-semibold tracking-tight'>Sign in to Lab</h1>
+      <div className='flex w-full flex-col items-center gap-3'>
+        <Button
+          className='h-11 w-full rounded-xl'
+          disabled={busy}
+          onClick={onSignIn}
+        >
+          Continue in your browser
+        </Button>
         {children}
       </div>
     </StandalonePage>

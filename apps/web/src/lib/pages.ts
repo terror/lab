@@ -3,7 +3,13 @@ import { Clock, Folder, LibraryBig, type LucideIcon } from 'lucide-react';
 
 type StaticPath = Exclude<
   keyof RegisteredRouter['routesByPath'],
-  '' | '/' | '/connect' | '/desktop' | '/settings' | `${string}$${string}`
+  | ''
+  | '/'
+  | '/connect'
+  | '/desktop'
+  | '/set-password'
+  | '/settings'
+  | `${string}$${string}`
 >;
 
 export const pages = {

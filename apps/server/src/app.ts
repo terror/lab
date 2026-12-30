@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { askFirst } from './account/agent-sign-in';
 import { auth, requireUser } from './account/auth';
+import { passwordsOn } from './account/passwords';
 import artifacts, { appEvents } from './artifacts/routes';
 import capabilities from './capabilities/routes';
 import changelog from './changelog';
@@ -172,6 +173,7 @@ const api = new Hono()
   .route('/milestones', milestones)
   .route('/schedules', schedules)
   .route('/search', search)
+  .get('/sign-in', (c) => c.json({ passwords: passwordsOn() }))
   .route('/skills', skills)
   .route('/trash', trash)
   .route('/uploads', uploads)

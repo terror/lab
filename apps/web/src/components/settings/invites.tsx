@@ -18,22 +18,34 @@ import {
   useCancelInvite,
   usePeopleUpdate,
 } from '@/lib/data/people';
+import { signInQueryOptions } from '@/lib/data/sign-in';
 import { notify } from '@/lib/feel/notify';
 import { shortDate } from '@/lib/format';
 import { EMAIL_LENGTH } from '@lab/protocol/lengths';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+
+import { SignInLink, SignInLinkDialog } from './sign-in-link';
 
 const emailStatuses = [400, 409];
 
 export function InviteForm({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
+  const [invited, setInvited] = useState<string>();
+
+  const passwords = useQuery(signInQueryOptions).data?.passwords;
 
   const add = usePeopleUpdate(invitePerson, emailStatuses);
 
   const onSubmit = () => {
     add.mutate(email.trim(), {
-      onSuccess: (_, invited) => {
-        notify(`${invited} can now sign in.`, {
+      onSuccess: (_, added) => {
+        if (passwords) {
+          setInvited(added.toLowerCase());
+          return;
+        }
+
+        notify(`${added} can now sign in.`, {
           action: {
             label: 'Copy link',
             onClick: () => copyWith('Link copied.', window.location.origin),
@@ -43,6 +55,10 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
       },
     });
   };
+
+  if (invited) {
+    return <SignInLink email={invited} />;
+  }
 
   return (
     <DialogForm
@@ -66,7 +82,9 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
           value={email}
         />
         <FieldDescription>
-          The Google account they’ll sign in with.
+          {passwords
+            ? 'They’ll sign in with it and a password they choose.'
+            : 'The Google account they’ll sign in with.'}
         </FieldDescription>
         <FieldError>{fieldMessage(add.error, emailStatuses)}</FieldError>
       </Field>
@@ -76,6 +94,9 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
 
 export function InviteRow({ invite }: { invite: Invite }) {
   const cancel = useCancelInvite();
+  const [linking, setLinking] = useState(false);
+
+  const passwords = useQuery(signInQueryOptions).data?.passwords;
 
   const { createdAt, email } = invite;
 
@@ -83,6 +104,11 @@ export function InviteRow({ invite }: { invite: Invite }) {
     <ListRow
       actions={
         <Options name={email}>
+          {passwords && (
+            <DropdownMenuItem onSelect={() => setLinking(true)}>
+              New sign-in link
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             disabled={cancel.isPending}
             onSelect={() => cancel.mutate(invite)}
@@ -100,6 +126,9 @@ export function InviteRow({ invite }: { invite: Invite }) {
           Invited {shortDate(createdAt)}
         </span>
       </span>
+      {linking && (
+        <SignInLinkDialog email={email} onClose={() => setLinking(false)} />
+      )}
     </ListRow>
   );
 }

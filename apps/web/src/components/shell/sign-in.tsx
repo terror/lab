@@ -1,11 +1,13 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
+import { signInQueryOptions } from '@/lib/data/sign-in';
 import { inDesktopApp, onNative } from '@/lib/native';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { SignInPage } from './sign-in-page';
+import { PasswordSignIn } from './password-sign-in';
+import { BrowserPage, SignInPage } from './sign-in-page';
 
 const errors = new Map([
   [
@@ -52,13 +54,15 @@ function BrowserSignIn() {
   );
 }
 
-function DesktopSignIn() {
+function DesktopSignIn({ passwords }: { passwords: boolean }) {
   const ask = useMutation({ mutationFn: askBrowser });
 
   const accept = useMutation({
     mutationFn: ({ token, verifier }: { token: string; verifier: string }) =>
       acceptHandoff(token, verifier),
   });
+
+  const Page = passwords ? BrowserPage : SignInPage;
 
   const verifier = ask.data;
   const { mutate } = accept;
@@ -72,7 +76,7 @@ function DesktopSignIn() {
   );
 
   return (
-    <SignInPage
+    <Page
       busy={ask.isPending || accept.isPending}
       onSignIn={() => {
         accept.reset();
@@ -84,10 +88,22 @@ function DesktopSignIn() {
           Finish signing in from your browser.
         </output>
       )}
-    </SignInPage>
+    </Page>
   );
 }
 
 export function SignIn() {
-  return inDesktopApp() ? <DesktopSignIn /> : <BrowserSignIn />;
+  const methods = useQuery(signInQueryOptions);
+
+  if (methods.isPending) {
+    return null;
+  }
+
+  const passwords = methods.data?.passwords ?? false;
+
+  if (inDesktopApp()) {
+    return <DesktopSignIn passwords={passwords} />;
+  }
+
+  return passwords ? <PasswordSignIn /> : <BrowserSignIn />;
 }
