@@ -32,7 +32,7 @@ export function useArtifact(
 
 export function refreshArtifact(
   queryClient: QueryClient,
-  conversationId: number | undefined,
+  conversationId: number,
   artifactId: string
 ) {
   return queryClient.invalidateQueries({

@@ -148,10 +148,7 @@ function statusText({
 
 type AppPlace = { artifactId: string; conversationId: number };
 
-export function useAppStatus(
-  conversationId: number | undefined,
-  artifactId: string
-) {
+export function useAppStatus(conversationId: number, artifactId: string) {
   const activity = useArtifactActivity(conversationId, artifactId);
   const asking = usePeeking(activity.asking > 0);
   const { first, saved } = useSaved(activity.saved, asking);

@@ -23,7 +23,7 @@ import { Sigil } from '@/components/ui/sigil';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
 import { ReadOnly } from '@/lib/chat/read-only';
-import { ToolConversation } from '@/lib/chat/tool-history';
+import { useToolConversation } from '@/lib/chat/tool-history';
 import { artifactCalls, useSaves } from '@/lib/data/artifact-calls';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { refreshArtifact, useArtifact } from '@/lib/data/artifacts';
@@ -78,10 +78,10 @@ const built = new Set<string>();
 const CELL_CHARACTERS = 600;
 
 function BuildingFace({ id, length }: { id?: string; length: number }) {
-  const conversationId = useContext(ToolConversation);
+  const conversationId = useToolConversation();
   const face = useMoment('apps.face').on;
 
-  if (conversationId === undefined || !id || !face) {
+  if (!id || !face) {
     return undefined;
   }
 
@@ -104,17 +104,14 @@ function painted(html: string) {
 }
 
 function Working({ artifact }: { artifact: Shown }) {
-  const conversationId = useContext(ToolConversation);
+  const conversationId = useToolConversation();
 
   const readOnly = useContext(ReadOnly);
 
   const html = useLibraryImages(artifact.html, conversationId);
 
   const onCall = useMemo(
-    () =>
-      conversationId === undefined
-        ? undefined
-        : artifactCalls(conversationId, artifact.id, readOnly),
+    () => artifactCalls(conversationId, artifact.id, readOnly),
     [artifact.id, conversationId, readOnly]
   );
 
@@ -223,7 +220,7 @@ export function Superseded({ artifact }: { artifact: Shown }) {
 }
 
 function useCurrent(made: Shown): Shown | null {
-  const current = useArtifact(useContext(ToolConversation), made.id).data;
+  const current = useArtifact(useToolConversation(), made.id).data;
 
   if (current === null) {
     return null;
@@ -302,18 +299,15 @@ function Preview({
   const { errors, held, onError, onHeld } = useAppErrors(artifact.version);
   const download = useDownloadApp();
 
-  const conversationId = useContext(ToolConversation);
+  const conversationId = useToolConversation();
   const onSettled = useAppTrial(conversationId, artifact, errors, trying);
   const opener = useContext(OpenApp);
-  const [, setDraft] = useDraft(conversationId ?? 'new');
+  const [, setDraft] = useDraft(conversationId);
   const readOnly = useContext(ReadOnly);
   const { asking, status } = useAppStatus(conversationId, artifact.id);
 
   const onCall = useMemo(
-    () =>
-      conversationId === undefined
-        ? undefined
-        : artifactCalls(conversationId, artifact.id, readOnly),
+    () => artifactCalls(conversationId, artifact.id, readOnly),
     [artifact.id, conversationId, readOnly]
   );
 
@@ -327,16 +321,11 @@ function Preview({
 
   const html = useLibraryImages(artifact.html, conversationId);
 
-  const place =
-    conversationId === undefined
-      ? undefined
-      : appSeed(conversationId, artifact.id);
+  const place = appSeed(conversationId, artifact.id);
 
   return (
     <section aria-label={title} className='relative'>
-      {conversationId !== undefined && (
-        <MarkSeen artifactId={artifact.id} conversationId={conversationId} />
-      )}
+      <MarkSeen artifactId={artifact.id} conversationId={conversationId} />
       <Peek className='right-4' rise={peek} shown={asking} />
       <Card className='gap-0 overflow-hidden p-0' variant='inset'>
         <header className='flex items-center gap-2 px-4 py-2'>
@@ -346,12 +335,10 @@ function Preview({
           )}
           <StatusNote>{status}</StatusNote>
           <div className='ml-auto flex items-center gap-1'>
-            {conversationId !== undefined && (
-              <OpenButton
-                artifactId={artifact.id}
-                conversationId={conversationId}
-              />
-            )}
+            <OpenButton
+              artifactId={artifact.id}
+              conversationId={conversationId}
+            />
             <Options name={title}>
               <DropdownMenuItem onSelect={() => setShowCode(!showCode)}>
                 {showCode ? (
@@ -373,25 +360,21 @@ function Preview({
                 <Download aria-hidden='true' />
                 Download
               </DropdownMenuItem>
-              {conversationId !== undefined && (
-                <>
-                  {opener && (
-                    <DropdownMenuItem asChild>
-                      <Link
-                        params={{ artifactId: artifact.id, conversationId }}
-                        to='/apps/$conversationId/$artifactId'
-                      >
-                        <AppWindow aria-hidden='true' />
-                        Open as page
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  <AppProjectSubmenu
-                    artifactId={artifact.id}
-                    conversationId={conversationId}
-                  />
-                </>
+              {opener && (
+                <DropdownMenuItem asChild>
+                  <Link
+                    params={{ artifactId: artifact.id, conversationId }}
+                    to='/apps/$conversationId/$artifactId'
+                  >
+                    <AppWindow aria-hidden='true' />
+                    Open as page
+                  </Link>
+                </DropdownMenuItem>
               )}
+              <AppProjectSubmenu
+                artifactId={artifact.id}
+                conversationId={conversationId}
+              />
             </Options>
           </div>
         </header>
@@ -443,7 +426,7 @@ export function Live({
   trying: boolean;
 }) {
   const artifact = useCurrent(made);
-  const conversationId = useContext(ToolConversation);
+  const conversationId = useToolConversation();
   const opener = useContext(OpenApp);
   const queryClient = useQueryClient();
 
@@ -467,10 +450,10 @@ export function Live({
 
   return (
     <>
-      {trying && conversationId !== undefined && test !== undefined && (
+      {trying && test !== undefined && (
         <AppTest artifact={made} conversationId={conversationId} test={test} />
       )}
-      {conversationId !== undefined && beside ? (
+      {beside ? (
         <Beside
           artifact={artifact}
           place={appSeed(conversationId, artifact.id)}
