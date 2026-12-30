@@ -21,7 +21,7 @@ export function Remedy({
 
   const [changingKey, setChangingKey] = useState(false);
 
-  switch (connector.status) {
+  switch (connector.state.kind) {
     case 'connected':
     case 'connecting':
     case 'off':
@@ -61,6 +61,6 @@ export function Remedy({
         </Button>
       );
     default:
-      return assertNever(connector.status);
+      return assertNever(connector.state);
   }
 }

@@ -57,7 +57,7 @@ test('a service that answers anyone still asks for a sign-in', async () => {
     url,
   });
 
-  expect(body.connectors[0].status).toBe('unauthorized');
+  expect(body.connectors[0].state).toEqual({ kind: 'unauthorized' });
 });
 
 test('a service signs in with its own client and scope', async () => {
@@ -94,11 +94,11 @@ test('a service signs in with its own client and scope', async () => {
     parameters: ['access_type', 'client_id', 'prompt', 'scope'].map((name) =>
       searchParams.get(name)
     ),
-    status: after.status,
+    state: after.state.kind,
     unexpected: unexpected.headers.get('location'),
   }).toEqual({
     parameters: ['offline', 'bar', 'consent', 'qux'],
-    status: 'connected',
+    state: 'connected',
     unexpected: '/settings?section=connectors&error=unexpected',
   });
 });

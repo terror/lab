@@ -1,13 +1,11 @@
 import { Toaster } from '@/components/ui/sonner';
-import type { Connector } from '@/lib/data/connectors';
-import { connector as foo } from '@/test/connectors';
+import type { ConnectorTool } from '@/lib/data/connectors';
+import { connector, connectorTools } from '@/test/connectors';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import type { ToolChoice } from '@lab/protocol/connectors';
 import { expect, test } from 'vitest';
 
 import { ConnectorTools } from './connector-tools';
-
-const connector = foo as Connector;
 
 function tools(count: number, readOnly: boolean, choice: ToolChoice = 'ask') {
   return Array.from({ length: count }, (_, index) => ({
@@ -18,12 +16,12 @@ function tools(count: number, readOnly: boolean, choice: ToolChoice = 'ask') {
   }));
 }
 
-async function setup(shown: Connector['tools']) {
+async function setup(shown: ConnectorTool[]) {
   const fetch = stubFetch(() => Response.json({ connectors: [] }));
 
   const { screen } = await renderWithQuery(
     <>
-      <ConnectorTools connector={{ ...connector, tools: shown }} />
+      <ConnectorTools connector={connector} tools={shown} />
       <Toaster />
     </>
   );
@@ -42,7 +40,7 @@ async function setup(shown: Connector['tools']) {
 }
 
 test('one tool can be used without asking', async () => {
-  const { bodies, choose } = await setup(connector.tools);
+  const { bodies, choose } = await setup(connectorTools);
 
   await choose('quux: Ask first', 'Without asking');
 

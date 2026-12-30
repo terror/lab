@@ -9,7 +9,10 @@ type ConnectorsState = InferResponseType<typeof client.connectors.$get, 200>;
 
 export type Connector = ConnectorsState['connectors'][number];
 
-export type ConnectorTool = Connector['tools'][number];
+export type ConnectorTool = Extract<
+  Connector['state'],
+  { kind: 'connected' }
+>['tools'][number];
 
 export type ConnectorFields = Pick<Connector, 'name' | 'url'> & {
   apiKey?: string;
@@ -20,7 +23,9 @@ export const connectorsQueryOptions = queryOptions({
   queryFn: ({ signal }) =>
     call(client.connectors.$get(undefined, { init: { signal } })),
   refetchInterval: ({ state }) =>
-    state.data?.connectors.some(({ status }) => status === 'connecting')
+    state.data?.connectors.some(
+      (connector) => connector.state.kind === 'connecting'
+    )
       ? 2_000
       : false,
 });

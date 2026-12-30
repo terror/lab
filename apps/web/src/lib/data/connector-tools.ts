@@ -1,7 +1,9 @@
 import { plural } from '@/lib/format';
 import type { ToolChoice } from '@lab/protocol/connectors';
 
-import type { Connector, ConnectorTool } from './connectors';
+import type { ConnectorTool } from './connectors';
+
+type Tools = { name: string; tools: readonly ConnectorTool[] };
 
 export const choiceLabels: Record<ToolChoice, string> = {
   allow: 'Without asking',
@@ -33,10 +35,7 @@ function singular(word: string) {
   return word.length > 3 ? word.replace(/s$/, '') : word;
 }
 
-export function searchTools(
-  { name: connector, tools }: Pick<Connector, 'name' | 'tools'>,
-  query: string
-) {
+export function searchTools({ name: connector, tools }: Tools, query: string) {
   const own = new Set(words(connector));
 
   const wanted = words(query)
@@ -107,10 +106,7 @@ export function describeChoices(tools: readonly ConnectorTool[]) {
     .join(', ');
 }
 
-export function describeAccess({
-  name,
-  tools,
-}: Pick<Connector, 'name' | 'tools'>) {
+export function describeAccess({ name, tools }: Tools) {
   const change = countChoices(tools.filter(({ readOnly }) => !readOnly));
 
   const read = countChoices(tools.filter(({ readOnly }) => readOnly));

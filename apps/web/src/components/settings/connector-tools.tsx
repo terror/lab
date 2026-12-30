@@ -274,11 +274,13 @@ function ToolGroup({
 function FoundTools({
   connector,
   search,
+  tools: all,
 }: {
   connector: Connector;
   search: string;
+  tools: readonly ConnectorTool[];
 }) {
-  const found = searchTools(connector, search);
+  const found = searchTools({ name: connector.name, tools: all }, search);
 
   if (found.length === 0) {
     return (
@@ -302,10 +304,14 @@ function FoundTools({
   });
 }
 
-export function ConnectorTools({ connector }: { connector: Connector }) {
+export function ConnectorTools({
+  connector,
+  tools,
+}: {
+  connector: Connector;
+  tools: readonly ConnectorTool[];
+}) {
   const [search, setSearch] = useState('');
-
-  const { tools } = connector;
 
   const long = tools.length > SHORT;
 
@@ -327,7 +333,7 @@ export function ConnectorTools({ connector }: { connector: Connector }) {
         />
       )}
       {search.trim() ? (
-        <FoundTools connector={connector} search={search} />
+        <FoundTools connector={connector} search={search} tools={tools} />
       ) : (
         kinds.map((kind) => (
           <ToolGroup
