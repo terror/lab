@@ -30,7 +30,9 @@ function answer(headers: Headers, id: string, reply: object | string) {
 
 export async function connect(
   headers: Headers,
-  replies: (request: MacRequest) => (object | string)[]
+  replies: (
+    request: MacRequest
+  ) => AsyncIterable<object | string> | (object | string)[]
 ) {
   const response = await raw(
     headers,
@@ -77,7 +79,7 @@ export async function connect(
 
           seen.push(work);
 
-          for (const reply of replies(request)) {
+          for await (const reply of replies(request)) {
             await answer(headers, id, reply);
           }
         }

@@ -244,6 +244,30 @@ test('a Mac that asks its user first is waited for', async () => {
   });
 });
 
+test('time spent asking on the Mac is not time the command ran', async () => {
+  const headers = await signIn();
+
+  await share(headers, { ask: true });
+
+  await connect(headers, async function* () {
+    yield { asking: true };
+
+    await Bun.sleep(1_000);
+
+    yield { asking: false };
+    yield { exitCode: 137 };
+  });
+
+  script(
+    toolCall('sandbox_exec', { command: 'foo', timeout: 1 }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  expect(await toolOutputs(headers, id)).toEqual(['Exit code 137']);
+});
+
 test('stopping a chat stops its command on the Mac', async () => {
   const headers = await signIn();
 

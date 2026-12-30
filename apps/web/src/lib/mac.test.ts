@@ -156,3 +156,39 @@ test('a command whose output could not be sent is stopped and reported', async (
 
   expect(invoke).toHaveBeenCalledWith('computer_cancel', { id: 'run' });
 });
+
+test('a command that ends at once is reported after it was approved', async () => {
+  FakeEventSource.current = undefined;
+
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+
+  window.labDesktop = {
+    invoke: vi.fn(async (command: string) => {
+      if (command === 'computer_run') {
+        progress({ exitCode: 0, id: 'run' });
+
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+      }
+
+      return command === 'computer_device' ? { ask: true } : undefined;
+    }),
+  };
+
+  onTestFinished(connectMac('foo', () => {}));
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  ask({ command: 'foo', id: 'run', kind: 'run', timeoutMs: 1 });
+
+  await expect
+    .poll(() => sent(fetch, 'POST').map(([, , body]) => body))
+    .toEqual([
+      JSON.stringify({ asking: true }),
+      JSON.stringify({ asking: false }),
+      JSON.stringify({ exitCode: 0 }),
+    ]);
+});
