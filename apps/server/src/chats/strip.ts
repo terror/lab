@@ -75,7 +75,7 @@ export function stripEntry(entry: EntryRecord): EntryRecord {
             ? (attached?.text ?? content)
             : content.map((part) => stripPart(part, attached?.text)),
       },
-      ...(entry.model?.slice(1) ?? []),
+      ...entry.model.slice(1),
     ] as EntryRecord['model'],
   };
 }
