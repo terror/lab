@@ -13,8 +13,7 @@ function startRunner({
 }) {
   const frames = [document.getElementById('a'), document.getElementById('b')];
   let shown = 0;
-  let pending = -1;
-  let held = false;
+  let next = { kind: 'none' };
   let picking = false;
   let port;
 
@@ -32,7 +31,7 @@ function startRunner({
   const drop = (index) => frames[index].removeAttribute('srcdoc');
 
   const loaded = (index) => {
-    if (index !== pending || held) {
+    if (next.kind !== 'loading' || next.index !== index) {
       return;
     }
 
@@ -42,13 +41,13 @@ function startRunner({
       states[shown].keep &&
       !states[shown].broke
     ) {
-      held = true;
+      next = { index, kind: 'held' };
       port.postMessage({ type: 'held', run: states[index].run });
       return;
     }
 
     shown = index;
-    pending = -1;
+    next = { kind: 'none' };
     show(index);
     drop(1 - index);
     port.postMessage({ type: 'shown' });
@@ -81,13 +80,12 @@ function startRunner({
       }
 
       const scripts = allowed !== false;
-      const next = 1 - shown;
-      const frame = frames[next];
+      const index = 1 - shown;
+      const frame = frames[index];
 
-      pending = next;
-      held = false;
+      next = { index, kind: 'loading' };
 
-      states[next] = { broke: false, keep: keep === true, run, scripts };
+      states[index] = { broke: false, keep: keep === true, run, scripts };
 
       calls.forEach((call, id) => {
         if (call.frame === frame) {
@@ -151,7 +149,7 @@ function startRunner({
         return;
       }
 
-      if (index === pending && broke === true) {
+      if (index === next.index && broke === true) {
         states[index].broke = true;
       }
 
@@ -218,9 +216,8 @@ function startRunner({
 
       port.postMessage({ type: 'settled', blank, run: states[index].run });
 
-      if (held && index === pending) {
-        pending = -1;
-        held = false;
+      if (next.kind === 'held' && next.index === index) {
+        next = { kind: 'none' };
         drop(index);
       }
     },
@@ -279,8 +276,8 @@ function startRunner({
       return;
     }
 
-    const index = [shown, pending].find(
-      (each) => each >= 0 && frames[each].contentWindow === source
+    const index = [shown, next.index].find(
+      (each) => frames[each]?.contentWindow === source
     );
 
     if (index !== undefined && Object.hasOwn(fromApp, data.type)) {
