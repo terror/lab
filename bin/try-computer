@@ -4,8 +4,10 @@ set -euxo pipefail
 
 LAB_COMPUTER_IMAGE=${LAB_COMPUTER_IMAGE:-lab-computer}
 
+socket=/run/computer/server.sock
+
 container=$(
-  docker run --detach --init --network none --env LAB_COMPUTER_TOKEN=foo \
+  docker run --detach --init --network none \
     --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER \
     --cap-add KILL --cap-add SETGID --cap-add SETUID \
     --security-opt no-new-privileges:true "$LAB_COMPUTER_IMAGE"
@@ -15,8 +17,7 @@ trap 'docker logs "$container"; docker rm --force "$container"' EXIT
 
 ask() {
   docker exec "$container" curl --fail --silent --show-error \
-    --header "Authorization: Bearer foo" --request "$1" \
-    "http://127.0.0.1:8000/computers/$2" "${@:3}"
+    --unix-socket "$socket" --request "$1" "http://computer/computers/$2" "${@:3}"
 }
 
 run() {
@@ -24,8 +25,8 @@ run() {
     jq --null-input --arg command "$2" \
       '{ command: $command, cwd: ".", timeoutMs: 60000 }' |
       docker exec --interactive "$container" curl --fail --silent --show-error \
-        --header "Authorization: Bearer foo" --json @- \
-        "http://127.0.0.1:8000/computers/$1/commands" |
+        --unix-socket "$socket" --json @- \
+        "http://computer/computers/$1/commands" |
       jq --raw-output .id
   )
 
@@ -33,7 +34,7 @@ run() {
 }
 
 for _ in $(seq 30); do
-  docker exec "$container" curl --fail --silent http://127.0.0.1:8000/health && break
+  docker exec "$container" curl --fail --silent --unix-socket "$socket" http://computer/health && break
   sleep 1
 done
 
@@ -43,6 +44,7 @@ test "$(run bar 'id -u')" = 10001
 run foo 'echo baz > bob; (sleep 600 &) > /dev/null 2>&1'
 test "$(run bar 'cat /home/foo/bob 2>&1')" = "cat: /home/foo/bob: Permission denied"
 test "$(run bar 'cat /proc/$(pgrep -o bun)/environ 2>&1 | tail -c 18')" = "Permission denied"
+test "$(run bar "curl --silent --unix-socket $socket http://computer/health; echo \$?")" = 7
 test "$(run bar 'pkill sleep 2>&1 | tail -c 24')" = "Operation not permitted"
 test "$(run bar 'grep CapEff /proc/self/status')" = $'CapEff:\t0000000000000000'
 

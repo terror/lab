@@ -23,9 +23,7 @@ const schema = z.object({
   LAB_BACKUP_PATH: z.string().min(1).optional(),
   LAB_CREDENTIALS_KEY: z.string().min(32).optional(),
   LAB_CREDENTIALS_KEY_PREVIOUS: z.string().min(32).optional(),
-  LAB_COMPUTER_ADDRESS: z.url().default('http://computer:8000'),
-  LAB_COMPUTER_GATEWAY: z.string().min(1).default('lab:3128'),
-  LAB_COMPUTER_TOKEN: z.string().min(32).optional(),
+  LAB_COMPUTER_PATH: z.string().min(1).default('/run/computer'),
   LAB_COMPUTER_USERS: z.enum(['admin', 'everyone']).default('admin'),
   LAB_DEFAULT_MODEL: z.string().min(1).default('anthropic/claude-sonnet-5.5'),
   LAB_HOST: z.string().min(1).default('127.0.0.1'),
@@ -33,7 +31,7 @@ const schema = z.object({
   LAB_MONTHLY_LIMIT: z.coerce.number().positive().optional(),
   LAB_ORIGIN: z.url(),
   LAB_REPOSITORY: z.string().min(1).default('terror/lab'),
-  LAB_SANDBOX_PROVIDER: z.enum(['vercel']).optional(),
+  LAB_SANDBOX_PROVIDER: z.enum(['local', 'vercel']).optional(),
   LAB_STORAGE_LIMIT: z.coerce.number().positive().optional(),
   LAB_STORAGE_PATH: z
     .string()

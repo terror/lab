@@ -9,15 +9,13 @@ const root = mkdtempSync(join(tmpdir(), 'computer-'));
 
 afterAll(() => rmSync(root, { recursive: true }));
 
-const computers = openComputers({ root, separate: false, token: 'foo' });
+const computers = openComputers({ root, separate: false });
 
 async function ask(method: string, path: string, body?: RequestInit['body']) {
   const response = await computers.request(path, {
     body,
-    headers: {
-      authorization: 'Bearer foo',
-      ...(typeof body === 'string' && { 'content-type': 'application/json' }),
-    },
+    headers:
+      typeof body === 'string' ? { 'content-type': 'application/json' } : {},
     method,
   });
 
@@ -47,12 +45,6 @@ async function finish(path: string) {
     output: events.map(({ output }) => output ?? '').join(''),
   };
 }
-
-test('only requests with the token are answered', async () => {
-  const response = await computers.request('/computers/foo');
-
-  expect(response.status).toBe(401);
-});
 
 test('commands run in their folder and can be followed again', async () => {
   const command = await start('foo', {

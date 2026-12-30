@@ -29,7 +29,7 @@ await restoreLocal().catch(report);
 void exitOnFailure(harness().closed, (code) => process.exit(code));
 
 startPipelines();
-startGateway();
+await startGateway().catch(report);
 
 await startConnectors(CONNECTORS_MS).catch(report);
 

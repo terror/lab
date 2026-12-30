@@ -1,3 +1,6 @@
+import { createHmac } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+
 import { credentials } from '../core/credentials';
 import { policy } from '../core/policy';
 import { env } from '../env';
@@ -39,37 +42,29 @@ async function configuredVercel() {
     : undefined;
 }
 
-function configuredLocal() {
-  const token = env.LAB_COMPUTER_TOKEN;
+const gateway = openGateway(
+  createHmac('sha256', env.BETTER_AUTH_SECRET).update('computer').digest('hex')
+);
 
-  if (!token) {
-    return undefined;
+const ownComputer =
+  env.LAB_SANDBOX_PROVIDER === 'local'
+    ? local({ gateway, unix: `${env.LAB_COMPUTER_PATH}/server.sock` })
+    : undefined;
+
+export async function startGateway() {
+  if (ownComputer) {
+    const path = `${env.LAB_COMPUTER_PATH}/gateway.sock`;
+
+    await rm(path, { force: true });
+
+    gateway.listener.listen(path);
   }
-
-  const gateway = openGateway(token);
-
-  const provider = local({
-    address: env.LAB_COMPUTER_ADDRESS,
-    gateway,
-    gatewayHost: env.LAB_COMPUTER_GATEWAY,
-    token,
-  });
-
-  return { gateway, provider };
-}
-
-const ownComputer = configuredLocal();
-
-export function startGateway() {
-  const { port } = new URL(`http://${env.LAB_COMPUTER_GATEWAY}`);
-
-  ownComputer?.gateway.listener.listen(Number(port), '0.0.0.0');
 }
 
 const override: { provider?: SandboxProvider } = {};
 
 export async function activeProvider() {
-  return override.provider ?? ownComputer?.provider ?? configuredVercel();
+  return override.provider ?? ownComputer ?? configuredVercel();
 }
 
 export function useSandboxProvider(provider: SandboxProvider | undefined) {
