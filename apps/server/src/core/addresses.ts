@@ -172,13 +172,10 @@ export async function guardedFetch(
           return;
         }
 
-        const headers = new Headers();
-
-        for (const [name, value] of Object.entries(response.headers)) {
-          for (const item of [value ?? []].flat()) {
-            headers.append(name, item);
-          }
-        }
+        const headers = Object.entries(response.headers).flatMap(
+          ([name, value]) =>
+            [value ?? []].flat().map((item): [string, string] => [name, item])
+        );
 
         const stream = NULL_BODY.has(status)
           ? null

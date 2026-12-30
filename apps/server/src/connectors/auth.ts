@@ -203,7 +203,7 @@ async function sendRefresh(
       failed(`${response.status} ${errorCode}`);
     }
 
-    return { body, headers: response.headers, status: response.status };
+    return { body, headers: [...response.headers], status: response.status };
   } catch (error) {
     failed(errorMessage(error));
 
