@@ -109,11 +109,15 @@ function modelEnding({ model }: TraceAction): RunEnding | undefined {
   return stopReason === 'aborted' ? 'aborted' : undefined;
 }
 
+function isModelFailure(ending: RunEnding): ending is ModelFailure {
+  return Object.hasOwn(reasons, ending);
+}
+
 function modelReason(action: TraceAction) {
   const ending = modelEnding(action);
 
-  return ending !== undefined && Object.hasOwn(reasons, ending)
-    ? reasons[ending as ModelFailure]
+  return ending !== undefined && isModelFailure(ending)
+    ? reasons[ending]
     : errorLine(errorOf(action));
 }
 

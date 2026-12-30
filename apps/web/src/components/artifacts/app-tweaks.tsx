@@ -73,6 +73,14 @@ function Control({
   }
 }
 
+function withValue(tweak: Tweak, value: number | string | undefined): Tweak {
+  if (tweak.type === 'choice') {
+    return typeof value === 'string' ? { ...tweak, value } : tweak;
+  }
+
+  return typeof value === 'number' ? { ...tweak, value } : tweak;
+}
+
 export function AppTweaks({
   onCancel,
   onChange,
@@ -98,9 +106,7 @@ export function AppTweaks({
           <span aria-hidden='true'>{tweak.label}</span>
           <Control
             onChange={(value) => onChange({ ...values, [tweak.name]: value })}
-            tweak={
-              { ...tweak, value: values[tweak.name] ?? tweak.value } as Tweak
-            }
+            tweak={withValue(tweak, values[tweak.name])}
           />
         </div>
       ))}

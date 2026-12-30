@@ -36,9 +36,19 @@ test('a file shows how far it has been read', async () => {
       attachments={[]}
       onAttachmentsChange={() => undefined}
       reading={[
-        { id: 1, name: 'foo' },
-        { id: 2, name: 'bar', progress: { done: 8, total: 9 } },
-        { id: 3, name: 'baz', progress: { done: 9, total: 9 } },
+        { id: 1, kind: 'reading', name: 'foo' },
+        {
+          id: 2,
+          kind: 'reading',
+          name: 'bar',
+          progress: { done: 8, total: 9 },
+        },
+        {
+          id: 3,
+          kind: 'reading',
+          name: 'baz',
+          progress: { done: 9, total: 9 },
+        },
       ]}
     />
   );
