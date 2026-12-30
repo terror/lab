@@ -1,5 +1,11 @@
 import { createCn } from 'cn/config';
 
+declare module 'react' {
+  interface CSSProperties {
+    [property: `--${string}`]: string | number | undefined;
+  }
+}
+
 export const cn = createCn({
   extend: {
     classGroups: {

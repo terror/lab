@@ -90,13 +90,11 @@ function Half({
   return (
     <div
       className='grid min-w-0 year-grid text-xs text-muted-foreground @xl:basis-(--weekdays) @xl:year-grid-wide'
-      style={
-        {
-          '--weekdays': later ? '0rem' : '2rem',
-          '--weeks': weeks,
-          flexGrow: weeks,
-        } as React.CSSProperties
-      }
+      style={{
+        '--weekdays': later ? '0rem' : '2rem',
+        '--weeks': weeks,
+        flexGrow: weeks,
+      }}
     >
       {monthLabels(cells).map(({ date, opening, week }) => (
         <span

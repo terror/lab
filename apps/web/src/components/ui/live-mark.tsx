@@ -152,9 +152,7 @@ function LiveMark({
             className='fill-spark-yellow'
             data-part={part}
             height={size}
-            style={
-              { '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties
-            }
+            style={{ '--dx': `${dx}px`, '--dy': `${dy}px` }}
             width={size}
             x={x}
             y={y}

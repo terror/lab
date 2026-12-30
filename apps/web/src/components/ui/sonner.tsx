@@ -1,5 +1,4 @@
 import { useDark } from '@/lib/feel/dark';
-import type { CSSProperties } from 'react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 function Toaster(props: ToasterProps) {
@@ -11,14 +10,12 @@ function Toaster(props: ToasterProps) {
       closeButton
       mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 3.75rem)' }}
       offset={{ top: '3.5rem' }}
-      style={
-        {
-          '--normal-bg': 'var(--popover)',
-          '--normal-border': 'var(--border)',
-          '--normal-text': 'var(--popover-foreground)',
-          pointerEvents: 'auto',
-        } as CSSProperties
-      }
+      style={{
+        '--normal-bg': 'var(--popover)',
+        '--normal-border': 'var(--border)',
+        '--normal-text': 'var(--popover-foreground)',
+        pointerEvents: 'auto',
+      }}
       theme={dark ? 'dark' : 'light'}
       toastOptions={{ closeButtonAriaLabel: 'Dismiss' }}
       {...props}
