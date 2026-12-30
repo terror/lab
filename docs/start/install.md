@@ -47,10 +47,10 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh |
 
 ## Remove Lab
 
-This deletes Lab with all its chats and files. Backups stay until you delete the
-folder.
+This makes a last backup, then deletes Lab with all its chats and files. Backups
+stay until you delete the folder.
 
 ```sh
 cd ~/lab
-docker compose down --volumes
+./lab uninstall
 ```

@@ -120,6 +120,12 @@ export async function* run(argv: readonly string[], lab: Lab) {
 
   const command = find(argv);
 
+  if (['--help', '-h'].includes(argv.at(-1) ?? '')) {
+    yield `${command.summary}\n\nUsage: ./lab ${signature(command.usage, command)}`;
+
+    return;
+  }
+
   const input = parse(command, argv);
 
   if (!input) {

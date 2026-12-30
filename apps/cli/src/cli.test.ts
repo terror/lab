@@ -50,12 +50,14 @@ test('commands explain what they need', async () => {
   expect({
     extra: await problem('chats', 'foo'),
     flag: await problem('ask', 'foo', '--bar'),
+    help: await output(['chats', 'read', '--help']),
     missing: await problem('people', 'invite'),
     number: await problem('chats', 'read', 'foo'),
     unknown: await problem('foo'),
   }).toEqual({
     extra: 'Usage: ./lab chats [--limit COUNT]',
     flag: 'Usage: ./lab ask MESSAGE... [--chat CHAT] [--model MODEL]',
+    help: 'Read a chat\n\nUsage: ./lab chats read CHAT',
     missing: 'Usage: ./lab people invite EMAIL',
     number: 'foo isn’t a number. Lists show the number of each one.',
     unknown: 'There is no command foo. Run `./lab help` to see them all.',

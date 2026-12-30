@@ -200,6 +200,28 @@ computer() {
   esac
 }
 
+uninstall() {
+  if [ "${1:-}" != --yes ]; then
+    echo 'This deletes Lab with every chat and file, and the files on its computer.'
+    echo "Your backups and settings stay in $PWD."
+    printf 'Type DELETE to go on: '
+    read -r answer < /dev/tty
+    [ "$answer" = DELETE ] || fail 'Nothing was deleted'
+  fi
+
+  if [ -n "$(docker compose ps --quiet --status running lab)" ]; then
+    docker compose exec -T lab lab backup ||
+      fail 'Could not make a last backup. To go on without one, run `./lab stop` first.'
+  fi
+
+  images=$(docker compose --profile '*' config --images | grep -v '^postgres:')
+
+  docker compose --progress quiet --profile '*' down --volumes
+  echo "$images" | xargs docker image rm > /dev/null 2>&1 || true
+
+  echo "Lab is gone. To install it again, run \`./lab start\`. To delete your backups too, delete $PWD."
+}
+
 usage() {
   cat << 'EOF'
 Usage: ./lab COMMAND
@@ -213,6 +235,7 @@ Server
   computer     Give Lab a computer for code and files, or turn it `off`
   searxng      Search the web with your own SearXNG, or update it
   logs         Show what Lab is doing
+  uninstall    Delete Lab, but keep your backups
 
 EOF
 
@@ -239,7 +262,7 @@ inside() {
 }
 
 case ${1:-help}${2:+ $2} in
-  address\ -* | computer\ -* | logs\ -* | restart\ -* | restore\ -* | searxng\ -* | start\ -* | stop\ -* | update\ -*)
+  address\ -* | computer\ -* | logs\ -* | restart\ -* | restore\ -* | searxng\ -* | start\ -* | stop\ -* | uninstall\ -h | uninstall\ --help | update\ -*)
     usage
     exit
     ;;
@@ -247,7 +270,7 @@ esac
 
 case ${1:-help} in
   logs | restart | start | stop) allowed=1 ;;
-  address | computer | restore | searxng | update) allowed=2 ;;
+  address | computer | restore | searxng | uninstall | update) allowed=2 ;;
   *) allowed=$# ;;
 esac
 
@@ -268,6 +291,7 @@ case ${1:-help} in
   searxng) searxng "${2:-}" ;;
   start) start ;;
   stop) docker compose stop ;;
+  uninstall) uninstall "${2:-}" ;;
   update) update "${2:-}" ;;
   *) inside "$@" ;;
 esac
