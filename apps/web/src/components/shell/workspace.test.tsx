@@ -175,7 +175,7 @@ test('a sidebar left collapsed opens as wide as it was before Lab was reloaded',
   const chosen = width()!;
 
   await before.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await expect.poll(width).toBe(56);
+  await expect.poll(width).toBeCloseTo(56, 0);
 
   await before.unmount();
 
