@@ -60,6 +60,22 @@ query "update foo set value = 'baz'"
 
 test "$(query 'select value from foo')" = bar
 
+if ./lab address foo; then
+  exit 1
+fi
+
+if LAB_DIRECTORY=$LAB_DIRECTORY-2 sh "$OLDPWD/install.sh"; then
+  exit 1
+fi
+
+./lab address | grep "http://localhost:"
+./lab stop --help | grep "Usage"
+./lab status
+
+./lab stop
+./lab backups | grep "$backup"
+./lab restore "$backup"
+
 mkdir backups/foo
 
 if ./lab restore foo; then

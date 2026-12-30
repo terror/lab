@@ -36,7 +36,7 @@ async function checkModel(lab: Lab) {
 
   if (!usual) {
     throw new Error(
-      'No model is connected. Run `lab providers connect local` to use your own, or `lab providers --all` for others.'
+      'No model is connected. Run `./lab providers connect local` to use your own, or `./lab providers --all` for others.'
     );
   }
 
@@ -48,7 +48,7 @@ async function checkBackups() {
 
   if (!newest || Date.now() - newest.getTime() > 2 * DAY_MS) {
     throw new Error(
-      'There is no backup from the last two days. Run `lab backup`.'
+      'There is no backup from the last two days. Run `./lab backup`.'
     );
   }
 

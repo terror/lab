@@ -28,9 +28,34 @@ main() {
 
   docker info > /dev/null 2>&1 || fail 'Docker is not running. Start it and try again.'
 
+  other=$(
+    docker ps --all --filter label=com.docker.compose.project=lab-server \
+      --format '{{.Label "com.docker.compose.project.working_dir"}}' | head -n 1
+  )
+
+  [ -z "$other" ] ||
+    fail "Lab is already installed in $other. To install it again, run \`docker compose --project-name lab-server down\` first."
+
+  if docker volume inspect lab-server_postgres > /dev/null 2>&1; then
+    fail "Docker still has the chats of an earlier Lab. To keep them, put its folder back in $directory and run \`./lab start\` there. To delete them for good, run \`docker volume rm lab-server_lab lab-server_postgres\`, then try again."
+  fi
+
+  case $port in
+    '' | *[!0-9]*) fail 'LAB_PORT has to be a number, such as 3000.' ;;
+  esac
+
+  taken=0
+  curl --silent --output /dev/null --max-time 2 --noproxy '*' "http://127.0.0.1:$port" || taken=$?
+
+  [ "$taken" -eq 7 ] ||
+    fail "Something else already uses port $port. Choose another, such as \`LAB_PORT=3100\` before \`sh\` in the command."
+
   email=${LAB_ADMIN_EMAIL:-}
 
   if [ -z "$email" ]; then
+    { : < /dev/tty; } 2> /dev/null ||
+      fail 'Set LAB_ADMIN_EMAIL to your email and run this again.'
+
     printf 'Your email, which you will sign in with: '
     read -r email < /dev/tty
   fi

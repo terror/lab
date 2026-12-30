@@ -13,16 +13,16 @@ page, [update](../running/backups.md) Lab.
 
 ## Run Lab
 
-| Command          | What it does                          |
-| ---------------- | ------------------------------------- |
-| `start`          | Start Lab                             |
-| `stop`           | Stop Lab                              |
-| `update`         | Update to the latest version          |
-| `address URL`    | Change the address people open Lab at |
-| `logs`           | Show what Lab is doing                |
-| `backup`         | Back up Lab now                       |
-| `backups`        | See your backups, the newest last     |
-| `restore BACKUP` | Go back to a backup                   |
+| Command          | What it does                                     |
+| ---------------- | ------------------------------------------------ |
+| `start`          | Start Lab                                        |
+| `stop`           | Stop Lab                                         |
+| `update`         | Update to the latest version                     |
+| `address URL`    | See the address people open Lab at, or change it |
+| `logs`           | Show what Lab is doing                           |
+| `backup`         | Back up Lab now                                  |
+| `backups`        | See your backups, the newest last                |
+| `restore BACKUP` | Go back to a backup                              |
 
 ## Check on it
 
