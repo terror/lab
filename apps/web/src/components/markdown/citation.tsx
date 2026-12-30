@@ -33,7 +33,7 @@ function sourceOf(
   href: string
 ): Source | undefined {
   if (name === 'web_search') {
-    const found = readDetails('web_search', details)?.results?.find(({ url }) =>
+    const found = readDetails('web_search', details)?.results.find(({ url }) =>
       samePage(url, href)
     );
 

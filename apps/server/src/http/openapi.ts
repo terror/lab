@@ -30,10 +30,10 @@ function resource(path: string) {
 
 export function tagByResource(specs: Specs): Specs {
   const paths = Object.fromEntries(
-    Object.entries(specs.paths ?? {}).map(([path, item]) => [
+    Object.entries(specs.paths).map(([path, item]) => [
       path,
       Object.fromEntries(
-        Object.entries(item ?? {}).map(([method, operation]) => [
+        Object.entries(item).map(([method, operation]) => [
           method,
           typeof operation === 'object' &&
           operation !== null &&

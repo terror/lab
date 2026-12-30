@@ -70,7 +70,7 @@ function PastYear() {
     return <LoadError onRetry={() => year.refetch()} subject='the past year' />;
   }
 
-  return <YearChart daily={year.data?.daily ?? []} />;
+  return <YearChart daily={year.data.daily} />;
 }
 
 export function UsagePanel() {

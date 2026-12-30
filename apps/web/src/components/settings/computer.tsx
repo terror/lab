@@ -218,7 +218,7 @@ function CloudState() {
     );
   }
 
-  const computer = cloud.data?.computer;
+  const computer = cloud.data.computer;
 
   return (
     <>

@@ -256,7 +256,7 @@ export function useMoment<Id extends MomentId>(
   const on = ready && ((!shot && !budgeted) || state.phase === 'on');
 
   return {
-    mark: on ? moment?.mark : undefined,
+    mark: on ? moment.mark : undefined,
     on,
     order: state.phase === 'on' ? state.order : 0,
     play: request,
