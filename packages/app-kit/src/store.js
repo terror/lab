@@ -6,6 +6,8 @@ function writeSaved(value) {
   return JSON.stringify(value) ?? 'null';
 }
 
+const RETRY_MS = 300;
+
 function createStore(call, follow) {
   const known = new Map();
   const saving = new Map();
@@ -13,6 +15,12 @@ function createStore(call, follow) {
   const watchers = new Map();
 
   const read = async (key) => (await call('store.get', { key })) ?? null;
+
+  const readAgain = async (key) => {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+
+    return read(key);
+  };
 
   const show = (key, value) => {
     if (known.get(key) === value) {
@@ -24,11 +32,15 @@ function createStore(call, follow) {
   };
 
   const refresh = async (key) => {
-    const value = saving.has(key) ? undefined : await read(key);
+    const value = saving.has(key)
+      ? undefined
+      : await read(key)
+          .catch(() => readAgain(key))
+          .catch(() => undefined);
 
     if (saving.has(key)) {
       stale.add(key);
-    } else {
+    } else if (value !== undefined) {
       show(key, value);
     }
   };
