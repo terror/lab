@@ -63,6 +63,39 @@ test('always approving a connector tool answers this time too, and can be undone
     ]);
 });
 
+test('a request can’t be answered twice while always approving saves', async () => {
+  stubFetch(() => new Promise<Response>(() => undefined));
+
+  const { screen } = await renderWithQuery(
+    <ApprovalCard
+      active
+      approvals={[
+        {
+          action: 'foo',
+          callId: 'baz',
+          summary: [],
+          tool: { connector: 1, name: 'bar' },
+        },
+      ]}
+      conversationId={7}
+    />
+  );
+
+  await screen.getByRole('button', { name: 'Always approve' }).click();
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('button')].map(
+        ({ disabled, textContent }) => [textContent, disabled]
+      )
+    )
+    .toEqual([
+      ['Approve', true],
+      ['Deny', true],
+      ['Always approve', true],
+    ]);
+});
+
 test('several requests share a card, and the ones left out are denied', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 

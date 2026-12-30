@@ -18,39 +18,7 @@ import {
 } from '@lab/protocol/details';
 import { useContext, useState } from 'react';
 
-function AlwaysApprove({
-  disabled,
-  onAllowed,
-  tool: { connector, name },
-}: {
-  disabled: boolean;
-  onAllowed: () => void;
-  tool: NonNullable<Approval['tool']>;
-}) {
-  const choose = useConnectorsUpdate(chooseTools);
-
-  const undo = () =>
-    choose.mutate({ choices: { [name]: 'ask' }, id: connector });
-
-  const allow = async () => {
-    await choose.mutateAsync({ choices: { [name]: 'allow' }, id: connector });
-
-    onAllowed();
-
-    undoToast(`Lab won’t ask before using ${name} again.`, undo);
-  };
-
-  return (
-    <Button
-      disabled={disabled || choose.isPending}
-      onClick={() => void allow().catch(() => undefined)}
-      size='sm'
-      variant='quiet'
-    >
-      Always approve
-    </Button>
-  );
-}
+type Tool = NonNullable<Approval['tool']>;
 
 export function ApprovalCard({
   active: asking,
@@ -67,6 +35,7 @@ export function ApprovalCard({
 
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
 
+  const choose = useConnectorsUpdate(chooseTools);
   const send = useDecisions(conversationId);
 
   const sent = new Map(
@@ -89,7 +58,7 @@ export function ApprovalCard({
     return null;
   }
 
-  const locked = !active || send.isPending;
+  const locked = !active || choose.isPending || send.isPending;
 
   const onAnswer = (decision: Decision) =>
     send.mutate(
@@ -99,12 +68,27 @@ export function ApprovalCard({
       }))
     );
 
-  const always = first.tool && (
-    <AlwaysApprove
+  const onAlways = async ({ connector, name }: Tool) => {
+    await choose.mutateAsync({ choices: { [name]: 'allow' }, id: connector });
+
+    onAnswer(APPROVED);
+
+    undoToast(`Lab won’t ask before using ${name} again.`, () =>
+      choose.mutate({ choices: { [name]: 'ask' }, id: connector })
+    );
+  };
+
+  const { tool } = first;
+
+  const always = tool && (
+    <Button
       disabled={locked || open.every(({ callId }) => left.has(callId))}
-      onAllowed={() => onAnswer(APPROVED)}
-      tool={first.tool}
-    />
+      onClick={() => void onAlways(tool).catch(() => undefined)}
+      size='sm'
+      variant='quiet'
+    >
+      Always approve
+    </Button>
   );
 
   if (others.length === 0) {
