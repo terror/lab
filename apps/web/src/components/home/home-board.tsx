@@ -61,6 +61,8 @@ type Lift = Held & {
   room?: number;
 };
 
+type Gesture = { how: 'grab' | 'press'; lift?: Lift };
+
 function carry(
   key: string,
   from: Rect,
@@ -140,10 +142,9 @@ export function HomeBoard({
 }) {
   const { area, board } = useArea();
   const [heights, setHeights] = useState<Heights>(keptHeights);
-  const [lift, setLift] = useState<Lift>();
+  const [gesture, setGesture] = useState<Gesture>();
   const heightsNow = useRef(heights);
   const [arranging, setArranging] = useState(false);
-  const [pressed, setPressed] = useState<'grab' | 'press'>();
   const grabbing = useRef<Drag>(undefined);
   const dragged = useRef(false);
   const save = useArrangeHome();
@@ -154,6 +155,9 @@ export function HomeBoard({
       setHeights(heightsNow.current);
     }
   }, []);
+
+  const lift = gesture?.lift;
+  const pressed = gesture?.how;
 
   const tiles = area ? tilesOf(apps, area, heights) : [];
   const places: Places = area ? settle(tiles, area, lift) : new Map();
@@ -189,7 +193,7 @@ export function HomeBoard({
   const begin = (
     app: HomeApp,
     at: Point,
-    how: 'grab' | 'press',
+    how: Gesture['how'],
     { edge, onStart }: { edge?: Edge; onStart?: () => void } = {}
   ) => {
     const key = homeKey(app);
@@ -212,12 +216,11 @@ export function HomeBoard({
     let latest: Lift | undefined;
 
     dragged.current = false;
-    setPressed(how);
+    setGesture({ how });
 
     return startDrag(frame, at, {
       onEnd: (kept) => {
-        setLift(undefined);
-        setPressed(undefined);
+        setGesture(undefined);
         setTimeout(() => {
           dragged.current = false;
         });
@@ -257,7 +260,7 @@ export function HomeBoard({
         }
 
         last = landing;
-        setLift(latest);
+        setGesture({ how, lift: latest });
       },
       onStart: () => {
         dragged.current = true;
