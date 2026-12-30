@@ -45,11 +45,12 @@ const messageSchema = z.discriminatedUnion('type', [
     y: z.number(),
   }),
   z.object({ type: z.literal('ready') }),
-  z.object({ type: z.literal('held') }),
+  z.object({ run: z.number(), type: z.literal('held') }),
   z.object({ type: z.literal('shown') }),
   z.object({ height: z.number(), type: z.literal('size') }),
   z.object({
     message: z.string().max(APP_ERROR_LENGTH),
+    run: z.number(),
     type: z.literal('error'),
   }),
   z.object({
@@ -63,7 +64,11 @@ const messageSchema = z.discriminatedUnion('type', [
     method: z.string().max(100),
     type: z.literal('call'),
   }),
-  z.object({ blank: z.boolean(), type: z.literal('settled') }),
+  z.object({
+    blank: z.boolean(),
+    run: z.number(),
+    type: z.literal('settled'),
+  }),
   z.object({
     problem: z.string().max(APP_ERROR_LENGTH),
     type: z.literal('tested'),
@@ -105,15 +110,17 @@ async function answer(
 type View = FrameView & {
   html: string;
   past: boolean;
+  run: number;
   scripts: boolean;
   title: string;
 };
 
-function renderMessage({ html, past, scripts, title, ...view }: View) {
+function renderMessage({ html, past, run, scripts, title, ...view }: View) {
   return {
     dark: view.dark,
     html: framed(html, view),
     keep: !past,
+    run,
     scripts,
     title,
     type: 'render',
@@ -183,6 +190,7 @@ export function SandboxFrame({
     html,
     kit,
     past,
+    run: 0,
     scripts,
     title,
     tweaks,
@@ -236,7 +244,15 @@ export function SandboxFrame({
   ]);
 
   useEffect(() => {
-    latest.current = { ...latest.current, fill, html, kit, past, scripts };
+    latest.current = {
+      ...latest.current,
+      fill,
+      html,
+      kit,
+      past,
+      run: latest.current.run + 1,
+      scripts,
+    };
     port.current?.postMessage(renderMessage(latest.current));
   }, [fill, html, kit, past, scripts]);
 
@@ -339,7 +355,10 @@ export function SandboxFrame({
     channel.port1.addEventListener('message', ({ data }) => {
       const message = messageSchema.safeParse(data).data;
 
-      if (!message) {
+      if (
+        !message ||
+        ('run' in message && message.run !== latest.current.run)
+      ) {
         return;
       }
 

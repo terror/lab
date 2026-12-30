@@ -197,7 +197,7 @@ test('a hidden copy of an app runs Lab’s test without saving anything', async 
 
   call(1, 'store.set', { key: 'foo', value: '1' });
   call(2, 'store.get', { key: 'foo' });
-  port?.postMessage({ blank: false, type: 'settled' });
+  port?.postMessage({ blank: false, run: 1, type: 'settled' });
 
   await expect
     .poll(() => received)
@@ -207,7 +207,7 @@ test('a hidden copy of an app runs Lab’s test without saving anything', async 
       { steps, type: 'test' },
     ]);
 
-  port?.postMessage({ message: 'corge', type: 'error' });
+  port?.postMessage({ message: 'corge', run: 1, type: 'error' });
   port?.postMessage({ problem: 'grault', type: 'tested' });
 
   await expect
@@ -237,8 +237,8 @@ test('an app reports how it ran while Lab waits for it, and only then', async ()
 
     const [port] = ports.splice(0);
 
-    port?.postMessage({ message: 'corge', type: 'error' });
-    port?.postMessage({ type: 'held' });
+    port?.postMessage({ message: 'corge', run: 1, type: 'error' });
+    port?.postMessage({ run: 1, type: 'held' });
 
     await expect.element(screen.getByText('corge')).toBeVisible();
 
@@ -248,7 +248,7 @@ test('an app reports how it ran while Lab waits for it, and only then', async ()
       )
       .toBeVisible();
 
-    port?.postMessage({ blank: false, type: 'settled' });
+    port?.postMessage({ blank: false, run: 1, type: 'settled' });
 
     await expect
       .poll(() => sent(fetch, 'POST'))
