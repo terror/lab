@@ -105,7 +105,9 @@ test('a chat moves to the computer you pick', async () => {
     entries: [user, reply],
   });
 
-  await screen.getByRole('button', { name: 'Computer: Cloud' }).click();
+  await screen
+    .getByRole('button', { name: 'Computer: Lab’s computer' })
+    .click();
   await screen.getByRole('menuitemradio', { name: /^Your Mac/ }).click();
 
   await expect

@@ -35,7 +35,7 @@ import { path } from './parameters';
 import { placeOf, setChatPlace } from './place';
 
 const names: Record<ComputerPlace, { shown: string; told: string }> = {
-  cloud: { shown: 'the cloud', told: 'the cloud computer' },
+  cloud: { shown: 'Lab’s computer', told: "Lab's computer" },
   mac: { shown: 'your Mac', told: "the user's Mac" },
 };
 
@@ -119,7 +119,7 @@ export const computerMove = waitingTool({
       minLength: 1,
     }),
     to: oneOf(computerPlaces, {
-      description: "cloud, or mac for the user's own Mac.",
+      description: "cloud for Lab's computer, or mac for the user's own Mac.",
     }),
   }),
   execute: ({ files = [], reason, to }, api, context) =>

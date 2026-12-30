@@ -143,7 +143,7 @@ test('a chat stays where it is unless the move can happen', async () => {
     computer: 'cloud',
     outputs: [
       [
-        'This chat already works on the cloud computer.',
+        "This chat already works on Lab's computer.",
         "The user's Mac, Bar, isn't connected. Ask them to open Lab on it.",
       ],
       ['The user declined, so this chat stays where it is.'],

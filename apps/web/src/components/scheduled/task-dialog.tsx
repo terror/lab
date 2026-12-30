@@ -44,7 +44,7 @@ type Fields = z.infer<typeof fieldsSchema>;
 const draftSchema = fieldsSchema.optional();
 
 const placeOptions = [
-  { label: 'Cloud', value: 'cloud' },
+  { label: 'Lab’s computer', value: 'cloud' },
   { label: 'Your Mac', value: 'mac' },
 ] as const;
 

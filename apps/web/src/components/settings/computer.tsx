@@ -187,7 +187,7 @@ function NoComputer() {
           </Link>
         </Button>
       }
-      description='Connect a computer provider such as Vercel Sandbox, and Lab sets one up the first time it needs it.'
+      description='Connect a provider such as Vercel Sandbox. If you run Lab yourself, ./lab computer sets one up next to it.'
       title='No computer yet'
     />
   );
@@ -213,7 +213,7 @@ function CloudState() {
     return (
       <CompactLoadError
         onRetry={() => cloud.refetch()}
-        subject='the cloud computer'
+        subject='Lab’s computer'
       />
     );
   }
@@ -313,7 +313,7 @@ function Details({ status }: { status: ComputerStatus }) {
           {device && !here && <MacSwitch checked={false} label='This Mac' />}
         </ul>
       </Section>
-      <Section title='Cloud computer'>
+      <Section title='Lab’s computer'>
         <Cloud {...status} />
       </Section>
     </div>
@@ -326,7 +326,7 @@ export function Computer() {
   return (
     <>
       <PageHeader
-        description='Your own computer for code and files. Nobody else in Lab can use it.'
+        description='Where Lab runs code and works with files. Nobody else can open yours.'
         title='Computer'
       />
       <ListStatus query={status} subject='the computer' />

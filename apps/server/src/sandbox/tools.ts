@@ -49,7 +49,7 @@ const sandboxExec = waitingTool({
     sites: opt(
       arr(str({ maxLength: 253, minLength: 1 }), {
         description:
-          'Names of the sites this command has to reach on the cloud computer, such as api.example.com, when package downloads are not enough. The user approves them first.',
+          "Names of the sites this command has to reach on Lab's computer, such as api.example.com, when package downloads are not enough. The user approves them first.",
         maxItems: MAX_SITES,
       })
     ),

@@ -123,7 +123,7 @@ const savedTitle = namedTitle(
 );
 
 function moveTitle({ active, args, details }: TypedView<'computer_move'>) {
-  const place = args.to === 'mac' ? 'your Mac' : 'the cloud';
+  const place = args.to === 'mac' ? 'your Mac' : 'Lab’s computer';
 
   if (active) {
     return details?.asking

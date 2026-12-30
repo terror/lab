@@ -208,7 +208,9 @@ test('a chat starts on the computer you pick', async () => {
     <StartComposer draft='new' />
   ));
 
-  await screen.getByRole('button', { name: 'Computer: Cloud' }).click();
+  await screen
+    .getByRole('button', { name: 'Computer: Lab’s computer' })
+    .click();
   await screen
     .getByRole('menuitemradio', {
       name: /^Your Mac/,
