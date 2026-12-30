@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { Api, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { RunEnding } from '@lab/protocol/schemas';
@@ -53,8 +54,17 @@ async function connect(headers: Headers, address: string, apiKey?: string) {
   });
 }
 
+function appends({ compat }: Model<Api>) {
+  return Boolean(
+    compat &&
+    'supportsMidConvoSystemMessages' in compat &&
+    compat.supportsMidConvoSystemMessages
+  );
+}
+
 function found() {
   return models.getModels('local').map((model) => ({
+    appends: appends(model),
     contextWindow: model.contextWindow,
     id: model.id,
     images: model.input.includes('image'),
@@ -70,6 +80,7 @@ function windows() {
 const listed = { data: [{ id: 'foo' }] };
 
 const model = {
+  appends: false,
   contextWindow: 32_768,
   id: 'foo',
   images: false,
@@ -186,11 +197,12 @@ test('each kind of server is asked what its models can do', async () => {
     [
       {
         ...model,
+        appends: true,
         contextWindow: 65_536,
         images: true,
         levels: ['low', 'xhigh'],
       },
-      { ...model, contextWindow: 8192, id: 'bar', name: 'bar' },
+      { ...model, appends: true, contextWindow: 8192, id: 'bar', name: 'bar' },
     ]
   );
 
@@ -210,7 +222,7 @@ test('each kind of server is asked what its models can do', async () => {
       },
       '/v1/models': listed,
     },
-    [{ ...model, levels: ['off', 'high'] }]
+    [{ ...model, appends: true, levels: ['off', 'high'] }]
   );
 });
 
