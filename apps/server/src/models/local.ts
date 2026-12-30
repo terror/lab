@@ -8,6 +8,7 @@ import {
 import { lazyStream } from '@earendil-works/pi-ai/api/lazy';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { schema } from '@lab/db';
+import { assertNever } from '@lab/protocol/assert';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL } from '@lab/protocol/local';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
@@ -71,12 +72,15 @@ function readModels(value: unknown) {
   return savedList.safeParse(value).data;
 }
 
-type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
+type Window =
+  | { kind: 'assumed'; load?: () => Promise<unknown>; size: number }
+  | { kind: 'measured'; size: number };
+
+type Found = Pick<LocalModel, 'id'> &
   Partial<Pick<LocalModel, 'name' | 'thinkingLevelMap'>> & {
     appends?: boolean;
-    guessed?: boolean;
     images: boolean;
-    load?: () => Promise<unknown>;
+    window: Window;
   };
 
 type Ask = (path: string, load?: { model: string }) => Promise<unknown>;
@@ -137,23 +141,38 @@ const ollamaLoaded = z.object({
   models: z.array(z.object({ context_length: count, name: z.string() })),
 });
 
-function assumed(limit: number | null | undefined) {
-  return Math.min(limit ?? ASSUMED_CONTEXT, ASSUMED_CONTEXT);
+type Server =
+  | ({ kind: 'lmstudio' } & z.infer<typeof lmStudioModels>)
+  | ({ kind: 'ollama' } & z.infer<typeof ollamaModels>)
+  | ({ kind: 'openai' } & z.infer<typeof openAiModels>);
+
+function windowOf(
+  size: number | undefined,
+  limit?: number | null,
+  load?: () => Promise<unknown>
+): Window {
+  if (size) {
+    return { kind: 'measured', size };
+  }
+
+  return {
+    kind: 'assumed',
+    load,
+    size: Math.min(limit ?? ASSUMED_CONTEXT, ASSUMED_CONTEXT),
+  };
 }
 
-async function fromLmStudio(ask: Ask): Promise<Found[]> {
-  const { models } = lmStudioModels.parse(await ask('/api/v1/models'));
-
+function fromLmStudio({ models }: z.infer<typeof lmStudioModels>): Found[] {
   return models
     .filter(({ type }) => type === 'llm')
     .map((model) => ({
-      contextWindow:
-        model.loaded_instances[0]?.config.context_length ??
-        assumed(model.max_context_length),
-      guessed: model.loaded_instances.length === 0,
       id: model.key,
       images: model.capabilities?.vision ?? false,
       name: model.display_name,
+      window: windowOf(
+        model.loaded_instances[0]?.config.context_length,
+        model.max_context_length
+      ),
     }));
 }
 
@@ -204,11 +223,11 @@ async function thinkingOf(ask: Ask, name: string, digest: string) {
   return thinking;
 }
 
-async function fromOllama(ask: Ask): Promise<Found[]> {
-  const [{ models }, loaded] = await Promise.all([
-    ask('/api/tags').then((body) => ollamaModels.parse(body)),
-    ask('/api/ps').then((body) => ollamaLoaded.parse(body)),
-  ]);
+async function fromOllama(
+  ask: Ask,
+  { models }: z.infer<typeof ollamaModels>
+): Promise<Found[]> {
+  const loaded = ollamaLoaded.parse(await ask('/api/ps'));
 
   const windows = new Map(
     loaded.models.map(({ context_length, name }) => [name, context_length])
@@ -222,16 +241,14 @@ async function fromOllama(ask: Ask): Promise<Found[]> {
   return Promise.all(
     usable.map(async ({ capabilities, details, digest, name }) => ({
       appends: true,
-      contextWindow: windows.get(name) ?? assumed(details.context_length),
-      guessed: !windows.has(name),
       id: name,
       images: capabilities.includes('vision'),
       ...(capabilities.includes('thinking') && {
         thinkingLevelMap: await thinkingOf(ask, name, digest),
       }),
-      ...(!windows.has(name) && {
-        load: () => ask('/api/generate', { model: name }),
-      }),
+      window: windowOf(windows.get(name), details.context_length, () =>
+        ask('/api/generate', { model: name })
+      ),
     }))
   );
 }
@@ -248,15 +265,25 @@ function fromOpenAi({ data }: z.infer<typeof openAiModels>): Found[] {
       );
 
       return {
-        contextWindow:
-          windows.length > 0 ? Math.min(...windows) : ASSUMED_CONTEXT,
         id,
         images: architecture?.input_modalities.includes('image') ?? false,
+        window: windowOf(windows.length > 0 ? Math.min(...windows) : undefined),
       };
     });
 }
 
-async function find(ask: Ask): Promise<Found[]> {
+function unknownPath(error: unknown) {
+  if (
+    error instanceof SyntaxError ||
+    (error instanceof HTTPException && Number(error.cause) < 500)
+  ) {
+    return undefined;
+  }
+
+  throw error;
+}
+
+async function identify(ask: Ask): Promise<Server> {
   const listed = openAiModels.parse(await ask('/v1/models'));
 
   const described = listed.data.some(
@@ -265,12 +292,39 @@ async function find(ask: Ask): Promise<Found[]> {
   );
 
   if (described) {
-    return fromOpenAi(listed);
+    return { kind: 'openai', ...listed };
   }
 
-  return fromLmStudio(ask)
-    .catch(() => fromOllama(ask))
-    .catch(() => fromOpenAi(listed));
+  const lmStudio = lmStudioModels.safeParse(
+    await ask('/api/v1/models').catch(unknownPath)
+  );
+
+  if (lmStudio.success) {
+    return { kind: 'lmstudio', ...lmStudio.data };
+  }
+
+  const ollama = ollamaModels.safeParse(
+    await ask('/api/tags').catch(unknownPath)
+  );
+
+  return ollama.success
+    ? { kind: 'ollama', ...ollama.data }
+    : { kind: 'openai', ...listed };
+}
+
+async function find(ask: Ask): Promise<Found[]> {
+  const server = await identify(ask);
+
+  switch (server.kind) {
+    case 'lmstudio':
+      return fromLmStudio(server);
+    case 'ollama':
+      return fromOllama(ask, server);
+    case 'openai':
+      return fromOpenAi(server);
+    default:
+      return assertNever(server);
+  }
 }
 
 function localAddress(value: string) {
@@ -290,6 +344,7 @@ function asker(address: string, key: string, signal?: AbortSignal): Ask {
 
     if (!response.ok) {
       throw new HTTPException(400, {
+        cause: response.status,
         message: [401, 403].includes(response.status)
           ? 'This server needs a valid API key'
           : `This server answered with an error (${response.status})`,
@@ -316,13 +371,13 @@ async function discover(
       .map(({ contextWindow, id }) => [id, contextWindow])
   );
 
-  return found.map(({ appends, guessed, id, images, name = id, ...model }) => {
-    const { thinkingLevelMap } = model;
+  return found.map((model) => {
+    const { appends, id, images, name = id, thinkingLevelMap, window } = model;
 
     const reasoning = thinkingLevelMap !== undefined;
 
     const contextWindow =
-      (guessed ? windows.get(id) : undefined) ?? model.contextWindow;
+      (window.kind === 'assumed' ? windows.get(id) : undefined) ?? window.size;
 
     return {
       api: 'openai-completions',
@@ -360,12 +415,16 @@ async function fitted<T extends Model<string>>(
 
   const listed = await look().catch(() => undefined);
 
-  const found = listed?.load
-    ? await listed.load().then(look, () => listed)
-    : listed;
+  const found =
+    listed?.window.kind === 'assumed' && listed.window.load
+      ? await listed.window
+          .load()
+          .then(look)
+          .catch(() => listed)
+      : listed;
 
   const contextWindow =
-    found && !found.guessed ? found.contextWindow : model.contextWindow;
+    found?.window.kind === 'measured' ? found.window.size : model.contextWindow;
 
   if (contextWindow !== model.contextWindow) {
     await refresh();

@@ -469,6 +469,72 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
   });
 });
 
+function ollama(contextWindow?: number): Answers {
+  return {
+    '/api/ps': {
+      models: contextWindow
+        ? [{ context_length: contextWindow, name: 'foo' }]
+        : [],
+    },
+    '/api/tags': {
+      models: [
+        {
+          capabilities: ['tools'],
+          details: {},
+          digest: 'foo',
+          name: 'foo',
+        },
+      ],
+    },
+    '/v1/models': { data: [{ id: 'foo' }, { id: 'bar' }] },
+  };
+}
+
+test('models stay as they were while Ollama can’t describe them', async () => {
+  const answers = ollama(4096);
+
+  await connect(await signInAdmin(), serve(answers));
+
+  delete answers['/api/ps'];
+
+  await refreshLocal();
+
+  expect(found()).toEqual([{ ...model, appends: true, contextWindow: 4096 }]);
+});
+
+test('a chat is answered when Ollama can’t say how a model it loaded fits', async () => {
+  const headers = await signInAdmin();
+
+  const asked = new Set<string>();
+
+  const answers = {
+    ...ollama(),
+    get '/api/generate'() {
+      asked.add('load');
+      Object.assign(answers, { '/v1/models': undefined });
+
+      return {};
+    },
+    get '/v1/chat/completions'() {
+      asked.add('answer');
+
+      return undefined;
+    },
+  };
+
+  await connect(headers, serve(answers));
+
+  const id = await chat(headers, {
+    content: 'bar',
+    model: { id: 'foo', provider: 'local' },
+  });
+
+  expect([await chatFailure(id), asked]).toEqual([
+    'missing_model',
+    new Set(['load', 'answer']),
+  ]);
+});
+
 test('a chat leaves its local model only for one you choose', async () => {
   const headers = await signInAdmin();
 
