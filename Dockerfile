@@ -26,6 +26,9 @@ ENV NODE_ENV=production
 ENV LAB_HOST=0.0.0.0
 ENV LAB_STORAGE_PATH=/data/lab.sqlite
 
+ARG LAB_COMMIT=development
+ENV RAILWAY_GIT_COMMIT_SHA=$LAB_COMMIT
+
 EXPOSE 3000
 
 CMD ["sh", "-c", "bun packages/db/src/migrate.ts && exec bun apps/server/dist/server.js"]
