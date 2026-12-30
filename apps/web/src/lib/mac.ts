@@ -87,9 +87,9 @@ export function connectMac(device: string, onChange: () => void) {
   };
 
   const cancelAll = async () => {
-    runs.clear();
+    const cancelling = [...runs.keys()].map(cancel);
 
-    await invoke('computer_cancel');
+    await Promise.all([...cancelling, invoke('computer_cancel')]);
   };
 
   const giveUp = async (id: string) => {
@@ -127,7 +127,7 @@ export function connectMac(device: string, onChange: () => void) {
       await reply(id, { asking: true });
     }
 
-    if (link.closed || stopped.has(id)) {
+    if (stopped.has(id)) {
       throw new Error('Stopped');
     }
 
@@ -138,6 +138,18 @@ export function connectMac(device: string, onChange: () => void) {
         await reply(id, { asking: false }).catch(() => {});
       }
     }
+  };
+
+  const start = (
+    id: string,
+    command: string,
+    args: Record<string, unknown>
+  ) => {
+    const started = change(id, command, args);
+
+    runs.set(id, { chunks: [], sending: started, started });
+
+    return started;
   };
 
   const answer = async (request: MacRequest) => {
@@ -168,11 +180,7 @@ export function connectMac(device: string, onChange: () => void) {
       case 'run': {
         const { command, timeoutMs } = request;
 
-        const started = change(id, 'computer_run', { command, timeoutMs });
-
-        runs.set(id, { chunks: [], sending: started, started });
-
-        await started;
+        await start(id, 'computer_run', { command, timeoutMs });
         break;
       }
       case 'search': {
@@ -189,7 +197,10 @@ export function connectMac(device: string, onChange: () => void) {
       case 'write': {
         const { content, path } = request;
 
-        await change(id, 'computer_write', { content, path });
+        await start(id, 'computer_write', { content, path });
+
+        runs.delete(id);
+
         await reply(id, { done: true });
         break;
       }

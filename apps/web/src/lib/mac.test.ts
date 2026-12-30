@@ -18,6 +18,10 @@ function ask(request: object) {
   FakeEventSource.current?.emit('request', request);
 }
 
+function drop() {
+  FakeEventSource.current?.emit('error', '');
+}
+
 test('requests are done by the Mac and answered', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
 
@@ -191,4 +195,46 @@ test('a command that ends at once is reported after it was approved', async () =
       JSON.stringify({ asking: false }),
       JSON.stringify({ exitCode: 0 }),
     ]);
+});
+
+test('changes that have not started when the connection drops never do', async () => {
+  FakeEventSource.current = undefined;
+
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+
+  const device = Promise.withResolvers<object>();
+
+  const invoke = vi.fn((command: string, _args?: Record<string, unknown>) =>
+    command === 'computer_device' ? device.promise : Promise.resolve()
+  );
+
+  window.labDesktop = { invoke };
+
+  onTestFinished(connectMac('foo', () => {}));
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  ask({ command: 'foo', id: 'run', kind: 'run', timeoutMs: 1 });
+  ask({ content: '', id: 'write', kind: 'write', path: 'foo' });
+
+  drop();
+
+  device.resolve({ ask: false });
+
+  await expect
+    .poll(() => invoke.mock.calls)
+    .toEqual([
+      ['computer_cancel', {}],
+      ['computer_device', {}],
+      ['computer_device', {}],
+      ['computer_cancel', { id: 'run' }],
+      ['computer_cancel', { id: 'write' }],
+      ['computer_cancel', {}],
+      ['computer_cancel', { id: 'run' }],
+      ['computer_cancel', { id: 'write' }],
+    ]);
+
+  expect(sent(fetch, 'POST')).toEqual([]);
 });
