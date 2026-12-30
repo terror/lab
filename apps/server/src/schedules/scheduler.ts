@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { createChat } from '../chats/actions';
+import { createChat, startOnce } from '../chats/actions';
 import { chatState } from '../chats/activity';
 import { submitMessage } from '../chats/messages';
 import { project } from '../chats/projections';
@@ -12,8 +12,9 @@ import { harness } from '../core/harness';
 import { policy } from '../core/policy';
 import { every } from '../core/records';
 import { report } from '../core/report';
+import { inOrder } from '../core/turns';
 import { modelChange, requireDefaultModel } from '../models/models';
-import { moveRun, runRequest, skipRun, startRun } from './runs';
+import { moveRun, runRequest, skipRun, startRun, wasSent } from './runs';
 import { toTask, transitionTask } from './service';
 
 const table = schema.scheduledTask;
@@ -75,20 +76,25 @@ async function sendRun(
     return;
   }
 
-  const chosen = await requireDefaultModel();
+  const id = await startOnce(row.ownerId, requestId, async () => {
+    const { model, thinkingLevel } = await requireDefaultModel();
 
-  const id = await createChat(row.ownerId, {
-    change: modelChange(chosen.model, chosen.thinkingLevel),
-    draft,
-    title: row.title,
+    return createChat(row.ownerId, {
+      change: modelChange(model, thinkingLevel),
+      draft,
+      title: row.title,
+    });
   });
 
-  await db
-    .update(table)
-    .set({ conversationId: id })
-    .where(eq(table.id, row.id));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(table)
+      .set({ conversationId: id })
+      .where(eq(table.id, row.id));
 
-  await moveRun(run, id);
+    await moveRun(tx, run, id);
+  });
+
   await project(id);
 }
 
@@ -98,21 +104,33 @@ function reasonFor(error: unknown) {
     : 'Something went wrong';
 }
 
-export async function runTask(
-  row: Row,
+export function runTask(
+  { id }: Pick<Row, 'id'>,
   { due = false, key = crypto.randomUUID() }: Run = {}
 ) {
-  const requestId = runRequest(row.id, key);
+  return inOrder(`task ${id}`, async () => {
+    const [row] = await db.select().from(table).where(eq(table.id, id));
 
-  const { id } = await startRun(row, { due, requestId });
+    if (!row) {
+      return;
+    }
 
-  try {
-    await sendRun(row, { due, id, requestId });
-  } catch (error) {
-    await skipRun(id, reasonFor(error));
+    const requestId = runRequest(id, key);
 
-    throw error;
-  }
+    const run = await startRun(row, { due, requestId });
+
+    if (await wasSent(run)) {
+      return;
+    }
+
+    try {
+      await sendRun(row, { due, id: run.id, requestId });
+    } catch (error) {
+      await skipRun(run.id, reasonFor(error));
+
+      throw error;
+    }
+  });
 }
 
 export async function runNow(ownerId: string, id: number, key: string) {
