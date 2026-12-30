@@ -6,6 +6,7 @@ import {
   useDevice,
 } from '@/lib/data/computer';
 import { connectMac } from '@/lib/mac';
+import { desktop } from '@/lib/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
@@ -48,8 +49,8 @@ export function MacLink() {
 
   useEffect(() => {
     if (left) {
-      void window.labDesktop
-        ?.invoke('computer_leave')
+      void desktop
+        .leave()
         .then(() => queryClient.invalidateQueries(deviceQueryOptions))
         .catch(() => {});
     }

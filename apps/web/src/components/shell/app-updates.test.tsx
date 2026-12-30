@@ -41,7 +41,10 @@ test('a downloaded update is installed when you restart', async () => {
 
   await page.getByRole('button', { name: 'Restart' }).click();
 
-  expect(invoke.mock.calls).toEqual([['check_for_update'], ['install_update']]);
+  expect(invoke.mock.calls).toEqual([
+    ['check_for_update', {}],
+    ['install_update', {}],
+  ]);
 });
 
 test('the menu says when there is no update', async () => {

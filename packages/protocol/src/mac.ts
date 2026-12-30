@@ -37,3 +37,26 @@ export const macRequestSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type MacRequest = z.infer<typeof macRequestSchema>;
+
+export const macFailureSchema = z.object({
+  message: z.string(),
+  missing: z.boolean(),
+});
+
+export const macListingSchema = z.object({
+  lines: z.array(z.string()),
+  more: z.boolean(),
+});
+
+export type MacListing = z.infer<typeof macListingSchema>;
+
+export const macReplySchema = z.union([
+  z.object({ asking: z.boolean() }),
+  z.object({ output: z.array(z.base64()) }),
+  z.object({ error: macFailureSchema }),
+  z.object({ exitCode: z.int() }),
+  macListingSchema,
+  z.object({ done: z.literal(true) }),
+]);
+
+export type MacReply = z.infer<typeof macReplySchema>;

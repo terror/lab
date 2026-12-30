@@ -3,6 +3,8 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { connectMac } from './mac';
 
+const mac = { folder: '/foo', id: 'foo', name: 'bar' };
+
 afterEach(() => {
   delete window.labDesktop;
   vi.unstubAllGlobals();
@@ -28,7 +30,7 @@ test('requests are done by the Mac and answered', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
   const answers: Record<string, unknown> = {
-    computer_device: { ask: true },
+    computer_device: { ...mac, ask: true },
     computer_list: { lines: ['foo'], more: false },
     computer_read: 'Zm9v',
   };
@@ -126,7 +128,9 @@ test('a command whose output could not be sent is stopped and reported', async (
   );
 
   const invoke = vi.fn((command: string, _args?: Record<string, unknown>) =>
-    Promise.resolve(command === 'computer_device' ? { ask: false } : undefined)
+    Promise.resolve(
+      command === 'computer_device' ? { ...mac, ask: false } : undefined
+    )
   );
 
   window.labDesktop = { invoke };
@@ -178,7 +182,7 @@ test('a command that ends at once is reported after it was approved', async () =
         });
       }
 
-      return command === 'computer_device' ? { ask: true } : undefined;
+      return command === 'computer_device' ? { ...mac, ask: true } : undefined;
     }),
   };
 
@@ -221,7 +225,7 @@ test('changes that have not started when the connection drops never do', async (
 
   drop();
 
-  device.resolve({ ask: false });
+  device.resolve({ ...mac, ask: false });
 
   await expect
     .poll(() => invoke.mock.calls)

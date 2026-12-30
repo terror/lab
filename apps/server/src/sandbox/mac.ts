@@ -1,6 +1,5 @@
 import { type Mac, userDocs } from '@lab/harness';
-import type { MacRequest } from '@lab/protocol/mac';
-import { z } from 'zod';
+import type { MacListing, MacReply, MacRequest } from '@lab/protocol/mac';
 
 import { readUserDoc } from '../core/user-docs';
 import type { SandboxProvider } from './provider';
@@ -12,21 +11,6 @@ const EXIT_MS = 10_000;
 const SLOWEST_BYTES_PER_MS = 200;
 
 export const patience = { ms: 10_000 };
-
-export const macReply = z.union([
-  z.object({ asking: z.boolean() }),
-  z.object({ output: z.array(z.base64()) }),
-  z.object({
-    error: z.object({ message: z.string(), missing: z.boolean() }),
-  }),
-  z.object({ exitCode: z.int() }),
-  z.object({ lines: z.array(z.string()), more: z.boolean() }),
-  z.object({ done: z.literal(true) }),
-]);
-
-type MacReply = z.infer<typeof macReply>;
-
-type Listing = { lines: string[]; more: boolean };
 
 type Unaddressed<T> = T extends unknown ? Omit<T, 'id'> : never;
 
@@ -250,7 +234,7 @@ function unexpected(): never {
   throw new Error("The user's Mac gave an answer Lab didn't expect.");
 }
 
-function listing(result: Result): Listing {
+function listing(result: Result): MacListing {
   return 'lines' in result ? result : unexpected();
 }
 

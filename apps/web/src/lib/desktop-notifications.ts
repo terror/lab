@@ -1,19 +1,13 @@
-import { z } from 'zod';
-
 import { alertedChat } from './feel/alerts';
-import { onNative } from './native';
-
-const permissionSchema = z.enum(['default', 'denied', 'granted']);
+import { desktop, onNative } from './native';
 
 const shown = new Map<string, DesktopNotification>();
 
 class DesktopNotification extends EventTarget {
   static permission: NotificationPermission = 'default';
 
-  static async refresh(command: string) {
-    DesktopNotification.permission = permissionSchema.parse(
-      await window.labDesktop?.invoke(command)
-    );
+  static async refresh(permission: Promise<NotificationPermission>) {
+    DesktopNotification.permission = await permission;
 
     window.dispatchEvent(
       new CustomEvent('lab:permission', {
@@ -25,7 +19,7 @@ class DesktopNotification extends EventTarget {
   }
 
   static requestPermission() {
-    return DesktopNotification.refresh('request_notifications');
+    return DesktopNotification.refresh(desktop.requestNotifications());
   }
 
   readonly tag: string;
@@ -39,7 +33,7 @@ class DesktopNotification extends EventTarget {
     this.tag = tag;
     shown.set(tag, this);
 
-    void window.labDesktop?.invoke('notify', { body, tag, title });
+    void desktop.notify({ body, tag, title });
   }
 
   close() {
@@ -73,8 +67,8 @@ export async function installDesktopNotifications(
 
   window.addEventListener(
     'focus',
-    () => void DesktopNotification.refresh('notification_permission')
+    () => void DesktopNotification.refresh(desktop.notificationPermission())
   );
 
-  await DesktopNotification.refresh('notification_permission');
+  await DesktopNotification.refresh(desktop.notificationPermission());
 }
