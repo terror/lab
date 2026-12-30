@@ -13,7 +13,7 @@ import { restoreLocal } from './models/models';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';
-import { exitOnFailure, openLabHarness, shutDown } from './runtime';
+import { exitOnFailure, listen, openLabHarness, shutDown } from './runtime';
 import { startGateway } from './sandbox/active-provider';
 import { startScheduler } from './schedules/scheduler';
 
@@ -43,7 +43,7 @@ const jobs = [
 ];
 
 if (import.meta.main) {
-  const server = Bun.serve({ hostname: env.LAB_HOST, fetch: app.fetch });
+  const server = listen(env.LAB_HOST, app.fetch);
 
   console.log(`Started server: ${server.url.href}`);
 
