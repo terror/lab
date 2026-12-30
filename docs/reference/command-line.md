@@ -35,6 +35,7 @@ admin. If yours doesn’t have a command from this page,
 | `usage`     | See what your chats used in the last 30 days. `--days 7` for a week |
 | `searxng`   | Search the web with your own SearXNG, or update it. `off` to stop   |
 | `computer`  | [Give Lab a computer](../start/computer.md). `off` to stop          |
+| `dictation` | [Write down what people say](../start/dictation.md). `off` to stop  |
 | `uninstall` | Delete Lab, but keep your backups                                   |
 
 ## Ask

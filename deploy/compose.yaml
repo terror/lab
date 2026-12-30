@@ -35,6 +35,7 @@ services:
     networks:
       - default
       - searxng
+      - speech
     volumes:
       - computer:/run/computer
       - lab:/data
@@ -115,6 +116,40 @@ services:
     networks:
       - searxng
 
+  speech:
+    image: ghcr.io/achetronic/parakeet:latest@sha256:b86f32bb4622470b6c045a69ac6784a5a8855eec768a34ceba65ed4d3da3b6f4
+    logging: *logging
+    profiles: [speech]
+    restart: unless-stopped
+    user: '1000:1000'
+    cap_drop: [ALL]
+    cpu_shares: 512
+    mem_limit: 3g
+    pids_limit: 256
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    command:
+      - -workers=1
+      - -model-unload-after-idle-duration=5m
+      - -long-audio
+      - -chunk-seconds=45
+      - -chunk-overlap-seconds=5
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/5092
+      interval: 5s
+      retries: 10
+      start_period: 1m
+      start_interval: 1s
+    networks:
+      - speech
+
 configs:
   searxng:
     content: |
@@ -130,6 +165,8 @@ configs:
 
 networks:
   searxng:
+  speech:
+    internal: true
 
 volumes:
   computer:
