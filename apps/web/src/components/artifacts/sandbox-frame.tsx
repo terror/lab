@@ -82,6 +82,20 @@ const messageSchema = z.discriminatedUnion('type', [
 
 type GrabMessage = Extract<z.infer<typeof messageSchema>, { type: 'grab' }>;
 
+type ToFrame =
+  | ReturnType<typeof renderMessage>
+  | (Awaited<ReturnType<typeof answer>> & { id: number; type: 'reply' })
+  | { dark: boolean; theme: string; type: 'theme' }
+  | { key?: string; type: 'saved' }
+  | { on: boolean; type: 'picking' }
+  | { steps: readonly AppTestStep[]; type: 'test' }
+  | { title: string; type: 'title' }
+  | { type: 'grabbable' };
+
+function tell(port: MessagePort | undefined, message: ToFrame) {
+  port?.postMessage(message);
+}
+
 export type Grab = Pick<GrabMessage, 'free' | 'phase' | 'touch'> & {
   at: { x: number; y: number };
 };
@@ -139,7 +153,7 @@ function renderMessage({ html, past, run, scripts, title, ...view }: View) {
     run,
     scripts,
     title,
-    type: 'render',
+    type: 'render' as const,
   };
 }
 
@@ -255,21 +269,21 @@ export function SandboxFrame({
       run: latest.current.run + 1,
       scripts,
     };
-    port.current?.postMessage(renderMessage(latest.current));
+    tell(port.current, renderMessage(latest.current));
   }, [fill, html, kit, past, scripts]);
 
   useEffect(() => {
-    port.current?.postMessage({ on: picking, type: 'picking' });
+    tell(port.current, { on: picking, type: 'picking' });
   }, [picking]);
 
   useEffect(() => {
     latest.current = { ...latest.current, title };
-    port.current?.postMessage({ title, type: 'title' });
+    tell(port.current, { title, type: 'title' });
   }, [title]);
 
   useEffect(() => {
     latest.current = { ...latest.current, dark, tweaks };
-    port.current?.postMessage({
+    tell(port.current, {
       dark,
       theme: frameTheme(latest.current.html, { dark, tweaks }),
       type: 'theme',
@@ -297,7 +311,7 @@ export function SandboxFrame({
   useEffect(
     () =>
       watching
-        ? onWatch?.((key) => port.current?.postMessage({ key, type: 'saved' }))
+        ? onWatch?.((key) => tell(port.current, { key, type: 'saved' }))
         : undefined,
     [onWatch, watching]
   );
@@ -371,7 +385,7 @@ export function SandboxFrame({
       switch (message.type) {
         case 'call':
           void answer(message, live.current.onCall).then((reply) =>
-            channel.port1.postMessage({
+            tell(channel.port1, {
               ...reply,
               id: message.id,
               type: 'reply',
@@ -397,7 +411,7 @@ export function SandboxFrame({
           live.current.onPicked?.(message);
           break;
         case 'ready':
-          channel.port1.postMessage(renderMessage(latest.current));
+          tell(channel.port1, renderMessage(latest.current));
           break;
         case 'send':
           if (navigator.userActivation.isActive) {
@@ -409,7 +423,7 @@ export function SandboxFrame({
           live.current.onSettled?.(message.blank);
 
           if (live.current.test) {
-            channel.port1.postMessage({
+            tell(channel.port1, {
               steps: live.current.test,
               type: 'test',
             });
@@ -420,11 +434,11 @@ export function SandboxFrame({
           advance(['waiting'], 'drawn');
 
           if (live.current.onGrab) {
-            channel.port1.postMessage({ type: 'grabbable' });
+            tell(channel.port1, { type: 'grabbable' });
           }
 
           if (live.current.picking) {
-            channel.port1.postMessage({ on: true, type: 'picking' });
+            tell(channel.port1, { on: true, type: 'picking' });
           }
 
           break;
