@@ -167,10 +167,10 @@ export function ConnectDialog({
 
   const provider = providers.find(({ id }) => id === selected);
 
-  const connect = useProviderUpdate(() => {
+  const connect = useProviderUpdate(({ id }: Provider) => {
     const { apiKey, ...settings } = values;
 
-    return connectProvider(provider?.id ?? '', {
+    return connectProvider(id, {
       method: 'api_key',
       ...(apiKey?.trim() && { apiKey }),
       ...(Object.keys(settings).length > 0 && { settings }),
@@ -178,7 +178,9 @@ export function ConnectDialog({
   });
 
   const onSubmit = () => {
-    connect.mutate(undefined, { onSuccess: () => onOpenChange(false) });
+    if (provider) {
+      connect.mutate(provider, { onSuccess: () => onOpenChange(false) });
+    }
   };
 
   return (
