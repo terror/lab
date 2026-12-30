@@ -30,7 +30,7 @@ import { modelsQueryOptions } from './models';
 import { peopleQueryOptions } from './people';
 import { profileQueryOptions, useAdmin } from './profile';
 import { providersQueryOptions } from './providers';
-import { readySoon } from './ready';
+import { loadOnce, readySoon } from './ready';
 import { matches, matchesWords } from './search';
 import { skillsQueryOptions } from './skills';
 import { trashQueryOptions } from './trash';
@@ -179,45 +179,26 @@ const sectionQueries: Partial<
   Record<SettingsSection, (queryClient: QueryClient) => Promise<unknown>[]>
 > = {
   computer: (queryClient) => [
-    queryClient.query({ ...computerQueryOptions, staleTime: 'static' }),
-    queryClient.query({ ...cloudComputerQueryOptions, staleTime: 'static' }),
+    loadOnce(queryClient, computerQueryOptions),
+    loadOnce(queryClient, cloudComputerQueryOptions),
   ],
   connectors: (queryClient) => [
-    queryClient.query({ ...connectorsQueryOptions, staleTime: 'static' }),
-    queryClient.query({
-      ...connectorServicesQueryOptions,
-      staleTime: 'static',
-    }),
+    loadOnce(queryClient, connectorsQueryOptions),
+    loadOnce(queryClient, connectorServicesQueryOptions),
   ],
-  memory: (queryClient) => [
-    queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),
-  ],
-  profile: (queryClient) => [
-    queryClient.query({ ...memoryQueryOptions, staleTime: 'static' }),
-  ],
-  providers: (queryClient) => [
-    queryClient.query({ ...providersQueryOptions, staleTime: 'static' }),
-  ],
-  skills: (queryClient) => [
-    queryClient.query({ ...skillsQueryOptions, staleTime: 'static' }),
-  ],
-  trash: (queryClient) => [
-    queryClient.query({ ...trashQueryOptions, staleTime: 'static' }),
-  ],
+  memory: (queryClient) => [loadOnce(queryClient, memoryQueryOptions)],
+  profile: (queryClient) => [loadOnce(queryClient, memoryQueryOptions)],
+  providers: (queryClient) => [loadOnce(queryClient, providersQueryOptions)],
+  skills: (queryClient) => [loadOnce(queryClient, skillsQueryOptions)],
+  trash: (queryClient) => [loadOnce(queryClient, trashQueryOptions)],
   usage: (queryClient) => [
-    queryClient.query({ ...budgetQueryOptions, staleTime: 'static' }),
-    queryClient.query({
-      ...usageQueryOptions(readStored(...usageRange)),
-      staleTime: 'static',
-    }),
-    queryClient.query({
-      ...usageQueryOptions(USAGE_YEAR),
-      staleTime: 'static',
-    }),
+    loadOnce(queryClient, budgetQueryOptions),
+    loadOnce(queryClient, usageQueryOptions(readStored(...usageRange))),
+    loadOnce(queryClient, usageQueryOptions(USAGE_YEAR)),
   ],
   workspace: (queryClient) => [
-    queryClient.query({ ...modelsQueryOptions, staleTime: 'static' }),
-    queryClient.query({ ...peopleQueryOptions, staleTime: 'static' }),
+    loadOnce(queryClient, modelsQueryOptions),
+    loadOnce(queryClient, peopleQueryOptions),
   ],
 };
 
@@ -226,7 +207,7 @@ export function openSettings(
   section: SettingsSection = openingSection
 ) {
   return readySoon([
-    queryClient.query({ ...profileQueryOptions, staleTime: 'static' }),
+    loadOnce(queryClient, profileQueryOptions),
     ...(sectionQueries[section]?.(queryClient) ?? []),
   ]);
 }

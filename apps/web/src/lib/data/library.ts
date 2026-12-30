@@ -17,7 +17,7 @@ import { z } from 'zod';
 
 import { call, client } from './client';
 import { pagedList } from './paged-list';
-import { readySoon } from './ready';
+import { loadOnce, readySoon } from './ready';
 
 export const libraryQueryKey = ['library'];
 
@@ -113,7 +113,7 @@ export function openLibrary(queryClient: QueryClient) {
       ...libraryQueryOptions(undefined, undefined),
       staleTime: 'static',
     }),
-    queryClient.query({ ...libraryAppsQueryOptions(''), staleTime: 'static' }),
+    loadOnce(queryClient, libraryAppsQueryOptions('')),
   ]);
 }
 

@@ -6,12 +6,14 @@ import {
 } from './conversations';
 import { lastPreferences, preferencesQueryOptions } from './preferences';
 import { queryClient } from './query-client';
+import { loadOnce } from './ready';
 import { chatPeopleQueryOptions, sharedChatsQueryOptions } from './sharing';
 
 async function loadChatSort() {
-  const { chatSort } = await queryClient
-    .query({ ...preferencesQueryOptions, retry: false, staleTime: 'static' })
-    .catch(lastPreferences);
+  const { chatSort } = await loadOnce(queryClient, {
+    ...preferencesQueryOptions,
+    retry: false,
+  }).catch(lastPreferences);
 
   return chatSort;
 }
