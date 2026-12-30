@@ -166,7 +166,7 @@ test('taking an app out of its project can be undone, and picking the same proje
     </>
   );
 
-  const menu = screen.getByRole('button', { name: 'Add to project' });
+  const menu = screen.getByRole('button', { name: 'Move to project' });
 
   await menu.click();
   await screen.getByRole('menuitemradio', { name: 'bar' }).click();
