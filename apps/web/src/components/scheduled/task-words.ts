@@ -34,7 +34,7 @@ function folds(first: TaskRun, run: TaskRun) {
     case 'quiet':
       return true;
     default:
-      return assertNever(run.status);
+      return assertNever(run);
   }
 }
 

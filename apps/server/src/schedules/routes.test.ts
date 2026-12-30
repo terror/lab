@@ -1264,6 +1264,33 @@ test('deleting a quiet task does not turn its silent runs into news', async () =
   ).toEqual([]);
 });
 
+test('a run that failed in a way Lab no longer knows still says it failed', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  await fire(headers, id, 1);
+  await settle(id);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  await db
+    .update(schema.scheduledRun)
+    .set({ reason: 'foo', status: 'failed' })
+    .where(eq(schema.scheduledRun.taskId, taskId));
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  expect(
+    runs.map(({ status, text }: { status: string; text: string }) => [
+      status,
+      text,
+    ])
+  ).toEqual([['failed', 'faulted']]);
+});
+
 test('a run you start answers you, and a run that could not start says why', async () => {
   const headers = await signIn();
 

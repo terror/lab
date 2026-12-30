@@ -5,6 +5,7 @@ import type {
   SubmissionRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
 import { failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
@@ -283,17 +284,32 @@ export async function latestReports(ownerId: string) {
   );
 }
 
-function runText({ note, reason, status }: Run, answer: string | null) {
+type RunResult =
+  | { status: 'done'; text: string | null }
+  | { status: 'failed'; text: RunEnding }
+  | { status: 'quiet'; text: string }
+  | { status: 'running'; text: null }
+  | { status: 'skipped'; text: string };
+
+function isEnding(reason: string | null): reason is RunEnding {
+  return reason !== null && Object.hasOwn(runEndingTitles, reason);
+}
+
+function runResult(
+  { note, reason, status }: Run,
+  answer: string | null
+): RunResult {
   switch (status) {
     case 'done':
-      return answer === null ? null : plain(answer);
+      return { status, text: answer === null ? null : plain(answer) };
     case 'failed':
-    case 'skipped':
-      return reason;
+      return { status, text: isEnding(reason) ? reason : 'faulted' };
     case 'quiet':
-      return note;
+      return { status, text: note ?? 'Nothing new' };
     case 'running':
-      return null;
+      return { status, text: null };
+    case 'skipped':
+      return { status, text: reason ?? 'Skipped' };
     default:
       return assertNever(status);
   }
@@ -327,13 +343,12 @@ export async function listRuns(taskId: number, before?: number) {
       id: run.id,
       quiet: run.quiet,
       startedAt: run.startedAt.toISOString(),
-      status: run.status,
-      text: runText(run, text),
       unread:
         run.reported &&
         run.status !== 'running' &&
         readAt !== null &&
         run.startedAt > readAt,
+      ...runResult(run, text),
     })),
   };
 }
