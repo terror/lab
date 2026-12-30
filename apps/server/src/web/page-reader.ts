@@ -2,7 +2,7 @@ import { Defuddle } from 'defuddle/node';
 import { parseHTML } from 'linkedom';
 
 import { openPublic } from '../core/open-public';
-import type { WebImage } from './service';
+import type { PageOptions, WebImage, WebPage } from './types';
 
 const ACCEPT = 'text/html,application/xhtml+xml,text/*;q=0.9,*/*;q=0.5';
 
@@ -55,10 +55,9 @@ function imagesIn(html: string, page: string) {
 }
 
 export async function readPage(
-  address: string,
-  { images = false, links = false }: { images?: boolean; links?: boolean },
+  { images, links, url: address }: PageOptions,
   signal: AbortSignal | undefined
-) {
+): Promise<WebPage> {
   const { response, url } = await openPublic(address, ACCEPT, signal);
 
   const type = response.headers.get('content-type') ?? 'text/html';
@@ -85,7 +84,13 @@ export async function readPage(
     useAsync: false,
   });
 
-  if (!content.trim()) {
+  const text = links
+    ? content
+    : content.replaceAll(LINK, (_, image: string, label: string) =>
+        image ? '' : label
+      );
+
+  if (!text.trim()) {
     throw new Error(
       `Unable to read ${url}. It has no text without running its scripts.`
     );
@@ -93,11 +98,7 @@ export async function readPage(
 
   return {
     images: images ? imagesIn(html, url) : [],
-    text: links
-      ? content
-      : content.replaceAll(LINK, (_, image: string, text: string) =>
-          image ? '' : text
-        ),
+    text,
     title: title || url,
     url,
   };

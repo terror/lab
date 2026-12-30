@@ -68,6 +68,12 @@ export async function checkPublicUrl(url: URL) {
 
 type Check = (address: string) => boolean;
 
+export class PrivateAddressError extends Error {
+  constructor() {
+    super('Lab can only reach public internet addresses');
+  }
+}
+
 async function find(host: string) {
   try {
     return await lookup(host, { all: true });
@@ -86,7 +92,7 @@ async function resolveAddress(host: string, refuse: Check) {
   const [first] = addresses;
 
   if (!first || addresses.some(refuse)) {
-    throw new Error('Lab can only reach public internet addresses');
+    throw new PrivateAddressError();
   }
 
   return first;
