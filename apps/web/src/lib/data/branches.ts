@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
-import type { Attachment } from './attachments';
+import { type Attachment, settleAttachments } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { openConversation } from './conversation-stream';
@@ -115,8 +115,9 @@ export function useStartSide(id: number) {
 
       return side.id;
     },
-    onSuccess: (_, { after, text }) => {
+    onSuccess: (_, { after, attachments, text }) => {
       settleDraft(`side:${after}`, text);
+      settleAttachments(`side:${after}`, attachments);
 
       return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
     },

@@ -68,12 +68,7 @@ export function SideStart({
                 model: chosen,
                 text,
               },
-              {
-                onSuccess: (side) => {
-                  setAttachments([]);
-                  onStarted(side);
-                },
-              }
+              { onSuccess: onStarted }
             )
           }
           quotes={quotes}

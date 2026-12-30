@@ -1,5 +1,5 @@
 import type { ReadProgress } from '@/lib/pdf';
-import { useUnsent } from '@/lib/storage';
+import { changeUnsent, useUnsent } from '@/lib/storage';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { Attachment } from '@lab/protocol/schemas';
@@ -160,6 +160,19 @@ export async function readLibraryItem(
 
 const noAttachments: Attachment[] = [];
 
+function attachmentsKey(composer: number | string) {
+  return `attachments:${composer}`;
+}
+
+export function settleAttachments(
+  composer: number | string,
+  sent: readonly Attachment[]
+) {
+  changeUnsent(attachmentsKey(composer), noAttachments, (current) =>
+    current.filter((attachment) => !sent.includes(attachment))
+  );
+}
+
 export function useUnsentAttachments(composer: number | string) {
-  return useUnsent(`attachments:${composer}`, noAttachments);
+  return useUnsent(attachmentsKey(composer), noAttachments);
 }

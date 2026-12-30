@@ -1,6 +1,9 @@
 import { Composer } from '@/components/composer/composer';
 import { type Speaker, useChosen } from '@/lib/chat/speakers';
-import { useUnsentAttachments } from '@/lib/data/attachments';
+import {
+  settleAttachments,
+  useUnsentAttachments,
+} from '@/lib/data/attachments';
 import { settleDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import { useStartChat } from '@/lib/data/start-chat';
@@ -50,10 +53,7 @@ export function StartComposer({
     }
 
     settleDraft(draftKey, content);
-
-    setAttachments((current) =>
-      current.filter((attachment) => !attachments.includes(attachment))
-    );
+    settleAttachments(draftKey, attachments);
   };
 
   return (
