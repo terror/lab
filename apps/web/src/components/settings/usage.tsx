@@ -11,7 +11,7 @@ import { USAGE_YEAR, usageQueryOptions, usageRange } from '@/lib/data/usage';
 import { useMoment } from '@/lib/feel/moment';
 import { compactFormat, spendFormat } from '@/lib/format';
 import { usePersistentState } from '@/lib/storage';
-import { type Format } from '@number-flow/react';
+import type { Format } from '@number-flow/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 

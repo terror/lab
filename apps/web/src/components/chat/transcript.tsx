@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Row } from '@/lib/chat/rows';
 import { ToolConversation, ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress } from '@/lib/chat/tool-results';
-import { type ModelChoice } from '@/lib/data/models';
+import type { ModelChoice } from '@/lib/data/models';
 import { type ComponentProps, Fragment, type ReactNode } from 'react';
 
 const noProgress: Progress = new Map();

@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  type AgentChange,
-  type Conversation,
-  type EntryId,
-  type EntryRecord,
+import type {
+  AgentChange,
+  Conversation,
+  EntryId,
+  EntryRecord,
 } from '@earendil-works/pi-durable';
 import {
   ArtifactsDoc,

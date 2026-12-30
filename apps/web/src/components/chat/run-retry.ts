@@ -1,7 +1,7 @@
 import { useSlip } from '@/lib/chat/run-failure';
 import { retryChat } from '@/lib/data/chat-requests';
 import { refreshChatLists } from '@/lib/data/conversations';
-import { type ModelChoice } from '@/lib/data/models';
+import type { ModelChoice } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
