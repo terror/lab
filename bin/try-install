@@ -30,6 +30,21 @@ curl --fail --silent --show-error \
   --json "{\"name\":\"foo\",\"password\":\"foo bar baz bob\",\"token\":\"${link#*#}\"}" \
   "$origin/api/auth/password/set"
 
+guess() {
+  curl --silent --output /dev/null --write-out '%{http_code}' \
+    --header "Origin: $origin" \
+    --header "$1" \
+    --json '{"email":"foo@example.com","password":"foo"}' \
+    "$origin/api/auth/sign-in/email"
+}
+
+for number in 1 2 3; do
+  test "$(guess "X-Real-IP: 192.0.2.$number")" = 401
+done
+
+test "$(guess "X-Real-IP: 192.0.2.4")" = 429
+test "$(guess "X-Forwarded-For: 192.0.2.4")" = 401
+
 ./lab computer | grep "Lab can now run code"
 ./lab searxng | grep "Connected SearXNG"
 

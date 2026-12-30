@@ -10,6 +10,7 @@ const schema = z.object({
   GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  LAB_ADDRESS_HEADER: z.string().min(1).default('x-real-ip'),
   LAB_ADMIN_EMAIL: z.email(),
   LAB_ALLOWED_EMAILS: z
     .string()
