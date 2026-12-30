@@ -1,10 +1,16 @@
+export type Delivery = 'background' | 'submit';
+
 export type DictationState =
   | { kind: 'idle' }
-  | { kind: 'listening' }
-  | { kind: 'writing' }
-  | { kind: 'written' };
+  | { kind: 'listening'; delivery?: Delivery }
+  | { kind: 'writing'; delivery?: Delivery }
+  | { kind: 'written'; delivery: Delivery };
 
 export const idle: DictationState = { kind: 'idle' };
+
+export function pendingDelivery(state: DictationState) {
+  return state.kind === 'idle' ? undefined : state.delivery;
+}
 
 export const failures: Record<string, string> = {
   'audio-capture': 'Couldn’t find a microphone. Connect one to dictate.',
