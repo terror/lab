@@ -126,7 +126,16 @@ test('only new words animate as a reply grows', async () => {
 
   const { screen } = await renderWithQuery(<Markdown streaming>foo</Markdown>);
 
-  await expect.element(screen.getByText('foo')).toBeVisible();
+  const foo = screen.getByText('foo');
+
+  await expect.element(foo).toBeVisible();
+
+  await Promise.all(
+    foo
+      .element()
+      .getAnimations()
+      .map(({ finished }) => finished)
+  );
 
   await screen.rerender(<Markdown streaming>foo bar</Markdown>);
 
