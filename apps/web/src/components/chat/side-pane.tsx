@@ -168,11 +168,16 @@ export function useSidePane({
   const [fresh, setFresh] = useState<{
     after: number;
     quotes: string[];
-    started?: number;
   }>();
 
-  if (fresh?.started !== undefined && fresh.started === side) {
-    setFresh(undefined);
+  const [from, setFrom] = useState(side);
+
+  if (side !== from) {
+    setFrom(side);
+
+    if (side !== undefined) {
+      setFresh(undefined);
+    }
   }
 
   const sides = summary.data?.sides ?? noSides;
@@ -247,10 +252,7 @@ export function useSidePane({
             id={id}
             model={model}
             onQuotesChange={(quotes) => setFresh({ ...fresh, quotes })}
-            onStarted={(started) => {
-              setFresh({ ...fresh, started });
-              onSide?.(started);
-            }}
+            onStarted={(started) => onSide?.(started)}
             quotes={fresh.quotes}
           />
         </SidePane>
