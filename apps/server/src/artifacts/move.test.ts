@@ -1,9 +1,9 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, spyOn, test } from 'bun:test';
 
-import { artifactChat, call, chat, settle } from '../../test/client';
+import { artifactChat, branch, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { type Person, person, status } from '../../test/people';
+import { type Person, person, say, status } from '../../test/people';
 import { models } from '../models/models';
 
 async function library({ headers }: Person) {
@@ -17,6 +17,53 @@ async function library({ headers }: Person) {
     ]
   );
 }
+
+test('an app keeps its pictures when its project is deleted forever', async () => {
+  const owner = await person();
+
+  const { body } = await call(owner.headers, 'POST', '/projects', {
+    name: 'foo',
+  });
+
+  const from = await chat(owner.headers, {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+    ],
+    content: 'foo',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+    projectId: body.project.id,
+  });
+
+  const [{ id: image }] = (await call(owner.headers, 'GET', '/library')).body
+    .items;
+
+  script(
+    toolCall('artifact_create', {
+      content: `lab-image:${image}`,
+      id: 'bar',
+      title: 'Bar',
+    }),
+    fauxAssistantMessage('qux')
+  );
+
+  await say(owner, from, 'foo');
+  await settle(from);
+
+  await branch(owner.headers, from, { kind: 'fork' });
+
+  await call(owner.headers, 'DELETE', `/projects/${body.project.id}`);
+  await call(owner.headers, 'DELETE', `/trash/project/${body.project.id}`);
+
+  await settle();
+
+  const [[to]] = await library(owner);
+
+  const app = `/conversations/${to}/artifacts/bar`;
+
+  expect(await status(owner.headers, 'GET', `${app}/images/${image}`)).toBe(
+    200
+  );
+});
 
 test('an app moves out of its chat when the chat is deleted forever', async () => {
   const [owner, guest, follower] = await Promise.all([

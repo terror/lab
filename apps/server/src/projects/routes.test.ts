@@ -329,7 +329,7 @@ test('deleting a project trashes its chats and restores only those', async () =>
 
   expect({ deleted, purge, purged: await trash(), restored }).toEqual({
     deleted: { projects: [], trash: [['project', project]] },
-    purge: { body: { chats: [kept, earlier] }, status: 200 },
+    purge: { body: { chats: [earlier, kept] }, status: 200 },
     purged: [],
     restored: { chats: [kept], trash: [['conversation', earlier]] },
   });

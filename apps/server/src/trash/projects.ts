@@ -1,6 +1,6 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import { type Reader, db } from '../core/db';
 import { report } from '../core/report';
@@ -54,7 +54,7 @@ export const projects: Trashable = {
       .select({ id: table.id })
       .from(table)
       .where(eq(table.projectId, id))
-      .orderBy(table.id);
+      .orderBy(desc(table.id));
 
     for (const chat of chats) {
       const [project] = await trashedProject(db, ownerId, id);
