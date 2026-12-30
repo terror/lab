@@ -46,7 +46,8 @@ export async function searchFiles(
 
   const { output } = await run(
     computer,
-    `${searchCommand(options)} | head -${SEARCH_LIMIT + 1}`
+    `${searchCommand(options)} | head -${SEARCH_LIMIT + 1}`,
+    { signal: where.change?.signal }
   );
 
   const lines = output
@@ -81,7 +82,8 @@ export async function listFiles(where: Where, path: string) {
 
   const { exitCode, output } = await run(
     computer,
-    `[ -r ${target} ] && find -H ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' 2>/dev/null | sort -k3 | head -${LIST_LIMIT + 1}`
+    `[ -r ${target} ] && find -H ${target} -mindepth 1 -maxdepth 2 -name '.*' -prune -o -printf '%y %s %P\\n' 2>/dev/null | sort -k3 | head -${LIST_LIMIT + 1}`,
+    { signal: where.change?.signal }
   );
 
   if (exitCode !== 0) {
