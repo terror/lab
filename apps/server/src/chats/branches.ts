@@ -11,7 +11,6 @@ import {
   TitleDoc,
   rewindArtifacts,
   rewindPlan,
-  titleChat,
 } from '@lab/harness';
 import { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
@@ -20,14 +19,13 @@ import { z } from 'zod';
 import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
-import { registry } from '../core/registry';
 import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
 import { type Branch, type Parent, placeOf } from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
-import { keepChat, startChat } from './actions';
+import { keepChat, requestTitle, startChat } from './actions';
 import { running } from './activity';
 import {
   checkAttachments,
@@ -301,7 +299,7 @@ async function startSide(
 
       await submitMessage(conversation, { attachments, content });
 
-      await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+      await requestTitle(conversation);
     },
   });
 }

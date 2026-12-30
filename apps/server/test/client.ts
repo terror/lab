@@ -1,6 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  ConversationId,
+  EntryId,
+} from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { ToolName } from '@lab/protocol/details';
 import { expect, onTestFinished, spyOn } from 'bun:test';
@@ -220,6 +224,22 @@ export async function connectProvider(headers: Headers, id: string) {
   onTestFinished(async () => {
     await call(headers, 'DELETE', `/providers/${id}`);
   });
+}
+
+export function failTitle(conversation: Conversation) {
+  const submit = spyOn(conversation, 'submit');
+
+  const commit = conversation.commit.bind(conversation);
+
+  spyOn(conversation, 'commit').mockImplementation(async (...args) => {
+    if (submit.mock.calls.length > 0) {
+      throw new Error('foo');
+    }
+
+    return commit(...args);
+  });
+
+  return conversation;
 }
 
 export async function pretendRunning(id: ConversationId) {

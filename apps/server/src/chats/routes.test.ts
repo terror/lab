@@ -5,7 +5,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create, idle, listed } from '../../test/client';
+import { call, create, failTitle, idle, listed } from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -157,6 +157,29 @@ test('conversations can be pinned', async () => {
     pinned: [[pinned, true]],
     recent: [[recent, false]],
   });
+});
+
+test('a chat whose title can’t be asked for is still started once', async () => {
+  const headers = await signIn();
+
+  const createConversation = harness().createConversation.bind(harness());
+
+  spyOn(harness(), 'createConversation').mockImplementationOnce(
+    async (...args) => failTitle(await createConversation(...args))
+  );
+
+  const chat = { content: 'foo', requestId: crypto.randomUUID() };
+
+  const start = () => call(headers, 'POST', '/conversations', chat);
+
+  const first = await start();
+
+  expect([first, await start()]).toEqual([
+    { body: { id: expect.any(Number) }, status: 201 },
+    first,
+  ]);
+
+  await idle(first.body.id);
 });
 
 test('a chat started twice with the same request is started once', async () => {

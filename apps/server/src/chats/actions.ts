@@ -23,6 +23,7 @@ import {
   ownedApp,
 } from '../core/records';
 import { registry } from '../core/registry';
+import { report } from '../core/report';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
 import type { Branch, Parent } from '../transcript/lineage';
@@ -177,6 +178,10 @@ export async function markUnread(userId: string, id: ConversationId) {
     .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
 }
 
+export function requestTitle(conversation: Conversation) {
+  return titleChat(conversation, registry, BACKGROUND_CONTEXT).catch(report);
+}
+
 export function startOnce(
   ownerId: string,
   requestId: string | undefined,
@@ -317,7 +322,7 @@ export async function createChat(
   );
 
   if (draft.content.trim()) {
-    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+    await requestTitle(conversation);
   }
 
   return id;
