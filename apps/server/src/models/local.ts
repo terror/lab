@@ -2,10 +2,13 @@ import {
   type Model,
   type ModelsStore,
   type ProviderStreams,
+  type StreamOptions,
   createProvider,
 } from '@earendil-works/pi-ai';
+import { lazyStream } from '@earendil-works/pi-ai/api/lazy';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { schema } from '@lab/db';
+import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -19,7 +22,11 @@ export const NO_KEY = 'none';
 
 const TIMEOUT_MS = 5_000;
 
+const LOAD_TIMEOUT_MS = 300_000;
+
 const ASSUMED_CONTEXT = 32_768;
+
+const MIN_CONTEXT = 32_000;
 
 const MAX_OUTPUT = 32_768;
 
@@ -28,25 +35,15 @@ const table = schema.providerCredential;
 type LocalModel = Model<'openai-completions'>;
 
 type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
-  Partial<Pick<LocalModel, 'name' | 'reasoning'>> & { images: boolean };
+  Partial<Pick<LocalModel, 'name' | 'reasoning'>> & {
+    images: boolean;
+    load?: () => Promise<unknown>;
+  };
 
-type Ask = (path: string) => Promise<unknown>;
+type Ask = (path: string, load?: { model: string }) => Promise<unknown>;
 
 function localFetch(url: string | URL, init?: RequestInit) {
   return guardedFetch(url, init, isLinkLocal);
-}
-
-function streams(): ProviderStreams {
-  const api = openAICompletionsApi();
-
-  const fetch = localFetch as typeof globalThis.fetch;
-
-  return {
-    stream: (model, context, options) =>
-      api.stream(model, context, { ...options, fetch }),
-    streamSimple: (model, context, options) =>
-      api.streamSimple(model, context, { ...options, fetch }),
-  };
 }
 
 const count = z.number().int().positive();
@@ -137,6 +134,9 @@ async function fromOllama(ask: Ask): Promise<Found[]> {
       id: name,
       images: capabilities.includes('vision'),
       reasoning: capabilities.includes('thinking'),
+      ...(!windows.has(name) && {
+        load: () => ask('/api/generate', { model: name }),
+      }),
     }));
 }
 
@@ -189,15 +189,17 @@ export function localAddress(value: string) {
   return `${url.origin}${url.pathname.replace(/\/+(v1\/*)?$/, '')}`;
 }
 
-export async function discover(
-  address: string,
-  key: string,
-  signal: AbortSignal
-): Promise<LocalModel[]> {
-  const ask = async (path: string) => {
+function asker(address: string, key: string, signal?: AbortSignal): Ask {
+  return async (path, load) => {
+    const timeout = AbortSignal.timeout(load ? LOAD_TIMEOUT_MS : TIMEOUT_MS);
+
     const response = await localFetch(`${address}${path}`, {
       headers: key === NO_KEY ? {} : { authorization: `Bearer ${key}` },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      ...(load && {
+        body: JSON.stringify({ ...load, stream: false }),
+        method: 'POST',
+      }),
     });
 
     if (!response.ok) {
@@ -210,8 +212,14 @@ export async function discover(
 
     return response.json();
   };
+}
 
-  const found = await find(ask);
+export async function discover(
+  address: string,
+  key: string,
+  signal: AbortSignal
+): Promise<LocalModel[]> {
+  const found = await find(asker(address, key, signal));
 
   return found.map(
     ({ contextWindow, id, images, name = id, reasoning = false }) => ({
@@ -234,6 +242,64 @@ export async function discover(
       ...(reasoning && { thinkingLevelMap: { off: 'none' } }),
     })
   );
+}
+
+async function fitted<T extends Model<string>>(
+  model: T,
+  { apiKey = NO_KEY, signal }: StreamOptions = {}
+): Promise<T> {
+  const ask = asker(localAddress(model.baseUrl), apiKey, signal);
+
+  const look = async () => (await find(ask)).find(({ id }) => id === model.id);
+
+  const listed = await look().catch(() => undefined);
+
+  const found = listed?.load
+    ? await listed.load().then(look, () => listed)
+    : listed;
+
+  const contextWindow = found?.contextWindow ?? model.contextWindow;
+
+  if (contextWindow < MIN_CONTEXT) {
+    throw new Error(SMALL_CONTEXT);
+  }
+
+  return {
+    ...model,
+    contextWindow,
+    maxTokens: Math.min(contextWindow, MAX_OUTPUT),
+  };
+}
+
+function streams(): ProviderStreams {
+  const api = openAICompletionsApi();
+
+  const fetch = localFetch as typeof globalThis.fetch;
+
+  return {
+    stream: (model, context, options) =>
+      lazyStream(
+        model,
+        async () =>
+          api.stream(await fitted(model, options), context, {
+            ...options,
+            fetch,
+          }),
+        undefined,
+        options?.signal
+      ),
+    streamSimple: (model, context, options) =>
+      lazyStream(
+        model,
+        async () =>
+          api.streamSimple(await fitted(model, options), context, {
+            ...options,
+            fetch,
+          }),
+        undefined,
+        options?.signal
+      ),
+  };
 }
 
 export async function checkLocal(address: string, key: string) {

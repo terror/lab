@@ -1,9 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
+import type { RunEnding } from '@lab/protocol/schemas';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { call, chat, entries } from '../../test/client';
+import { chatFailure } from '../chats/ending';
 import { harness } from '../core/harness';
 import { models, refreshLocal } from './models';
 
@@ -284,5 +286,78 @@ test('a chat is answered by a local model, which stays its model while the serve
       'stream_options',
       'tools',
     ],
+  });
+});
+
+test('an Ollama model is loaded to see whether Lab fits in it', async () => {
+  const headers = await signInAdmin();
+
+  async function check(
+    window: number,
+    expected: { answered: boolean; failure: RunEnding; loaded: boolean }
+  ) {
+    const asked = new Set<string>();
+
+    const server = Bun.serve({
+      fetch: (request) => {
+        const { pathname } = new URL(request.url);
+
+        asked.add(pathname);
+
+        switch (pathname) {
+          case '/api/ps':
+            return Response.json({
+              models: asked.has('/api/generate')
+                ? [{ context_length: window, name: 'foo' }]
+                : [],
+            });
+          case '/api/tags':
+            return Response.json({
+              models: [
+                {
+                  capabilities: ['tools'],
+                  details: { context_length: 262_144 },
+                  name: 'foo',
+                },
+              ],
+            });
+          case '/v1/models':
+            return Response.json({ data: [{ id: 'foo' }] });
+          case '/v1/chat/completions':
+            return new Response(null, { status: 400 });
+          default:
+            return Response.json({});
+        }
+      },
+      hostname: '127.0.0.1',
+      port: 0,
+    });
+
+    onTestFinished(() => server.stop(true));
+
+    await connect(headers, server.url.origin);
+
+    const id = await chat(headers, {
+      content: 'bar',
+      model: { id: 'foo', provider: 'local' },
+    });
+
+    expect({
+      answered: asked.has('/v1/chat/completions'),
+      failure: await chatFailure(id),
+      loaded: asked.has('/api/generate'),
+    }).toEqual(expected);
+  }
+
+  await check(4096, {
+    answered: false,
+    failure: 'small_context',
+    loaded: true,
+  });
+
+  await check(65_536, {
+    answered: true,
+    failure: 'model_error',
+    loaded: true,
   });
 });

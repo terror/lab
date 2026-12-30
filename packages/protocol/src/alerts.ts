@@ -22,6 +22,8 @@ export const runEndingTitles = {
   rejected_key: 'Couldn’t answer because the provider didn’t accept its key',
   reset: 'The chat was reset before it was answered',
   restart_limit: 'Couldn’t finish this answer after several tries',
+  small_context:
+    'Couldn’t answer because this model’s context length is set below 32,000 tokens',
   spend_limit: 'Couldn’t finish because this month’s limit was reached',
   turn_limit: 'Couldn’t finish within the tool use limit for one answer',
 } satisfies Record<RunEnding, string>;
