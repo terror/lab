@@ -9,6 +9,7 @@ import { poseOf, RunPanel } from './run-panel';
 import { Say, Section } from './section';
 import { useRun } from './use-run';
 import { Week } from './week';
+import { WorkspaceShot } from './workspace-shot';
 
 const CODE = 'https://github.com/terror/lab';
 
@@ -81,13 +82,24 @@ export function Landing({
           <div aria-hidden='true' className='relative h-1'>
             <span className='absolute right-0 h-1 w-screen bg-shelf' />
           </div>
-          <Section className='py-8 md:py-10' side='right'>
-            <h2 className='sr-only'>An example run</h2>
+          <Section
+            className='flex flex-col gap-6 pt-8 md:gap-8 md:pt-10'
+            side='right'
+          >
+            <Say title='A workspace, at a glance'>
+              <p>Chats, plans, subagents and live apps, side by side.</p>
+            </Say>
+            <WorkspaceShot />
+          </Section>
+          <Section className='flex flex-col gap-10' side='left'>
+            <Say title='Give it a task'>
+              <p>Pick one, and answer when Lab asks.</p>
+            </Say>
             <RunPanel run={run} />
           </Section>
           <Section
             className='flex flex-col justify-between gap-x-16 gap-y-10 bench:flex-row'
-            side='left'
+            side='right'
           >
             <Say title='It carries on without you'>
               <p>
@@ -101,7 +113,7 @@ export function Landing({
             </Say>
             <RestartDemo />
           </Section>
-          <Section className='flex flex-col gap-10' side='right'>
+          <Section className='flex flex-col gap-10' side='left'>
             <Say title='The rest of the week'>
               <p>The same agent, for everyday things. These are examples.</p>
             </Say>
@@ -109,7 +121,7 @@ export function Landing({
           </Section>
           <Section
             className='flex flex-col justify-between gap-x-16 gap-y-14 bench:flex-row'
-            side='left'
+            side='right'
           >
             <Say title='Your data'>
               <p>

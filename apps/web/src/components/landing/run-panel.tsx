@@ -120,7 +120,7 @@ export function RunPanel({ run }: { run: RunState }) {
       <div className='flex shrink-0 flex-col gap-6 bench:w-80'>
         <Choices
           chosen={task}
-          legend='Give it a task'
+          legend='Tasks'
           onChoose={run.start}
           options={choices}
         />

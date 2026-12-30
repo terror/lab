@@ -19,7 +19,7 @@ export function Choices<Name extends string>({
 }) {
   return (
     <fieldset className='flex flex-col gap-1'>
-      <legend className='mb-2 text-sm font-medium'>{legend}</legend>
+      <legend className='sr-only'>{legend}</legend>
       {options.map(({ name, text, title }) => (
         <Button
           key={name}
