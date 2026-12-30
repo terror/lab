@@ -6,8 +6,10 @@ import {
   parseErrorResponse,
 } from '@modelcontextprotocol/sdk/client/auth.js';
 import {
+  type OAuthClientInformationMixed,
   OAuthClientInformationFullSchema,
   OAuthClientInformationSchema,
+  type OAuthTokens,
   OAuthTokensSchema,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { eq } from 'drizzle-orm';
@@ -27,15 +29,38 @@ const SHARED_REFRESH_MS = 10_000;
 
 const refreshes = new Map<string, ReturnType<typeof sendRefresh>>();
 
+const refused = new Map<number, string>();
+
+type Credential =
+  | { apiKey: string; kind: 'key' }
+  | { kind: 'oauth'; tokens: OAuthTokens };
+
+type AuthState = {
+  client?: OAuthClientInformationMixed;
+  credential?: Credential;
+  pending?: { nonce: string; verifier: string };
+};
+
 const stateSchema = z.object({
   apiKey: z.string().optional(),
-  client: z.unknown().optional(),
+  client: OAuthClientInformationFullSchema.or(OAuthClientInformationSchema)
+    .optional()
+    .catch(undefined),
   nonce: z.string().optional(),
-  tokens: z.unknown().optional(),
+  tokens: OAuthTokensSchema.optional().catch(undefined),
   verifier: z.string().optional(),
 });
 
-type AuthState = z.infer<typeof stateSchema>;
+function credentialOf({
+  apiKey,
+  tokens,
+}: z.infer<typeof stateSchema>): Credential | undefined {
+  if (apiKey) {
+    return { apiKey, kind: 'key' };
+  }
+
+  return tokens && { kind: 'oauth', tokens };
+}
 
 type Target = Pick<typeof schema.connector.$inferSelect, 'id' | 'url'>;
 
@@ -59,12 +84,22 @@ function opened(
   connectorId: number,
   row: { state: string } | undefined
 ): AuthState {
-  return (
-    (row &&
-      stateSchema.safeParse(openSecret(row.state, `connector:${connectorId}`))
-        .data) ??
-    {}
-  );
+  const saved =
+    row &&
+    stateSchema.safeParse(openSecret(row.state, `connector:${connectorId}`))
+      .data;
+
+  if (!saved) {
+    return {};
+  }
+
+  const { client, nonce, verifier } = saved;
+
+  return {
+    client,
+    credential: credentialOf(saved),
+    pending: nonce && verifier ? { nonce, verifier } : undefined,
+  };
 }
 
 async function load(connectorId: number): Promise<AuthState> {
@@ -76,22 +111,27 @@ async function load(connectorId: number): Promise<AuthState> {
   return opened(connectorId, row);
 }
 
-async function save(
+async function change(
   connectorId: number,
-  change: AuthState,
+  next: (current: AuthState) => AuthState,
   within: Transaction | typeof db = db
 ) {
   await within.transaction(async (tx) => {
+    await tx
+      .select({ id: schema.connector.id })
+      .from(schema.connector)
+      .where(eq(schema.connector.id, connectorId))
+      .for('update');
+
     const [row] = await tx
       .select({ state: table.state })
       .from(table)
-      .where(eq(table.connectorId, connectorId))
-      .for('update');
+      .where(eq(table.connectorId, connectorId));
 
-    const current = opened(connectorId, row);
+    const { client, credential, pending } = next(opened(connectorId, row));
 
     const state = sealSecret(
-      { ...current, ...change },
+      { client, ...credential, ...pending },
       `connector:${connectorId}`
     );
 
@@ -102,12 +142,20 @@ async function save(
   });
 }
 
+function keyOf({ credential }: AuthState) {
+  return credential?.kind === 'key' ? credential.apiKey : undefined;
+}
+
+function tokensOf({ credential }: AuthState) {
+  return credential?.kind === 'oauth' ? credential.tokens : undefined;
+}
+
 export function sealedKey(connectorId: number, state: string | null) {
-  return state === null ? undefined : opened(connectorId, { state }).apiKey;
+  return state === null ? undefined : keyOf(opened(connectorId, { state }));
 }
 
 export async function connectorKey(connectorId: number) {
-  return (await load(connectorId)).apiKey;
+  return keyOf(await load(connectorId));
 }
 
 export function saveKey(
@@ -115,13 +163,10 @@ export function saveKey(
   apiKey: string,
   within?: Transaction
 ) {
-  return save(connectorId, { apiKey }, within);
-}
-
-function client(value: unknown) {
-  return (
-    OAuthClientInformationFullSchema.safeParse(value).data ??
-    OAuthClientInformationSchema.safeParse(value).data
+  return change(
+    connectorId,
+    (current) => ({ ...current, credential: { apiKey, kind: 'key' } }),
+    within
   );
 }
 
@@ -138,7 +183,7 @@ async function clientInformation({ id, url }: Target) {
     };
   }
 
-  return client((await load(id)).client);
+  return (await load(id)).client;
 }
 
 export async function connectorIssuer(connector: Target) {
@@ -166,21 +211,21 @@ export function stateConnector(state: string) {
 }
 
 export async function checkState(connectorId: number, state: string) {
-  const { nonce } = await load(connectorId);
+  const { pending } = await load(connectorId);
 
-  return nonce !== undefined && state === `${connectorId}.${nonce}`;
+  return pending !== undefined && state === `${connectorId}.${pending.nonce}`;
 }
 
 export async function finishAuthorization(connectorId: number) {
-  await save(connectorId, { nonce: undefined, verifier: undefined });
+  await change(connectorId, (current) => ({ ...current, pending: undefined }));
 }
 
 async function sendRefresh(
   connectorId: number,
-  key: string,
+  token: string,
   send: () => Promise<Response>
 ) {
-  const forget = () => refreshes.delete(key);
+  const forget = () => refreshes.delete(`${connectorId}:${token}`);
 
   const failed = (reason: string) => {
     forget();
@@ -199,6 +244,10 @@ async function sendRefresh(
       setTimeout(forget, SHARED_REFRESH_MS).unref();
     } else {
       const { errorCode } = await parseErrorResponse(body);
+
+      if (errorCode === 'invalid_grant') {
+        refused.set(connectorId, token);
+      }
 
       failed(`${response.status} ${errorCode}`);
     }
@@ -231,7 +280,7 @@ export async function connectorFetch({
     const key = `${id}:${token}`;
 
     const refresh =
-      refreshes.get(key) ?? sendRefresh(id, key, () => fetch(url, init));
+      refreshes.get(key) ?? sendRefresh(id, token, () => fetch(url, init));
 
     refreshes.set(key, refresh);
 
@@ -239,6 +288,12 @@ export async function connectorFetch({
 
     return new Response(body, { headers, status });
   };
+}
+
+function renewalRefused(connectorId: number, current: AuthState) {
+  const token = tokensOf(current)?.refresh_token;
+
+  return token !== undefined && refused.get(connectorId) === token;
 }
 
 export function connectorAuth(
@@ -249,34 +304,36 @@ export function connectorAuth(
 
   const interactive = onRedirect !== undefined;
 
+  const nonce = randomUUID();
+
   return {
     clientInformation: () => clientInformation(connector),
     clientMetadata,
     ...(new URL(env.LAB_ORIGIN).protocol === 'https:' && { clientMetadataUrl }),
     codeVerifier: async () => {
-      const { verifier } = await load(connectorId);
+      const { pending } = await load(connectorId);
 
-      if (!verifier) {
+      if (!pending) {
         throw new Error('Start signing in to this connector again.');
       }
 
-      return verifier;
+      return pending.verifier;
     },
     invalidateCredentials: async (scope) => {
-      const cleared: Record<typeof scope, AuthState> = {
-        all: {
-          client: undefined,
-          nonce: undefined,
-          tokens: undefined,
-          verifier: undefined,
-        },
-        client: { client: undefined },
-        discovery: {},
-        tokens: { tokens: undefined },
-        verifier: { verifier: undefined },
+      const cleared: Record<typeof scope, (current: AuthState) => AuthState> = {
+        all: ({ credential }) => ({
+          credential: credential?.kind === 'key' ? credential : undefined,
+        }),
+        client: (current) => ({ ...current, client: undefined }),
+        discovery: (current) => current,
+        tokens: (current) =>
+          renewalRefused(connectorId, current)
+            ? { ...current, credential: undefined }
+            : current,
+        verifier: (current) => ({ ...current, pending: undefined }),
       };
 
-      await save(connectorId, cleared[scope]);
+      await change(connectorId, cleared[scope]);
     },
     redirectToAuthorization: (target) => {
       const parameters = connectorService(url)?.parameters ?? {};
@@ -288,27 +345,24 @@ export function connectorAuth(
       onRedirect?.(target);
     },
     redirectUrl,
-    saveClientInformation: (information) =>
-      save(connectorId, { client: information }),
+    saveClientInformation: (client) =>
+      change(connectorId, (current) => ({ ...current, client })),
     saveCodeVerifier: async (verifier) => {
       if (interactive) {
-        await save(connectorId, { verifier });
+        await change(connectorId, (current) => ({
+          ...current,
+          pending: { nonce, verifier },
+        }));
       }
     },
-    saveTokens: (tokens) => save(connectorId, { tokens }),
-    state: async () => {
-      const nonce = randomUUID();
-
-      if (interactive) {
-        await save(connectorId, { nonce });
-      }
-
-      return `${connectorId}.${nonce}`;
-    },
+    saveTokens: (tokens) =>
+      change(connectorId, (current) => ({
+        ...current,
+        credential: { kind: 'oauth', tokens },
+      })),
+    state: () => `${connectorId}.${nonce}`,
     tokens: async () =>
-      interactive
-        ? undefined
-        : OAuthTokensSchema.safeParse((await load(connectorId)).tokens).data,
+      interactive ? undefined : tokensOf(await load(connectorId)),
   };
 }
 
