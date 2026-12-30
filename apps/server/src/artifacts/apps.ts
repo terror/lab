@@ -10,7 +10,6 @@ import {
   AppEntry,
   ArtifactsDoc,
   deleteArtifact,
-  pages,
 } from '@lab/harness';
 import { appWriters, readDetails } from '@lab/protocol/details';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
@@ -20,6 +19,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains, keepsApps, notTrashed, purged } from '../core/records';
 import { storable } from '../core/text';
+import { entryPages } from '../transcript/entries';
 import { ancestors } from '../transcript/lineage';
 import { entryPipeline } from '../transcript/pipeline';
 
@@ -119,9 +119,7 @@ async function lastChange(id: ConversationId, artifactId: string) {
     return undefined;
   }
 
-  for await (const items of pages((cursor) =>
-    conversation.entries({}, 100, cursor, BACKGROUND_CONTEXT)
-  )) {
+  for await (const items of entryPages(conversation, {}, 100)) {
     const [change] = items.flatMap((entry) => {
       const app = made(entry);
 

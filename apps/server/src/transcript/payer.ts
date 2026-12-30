@@ -5,21 +5,19 @@ import type {
   EntryId,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { pages } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared, requireChat } from '../core/records';
+import { entryPages } from './entries';
 import { type Sender, messageData } from './message-entry';
 
 async function latestAsker(
   conversation: Conversation,
   maxEntryId?: EntryId
 ): Promise<Sender | undefined> {
-  for await (const items of pages((cursor) =>
-    conversation.entries({ maxEntryId }, 50, cursor, BACKGROUND_CONTEXT)
-  )) {
+  for await (const items of entryPages(conversation, { maxEntryId })) {
     const asker = items
       .flatMap((entry) => messageData(entry)?.sender ?? [])
       .find((sender) => sender.kind !== 'person' || sender.asked);

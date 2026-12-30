@@ -6,12 +6,12 @@ import {
   type EntryRecord,
   ResetEntry,
 } from '@earendil-works/pi-durable';
-import { pages } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
+import { entryPages } from '../transcript/entries';
 import {
   HANDOFF_KIND,
   type Sender,
@@ -301,14 +301,7 @@ export async function allEntries(
 ): Promise<EntryRecord[]> {
   return (
     await Array.fromAsync(
-      pages((cursor) =>
-        conversation.entries(
-          { order: 'ascending' },
-          PAGE,
-          cursor,
-          BACKGROUND_CONTEXT
-        )
-      )
+      entryPages(conversation, { order: 'ascending' }, PAGE)
     )
   ).flat();
 }
