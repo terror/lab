@@ -4,6 +4,7 @@ import { plural } from '@/lib/format';
 import { appWriters, readDetails } from '@lab/protocol/details';
 import {
   Copy,
+  Folder,
   History,
   House,
   LayoutTemplate,
@@ -176,6 +177,20 @@ export const artifactRenderers = {
     summary: ({ details }) => counted(details?.count, 'app'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your apps${quoted(args.query)}`,
+  },
+  artifact_move: {
+    icon: Folder,
+    preview: ({ details }) =>
+      details && appPreview(details.title, details.project ?? 'No project'),
+    title: ({ active, details }) => {
+      if (active) {
+        return 'Moving an app';
+      }
+
+      return details?.project === null
+        ? 'Moved an app out of its project'
+        : 'Moved an app into a project';
+    },
   },
   artifact_read: {
     icon: LayoutTemplate,
