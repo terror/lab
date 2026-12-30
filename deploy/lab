@@ -71,6 +71,30 @@ restore() {
   start
 }
 
+searxng() {
+  case ${1:-on} in
+    on)
+      save COMPOSE_PROFILES searxng
+
+      if [ -z "$(setting SEARXNG_SECRET)" ]; then
+        save SEARXNG_SECRET "$(od -A n -t x1 -N 32 /dev/urandom | tr -d ' \n')"
+      fi
+
+      docker compose pull --quiet searxng
+      start
+
+      echo http://searxng:8080 |
+        docker compose exec -T lab lab providers connect searxng
+      ;;
+    off)
+      docker compose exec -T lab lab providers disconnect searxng
+      docker compose --progress quiet rm --stop --force searxng
+      save COMPOSE_PROFILES ''
+      ;;
+    *) fail 'Run `./lab searxng` to search with SearXNG, or `./lab searxng off` to stop.' ;;
+  esac
+}
+
 usage() {
   cat << 'EOF'
 Usage: ./lab COMMAND
@@ -81,6 +105,7 @@ Server
   restart      Stop Lab and start it again
   update       Update Lab to the latest version
   address URL  Change the address people open Lab at
+  searxng      Search the web with your own SearXNG, or update it
   logs         Show what Lab is doing
 
 EOF
@@ -111,6 +136,7 @@ case ${1:-help} in
     start
     ;;
   restore) restore "${2:-}" ;;
+  searxng) searxng "${2:-}" ;;
   start) start ;;
   stop) docker compose stop ;;
   update) update "${2:-}" ;;

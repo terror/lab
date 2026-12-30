@@ -23,6 +23,9 @@ services:
       retries: 10
       start_period: 5m
       start_interval: 1s
+    networks:
+      - default
+      - searxng
     volumes:
       - lab:/data
       - ./backups:/backups
@@ -45,6 +48,46 @@ services:
       start_interval: 1s
     volumes:
       - postgres:/var/lib/postgresql/data
+
+  searxng:
+    image: ghcr.io/searxng/searxng:latest
+    profiles: [searxng]
+    restart: unless-stopped
+    user: '977:977'
+    cap_drop: [ALL]
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      FORCE_OWNERSHIP: 'false'
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+    configs:
+      - source: searxng
+        target: /etc/searxng/settings.yml
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      retries: 10
+      start_period: 1m
+      start_interval: 1s
+    networks:
+      - searxng
+
+configs:
+  searxng:
+    content: |
+      use_default_settings:
+        engines:
+          keep_only: [duckduckgo, yahoo]
+      search:
+        formats: [html, json]
+        safe_search: 1
+      engines:
+        - name: yahoo
+          disabled: false
+
+networks:
+  searxng:
 
 volumes:
   lab:

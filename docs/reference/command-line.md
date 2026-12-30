@@ -32,6 +32,7 @@ version 0.9.0, so [update](../running/backups.md) if yours doesn’t have them.
 | `status`  | See the version, address and default model                          |
 | `doctor`  | Check that everything works, and how to fix what doesn’t            |
 | `usage`   | See what your chats used in the last 30 days. `--days 7` for a week |
+| `searxng` | Search the web with your own SearXNG, or update it. `off` to stop   |
 
 ## Ask
 

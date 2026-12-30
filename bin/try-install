@@ -21,7 +21,18 @@ query() {
 }
 
 ./lab | grep "ask MESSAGE"
-./lab people link | grep "http://localhost:.*/set-password#"
+
+link=$(./lab people link | grep -o "http://localhost:.*/set-password#.*")
+origin=${link%/set-password*}
+
+curl --fail --silent --show-error \
+  --header "Origin: $origin" \
+  --json "{\"name\":\"foo\",\"password\":\"foo bar baz bob\",\"token\":\"${link#*#}\"}" \
+  "$origin/api/auth/password/set"
+
+
+./lab searxng | grep "Connected SearXNG"
+./lab searxng off | grep "Disconnected SearXNG"
 
 query "create table foo as select 'bar' as value"
 ./lab backup
