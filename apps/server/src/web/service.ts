@@ -5,16 +5,20 @@ import { apiKey } from '../core/credentials';
 import { within } from '../core/requests';
 import { EXA, readWithExa, searchExa } from './exa';
 import { readPage } from './page-reader';
+import { SEARXNG, searchSearxng, searxngAddress } from './searxng';
 import type { PageOptions, SearchOptions, WebPage } from './types';
 
-export const searchProviders = [{ id: EXA, name: 'Exa' }];
+export const searchProviders = [
+  { id: EXA, name: 'Exa' },
+  { id: SEARXNG, name: 'SearXNG' },
+];
 
 const DIRECT_TIMEOUT = 8_000;
 
 const THIN_PAGE = 500;
 
 export async function searchAvailable() {
-  return (await apiKey(EXA)) !== undefined;
+  return ((await searxngAddress()) ?? (await apiKey(EXA))) !== undefined;
 }
 
 export async function fetchPage(
@@ -47,10 +51,14 @@ export async function fetchPage(
   return readWithExa(conversationId, options, signal).catch(() => direct.value);
 }
 
-export function searchWeb(
+export async function searchWeb(
   conversationId: ConversationId,
   options: SearchOptions,
   signal: AbortSignal | undefined
 ) {
-  return searchExa(conversationId, options, signal);
+  const address = await searxngAddress();
+
+  return address
+    ? searchSearxng(address, options, signal)
+    : searchExa(conversationId, options, signal);
 }

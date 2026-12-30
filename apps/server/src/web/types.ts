@@ -26,7 +26,7 @@ export type PageOptions = {
 
 export type SearchOptions = {
   domains?: string[];
-  limit: number;
+  limit?: number;
   query: string;
   recency?: WebRecency;
 };

@@ -6,15 +6,17 @@ import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
+import { NO_KEY } from '../core/own-servers';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
 import { keyParam, validator } from '../http/validator';
-import { NO_KEY, checkLocal, localAddress } from '../models/local';
+import { LOCAL_EXAMPLE, checkLocal } from '../models/local';
 import { keyProviders, refreshLocal } from '../models/models';
 import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { refreshTools } from '../services';
+import { SEARXNG, SEARXNG_EXAMPLE, checkSearxng } from '../web/searxng';
 import { searchProviders } from '../web/service';
 
 const connection = validator(
@@ -38,15 +40,22 @@ const keyField: Field = { id: 'apiKey', label: 'API key', secret: true };
 
 type Entry = { fields: Field[]; id: string; name: string };
 
+function addressField(placeholder: string): Field {
+  return { id: 'address', label: 'Address', placeholder, secret: false };
+}
+
 const localFields: Field[] = [
-  {
-    id: 'address',
-    label: 'Address',
-    placeholder: 'http://localhost:11434',
-    secret: false,
-  },
+  addressField(LOCAL_EXAMPLE),
   { ...keyField, optional: true },
 ];
+
+const servers = new Map<
+  string,
+  (address: string, key: string) => Promise<string>
+>([
+  [LOCAL, checkLocal],
+  [SEARXNG, checkSearxng],
+]);
 
 const providerKinds = [
   {
@@ -63,7 +72,11 @@ const providerKinds = [
     id: 'search',
     label: 'Web search',
     providers: (): Entry[] =>
-      searchProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
+      searchProviders.map(({ id, name }) => ({
+        fields: [id === SEARXNG ? addressField(SEARXNG_EXAMPLE) : keyField],
+        id,
+        name,
+      })),
   },
   {
     id: 'maps',
@@ -135,10 +148,10 @@ const providers = new Hono()
       )
     );
 
-    if (id === LOCAL) {
-      env.address = localAddress(env.address ?? '');
+    const check = servers.get(id);
 
-      await checkLocal(env.address, apiKey ?? NO_KEY);
+    if (check) {
+      env.address = await check(env.address ?? '', apiKey ?? NO_KEY);
     }
 
     await credentials.modify(id, async () => ({

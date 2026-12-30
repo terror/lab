@@ -28,6 +28,8 @@ const PAGE_AGE_HOURS = 24;
 
 const PAGE_IMAGES = 30;
 
+const RESULTS = 5;
+
 const recencyDays: Record<WebRecency, number> = {
   day: 1,
   month: 31,
@@ -77,7 +79,7 @@ const contentsSchema = z.object({
 });
 
 const NOT_CONFIGURED =
-  "Web search isn't set up. The user can add an Exa key in Settings → Providers.";
+  "Web search isn't set up. The user can add a search provider in Settings → Providers.";
 
 const costSchema = z.object({
   costDollars: z.object({ total: z.number() }).optional(),
@@ -189,7 +191,7 @@ export async function readWithExa(
 
 export async function searchExa(
   conversationId: ConversationId,
-  { domains, limit, query, recency }: SearchOptions,
+  { domains, limit = RESULTS, query, recency }: SearchOptions,
   signal: AbortSignal | undefined
 ): Promise<WebResult[]> {
   const { results } = searchSchema.parse(

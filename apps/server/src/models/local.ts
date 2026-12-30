@@ -14,11 +14,11 @@ import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { guardedFetch, isLinkLocal } from '../core/addresses';
 import { db } from '../core/db';
+import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
 import { within } from '../core/requests';
 
-export const NO_KEY = 'none';
+export const LOCAL_EXAMPLE = 'http://localhost:11434';
 
 const TIMEOUT_MS = 5_000;
 
@@ -43,10 +43,6 @@ type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
   };
 
 type Ask = (path: string, load?: { model: string }) => Promise<unknown>;
-
-function localFetch(url: string | URL, init?: RequestInit) {
-  return guardedFetch(url, init, isLinkLocal);
-}
 
 const count = z.number().int().positive();
 
@@ -240,21 +236,13 @@ async function find(ask: Ask): Promise<Found[]> {
     .catch(() => fromOpenAi(listed));
 }
 
-export function localAddress(value: string) {
-  const url = URL.parse(value.includes('://') ? value : `http://${value}`);
-
-  if (!url || !['http:', 'https:'].includes(url.protocol) || url.username) {
-    throw new HTTPException(400, {
-      message: 'Enter an address like http://localhost:11434',
-    });
-  }
-
-  return `${url.origin}${url.pathname.replace(/\/+(v1\/*)?$/, '')}`;
+function localAddress(value: string) {
+  return serverAddress(value, LOCAL_EXAMPLE).replace(/\/+v1$/, '');
 }
 
 function asker(address: string, key: string, signal?: AbortSignal): Ask {
   return async (path, load) => {
-    const response = await localFetch(`${address}${path}`, {
+    const response = await serverFetch(`${address}${path}`, {
       headers: key === NO_KEY ? {} : { authorization: `Bearer ${key}` },
       signal: within(load ? LOAD_TIMEOUT_MS : TIMEOUT_MS, signal),
       ...(load && {
@@ -360,7 +348,7 @@ async function fitted<T extends Model<string>>(
 function streams(refresh: Refresh): ProviderStreams {
   const api = openAICompletionsApi();
 
-  const fetch = localFetch as typeof globalThis.fetch;
+  const fetch = serverFetch as typeof globalThis.fetch;
 
   return {
     stream: (model, context, options) =>
@@ -388,7 +376,9 @@ function streams(refresh: Refresh): ProviderStreams {
   };
 }
 
-export async function checkLocal(address: string, key: string) {
+export async function checkLocal(value: string, key: string) {
+  const address = localAddress(value);
+
   const models = await discover(
     address,
     key,
@@ -408,6 +398,8 @@ export async function checkLocal(address: string, key: string) {
       message: 'This server has no models that can use tools',
     });
   }
+
+  return address;
 }
 
 export function localProvider(refresh: Refresh) {
