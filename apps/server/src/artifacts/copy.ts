@@ -14,7 +14,7 @@ import { readChat, startChat } from '../chats/actions';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared } from '../core/records';
-import { modelChange, requireDefaultModel } from '../models/models';
+import { modelChange, models, requireDefaultModel } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
 import { OUTSIDE_CALL_ID, readOutside } from '../transcript/outside';
@@ -75,6 +75,12 @@ export async function appImage(
 
 type Version = Artifact & { at: number };
 
+async function defaultChange() {
+  const { model, thinkingLevel } = await requireDefaultModel();
+
+  return modelChange(model, thinkingLevel);
+}
+
 export async function startAppChat(
   userId: string,
   id: string,
@@ -83,6 +89,7 @@ export async function startAppChat(
     agent,
     aside,
     at,
+    chosen,
     earlier = [],
     outside,
     reply,
@@ -91,17 +98,18 @@ export async function startAppChat(
     agent?: string;
     aside?: boolean;
     at: number;
+    chosen?: ReturnType<typeof modelChange>;
     earlier?: readonly Version[];
     outside: boolean;
     reply: string;
     request: string;
   }
 ) {
-  const { model, thinkingLevel } = await requireDefaultModel();
+  const { model, thinkingLevel } = chosen ?? (await defaultChange());
 
   const conversation = await harness().createConversation(
     {
-      agent: modelChange(model, thinkingLevel),
+      agent: { model, thinkingLevel },
       ownership: { kind: 'ownerless' },
     },
     BACKGROUND_CONTEXT
@@ -110,8 +118,8 @@ export async function startAppChat(
   const callId = outside ? OUTSIDE_CALL_ID : 'own-copy';
 
   const answer = {
-    api: model.api,
-    model: model.id,
+    api: models.getModel(model.provider, model.modelId)?.api ?? '',
+    model: model.modelId,
     provider: model.provider,
     role: 'assistant' as const,
     timestamp: at,

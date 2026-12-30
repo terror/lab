@@ -1,7 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type AgentChange,
-  AgentDoc,
   type Conversation,
   type EntryId,
   type EntryRecord,
@@ -35,7 +34,7 @@ import {
   entryAttachments,
   submitMessage,
 } from './messages';
-import { answeringModel, settleModel } from './model';
+import { answeringModel, currentAgent, settleModel } from './model';
 
 export async function newestEntry(
   conversation: Conversation,
@@ -114,21 +113,6 @@ export const branchSchema = z.discriminatedUnion('kind', [
     model: modelSchema.optional(),
   }),
 ]);
-
-async function currentAgent(source: Conversation) {
-  const agent = await harness().snapshot(
-    AgentDoc,
-    source.id,
-    BACKGROUND_CONTEXT
-  );
-
-  return (
-    agent?.model && {
-      model: agent.model,
-      thinkingLevel: agent.thinkingLevel,
-    }
-  );
-}
 
 async function resend(
   source: Conversation,

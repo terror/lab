@@ -23,6 +23,21 @@ async function keptModel(id: ConversationId) {
   );
 }
 
+export async function currentAgent(source: Conversation) {
+  const agent = await harness().snapshot(
+    AgentDoc,
+    source.id,
+    BACKGROUND_CONTEXT
+  );
+
+  return (
+    agent?.model && {
+      model: agent.model,
+      thinkingLevel: agent.thinkingLevel,
+    }
+  );
+}
+
 export async function answeringModel(id: ConversationId) {
   return (await keptModel(id)) ?? (await defaultModel())?.model;
 }
