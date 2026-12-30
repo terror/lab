@@ -143,6 +143,8 @@ test('signing out or in as someone else removes what was kept', async () => {
   };
 
   await session('foo');
+  await expect.poll(keptPaths).toEqual(['/api/auth/get-session']);
+
   await keep();
   await session('bar');
   await expect.poll(keptPaths).toEqual(['/api/auth/get-session']);
