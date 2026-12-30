@@ -75,6 +75,7 @@ const work: Record<ToolName, Work> = {
   artifact_versions: 'searching',
   ask_user: 'thinking',
   chat_delete: 'thinking',
+  chat_fork: 'thinking',
   chat_move: 'thinking',
   chat_pin: 'thinking',
   chat_read: 'searching',

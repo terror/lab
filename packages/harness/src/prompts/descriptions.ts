@@ -18,6 +18,7 @@ import artifactVersions from './tools/artifact_versions.jinja' with { type: 'tex
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
 import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
 import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
+import chatFork from './tools/chat_fork.jinja' with { type: 'text' };
 import chatList from './tools/chat_list.jinja' with { type: 'text' };
 import chatMove from './tools/chat_move.jinja' with { type: 'text' };
 import chatPin from './tools/chat_pin.jinja' with { type: 'text' };
@@ -109,6 +110,7 @@ export const descriptions = {
   chatAnswer: fixed(chatAnswer),
   chatDelete: fixed(chatDelete),
   chatList: template<{ limit: number }>(chatList),
+  chatFork: fixed(chatFork),
   chatMove: fixed(chatMove),
   chatPin: fixed(chatPin),
   chatRead: template<{ length: number }>(chatRead),

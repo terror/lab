@@ -83,6 +83,7 @@ const bases: Record<string, string> = {
   Emptying: 'empty',
   Finding: 'find',
   Forgetting: 'forget',
+  Forking: 'fork',
   Listing: 'list',
   Looking: 'look',
   Moving: 'move',

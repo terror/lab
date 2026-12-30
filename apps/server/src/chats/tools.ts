@@ -34,6 +34,7 @@ import { HTTPException } from 'hono/http-exception';
 import { toConversationId } from '../core/ids';
 import { isShared, requireConversation, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
+import { projectOf } from '../projects/service';
 import {
   listTrash,
   moveToTrash,
@@ -41,6 +42,7 @@ import {
   restoreFromTrash,
 } from '../trash/service';
 import { chatSummary, pinChat, renameChat } from './actions';
+import { branchChat, forkBeforeAsked } from './branches';
 import {
   changedPeople,
   nameList,
@@ -171,6 +173,62 @@ const chatDelete = labTool({
       await trashChat(api.conversationId, toConversationId(args.chat_id)),
       (chat) => `Moved "${conversationTitle(chat.title)}" to the Trash.`
     ),
+});
+
+async function forkOf(
+  ownerId: string,
+  id: ConversationId,
+  { asking }: { asking: boolean }
+) {
+  const source = await requireConversation(id);
+
+  const projectId = (await projectOf(id))?.id;
+
+  return asking
+    ? forkBeforeAsked(ownerId, source, projectId)
+    : branchChat(ownerId, source, projectId, { kind: 'fork' });
+}
+
+const chatFork = labTool({
+  name: 'chat_fork',
+  description: descriptions.chatFork,
+  callers: ['model', 'tools'],
+  parameters: obj({ chat_id: opt(chatId) }),
+  execute: async (args, api) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const id = toConversationId(args.chat_id ?? api.conversationId);
+
+    const source = await chatSummary(ownerId, id);
+
+    if (!source) {
+      return failure(missingChat);
+    }
+
+    if (await isShared(id)) {
+      return failure('A shared chat can’t be forked.');
+    }
+
+    try {
+      const fork = await forkOf(ownerId, id, {
+        asking: id === api.conversationId,
+      });
+
+      return fork === undefined
+        ? failure('There is nothing in this chat to fork yet.')
+        : chatResult(
+            await chatSummary(ownerId, fork),
+            (chat) =>
+              `Forked "${conversationTitle(source.title)}" into the new chat ${chat.id}.`
+          );
+    } catch (error) {
+      if (error instanceof HTTPException) {
+        return failure(error.message);
+      }
+
+      throw error;
+    }
+  },
 });
 
 async function shareWith(
@@ -408,6 +466,7 @@ export const chats = defineExtension({
   name: 'lab.chats',
   tools: [
     chatDelete,
+    chatFork,
     chatPin,
     chatRename,
     chatShare,
