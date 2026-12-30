@@ -4,7 +4,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ReadingFlask } from '@/components/ui/reading-flask';
 import { imageSource } from '@/lib/data/attachment-images';
 import type { Attachment } from '@/lib/data/attachments';
-import type { ReadProgress } from '@/lib/pdf';
 import { assertNever } from '@lab/protocol/assert';
 import { FileText, X } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
@@ -69,38 +68,44 @@ function AttachmentPreview({
   );
 }
 
-function readingStatus(progress: ReadProgress | undefined, attached: boolean) {
-  if (attached) {
-    return 'Ready';
-  }
+function readingState(file: Reading): {
+  pour?: number;
+  status: string;
+  value?: number;
+} {
+  switch (file.kind) {
+    case 'attached':
+      return { pour: file.pour, status: 'Ready', value: 1 };
+    case 'reading': {
+      if (!file.progress) {
+        return { status: 'Reading…' };
+      }
 
-  if (!progress) {
-    return 'Reading…';
-  }
+      const { done, total } = file.progress;
 
-  return progress.done < progress.total
-    ? `Page ${progress.done} of ${progress.total}`
-    : 'Finishing…';
+      return {
+        status: done < total ? `Page ${done} of ${total}` : 'Finishing…',
+        value: done / total,
+      };
+    }
+    default:
+      return assertNever(file);
+  }
 }
 
-function ReadingPreview({
-  reading: { attached, name, progress },
-}: {
-  reading: Reading;
-}) {
-  const status = readingStatus(progress, attached !== undefined);
-  const share = progress && progress.done / progress.total;
+function ReadingPreview({ file }: { file: Reading }) {
+  const { pour, status, value } = readingState(file);
 
   return (
     <div className='flex h-16 max-w-56 items-center gap-3 overflow-hidden rounded-xl border px-3 text-sm'>
       <ReadingFlask
-        label={`Reading ${name}`}
-        pour={attached?.pour}
-        value={attached ? 1 : share}
+        label={`Reading ${file.name}`}
+        pour={pour}
+        value={value}
         valueText={status}
       />
       <span aria-hidden='true' className='flex min-w-0 flex-col'>
-        <span className='truncate'>{name}</span>
+        <span className='truncate'>{file.name}</span>
         <span className='truncate text-xs text-muted-foreground tabular-nums'>
           {status}
         </span>
@@ -119,13 +124,15 @@ export function AttachmentPreviews({
   reading: Reading[];
 }) {
   const pouring = new Set(
-    reading.flatMap(({ attached }) => attached?.attachments ?? [])
+    reading.flatMap((file) =>
+      file.kind === 'attached' ? file.attachments : []
+    )
   );
 
   const shown = reading.filter(
-    ({ attached }) =>
-      !attached ||
-      attached.attachments.some((file) => attachments.includes(file))
+    (file) =>
+      file.kind === 'reading' ||
+      file.attachments.some((attachment) => attachments.includes(attachment))
   );
 
   if (attachments.length === 0 && shown.length === 0) {
@@ -149,7 +156,7 @@ export function AttachmentPreviews({
           )
       )}
       {shown.map((file) => (
-        <ReadingPreview key={file.id} reading={file} />
+        <ReadingPreview key={file.id} file={file} />
       ))}
     </div>
   );

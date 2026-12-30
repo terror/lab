@@ -44,12 +44,10 @@ function pastedText(data: DataTransfer, files: File[]) {
   );
 }
 
-export type Reading = {
-  attached?: { attachments: Attachment[]; pour: number };
-  id: number;
-  name: string;
-  progress?: ReadProgress;
-};
+export type Reading = { id: number; name: string } & (
+  | { attachments: Attachment[]; kind: 'attached'; pour: number }
+  | { kind: 'reading'; progress?: ReadProgress }
+);
 
 type Group = { attachments: Attachment[]; name: string };
 
@@ -134,7 +132,11 @@ export function useAttachmentIntake({
 
     setReading((current) => [
       ...current,
-      ...started.map(({ id, source }) => ({ id, name: source.name })),
+      ...started.map(({ id, source }) => ({
+        id,
+        kind: 'reading' as const,
+        name: source.name,
+      })),
     ]);
 
     const results = await Promise.allSettled(
@@ -146,7 +148,9 @@ export function useAttachmentIntake({
 
           setReading((current) =>
             current.map((file) =>
-              file.id === id ? { ...file, progress } : file
+              file.id === id && file.kind === 'reading'
+                ? { ...file, progress }
+                : file
             )
           );
         }),
@@ -169,10 +173,10 @@ export function useAttachmentIntake({
 
     const pour = Math.max(POUR, SHOWN - (performance.now() - began));
 
-    const poured = new Map(
+    const poured = new Map<number, Reading>(
       added
         .filter((group) => pours && !left.includes(group))
-        .map((group) => [group.id, { attachments: group.attachments, pour }])
+        .map((group) => [group.id, { ...group, kind: 'attached', pour }])
     );
 
     setReading((current) =>
@@ -183,7 +187,7 @@ export function useAttachmentIntake({
 
         const attached = poured.get(file.id);
 
-        return attached ? [{ ...file, attached }] : [];
+        return attached ? [attached] : [];
       })
     );
 
@@ -241,7 +245,7 @@ export function useAttachmentIntake({
     ),
     onPaste,
     reading,
-    waiting: reading.some(({ attached }) => !attached),
+    waiting: reading.some(({ kind }) => kind === 'reading'),
     room,
   };
 }
