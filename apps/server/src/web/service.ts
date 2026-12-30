@@ -2,28 +2,81 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 
 import { PrivateAddressError } from '../core/addresses';
 import { apiKey } from '../core/credentials';
+import { type Field, addressField, keyField } from '../core/fields';
 import { within } from '../core/requests';
-import { EXA, readWithExa, searchExa } from './exa';
+import { EXA, NOT_CONFIGURED, readWithExa, searchExa } from './exa';
 import { EXA_FREE, searchExaFree } from './exa-free';
 import { readPage } from './page-reader';
-import { SEARXNG, searchSearxng, searxngAddress } from './searxng';
-import type { PageOptions, SearchOptions, WebPage } from './types';
+import {
+  SEARXNG,
+  SEARXNG_EXAMPLE,
+  checkSearxng,
+  searchSearxng,
+  searxngAddress,
+} from './searxng';
+import type { PageOptions, SearchOptions, WebPage, WebResult } from './types';
 
-export const searchProviders = [
-  { id: EXA, name: 'Exa' },
-  { id: EXA_FREE, name: 'Exa without a key' },
-  { id: SEARXNG, name: 'SearXNG' },
+type SearchProvider = {
+  about?: string;
+  check?: (address: string) => Promise<string>;
+  connection: () => Promise<string | undefined>;
+  fields: Field[];
+  id: string;
+  name: string;
+  search: (
+    conversationId: ConversationId,
+    options: SearchOptions,
+    signal: AbortSignal | undefined,
+    connection: string
+  ) => Promise<WebResult[]>;
+};
+
+export const searchProviders: readonly SearchProvider[] = [
+  {
+    check: checkSearxng,
+    connection: searxngAddress,
+    fields: [addressField(SEARXNG_EXAMPLE)],
+    id: SEARXNG,
+    name: 'SearXNG',
+    search: (_, options, signal, address) =>
+      searchSearxng(address, options, signal),
+  },
+  {
+    connection: () => apiKey(EXA),
+    fields: [keyField],
+    id: EXA,
+    name: 'Exa',
+    search: searchExa,
+  },
+  {
+    about:
+      'Free, with a limit on searches each day. Exa sees what Lab searches for.',
+    connection: () => apiKey(EXA_FREE),
+    fields: [],
+    id: EXA_FREE,
+    name: 'Exa without a key',
+    search: (_, options, signal) => searchExaFree(options, signal),
+  },
 ];
 
 const DIRECT_TIMEOUT = 8_000;
 
 const THIN_PAGE = 500;
 
-export async function searchAvailable() {
-  const connected =
-    (await searxngAddress()) ?? (await apiKey(EXA)) ?? (await apiKey(EXA_FREE));
+async function connected() {
+  for (const { connection, search } of searchProviders) {
+    const found = await connection();
 
-  return connected !== undefined;
+    if (found) {
+      return { connection: found, search };
+    }
+  }
+
+  return undefined;
+}
+
+export async function searchAvailable() {
+  return (await connected()) !== undefined;
 }
 
 export async function fetchPage(
@@ -61,15 +114,11 @@ export async function searchWeb(
   options: SearchOptions,
   signal: AbortSignal | undefined
 ) {
-  const address = await searxngAddress();
+  const provider = await connected();
 
-  if (address) {
-    return searchSearxng(address, options, signal);
+  if (!provider) {
+    throw new Error(NOT_CONFIGURED);
   }
 
-  if (!(await apiKey(EXA)) && (await apiKey(EXA_FREE))) {
-    return searchExaFree(options, signal);
-  }
-
-  return searchExa(conversationId, options, signal);
+  return provider.search(conversationId, options, signal, provider.connection);
 }

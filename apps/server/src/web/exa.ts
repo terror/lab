@@ -80,7 +80,7 @@ const contentsSchema = z.object({
     .optional(),
 });
 
-const NOT_CONFIGURED =
+export const NOT_CONFIGURED =
   "Web search isn't set up. The user can add a search provider in Settings → Providers.";
 
 const costSchema = z.object({

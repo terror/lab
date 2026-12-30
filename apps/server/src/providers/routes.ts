@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
+import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
@@ -16,8 +17,6 @@ import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { refreshTools } from '../services';
-import { EXA_FREE } from '../web/exa-free';
-import { SEARXNG, SEARXNG_EXAMPLE, checkSearxng } from '../web/searxng';
 import { searchProviders } from '../web/service';
 
 const connection = validator(
@@ -29,43 +28,18 @@ const connection = validator(
   })
 );
 
-type Field = {
+type Entry = {
+  about?: string;
+  check?: (address: string, key: string) => Promise<string>;
+  fields: Field[];
   id: string;
-  label: string;
-  optional?: boolean;
-  placeholder?: string;
-  secret: boolean;
+  name: string;
 };
 
-const keyField: Field = { id: 'apiKey', label: 'API key', secret: true };
-
-type Entry = { about?: string; fields: Field[]; id: string; name: string };
-
-function addressField(placeholder: string): Field {
-  return { id: 'address', label: 'Address', placeholder, secret: false };
-}
-
-const localFields: Field[] = [
-  addressField(LOCAL_EXAMPLE),
-  { ...keyField, optional: true },
-];
-
-const searchDetails: Partial<Record<string, Omit<Entry, 'id' | 'name'>>> = {
-  [EXA_FREE]: {
-    about:
-      'Free, with a limit on searches each day. Exa sees what Lab searches for.',
-    fields: [],
-  },
-  [SEARXNG]: { fields: [addressField(SEARXNG_EXAMPLE)] },
+const localDetails = {
+  check: checkLocal,
+  fields: [addressField(LOCAL_EXAMPLE), { ...keyField, optional: true }],
 };
-
-const servers = new Map<
-  string,
-  (address: string, key: string) => Promise<string>
->([
-  [LOCAL, checkLocal],
-  [SEARXNG, checkSearxng],
-]);
 
 const providerKinds = [
   {
@@ -73,7 +47,7 @@ const providerKinds = [
     label: 'Models',
     providers: (): Entry[] =>
       keyProviders().map(({ id, name }) => ({
-        fields: id === LOCAL ? localFields : [keyField],
+        ...(id === LOCAL ? localDetails : { fields: [keyField] }),
         id,
         name,
       })),
@@ -82,11 +56,7 @@ const providerKinds = [
     id: 'search',
     label: 'Web search',
     providers: (): Entry[] =>
-      searchProviders.map(({ id, name }) => ({
-        ...(searchDetails[id] ?? { fields: [keyField] }),
-        id,
-        name,
-      })),
+      searchProviders.toSorted((a, b) => a.name.localeCompare(b.name)),
   },
   {
     id: 'maps',
@@ -137,7 +107,7 @@ const providers = new Hono()
     return c.json({ providers: list });
   })
   .put('/:id', keyParam, connection, async (c) => {
-    const { fields, id } = provider(c.req.valid('param').id);
+    const { check, fields, id } = provider(c.req.valid('param').id);
 
     const { apiKey, settings } = c.req.valid('json');
 
@@ -158,8 +128,6 @@ const providers = new Hono()
           : []
       )
     );
-
-    const check = servers.get(id);
 
     if (check) {
       env.address = await check(env.address ?? '', apiKey ?? NO_KEY);
