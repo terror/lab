@@ -33,13 +33,7 @@ import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
-import {
-  type CSSProperties,
-  Fragment,
-  type ReactNode,
-  memo,
-  useRef,
-} from 'react';
+import { Fragment, type ReactNode, memo, useRef } from 'react';
 
 export const indicators: Record<
   ReturnType<typeof chatActivity>,
@@ -141,11 +135,9 @@ export const ConversationItem = memo(function ConversationItem({
       <LiveMark
         className='size-3.5'
         state={handoff.mark}
-        style={
-          {
-            '--live-mark-delay': `${handoff.order * stagger}s`,
-          } as CSSProperties
-        }
+        style={{
+          '--live-mark-delay': `${handoff.order * stagger}s`,
+        }}
       />
     );
 

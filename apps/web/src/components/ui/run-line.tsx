@@ -36,7 +36,7 @@ function RunLine({
         'flex min-w-0 items-center gap-2 text-sm text-muted-foreground',
         className
       )}
-      style={{ '--stall': stall, ...style } as React.CSSProperties}
+      style={{ '--stall': stall, ...style }}
       {...props}
     >
       {mark && (

@@ -38,9 +38,7 @@ function ReadingFlask({
       data-slot='reading-flask'
       data-still={still || undefined}
       role='progressbar'
-      style={
-        { '--surface': `${landing - PAGE_HEIGHT}px` } as React.CSSProperties
-      }
+      style={{ '--surface': `${landing - PAGE_HEIGHT}px` }}
     >
       <svg
         aria-hidden='true'

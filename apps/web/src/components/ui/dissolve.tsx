@@ -40,7 +40,7 @@ function Dissolve({
       data-active={dissolving || undefined}
       data-slot='dissolve'
       className='group/dissolve relative flex w-fit max-w-full min-w-0'
-      style={{ '--dissolve-delay': `${delay}s` } as React.CSSProperties}
+      style={{ '--dissolve-delay': `${delay}s` }}
     >
       <span
         className={cn(
