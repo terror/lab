@@ -4,47 +4,24 @@ import { LiveMark } from '@/components/ui/live-mark';
 import type { ReactNode } from 'react';
 
 import { type Entry, GoogleButton } from './google-button';
-import { RestartDemo } from './restart-demo';
-import { poseOf, RunPanel } from './run-panel';
-import { Say, Section } from './section';
-import { useRun } from './use-run';
-import { Week } from './week';
 import { WorkspaceShot } from './workspace-shot';
-
-const CODE = 'https://github.com/terror/lab';
 
 const pages = [
   { href: '/privacy.html', name: 'Privacy' },
   { href: '/terms.html', name: 'Terms' },
-  { href: CODE, name: 'GitHub' },
+  { href: 'https://github.com/terror/lab', name: 'GitHub' },
 ];
-
-const inlineLink =
-  'text-foreground underline underline-offset-3 hover:decoration-2';
-
-function InviteOnly() {
-  return (
-    <p className='text-muted-foreground'>
-      Invite-only. If your account isn’t invited, ask the admin for an invite.
-    </p>
-  );
-}
 
 export function Landing({
   busy,
   children,
   onSignIn,
 }: Entry & { children: ReactNode }) {
-  const run = useRun();
-
   return (
-    <div className='overflow-x-clip px-3 text-base md:px-6'>
+    <div className='px-3 text-base md:px-6'>
       <div className='mx-auto max-w-300'>
         <header className='flex h-16 items-center justify-between px-3 md:h-20 md:px-10 xl:px-14'>
-          <div className='flex items-center gap-2.5 text-lg font-semibold tracking-tight'>
-            <LabMark />
-            Lab
-          </div>
+          <LabMark />
           <Button
             className='h-11 px-4 text-base'
             disabled={busy}
@@ -55,15 +32,14 @@ export function Landing({
           </Button>
         </header>
         <main>
-          <div className='relative flex flex-col justify-between gap-x-10 gap-y-8 px-3 pt-6 md:flex-row md:items-end md:px-10 md:pt-4 xl:px-14'>
+          <div className='flex flex-col justify-between gap-x-10 gap-y-8 px-3 pt-6 md:flex-row md:items-end md:px-10 md:pt-4 xl:px-14'>
             <div className='min-w-0 md:pb-7'>
               <h1 className='max-w-180 text-4xl/11 font-semibold tracking-tight text-balance md:text-6xl/16'>
-                An agent that sees it through
+                Your household AI workspace
               </h1>
               <p className='mt-4 mb-6 max-w-150 text-lg/6.5 text-pretty text-muted-foreground md:mt-5 md:mb-7 md:text-lg/7'>
-                Give Lab a task in plain words. It makes a plan, runs code,
-                searches the web, sends out subagents, and asks before the
-                things that need your say. It’s private, for family and friends.
+                Give Lab a task in plain words. It plans, searches the web, runs
+                code, and asks when it needs your say.
               </p>
               <GoogleButton
                 busy={busy}
@@ -71,79 +47,19 @@ export function Landing({
                 onSignIn={onSignIn}
               />
               <div className='mt-3 min-h-10 max-w-120 text-sm md:min-h-5'>
-                {children || <InviteOnly />}
+                {children || (
+                  <p className='text-muted-foreground'>
+                    Invite-only. If your account isn’t invited, ask the admin
+                    for an invite.
+                  </p>
+                )}
               </div>
             </div>
-            <LiveMark
-              className='size-24 md:mb-4.5 md:size-40 bench:mb-3.5 bench:size-56'
-              state={poseOf(run)}
-            />
+            <LiveMark className='size-24 md:mb-4.5 md:size-40 bench:mb-3.5 bench:size-56' />
           </div>
-          <Section className='flex flex-col gap-6 pt-8 md:gap-8 md:pt-10'>
-            <Say title='A workspace, at a glance'>
-              <p>Chats, plans, subagents and live apps, side by side.</p>
-            </Say>
+          <div className='px-3 pt-8 pb-10 md:px-10 md:pt-10 md:pb-16 xl:px-14'>
             <WorkspaceShot />
-          </Section>
-          <Section className='flex flex-col gap-10'>
-            <Say title='Give it a task'>
-              <p>Pick one, and answer when Lab asks.</p>
-            </Say>
-            <RunPanel run={run} />
-          </Section>
-          <Section className='flex flex-col justify-between gap-x-16 gap-y-10 bench:flex-row'>
-            <Say title='It carries on without you'>
-              <p>
-                Close the tab, or let Lab restart in the middle, and the run
-                carries on. The answer is in the chat when you come back.
-              </p>
-              <p>
-                A command that was cut off isn’t simply run again. Lab is told
-                it may have finished, and to check first.
-              </p>
-            </Say>
-            <RestartDemo />
-          </Section>
-          <Section className='flex flex-col gap-10'>
-            <Say title='The rest of the week'>
-              <p>The same agent, for everyday things. These are examples.</p>
-            </Say>
-            <Week />
-          </Section>
-          <Section className='flex flex-col justify-between gap-x-16 gap-y-14 bench:flex-row'>
-            <Say title='Your data'>
-              <p>
-                No ads, nothing sold, and nothing used to train AI models. The{' '}
-                <a className={inlineLink} href='/privacy.html'>
-                  privacy page
-                </a>{' '}
-                says who handles your messages.
-              </p>
-              <p>
-                The{' '}
-                <a className={inlineLink} href={CODE}>
-                  code
-                </a>{' '}
-                is public.
-              </p>
-            </Say>
-            <div className='w-full max-w-120'>
-              <Say title='Come in if you’re invited'>
-                <p>
-                  This Lab opens for invited Google accounts, in the browser, on
-                  your phone’s home screen or as a Mac app.
-                </p>
-              </Say>
-              <GoogleButton
-                busy={busy}
-                className='mt-6 w-full max-w-90 md:w-auto'
-                onSignIn={onSignIn}
-              />
-              <div className='mt-3 text-sm'>
-                <InviteOnly />
-              </div>
-            </div>
-          </Section>
+          </div>
         </main>
         <footer className='flex h-20 items-center justify-between px-3 text-sm text-muted-foreground md:px-10 xl:px-14'>
           <span>Lab</span>
