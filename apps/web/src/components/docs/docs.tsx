@@ -23,12 +23,12 @@ function Frame({ children, title }: { children: ReactNode; title: string }) {
       <div className='mx-auto max-w-5xl'>
         <header className='flex h-20 items-center justify-between'>
           <Link
-            className='flex h-11 items-center gap-3 font-semibold tracking-tight'
+            aria-label='All documentation'
+            className='flex h-11 items-center'
             params={{ _splat: '' }}
             to='/docs/$'
           >
             <LabMark />
-            Lab
           </Link>
           <Button asChild className='h-11 px-4 text-base' variant='secondary'>
             <a href='/'>Open Lab</a>
