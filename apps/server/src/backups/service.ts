@@ -1,0 +1,148 @@
+import { existsSync } from 'node:fs';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { every } from '../core/turns';
+import { env } from '../env';
+
+const DAY_MS = 86_400_000;
+
+const KEPT = 14;
+
+const POLL_MS = 3_600_000;
+
+const PARTIAL = 'partial';
+
+const COPY_SQLITE = `
+  const { Database } = require('bun:sqlite');
+  const [source, target] = process.argv.slice(1);
+  new Database(source).run('VACUUM INTO ?', [target]);
+`;
+
+function nameOf(date: Date) {
+  return date
+    .toISOString()
+    .replace(/\.\d+Z$/, 'Z')
+    .replaceAll(':', '-');
+}
+
+function dateOf(name: string) {
+  return new Date(name.replace(/T(\d+)-(\d+)-/, 'T$1:$2:'));
+}
+
+async function run(command: string[], variables: Record<string, string> = {}) {
+  const child = Bun.spawn(command, {
+    env: { PATH: process.env.PATH, ...variables },
+    stderr: 'pipe',
+    stdout: 'ignore',
+  });
+
+  const [message, code] = await Promise.all([
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  if (code !== 0) {
+    throw new Error(`The backup failed: ${message.trim()}`);
+  }
+}
+
+function connection() {
+  const { hostname, password, pathname, port, username } = new URL(
+    env.DATABASE_URL
+  );
+
+  return {
+    PGDATABASE: decodeURIComponent(pathname.slice(1)),
+    PGHOST: hostname,
+    PGPASSWORD: decodeURIComponent(password),
+    PGPORT: port || '5432',
+    PGUSER: decodeURIComponent(username),
+  };
+}
+
+async function backups(folder: string) {
+  const names = await readdir(folder);
+
+  return names
+    .filter((name) => !Number.isNaN(dateOf(name).getTime()))
+    .toSorted()
+    .toReversed();
+}
+
+async function latest(folder: string) {
+  await mkdir(folder, { recursive: true });
+
+  const [name] = await backups(folder);
+
+  return name;
+}
+
+export async function backUp(folder: string, now = new Date()) {
+  const name = nameOf(now);
+
+  const partial = join(folder, PARTIAL);
+
+  await rm(partial, { force: true, recursive: true });
+  await mkdir(partial, { mode: 0o700, recursive: true });
+
+  try {
+    await run(
+      ['pg_dump', '--format=custom', `--file=${join(partial, 'lab.dump')}`],
+      connection()
+    );
+
+    await run([
+      process.execPath,
+      '-e',
+      COPY_SQLITE,
+      env.LAB_STORAGE_PATH,
+      join(partial, 'lab.sqlite'),
+    ]);
+
+    await Bun.write(join(partial, 'version'), env.RAILWAY_GIT_COMMIT_SHA);
+
+    await rename(partial, join(folder, name));
+  } catch (error) {
+    await rm(partial, { force: true, recursive: true });
+
+    throw error;
+  }
+
+  return name;
+}
+
+export async function backUpBeforeUpdate(folder: string) {
+  if (!existsSync(env.LAB_STORAGE_PATH)) {
+    return undefined;
+  }
+
+  const last = await latest(folder);
+
+  const version =
+    last && (await Bun.file(join(folder, last, 'version')).text());
+
+  return version === env.RAILWAY_GIT_COMMIT_SHA ? undefined : backUp(folder);
+}
+
+export async function backUpDaily(folder: string, now = new Date()) {
+  const last = await latest(folder);
+
+  if (last && now.getTime() - dateOf(last).getTime() < DAY_MS) {
+    return;
+  }
+
+  await backUp(folder, now);
+
+  for (const old of (await backups(folder)).slice(KEPT)) {
+    await rm(join(folder, old), { recursive: true });
+  }
+}
+
+export function startBackups() {
+  const folder = env.LAB_BACKUP_PATH;
+
+  return folder
+    ? every(POLL_MS, () => backUpDaily(folder), { immediately: true })
+    : () => Promise.resolve();
+}

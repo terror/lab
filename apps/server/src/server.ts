@@ -1,6 +1,7 @@
 import { sealOAuthTokens } from './account/auth';
 import { setupLink } from './account/passwords';
 import app from './app';
+import { startBackups } from './backups/service';
 import { startConnectors } from './connectors/connections';
 import { warnOfHalfClients } from './connectors/services';
 import { resealSecrets } from './core/credentials';
@@ -32,7 +33,12 @@ await startConnectors(CONNECTORS_MS).catch(report);
 
 harness().resume();
 
-const jobs = [startNotifier(), startScheduler(), startRemovals()];
+const jobs = [
+  startBackups(),
+  startNotifier(),
+  startScheduler(),
+  startRemovals(),
+];
 
 if (import.meta.main) {
   const server = Bun.serve({ hostname: env.LAB_HOST, fetch: app.fetch });

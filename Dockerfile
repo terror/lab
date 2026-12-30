@@ -14,6 +14,10 @@ RUN bun install --frozen-lockfile --omit=dev --omit=peer --filter @lab/db --filt
 
 FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends postgresql-client-17 \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY --from=dependencies /app/node_modules node_modules
@@ -31,4 +35,4 @@ ENV RAILWAY_GIT_COMMIT_SHA=$LAB_COMMIT
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "bun packages/db/src/migrate.ts && exec bun apps/server/dist/server.js"]
+CMD ["sh", "-c", "bun apps/server/dist/backup.js before-update && bun packages/db/src/migrate.ts && exec bun apps/server/dist/server.js"]
