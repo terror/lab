@@ -81,52 +81,36 @@ function startBridge({ labelLength, messageLength, settledMs }) {
     labelLength
   );
 
-  addEventListener('message', (event) => {
-    const reply =
-      event.source === parent &&
-      event.data &&
-      event.data.type === 'reply' &&
-      calls.get(event.data.id);
+  const handlers = {
+    grabbable: () => startGrabber(send),
+    picking: ({ on }) => setPicking(on),
+    reply: ({ error, id, value }) => {
+      const reply = calls.get(id);
 
-    if (event.source === parent && event.data && event.data.type === 'theme') {
-      document.getElementById('lab-theme').textContent = event.data.theme;
-      dispatchEvent(new Event('themechange'));
-    }
-
-    if (
-      event.source === parent &&
-      event.data &&
-      event.data.type === 'grabbable'
-    ) {
-      startGrabber(send);
-    }
-
-    if (
-      event.source === parent &&
-      event.data &&
-      event.data.type === 'picking'
-    ) {
-      setPicking(event.data.on);
-    }
-
-    if (event.source === parent && event.data && event.data.type === 'test') {
-      void startTest(event.data.steps).then((problem) =>
-        send({ type: 'tested', problem })
-      );
-    }
-
-    if (event.source === parent && event.data && event.data.type === 'saved') {
-      changed(event.data.key);
-    }
-
-    if (reply) {
-      calls.delete(event.data.id);
-
-      if (typeof event.data.error === 'string') {
-        reply.reject(new Error(event.data.error));
-      } else {
-        reply.resolve(event.data.value);
+      if (!reply) {
+        return;
       }
+
+      calls.delete(id);
+
+      if (typeof error === 'string') {
+        reply.reject(new Error(error));
+      } else {
+        reply.resolve(value);
+      }
+    },
+    saved: ({ key }) => changed(key),
+    test: ({ steps }) =>
+      startTest(steps).then((problem) => send({ type: 'tested', problem })),
+    theme: ({ theme }) => {
+      document.getElementById('lab-theme').textContent = theme;
+      dispatchEvent(new Event('themechange'));
+    },
+  };
+
+  addEventListener('message', ({ data, source }) => {
+    if (source === parent && data && Object.hasOwn(handlers, data.type)) {
+      handlers[data.type](data);
     }
   });
 
