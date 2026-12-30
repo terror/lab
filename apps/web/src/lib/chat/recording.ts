@@ -10,7 +10,13 @@ import {
   useState,
 } from 'react';
 
-import { type DictationState, failures, idle } from './dictation-state';
+import {
+  type Delivery,
+  type DictationState,
+  failures,
+  idle,
+  pendingDelivery,
+} from './dictation-state';
 
 const LIMIT_MS = 5 * 60_000;
 
@@ -125,11 +131,15 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
     const audio = await record(signal, stopped);
 
     signal.throwIfAborted();
-    setState({ kind: 'writing' });
+    setState((last) => ({ kind: 'writing', delivery: pendingDelivery(last) }));
 
     try {
       add(await transcribe(audio, signal));
-      setState({ kind: 'written' });
+      setState((last) => {
+        const delivery = pendingDelivery(last);
+
+        return delivery ? { kind: 'written', delivery } : idle;
+      });
     } catch (error) {
       signal.throwIfAborted();
       setState(idle);
@@ -159,13 +169,21 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
     setState(idle);
   };
 
+  const stop = (delivery?: Delivery) => {
+    if (delivery) {
+      setState((last) => (last.kind === 'idle' ? last : { ...last, delivery }));
+    }
+
+    stopping.current?.abort();
+  };
+
   return {
     cancel,
     holding: state.kind === 'listening' || state.kind === 'writing',
     onType: () => undefined,
     start,
     state,
-    stop: () => stopping.current?.abort(),
+    stop,
     supported: data?.available === true,
   };
 }

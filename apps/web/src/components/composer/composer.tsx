@@ -32,6 +32,7 @@ import { NoModels } from '@/components/composer/no-models';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import type { CommandContext, SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
+import { type Delivery, pendingDelivery } from '@/lib/chat/dictation-state';
 import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
@@ -54,8 +55,6 @@ import {
   type SetStateAction,
   type SubmitEvent,
 } from 'react';
-
-type Delivery = 'background' | 'submit';
 
 const noQuotes: string[] = [];
 
@@ -134,7 +133,6 @@ export function Composer({
   const answeringModel = useAnsweringModel(chosen);
   const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
-  const [pending, setPending] = useState<Delivery>();
   const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const online = useOnline();
@@ -186,7 +184,9 @@ export function Composer({
 
   const unready = empty || waiting;
 
-  const delivering = pending !== undefined && dictation.state.kind !== 'idle';
+  const pending = pendingDelivery(dictation.state);
+
+  const delivering = pending !== undefined;
 
   const blocked = unready || delivering;
 
@@ -215,8 +215,7 @@ export function Composer({
     }
 
     if (dictation.holding) {
-      setPending(delivery);
-      dictation.stop();
+      dictation.stop(delivery);
       return;
     }
 
@@ -233,11 +232,6 @@ export function Composer({
       settle(pending);
     }
   }, [pending, waiting, written]);
-
-  const dictate = () => {
-    setPending(undefined);
-    dictation.start();
-  };
 
   const runCommand = async (command: SlashCommand) => {
     onDraftChange('');
@@ -378,7 +372,7 @@ export function Composer({
             {dictation.supported && (!drafting || listening || writing) && (
               <DictateButton
                 listening={listening}
-                onClick={listening ? dictation.stop : dictate}
+                onClick={listening ? () => dictation.stop() : dictation.start}
                 writing={writing}
               />
             )}
