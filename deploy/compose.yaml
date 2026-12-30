@@ -1,8 +1,15 @@
 name: lab-server
 
+x-logging: &logging
+  driver: local
+  options:
+    max-file: '3'
+    max-size: 10m
+
 services:
   lab:
     image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}
+    logging: *logging
     restart: unless-stopped
     env_file: .env
     environment:
@@ -37,6 +44,7 @@ services:
 
   postgres:
     image: postgres:17
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_DB: lab
@@ -53,6 +61,7 @@ services:
 
   computer:
     image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}-computer
+    logging: *logging
     profiles: [computer]
     restart: unless-stopped
     init: true
@@ -82,6 +91,7 @@ services:
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
+    logging: *logging
     profiles: [searxng]
     restart: unless-stopped
     user: '977:977'

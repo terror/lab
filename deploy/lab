@@ -75,6 +75,10 @@ latest() {
     sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p'
 }
 
+saved_after() {
+  ls backups | grep '^2' | awk -v last="$1" '$0 > last' | head -n 1
+}
+
 update() {
   version=${1:-$(latest)}
   previous=$(setting LAB_VERSION)
@@ -88,19 +92,49 @@ update() {
 
   for name in compose.yaml lab; do
     curl --fail --silent --show-error --location --output "$name.new" \
-      "https://raw.githubusercontent.com/$REPOSITORY/$version/deploy/$name"
+      "${LAB_SOURCE:-https://raw.githubusercontent.com/$REPOSITORY/$version}/deploy/$name"
   done
 
   echo "Updating Lab from $previous to $version"
 
-  LAB_VERSION=$version docker compose --file compose.yaml.new pull --quiet ||
+  LAB_VERSION=$version docker compose --file compose.yaml.new pull --policy missing --quiet ||
     fail "Could not download Lab $version. Try again later."
 
+  LAB_VERSION=$version docker compose --file compose.yaml.new pull \
+    --ignore-pull-failures --quiet > /dev/null 2>&1 || true
+
+  replaced=$(docker compose --profile computer config --images | grep ":$previous" || true)
+  last=$(ls backups | grep '^2' | tail -n 1)
+
   chmod +x lab.new
+  cp compose.yaml compose.yaml.old
+  cp lab lab.old
   mv compose.yaml.new compose.yaml
   save LAB_VERSION "$version"
   mv lab.new lab
-  exec ./lab start
+
+  if ./lab start; then
+    rm -f compose.yaml.old lab.old
+    echo "$replaced" | xargs docker image rm > /dev/null 2>&1 || true
+    return
+  fi
+
+  echo "Going back to Lab $previous" >&2
+
+  docker compose stop lab
+  mv compose.yaml.old compose.yaml
+  mv lab.old lab
+  save LAB_VERSION "$previous"
+
+  saved=$(saved_after "$last")
+
+  if [ -n "$saved" ]; then
+    restore "$saved"
+  else
+    start
+  fi
+
+  fail "Lab $version did not start, so you are back on $previous with everything as it was. The reason is above."
 }
 
 restore() {
