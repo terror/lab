@@ -45,6 +45,12 @@ const openServices = known.filter(({ access }) => access === 'open');
 
 const keyServices = known.filter((service) => service.access === 'key');
 
+type KeyService = (typeof keyServices)[number];
+
+export type Adding =
+  | { fields: ConnectorFields; kind: 'key'; service: KeyService }
+  | { fields: ConnectorFields; kind: 'pick' | 'url' };
+
 function keyService(url: string) {
   return keyServices.find((service) => service.url === url);
 }
@@ -53,7 +59,10 @@ const nameStatuses = [409];
 
 const urlStatuses = [400];
 
-export const blankConnector: ConnectorFields = { name: '', url: '' };
+export const picking: Adding = {
+  fields: { name: '', url: '' },
+  kind: 'pick',
+};
 
 function ByUrl({
   fields,
@@ -61,12 +70,14 @@ function ByUrl({
   onBack,
   onChange,
   onClose,
+  service,
 }: {
   fields: ConnectorFields;
   onAdded: (fields: ConnectorFields) => void;
   onBack: () => void;
   onChange: (fields: ConnectorFields) => void;
   onClose: () => void;
+  service?: KeyService;
 }) {
   const create = useConnectorsUpdate(createConnector, {
     fieldStatuses: [...nameStatuses, ...urlStatuses],
@@ -79,8 +90,6 @@ function ByUrl({
   const onSubmit = () => {
     create.mutate(fields, { onSuccess: onClose });
   };
-
-  const [service] = useState(() => keyService(fields.url));
 
   return (
     <DialogForm
@@ -176,7 +185,7 @@ function Services({
   connectors: readonly Connector[];
   onByUrl: () => void;
   onClose: () => void;
-  onKey: (service: ConnectorFields) => void;
+  onKey: (service: KeyService) => void;
 }) {
   const create = useConnectorsUpdate(createConnector);
 
@@ -217,6 +226,16 @@ function Services({
       },
     });
 
+  const pick = (picked: ConnectorFields) => {
+    const service = keyService(picked.url);
+
+    if (service) {
+      onKey(service);
+    } else {
+      add(picked);
+    }
+  };
+
   return (
     <div className='flex flex-col gap-6'>
       <DialogHeader>
@@ -256,9 +275,7 @@ function Services({
                   <Button
                     className='h-auto w-full justify-start gap-3 rounded-card p-3 text-left font-normal'
                     disabled={added || create.isPending}
-                    onClick={() =>
-                      (keyService(url) ? onKey : add)({ name, url })
-                    }
+                    onClick={() => pick({ name, url })}
                     variant='outline'
                   >
                     <ConnectorLogo host={new URL(url).host} />
@@ -303,47 +320,45 @@ function Services({
 }
 
 export function AddConnector({
+  adding,
   connectors,
-  fields,
   onAdded,
   onChange,
   onClose,
 }: {
+  adding: Adding;
   connectors: readonly Connector[];
-  fields: ConnectorFields;
   onAdded: (fields: ConnectorFields) => void;
-  onChange: (fields: ConnectorFields) => void;
+  onChange: (adding: Adding) => void;
   onClose: () => void;
 }) {
-  const [byUrl, setByUrl] = useState(fields.name !== '' || fields.url !== '');
-
-  if (byUrl) {
+  if (adding.kind === 'pick') {
     return (
-      <ByUrl
-        fields={fields}
-        onAdded={onAdded}
-        onBack={() => {
-          setByUrl(false);
-
-          if (keyService(fields.url)) {
-            onChange(blankConnector);
-          }
-        }}
-        onChange={onChange}
+      <Services
+        connectors={connectors}
+        onByUrl={() => onChange({ ...adding, kind: 'url' })}
         onClose={onClose}
+        onKey={(service) =>
+          onChange({
+            fields: { name: service.name, url: service.url },
+            kind: 'key',
+            service,
+          })
+        }
       />
     );
   }
 
   return (
-    <Services
-      connectors={connectors}
-      onByUrl={() => setByUrl(true)}
+    <ByUrl
+      fields={adding.fields}
+      onAdded={onAdded}
+      onBack={() =>
+        onChange(adding.kind === 'key' ? picking : { ...adding, kind: 'pick' })
+      }
+      onChange={(fields) => onChange({ ...adding, fields })}
       onClose={onClose}
-      onKey={(service) => {
-        onChange(service);
-        setByUrl(true);
-      }}
+      service={adding.kind === 'key' ? adding.service : undefined}
     />
   );
 }

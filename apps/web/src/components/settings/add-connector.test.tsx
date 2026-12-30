@@ -2,6 +2,7 @@ import { openSignIn } from '@/lib/data/connectors';
 import { connector } from '@/test/connectors';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { Connectors } from './connectors';
 
@@ -127,6 +128,28 @@ test('going back from a service that uses an API key clears the form', async () 
   await screen.getByRole('button', { name: 'Add connector' }).click();
   await screen.getByLabelText('Search services').fill('render');
   await screen.getByText('Deploys and logs').click();
+  await screen.getByRole('button', { name: 'Back' }).click();
+  await screen.getByRole('button', { name: 'Add by URL' }).click();
+
+  await expect.element(screen.getByLabelText('Name')).toHaveValue('');
+});
+
+test('a service that uses an API key keeps its form when its URL changes', async () => {
+  stubFetch(() => Response.json({ connectors: [] }));
+
+  const { screen } = await renderWithRouter(Connectors);
+
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+  await screen.getByLabelText('Search services').fill('render');
+  await screen.getByText('Deploys and logs').click();
+  await screen.getByLabelText('URL').fill('https://foo.com/mcp');
+  await userEvent.keyboard('{Escape}');
+  await screen.getByRole('button', { name: 'Add connector' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Add Render' }))
+    .toBeVisible();
+
   await screen.getByRole('button', { name: 'Back' }).click();
   await screen.getByRole('button', { name: 'Add by URL' }).click();
 
