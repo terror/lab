@@ -23,7 +23,21 @@ export const workspaceMember = pgTable('workspace_member', {
   removedAt: timestamp('removed_at'),
 });
 
+const thinkingLevels = [
+  'off',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+] as const;
+
 type ModelKey = { id: string; provider: string };
+
+type DefaultModel = ModelKey & {
+  thinkingLevel?: (typeof thinkingLevels)[number] | undefined;
+};
 
 export const workspace = pgTable(
   'workspace',
@@ -32,8 +46,9 @@ export const workspace = pgTable(
     defaultModelProvider: text('default_model_provider'),
     defaultModelId: text('default_model_id'),
     defaultThinkingLevel: text('default_thinking_level', {
-      enum: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      enum: thinkingLevels,
     }),
+    defaultModel: jsonb('default_model').$type<DefaultModel>(),
     allowedModels: jsonb('allowed_models').$type<ModelKey[]>(),
     imageModel: text('image_model'),
     updatedAt: timestamp('updated_at')

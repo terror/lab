@@ -435,7 +435,7 @@ test('a chat leaves its local model only for one you choose', async () => {
   await setDefaultModel({ id: 'foo', provider: 'local' });
 
   onTestFinished(async () => {
-    await saveWorkspace({ defaultModelId: null, defaultModelProvider: null });
+    await saveWorkspace({ defaultModel: null });
   });
 
   listing.data = [{ id: 'bar', ...window }];
