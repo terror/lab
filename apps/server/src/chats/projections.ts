@@ -16,6 +16,7 @@ import { harness } from '../core/harness';
 import { sharedSince } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
+import { inOrder } from '../core/turns';
 import { settleRuns, settlesRun, unreported } from '../schedules/runs';
 import { isMessage, messageSchedule } from '../transcript/message-entry';
 import { observe } from '../transcript/pipeline';
@@ -105,19 +106,21 @@ const projections = [
   lastMessage,
 ];
 
-export async function project(id: ConversationId) {
-  const columns = await Promise.all(projections.map(({ read }) => read(id)));
+export function project(id: ConversationId) {
+  return inOrder(`project ${id}`, async () => {
+    const columns = await Promise.all(projections.map(({ read }) => read(id)));
 
-  const values = columns.reduce((all, column) => ({ ...all, ...column }), {});
+    const values = columns.reduce((all, column) => ({ ...all, ...column }), {});
 
-  if (Object.keys(values).length === 0) {
-    return;
-  }
+    if (Object.keys(values).length === 0) {
+      return;
+    }
 
-  await db
-    .update(schema.conversation)
-    .set(values)
-    .where(eq(schema.conversation.id, id));
+    await db
+      .update(schema.conversation)
+      .set(values)
+      .where(eq(schema.conversation.id, id));
+  });
 }
 
 async function projectEach(ids: readonly ConversationId[]) {

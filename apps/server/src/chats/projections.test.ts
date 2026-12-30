@@ -1,11 +1,12 @@
 import { schema } from '@lab/db';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { branch, call, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
-import { projectAll } from './projections';
+import { harness } from '../core/harness';
+import { flushProjections, project, projectAll } from './projections';
 
 test('projections are restored from the harness', async () => {
   const headers = await signIn();
@@ -36,6 +37,34 @@ test('projections are restored from the harness', async () => {
   ).toEqual([
     { lastMessageAt: new Date(message.model[0].timestamp), title: 'foo' },
   ]);
+});
+
+test('a rename while a chat is being restored is kept', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  await settle();
+
+  const conversation = harness().conversation.bind(harness());
+
+  spyOn(harness(), 'conversation').mockImplementationOnce(async (...args) => {
+    await call(headers, 'PATCH', `/conversations/${id}`, { title: 'bar' });
+
+    await Promise.race([flushProjections(), Bun.sleep(100)]);
+
+    return conversation(...args);
+  });
+
+  await project(id);
+  await flushProjections();
+
+  expect(
+    await db
+      .select({ title: schema.conversation.title })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.id, id))
+  ).toEqual([{ title: 'bar' }]);
 });
 
 test('a retried reply keeps its place when its chat is renamed', async () => {
