@@ -5,7 +5,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import { helperOptions, int, obj } from '@lab/harness';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
-import { LOCAL } from '@lab/protocol/local';
+import { LOCAL, type LocalTrial } from '@lab/protocol/local';
 
 import { found } from '../http/found';
 import { models } from './models';
@@ -17,13 +17,6 @@ const TOOL_TOKENS = 1_000;
 const PROMPT_TOKENS = 15_000;
 
 const SAMPLE_WORDS = 1_500;
-
-export type LocalTrial =
-  | { kind: 'failed'; message: string }
-  | { kind: 'ready'; seconds: number }
-  | { kind: 'slow' }
-  | { kind: 'small_context' }
-  | { kind: 'toolless' };
 
 const add: Tool = {
   description: 'Add two whole numbers.',

@@ -3,14 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./terminal": "./src/terminal.ts"
   },
   "scripts": {
-    "backup": "bun src/backup.ts",
-    "build": "bun build src/server.ts src/backup.ts src/restore.ts --target=bun --outdir=dist --external @earendil-works/pi-codemode --external @earendil-works/pi-durable/images/pi-images/node",
+    "build": "bun build src/server.ts --target=bun --outdir=dist --external @earendil-works/pi-codemode --external @earendil-works/pi-durable/images/pi-images/node",
     "check": "tsc --noEmit",
     "dev": "bun run --watch src/server.ts",
-    "restore": "bun src/restore.ts",
     "start": "NODE_ENV=production bun run dist/server.js",
     "test": "bun test"
   },

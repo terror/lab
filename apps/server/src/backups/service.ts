@@ -26,7 +26,7 @@ function nameOf(date: Date) {
   return date.toISOString().replaceAll(':', '-');
 }
 
-function dateOf(name: string) {
+export function dateOf(name: string) {
   return new Date(name.replace(/T(\d+)-(\d+)-/, 'T$1:$2:'));
 }
 
@@ -65,7 +65,7 @@ function connection() {
   };
 }
 
-async function backups(folder: string) {
+export async function listBackups(folder: string) {
   const names = await readdir(folder);
 
   return names
@@ -77,7 +77,7 @@ async function backups(folder: string) {
 async function latest(folder: string) {
   await mkdir(folder, { recursive: true });
 
-  const [name] = await backups(folder);
+  const [name] = await listBackups(folder);
 
   return name;
 }
@@ -139,7 +139,7 @@ export async function backUpDaily(folder: string, now = new Date()) {
 
   await backUp(folder, now);
 
-  for (const old of (await backups(folder)).slice(KEPT)) {
+  for (const old of (await listBackups(folder)).slice(KEPT)) {
     await rm(join(folder, old), { recursive: true });
   }
 }
@@ -147,7 +147,7 @@ export async function backUpDaily(folder: string, now = new Date()) {
 export async function restore(folder: string, name: string) {
   const source = join(folder, name);
 
-  if (!(await backups(folder)).includes(name)) {
+  if (!(await listBackups(folder)).includes(name)) {
     throw new Error(`There is no backup named ${name}`);
   }
 

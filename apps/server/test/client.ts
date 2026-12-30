@@ -325,6 +325,15 @@ export function artifactChat(headers: Headers) {
   return chat(headers, { content: 'foo' });
 }
 
+export function send(
+  input: string | Request | URL,
+  init?: RequestInit
+): Promise<Response> {
+  return Promise.resolve(
+    app.request(input, init, { timeout: () => undefined })
+  );
+}
+
 export function raw(
   headers: Headers,
   path: string,

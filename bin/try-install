@@ -20,6 +20,9 @@ query() {
   docker compose exec -T postgres psql -U lab -d lab -Atc "$1"
 }
 
+./lab | grep "ask MESSAGE"
+./lab people link | grep "http://localhost:.*/set-password#"
+
 query "create table foo as select 'bar' as value"
 ./lab backup
 
