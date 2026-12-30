@@ -21,6 +21,17 @@ also helps with pages Lab can’t open, even when SearXNG does the searching.
 
 ## Set up SearXNG
 
+One command starts SearXNG next to Lab and connects it:
+
+```sh
+./lab searxng
+```
+
+It uses about 100 MB of memory, and only Lab can reach it. To stop using it, run
+`./lab searxng off`.
+
+## Use a SearXNG you already run
+
 SearXNG only answers Lab when its JSON format is on, which it isn’t at first.
 Many of its search engines are also blocked or broken, so it’s best to keep the
 ones that work. This `settings.yml` does both:
@@ -39,18 +50,12 @@ engines:
     disabled: false
 ```
 
-Then add SearXNG in Settings, Providers with the address it runs at, or from a
-terminal:
-
-```sh
-./lab providers connect searxng
-```
-
-Lab runs in Docker, so a SearXNG on the same computer is at
-`http://host.docker.internal:8080` rather than `localhost`.
+Then add SearXNG in Settings, Providers with its address. Lab runs in Docker, so
+a SearXNG on the same computer is at `http://host.docker.internal:8080` rather
+than `localhost`.
 
 ## When a search fails
 
 Lab says which search engines didn’t answer. They usually come back within an
-hour. If they don’t, update SearXNG, because search engines change often and its
-fixes come out most weeks.
+hour. If they don’t, update SearXNG by running `./lab searxng` again. Search
+engines change often, and its fixes come out most weeks.
