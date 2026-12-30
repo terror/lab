@@ -83,6 +83,13 @@ export async function startRun(
     throw new Error('Unable to record the run.');
   }
 
+  if (run.status === 'skipped') {
+    await db
+      .update(table)
+      .set({ reason: null, reported: !run.quiet, status: 'running' })
+      .where(eq(table.id, run.id));
+  }
+
   return run;
 }
 
