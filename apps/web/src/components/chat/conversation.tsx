@@ -156,7 +156,7 @@ function ConversationView({
     id,
     stream,
     viewport,
-    origin?.kind === 'side' ? (origin.after ?? undefined) : undefined
+    origin?.kind === 'side' ? origin.after : undefined
   );
 
   const find = useFind({ arrival, id, transcript, viewport });

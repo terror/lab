@@ -11,7 +11,7 @@ const table = schema.conversation;
 export async function chatSides(ownerId: string, id: ConversationId) {
   const segments = await lineage(id);
 
-  const start = segments.findIndex(({ branch }) => branch === 'side');
+  const start = segments.findIndex(({ relation }) => relation.kind === 'side');
 
   const own = start === -1 ? segments : segments.slice(0, start + 1);
 

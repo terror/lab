@@ -1,24 +1,22 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 
-import { lineage } from '../transcript/lineage';
+import { isBranch, lineage } from '../transcript/lineage';
 import { chatSummary } from './actions';
 
 export async function chatOrigin(ownerId: string, id: ConversationId) {
   const segments = await lineage(id);
 
-  const start = segments.find(({ branch }) => branch !== null);
+  const branch = segments.map(({ relation }) => relation).find(isBranch);
 
-  if (!start?.branch || !start.parent) {
+  if (!branch) {
     return null;
   }
 
-  const { conversationId, entryId } = start.parent;
-
-  const chat = await chatSummary(ownerId, conversationId);
+  const chat = await chatSummary(ownerId, branch.parentId);
 
   return {
-    after: entryId,
+    after: branch.parentEntryId,
     chat: chat ? { id: chat.id, title: chat.title } : null,
-    kind: start.branch,
+    kind: branch.kind,
   };
 }
