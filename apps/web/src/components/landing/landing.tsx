@@ -33,14 +33,19 @@ export function Landing({
               scene: sceneFor('auto', day),
             })}
           />
-          <Button
-            className='h-11 px-4 text-base'
-            disabled={busy}
-            onClick={onSignIn}
-            variant='secondary'
-          >
-            Sign in
-          </Button>
+          <div className='flex items-center gap-1'>
+            <Button asChild className='h-11 px-4 text-base' variant='ghost'>
+              <a href='/docs'>Documentation</a>
+            </Button>
+            <Button
+              className='h-11 px-4 text-base'
+              disabled={busy}
+              onClick={onSignIn}
+              variant='secondary'
+            >
+              Sign in
+            </Button>
+          </div>
         </header>
         <main className='flex flex-1 flex-col gap-10 px-3 py-6 md:px-10 bench:flex-row bench:items-center bench:gap-14 xl:px-14'>
           <div className='shrink-0 bench:w-96'>

@@ -1,5 +1,6 @@
 import { Conversation } from '@/components/chat/conversation';
 import { NewChat } from '@/components/home/new-chat';
+import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { preloadMarkdown } from '@/components/markdown/preload';
 import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
@@ -275,6 +276,23 @@ const setPasswordRoute = createRoute({
   path: '/set-password',
 });
 
+const DocsPage = lazyPage(() => import('@/components/docs/docs'), 'Docs');
+
+function DocsRoute() {
+  const path = useLocation({
+    select: ({ pathname }) => pathname.slice('/docs/'.length),
+  });
+
+  return <DocsPage path={path} />;
+}
+
+const docsRoute = createRoute({
+  component: DocsRoute,
+  getParentRoute: () => rootRoute,
+  loader: () => Promise.allSettled([loadMarkdown()]),
+  path: '/docs/$',
+});
+
 const routeTree = rootRoute.addChildren([
   chatRoute.addChildren([
     newChatRoute,
@@ -287,6 +305,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   connectRoute,
   desktopRoute,
+  docsRoute,
   setPasswordRoute,
   settingsRoute,
 ]);

@@ -1,0 +1,47 @@
+# Updates and backups
+
+## Update
+
+```sh
+cd ~/lab
+./lab update
+```
+
+This gets the latest version, backs up Lab and starts the new one. Read what
+changed on the [releases page](https://github.com/terror/lab/releases).
+
+## Back up
+
+Lab makes a backup every day and before each update, and keeps two weeks of them
+in the `backups` folder. To make one now:
+
+```sh
+./lab backup
+```
+
+A backup holds every chat, file and setting. It isn’t encrypted, so keep it
+private.
+
+Copy the `backups` folder to another disk or computer now and then, together
+with `.env`. Without the secrets in `.env`, Lab can’t read the keys saved in a
+backup.
+
+## Go back to a backup
+
+```sh
+./lab backups
+./lab restore 2026-12-30T09-00-00.000Z
+```
+
+Lab stops, goes back to that moment and starts again. It first backs up what you
+have now, so you can undo it.
+
+A backup from a newer version may not work with an older one. If you go back to
+an older version, use a backup from before you updated.
+
+## Move to another computer
+
+1. Make a backup with `./lab backup`, then stop Lab with `./lab stop`.
+2. Copy the whole `lab` folder to the new computer.
+3. There, run `./lab start`, then `./lab restore` with the name of the backup.
+4. If the address is different, set it with `./lab address`.

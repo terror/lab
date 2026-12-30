@@ -14,6 +14,7 @@ const layers = {
     ['assets', 'components/ui', 'lib', 'scenes'],
     'components/shared',
     'components/markdown',
+    'components/docs',
     'components/asks',
     'components/files',
     'components/maps',
