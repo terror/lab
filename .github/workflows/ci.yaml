@@ -182,6 +182,19 @@ jobs:
 
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:17@sha256:58b1ad1807d86ca43d0e37fded9f0a899a7ab8763fa9576a63059a52de223e1b
+        env:
+          POSTGRES_DB: lab
+          POSTGRES_PASSWORD: lab
+          POSTGRES_USER: lab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lab -d lab" --health-interval 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -193,6 +206,30 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
           context: .
+          load: true
+          tags: lab
+
+      - name: Start Lab
+        run: |
+          docker run --detach --name lab --network host \
+            --env BETTER_AUTH_SECRET=foofoofoofoofoofoofoofoofoofoofoo \
+            --env DATABASE_URL=postgres://lab:lab@localhost:5432/lab \
+            --env GOOGLE_CLIENT_ID=foo \
+            --env GOOGLE_CLIENT_SECRET=foo \
+            --env LAB_ADMIN_EMAIL=foo@example.com \
+            --env LAB_ORIGIN=http://localhost:3000 \
+            --env LAB_STORAGE_PATH=/tmp/lab.sqlite \
+            lab
+
+          for path in /api/health / /frame/vendor/chart.js /frame/vendor/d3.js; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 30 --retry-all-errors --retry-delay 1 \
+              "http://localhost:3000$path"
+          done
+
+      - name: Show the logs
+        if: failure()
+        run: docker logs lab
 
   zizmor:
     runs-on: ubuntu-latest
