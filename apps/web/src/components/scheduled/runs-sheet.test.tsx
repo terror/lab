@@ -29,14 +29,12 @@ const task: ScheduledTask = {
   unread: false,
 };
 
-function run(id: number, status: TaskRun['status'], text: string): TaskRun {
+function ran(id: number) {
   return {
     entryId: id as TaskRun['entryId'],
     id,
     quiet: true,
     startedAt,
-    status,
-    text,
     unread: false,
   };
 }
@@ -62,11 +60,11 @@ async function open(shown: Partial<ScheduledTask>, runs: TaskRun[] = []) {
 
 test('quiet checks and repeated failures fold, and results open the chat', async () => {
   const { screen } = await open({}, [
-    run(6, 'failed', 'model_error'),
-    run(5, 'failed', 'model_error'),
-    run(4, 'done', 'qux'),
-    run(3, 'quiet', 'quux'),
-    run(2, 'quiet', 'corge'),
+    { ...ran(6), status: 'failed', text: 'model_error' },
+    { ...ran(5), status: 'failed', text: 'model_error' },
+    { ...ran(4), status: 'done', text: 'qux' },
+    { ...ran(3), status: 'quiet', text: 'quux' },
+    { ...ran(2), status: 'quiet', text: 'corge' },
   ]);
 
   const runs = screen.getByRole('listitem');

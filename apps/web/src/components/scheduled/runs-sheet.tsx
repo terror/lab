@@ -40,8 +40,6 @@ import { useState } from 'react';
 import { TaskDialog } from './task-dialog';
 import { noRuns, runGroups, taskSchedule, tellOptions } from './task-words';
 
-const endings: Partial<Record<string, string>> = runEndingTitles;
-
 function when(run: TaskRun) {
   const { day, time } = dayTime(run.startedAt);
 
@@ -52,14 +50,13 @@ function result({ quiet, status, text }: TaskRun) {
   switch (status) {
     case 'done':
       return text || 'Finished';
-    case 'failed':
-      return endings[text ?? ''] ?? runEndingTitles.faulted;
     case 'quiet':
-      return text ?? 'Nothing new';
+    case 'skipped':
+      return text;
+    case 'failed':
+      return runEndingTitles[text];
     case 'running':
       return quiet ? 'Checking now' : 'Running now';
-    case 'skipped':
-      return text ?? 'Skipped';
     default:
       return assertNever(status);
   }
