@@ -1,4 +1,4 @@
-import { ErrorMessage } from '@/components/shared/error-message';
+import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -57,7 +57,13 @@ export function ImageCard({
   }
 
   if (status === 'failed') {
-    return <ErrorMessage>Couldn’t load this image.</ErrorMessage>;
+    return (
+      <CompactLoadError
+        className='justify-start'
+        onRetry={async () => setStatus('loading')}
+        subject='this image'
+      />
+    );
   }
 
   return (
