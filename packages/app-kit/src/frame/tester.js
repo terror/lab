@@ -151,7 +151,7 @@ function hitKey(field, key) {
 
   const free = target.dispatchEvent(new KeyboardEvent('keydown', options));
 
-  if (free && key === 'Enter') {
+  if (free && key === 'Enter' && target.localName === 'input') {
     target.form?.requestSubmit();
   }
 
