@@ -12,12 +12,13 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { signIn } from '../../test/auth';
+import { signIn, signInAdmin } from '../../test/auth';
 import {
   type Item,
   branch,
   call,
   chat,
+  connectProvider,
   create,
   entries,
   raw,
@@ -120,6 +121,8 @@ afterEach(() => {
 test('delegated tasks run in parallel with narrow tools and report back', async () => {
   const headers = await signIn();
 
+  await connectProvider(await signInAdmin(), 'exa');
+
   const both = gate(2);
 
   void both.arrived.then(both.open);
@@ -149,7 +152,7 @@ test('delegated tasks run in parallel with narrow tools and report back', async 
   const { body } = await call(headers, 'GET', '/conversations');
 
   const offered = {
-    sections: ['identity', 'formatting', 'date', 'instructions'],
+    sections: ['identity', 'formatting', 'date', 'web', 'instructions'],
     tools: [
       'chat_read',
       'chat_search',

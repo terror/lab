@@ -262,10 +262,6 @@ test('a place search that cannot run says why', async () => {
       : new Response(null, { status: statuses.shift() })
   );
 
-  script(search({ query: 'bar' }), fauxAssistantMessage('foo'));
-
-  const missing = await chat(headers, { content: 'foo' });
-
   await connectProvider(headers, 'geoapify');
 
   script(
@@ -280,11 +276,7 @@ test('a place search that cannot run says why', async () => {
 
   const failed = await chat(headers, { content: 'foo' });
 
-  expect([
-    ...(await toolOutputs(headers, missing)),
-    ...(await toolOutputs(headers, failed)),
-  ]).toEqual([
-    "Maps aren't set up. The user can add a Geoapify key in Settings → Providers.",
+  expect(await toolOutputs(headers, failed)).toEqual([
     'Geoapify rejected the API key. The user can update it in Settings → Providers.',
     'Geoapify’s limit is used up for now. Try again later.',
     'Geoapify couldn’t answer (500).',

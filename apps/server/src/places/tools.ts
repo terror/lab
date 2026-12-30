@@ -309,7 +309,12 @@ export const places = defineExtension({
   name: 'lab.places',
   sections: [
     section('places', async () =>
-      (await placesAvailable()) ? templates.places : undefined
+      (await placesAvailable())
+        ? templates.places
+        : templates.missing({
+            ability: 'look up places, show maps or give directions',
+            key: 'a Geoapify key',
+          })
     ),
   ],
   tools: [directions, mapShow, placeSearch],

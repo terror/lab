@@ -33,6 +33,7 @@ import identity from './sections/identity.jinja' with { type: 'text' };
 import images from './sections/images.jinja' with { type: 'text' };
 import location from './sections/location.jinja' with { type: 'text' };
 import memory from './sections/memory.jinja' with { type: 'text' };
+import missing from './sections/missing.jinja' with { type: 'text' };
 import places from './sections/places.jinja' with { type: 'text' };
 import plan from './sections/plan.jinja' with { type: 'text' };
 import preferences from './sections/preferences.jinja' with { type: 'text' };
@@ -110,6 +111,7 @@ export const templates = {
     project: Fact[];
     referenceChats: boolean;
   }>(memory),
+  missing: template<{ ability: string; key: string }>(missing),
   location: fixed(location),
   places: fixed(places),
   plan: template<{ edited: boolean; listing: string | null }>(plan),

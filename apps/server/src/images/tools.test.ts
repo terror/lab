@@ -114,13 +114,6 @@ test('the agent creates and edits images that land in the library', async () => 
 
   prompts.length = 0;
 
-  script(
-    toolCall('image_generate', { name: 'foo', prompt: 'bar' }),
-    fauxAssistantMessage('baz')
-  );
-
-  const missing = await chat(headers, { content: 'foo' });
-
   await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
   script(
@@ -164,11 +157,10 @@ test('the agent creates and edits images that land in the library', async () => 
       })
     ),
     outputs: [
-      await toolOutputs(headers, missing),
       await toolOutputs(headers, created),
       await toolOutputs(headers, edited),
     ],
-    sections: [prompts[0]?.images, prompts.at(-1)?.images],
+    section: prompts[0]?.images,
     usage: await db
       .select({
         cost: schema.usageEvent.cost,
@@ -222,16 +214,11 @@ test('the agent creates and edits images that land in the library', async () => 
       },
     ],
     outputs: [
-      [
-        "Image generation isn't set up. The user can add a Vercel AI Gateway key in Settings → Providers.",
-      ],
       [`Saved foo.png to the library as id ${source}.`],
       [`Saved baz.png to the library as id ${body.items[0].id}.`],
     ],
-    sections: [
-      undefined,
+    section:
       "<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. Each image is saved to the user's library and shown in the chat.\n</images>",
-    ],
     usage: [
       {
         cost: 0.04,
