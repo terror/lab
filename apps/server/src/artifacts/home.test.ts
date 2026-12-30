@@ -51,6 +51,7 @@ test('apps stay on the home screen while they can be opened, and shared ones arr
   const app = {
     artifactId: 'bar',
     conversationId: id,
+    size: null,
     spots: { phone: null, wide: null },
     title: 'Baz',
   };
@@ -141,7 +142,12 @@ test('where apps sit on the home page is kept for each person', async () => {
   await arrange('wide', wide);
   await arrange('phone', phone);
 
-  const app = { artifactId: 'bar', conversationId: id, title: 'Baz' };
+  const app = {
+    artifactId: 'bar',
+    conversationId: id,
+    size: null,
+    title: 'Baz',
+  };
 
   expect([await home(owner), await home(member)]).toEqual([
     [{ ...app, spots: { phone, wide } }],
@@ -155,4 +161,124 @@ test('where apps sit on the home page is kept for each person', async () => {
       },
     ],
   ]);
+});
+
+test('Lab arranges the home page, and resizes an app without moving it', async () => {
+  const owner = await person();
+
+  const { headers } = owner;
+
+  const ids = [
+    await artifactChat(headers),
+    await artifactChat(headers),
+    await artifactChat(headers),
+  ];
+
+  const [first = 0, second = 0, third = 0] = ids;
+
+  await settle(ids[2]);
+
+  const spots = {
+    [first]: { height: 200, width: 500, x: 0, y: 400 },
+    [second]: { height: 300, width: 300, x: 0, y: 0 },
+  };
+
+  for (const id of [first, second]) {
+    await call(headers, 'PUT', `/conversations/${id}/artifacts/bar/home`);
+  }
+
+  const place = (screen: string) =>
+    call(headers, 'PATCH', '/conversations/home', {
+      apps: [first, second].map((id) => ({
+        artifactId: 'bar',
+        conversationId: id,
+        spot: spots[id],
+      })),
+      screen,
+    });
+
+  await place('phone');
+  await place('wide');
+
+  const ask = async (...calls: ReturnType<typeof toolCall>[]) => {
+    script(...calls, fauxAssistantMessage('done'));
+
+    const output = await toolOutputs(
+      headers,
+      await chat(headers, { content: 'foo' })
+    );
+
+    const apps = (await home(owner)).map(
+      ({
+        conversationId,
+        size,
+        spots: { phone, wide },
+      }: {
+        conversationId: number;
+        size: object;
+        spots: { phone: object; wide: object };
+      }) => ({ id: conversationId, phone, size, wide })
+    );
+
+    return { apps, output };
+  };
+
+  const sized = await ask(
+    toolCall('artifact_home', {
+      chat: first,
+      id: 'bar',
+      shown: true,
+      size: 'small',
+    })
+  );
+
+  const arranged = await ask(
+    toolCall('artifact_arrange', { apps: [{ chat: 1_000_000, id: 'qux' }] }),
+    toolCall('artifact_arrange', {
+      apps: [{ chat: third, id: 'bar', size: 'wide' }],
+    })
+  );
+
+  const small = { height: 232, width: 232 };
+
+  expect({ arranged, sized }).toEqual({
+    arranged: {
+      apps: [
+        {
+          id: third,
+          phone: null,
+          size: { height: 360, width: 736 },
+          wide: null,
+        },
+        {
+          id: second,
+          phone: null,
+          size: { height: 300, width: 300 },
+          wide: null,
+        },
+        { id: first, phone: null, size: small, wide: null },
+      ],
+      output: [
+        'No artifact has the id "qux".',
+        'The home page starts with "Baz".',
+      ],
+    },
+    sized: {
+      apps: [
+        {
+          id: first,
+          phone: { height: 232, width: 172, x: 0, y: 400 },
+          size: small,
+          wide: { ...small, x: 0, y: 400 },
+        },
+        {
+          id: second,
+          phone: spots[second],
+          size: null,
+          wide: spots[second],
+        },
+      ],
+      output: [`"Baz" (bar) is on the user's home page.`],
+    },
+  });
 });

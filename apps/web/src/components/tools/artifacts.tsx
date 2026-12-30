@@ -7,6 +7,7 @@ import {
   Folder,
   History,
   House,
+  LayoutGrid,
   LayoutTemplate,
   Pencil,
   Search,
@@ -120,6 +121,20 @@ function appPreview(name: string, meta: string) {
 }
 
 export const artifactRenderers = {
+  artifact_arrange: {
+    icon: LayoutGrid,
+    preview: ({ details }) =>
+      details && (
+        <PreviewList
+          items={details.apps.map(({ title }, index) => ({
+            key: String(index),
+            label: title,
+          }))}
+        />
+      ),
+    title: ({ active }) =>
+      active ? 'Arranging the home page' : 'Arranged the home page',
+  },
   artifact_copy: {
     icon: Copy,
     preview: ({ details }) =>

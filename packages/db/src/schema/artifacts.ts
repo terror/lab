@@ -30,12 +30,9 @@ export const app = pgTable(
   ]
 );
 
-export type HomeSpot = {
-  height: number;
-  width: number;
-  x: number;
-  y: number;
-};
+export type HomeRoom = { height: number; width: number };
+
+export type HomeSpot = HomeRoom & { x: number; y: number };
 
 export const appHome = pgTable(
   'app_home',
@@ -50,6 +47,8 @@ export const appHome = pgTable(
     y: integer('y'),
     width: integer('width'),
     height: integer('height'),
+    position: integer('position'),
+    size: jsonb('size').$type<HomeRoom>(),
     phone: jsonb('phone').$type<HomeSpot>(),
     wide: jsonb('wide').$type<HomeSpot>(),
   },

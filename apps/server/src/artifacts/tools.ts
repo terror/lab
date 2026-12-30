@@ -1,10 +1,12 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import {
   applyEdits,
+  arr,
   artifactEdits,
   bool,
   labTool,
   obj,
+  oneOf,
   opt,
   str,
   artifactId,
@@ -15,6 +17,7 @@ import {
   templates,
   descriptions,
 } from '@lab/harness';
+import { homeSizeNames } from '@lab/protocol/home';
 import {
   SEARCH_LENGTH,
   STORE_KEY_LENGTH,
@@ -24,7 +27,13 @@ import {
 import { db } from '../core/db';
 import { requirePayer } from '../transcript/payer';
 import { chatParameter, findArtifact } from './find-app';
-import { addToHome, onHome, removeFromHome } from './home';
+import {
+  addToHome,
+  onHome,
+  orderHome,
+  removeFromHome,
+  sizeOnHome,
+} from './home';
 import {
   copy,
   move,
@@ -209,6 +218,67 @@ const list = readTool({
   },
 });
 
+const size = oneOf(homeSizeNames, {
+  description:
+    'How much room it gets: small is a third of the width, medium half, wide all of it, tall half and twice as high, large all of it and twice as high. Leave it out to keep its size.',
+});
+
+const HOME_LIMIT = 50;
+
+const arrange = labTool({
+  name: 'artifact_arrange',
+  description: descriptions.artifactArrange,
+  callers: ['model', 'tools'],
+  executionMode: 'sequential',
+  parameters: obj({
+    apps: arr(obj({ chat: chatParameter, id: artifactId, size: opt(size) }), {
+      maxItems: HOME_LIMIT,
+      minItems: 1,
+    }),
+  }),
+  execute: async ({ apps: chosen }, api, context) => {
+    const found = await Promise.all(
+      chosen.map(async ({ chat, id }) =>
+        findArtifact(api, context, { chat, id })
+      )
+    );
+
+    const places = chosen.flatMap(({ id, size: room }, index) => {
+      const app = found[index];
+
+      return app
+        ? [
+            {
+              artifactId: id,
+              conversationId: app.id,
+              size: room,
+              title: app.title,
+            },
+          ]
+        : [];
+    });
+
+    const missing = chosen.filter((_, index) => !found[index]);
+
+    if (missing.length > 0) {
+      return failure(
+        `No artifact has the id ${missing.map(({ id }) => `"${id}"`).join(' or ')}.`
+      );
+    }
+
+    await orderHome(await requirePayer(api.conversationId), places);
+
+    return {
+      details: {
+        apps: places.map(({ artifactId: id, title }) => ({ id, title })),
+      },
+      output: text(
+        `The home page starts with ${places.map(({ title }) => `"${title}"`).join(', ')}.`
+      ),
+    };
+  },
+});
+
 const home = labTool({
   name: 'artifact_home',
   description: descriptions.artifactHome,
@@ -219,8 +289,9 @@ const home = labTool({
     shown: bool({
       description: 'True to put it on the home page, false to take it off.',
     }),
+    size: opt(size),
   }),
-  execute: async ({ chat, id, shown }, api, context) => {
+  execute: async ({ chat, id, shown, size: chosen }, api, context) => {
     const artifact = await findArtifact(api, context, { chat, id });
 
     if (!artifact) {
@@ -232,6 +303,14 @@ const home = labTool({
 
     if (shown) {
       await addToHome(db, [userId], artifact.id, id);
+
+      if (chosen) {
+        await sizeOnHome(
+          userId,
+          { artifactId: id, conversationId: artifact.id },
+          chosen
+        );
+      }
     } else {
       await removeFromHome(userId, artifact.id, id);
     }
@@ -250,7 +329,18 @@ const home = labTool({
 export const apps = defineExtension({
   name: 'lab.apps',
   sections: [section('apps', () => templates.apps)],
-  tools: [copy, home, list, move, remove, rename, restore, share, versions],
+  tools: [
+    arrange,
+    copy,
+    home,
+    list,
+    move,
+    remove,
+    rename,
+    restore,
+    share,
+    versions,
+  ],
 });
 
 export const artifactApps = defineExtension({

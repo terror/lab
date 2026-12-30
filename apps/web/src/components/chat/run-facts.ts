@@ -58,6 +58,7 @@ export function currentCall(
 type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
 
 const work: Record<ToolName, Work> = {
+  artifact_arrange: 'thinking',
   artifact_copy: 'writing',
   artifact_create: 'writing',
   artifact_delete: 'thinking',

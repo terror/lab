@@ -1,5 +1,6 @@
 import saving from './notes/saving.jinja' with { type: 'text' };
 import { fixed, template } from './template';
+import artifactArrange from './tools/artifact_arrange.jinja' with { type: 'text' };
 import artifactCopy from './tools/artifact_copy.jinja' with { type: 'text' };
 import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' };
 import artifactDelete from './tools/artifact_delete.jinja' with { type: 'text' };
@@ -89,6 +90,7 @@ function guarded(source: string) {
 }
 
 export const descriptions = {
+  artifactArrange: fixed(artifactArrange),
   artifactCopy: fixed(artifactCopy),
   artifactCreate: fixed(artifactCreate),
   artifactDelete: fixed(artifactDelete),
