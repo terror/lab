@@ -62,3 +62,36 @@ test('deleting a connector asks first and returns to the list', async () => {
 
   expect(sentPaths(fetch, 'DELETE')).toEqual(['/api/connectors/1']);
 });
+
+test('a connector deleted after leaving its page takes you nowhere', async () => {
+  const deleted = Promise.withResolvers<Response>();
+
+  stubFetch((_, init) =>
+    init?.method === 'DELETE'
+      ? deleted.promise
+      : Response.json({ connectors: [connector] })
+  );
+
+  const { client, router, screen } = await renderWithRouter(Settings, {
+    path: '/library',
+  });
+
+  router.history.push(path);
+
+  await screen.getByText('foo').click();
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+  await screen.getByRole('menuitem', { name: 'Delete' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await screen.getByRole('link', { name: 'Back to chat' }).click();
+
+  await expect.poll(() => router.state.location.href).toBe('/library');
+
+  deleted.resolve(Response.json({ connectors: [] }));
+
+  await expect.poll(() => client.isMutating()).toBe(0);
+
+  expect(router.state.location.href).toBe('/library');
+});

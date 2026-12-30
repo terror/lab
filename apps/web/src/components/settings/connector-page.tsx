@@ -107,18 +107,15 @@ export function BackToConnectors({ className }: { className: string }) {
 export function ConnectorPage({ id }: { id: number }) {
   const connectors = useQuery(connectorsQueryOptions);
 
-  const navigate = useNavigate();
   const router = useRouter();
 
-  const opened = useLocation({ select: ({ state }) => state.opened });
+  const goBack = useBackToConnectors();
 
   const connector = connectors.data?.connectors.find((each) => each.id === id);
 
-  const goBack = () => {
-    if (opened) {
-      router.history.back();
-    } else {
-      void navigate(list);
+  const onDeleted = () => {
+    if (router.state.location.search.connector === id) {
+      goBack();
     }
   };
 
@@ -138,7 +135,7 @@ export function ConnectorPage({ id }: { id: number }) {
           title='Connector not found'
         />
       )}
-      {connector && <Details connector={connector} onDeleted={goBack} />}
+      {connector && <Details connector={connector} onDeleted={onDeleted} />}
     </>
   );
 }
