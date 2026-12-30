@@ -1,3 +1,5 @@
+import { plural } from '@/lib/format';
+
 import type { Usage } from './usage';
 
 export type Day = Usage['daily'][number];
@@ -34,7 +36,7 @@ function favorites(used: Day[]) {
 }
 
 function sentence(used: Day[]) {
-  const days = `You used Lab on ${used.length} ${used.length === 1 ? 'day' : 'days'}`;
+  const days = `You used Lab on ${plural(used.length, 'day')}`;
 
   if (used.length < KEYED_DAYS) {
     return `${days}. Each day you use it fills a square.`;

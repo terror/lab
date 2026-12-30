@@ -1,3 +1,4 @@
+import { keysOf } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
 
 const FIRST_RETRY_MS = 1_000;
@@ -22,10 +23,6 @@ type Listeners<Events> = {
   };
   text: { [Name in TextName<Events>]: (text: string) => void };
 };
-
-function names<T extends object>(record: T) {
-  return Object.keys(record) as (keyof T & string)[];
-}
 
 export function followEvents<Events>(
   url: () => string | URL,
@@ -52,11 +49,11 @@ export function followEvents<Events>(
         }
       });
 
-    for (const name of names(text)) {
+    for (const name of keysOf(text)) {
       listen(name, text[name]);
     }
 
-    for (const name of names(json)) {
+    for (const name of keysOf(json)) {
       listen(name, (data) =>
         json[name](JSON.parse(data) as Events[typeof name])
       );
