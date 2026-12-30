@@ -1,10 +1,9 @@
-import { ConversationItem } from '@/components/chats/conversation-item';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
 import type { ListedChat } from '@/lib/data/conversations';
 import { type PagedList, loadedItems } from '@/lib/data/paged-list';
-import { AnimatePresence } from 'motion/react';
 
+import { ChatRows } from './chat-rows';
 import { SidebarSection } from './sidebar-section';
 import { SortMenu } from './sort-menu';
 
@@ -35,16 +34,11 @@ export function RecentsSection({
       )}
       <ul className='flex flex-col gap-0.5'>
         {recents.status === 'ready' && (
-          <AnimatePresence initial={false} presenceAffectsLayout={false}>
-            {recents.items.map((conversation) => (
-              <ConversationItem
-                key={conversation.id}
-                conversation={conversation}
-                onSelect={onSelect}
-                selected={conversation.id === selected}
-              />
-            ))}
-          </AnimatePresence>
+          <ChatRows
+            chats={recents.items}
+            onSelect={onSelect}
+            selected={selected}
+          />
         )}
       </ul>
       <MorePages className='pl-2' list={recents} subject='more chats' />

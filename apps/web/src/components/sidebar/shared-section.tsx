@@ -1,11 +1,10 @@
 import { NewSharedChat } from '@/components/chats/chat-people';
-import { ConversationItem } from '@/components/chats/conversation-item';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { Plus } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 
+import { ChatRows } from './chat-rows';
 import { HeaderButton, SidebarSection } from './sidebar-section';
 
 export function SharedSection({
@@ -58,16 +57,7 @@ export function SharedSection({
         title='Shared'
       >
         <ul className='flex flex-col gap-0.5'>
-          <AnimatePresence initial={false}>
-            {chats.map((chat) => (
-              <ConversationItem
-                key={chat.id}
-                conversation={chat}
-                onSelect={onSelect}
-                selected={chat.id === selected}
-              />
-            ))}
-          </AnimatePresence>
+          <ChatRows chats={chats} onSelect={onSelect} selected={selected} />
         </ul>
       </SidebarSection>
       <NewSharedChat
