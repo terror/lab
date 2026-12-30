@@ -1,16 +1,17 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import { page, userDocs, descriptions } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
-import { chatSummary } from '../chats/actions';
 import { flushHistory } from '../chats/history';
 import { findChats } from '../chats/message-search';
 import { type TraceStep, traceChat } from '../chats/trace';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId, toEntryId } from '../core/ids';
-import { isShared } from '../core/records';
+import { privateChat } from '../core/records';
 import { dayFormat } from '../core/timezone';
 import { readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
@@ -76,9 +77,7 @@ async function newestChats(
 }
 
 async function readTrace(ownerId: string, id: ConversationId) {
-  const chat = await chatSummary(ownerId, id);
-
-  if (!chat || (await isShared(id))) {
+  if ((await db.$count(schema.conversation, privateChat(ownerId, id))) === 0) {
     return undefined;
   }
 
