@@ -505,6 +505,13 @@
       "when": 1798591758379,
       "tag": "0071_shiny_alex_power",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798595011594,
+      "tag": "0072_aspiring_mac_gargan",
+      "breakpoints": true
     }
   ]
 }

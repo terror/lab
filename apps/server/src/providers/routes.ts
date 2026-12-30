@@ -6,7 +6,8 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
-import { keyProviders } from '../models/models';
+import { LOCAL, NO_KEY, checkLocal, localAddress } from '../models/local';
+import { keyProviders, refreshLocal } from '../models/models';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { searchProviders } from '../web/service';
@@ -14,34 +15,62 @@ import { searchProviders } from '../web/service';
 const connection = validator(
   'json',
   z.object({
-    apiKey: z.string().trim().min(1),
+    apiKey: z.string().trim().min(1).optional(),
     method: z.literal('api_key'),
     settings: z.record(z.string(), z.string().trim().min(1)).optional(),
   })
 );
 
-const keyField = { id: 'apiKey', label: 'API key', secret: true };
+type Field = {
+  id: string;
+  label: string;
+  optional?: boolean;
+  placeholder?: string;
+  secret: boolean;
+};
+
+const keyField: Field = { id: 'apiKey', label: 'API key', secret: true };
+
+type Entry = { fields: Field[]; id: string; name: string };
+
+const localFields: Field[] = [
+  {
+    id: 'address',
+    label: 'Address',
+    placeholder: 'http://localhost:11434',
+    secret: false,
+  },
+  { ...keyField, optional: true },
+];
 
 const providerKinds = [
   {
     id: 'model',
     label: 'Models',
-    providers: () =>
-      keyProviders().map(({ id, name }) => ({ fields: [keyField], id, name })),
+    providers: (): Entry[] =>
+      keyProviders().map(({ id, name }) => ({
+        fields: id === LOCAL ? localFields : [keyField],
+        id,
+        name,
+      })),
   },
   {
     id: 'search',
     label: 'Web search',
-    providers: () =>
+    providers: (): Entry[] =>
       searchProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
   },
   {
     id: 'maps',
     label: 'Maps',
-    providers: () =>
+    providers: (): Entry[] =>
       placeProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
   },
-  { id: 'computer', label: 'Computer', providers: () => sandboxProviders },
+  {
+    id: 'computer',
+    label: 'Computer',
+    providers: (): Entry[] => sandboxProviders,
+  },
 ] as const;
 
 function allProviders() {
@@ -83,8 +112,10 @@ const providers = new Hono()
 
     const { apiKey, settings } = c.req.valid('json');
 
+    const values: Record<string, string | undefined> = { ...settings, apiKey };
+
     const missing = fields.find(
-      (field) => field.id !== 'apiKey' && !settings?.[field.id]
+      (field) => !field.optional && !values[field.id]
     );
 
     if (missing) {
@@ -99,11 +130,21 @@ const providers = new Hono()
       )
     );
 
+    if (id === LOCAL) {
+      env.address = localAddress(env.address ?? '');
+
+      await checkLocal(env.address, apiKey ?? NO_KEY);
+    }
+
     await credentials.modify(id, async () => ({
-      key: apiKey,
+      key: apiKey ?? NO_KEY,
       type: 'api_key',
       ...(Object.keys(env).length > 0 && { env }),
     }));
+
+    if (id === LOCAL) {
+      await refreshLocal();
+    }
 
     return c.body(null, 204);
   })

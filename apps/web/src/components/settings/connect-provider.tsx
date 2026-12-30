@@ -34,6 +34,20 @@ function kindGroups(providers: readonly Provider[]) {
   ];
 }
 
+function placeholder(
+  { label, optional, placeholder: example, secret }: Provider['fields'][number],
+  name: string
+) {
+  if (optional) {
+    return 'Optional';
+  }
+
+  return (
+    example ??
+    (secret ? `Paste your ${name} ${withinSentence(label)}` : undefined)
+  );
+}
+
 function ProviderFields({
   onChange,
   provider,
@@ -45,24 +59,24 @@ function ProviderFields({
 }) {
   return (
     <>
-      {provider.fields.map(({ id, label, secret }) => (
-        <Field key={id}>
-          <FieldLabel htmlFor={`field-${id}`}>{label}</FieldLabel>
-          <Input
-            autoComplete='off'
-            data-1p-ignore={!secret}
-            id={`field-${id}`}
-            onChange={(event) => onChange(id, event.target.value)}
-            placeholder={
-              secret
-                ? `Paste your ${provider.name} ${withinSentence(label)}`
-                : undefined
-            }
-            type={secret ? 'password' : 'text'}
-            value={values[id] ?? ''}
-          />
-        </Field>
-      ))}
+      {provider.fields.map((field) => {
+        const { id, label, secret } = field;
+
+        return (
+          <Field key={id}>
+            <FieldLabel htmlFor={`field-${id}`}>{label}</FieldLabel>
+            <Input
+              autoComplete='off'
+              data-1p-ignore={!secret}
+              id={`field-${id}`}
+              onChange={(event) => onChange(id, event.target.value)}
+              placeholder={placeholder(field, provider.name)}
+              type={secret ? 'password' : 'text'}
+              value={values[id] ?? ''}
+            />
+          </Field>
+        );
+      })}
       <FieldDescription>
         Stored encrypted and only used by this server.
       </FieldDescription>
@@ -154,11 +168,11 @@ export function ConnectDialog({
   const provider = providers.find(({ id }) => id === selected);
 
   const connect = useProviderUpdate(() => {
-    const { apiKey = '', ...settings } = values;
+    const { apiKey, ...settings } = values;
 
     return connectProvider(provider?.id ?? '', {
-      apiKey,
       method: 'api_key',
+      ...(apiKey?.trim() && { apiKey }),
       ...(Object.keys(settings).length > 0 && { settings }),
     });
   });
@@ -177,7 +191,9 @@ export function ConnectDialog({
           onSubmit={onSubmit}
           ready={
             provider !== undefined &&
-            !provider.fields.some(({ id }) => !values[id]?.trim()) &&
+            !provider.fields.some(
+              ({ id, optional }) => !optional && !values[id]?.trim()
+            ) &&
             !connect.isPending
           }
           title={initial ? `Edit ${provider?.name}` : 'Add provider'}

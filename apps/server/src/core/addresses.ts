@@ -47,6 +47,21 @@ export function isPrivateAddress(address: string) {
   return blocked.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4');
 }
 
+const linkLocal = new BlockList();
+
+linkLocal.addSubnet('0.0.0.0', 8, 'ipv4');
+linkLocal.addSubnet('169.254.0.0', 16, 'ipv4');
+linkLocal.addSubnet('fe80::', 10, 'ipv6');
+
+export function isLinkLocal(address: string) {
+  const mapped = MAPPED.exec(address)?.[1];
+
+  return linkLocal.check(
+    mapped ?? address,
+    !mapped && isIP(address) === 6 ? 'ipv6' : 'ipv4'
+  );
+}
+
 export async function checkPublicUrl(url: URL) {
   await resolveAddress(url.hostname.replace(/^\[|\]$/g, ''), isPrivateAddress);
 }
