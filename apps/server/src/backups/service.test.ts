@@ -5,17 +5,19 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
 import { env } from '../env';
-import { backUp, backUpBeforeUpdate, backUpDaily } from './service';
+import { backUp, backUpBeforeUpdate, backUpDaily, restore } from './service';
 
 const path = process.env.PATH;
 
 let folder = '';
 
-async function pgDump(script: string) {
+async function stub(commands: Record<string, string>) {
   const bin = await mkdtemp(join(tmpdir(), 'lab-bin-'));
 
-  await Bun.write(join(bin, 'pg_dump'), `#!/bin/sh\n${script}\n`);
-  await chmod(join(bin, 'pg_dump'), 0o755);
+  for (const [name, script] of Object.entries(commands)) {
+    await Bun.write(join(bin, name), `#!/bin/sh\n${script}\n`);
+    await chmod(join(bin, name), 0o755);
+  }
 
   process.env.PATH = [bin, path].join(delimiter);
 }
@@ -33,7 +35,7 @@ function tables(file: string) {
 beforeEach(async () => {
   folder = join(await mkdtemp(join(tmpdir(), 'lab-backups-')), 'foo');
 
-  await pgDump('printf "$PGDATABASE" > "${2#--file=}"');
+  await stub({ pg_dump: 'printf "$PGDATABASE" > "${2#--file=}"' });
 });
 
 test('a backup holds both databases and the version that wrote them', async () => {
@@ -48,7 +50,7 @@ test('a backup holds both databases and the version that wrote them', async () =
     version: await text('version'),
   }).toEqual({
     dump: new URL(env.DATABASE_URL).pathname.slice(1),
-    name: '2026-01-02T03-04-05Z',
+    name: '2026-01-02T03-04-05.678Z',
     tables: tables(env.LAB_STORAGE_PATH),
     version: 'development',
   });
@@ -64,7 +66,8 @@ test('each day has one backup and the newest 14 are kept', async () => {
   expect((await readdir(folder)).toSorted()).toEqual(
     Array.from(
       { length: 14 },
-      (_, index) => `2026-01-${String(index + 2).padStart(2, '0')}T12-00-00Z`
+      (_, index) =>
+        `2026-01-${String(index + 2).padStart(2, '0')}T12-00-00.000Z`
     )
   );
 });
@@ -79,13 +82,13 @@ test('Lab is backed up before a new version starts', async () => {
   const updated = await backUpBeforeUpdate(folder);
 
   expect({ kept: (await readdir(folder)).toSorted(), same }).toEqual({
-    kept: ['1970-01-01T00-00-00Z', String(updated)],
+    kept: ['1970-01-01T00-00-00.000Z', String(updated)],
     same: undefined,
   });
 });
 
 test('a failed backup leaves nothing behind', async () => {
-  await pgDump('echo foo >&2; exit 1');
+  await stub({ pg_dump: 'echo foo >&2; exit 1' });
 
   const message = await backUp(folder).catch((error: Error) => error.message);
 
@@ -93,4 +96,49 @@ test('a failed backup leaves nothing behind', async () => {
     kept: [],
     message: 'The backup failed: foo',
   });
+});
+
+test('a restore puts a backup in place and keeps what was there', async () => {
+  const storage = join(folder, '..', 'lab.sqlite');
+
+  const written = join(folder, '..', 'psql');
+
+  await stub({
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'cat "$3" > "${2#--file=}"',
+    psql: `cat "\${4#--file=}" > "${written}"`,
+  });
+
+  env.LAB_STORAGE_PATH = storage;
+
+  using database = new Database(storage);
+
+  database.run('create table foo (id)');
+
+  const name = await backUp(folder, new Date(0));
+
+  database.run('create table bar (id)');
+  database.close();
+
+  const saved = await restore(folder, name);
+
+  expect({
+    postgres: await Bun.file(written).text(),
+    restored: tables(storage),
+    saved: tables(join(folder, saved, 'lab.sqlite')),
+  }).toEqual({
+    postgres: 'foo',
+    restored: [{ name: 'foo' }],
+    saved: [{ name: 'bar' }, { name: 'foo' }],
+  });
+});
+
+test('only a backup that exists can be restored', async () => {
+  await backUp(folder, new Date(0));
+
+  const message = await restore(folder, 'bar').catch(
+    (error: Error) => error.message
+  );
+
+  expect(message).toBe('There is no backup named bar');
 });

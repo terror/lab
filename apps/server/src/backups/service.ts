@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { every } from '../core/turns';
@@ -19,18 +19,22 @@ const COPY_SQLITE = `
   new Database(source).run('VACUUM INTO ?', [target]);
 `;
 
+const EMPTY_POSTGRES =
+  'drop schema if exists drizzle cascade; drop schema public cascade; create schema public';
+
 function nameOf(date: Date) {
-  return date
-    .toISOString()
-    .replace(/\.\d+Z$/, 'Z')
-    .replaceAll(':', '-');
+  return date.toISOString().replaceAll(':', '-');
 }
 
 function dateOf(name: string) {
   return new Date(name.replace(/T(\d+)-(\d+)-/, 'T$1:$2:'));
 }
 
-async function run(command: string[], variables: Record<string, string> = {}) {
+async function run(
+  what: string,
+  command: string[],
+  variables: Record<string, string> = {}
+) {
   const child = Bun.spawn(command, {
     env: { PATH: process.env.PATH, ...variables },
     stderr: 'pipe',
@@ -43,7 +47,7 @@ async function run(command: string[], variables: Record<string, string> = {}) {
   ]);
 
   if (code !== 0) {
-    throw new Error(`The backup failed: ${message.trim()}`);
+    throw new Error(`${what} failed: ${message.trim()}`);
   }
 }
 
@@ -88,11 +92,12 @@ export async function backUp(folder: string, now = new Date()) {
 
   try {
     await run(
+      'The backup',
       ['pg_dump', '--format=custom', `--file=${join(partial, 'lab.dump')}`],
       connection()
     );
 
-    await run([
+    await run('The backup', [
       process.execPath,
       '-e',
       COPY_SQLITE,
@@ -137,6 +142,57 @@ export async function backUpDaily(folder: string, now = new Date()) {
   for (const old of (await backups(folder)).slice(KEPT)) {
     await rm(join(folder, old), { recursive: true });
   }
+}
+
+export async function restore(folder: string, name: string) {
+  const source = join(folder, name);
+
+  if (!(await backups(folder)).includes(name)) {
+    throw new Error(`There is no backup named ${name}`);
+  }
+
+  const saved = await backUp(folder);
+
+  const script = join(folder, 'restore.sql');
+
+  const incoming = `${env.LAB_STORAGE_PATH}.restoring`;
+
+  try {
+    await copyFile(join(source, 'lab.sqlite'), incoming);
+
+    await run('The restore', [
+      'pg_restore',
+      '--no-owner',
+      `--file=${script}`,
+      join(source, 'lab.dump'),
+    ]);
+
+    await run(
+      'The restore',
+      [
+        'psql',
+        '--single-transaction',
+        '--set=ON_ERROR_STOP=1',
+        `--command=${EMPTY_POSTGRES}`,
+        `--file=${script}`,
+      ],
+      connection()
+    );
+  } catch (error) {
+    await rm(incoming, { force: true });
+
+    throw error;
+  } finally {
+    await rm(script, { force: true });
+  }
+
+  for (const suffix of ['-shm', '-wal']) {
+    await rm(`${env.LAB_STORAGE_PATH}${suffix}`, { force: true });
+  }
+
+  await rename(incoming, env.LAB_STORAGE_PATH);
+
+  return saved;
 }
 
 export function startBackups() {
