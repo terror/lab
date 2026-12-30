@@ -57,6 +57,8 @@ function planStep(steps: readonly { status: string; text: string }[]) {
 
 const PREVIEW_LENGTH = 280;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const recent = sql`now() - interval '24 hours'`;
 
 const LIMIT = 50;
@@ -95,7 +97,13 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
         BACKGROUND_CONTEXT
       );
 
-      const entries = conversation ? await recentMessages(conversation) : [];
+      const readAt = owner.id === userId ? ownerReadAt : memberReadAt;
+
+      const since = Math.max(readAt?.getTime() ?? 0, Date.now() - DAY_MS);
+
+      const entries = conversation
+        ? await recentMessages(conversation, since)
+        : [];
 
       const messages = entries.flatMap((entry) => {
         const data = messageData(entry);
@@ -120,8 +128,6 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
       if (!latest) {
         return {};
       }
-
-      const readAt = owner.id === userId ? ownerReadAt : memberReadAt;
 
       const fresh = messages.filter(({ sentAt }) => !readAt || sentAt > readAt);
 
