@@ -136,7 +136,7 @@ jobs:
           DOCKER_BUILD_RECORD_UPLOAD: false
 
   publish-image:
-    needs: [build-image, release]
+    needs: [build-image, sign]
 
     runs-on: ubuntu-latest
 
@@ -165,7 +165,7 @@ jobs:
             "$image:$GITHUB_REF_NAME-arm64"
 
   release:
-    needs: sign
+    needs: publish-image
 
     runs-on: ubuntu-latest
 
