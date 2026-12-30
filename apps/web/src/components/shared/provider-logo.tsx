@@ -1,3 +1,4 @@
+import searxng from '@/assets/logos/searxng.svg';
 import aionlabs from '@lobehub/icons-static-svg/icons/aionlabs.svg';
 import anthropic from '@lobehub/icons-static-svg/icons/anthropic.svg';
 import baseten from '@lobehub/icons-static-svg/icons/baseten.svg';
@@ -71,6 +72,7 @@ const logos: [string, string][] = [
   ['qwen', qwen],
   ['reflection', reflection],
   ['sakana', sakana],
+  ['searxng', searxng],
   ['stepfun', stepfun],
   ['tencent', tencent],
   ['together', together],

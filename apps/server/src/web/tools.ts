@@ -81,7 +81,7 @@ const webSearch = readTool({
       const results = await once(api, 'results', context, () =>
         searchWeb(
           api.conversationId,
-          { domains, limit: limit ?? 5, query, recency },
+          { domains, limit, query, recency },
           context.abortSignal
         )
       );
