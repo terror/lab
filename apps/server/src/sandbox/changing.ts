@@ -39,10 +39,15 @@ export function changing<T extends Changed>(
   api: ToolExecutionApi,
   context: Context,
   run: Run<T>,
-  approval?: Approval
+  {
+    approval,
+    resuming = false,
+  }: { approval?: Approval; resuming?: boolean } = {}
 ) {
   return looking<T>(api, context, async (where) => {
-    await begin(api, context);
+    if (!resuming) {
+      await begin(api, context);
+    }
 
     const shown = { computer: where.place, ...(approval && { approval }) };
 

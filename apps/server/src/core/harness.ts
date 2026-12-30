@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 
 const installed: { harness?: Harness } = {};
@@ -8,6 +9,16 @@ export function harness() {
   }
 
   return installed.harness;
+}
+
+export async function harnessClosed() {
+  try {
+    await harness().commit(() => undefined, BACKGROUND_CONTEXT);
+
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 export function installHarness(opened: Harness) {
