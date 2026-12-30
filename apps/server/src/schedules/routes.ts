@@ -26,6 +26,7 @@ import { idParam, plainText, validator } from '../http/validator';
 import { latestReports, listRuns } from './runs';
 import { runNow } from './scheduler';
 import {
+  type ScheduleChange,
   deleteTask,
   knownTimezone,
   listTasks,
@@ -46,7 +47,7 @@ const change = validator(
     quiet: z.boolean().optional(),
     timezone: z.string().min(1).max(TIMEZONE_LENGTH).optional(),
     title: plainText.trim().min(1).max(SCHEDULE_TITLE_LENGTH).optional(),
-  })
+  } satisfies Record<Exclude<keyof ScheduleChange, 'description'>, z.ZodType>)
 );
 
 const page = validator(

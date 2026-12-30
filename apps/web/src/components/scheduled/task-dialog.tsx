@@ -58,7 +58,10 @@ function changesTo(saved: Fields, next: Fields) {
     quiet: changed(next.quiet, saved.quiet),
     timezone: cron && changed(next.timezone, saved.timezone),
     title: changed(next.title.trim(), saved.title),
-  };
+  } satisfies Record<
+    Exclude<keyof Parameters<typeof changeTask>[0], 'enabled' | 'id'>,
+    unknown
+  >;
 }
 
 function TaskForm({

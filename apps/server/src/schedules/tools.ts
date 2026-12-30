@@ -50,6 +50,8 @@ import { approve } from '../transcript/outside';
 import { listRuns, noteRun, quietRun } from './runs';
 import { runNow } from './scheduler';
 import {
+  type ScheduleChange,
+  type ScheduleInput,
   type ScheduleUpdate,
   UNDESCRIBED,
   createTask,
@@ -161,7 +163,7 @@ const scheduleCreate = waitingTool({
     quiet: opt(quiet),
     timezone: opt(timezone),
     title,
-  }),
+  } satisfies Record<keyof ScheduleInput, unknown>),
   execute: async (args, api, context) => {
     const zone =
       args.timezone ?? (await userTimezone(api.conversationId, api, context));
@@ -292,7 +294,7 @@ const scheduleUpdate = waitingTool({
     quiet: opt(quiet),
     timezone: opt(timezone),
     title: opt(title),
-  }),
+  } satisfies Record<keyof ScheduleChange | 'id', unknown>),
   execute: async ({ id: taskId, ...change }, api, context) => {
     const ownerId = await requireOwner(api.conversationId);
 
