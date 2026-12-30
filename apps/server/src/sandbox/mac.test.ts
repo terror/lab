@@ -409,3 +409,19 @@ test('a Mac gets longer to copy a larger file', async () => {
     expect.arrayContaining([560_000, 160_000])
   );
 });
+
+test('an answer that does not fit the request is refused', async () => {
+  const release = openMacLink('foo', {
+    close: () => {},
+    device: mac.id,
+    send: ({ id }) => {
+      answerMac('foo', id, { exitCode: 0 });
+    },
+  });
+
+  onTestFinished(release);
+
+  await expect(macTools('foo', mac).list('bar', 1)).rejects.toThrow(
+    "The user's Mac gave an answer Lab didn't expect."
+  );
+});
