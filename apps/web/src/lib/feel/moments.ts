@@ -183,16 +183,6 @@ export const moments = {
     tier: 'run',
     use: 'An image develops from a grey blur into color as it loads.',
   },
-  'landing.run': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'The example run on the signed-out page works through its steps one at a time, and the flask above it works too.',
-  },
-  'landing.talk': {
-    reduced: 'skip',
-    tier: 'ambient',
-    use: 'Lab searches for a moment before it answers in the shared chat on the signed-out page.',
-  },
   'memory.saved': {
     reduced: 'still',
     tier: 'run',
