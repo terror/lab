@@ -1,3 +1,4 @@
+import { ToolConversation } from '@/lib/chat/tool-history';
 import { renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
@@ -39,4 +40,33 @@ test('a card that can’t be drawn leaves the ones beside it alone', async () =>
   await expect
     .element(screen.getByRole('listitem'))
     .toHaveTextContent('barStopped');
+});
+
+test('a script shows one card for each tool it asks to use', async () => {
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>
+      <ToolCards
+        call={{ arguments: {}, id: 'foo', name: 'codemode', type: 'toolCall' }}
+        progress={{
+          details: {
+            approvals: ['bar', 'baz', 'bar'].map((action, index) => ({
+              action,
+              callId: `foo/c${index}`,
+              summary: [],
+            })),
+          },
+          status: 'waiting',
+        }}
+        result={undefined}
+        working
+      />
+    </ToolConversation>
+  );
+
+  await expect
+    .element(screen.getByRole('group', { name: 'bar 2 times' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('group', { name: 'baz' }))
+    .toBeVisible();
 });

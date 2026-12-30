@@ -13,6 +13,7 @@ import {
   type ApprovalDetails,
   type ApprovalRequest,
   DENIED,
+  type ScriptApproval,
 } from '@lab/protocol/details';
 
 import { conversationDoc } from './docs';
@@ -21,11 +22,34 @@ import { type FailureResult, text } from './results';
 type Answers = {
   answers: Record<string, string>;
   asked?: Record<string, number>;
+  requests?: Record<string, ApprovalRequest>;
 };
 
 export const QuestionsDoc = conversationDoc<Answers>('lab.questions', () => ({
   answers: {},
 }));
+
+function decisionOf(answer: string | undefined) {
+  return answer === APPROVED ? APPROVED : DENIED;
+}
+
+export function scriptApprovals(
+  { answers, requests = {} }: Readonly<Answers>,
+  script: string
+): ScriptApproval[] {
+  return Object.entries(requests)
+    .filter(([callId]) => callId.startsWith(`${script}/`))
+    .toSorted(([left], [right]) =>
+      left.localeCompare(right, 'en', { numeric: true })
+    )
+    .map(([callId, request]) => ({
+      ...request,
+      callId,
+      ...(answers[callId] !== undefined && {
+        decision: decisionOf(answers[callId]),
+      }),
+    }));
+}
 
 export const ANSWER_KEY = 'answer';
 
@@ -55,7 +79,11 @@ function answerFor(watch: DocumentWatch<Answers>, callId: string) {
   });
 }
 
-function registerAsk(api: ToolExecutionApi, context: Context) {
+function registerAsk(
+  api: ToolExecutionApi,
+  context: Context,
+  request?: ApprovalRequest
+) {
   return api.commit(async (tx) => {
     const doc = await tx.doc(QuestionsDoc, api.conversationId);
 
@@ -67,6 +95,11 @@ function registerAsk(api: ToolExecutionApi, context: Context) {
 
     doc.asked ??= {};
     doc.asked[api.callId] = api.taskId;
+
+    if (request && api.callId.includes('/')) {
+      doc.requests ??= {};
+      doc.requests[api.callId] = request;
+    }
 
     return doc.answers[api.callId];
   }, context);
@@ -102,7 +135,7 @@ async function decide(
 ) {
   const approval: Approval = {
     ...request,
-    decision: answer === APPROVED ? APPROVED : DENIED,
+    decision: decisionOf(answer),
   };
 
   await api.details({ approval }, context);
@@ -125,7 +158,7 @@ export async function pauseForApproval(
   context: Context,
   request: ApprovalRequest
 ) {
-  const answer = await registerAsk(api, context);
+  const answer = await registerAsk(api, context, request);
 
   if (answer !== undefined) {
     return decide(api, context, request, answer);

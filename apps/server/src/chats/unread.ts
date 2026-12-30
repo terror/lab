@@ -23,7 +23,7 @@ import { liveChatsOf, openChats } from '../core/records';
 import { messageData, recentMessages } from '../transcript/message-entry';
 import { askedBy } from '../transcript/payer';
 import { chatStates, running } from './activity';
-import { ask } from './asks';
+import { wanted } from './asks';
 import { chatFailure } from './ending';
 import { flushHistory } from './history';
 import { plain } from './message-search';
@@ -260,11 +260,9 @@ export async function listUnread(user: User) {
     states.get(id)?.activity === 'asking';
 
   const asking = active.filter(asks).flatMap(({ agent, ...chat }) => {
-    const wanted = states.get(chat.id)?.unanswered.map(ask).at(0);
+    const ask = wanted(states.get(chat.id)?.unanswered ?? []);
 
-    return agent !== null && wanted?.kind === 'question'
-      ? []
-      : [{ ...chat, ask: wanted ?? null }];
+    return agent !== null && ask?.kind === 'question' ? [] : [{ ...chat, ask }];
   });
 
   const going = active.filter((chat) => !asks(chat) && chat.agent === null);

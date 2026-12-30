@@ -20,7 +20,7 @@ import {
   requestTitle,
   startOnce,
 } from './actions';
-import { answerAsk } from './asks';
+import { answerAsks } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {
   DRAFT_BYTES,
@@ -35,6 +35,8 @@ import {
 import { answeringModel } from './model';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
+
+const ANSWERS = 1_000;
 
 const submissionParams = validator(
   'param',
@@ -55,12 +57,17 @@ const message = validator(
   DRAFT_BYTES
 );
 
+const answered = z.object({
+  answer: z.string().trim().min(1).max(ANSWER_LENGTH),
+  callId: z.string().min(1).max(200),
+});
+
 const answering = validator(
   'json',
-  z.object({
-    answer: z.string().trim().min(1).max(ANSWER_LENGTH),
-    callId: z.string().min(1).max(200),
-  })
+  z.union([
+    z.object({ answers: z.array(answered).min(1).max(ANSWERS) }),
+    answered.transform((answer) => ({ answers: [answer] })),
+  ])
 );
 
 const planning = validator(
@@ -203,10 +210,10 @@ const turns = new Hono()
     readableChat,
     answering,
     async (c) => {
-      await answerAsk(
+      await answerAsks(
         c.get('user'),
         c.var.conversation,
-        c.req.valid('json'),
+        c.req.valid('json').answers,
         c.var
       );
 

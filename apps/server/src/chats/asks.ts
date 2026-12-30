@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
+import type { Conversation, TaskId } from '@earendil-works/pi-durable';
 import { ANSWER_KEY, AnswerSignal, QuestionsDoc } from '@lab/harness';
 import type { LiveCall } from '@lab/protocol/activity';
 import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
@@ -36,51 +36,86 @@ export function ask({ callId, details, name }: LiveCall) {
     : null;
 }
 
-async function awaited(id: ConversationId, callId: string) {
-  const { calls } = await chatState(id);
+export function wanted(calls: readonly LiveCall[]) {
+  const [first, ...rest] = calls.flatMap((call) => ask(call) ?? []);
 
-  return calls.find((call) => call.callId === callId && call.status !== 'done');
+  if (first?.kind !== 'approval') {
+    return first ?? null;
+  }
+
+  const others = rest.flatMap((other) =>
+    other.kind === 'approval' && other.action === first.action
+      ? [{ callId: other.callId, summary: other.summary }]
+      : []
+  );
+
+  return { ...first, ...(others.length > 0 && { others }) };
 }
 
-export async function answerAsk(
-  user: { id: string; name: string },
+function settle(
   conversation: Conversation,
-  { answer: given, callId }: { answer: string; callId: string },
-  { ownerId, shared }: { ownerId: string; shared: boolean }
+  {
+    answer,
+    callId,
+    taskId,
+  }: { answer: string; callId: string; taskId?: TaskId }
 ) {
-  const call = await awaited(conversation.id, callId);
-
-  if (!call) {
-    throw new HTTPException(409, { message: STALE_ANSWER });
-  }
-
-  const approval = readApproval(call.details) !== undefined;
-
-  if (approval && user.id !== ownerId) {
-    throw new HTTPException(403, {
-      message: 'Only the person who started this chat can answer this',
-    });
-  }
-
-  if (given !== DENIED) {
-    await checkSpend(await requirePayer(conversation.id));
-  }
-
-  const answer = shared && !approval ? `${user.name}: ${given}` : given;
-
-  const settled = await conversation.commit(async (tx) => {
+  return conversation.commit(async (tx) => {
     const doc = await tx.doc(QuestionsDoc, conversation.id);
 
     doc.answers[callId] ??= answer;
 
-    if (approval && call.taskId !== undefined) {
-      await tx.signal(call.taskId, AnswerSignal, ANSWER_KEY, {});
+    const settled = doc.answers[callId] === answer;
+
+    if (taskId !== undefined) {
+      await tx.signal(taskId, AnswerSignal, ANSWER_KEY, {});
     }
 
-    return doc.answers[callId];
+    return settled;
   }, BACKGROUND_CONTEXT);
+}
 
-  if (settled !== answer) {
+export async function answerAsks(
+  user: { id: string; name: string },
+  conversation: Conversation,
+  given: readonly { answer: string; callId: string }[],
+  { ownerId, shared }: { ownerId: string; shared: boolean }
+) {
+  const { calls } = await chatState(conversation.id);
+
+  const answers = given.map(({ answer, callId }) => {
+    const call = calls.find(
+      (waiting) => waiting.callId === callId && waiting.status !== 'done'
+    );
+
+    if (!call) {
+      throw new HTTPException(409, { message: STALE_ANSWER });
+    }
+
+    if (readApproval(call.details) === undefined) {
+      return { answer: shared ? `${user.name}: ${answer}` : answer, callId };
+    }
+
+    if (user.id !== ownerId) {
+      throw new HTTPException(403, {
+        message: 'Only the person who started this chat can answer this',
+      });
+    }
+
+    return { answer, callId, taskId: call.taskId };
+  });
+
+  if (given.some(({ answer }) => answer !== DENIED)) {
+    await checkSpend(await requirePayer(conversation.id));
+  }
+
+  const settled = new Array<boolean>();
+
+  for (const answered of answers) {
+    settled.push(await settle(conversation, answered));
+  }
+
+  if (settled.includes(false)) {
     throw new HTTPException(409, { message: STALE_ANSWER });
   }
 }
