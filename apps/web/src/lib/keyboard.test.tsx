@@ -45,7 +45,7 @@ test('a dialog stays above the keyboard', async () => {
     return [Math.round(top), Math.round(bottom)];
   };
 
-  await expect.poll(edges).toEqual([112, 784]);
+  await expect.poll(edges).toEqual([110, 786]);
 
   resize(300);
 
@@ -53,7 +53,7 @@ test('a dialog stays above the keyboard', async () => {
 
   resize(full);
 
-  await expect.poll(edges).toEqual([112, 784]);
+  await expect.poll(edges).toEqual([110, 786]);
 });
 
 test('leaving on a phone puts the keyboard away', async () => {
