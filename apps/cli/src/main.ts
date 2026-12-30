@@ -88,6 +88,14 @@ async function leave(code: number) {
   process.exit(code);
 }
 
+async function finish(code: number) {
+  await new Promise<void>((resolve) => {
+    process.stdout.end(resolve);
+  });
+
+  await leave(code);
+}
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void leave(130));
 }
@@ -109,11 +117,11 @@ try {
     process.stdout.write('\n');
   }
 
-  await leave(0);
+  await finish(0);
 } catch (error) {
   console.error(
     `error: ${error instanceof Error ? error.message : String(error)}`
   );
 
-  await leave(1);
+  await finish(1);
 }
