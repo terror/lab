@@ -1,4 +1,5 @@
 import { sealOAuthTokens } from './account/auth';
+import { setupLink } from './account/passwords';
 import app from './app';
 import { startConnectors } from './connectors/connections';
 import { warnOfHalfClients } from './connectors/services';
@@ -37,6 +38,12 @@ if (import.meta.main) {
   const server = Bun.serve({ hostname: env.LAB_HOST, fetch: app.fetch });
 
   console.log(`Started server: ${server.url.href}`);
+
+  const setup = await setupLink();
+
+  if (setup) {
+    console.log(`Open this link to set up Lab: ${setup}`);
+  }
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {

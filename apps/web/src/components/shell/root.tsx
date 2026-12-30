@@ -15,10 +15,18 @@ import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inDesktopApp, inHomeScreenApp } from '@/lib/native';
-import { Outlet } from '@tanstack/react-router';
+import { Outlet, useLocation } from '@tanstack/react-router';
 import { useState } from 'react';
 
 export function Root() {
+  const open = useLocation({
+    select: ({ pathname }) => pathname === '/set-password',
+  });
+
+  return open ? <Outlet /> : <Private />;
+}
+
+function Private() {
   const session = authClient.useSession();
   const [checked, setChecked] = useState(false);
 

@@ -23,6 +23,23 @@ export function invitePerson(email: string) {
   return call(client.people.invites.$post({ json: { email } }));
 }
 
+export function signInLinkQueryOptions(email: string) {
+  return queryOptions({
+    gcTime: 0,
+    queryKey: ['sign-in-link', email],
+    queryFn: async () => {
+      const { link } = await call(
+        client.people.links.$post({ json: { email } })
+      );
+
+      return link;
+    },
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
+}
+
 export function setSuspended({
   id,
   suspended,

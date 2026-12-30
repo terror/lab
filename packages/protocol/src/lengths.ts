@@ -36,6 +36,10 @@ export const MEMORY_LENGTH = 500;
 
 export const MEMORY_LIMIT = 100;
 
+export const PASSWORD_LENGTH = 128;
+
+export const PASSWORD_MIN_LENGTH = 10;
+
 export const PERSON_NAME_LENGTH = 80;
 
 export const PROJECT_FILE_LIMIT = 20;

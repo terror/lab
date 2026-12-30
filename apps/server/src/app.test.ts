@@ -149,6 +149,7 @@ const secret = randomUUID();
 const open = new Set([
   'GET /api/connectors/client-metadata.json',
   'GET /api/health',
+  'GET /api/sign-in',
   'GET /api/mcp/connect',
   'GET /api/version',
 ]);

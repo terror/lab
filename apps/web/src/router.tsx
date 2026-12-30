@@ -5,6 +5,7 @@ import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
 import { Root } from '@/components/shell/root';
+import { SetPassword } from '@/components/shell/set-password';
 import { Workspace } from '@/components/shell/workspace';
 import { pinsQueryOptions } from '@/lib/data/app-pins';
 import { artifactIdParam, artifactIds } from '@/lib/data/artifact-ids';
@@ -258,6 +259,22 @@ const connectRoute = createRoute({
   validateSearch: (search) => connectSearchSchema.parse(search),
 });
 
+function SetPasswordPage() {
+  const token = useLocation({ select: ({ hash }) => hash });
+
+  return token ? (
+    <SetPassword onDone={() => window.location.replace('/')} token={token} />
+  ) : (
+    <Navigate replace to='/' />
+  );
+}
+
+const setPasswordRoute = createRoute({
+  component: SetPasswordPage,
+  getParentRoute: () => rootRoute,
+  path: '/set-password',
+});
+
 const routeTree = rootRoute.addChildren([
   chatRoute.addChildren([
     newChatRoute,
@@ -270,6 +287,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   connectRoute,
   desktopRoute,
+  setPasswordRoute,
   settingsRoute,
 ]);
 

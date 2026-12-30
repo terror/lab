@@ -1,7 +1,7 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { schema } from '@lab/db';
 import { betterAuth } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
@@ -12,6 +12,7 @@ import { type Identity, isAdmin, standing } from '../core/standing';
 import { env } from '../env';
 import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
+import { passwords } from './passwords';
 
 export async function access(user: Identity) {
   const [member] = await db
@@ -71,15 +72,41 @@ export const auth = betterAuth({
   baseURL: env.LAB_ORIGIN,
   basePath: '/api/auth',
   database: drizzleAdapter(db, { provider: 'pg', schema }),
+  databaseHooks: {
+    session: {
+      create: {
+        before: async ({ userId }) => {
+          const [user] = await db
+            .select()
+            .from(schema.user)
+            .where(eq(schema.user.id, userId));
+
+          const current = await access(user ?? {});
+
+          if (current !== 'active') {
+            throw new APIError('FORBIDDEN', {
+              message: refusals[current].errorDescription,
+            });
+          }
+        },
+      },
+    },
+  },
   disabledPaths: [
+    '/change-password',
     '/get-access-token',
     '/link-social',
     '/refresh-token',
+    '/request-password-reset',
+    '/reset-password',
     '/revoke-other-sessions',
     '/revoke-sessions',
+    '/sign-up/email',
     '/unlink-account',
     '/update-user',
+    '/verify-password',
   ],
+  emailAndPassword: { disableSignUp: true, enabled: true },
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path === '/sign-out') {
@@ -87,14 +114,17 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [agentSignIn(), handoff()],
+  plugins: [agentSignIn(), handoff(), passwords()],
   secret: env.BETTER_AUTH_SECRET,
-  socialProviders: {
-    google: {
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-    },
-  },
+  socialProviders:
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {},
   user: {
     validateUserInfo: async ({ user }) => {
       const current = await access(user);

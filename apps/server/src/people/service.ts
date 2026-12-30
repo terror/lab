@@ -2,6 +2,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, notExists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
+import { passwordLink, passwordsOn } from '../account/passwords';
 import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
@@ -94,6 +95,22 @@ export async function invite(invitedBy: string, email: string) {
   if (!member) {
     throw new HTTPException(409, { message: 'They’re already invited' });
   }
+}
+
+export async function signInLink(email: string) {
+  const { invites, people } = await listPeople();
+
+  const person = people.find(
+    (candidate) => candidate.email.toLowerCase() === email
+  );
+
+  const invited = invites.some((candidate) => candidate.email === email);
+
+  if (!passwordsOn() || (!invited && (!person || person.suspended))) {
+    throw new HTTPException(404, { message: 'Person not found' });
+  }
+
+  return passwordLink(email);
 }
 
 export async function cancelInvite(id: number) {

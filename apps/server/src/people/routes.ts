@@ -7,7 +7,7 @@ import { idParam, keyParam, validator } from '../http/validator';
 import { spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
 import { eraseNow } from './removal';
-import { cancelInvite, invite, listPeople } from './service';
+import { cancelInvite, invite, listPeople, signInLink } from './service';
 
 const invitation = validator(
   'json',
@@ -68,6 +68,9 @@ const people = new Hono()
 
     return c.json(await listPeople());
   })
+  .post('/links', invitation, async (c) =>
+    c.json({ link: await signInLink(c.req.valid('json').email) })
+  )
   .post('/invites', invitation, async (c) => {
     await invite(c.get('user').id, c.req.valid('json').email);
 

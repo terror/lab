@@ -12,11 +12,14 @@ import {
   usePeopleUpdate,
 } from '@/lib/data/people';
 import { usePresence } from '@/lib/data/presence';
+import { signInQueryOptions } from '@/lib/data/sign-in';
 import { cn } from '@/lib/utils';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { LimitForm, Spending } from './person-limit';
+import { SignInLinkDialog } from './sign-in-link';
 
 function standing({ admin, suspended }: Person) {
   if (admin) {
@@ -36,7 +39,9 @@ export function PersonRow({ person }: { person: Person }) {
   const update = usePeopleUpdate(setSuspended);
   const remove = usePeopleUpdate(setRemoved);
 
-  const [open, setOpen] = useState<'limit' | 'remove' | 'suspend'>();
+  const [open, setOpen] = useState<'limit' | 'link' | 'remove' | 'suspend'>();
+
+  const passwords = useQuery(signInQueryOptions).data?.passwords;
 
   const onClose = () => setOpen(undefined);
 
@@ -49,6 +54,11 @@ export function PersonRow({ person }: { person: Person }) {
               <DropdownMenuItem onSelect={() => setOpen('limit')}>
                 Change limit
               </DropdownMenuItem>
+              {passwords && !suspended && (
+                <DropdownMenuItem onSelect={() => setOpen('link')}>
+                  New sign-in link
+                </DropdownMenuItem>
+              )}
               {suspended ? (
                 <DropdownMenuItem
                   disabled={update.isPending}
@@ -113,6 +123,7 @@ export function PersonRow({ person }: { person: Person }) {
         open={open === 'remove'}
         title={`Remove ${name}?`}
       />
+      {open === 'link' && <SignInLinkDialog email={email} onClose={onClose} />}
       <Dialog onOpenChange={onClose} open={open === 'limit'}>
         <DialogContent className='sm:max-w-md'>
           {open === 'limit' && <LimitForm onClose={onClose} person={person} />}
