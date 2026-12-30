@@ -16,6 +16,7 @@ import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { refreshTools } from '../services';
+import { EXA_FREE } from '../web/exa-free';
 import { SEARXNG, SEARXNG_EXAMPLE, checkSearxng } from '../web/searxng';
 import { searchProviders } from '../web/service';
 
@@ -38,7 +39,7 @@ type Field = {
 
 const keyField: Field = { id: 'apiKey', label: 'API key', secret: true };
 
-type Entry = { fields: Field[]; id: string; name: string };
+type Entry = { about?: string; fields: Field[]; id: string; name: string };
 
 function addressField(placeholder: string): Field {
   return { id: 'address', label: 'Address', placeholder, secret: false };
@@ -48,6 +49,15 @@ const localFields: Field[] = [
   addressField(LOCAL_EXAMPLE),
   { ...keyField, optional: true },
 ];
+
+const searchDetails: Partial<Record<string, Omit<Entry, 'id' | 'name'>>> = {
+  [EXA_FREE]: {
+    about:
+      'Free, with a limit on searches each day. Exa sees what Lab searches for.',
+    fields: [],
+  },
+  [SEARXNG]: { fields: [addressField(SEARXNG_EXAMPLE)] },
+};
 
 const servers = new Map<
   string,
@@ -73,7 +83,7 @@ const providerKinds = [
     label: 'Web search',
     providers: (): Entry[] =>
       searchProviders.map(({ id, name }) => ({
-        fields: [id === SEARXNG ? addressField(SEARXNG_EXAMPLE) : keyField],
+        ...(searchDetails[id] ?? { fields: [keyField] }),
         id,
         name,
       })),
@@ -113,7 +123,8 @@ const providers = new Hono()
     );
 
     const list = allProviders().map(
-      ({ fields, id, kind, kindLabel, name }) => ({
+      ({ about, fields, id, kind, kindLabel, name }) => ({
+        about,
         configured: stored.has(id),
         fields,
         id,

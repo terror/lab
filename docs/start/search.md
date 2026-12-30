@@ -1,16 +1,23 @@
 # Search the web
 
-Lab can search the web in two ways. Pick one in Settings, then Providers.
+Lab can search the web in three ways. Pick one in Settings, then Providers.
 
-|                | [Exa](https://exa.ai)                         | [SearXNG](https://docs.searxng.org)                       |
+- **Exa without a key** is the quickest. There is nothing to sign up for, but
+  Exa limits how many searches you get each day.
+- **[Exa](https://exa.ai) with a key** gives the same results with more room. A
+  free account is enough for a household.
+- **[SearXNG](https://docs.searxng.org)** is a search page you run yourself. No
+  single company handles your searches, but it needs a little care.
+
+|                | Exa                                           | SearXNG                                                   |
 | -------------- | --------------------------------------------- | --------------------------------------------------------- |
-| What it is     | A search service with an API key              | A search page you run, which asks other search engines    |
-| Who sees it    | Exa                                           | The search engines SearXNG asks, from your address        |
+| Who sees it    | Exa, which may use searches to improve itself | The search engines SearXNG asks, from your address        |
 | What Lab gets  | Long extracts, so it can often answer at once | A line or two, so Lab opens a few pages before it answers |
 | When it breaks | Rarely                                        | Now and then, when a search engine blocks it              |
 
-With both connected, Lab searches with SearXNG and asks Exa only for pages it
-can’t open itself.
+Lab uses one of them at a time: SearXNG if it’s connected, then Exa with a key,
+then Exa without one. It never moves a search to another by itself. An Exa key
+also helps with pages Lab can’t open, even when SearXNG does the searching.
 
 ## Set up SearXNG
 

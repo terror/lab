@@ -11,7 +11,7 @@ that does them. Add keys in Settings, then Providers, or from a terminal:
 | For                                                 | Connect                                                           |
 | --------------------------------------------------- | ----------------------------------------------------------------- |
 | Hosted models                                       | Any provider in the list, such as Anthropic, OpenAI or OpenRouter |
-| Web search                                          | [Exa](https://exa.ai) or [your own SearXNG](search.md)            |
+| Web search                                          | [Exa, with or without a key, or SearXNG](search.md)               |
 | Maps and places                                     | [Geoapify](https://www.geoapify.com)                              |
 | Pictures and dictation                              | [Vercel AI Gateway](https://vercel.com/ai-gateway)                |
 | A computer where Lab runs code and works with files | [Vercel Sandbox](https://vercel.com/sandbox)                      |
