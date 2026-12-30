@@ -285,6 +285,8 @@ test('Lab shares a chat, or takes people out of it, only once you approve', asyn
 
   const id = await create(owner.headers);
 
+  await settle();
+
   const ask = async (shared: boolean, decision: string) => {
     script(
       toolCall(
