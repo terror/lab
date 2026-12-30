@@ -11,13 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
 import { ListRow } from '@/components/ui/list-row';
 import { Pills } from '@/components/ui/pills';
+import { SearchField } from '@/components/ui/search-field';
 import {
   type ModelChoices,
   type OfferedModel,
@@ -32,7 +28,6 @@ import {
 } from '@/lib/data/models';
 import { formatCompact, formatPrice, plural } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 
 const SHOWN = 50;
@@ -103,20 +98,15 @@ function ModelList({
 
   return (
     <>
-      <InputGroup>
-        <InputGroupAddon>
-          <Search aria-hidden='true' />
-        </InputGroupAddon>
-        <InputGroupInput
-          aria-label='Search models'
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPinned(chosen);
-          }}
-          placeholder={`Search ${models.length} models`}
-          value={search}
-        />
-      </InputGroup>
+      <SearchField
+        label='Search models'
+        onChange={(value) => {
+          setSearch(value);
+          setPinned(chosen);
+        }}
+        placeholder={`Search ${models.length} models`}
+        value={search}
+      />
       <ul className='-mx-3 h-96 min-h-0 shrink overflow-y-auto'>
         {shown.map((model) => {
           const fixed = sameModel(model, locked);

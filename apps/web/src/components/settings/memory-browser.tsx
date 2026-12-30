@@ -1,11 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
 import { Pills } from '@/components/ui/pills';
+import { SearchField } from '@/components/ui/search-field';
 import { SectionHeading } from '@/components/ui/section-heading';
 import {
   type MemoryState,
@@ -20,7 +16,6 @@ import {
 } from '@/lib/data/memory-groups';
 import { emptyCopy } from '@/lib/feel/voice';
 import { plural } from '@/lib/format';
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 
 import { type EditMemory, MemoryList } from './memory-list';
@@ -114,20 +109,16 @@ export function MemoryBrowser({
                 options={views}
                 value={view}
               />
-              <InputGroup className='w-full sm:w-56'>
-                <InputGroupAddon>
-                  <Search aria-hidden='true' />
-                </InputGroupAddon>
-                <InputGroupInput
-                  aria-label='Search memories'
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    show(view === 'tidied' ? 'all' : view);
-                  }}
-                  placeholder='Search'
-                  value={query}
-                />
-              </InputGroup>
+              <SearchField
+                className='w-full sm:w-56'
+                label='Search memories'
+                onChange={(value) => {
+                  setQuery(value);
+                  show(view === 'tidied' ? 'all' : view);
+                }}
+                placeholder='Search'
+                value={query}
+              />
             </div>
           )}
           {tidied && (
