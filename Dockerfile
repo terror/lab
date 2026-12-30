@@ -12,6 +12,43 @@ FROM source AS dependencies
 
 RUN bun install --frozen-lockfile --omit=dev --omit=peer --filter @lab/db --filter @lab/server
 
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS computer
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    curl \
+    file \
+    fonts-dejavu-core \
+    fonts-liberation \
+    git \
+    jq \
+    less \
+    pandoc \
+    poppler-utils \
+    procps \
+    python3 \
+    python3-matplotlib \
+    python3-numpy \
+    python3-openpyxl \
+    python3-pandas \
+    python3-pip \
+    python3-pymupdf \
+    python3-venv \
+    ripgrep \
+    unzip \
+    xz-utils \
+    zip \
+  && rm -rf /var/lib/apt/lists/* /home/node
+
+COPY --from=source /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=build /app/apps/computer/dist /opt/lab
+
+EXPOSE 8000
+
+CMD ["bun", "/opt/lab/main.js"]
+
 FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
 RUN apt-get update \
