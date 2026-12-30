@@ -34,6 +34,45 @@ test('generated content runs in an isolated, offline frame', async () => {
   });
 });
 
+function frames(...titles: string[]) {
+  return titles.map((title) => (
+    <SandboxFrame key={title} html='' title={title} />
+  ));
+}
+
+test('an app opens again when it moves in a list, and closes when it leaves its frame', async () => {
+  const stop = new AbortController();
+
+  onTestFinished(() => stop.abort());
+
+  const load = vi.fn<() => void>();
+
+  document.addEventListener('load', load, {
+    capture: true,
+    signal: stop.signal,
+  });
+
+  const screen = await render(frames('foo', 'bar'));
+
+  await expect.poll(() => load.mock.calls.length).toBe(2);
+
+  await screen.rerender(frames('bar', 'foo'));
+
+  await expect.poll(() => load.mock.calls.length).toBe(3);
+
+  const leaving = screen.getByTitle('bar').element();
+
+  leaving.setAttribute('src', '/frame?bar');
+
+  await expect.poll(() => leaving.isConnected).toBe(false);
+
+  expect(
+    [...screen.container.children].map(
+      (child) => child.getAttribute('title') ?? child.textContent
+    )
+  ).toEqual(['This preview tried to leave its frame and was closed.', 'foo']);
+});
+
 test('a theme switch restyles a frame without rendering its app again', async () => {
   const ports = captureFrame();
 
