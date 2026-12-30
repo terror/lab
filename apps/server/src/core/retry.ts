@@ -1,5 +1,5 @@
-import { serial } from './records';
 import { report } from './report';
+import { serial } from './turns';
 
 const FIRST_WAIT_MS = 1_000;
 

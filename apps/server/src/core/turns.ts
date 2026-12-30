@@ -1,3 +1,5 @@
+import { report } from './report';
+
 export function takeTurns(limit: number) {
   const waiting = new Array<() => void>();
 
@@ -38,4 +40,43 @@ export async function inOrder<T>(key: string, task: () => Promise<T>) {
       lines.delete(key);
     }
   }
+}
+
+export function serial() {
+  let pending = Promise.resolve();
+
+  return {
+    flush: () => pending,
+    run: (task: () => Promise<void>) => {
+      pending = pending.then(() => task().catch(report));
+    },
+  };
+}
+
+export function every(
+  ms: number,
+  task: () => Promise<void>,
+  { immediately = false } = {}
+) {
+  let current: Promise<void> | undefined;
+
+  const run = () => {
+    current ??= task()
+      .catch(report)
+      .finally(() => {
+        current = undefined;
+      });
+  };
+
+  const timer = setInterval(run, ms);
+
+  if (immediately) {
+    run();
+  }
+
+  return async () => {
+    clearInterval(timer);
+
+    await current;
+  };
 }
