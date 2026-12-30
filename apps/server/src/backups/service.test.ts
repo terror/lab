@@ -26,6 +26,10 @@ function noon(day: number) {
   return new Date(Date.UTC(2026, 0, day, 12));
 }
 
+function named(day: number, hour: number) {
+  return `2026-01-${String(day).padStart(2, '0')}T${hour}-00-00.000Z`;
+}
+
 function tables(file: string) {
   using database = new Database(file, { readonly: true });
 
@@ -70,6 +74,21 @@ test('each day has one backup and the newest 14 are kept', async () => {
         `2026-01-${String(index + 2).padStart(2, '0')}T12-00-00.000Z`
     )
   );
+});
+
+test('backups made for updates are cleared too, except the last day’s', async () => {
+  for (let day = 1; day <= 16; day++) {
+    await Bun.write(join(folder, named(day, 12), 'version'), 'foo');
+    await Bun.write(join(folder, named(day, 18), 'version'), 'foo');
+  }
+
+  await backUpDaily(folder, new Date(Date.UTC(2026, 0, 17)));
+
+  expect((await readdir(folder)).toSorted()).toEqual([
+    ...Array.from({ length: 13 }, (_, index) => named(index + 3, 18)),
+    named(16, 12),
+    named(16, 18),
+  ]);
 });
 
 test('Lab is backed up before a new version starts', async () => {
