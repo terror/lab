@@ -20,6 +20,7 @@ const schema = z.object({
         .map((pattern) => pattern.trim().toLowerCase())
         .filter(Boolean)
     ),
+  LAB_BACKUP_PATH: z.string().min(1).optional(),
   LAB_CREDENTIALS_KEY: z.string().min(32).optional(),
   LAB_CREDENTIALS_KEY_PREVIOUS: z.string().min(32).optional(),
   LAB_COMPUTER_USERS: z.enum(['admin', 'everyone']).default('admin'),
