@@ -91,7 +91,7 @@ export async function searchChats(
 const DISABLED =
   'Referencing other chats is turned off. The user can turn it on in Settings → Memory.';
 
-async function enabled(api: ToolExecutionApi, context: Context) {
+export async function referencesChats(api: ToolExecutionApi, context: Context) {
   return (
     (
       await api.snapshot(
@@ -130,7 +130,7 @@ const search = readTool({
     ),
   }),
   execute: async ({ after, before, query }, api, context) => {
-    if (!(await enabled(api, context))) {
+    if (!(await referencesChats(api, context))) {
       return failure(DISABLED);
     }
 
@@ -175,7 +175,7 @@ const read = readTool({
     offset: opt(int({ minimum: 0 })),
   }),
   execute: async ({ id, offset }, api, context) => {
-    if (!(await enabled(api, context))) {
+    if (!(await referencesChats(api, context))) {
       return failure(DISABLED);
     }
 

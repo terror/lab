@@ -36,6 +36,14 @@ export type ComputerPlace = (typeof computerPlaces)[number];
 
 export const libraryKinds = ['file', 'image'] as const;
 
+export const runStatuses = [
+  'done',
+  'failed',
+  'quiet',
+  'running',
+  'skipped',
+] as const;
+
 export const travelModes = ['bicycle', 'drive', 'walk'] as const;
 
 export type TravelMode = (typeof travelModes)[number];
@@ -345,6 +353,11 @@ const validators = {
   schedule_delete: details({ task: opt(task) }),
   schedule_list: details({ count: int(), tasks: arr(task) }),
   schedule_run: details({ task: opt(task) }),
+  schedule_runs: details({
+    count: int(),
+    runs: arr(record({ startedAt: str(), status: oneOf(runStatuses) })),
+    title: str(),
+  }),
   schedule_unchanged: details({ note: str() }),
   schedule_update: details({ task: opt(task) }),
   skill_create: compile(skillChange),

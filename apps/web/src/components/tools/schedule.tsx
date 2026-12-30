@@ -1,5 +1,6 @@
 import { TaskClock } from '@/components/ui/task-clock';
-import { untilRun } from '@/lib/time';
+import { capitalized } from '@/lib/format';
+import { dayTime, untilRun } from '@/lib/time';
 import type { ToolDetails } from '@lab/protocol/details';
 import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';
@@ -14,6 +15,14 @@ type Task = ToolDetails<'schedule_list'>['tasks'][number];
 type View = TypedView<
   'schedule_create' | 'schedule_delete' | 'schedule_run' | 'schedule_update'
 >;
+
+const runWords = {
+  done: undefined,
+  failed: 'Failed',
+  quiet: 'Nothing new',
+  running: 'Running',
+  skipped: 'Skipped',
+} as const;
 
 function upcoming({ enabled, nextRunAt }: Task, now = Date.now()) {
   if (!enabled) {
@@ -129,6 +138,22 @@ export const scheduleRenderers = {
     icon: CalendarClock,
     preview: taskPreview(({ description }) => description),
     title: taskTitle('Running a scheduled task', 'Started'),
+  },
+  schedule_runs: {
+    icon: CalendarClock,
+    preview: ({ details }) =>
+      details && (
+        <PreviewList
+          items={details.runs.map(({ startedAt, status }) => ({
+            key: startedAt,
+            label: capitalized(Object.values(dayTime(startedAt)).join(', ')),
+            meta: runWords[status],
+          }))}
+        />
+      ),
+    summary: ({ details }) => counted(details?.count, 'run'),
+    title: ({ active }) =>
+      active ? 'Checking past runs' : 'Checked past runs',
   },
   schedule_unchanged: {
     icon: CalendarClock,

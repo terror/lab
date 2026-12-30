@@ -34,12 +34,15 @@ import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 
+import { flushHistory } from '../chats/history';
+import { referencesChats } from '../chats/history-tools';
+import { flushProjections } from '../chats/projections';
 import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
-import { userTimezone } from '../core/timezone';
+import { dayFormat, userTimezone } from '../core/timezone';
 import { latestMessage } from '../transcript/message-entry';
 import { approve } from '../transcript/outside';
-import { noteRun, quietRun } from './runs';
+import { listRuns, noteRun, quietRun } from './runs';
 import { runNow } from './scheduler';
 import {
   type ScheduleUpdate,
@@ -202,6 +205,68 @@ const scheduleList = readTool({
       output: listing(tasks, {
         empty: 'No scheduled tasks.',
         line,
+      }),
+    };
+  },
+});
+
+const RUN_LENGTH = 400;
+
+function clipped(said: string) {
+  return said.length > RUN_LENGTH ? `${said.slice(0, RUN_LENGTH)}…` : said;
+}
+
+const scheduleRuns = readTool({
+  name: 'schedule_runs',
+  description: descriptions.scheduleRuns,
+  parameters: obj({
+    before: opt(
+      int({
+        description: 'Only runs before this run id, to read further back.',
+        minimum: 1,
+      })
+    ),
+    id,
+  }),
+  execute: async ({ before, id: taskId }, api, context) => {
+    const task = await findTask(await requireOwner(api.conversationId), taskId);
+
+    if (!task) {
+      return failure(missing);
+    }
+
+    await Promise.all([flushProjections(), flushHistory()]);
+
+    const { next, runs } = await listRuns(task.id, before);
+
+    const quotes = await referencesChats(api, context);
+
+    const day = dayFormat(await userTimezone(api.conversationId, api, context));
+
+    const notes = [
+      next === null ? undefined : `Pass before ${next} for older runs.`,
+      quotes
+        ? undefined
+        : 'Answers are left out because referencing other chats is turned off in Settings → Memory.',
+    ].filter(Boolean);
+
+    return {
+      details: {
+        count: runs.length,
+        runs: runs.map(({ startedAt, status }) => ({ startedAt, status })),
+        title: task.title,
+      },
+      output: listing(runs, {
+        empty: 'This task has not run yet.',
+        line: ({ id: run, startedAt, status, text: said }) => {
+          const shown =
+            quotes || status === 'failed' || status === 'skipped' ? said : null;
+
+          const facts = `[${run}] ${day.format(new Date(startedAt))}, ${status}`;
+
+          return shown ? `${facts}: ${clipped(shown)}` : facts;
+        },
+        note: notes.length > 0 ? notes.join(' ') : undefined,
       }),
     };
   },
@@ -431,6 +496,7 @@ export const schedule = defineExtension({
     scheduleDelete,
     scheduleList,
     scheduleRun,
+    scheduleRuns,
     scheduleUnchanged,
     scheduleUpdate,
   ],

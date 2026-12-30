@@ -72,6 +72,7 @@ import scheduleCreate from './tools/schedule_create.jinja' with { type: 'text' }
 import scheduleDelete from './tools/schedule_delete.jinja' with { type: 'text' };
 import scheduleList from './tools/schedule_list.jinja' with { type: 'text' };
 import scheduleRun from './tools/schedule_run.jinja' with { type: 'text' };
+import scheduleRuns from './tools/schedule_runs.jinja' with { type: 'text' };
 import scheduleUnchanged from './tools/schedule_unchanged.jinja' with { type: 'text' };
 import scheduleUpdate from './tools/schedule_update.jinja' with { type: 'text' };
 import skillCreate from './tools/skill_create.jinja' with { type: 'text' };
@@ -166,6 +167,7 @@ export const descriptions = {
   scheduleDelete: fixed(scheduleDelete),
   scheduleList: fixed(scheduleList),
   scheduleRun: fixed(scheduleRun),
+  scheduleRuns: fixed(scheduleRuns),
   scheduleUnchanged: fixed(scheduleUnchanged),
   scheduleUpdate: fixed(scheduleUpdate),
   skillCreate: fixed(skillCreate),
