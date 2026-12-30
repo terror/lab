@@ -17,55 +17,74 @@ import { follows, notTrashed, openChats } from '../core/records';
 
 const table = schema.conversation;
 
-export type Branch = NonNullable<typeof table.$inferSelect.branch>;
-
-export type Parent = {
-  conversationId: ConversationId;
-  entryId: EntryId | null;
+type From<Kind> = {
+  kind: Kind;
+  parentEntryId: EntryId;
+  parentId: ConversationId;
 };
+
+type Branch = From<'fork'> | From<'side'>;
+
+export type Descendant =
+  | Branch
+  | From<'version'>
+  | { kind: 'restart'; parentId: ConversationId };
+
+export type Relation = Descendant | { kind: 'root' };
 
 export type Segment = {
-  branch: Branch | null;
   cutoff: EntryId | undefined;
   id: ConversationId;
-  parent?: Parent;
+  relation: Relation;
 };
 
-export async function placeOf(
-  id: ConversationId
-): Promise<{ branch: Branch | null; parent?: Parent }> {
+export function isBranch(relation: Relation): relation is Branch {
+  return relation.kind === 'fork' || relation.kind === 'side';
+}
+
+export function startOf({ id, relation }: Pick<Segment, 'id' | 'relation'>) {
+  return relation.kind === 'restart' ? relation.parentId : id;
+}
+
+export async function relationOf(id: ConversationId): Promise<Relation> {
   const [row] = await db
     .select({
       branch: table.branch,
-      entryId: table.parentEntryId,
+      parentEntryId: table.parentEntryId,
       parentId: table.parentId,
     })
     .from(table)
     .where(eq(table.id, id));
 
   if (!row || row.parentId === null) {
-    return { branch: null };
+    return { kind: 'root' };
   }
 
-  return {
-    branch: row.branch,
-    parent: { conversationId: row.parentId, entryId: row.entryId },
-  };
+  const { branch, parentEntryId, parentId } = row;
+
+  if (parentEntryId === null) {
+    return { kind: 'restart', parentId };
+  }
+
+  return { kind: branch ?? 'version', parentEntryId, parentId };
 }
 
 export async function lineage(
   id: ConversationId,
   cutoff?: EntryId
 ): Promise<Segment[]> {
-  const { branch, parent } = await placeOf(id);
+  const relation = await relationOf(id);
 
-  const segment = { branch, cutoff, id, parent };
+  const segment = { cutoff, id, relation };
 
-  if (parent === undefined || parent.entryId === null) {
+  if (relation.kind === 'root' || relation.kind === 'restart') {
     return [segment];
   }
 
-  return [segment, ...(await lineage(parent.conversationId, parent.entryId))];
+  return [
+    segment,
+    ...(await lineage(relation.parentId, relation.parentEntryId)),
+  ];
 }
 
 export function within(

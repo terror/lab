@@ -24,7 +24,7 @@ function OriginNote({ origin: { after, chat, kind } }: { origin: Origin }) {
             <Link
               className='text-foreground underline-offset-4 hover:underline'
               params={{ id: chat.id }}
-              search={{ at: after ?? undefined }}
+              search={{ at: after }}
               to='/c/$id'
             >
               {conversationTitle(chat.title)}
@@ -52,7 +52,7 @@ export function originNote(
     return keyed[0]?.row.kind === 'earlier' ? undefined : { content };
   }
 
-  const fork = rowAt(keyed, origin.after ?? 0);
+  const fork = rowAt(keyed, origin.after);
 
   return fork && { after: fork.key, content };
 }

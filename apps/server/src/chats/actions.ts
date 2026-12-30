@@ -26,7 +26,7 @@ import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
-import type { Branch, Parent } from '../transcript/lineage';
+import { type Relation, isBranch } from '../transcript/lineage';
 import { submitMessage } from './messages';
 import { flushProjections } from './projections';
 import { addPeople, sharedAgent } from './sharing';
@@ -215,25 +215,27 @@ export async function startChat(
   {
     agent,
     aside,
-    branch,
     computer,
-    parent,
     people,
     projectId,
+    relation = { kind: 'root' },
     title,
   }: {
     agent?: string;
     aside?: boolean;
-    branch?: Branch;
     computer?: ComputerPlace;
-    parent?: Parent;
     people?: readonly string[];
     projectId?: number;
+    relation?: Relation;
     title?: string;
   },
   start: () => Promise<unknown>
 ) {
   const now = new Date();
+
+  const { kind: _, ...parent } = relation;
+
+  const branch = isBranch(relation) ? relation.kind : undefined;
 
   try {
     await db.transaction(async (tx) => {
@@ -244,8 +246,7 @@ export async function startChat(
         computer,
         id: conversation.id,
         ownerId,
-        parentEntryId: parent?.entryId,
-        parentId: parent?.conversationId,
+        ...parent,
         sharedAt: people && now,
         title,
         ...(branch && { lastMessageAt: now, readAt: now }),

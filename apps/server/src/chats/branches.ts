@@ -21,7 +21,12 @@ import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
-import { type Branch, type Parent, placeOf } from '../transcript/lineage';
+import {
+  type Descendant,
+  isBranch,
+  relationOf,
+  startOf,
+} from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
 import { keepChat, requestTitle, startChat } from './actions';
@@ -52,7 +57,7 @@ export async function branchPoint(
   conversation: Conversation,
   entryId: EntryId,
   role: 'assistant' | 'user'
-) {
+): Promise<{ entry: EntryRecord; relation: Descendant }> {
   const target = await newestEntry(conversation, {
     maxEntryId: entryId,
     minEntryId: entryId,
@@ -67,25 +72,24 @@ export async function branchPoint(
     maxEntryId: toEntryId(entryId - 1),
   });
 
-  if (previous) {
-    const own = previous.conversationId === entry.conversationId;
+  const relation = await relationOf(entry.conversationId);
 
-    return {
-      branch: own ? null : (await placeOf(entry.conversationId)).branch,
-      entry,
-      parent: { conversationId: previous.conversationId, entryId: previous.id },
-    };
+  if (!previous) {
+    const parentId = startOf({ id: entry.conversationId, relation });
+
+    return { entry, relation: { kind: 'restart', parentId } };
   }
 
-  const { parent } = await placeOf(entry.conversationId);
+  if (previous.conversationId !== entry.conversationId && isBranch(relation)) {
+    return { entry, relation };
+  }
 
   return {
-    branch: null,
     entry,
-    parent: {
-      conversationId:
-        parent?.entryId === null ? parent.conversationId : entry.conversationId,
-      entryId: null,
+    relation: {
+      kind: 'version',
+      parentEntryId: previous.id,
+      parentId: previous.conversationId,
     },
   };
 }
@@ -147,8 +151,11 @@ async function regenerate(
   };
 }
 
-async function openBranch(parent: Parent, agent: AgentChange | undefined) {
-  if (parent.entryId === null) {
+async function openBranch(
+  relation: Descendant,
+  agent: AgentChange | undefined
+) {
+  if (relation.kind === 'restart') {
     return harness().createConversation(
       { agent, ownership: { kind: 'ownerless' } },
       BACKGROUND_CONTEXT
@@ -156,12 +163,12 @@ async function openBranch(parent: Parent, agent: AgentChange | undefined) {
   }
 
   const origin = found(
-    await harness().conversation(parent.conversationId, BACKGROUND_CONTEXT),
+    await harness().conversation(relation.parentId, BACKGROUND_CONTEXT),
     'Conversation not found'
   );
 
   const branch = await origin.fork(
-    parent.entryId,
+    relation.parentEntryId,
     { agent, ownership: { kind: 'ownerless' } },
     BACKGROUND_CONTEXT
   );
@@ -180,16 +187,14 @@ async function startBranch(
   {
     agent,
     aside = false,
-    branch,
-    parent,
     projectId,
+    relation,
     start,
   }: {
     agent: AgentChange | undefined;
     aside?: boolean;
-    branch: Branch | null;
-    parent: Parent;
     projectId: number | undefined;
+    relation: Descendant;
     start: (conversation: Conversation) => Promise<unknown>;
   }
 ) {
@@ -199,17 +204,16 @@ async function startBranch(
     BACKGROUND_CONTEXT
   );
 
-  const conversation = await openBranch(parent, agent);
+  const conversation = await openBranch(relation, agent);
 
   return startChat(
     ownerId,
     conversation,
     {
       aside,
-      branch: branch ?? undefined,
       computer: await chatPlace(source.id),
-      parent,
       projectId,
+      relation,
       title: aside ? undefined : (title?.title ?? undefined),
     },
     async () => {
@@ -269,9 +273,12 @@ async function startSide(
       ? modelChange(chosen, model.thinkingLevel)
       : await currentAgent(source),
     aside: true,
-    branch: 'side',
-    parent: { conversationId: entry.conversationId, entryId },
     projectId,
+    relation: {
+      kind: 'side',
+      parentEntryId: entryId,
+      parentId: entry.conversationId,
+    },
     start: async (conversation) => {
       await conversation.commit(async (tx) => {
         const doc = await tx.doc(TitleDoc, conversation.id);
@@ -296,9 +303,8 @@ async function forkFrom(
 ) {
   return startBranch(ownerId, source, {
     agent: await currentAgent(source),
-    branch: 'fork',
-    parent: { conversationId, entryId: id },
     projectId,
+    relation: { kind: 'fork', parentEntryId: id, parentId: conversationId },
     start: (conversation) =>
       conversation.commit(async (tx) => {
         (await tx.doc(TitleDoc, conversation.id)).after = id;
@@ -341,7 +347,7 @@ export async function branchChat(
     return startSide(ownerId, source, projectId, request);
   }
 
-  const { branch, entry, parent } = await branchPoint(
+  const { entry, relation } = await branchPoint(
     source,
     request.entryId,
     roles[request.kind]
@@ -354,9 +360,8 @@ export async function branchChat(
 
   return startBranch(ownerId, source, {
     agent: change,
-    branch,
-    parent,
     projectId,
+    relation,
     start,
   });
 }

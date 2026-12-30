@@ -4,7 +4,12 @@ import { and, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { liveChatsOf } from '../core/records';
-import { type Segment, lineage } from '../transcript/lineage';
+import {
+  type Segment,
+  isBranch,
+  lineage,
+  startOf,
+} from '../transcript/lineage';
 
 const table = schema.conversation;
 
@@ -33,7 +38,7 @@ function before(segment: Segment, below: Segment | undefined) {
     return isNotNull(table.parentEntryId);
   }
 
-  return below?.branch
+  return below && isBranch(below.relation)
     ? lt(table.parentEntryId, segment.cutoff)
     : lte(table.parentEntryId, segment.cutoff);
 }
@@ -59,7 +64,7 @@ export async function chatForks(
 
   const root = segments.at(-1);
 
-  const origin = root?.parent?.conversationId ?? root?.id ?? id;
+  const origin = root ? startOf(root) : id;
 
   const children = await db
     .select({
