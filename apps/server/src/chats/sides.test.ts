@@ -2,7 +2,8 @@ import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { branch, call, create, entries } from '../../test/client';
+import { branch, call, create, entries, failTitle } from '../../test/client';
+import { harness } from '../core/harness';
 import { models } from '../models/models';
 
 async function started() {
@@ -59,6 +60,30 @@ test('a side chat knows the chat up to an answer and is listed once it is kept',
   expect([await listedIn(headers), (await summary(headers, id)).sides]).toEqual(
     [[side, id], [{ after, id: side, title: 'foo' }]]
   );
+});
+
+test('a side chat whose title can’t be asked for is still started', async () => {
+  const conversationOf = harness().conversation.bind(harness());
+
+  spyOn(harness(), 'conversation').mockImplementation(async (...args) => {
+    const conversation = await conversationOf(...args);
+
+    if (conversation) {
+      const fork = conversation.fork.bind(conversation);
+
+      spyOn(conversation, 'fork').mockImplementation(async (...at) =>
+        failTitle(await fork(...at))
+      );
+    }
+
+    return conversation;
+  });
+
+  const { after, headers, id, side } = await started();
+
+  expect((await summary(headers, id)).sides).toEqual([
+    { after, id: side, title: 'foo' },
+  ]);
 });
 
 test('a side chat is titled from the answer it starts at', async () => {

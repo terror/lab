@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { titleChat } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
 import { modelSchema, planStepsSchema } from '@lab/protocol/schemas';
@@ -9,14 +8,18 @@ import { z } from 'zod';
 
 import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
-import { registry } from '../core/registry';
-import { report } from '../core/report';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { findModel, modelChange } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { ownedChat, readChat, readableChat, startOnce } from './actions';
+import {
+  ownedChat,
+  readChat,
+  readableChat,
+  requestTitle,
+  startOnce,
+} from './actions';
 import { answerAsk } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {
@@ -242,7 +245,7 @@ const turns = new Hono()
 
     const withdrawn = await stopAnswer(c.get('user').id, conversation);
 
-    await titleChat(conversation, registry, BACKGROUND_CONTEXT).catch(report);
+    await requestTitle(conversation);
 
     return c.json({ withdrawn });
   });

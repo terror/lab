@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { descriptions, titleChat } from '@lab/harness';
+import { descriptions } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
@@ -9,7 +9,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { createChat } from '../chats/actions';
+import { createChat, requestTitle } from '../chats/actions';
 import { chatState, running } from '../chats/activity';
 import { answerAsk, ask } from '../chats/asks';
 import { chatFailure } from '../chats/ending';
@@ -20,7 +20,6 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChat } from '../core/records';
-import { registry } from '../core/registry';
 import { toolPolicy } from '../core/tool-policy';
 import { env } from '../env';
 import { extensions } from '../extensions';
@@ -323,7 +322,7 @@ const chatStop = changingTool({
 
     await stopAnswer(user.id, conversation);
 
-    await titleChat(conversation, registry, BACKGROUND_CONTEXT);
+    await requestTitle(conversation);
 
     return 'Stopped.';
   },
