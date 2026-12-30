@@ -192,7 +192,12 @@ export const web = defineExtension({
   name: 'lab.web',
   sections: [
     section('web', async () =>
-      (await webAvailable()) ? templates.web : undefined
+      (await webAvailable())
+        ? templates.web
+        : templates.missing({
+            ability: 'search the web or open pages',
+            key: 'an Exa key',
+          })
     ),
   ],
   tools: [webFetch, webSearch],

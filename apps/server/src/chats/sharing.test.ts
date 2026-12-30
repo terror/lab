@@ -14,6 +14,7 @@ import {
   branch,
   call,
   chat,
+  connectProvider,
   create,
   entries,
   pendingToolCall,
@@ -198,6 +199,12 @@ test('people in a shared chat can read it but not manage it, and nobody else can
 
 test('Lab gets only the shared tools and nothing private in a shared chat', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
+
+  const admin = await signInAdmin();
+
+  for (const id of ['exa', 'geoapify', 'vercel-ai-gateway']) {
+    await connectProvider(admin, id);
+  }
 
   await call(owner.headers, 'POST', '/memory', { text: 'secret' });
   await call(owner.headers, 'PATCH', '/memory', { instructions: 'secret' });

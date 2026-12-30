@@ -11,10 +11,10 @@ import { toConversationId } from './core/ids';
 import { registry } from './core/registry';
 import { report } from './core/report';
 import { env } from './env';
-import { extensions } from './extensions';
 import { endStreams } from './http/live-stream';
 import { models } from './models/models';
 import { flushAll } from './pipelines';
+import { readyExtensions } from './services';
 
 const FLUSH_MS = 2_000;
 
@@ -47,7 +47,7 @@ export async function openLabHarness() {
   await purgeDeleted(env.LAB_STORAGE_PATH);
 
   const opened = await openHarness({
-    extensions,
+    extensions: await readyExtensions(),
     models,
     onReport: ({ error, kind }) =>
       report(error, `Chat engine: ${kind}`, { kind }),

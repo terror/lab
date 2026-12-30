@@ -11,6 +11,7 @@ import { NO_KEY, checkLocal, localAddress } from '../models/local';
 import { keyProviders, refreshLocal } from '../models/models';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
+import { refreshTools } from '../services';
 import { searchProviders } from '../web/service';
 
 const connection = validator(
@@ -147,12 +148,16 @@ const providers = new Hono()
       await refreshLocal();
     }
 
+    await refreshTools();
+
     return c.body(null, 204);
   })
   .delete('/:id', keyParam, async (c) => {
     const { id } = provider(c.req.valid('param').id);
 
     await credentials.delete(id);
+
+    await refreshTools();
 
     return c.body(null, 204);
   });

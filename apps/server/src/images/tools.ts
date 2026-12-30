@@ -144,7 +144,10 @@ export const images = defineExtension({
     section('images', async ({ conversationId }) =>
       (await imagesAvailable())
         ? templates.images(await sources(conversationId))
-        : undefined
+        : templates.missing({
+            ability: 'create or edit images',
+            key: 'a Vercel AI Gateway key',
+          })
     ),
   ],
   tools: [imageGenerate, imageShow],
