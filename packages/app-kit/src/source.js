@@ -51,9 +51,11 @@ function createSources(call, follow) {
 
   return {
     changed: (key) =>
-      watchers
-        .get(String(key).replace(/^source:/, ''))
-        ?.forEach((refresh) => void refresh()),
+      watchers.forEach((watching, name) => {
+        if (key === undefined || key === 'source:' + name) {
+          watching.forEach((refresh) => void refresh());
+        }
+      }),
     source,
   };
 }
