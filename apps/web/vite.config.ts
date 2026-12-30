@@ -22,7 +22,7 @@ function compress(): Plugin {
 
       await Promise.all(
         files
-          .filter((file) => /\.(css|html|js|json|svg|wasm)$/.test(file))
+          .filter((file) => /\.(css|html|m?js|json|svg|wasm)$/.test(file))
           .map(async (file) => {
             const path = join(dir, file);
 
