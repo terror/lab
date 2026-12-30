@@ -8,9 +8,9 @@ import type {
 import {
   APPROVED,
   type Approval,
+  type ApprovalDetails,
   type ApprovalRequest,
   DENIED,
-  type FailureDetails,
 } from '@lab/protocol/details';
 
 import { conversationDoc } from './docs';
@@ -92,27 +92,27 @@ export async function requestApproval(
 
   await api.details({ approval }, context);
 
-  return { approval, approved: answer === APPROVED };
+  return approval;
 }
 
 export async function whenApproved<T extends JsonObject>(
-  asked: Promise<{ approval: Approval | undefined; approved: boolean }>,
+  asked: Promise<Approval | undefined>,
   declined: string,
   run: (
     approval: Approval | undefined
   ) => Promise<FailureResult | ToolExecutionResult<T>>
-): Promise<
-  ToolExecutionResult<
-    { approval?: Approval } | FailureDetails | (T & { approval?: Approval })
-  >
-> {
-  const { approval, approved } = await asked;
+): Promise<FailureResult | ToolExecutionResult<ApprovalDetails | T>> {
+  const approval = await asked;
 
-  if (!approved) {
+  if (approval && approval.decision !== APPROVED) {
     return { details: { approval }, output: text(declined) };
   }
 
   const result = await run(approval);
+
+  if (!approval) {
+    return result;
+  }
 
   return { ...result, details: { ...result.details, approval } };
 }

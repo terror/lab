@@ -30,10 +30,10 @@ function ConnectorCard({
 }
 
 const card = ({ details }: View) =>
-  details?.connector && <ConnectorCard connector={details.connector} />;
+  details && <ConnectorCard connector={details.connector} />;
 
 const connectorTitle = namedTitle(
-  ({ details }: View) => details?.connector?.name,
+  ({ details }: View) => details?.connector.name,
   { named: (name) => `the “${name}” connector`, unnamed: 'a connector' }
 );
 

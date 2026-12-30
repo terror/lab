@@ -7,7 +7,9 @@ import { counted, namedTitle, readRange, text } from './format';
 import { PreviewList, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
-type Project = NonNullable<ToolDetails<'project_create'>['project']>;
+type Project = ToolDetails<'project_create'>['project'];
+
+type FileView = TypedView<'project_file_add' | 'project_file_delete'>;
 
 type View = TypedView<'project_create' | 'project_update'>;
 
@@ -24,30 +26,17 @@ function projectItem({ id, name }: Project) {
   };
 }
 
-function projectPreview({ details }: View) {
-  return details?.project ? (
-    <PreviewList items={[projectItem(details.project)]} />
-  ) : undefined;
+function projectPreview({ details }: FileView | View) {
+  return details && <PreviewList items={[projectItem(details.project)]} />;
 }
 
-const projectTitle = namedTitle(({ details }: View) => details?.project?.name, {
+const projectTitle = namedTitle(({ details }: View) => details?.project.name, {
   unnamed: 'a project',
 });
 
-type FileView = TypedView<'project_file_add' | 'project_file_delete'>;
-
-function filePreview({ details }: FileView) {
-  return details?.project ? (
-    <PreviewList items={[projectItem(details.project)]} />
-  ) : undefined;
-}
-
-const changedTitle = namedTitle(
-  ({ details }: FileView) => details?.file?.name,
-  {
-    unnamed: 'a project file',
-  }
-);
+const changedTitle = namedTitle(({ details }: FileView) => details?.file.name, {
+  unnamed: 'a project file',
+});
 
 export const projectRenderers = {
   chat_move: {
@@ -114,12 +103,12 @@ export const projectRenderers = {
   },
   project_file_add: {
     icon: FileText,
-    preview: filePreview,
+    preview: projectPreview,
     title: changedTitle('Adding a project file', 'Added'),
   },
   project_file_delete: {
     icon: FileText,
-    preview: filePreview,
+    preview: projectPreview,
     title: changedTitle('Deleting a project file', 'Deleted'),
   },
   project_file_list: {

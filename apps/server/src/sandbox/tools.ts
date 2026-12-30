@@ -76,7 +76,7 @@ const sandboxExec = waitingTool({
               action: `Run a command that can reach ${list.format(approving)}`,
               summary: [command],
             })
-          : Promise.resolve({ approval: undefined, approved: true });
+          : Promise.resolve(undefined);
 
       return whenApproved(
         asked,
