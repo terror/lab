@@ -35,6 +35,7 @@ type LocalModel = Model<'openai-completions'>;
 
 type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
   Partial<Pick<LocalModel, 'name' | 'reasoning'>> & {
+    guessed?: boolean;
     images: boolean;
     load?: () => Promise<unknown>;
   };
@@ -107,6 +108,7 @@ async function fromLmStudio(ask: Ask): Promise<Found[]> {
       contextWindow:
         model.loaded_instances[0]?.config.context_length ??
         assumed(model.max_context_length),
+      guessed: model.loaded_instances.length === 0,
       id: model.key,
       images: model.capabilities?.vision ?? false,
       name: model.display_name,
@@ -130,6 +132,7 @@ async function fromOllama(ask: Ask): Promise<Found[]> {
     )
     .map(({ capabilities, details, name }) => ({
       contextWindow: windows.get(name) ?? assumed(details.context_length),
+      guessed: !windows.has(name),
       id: name,
       images: capabilities.includes('vision'),
       reasoning: capabilities.includes('thinking'),
@@ -213,17 +216,31 @@ function asker(address: string, key: string, signal?: AbortSignal): Ask {
   };
 }
 
-export async function discover(
+async function discover(
   address: string,
   key: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  known: readonly LocalModel[] = []
 ): Promise<LocalModel[]> {
   const found = await find(asker(address, key, signal));
 
-  return found.map(
-    ({ contextWindow, id, images, name = id, reasoning = false }) => ({
+  const baseUrl = `${address}/v1`;
+
+  const windows = new Map(
+    known
+      .filter((model) => model.baseUrl === baseUrl)
+      .map(({ contextWindow, id }) => [id, contextWindow])
+  );
+
+  return found.map(({ guessed, id, images, name = id, ...model }) => {
+    const { reasoning = false } = model;
+
+    const contextWindow =
+      (guessed ? windows.get(id) : undefined) ?? model.contextWindow;
+
+    return {
       api: 'openai-completions',
-      baseUrl: `${address}/v1`,
+      baseUrl,
       compat: {
         maxTokensField: 'max_tokens',
         supportsDeveloperRole: false,
@@ -239,12 +256,15 @@ export async function discover(
       provider: LOCAL,
       reasoning,
       ...(reasoning && { thinkingLevelMap: { off: 'none' } }),
-    })
-  );
+    };
+  });
 }
+
+type Refresh = () => Promise<void>;
 
 async function fitted<T extends Model<string>>(
   model: T,
+  refresh: Refresh,
   { apiKey = NO_KEY, signal }: StreamOptions = {}
 ): Promise<T> {
   const ask = asker(localAddress(model.baseUrl), apiKey, signal);
@@ -257,7 +277,12 @@ async function fitted<T extends Model<string>>(
     ? await listed.load().then(look, () => listed)
     : listed;
 
-  const contextWindow = found?.contextWindow ?? model.contextWindow;
+  const contextWindow =
+    found && !found.guessed ? found.contextWindow : model.contextWindow;
+
+  if (contextWindow !== model.contextWindow) {
+    await refresh();
+  }
 
   if (contextWindow < MIN_CONTEXT) {
     throw new Error(SMALL_CONTEXT);
@@ -270,7 +295,7 @@ async function fitted<T extends Model<string>>(
   };
 }
 
-function streams(): ProviderStreams {
+function streams(refresh: Refresh): ProviderStreams {
   const api = openAICompletionsApi();
 
   const fetch = localFetch as typeof globalThis.fetch;
@@ -280,7 +305,7 @@ function streams(): ProviderStreams {
       lazyStream(
         model,
         async () =>
-          api.stream(await fitted(model, options), context, {
+          api.stream(await fitted(model, refresh, options), context, {
             ...options,
             fetch,
           }),
@@ -291,7 +316,7 @@ function streams(): ProviderStreams {
       lazyStream(
         model,
         async () =>
-          api.streamSimple(await fitted(model, options), context, {
+          api.streamSimple(await fitted(model, refresh, options), context, {
             ...options,
             fetch,
           }),
@@ -323,28 +348,35 @@ export async function checkLocal(address: string, key: string) {
   }
 }
 
-export const local = createProvider({
-  api: streams(),
-  auth: {
-    apiKey: {
-      name: 'Local models',
-      resolve: async ({ credential }) =>
-        credential?.env?.address
-          ? {
-              auth: { apiKey: credential.key ?? NO_KEY },
-              env: credential.env,
-            }
-          : undefined,
+export function localProvider(refresh: Refresh) {
+  return createProvider({
+    api: streams(refresh),
+    auth: {
+      apiKey: {
+        name: 'Local models',
+        resolve: async ({ credential }) =>
+          credential?.env?.address
+            ? {
+                auth: { apiKey: credential.key ?? NO_KEY },
+                env: credential.env,
+              }
+            : undefined,
+      },
     },
-  },
-  fetchModels: async ({ credential, signal }) =>
-    credential?.type === 'api_key' && credential.env?.address
-      ? discover(credential.env.address, credential.key ?? NO_KEY, signal)
-      : [],
-  id: LOCAL,
-  models: [],
-  name: 'Local models',
-});
+    fetchModels: async ({ credential, signal, stored }) =>
+      credential?.type === 'api_key' && credential.env?.address
+        ? discover(
+            credential.env.address,
+            credential.key ?? NO_KEY,
+            signal,
+            stored?.models as LocalModel[] | undefined
+          )
+        : [],
+    id: LOCAL,
+    models: [],
+    name: 'Local models',
+  });
+}
 
 export const savedModels: ModelsStore = {
   delete: async (providerId) => {

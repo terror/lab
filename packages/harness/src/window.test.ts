@@ -24,7 +24,7 @@ test('chats with small models are compacted to fit them', () => {
       reserveTokens: 16_384,
     },
     'faux/foo': {
-      backgroundTokens: 4096,
+      backgroundTokens: 0,
       keepRecentTokens: 4096,
       reserveTokens: 8192,
     },

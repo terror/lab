@@ -14,7 +14,7 @@ import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { env } from '../env';
-import { local, savedModels } from './local';
+import { localProvider, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
 
 export const models = builtinModels({
@@ -26,8 +26,6 @@ export const models = builtinModels({
   modelsStore: savedModels,
 });
 
-models.setProvider(local);
-
 const REFRESH_MS = 30_000;
 
 let refreshedAt = 0;
@@ -37,6 +35,8 @@ export async function refreshLocal() {
 
   await models.refresh({ force: true, providers: [LOCAL] });
 }
+
+models.setProvider(localProvider(refreshLocal));
 
 export async function restoreLocal() {
   await models.refresh({ allowNetwork: false, providers: [LOCAL] });
