@@ -145,7 +145,8 @@ export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
   const recognition = useRecognition(onDraftChange);
   const recording = useRecording(onDraftChange);
 
-  const dictation = inHomeScreenApp() ? recording : recognition;
+  const dictation =
+    inHomeScreenApp() || recording.own ? recording : recognition;
 
   useAwake(dictation.state.kind === 'listening');
 

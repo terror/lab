@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
+import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
 import { invalidateAll, useRefreshMutation } from './mutations';
 
@@ -41,6 +42,7 @@ export function useProviderUpdate<T = void>(
       invalidateAll(queryClient, [
         providersQueryOptions.queryKey,
         modelsQueryOptions.queryKey,
+        dictationQueryOptions.queryKey,
       ]),
   });
 }

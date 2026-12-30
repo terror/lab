@@ -13,7 +13,8 @@ that does them. Add keys in Settings, then Providers, or from a terminal:
 | Hosted models                                       | Any provider in the list, such as Anthropic, OpenAI or OpenRouter |
 | Web search                                          | [Exa, with or without a key, or SearXNG](search.md)               |
 | Maps and places                                     | [Geoapify](https://www.geoapify.com)                              |
-| Pictures and dictation                              | [Vercel AI Gateway](https://vercel.com/ai-gateway)                |
+| Pictures                                            | [Vercel AI Gateway](https://vercel.com/ai-gateway)                |
+| Dictation                                           | [Your own speech server, or Vercel AI Gateway](dictation.md)      |
 | A computer where Lab runs code and works with files | [One next to Lab, or Vercel Sandbox](computer.md)                 |
 
 Lab hides what isn’t connected, so the model doesn’t try to use it.

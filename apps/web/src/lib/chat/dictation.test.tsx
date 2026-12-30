@@ -217,20 +217,28 @@ test('sending ignores what dictation hears late', async () => {
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
 });
 
-async function renderRecorder(
-  written: () => Response | Promise<Response>,
-  onSubmit?: (content: string) => void
-) {
+function openFromHomeScreen() {
   vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 
   Object.assign(navigator, { standalone: true });
 
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'standalone');
+  });
+}
+
+async function renderRecorder(
+  written: () => Response | Promise<Response>,
+  onSubmit?: (content: string) => void,
+  own = false
+) {
+  if (!own) {
+    openFromHomeScreen();
+  }
+
   const context = new AudioContext();
 
-  onTestFinished(async () => {
-    Reflect.deleteProperty(navigator, 'standalone');
-    await context.close();
-  });
+  onTestFinished(() => context.close());
 
   const { stream } = context.createMediaStreamDestination();
 
@@ -244,7 +252,7 @@ async function renderRecorder(
     }
 
     if (init?.method !== 'POST') {
-      return Response.json({ available: true });
+      return Response.json({ available: true, own });
     }
 
     bodies.push(init.body);
@@ -254,7 +262,10 @@ async function renderRecorder(
 
   return {
     bodies,
-    screen: await render(FakeRecognition, { handler, onSubmit }),
+    screen: await render(own ? undefined : FakeRecognition, {
+      handler,
+      onSubmit,
+    }),
     stream,
   };
 }
@@ -276,6 +287,21 @@ test('the home screen app records what you say and writes it down', async () => 
     ),
     stream.getTracks().map(({ readyState }) => readyState),
   ]).toEqual([[[true, 'audio/webm']], ['ended']]);
+});
+
+test('with your own speech server, every browser records what you say', async () => {
+  const { bodies, screen } = await renderRecorder(
+    () => Response.json({ text: 'bar' }),
+    undefined,
+    true
+  );
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.getByRole('button', { name: 'Stop dictation' }).click();
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo bar');
+
+  expect(bodies.length).toBe(1);
 });
 
 test('sending while recording writes down what you said first', async () => {

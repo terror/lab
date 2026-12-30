@@ -1,7 +1,7 @@
 import { call, client } from '@/lib/data/client';
+import { dictationQueryOptions } from '@/lib/data/dictation';
 import { notifyError, notifyWhile, retryToast } from '@/lib/feel/notify';
-import { inHomeScreenApp } from '@/lib/native';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   type Dispatch,
   type SetStateAction,
@@ -26,13 +26,6 @@ const reasons: Record<string, string | undefined> = {
   NotAllowedError: failures['not-allowed'],
   NotFoundError: failures['audio-capture'],
 };
-
-const dictationQueryOptions = queryOptions({
-  queryKey: ['dictation'],
-  queryFn: ({ signal }) =>
-    call(client.dictation.$get(undefined, { init: { signal } })),
-  staleTime: Infinity,
-});
 
 function reason(error: unknown) {
   if (error instanceof DOMException) {
@@ -101,10 +94,7 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
   const canceling = useRef<AbortController>(undefined);
   const stopping = useRef<AbortController>(undefined);
 
-  const { data } = useQuery({
-    ...dictationQueryOptions,
-    enabled: inHomeScreenApp(),
-  });
+  const { data } = useQuery(dictationQueryOptions);
 
   useEffect(() => () => canceling.current?.abort(), []);
 
@@ -181,9 +171,10 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
     cancel,
     holding: state.kind === 'listening' || state.kind === 'writing',
     onType: () => undefined,
+    own: data?.own === true,
     start,
     state,
     stop,
-    supported: data?.available === true,
+    supported: data?.available === true && window.isSecureContext,
   };
 }

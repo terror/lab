@@ -14,6 +14,7 @@ import { artifactIdParam, artifactIds } from '@/lib/data/artifact-ids';
 import { useUser } from '@/lib/data/auth';
 import { loadProjectChats, loadSidebar } from '@/lib/data/chat-lists';
 import { openConversation } from '@/lib/data/conversation-stream';
+import { dictationQueryOptions } from '@/lib/data/dictation';
 import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
 import { projectsQueryOptions } from '@/lib/data/projects';
@@ -105,6 +106,7 @@ const chatRoute = createRoute({
   id: 'chat',
   loader: async () => {
     await Promise.allSettled([
+      loadOnce(queryClient, { ...dictationQueryOptions, retry: false }),
       loadOnce(queryClient, { ...modelsQueryOptions, retry: false }),
       queryClient.query({ ...projectsQueryOptions, retry: false }),
       loadSidebar(),
