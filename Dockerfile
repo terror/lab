@@ -23,8 +23,11 @@ WORKDIR /app
 COPY --from=dependencies /app/node_modules node_modules
 COPY --from=dependencies /app/apps/server/node_modules apps/server/node_modules
 COPY --from=dependencies /app/packages/db packages/db
+COPY --from=build /app/apps/cli/dist apps/cli/dist
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
+
+RUN chmod +x apps/cli/dist/main.js && ln -s /app/apps/cli/dist/main.js /usr/local/bin/lab
 
 ENV NODE_ENV=production
 ENV LAB_HOST=0.0.0.0
@@ -35,4 +38,4 @@ ENV RAILWAY_GIT_COMMIT_SHA=$LAB_COMMIT
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "bun apps/server/dist/backup.js before-update && bun packages/db/src/migrate.ts && exec bun apps/server/dist/server.js"]
+CMD ["sh", "-c", "lab backup --before-update && bun packages/db/src/migrate.ts && exec bun apps/server/dist/server.js"]

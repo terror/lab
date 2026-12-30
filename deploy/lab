@@ -67,34 +67,52 @@ restore() {
     fail "There is no backup named $1"
 
   docker compose stop lab
-  docker compose run --rm --no-deps lab bun apps/server/dist/restore.js "$1"
+  docker compose --progress quiet run --rm --no-deps -T lab lab restore "$1"
   start
 }
 
-case ${1:-} in
+usage() {
+  cat << 'EOF'
+Usage: ./lab COMMAND
+
+Server
+  start        Start Lab
+  stop         Stop Lab
+  restart      Stop Lab and start it again
+  update       Update Lab to the latest version
+  address URL  Change the address people open Lab at
+  logs         Show what Lab is doing
+
+EOF
+
+  docker compose --progress quiet run --rm --no-deps -T lab lab help
+}
+
+inside() {
+  [ -n "$(docker compose ps --quiet --status running lab)" ] ||
+    fail 'Lab is not running. Start it with `./lab start`.'
+
+  if [ -t 0 ] && [ -t 1 ]; then
+    exec docker compose exec lab lab "$@"
+  else
+    exec docker compose exec -T lab lab "$@"
+  fi
+}
+
+case ${1:-help} in
   address)
     save LAB_ORIGIN "${2:?Pass the address people open, such as https://lab.example.com}"
     start
     ;;
-  backup) docker compose exec lab bun apps/server/dist/backup.js ;;
-  backups) ls backups ;;
+  help | -h | --help) usage ;;
   logs) docker compose logs --follow --tail 200 lab ;;
+  restart)
+    docker compose stop
+    start
+    ;;
   restore) restore "${2:-}" ;;
   start) start ;;
   stop) docker compose stop ;;
   update) update "${2:-}" ;;
-  *)
-    cat << 'EOF'
-Usage: ./lab COMMAND
-
-  address URL    Change the address people open Lab at
-  backup         Back up Lab now
-  backups        List the backups
-  logs           Show what Lab is doing
-  restore NAME   Go back to a backup
-  start          Start Lab
-  stop           Stop Lab
-  update         Update Lab to the latest version
-EOF
-    ;;
+  *) inside "$@" ;;
 esac

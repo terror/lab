@@ -13,6 +13,22 @@
         "typescript": "^7.1.2",
       },
     },
+    "apps/cli": {
+      "name": "@lab/cli",
+      "dependencies": {
+        "@earendil-works/chord": "1.12.0",
+        "@earendil-works/pi-durable": "1.12.0",
+        "@lab/protocol": "workspace:*",
+        "@lab/server": "workspace:*",
+        "eventsource-parser": "^3.1.1",
+        "hono": "^5.0.6",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@earendil-works/pi-ai": "1.12.0",
+        "@types/bun": "^1.5.0",
+      },
+    },
     "apps/desktop": {
       "name": "@lab/desktop",
       "devDependencies": {
@@ -435,6 +451,8 @@
     "@kurkle/color": ["@kurkle/color@0.6.6", "", {}, "sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg=="],
 
     "@lab/app-kit": ["@lab/app-kit@workspace:packages/app-kit"],
+
+    "@lab/cli": ["@lab/cli@workspace:apps/cli"],
 
     "@lab/db": ["@lab/db@workspace:packages/db"],
 

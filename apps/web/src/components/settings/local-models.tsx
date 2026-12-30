@@ -7,36 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { type LocalTrial, useTryLocal } from '@/lib/data/local-models';
+import { useTryLocal } from '@/lib/data/local-models';
 import { modelsQueryOptions } from '@/lib/data/models';
-import { plural } from '@/lib/format';
-import { assertNever } from '@lab/protocol/assert';
-import { LOCAL } from '@lab/protocol/local';
+import { LOCAL, type LocalTrial, trialVerdict } from '@lab/protocol/local';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-
-function wait(seconds: number) {
-  return seconds < 90
-    ? plural(seconds, 'second')
-    : plural(Math.round(seconds / 60), 'minute');
-}
-
-function verdict(trial: LocalTrial) {
-  switch (trial.kind) {
-    case 'failed':
-      return trial.message;
-    case 'ready':
-      return `Works with Lab. The first answer in a chat takes about ${wait(trial.seconds)}, and later ones are quicker.`;
-    case 'slow':
-      return 'Too slow for Lab here. It didn’t finish within 5 minutes.';
-    case 'small_context':
-      return 'Its context length is set below 32,000 tokens, which is too little for Lab.';
-    case 'toolless':
-      return 'It answers but didn’t use a tool when asked, so most of Lab won’t work with it.';
-    default:
-      return assertNever(trial);
-  }
-}
 
 export function LocalModels({ onClose }: { onClose: () => void }) {
   const catalog = useQuery(modelsQueryOptions);
@@ -76,7 +51,7 @@ export function LocalModels({ onClose }: { onClose: () => void }) {
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
                   <span className='truncate font-medium'>{name}</span>
                   <output className='text-muted-foreground'>
-                    {trial && verdict(trial)}
+                    {trial && trialVerdict(trial)}
                   </output>
                 </div>
                 <Button
