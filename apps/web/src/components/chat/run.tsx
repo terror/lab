@@ -1,5 +1,4 @@
 import {
-  type Backoff,
   callsOf,
   countdown,
   currentCall,
@@ -33,8 +32,9 @@ import {
 } from '@/components/ui/trace';
 import { useKeptWaiting } from '@/lib/chat/asking';
 import type { Call } from '@/lib/chat/parts';
-import { type Clock, presence, usePresence } from '@/lib/chat/presence';
+import { presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
+import type { LiveRun } from '@/lib/chat/run-phase';
 import { type Step, worked } from '@/lib/chat/spans';
 import { useSteady } from '@/lib/chat/steady';
 import { ToolHistory } from '@/lib/chat/tool-history';
@@ -85,25 +85,25 @@ const stages = {
 };
 
 export type Live = {
-  activity: string | undefined;
   calls: readonly Call[];
-  clock: Clock | undefined;
+  live: LiveRun;
   progress: Progress;
   results: Results;
-  retry: Backoff | undefined;
   writing: boolean;
 };
 
 export function useLive({
-  activity,
   calls,
-  clock,
+  live: { clock, step },
   progress,
   results,
-  retry,
   writing,
 }: Live) {
   const history = useContext(ToolHistory);
+
+  const activity = step.kind === 'thinking' ? step.activity : undefined;
+
+  const retrying = step.kind === 'retrying';
 
   const done = calls.filter(({ id }) => results.has(id));
 
@@ -154,7 +154,7 @@ export function useLive({
   const verbs = [
     asking && pending && 'Waiting for your approval',
     asking && 'Waiting for your answer',
-    retry && 'Retrying',
+    retrying && 'Retrying',
     past(settled),
     current && view && stepTitle(current.name, view, 'running'),
     writing && 'Writing',
@@ -164,7 +164,7 @@ export function useLive({
 
   const steady = useSteady(verb, HOLD_MS);
 
-  const label = retry ? verb : steady;
+  const label = retrying ? verb : steady;
 
   const pose = shown.pose === 'working' ? workOf(current) : shown.pose;
 
@@ -184,7 +184,7 @@ export function useLive({
       ) : (
         <LiveMark className='size-3.5' state={state} />
       ),
-    paused: asking || retry !== undefined,
+    paused: asking || retrying,
     prompt: asking ? prompt : undefined,
     target: asking && current ? anchor(current.id) : undefined,
     tick: label === past(done.at(-1)),
@@ -220,7 +220,12 @@ export function Verb({
 }
 
 function LiveLine({ open, ...run }: Live & { open: boolean }) {
-  const { calls, clock, retry } = run;
+  const {
+    calls,
+    live: { clock, step },
+  } = run;
+
+  const retry = step.kind === 'retrying' ? step.backoff : undefined;
 
   const { band, elapsed, label, mark, paused, pose, slow, stall, tick, verb } =
     useLive(run);
@@ -231,7 +236,7 @@ function LiveLine({ open, ...run }: Live & { open: boolean }) {
 
   const steps = timed && calls.length > 0;
 
-  const now = clock && clock.start + clock.waited + elapsed;
+  const now = clock.start + clock.waited + elapsed;
 
   const wait = retry && countdown(retry, now);
 
@@ -335,24 +340,21 @@ export const RunHead = createContext<
   ((element: HTMLElement | null) => void) | undefined
 >(undefined);
 
-export type RunProps = Omit<Live, 'calls'> & {
+export type RunProps = Omit<Live, 'calls' | 'live'> & {
+  live: LiveRun | undefined;
   span: Span | undefined;
   steps: readonly Step[];
-  working: boolean;
 };
 
 export function Run({
-  activity,
-  clock,
   failed,
   hop,
   latest,
+  live,
   progress,
   results,
-  retry,
   span,
   steps,
-  working,
   writing,
 }: RunProps & { failed: boolean; hop: Hop; latest: boolean }) {
   const living = useMoment('run.mark');
@@ -366,19 +368,17 @@ export function Run({
   const [only] = calls;
 
   const single =
-    !working && calls.length === 1 && (total ?? 0) < presence.bands.summary;
+    !live && calls.length === 1 && (total ?? 0) < presence.bands.summary;
 
   return (
     <TraceCollapsible onOpenChange={setOpen} open={open}>
-      {working ? (
+      {live ? (
         <LiveLine
-          activity={activity}
           calls={calls}
-          clock={clock}
+          live={live}
           open={open}
           progress={progress}
           results={results}
-          retry={retry}
           writing={writing}
         />
       ) : (
@@ -407,7 +407,7 @@ export function Run({
                 progress={progress.get(step.call.id)}
                 result={results.get(step.call.id)}
                 span={step.span}
-                working={working}
+                working={live !== undefined}
               />
             ) : (
               <Pause key={step.key} kind={step.kind} span={step.span} />

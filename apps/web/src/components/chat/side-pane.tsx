@@ -153,7 +153,7 @@ export function useSidePane({
   onQuote,
   onSide,
   side,
-  transcript: { busy, keyed, last },
+  transcript: { keyed, last, live },
 }: {
   beside: boolean | undefined;
   id: number;
@@ -227,7 +227,7 @@ export function useSidePane({
     if (
       row?.kind !== 'assistant' ||
       row.state !== 'saved' ||
-      (busy && row === last)
+      (live && row === last)
     ) {
       return undefined;
     }

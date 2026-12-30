@@ -99,16 +99,12 @@ function untilNext(now: number, clock: Clock) {
 }
 
 export function usePresence(
-  clock: Clock | undefined,
+  clock: Clock,
   events: Omit<Events, 'quiet'>
 ): Presence {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!clock) {
-      return undefined;
-    }
-
     let timer: number;
 
     const arm = () => {
@@ -125,13 +121,6 @@ export function usePresence(
 
     return () => window.clearTimeout(timer);
   }, [clock]);
-
-  if (!clock) {
-    return {
-      ...presenceFor(presence.bands.verb, { ...events, quiet: 0 }),
-      elapsed: 0,
-    };
-  }
 
   const current = Math.max(now, clock.at);
 

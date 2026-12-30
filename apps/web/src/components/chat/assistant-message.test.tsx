@@ -1,6 +1,8 @@
+import type { LiveRun } from '@/lib/chat/run-phase';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';
+import { running, savedReply, streamingReply } from '@/test/replies';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
@@ -34,11 +36,9 @@ test('a finished turn folds only its steps behind how long it worked', async () 
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={parts}
       progress={new Map()}
       results={results}
-      span={{ end: 151_000, start: 0 }}
-      streaming={false}
+      row={savedReply(parts, { span: { end: 151_000, start: 0 } })}
     />
   );
 
@@ -66,11 +66,10 @@ test('a running turn says what it is doing on one line and keeps its steps folde
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={parts.slice(0, 3)}
+      live={running()}
       progress={new Map()}
       results={new Map([['a', { output: 'foo', status: 'done' }]])}
-      streaming
-      working
+      row={streamingReply(parts.slice(0, 3))}
     />
   );
 
@@ -86,18 +85,17 @@ test('a running turn says what it is doing on one line and keeps its steps folde
 test('a pending question waits for an answer instead of working', async () => {
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={[
+      live={running()}
+      progress={new Map()}
+      results={new Map()}
+      row={streamingReply([
         {
           arguments: { options: ['foo'], question: 'bar' },
           id: 'a',
           name: 'ask_user',
           type: 'toolCall',
         },
-      ]}
-      progress={new Map()}
-      results={new Map()}
-      streaming
-      working
+      ])}
     />
   );
 
@@ -110,15 +108,6 @@ test('a stopped question or approval can no longer be answered', async () => {
   const { screen } = await renderWithQuery(
     <ToolConversation value={7}>
       <AssistantMessage
-        parts={[
-          {
-            arguments: { options: ['foo'], question: 'bar' },
-            id: 'a',
-            name: 'ask_user',
-            type: 'toolCall',
-          },
-          { arguments: {}, id: 'b', name: 'trash_purge', type: 'toolCall' },
-        ]}
         progress={new Map()}
         results={
           new Map([
@@ -140,7 +129,15 @@ test('a stopped question or approval can no longer be answered', async () => {
             ],
           ])
         }
-        streaming={false}
+        row={savedReply([
+          {
+            arguments: { options: ['foo'], question: 'bar' },
+            id: 'a',
+            name: 'ask_user',
+            type: 'toolCall',
+          },
+          { arguments: {}, id: 'b', name: 'trash_purge', type: 'toolCall' },
+        ])}
       />
     </ToolConversation>
   );
@@ -159,15 +156,14 @@ test('a stopped question or approval can no longer be answered', async () => {
 function turn(finished: readonly string[]) {
   return (
     <AssistantMessage
-      parts={parts.slice(0, 3)}
+      live={running()}
       progress={new Map()}
       results={
         new Map(
           finished.map((id) => [id, { output: '', status: 'done' } as const])
         )
       }
-      streaming
-      working
+      row={streamingReply(parts.slice(0, 3))}
     />
   );
 }
@@ -218,12 +214,10 @@ test('a turn that is writing its reply says so on the same line', async () => {
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={parts}
+      live={running()}
       progress={new Map()}
       results={results}
-      span={{ end: 5_000, start: 0 }}
-      streaming
-      working
+      row={streamingReply(parts, { end: 5_000, start: 0 })}
     />
   );
 
@@ -239,16 +233,6 @@ test('time spent waiting for an answer is not counted as work', async () => {
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={[
-        {
-          arguments: { options: ['foo', 'bar'], question: 'baz' },
-          id: 'a',
-          name: 'ask_user',
-          type: 'toolCall',
-        },
-        parts[0],
-        { text: 'qux', type: 'text' },
-      ]}
       progress={new Map()}
       results={
         new Map<string, ToolResult>([
@@ -262,8 +246,19 @@ test('time spent waiting for an answer is not counted as work', async () => {
           ],
         ])
       }
-      span={{ end: 65_000, start: 0 }}
-      streaming={false}
+      row={savedReply(
+        [
+          {
+            arguments: { options: ['foo', 'bar'], question: 'baz' },
+            id: 'a',
+            name: 'ask_user',
+            type: 'toolCall',
+          },
+          parts[0],
+          { text: 'qux', type: 'text' },
+        ],
+        { span: { end: 65_000, start: 0 } }
+      )}
     />
   );
 
@@ -275,11 +270,9 @@ test('unfinished actions settle as stopped once the turn ends', async () => {
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={parts.slice(0, 3)}
       progress={new Map()}
       results={new Map([['b', { output: '', status: 'stopped' }]])}
-      span={{ end: 5_000, start: 0 }}
-      streaming={false}
+      row={savedReply(parts.slice(0, 3), { span: { end: 5_000, start: 0 } })}
     />
   );
 
@@ -296,16 +289,16 @@ test('unfinished actions settle as stopped once the turn ends', async () => {
 });
 
 function reply(working: boolean, hop?: 'proud') {
+  const span = { end: 151_000, start: 0 };
+
   return (
     <AssistantMessage
       hop={hop}
       latest={!working}
-      parts={parts}
+      live={working ? running() : undefined}
       progress={new Map()}
       results={results}
-      span={{ end: 151_000, start: 0 }}
-      streaming={working}
-      working={working}
+      row={working ? streamingReply(parts, span) : savedReply(parts, { span })}
     />
   );
 }
@@ -347,9 +340,7 @@ test('a running turn’s mark shows the kind of work it is doing', async () => {
 function approval(decision?: 'approved') {
   return (
     <AssistantMessage
-      parts={[
-        { arguments: {}, id: 'a', name: 'trash_purge', type: 'toolCall' },
-      ]}
+      live={running()}
       progress={
         new Map([
           [
@@ -363,8 +354,9 @@ function approval(decision?: 'approved') {
         ])
       }
       results={new Map()}
-      streaming
-      working
+      row={streamingReply([
+        { arguments: {}, id: 'a', name: 'trash_purge', type: 'toolCall' },
+      ])}
     />
   );
 }
@@ -416,12 +408,10 @@ function attempt(state: keyof typeof attempts, slip = false) {
     <AssistantMessage
       {...attempts[state]}
       latest
-      parts={parts}
       progress={new Map()}
       results={results}
+      row={savedReply(parts, { span: { end: 5_000, start: 0 } })}
       slip={slip}
-      span={{ end: 5_000, start: 0 }}
-      streaming={false}
     />
   );
 }
@@ -455,11 +445,10 @@ async function spin(failure: 'aborted' | 'model_error') {
     <AssistantMessage
       failure={failure}
       latest
-      onRetry={() => undefined}
-      parts={[{ text: 'foo', type: 'text' }]}
+      onBranch={() => undefined}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
+      row={savedReply([{ text: 'foo', type: 'text' }])}
     />
   );
 
@@ -496,11 +485,9 @@ async function lowBalance(admin: boolean, provider: string) {
   const { screen } = await renderWithQuery(
     <AssistantMessage
       failure='low_balance'
-      model={{ id: 'foo', provider }}
-      parts={[]}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
+      row={savedReply([], { model: { id: 'foo', provider } })}
     />,
     client
   );
@@ -528,12 +515,13 @@ test('only an admin low on OpenRouter credits is told where to add them', async 
 function thinkingSince(at: number) {
   return (
     <AssistantMessage
-      clock={{ at, linked: true, start: 100_000, waited: 0 }}
-      parts={parts.slice(0, 1)}
+      live={{
+        clock: { at, linked: true, start: 100_000, waited: 0 },
+        step: { kind: 'thinking' },
+      }}
       progress={new Map()}
       results={new Map([['a', { output: '', status: 'done' }]])}
-      streaming={false}
-      working
+      row={savedReply(parts.slice(0, 1))}
     />
   );
 }
@@ -606,7 +594,6 @@ test('a finished turn’s steps say how long they took and where the model thoug
 
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={[{ thinking: 'foo', type: 'thinking' }, ...parts]}
       progress={new Map()}
       results={
         new Map<string, ToolResult>([
@@ -621,12 +608,13 @@ test('a finished turn’s steps say how long they took and where the model thoug
           ['b', { output: '', status: 'done' }],
         ])
       }
-      rounds={[
-        { at: 0, parts: 2, span: { end: 4_000, start: 0 } },
-        { at: 2, parts: 3, span: { end: 16_000, start: 15_000 } },
-      ]}
-      span={{ end: 16_000, start: 0 }}
-      streaming={false}
+      row={savedReply([{ thinking: 'foo', type: 'thinking' }, ...parts], {
+        rounds: [
+          { at: 0, parts: 2, span: { end: 4_000, start: 0 } },
+          { at: 2, parts: 3, span: { end: 16_000, start: 15_000 } },
+        ],
+        span: { end: 16_000, start: 0 },
+      })}
     />
   );
 
@@ -647,7 +635,6 @@ test('a finished turn’s steps say how long they took and where the model thoug
 test('a short one-step turn’s receipt is the step itself', async () => {
   const { screen } = await renderWithQuery(
     <AssistantMessage
-      parts={parts.slice(0, 2)}
       progress={new Map()}
       results={
         new Map([
@@ -661,8 +648,7 @@ test('a short one-step turn’s receipt is the step itself', async () => {
           ],
         ])
       }
-      span={{ end: 2_000, start: 0 }}
-      streaming={false}
+      row={savedReply(parts.slice(0, 2), { span: { end: 2_000, start: 0 } })}
     />
   );
 
@@ -687,25 +673,27 @@ test('a model backing off shows on the line with its countdown and reason', asyn
     vi.useRealTimers();
   });
 
-  const { screen } = await renderWithQuery(retrying());
+  const { screen } = await renderWithQuery(trying({ kind: 'thinking' }));
 
-  await screen.rerender(retrying({ at: 104_000, error: 'foo' }));
+  await screen.rerender(
+    trying({ backoff: { at: 104_000, error: 'foo' }, kind: 'retrying' })
+  );
 
   expect(
     screen.container.querySelector('[data-slot=run-line-row]')?.textContent
   ).toBe('Retryingin 4s·fooRetrying');
 });
 
-function retrying(backoff?: { at: number; error: string }) {
+function trying(step: LiveRun['step']) {
   return (
     <AssistantMessage
-      backoff={backoff}
-      clock={{ at: 100_000, linked: true, start: 100_000, waited: 0 }}
-      parts={[]}
+      live={{
+        clock: { at: 100_000, linked: true, start: 100_000, waited: 0 },
+        step,
+      }}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
-      working
+      row={streamingReply([])}
     />
   );
 }
@@ -713,13 +701,13 @@ function retrying(backoff?: { at: number; error: string }) {
 function writing(activity: string) {
   return (
     <AssistantMessage
-      activity={activity}
-      clock={{ at: Date.now(), linked: true, start: 0, waited: 0 }}
-      parts={[]}
+      live={{
+        clock: { at: Date.now(), linked: true, start: 0, waited: 0 },
+        step: { activity, kind: 'thinking' },
+      }}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
-      working
+      row={streamingReply([])}
     />
   );
 }
@@ -755,11 +743,9 @@ test('a stopped reply says what it keeps', async () => {
     <AssistantMessage
       failure='aborted'
       latest
-      parts={parts}
       progress={new Map()}
       results={results}
-      span={{ end: 19_000, start: 0 }}
-      streaming={false}
+      row={savedReply(parts, { span: { end: 19_000, start: 0 } })}
     />
   );
 

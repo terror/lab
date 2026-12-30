@@ -3,7 +3,6 @@ import {
   type ShownPlan,
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
-import type { Backoff } from '@/components/chat/run-facts';
 import { SideChips } from '@/components/chat/side-chips';
 import { TranscriptNote } from '@/components/chat/transcript-note';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
@@ -12,8 +11,8 @@ import type { Voice } from '@/components/chat/voices';
 import { LoadMore } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Clock } from '@/lib/chat/presence';
 import type { Row } from '@/lib/chat/rows';
+import type { LiveRun } from '@/lib/chat/run-phase';
 import type { Speaker } from '@/lib/chat/speakers';
 import {
   ownResults,
@@ -21,10 +20,8 @@ import {
   type Results,
   sameResults,
 } from '@/lib/chat/tool-results';
-import { answerEnd } from '@/lib/chat/transcript';
 import type { BranchRequest, Side } from '@/lib/data/branches';
 import type { Gap } from '@/lib/data/conversation-stream';
-import { type ModelChoice } from '@/lib/data/models';
 import { assertNever } from '@lab/protocol/assert';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { type ComponentProps, memo, useState } from 'react';
@@ -90,14 +87,12 @@ export const TranscriptRow = memo(function TranscriptRow({
 });
 
 const RowContent = memo(function RowContent({
-  activity,
   asker,
-  backoff,
-  clock,
   failed,
   failure,
   hop,
   latest = false,
+  live,
   loading,
   onAsk,
   onBranch,
@@ -113,15 +108,12 @@ const RowContent = memo(function RowContent({
   slip = false,
   speaker,
   versions,
-  working,
 }: Voice & {
-  activity: string | undefined;
-  backoff: Backoff | undefined;
-  clock: Clock | undefined;
   failed: boolean;
   failure: RunEnding | undefined;
   hop?: 'done' | 'proud';
   latest?: boolean;
+  live: LiveRun | undefined;
   loading: boolean;
   onAsk?: (text: string) => void;
   onBranch?: (request: BranchRequest) => void;
@@ -136,48 +128,29 @@ const RowContent = memo(function RowContent({
   slip?: boolean;
   speaker?: Speaker;
   versions?: Versions;
-  working: boolean;
 }) {
   const switcher = versions && <VersionSwitcher {...versions} />;
 
   switch (row.kind) {
-    case 'assistant': {
-      const saved = row.state === 'saved' ? row : undefined;
-
-      const retry =
-        onBranch && saved
-          ? (model?: ModelChoice) =>
-              onBranch({ entryId: saved.entryId, kind: 'retry', model })
-          : undefined;
-
+    case 'assistant':
       return (
         <AssistantMessage
-          activity={activity}
           asker={asker}
-          backoff={backoff}
-          clock={clock}
-          end={saved && answerEnd(saved)}
-          entryId={saved?.entryId}
           failure={failure}
           hop={hop}
           latest={latest}
-          model={saved?.model}
-          onRetry={retry}
-          parts={row.parts}
+          live={live}
+          onBranch={onBranch}
           plan={plan}
           progress={progress}
           results={results}
           retrying={retrying}
-          rounds={row.rounds}
+          row={row}
           sides={sides && <SideChips sides={sides} />}
           slip={slip}
-          span={row.span}
-          streaming={row.state === 'streaming'}
           versions={switcher}
-          working={working}
         />
       );
-    }
     case 'checks':
       return <QuietChecks row={row} />;
     case 'compaction':

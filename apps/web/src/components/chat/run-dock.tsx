@@ -78,11 +78,11 @@ function DockLive({ onJump, ...run }: Live & { onJump: () => void }) {
 
 function Dock({
   hop,
+  live,
   onJump,
   shown,
   span,
   steps,
-  working,
   ...run
 }: RunProps & { hop: Hop; onJump: () => void; shown: boolean }) {
   const calls = callsOf(steps);
@@ -100,8 +100,8 @@ function Dock({
           initial={{ opacity: 0, y: 8 }}
           transition={{ ...fade.base, y: spring.snap }}
         >
-          {working ? (
-            <DockLive {...run} calls={calls} onJump={onJump} />
+          {live ? (
+            <DockLive {...run} calls={calls} live={live} onJump={onJump} />
           ) : (
             <RunTab onClick={onJump}>
               <span className='sr-only'>Show the finished run: </span>
@@ -124,17 +124,9 @@ export function useRunDock(
   transcript: ReturnType<typeof useTranscript>,
   steps: readonly Step[]
 ) {
-  const {
-    activity,
-    backoff,
-    busy,
-    clock,
-    failure,
-    history,
-    progress,
-    reply,
-    results,
-  } = transcript;
+  const { failure, history, live, progress, reply, results } = transcript;
+
+  const busy = live !== undefined;
 
   const [head, setHead] = useState<HTMLElement | null>(null);
 
@@ -156,17 +148,14 @@ export function useRunDock(
     dock: (
       <ToolHistory value={history}>
         <Dock
-          activity={activity}
-          clock={clock}
           hop={hop.mark}
+          live={live}
           onJump={() => head?.scrollIntoView({ block: 'center' })}
           progress={progress}
           results={results}
-          retry={backoff}
           shown={asking ? !answerable : (busy || hop.on) && !seen}
           span={reply?.span}
           steps={steps}
-          working={busy}
           writing={
             reply?.state === 'streaming' && reply.parts.at(-1)?.type === 'text'
           }

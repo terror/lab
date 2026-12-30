@@ -75,16 +75,13 @@ export function Transcript({
   transcript: ReturnType<typeof useTranscript>;
 }) {
   const {
-    activity,
-    backoff,
-    busy,
-    clock,
     earlier,
     failedReply,
     failure,
     gap,
     history,
     last,
+    live,
     loading,
     onEarlier,
     onGap,
@@ -110,18 +107,15 @@ export function Transcript({
                 renderUser(row)
               ) : (
                 <TranscriptRow
-                  activity={row === last ? activity : undefined}
-                  backoff={row === last ? backoff : undefined}
-                  clock={busy && row === last ? clock : undefined}
                   failed={earlier.isError || gap.isError}
                   failure={row === failedReply ? failure : undefined}
+                  live={row === last ? live : undefined}
                   loading={loading}
                   onEarlier={onEarlier}
                   onGap={onGap}
                   progress={row === last ? progress : noProgress}
                   results={results}
                   row={row}
-                  working={busy && row === last}
                   {...extras?.(row)}
                 />
               )}

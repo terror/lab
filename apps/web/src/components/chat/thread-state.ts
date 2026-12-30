@@ -32,11 +32,11 @@ export function useThread({
   transcript: ReturnType<typeof useTranscript>;
 }) {
   const {
-    busy,
     committed,
     failedReply,
     failure,
     latest,
+    live,
     progress,
     reply,
     results,
@@ -57,7 +57,7 @@ export function useThread({
 
   const { ask, choose, quote, ...composer } = useConversationComposer(
     id,
-    busy ? questionOf(ledger, progress, results) : undefined,
+    live ? questionOf(ledger, progress, results) : undefined,
     onSend,
     shared
   );
@@ -90,7 +90,7 @@ export function useThread({
       latest:
         row.kind === 'user'
           ? row === rows.at(-1)?.row
-          : row === latest && !busy,
+          : row === latest && !live,
       plan: ownsPlan(row, plan?.callId) ? shownPlan : undefined,
       slip: row === failedReply && slip,
     }),

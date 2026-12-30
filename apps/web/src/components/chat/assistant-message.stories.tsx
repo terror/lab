@@ -1,4 +1,6 @@
+import type { Part } from '@/lib/chat/parts';
 import { ToolConversation } from '@/lib/chat/tool-history';
+import { running, savedReply, streamingReply } from '@/test/replies';
 import { useEffect, useState } from 'react';
 import { expect } from 'storybook/test';
 
@@ -21,7 +23,6 @@ const meta = preview.meta({
   args: {
     progress: new Map(),
     results: new Map(),
-    streaming: false,
   },
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
@@ -29,19 +30,23 @@ const meta = preview.meta({
 });
 
 export const Answer = meta.story({
-  args: { latest: true, parts: [{ text: answer, type: 'text' }] },
+  args: { latest: true, row: savedReply([{ text: answer, type: 'text' }]) },
 });
 
 export const Streaming = meta.story({
   args: {
-    parts: [{ text: 'Here is a **three day** plan for', type: 'text' }],
-    streaming: true,
+    row: streamingReply([
+      { text: 'Here is a **three day** plan for', type: 'text' },
+    ]),
   },
 });
 
 export const ToolCall = meta.story({
   args: {
-    parts: [
+    results: new Map([
+      ['call-1', { output: 'Open 9:00 to 17:00', status: 'done' }],
+    ]),
+    row: savedReply([
       { text: 'Let me check the opening hours.', type: 'text' },
       {
         arguments: { url: 'https://example.com' },
@@ -49,25 +54,21 @@ export const ToolCall = meta.story({
         name: 'fetch_page',
         type: 'toolCall',
       },
-    ],
-    results: new Map([
-      ['call-1', { output: 'Open 9:00 to 17:00', status: 'done' }],
     ]),
   },
 });
 
 export const LongRunningStep = meta.story({
   args: {
-    parts: [
+    live: running(),
+    row: streamingReply([
       {
         arguments: { command: 'foo '.repeat(100) },
         id: 'call-1',
         name: 'sandbox_exec',
         type: 'toolCall',
       },
-    ],
-    streaming: true,
-    working: true,
+    ]),
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth);
@@ -93,12 +94,15 @@ function Reply() {
     return () => clearInterval(timer);
   }, [streaming]);
 
+  const parts: Part[] = [
+    { text: words.slice(0, count).join(' '), type: 'text' },
+  ];
+
   return (
     <AssistantMessage
-      parts={[{ text: words.slice(0, count).join(' '), type: 'text' }]}
       progress={new Map()}
       results={new Map()}
-      streaming={streaming}
+      row={streaming ? streamingReply(parts) : savedReply(parts)}
     />
   );
 }
@@ -122,12 +126,10 @@ function RapidActivity() {
 
   return (
     <AssistantMessage
-      activity={steps[step % steps.length]}
-      parts={[]}
+      live={running({ activity: steps[step % steps.length], kind: 'thinking' })}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
-      working
+      row={streamingReply([])}
     />
   );
 }
@@ -144,12 +146,10 @@ function Waiting() {
 
   return (
     <AssistantMessage
-      clock={clock}
-      parts={[]}
+      live={{ clock, step: { kind: 'thinking' } }}
       progress={new Map()}
       results={new Map()}
-      streaming={false}
-      working
+      row={streamingReply([])}
     />
   );
 }
@@ -190,12 +190,7 @@ function Steps() {
   return (
     <AssistantMessage
       key={Math.floor(step / 7)}
-      parts={[
-        ...searches.slice(0, Math.min(phase + 1, searches.length)),
-        ...(replying
-          ? [{ text: 'Príncipe Real is the quietest.', type: 'text' } as const]
-          : []),
-      ]}
+      live={running()}
       progress={new Map()}
       results={
         new Map(
@@ -204,9 +199,20 @@ function Steps() {
             .map(({ id }) => [id, { output: '', status: 'done' } as const])
         )
       }
-      span={{ end: 9_000, start: 0 }}
-      streaming
-      working
+      row={streamingReply(
+        [
+          ...searches.slice(0, Math.min(phase + 1, searches.length)),
+          ...(replying
+            ? [
+                {
+                  text: 'Príncipe Real is the quietest.',
+                  type: 'text',
+                } as const,
+              ]
+            : []),
+        ],
+        { end: 9_000, start: 0 }
+      )}
     />
   );
 }
@@ -231,23 +237,25 @@ function Finishes() {
 
   const calls = searches.slice(0, turn?.steps);
 
+  const parts: Part[] = [
+    ...calls,
+    { text: 'Príncipe Real is the quietest.', type: 'text' },
+  ];
+
+  const span = { end: (turn?.seconds ?? 0) * 1_000, start: 0 };
+
   return (
     <AssistantMessage
       key={Math.floor(step / 2)}
       latest={!working}
-      parts={[
-        ...calls,
-        { text: 'Príncipe Real is the quietest.', type: 'text' },
-      ]}
+      live={working ? running() : undefined}
       progress={new Map()}
       results={
         new Map(
           calls.map(({ id }) => [id, { output: '', status: 'done' } as const])
         )
       }
-      span={{ end: (turn?.seconds ?? 0) * 1_000, start: 0 }}
-      streaming={working}
-      working={working}
+      row={working ? streamingReply(parts, span) : savedReply(parts, { span })}
     />
   );
 }
@@ -285,9 +293,7 @@ function Asks() {
     <ToolConversation value={1}>
       <AssistantMessage
         key={id}
-        parts={[
-          { arguments: {}, id, name: 'schedule_create', type: 'toolCall' },
-        ]}
+        live={running()}
         progress={new Map([[id, { details, output: '', status: 'running' }]])}
         results={
           new Map(
@@ -296,8 +302,9 @@ function Asks() {
               : []
           )
         }
-        streaming
-        working
+        row={streamingReply([
+          { arguments: {}, id, name: 'schedule_create', type: 'toolCall' },
+        ])}
       />
     </ToolConversation>
   );
@@ -325,6 +332,10 @@ const outcomes = {
   working: { failure: undefined, retrying: false, working: true },
 } as const;
 
+const settled: Part[] = [
+  { text: 'Príncipe Real is the quietest.', type: 'text' },
+];
+
 function Tries() {
   const tick = useTicks(500);
 
@@ -338,13 +349,12 @@ function Tries() {
       key={`${Math.floor(tick / 32)}-${attempt.key}`}
       failure={failure}
       latest={!working}
-      onRetry={failure && !retrying ? () => undefined : undefined}
-      parts={[{ text: 'Príncipe Real is the quietest.', type: 'text' }]}
+      live={working ? running() : undefined}
+      onBranch={failure && !retrying ? () => undefined : undefined}
       progress={new Map()}
       results={new Map()}
       retrying={retrying}
-      streaming={working}
-      working={working}
+      row={working ? streamingReply(settled) : savedReply(settled)}
     />
   );
 }

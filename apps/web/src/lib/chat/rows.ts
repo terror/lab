@@ -50,6 +50,8 @@ export type Row =
     }
   | { key: string; kind: 'compaction' };
 
+export type Reply = Extract<Row, { kind: 'assistant' }>;
+
 export type Span = { end: number; start: number };
 
 export type Round = {
