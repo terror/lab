@@ -236,7 +236,7 @@ test('tools describe themselves while running and when done', () => {
     ['Listed bar on your Mac', undefined],
     ['Moving to your Mac', undefined],
     ['Waiting for you to answer on your Mac', undefined],
-    ['Moved to the cloud', undefined],
+    ['Moved to Lab’s computer', undefined],
     ['Copied files to your Mac', undefined],
     ['Searched files for “foo” on your Mac', '2 results'],
     ['Wrote bar.txt', '3 B'],

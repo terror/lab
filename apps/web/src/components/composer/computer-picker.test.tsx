@@ -33,7 +33,9 @@ const mac = { connected: false, folder: '/Users/foo/bar', name: 'Baz' };
 test('a Mac that isn’t connected can’t be picked', async () => {
   const screen = await open({ cloud: true, mac });
 
-  await screen.getByRole('button', { name: 'Computer: Cloud' }).click();
+  await screen
+    .getByRole('button', { name: 'Computer: Lab’s computer' })
+    .click();
 
   const option = screen.getByRole('menuitemradio', { name: /^Your Mac/ });
 

@@ -11,10 +11,10 @@ import { computerPlacesQueryOptions } from '@/lib/data/computer';
 import { homePath } from '@/lib/format';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Cloud, Laptop } from 'lucide-react';
+import { ChevronDown, Laptop, Monitor } from 'lucide-react';
 
 const places = {
-  cloud: { icon: Cloud, label: 'Cloud' },
+  cloud: { icon: Monitor, label: 'Lab’s computer' },
   mac: { icon: Laptop, label: 'Your Mac' },
 };
 
@@ -87,7 +87,10 @@ export function ComputerPicker({
           onValueChange={(place) => onChange(place === 'mac' ? 'mac' : 'cloud')}
           value={value}
         >
-          <Place description='Lab’s own computer, always on.' value='cloud' />
+          <Place
+            description='Always on, but without your files.'
+            value='cloud'
+          />
           {mac && (
             <Place
               description={

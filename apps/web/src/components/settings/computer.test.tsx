@@ -135,7 +135,7 @@ test('settings stay while the cloud computer can’t be reached', async () => {
   });
 
   await expect
-    .element(screen.getByText('Couldn’t load the cloud computer.'))
+    .element(screen.getByText('Couldn’t load Lab’s computer.'))
     .toBeVisible();
   await expect.element(screen.getByText('Connected')).toBeVisible();
   await expect

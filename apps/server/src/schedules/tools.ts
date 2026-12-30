@@ -79,11 +79,11 @@ function line(task: ScheduledTask) {
 
 const computer = oneOf(computerPlaces, {
   description:
-    "The computer its runs use: cloud, or mac for the user's own Mac. Leave it out to use the cloud, which is always on. Pass mac only when the user wants that, because runs then need the Lab app open on it.",
+    "The computer its runs use: cloud for Lab's computer, or mac for the user's own Mac. Leave it out to use Lab's computer, which is always on. Pass mac only when the user wants that, because runs then need the Lab app open on it.",
 });
 
 const computerWords: Record<ComputerPlace, string> = {
-  cloud: 'Runs in the cloud',
+  cloud: 'Runs on Lab’s computer',
   mac: 'Runs on your Mac, while the Lab app is open on it',
 };
 
