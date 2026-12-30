@@ -4,9 +4,8 @@ import {
   MemoryDialog,
 } from '@/components/settings/memory-dialog';
 import { SettingRow } from '@/components/settings/setting-row';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -42,10 +41,7 @@ export function Memory() {
         description='What Lab remembers across chats.'
         title='Memory'
       />
-      {memory.isPending && <ListSkeleton />}
-      {memory.isLoadingError && (
-        <LoadError onRetry={() => memory.refetch()} subject='memory' />
-      )}
+      <ListStatus query={memory} subject='memory' />
       {memory.data && (
         <>
           <ul className='flex flex-col gap-0.5'>

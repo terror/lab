@@ -1,7 +1,6 @@
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { peopleQueryOptions } from '@/lib/data/people';
 import { useQuery } from '@tanstack/react-query';
@@ -30,10 +29,7 @@ export function People() {
         >
           People
         </SectionHeading>
-        {people.isPending && <ListSkeleton />}
-        {people.isLoadingError && (
-          <LoadError onRetry={() => people.refetch()} subject='people' />
-        )}
+        <ListStatus query={people} subject='people' />
         {people.data && (
           <ul className='flex flex-col gap-0.5'>
             {people.data.people.map((person) => (

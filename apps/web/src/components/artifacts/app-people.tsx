@@ -1,8 +1,7 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { PeopleForm } from '@/components/shared/people-form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { ListSkeleton } from '@/components/ui/list-row';
 import {
   useAppPeople,
   useAppPeopleUpdate,
@@ -50,11 +49,7 @@ function AppPeople({
   return (
     <>
       <DialogTitle>{title}</DialogTitle>
-      {people.isLoadingError ? (
-        <LoadError onRetry={() => people.refetch()} subject='people' />
-      ) : (
-        <ListSkeleton />
-      )}
+      <ListStatus query={people} subject='people' />
     </>
   );
 }

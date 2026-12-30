@@ -3,9 +3,8 @@ import {
   MemoryDialog,
 } from '@/components/settings/memory-dialog';
 import { MemoryList } from '@/components/settings/memory-list';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { useProjectMemories } from '@/lib/data/memory';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useState } from 'react';
@@ -15,21 +14,17 @@ export function ProjectMemories({ projectId }: { projectId: number }) {
 
   const [editing, setEditing] = useState<Editing>();
 
-  if (memories.isPending) {
-    return <ListSkeleton />;
+  if (!memories.data) {
+    return <ListStatus query={memories} subject='memories' />;
   }
 
-  if (memories.isLoadingError) {
-    return <LoadError onRetry={() => memories.refetch()} subject='memories' />;
-  }
-
-  if (memories.data?.length === 0) {
+  if (memories.data.length === 0) {
     return <EmptyState {...emptyCopy('projectMemories')} />;
   }
 
   return (
     <>
-      <MemoryList memories={memories.data ?? []} onEdit={setEditing} />
+      <MemoryList memories={memories.data} onEdit={setEditing} />
       <MemoryDialog editing={editing} onClose={() => setEditing(undefined)} />
     </>
   );

@@ -1,5 +1,5 @@
 import { DialogForm } from '@/components/shared/dialog-form';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Options } from '@/components/shared/options';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -12,7 +12,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { ListRow } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Textarea } from '@/components/ui/textarea';
 import { fieldMessage } from '@/lib/data/client';
@@ -246,10 +246,7 @@ export function Skills() {
         description='Reusable instructions for Lab.'
         title='Skills'
       />
-      {skills.isPending && <ListSkeleton />}
-      {skills.isLoadingError && (
-        <LoadError onRetry={() => skills.refetch()} subject='skills' />
-      )}
+      <ListStatus query={skills} subject='skills' />
       {skills.data?.skills.length === 0 && (
         <EmptyState
           description='Ask Lab to write one in any chat, or add one here.'

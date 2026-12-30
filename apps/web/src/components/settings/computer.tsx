@@ -1,9 +1,8 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { CompactLoadError, LoadError } from '@/components/shared/load-error';
+import { CompactLoadError, ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -330,10 +329,7 @@ export function Computer() {
         description='Your own computer for code and files. Nobody else in Lab can use it.'
         title='Computer'
       />
-      {status.isPending && <ListSkeleton />}
-      {status.isLoadingError && (
-        <LoadError onRetry={() => status.refetch()} subject='the computer' />
-      )}
+      <ListStatus query={status} subject='the computer' />
       {status.data && <Details status={status.data} />}
     </>
   );

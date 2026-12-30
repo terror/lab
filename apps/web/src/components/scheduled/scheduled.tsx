@@ -1,6 +1,6 @@
 import { StartComposer } from '@/components/composer/start-composer';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Options } from '@/components/shared/options';
 import { Samples } from '@/components/shared/samples';
 import { Dot } from '@/components/ui/dot';
@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { ListRow } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -311,13 +311,7 @@ export function Scheduled() {
         <SchedulePrompt inputRef={input} />
         <section className='flex flex-col gap-2'>
           <SectionHeading>Tasks</SectionHeading>
-          {schedules.isPending && <ListSkeleton />}
-          {schedules.isLoadingError && (
-            <LoadError
-              onRetry={() => schedules.refetch()}
-              subject='scheduled tasks'
-            />
-          )}
+          <ListStatus query={schedules} subject='scheduled tasks' />
           {schedules.isSuccess && tasks.length === 0 && (
             <NoTasks onPick={() => input.current?.focus()} />
           )}

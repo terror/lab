@@ -1,8 +1,10 @@
 import { ErrorMessage } from '@/components/shared/error-message';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ListSkeleton } from '@/components/ui/list-row';
 import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { RotateCw, TriangleAlert } from 'lucide-react';
 import { type ComponentProps, useTransition } from 'react';
 
@@ -71,4 +73,22 @@ export function LoadError({
       title={`Couldn’t load ${subject}`}
     />
   );
+}
+
+export function ListStatus({
+  query,
+  subject,
+}: {
+  query: Pick<UseQueryResult, 'isLoadingError' | 'isPending' | 'refetch'>;
+  subject: string;
+}) {
+  if (query.isPending) {
+    return <ListSkeleton />;
+  }
+
+  if (query.isLoadingError) {
+    return <LoadError onRetry={() => query.refetch()} subject={subject} />;
+  }
+
+  return null;
 }

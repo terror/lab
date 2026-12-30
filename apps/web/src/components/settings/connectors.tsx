@@ -1,8 +1,7 @@
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { connectorsQueryOptions } from '@/lib/data/connectors';
 import { useAddressError } from '@/lib/location';
@@ -55,10 +54,7 @@ export function Connectors() {
         description='Tools from other services.'
         title='Connectors'
       />
-      {connectors.isPending && <ListSkeleton />}
-      {connectors.isLoadingError && (
-        <LoadError onRetry={() => connectors.refetch()} subject='connectors' />
-      )}
+      <ListStatus query={connectors} subject='connectors' />
       {connectors.data?.connectors.length === 0 && (
         <EmptyState
           description='Connect a service like Notion or Todoist to give Lab its tools.'
