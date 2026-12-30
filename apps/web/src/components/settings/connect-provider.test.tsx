@@ -116,6 +116,7 @@ test('a provider is saved without the fields it marks as optional', async () => 
                   label: 'Address',
                   placeholder: 'bar',
                   secret: false,
+                  value: 'baz',
                 },
                 {
                   id: 'apiKey',
@@ -144,7 +145,6 @@ test('a provider is saved without the fields it marks as optional', async () => 
     )
   ).toEqual(['bar', 'Optional']);
 
-  await screen.getByLabelText('Address').fill('baz');
   await screen.getByRole('button', { name: 'Add', exact: true }).click();
 
   await expect

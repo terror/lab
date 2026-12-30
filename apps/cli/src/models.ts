@@ -116,13 +116,18 @@ export const models = {
         optional,
         placeholder,
         secret,
+        value: found,
       } of fields) {
-        const hint = optional ? 'optional' : placeholder;
+        const usual = found ? `Enter for ${found}` : placeholder;
 
-        const value = await lab.ask(
+        const hint = optional ? 'optional' : usual;
+
+        const answer = await lab.ask(
           hint ? `${label} (${hint})` : label,
           secret
         );
+
+        const value = answer || found;
 
         if (value) {
           answers.set(field, value);

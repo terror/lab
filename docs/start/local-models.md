@@ -40,8 +40,9 @@ llama-server -m model.gguf --jinja -c 49152
 
 ## Connect it
 
-In Lab, go to Settings, then Providers, and connect Local models with the
-address of your server. On the same computer, these are the usual ones:
+In Lab, go to Settings, then Providers, and add Local models. If your server
+runs on the same computer, Lab usually finds it and fills in the address. These
+are the usual ones:
 
 | Server    | Address                  |
 | --------- | ------------------------ |

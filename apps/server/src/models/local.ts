@@ -18,12 +18,17 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
 import { within } from '../core/requests';
+import { env } from '../env';
 
 export const LOCAL_EXAMPLE = 'http://localhost:11434';
 
 const TIMEOUT_MS = 5_000;
 
 const LOAD_TIMEOUT_MS = 300_000;
+
+const NEARBY_MS = 500;
+
+const USUAL_PORTS = [11_434, 1234, 9931, 8080];
 
 const ASSUMED_CONTEXT = 32_768;
 
@@ -411,6 +416,31 @@ function streams(refresh: Refresh): ProviderStreams {
         options?.signal
       ),
   };
+}
+
+export async function nearbyServer(ports = USUAL_PORTS) {
+  if (!env.LAB_LOCALHOST) {
+    return undefined;
+  }
+
+  const found = await Promise.all(
+    ports.map(async (port) => {
+      const address = `http://localhost:${port}`;
+
+      const ask = asker(
+        localAddress(address),
+        NO_KEY,
+        AbortSignal.timeout(NEARBY_MS)
+      );
+
+      return ask('/v1/models').then(
+        (body) => (openAiModels.safeParse(body).success ? address : undefined),
+        () => undefined
+      );
+    })
+  );
+
+  return found.find((address) => address !== undefined);
 }
 
 export async function checkLocal(value: string, key: string) {
