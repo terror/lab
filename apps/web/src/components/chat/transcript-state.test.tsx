@@ -81,7 +81,11 @@ test('an update without new messages keeps the ones already worked out', async (
         loadEarlier: vi.fn(),
         loadTo: vi.fn(),
         plan: undefined,
-        pulse: { at: 0, began: 0, fresh: false, open: true },
+        pulse: {
+          at: 0,
+          open: true,
+          run: { began: 0, fresh: false, kind: 'idle' },
+        },
         view: { conversation, docs: {}, items },
       },
       { current: null }

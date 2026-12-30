@@ -104,16 +104,20 @@ export function useTranscript(
 
   const requested = live?.generation?.message?.timestamp;
 
+  const { began, fresh } = pulse.run;
+
+  const status = pulse.run.kind === 'running' ? pulse.run.status : undefined;
+
   const timing = useMemo(
     () =>
       running
         ? runTiming(committed, results, {
             first,
             requested,
-            seen: { at: pulse.began, fresh: pulse.fresh },
+            seen: { at: began, fresh },
           })
         : undefined,
-    [committed, first, pulse.began, pulse.fresh, requested, results, running]
+    [began, committed, first, fresh, requested, results, running]
   );
 
   const clock = useMemo(
@@ -128,8 +132,8 @@ export function useTranscript(
   );
 
   const run = useMemo(
-    () => liveRun(clock, phase, pulse.status),
-    [clock, phase, pulse.status]
+    () => liveRun(clock, phase, status),
+    [clock, phase, status]
   );
 
   const last = rows.at(-1)?.row;

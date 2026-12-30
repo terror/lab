@@ -101,14 +101,6 @@ export function missingAt(items: readonly TranscriptItem[], entryId: number) {
   });
 }
 
-type Pulse = {
-  at: number;
-  began: number;
-  fresh: boolean;
-  open: boolean;
-  status?: string;
-};
-
 type Run =
   | { began: number; fresh: boolean; kind: 'idle' }
   | {
@@ -118,6 +110,12 @@ type Run =
       kind: 'running';
       status?: string;
     };
+
+type Pulse = { at: number; open: boolean; run: Run };
+
+function noRun(): Run {
+  return { began: Date.now(), fresh: false, kind: 'idle' };
+}
 
 function nextRun(
   run: Run,
@@ -260,9 +258,8 @@ export function useConversation(id: number, agent?: number) {
   const [plan, setPlan] = useState(kept.plan);
   const [pulse, setPulse] = useState<Pulse>(() => ({
     at: Date.now(),
-    began: Date.now(),
-    fresh: false,
     open: true,
+    run: noRun(),
   }));
 
   const show = useCallback(
@@ -275,7 +272,7 @@ export function useConversation(id: number, agent?: number) {
   useEffect(() => {
     let base: ConversationView | undefined;
 
-    let run: Run = { began: Date.now(), fresh: false, kind: 'idle' };
+    let run = noRun();
 
     const live = () => liveState(base);
 
@@ -284,13 +281,7 @@ export function useConversation(id: number, agent?: number) {
 
       run = nextRun(run, live()?.run, at, fresh);
 
-      setPulse({
-        at,
-        began: run.began,
-        fresh: run.fresh,
-        open: true,
-        status: run.kind === 'running' ? run.status : undefined,
-      });
+      setPulse({ at, open: true, run });
     };
 
     return followEvents<ChatEvents>(
@@ -321,7 +312,7 @@ export function useConversation(id: number, agent?: number) {
         text: {
           status: (status) => {
             if (run.kind === 'running') {
-              run.status = status;
+              run = { ...run, status };
               beat(true);
             }
           },
