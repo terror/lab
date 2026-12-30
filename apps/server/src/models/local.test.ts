@@ -64,6 +64,10 @@ function found() {
     }));
 }
 
+function windows() {
+  return found().map(({ contextWindow }) => contextWindow);
+}
+
 const listed = { data: [{ id: 'foo' }] };
 
 const model = {
@@ -301,22 +305,23 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
 
   async function check(
     window: number,
-    expected: { answered: boolean; failure: RunEnding; loaded: boolean }
+    expected: { answered: boolean; failure: RunEnding; windows: number[] }
   ) {
     const asked = new Set<string>();
+
+    let loaded = false;
 
     const server = Bun.serve({
       fetch: (request) => {
         const { pathname } = new URL(request.url);
 
         asked.add(pathname);
+        loaded ||= pathname === '/api/generate';
 
         switch (pathname) {
           case '/api/ps':
             return Response.json({
-              models: asked.has('/api/generate')
-                ? [{ context_length: window, name: 'foo' }]
-                : [],
+              models: loaded ? [{ context_length: window, name: 'foo' }] : [],
             });
           case '/api/tags':
             return Response.json({
@@ -349,23 +354,29 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
       model: { id: 'foo', provider: 'local' },
     });
 
+    const before = windows();
+
+    loaded = false;
+
+    await refreshLocal();
+
     expect({
       answered: asked.has('/v1/chat/completions'),
       failure: await chatFailure(id),
-      loaded: asked.has('/api/generate'),
+      windows: [...before, ...windows()],
     }).toEqual(expected);
   }
 
   await check(4096, {
     answered: false,
     failure: 'small_context',
-    loaded: true,
+    windows: [4096, 4096],
   });
 
   await check(65_536, {
     answered: true,
     failure: 'model_error',
-    loaded: true,
+    windows: [65_536, 65_536],
   });
 });
 

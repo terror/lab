@@ -3,6 +3,8 @@ import type { CompactionSettings } from '@earendil-works/pi-durable';
 
 const ROOMY = 128_000;
 
+const TIGHT = 64_000;
+
 export function smallModels(
   models: Models
 ): NonNullable<CompactionSettings['modelOverrides']> {
@@ -16,7 +18,7 @@ export function smallModels(
         return [
           `${provider}/${id}`,
           {
-            backgroundTokens: eighth,
+            backgroundTokens: contextWindow < TIGHT ? 0 : eighth,
             keepRecentTokens: eighth,
             reserveTokens: Math.min(eighth * 2, 16_384),
           },
