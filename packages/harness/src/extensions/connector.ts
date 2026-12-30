@@ -3,6 +3,7 @@ import type { ImageContent } from '@earendil-works/pi-ai';
 import {
   type ToolExecutionApi,
   type ToolExecutionResult,
+  type ToolPark,
   defineExtension,
   defineTool,
   section,
@@ -12,7 +13,7 @@ import type { SavedToolChoice, ToolChoice } from '@lab/protocol/connectors';
 import type { SavedFile } from '@lab/protocol/details';
 
 import { templates } from '../prompts';
-import { requestApproval, whenApproved } from './host-input';
+import { pauseForApproval, whenApproved } from './host-input';
 import { begin, caught, once, text } from './results';
 
 export type ConnectorTool = {
@@ -155,7 +156,11 @@ function connectorParts(connector: Connector) {
         namespace: repeatable ? namespace : undefined,
         parameters: tool.parameters,
         replay: 'safe',
-        execute: async (args, api, context): Promise<ToolExecutionResult> => {
+        execute: async (
+          args,
+          api,
+          context
+        ): Promise<ToolExecutionResult | ToolPark> => {
           const input = args as Record<string, unknown>;
 
           const run = () =>
@@ -183,19 +188,21 @@ function connectorParts(connector: Connector) {
               };
             });
 
-          if (allowed) {
+          if (allowed && api.wake === undefined) {
             return run();
           }
 
-          return whenApproved(
-            requestApproval(api, context, {
-              action: `Use ${tool.title} from ${name}`,
-              summary: summary(input),
-              tool: { connector: id, name: tool.name },
-            }),
-            'The user declined to run it.',
-            run
-          );
+          const asked = await pauseForApproval(api, context, {
+            action: `Use ${tool.title} from ${name}`,
+            summary: summary(input),
+            tool: { connector: id, name: tool.name },
+          });
+
+          if ('kind' in asked) {
+            return asked;
+          }
+
+          return whenApproved(asked, 'The user declined to run it.', run);
         },
       })
     ),

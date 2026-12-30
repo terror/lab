@@ -1,10 +1,12 @@
 import { type Context, awaitWithContext } from '@earendil-works/chord/context';
-import type {
-  DocumentWatch,
-  JsonObject,
-  ToolExecutionApi,
-  ToolExecutionResult,
+import {
+  type DocumentWatch,
+  type JsonObject,
+  type ToolExecutionApi,
+  type ToolExecutionResult,
+  defineSignal,
 } from '@earendil-works/pi-durable';
+import { obj } from '@earendil-works/pi-schema';
 import {
   APPROVED,
   type Approval,
@@ -24,6 +26,14 @@ type Answers = {
 export const QuestionsDoc = conversationDoc<Answers>('lab.questions', () => ({
   answers: {},
 }));
+
+export const ANSWER_KEY = 'answer';
+
+export const AnswerSignal = defineSignal({
+  name: 'lab.answer',
+  schema: obj({}),
+  version: 1,
+});
 
 function answerFor(watch: DocumentWatch<Answers>, callId: string) {
   return new Promise<string>((resolve) => {
@@ -45,12 +55,8 @@ function answerFor(watch: DocumentWatch<Answers>, callId: string) {
   });
 }
 
-export async function waitForAnswer(
-  api: ToolExecutionApi,
-  context: Context,
-  details: JsonObject
-): Promise<string | undefined> {
-  await api.commit(async (tx) => {
+function registerAsk(api: ToolExecutionApi, context: Context) {
+  return api.commit(async (tx) => {
     const doc = await tx.doc(QuestionsDoc, api.conversationId);
 
     const asked = doc.asked?.[api.callId];
@@ -61,7 +67,17 @@ export async function waitForAnswer(
 
     doc.asked ??= {};
     doc.asked[api.callId] = api.taskId;
+
+    return doc.answers[api.callId];
   }, context);
+}
+
+export async function waitForAnswer(
+  api: ToolExecutionApi,
+  context: Context,
+  details: JsonObject
+): Promise<string | undefined> {
+  await registerAsk(api, context);
 
   await api.details(details, context);
 
@@ -78,13 +94,12 @@ export async function waitForAnswer(
   }
 }
 
-export async function requestApproval(
+async function decide(
   api: ToolExecutionApi,
   context: Context,
-  request: ApprovalRequest
+  request: ApprovalRequest,
+  answer: string | undefined
 ) {
-  const answer = await waitForAnswer(api, context, { approval: request });
-
   const approval: Approval = {
     ...request,
     decision: answer === APPROVED ? APPROVED : DENIED,
@@ -95,8 +110,37 @@ export async function requestApproval(
   return approval;
 }
 
+export async function requestApproval(
+  api: ToolExecutionApi,
+  context: Context,
+  request: ApprovalRequest
+) {
+  const answer = await waitForAnswer(api, context, { approval: request });
+
+  return decide(api, context, request, answer);
+}
+
+export async function pauseForApproval(
+  api: ToolExecutionApi,
+  context: Context,
+  request: ApprovalRequest
+) {
+  const answer = await registerAsk(api, context);
+
+  if (answer !== undefined) {
+    return decide(api, context, request, answer);
+  }
+
+  await api.details({ approval: request }, context);
+
+  return {
+    kind: 'sleep' as const,
+    signals: [AnswerSignal.key(ANSWER_KEY)],
+  };
+}
+
 export async function whenApproved<T extends JsonObject>(
-  asked: Promise<Approval | undefined>,
+  asked: Approval | Promise<Approval | undefined>,
   declined: string,
   run: (
     approval: Approval | undefined

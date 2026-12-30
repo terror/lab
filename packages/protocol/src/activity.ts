@@ -38,7 +38,9 @@ export function liveCalls(live: LiveState | undefined): LiveCall[] {
 }
 
 export function asksUser({ details, name, status }: LiveCall) {
-  return status === 'running' && awaitsUser(name, details);
+  return (
+    (status === 'running' || status === 'sleeping') && awaitsUser(name, details)
+  );
 }
 
 export function hasQueued(inbox: InboxState | undefined) {

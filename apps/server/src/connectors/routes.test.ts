@@ -20,6 +20,7 @@ import {
 import { clearConnectors, mcp, track } from '../../test/connectors';
 import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
+import { chatState } from '../chats/activity';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
@@ -238,6 +239,50 @@ test('the agent finds connector tools and asks before using them, even ones that
       'read qux',
       'wrote qux',
     ],
+  });
+});
+
+test('a connector tool pauses for its approval, which still shows once the tool is always allowed', async () => {
+  const headers = await signInAdmin();
+
+  const { body: added } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const connector = added.connectors[0].id;
+
+  script(
+    toolCall('tool_search', { query: 'foo' }),
+    toolCall('mcp__foo__write', { value: 'qux' }, 'baz'),
+    fauxAssistantMessage('bar')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await untilAsked(headers, body.id, 'baz');
+
+  while ((await chatState(body.id)).calls[0]?.status !== 'sleeping') {
+    await Bun.sleep(5);
+  }
+
+  await call(headers, 'PUT', `/connectors/${connector}/tools`, {
+    choices: { write: 'allow' },
+  });
+
+  await answer(headers, body.id, 'baz', 'approved');
+
+  await settle(body.id);
+
+  expect((await toolDetails(headers, body.id))[1]).toEqual({
+    approval: {
+      action: 'Use write from Foo',
+      decision: 'approved',
+      summary: ['value: "qux"'],
+      tool: { connector, name: 'write' },
+    },
   });
 });
 
