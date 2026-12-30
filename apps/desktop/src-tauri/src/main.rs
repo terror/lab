@@ -4,8 +4,8 @@ use {
     computer_error::ComputerError, device::Device, display_path::DisplayPath, entry::Entry,
     filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
     line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
-    position::Position, progress::Progress, progress_event::ProgressEvent, prompt::Prompt,
-    prompts::Prompts, settings::Settings, sharing::Sharing, status::Status,
+    permission::Permission, position::Position, progress::Progress, progress_event::ProgressEvent,
+    prompt::Prompt, prompts::Prompts, settings::Settings, sharing::Sharing, status::Status,
     stored_settings::StoredSettings, updates::Updates, visible::Visible,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
@@ -89,6 +89,7 @@ mod location;
 mod menu;
 mod menu_bar;
 mod notifications;
+mod permission;
 mod position;
 mod progress;
 mod progress_event;

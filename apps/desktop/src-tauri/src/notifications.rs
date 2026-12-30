@@ -2,23 +2,18 @@ use {
   super::*,
   block2::RcBlock,
   objc2::{
-    AnyThread, DefinedClass, define_class, msg_send,
-    rc::Retained,
-    runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject},
+    AnyThread, DefinedClass, define_class,
+    runtime::{NSObject, ProtocolObject},
   },
-  objc2_foundation::{NSError, NSString},
+  objc2_foundation::NSError,
   objc2_user_notifications::{
-    UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent, UNNotification,
+    UNAuthorizationOptions, UNMutableNotificationContent, UNNotification,
     UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse,
     UNNotificationSettings, UNUserNotificationCenter, UNUserNotificationCenterDelegate,
   },
   std::ptr::NonNull,
   tauri::async_runtime::{Receiver, channel},
 };
-
-const DEFAULT: &str = "default";
-const DENIED: &str = "denied";
-const GRANTED: &str = "granted";
 
 define_class!(
   #[unsafe(super(NSObject))]
@@ -66,38 +61,52 @@ impl Delegate {
 }
 
 #[derive(Default)]
-pub(crate) struct Opened(Mutex<State>);
+pub(crate) struct Opened(Mutex<Page>);
 
 impl Opened {
   fn finish(&self) -> Option<String> {
-    let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+    match mem::replace(&mut *self.page(), Page::Loaded) {
+      Page::Loaded => None,
+      Page::Loading { tag } => tag,
+    }
+  }
 
-    state.loaded = true;
-
-    state.tag.take()
+  fn page(&self) -> MutexGuard<'_, Page> {
+    self.0.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   fn receive(&self, tag: &str) -> Option<String> {
-    let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut page = self.page();
 
-    if state.loaded {
+    if let Page::Loaded = *page {
       return Some(tag.into());
     }
 
-    state.tag = Some(tag.into());
+    *page = Page::Loading {
+      tag: Some(tag.into()),
+    };
 
     None
   }
 
   pub(crate) fn start(&self) {
-    self.0.lock().unwrap_or_else(PoisonError::into_inner).loaded = false;
+    let mut page = self.page();
+
+    if let Page::Loaded = *page {
+      *page = Page::default();
+    }
   }
 }
 
-#[derive(Default)]
-struct State {
-  loaded: bool,
-  tag: Option<String>,
+enum Page {
+  Loaded,
+  Loading { tag: Option<String> },
+}
+
+impl Default for Page {
+  fn default() -> Self {
+    Self::Loading { tag: None }
+  }
 }
 
 pub(crate) fn deliver(window: &WebviewWindow) -> tauri::Result<()> {
@@ -122,12 +131,12 @@ pub(crate) fn listen(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub(crate) async fn notification_permission() -> &'static str {
+pub(crate) async fn notification_permission() -> Permission {
   if tauri::is_dev() {
-    return DENIED;
+    return Permission::Denied;
   }
 
-  settings().recv().await.unwrap_or(DENIED)
+  settings().recv().await.unwrap_or(Permission::Denied)
 }
 
 #[tauri::command]
@@ -165,15 +174,7 @@ pub(crate) fn open(app: &AppHandle, tag: &str) -> tauri::Result<()> {
   emit(&window, "lab:notification", &tag)
 }
 
-fn permission(status: UNAuthorizationStatus) -> &'static str {
-  match status {
-    UNAuthorizationStatus::Authorized | UNAuthorizationStatus::Provisional => GRANTED,
-    UNAuthorizationStatus::NotDetermined => DEFAULT,
-    _ => DENIED,
-  }
-}
-
-fn request() -> Receiver<&'static str> {
+fn request() -> Receiver<Permission> {
   let (sender, receiver) = channel(1);
 
   UNUserNotificationCenter::currentNotificationCenter()
@@ -184,7 +185,11 @@ fn request() -> Receiver<&'static str> {
           eprintln!("error: failed to ask for notifications: {error}");
         }
 
-        let _ = sender.try_send(if allowed.as_bool() { GRANTED } else { DENIED });
+        let _ = sender.try_send(if allowed.as_bool() {
+          Permission::Granted
+        } else {
+          Permission::Denied
+        });
       }),
     );
 
@@ -192,15 +197,15 @@ fn request() -> Receiver<&'static str> {
 }
 
 #[tauri::command]
-pub(crate) async fn request_notifications() -> &'static str {
+pub(crate) async fn request_notifications() -> Permission {
   if tauri::is_dev() {
-    return DENIED;
+    return Permission::Denied;
   }
 
-  request().recv().await.unwrap_or(DENIED)
+  request().recv().await.unwrap_or(Permission::Denied)
 }
 
-fn settings() -> Receiver<&'static str> {
+fn settings() -> Receiver<Permission> {
   let (sender, receiver) = channel(1);
 
   UNUserNotificationCenter::currentNotificationCenter()
@@ -208,7 +213,7 @@ fn settings() -> Receiver<&'static str> {
       move |settings: NonNull<UNNotificationSettings>| {
         let status = unsafe { settings.as_ref() }.authorizationStatus();
 
-        let _ = sender.try_send(permission(status));
+        let _ = sender.try_send(status.into());
       },
     ));
 
@@ -234,18 +239,5 @@ mod tests {
 
     assert_eq!(opened.receive("baz"), None);
     assert_eq!(opened.finish(), Some("baz".into()));
-  }
-
-  #[test]
-  fn permissions() {
-    #[track_caller]
-    fn case(status: UNAuthorizationStatus, expected: &str) {
-      assert_eq!(permission(status), expected);
-    }
-
-    case(UNAuthorizationStatus::Authorized, "granted");
-    case(UNAuthorizationStatus::Denied, "denied");
-    case(UNAuthorizationStatus::NotDetermined, "default");
-    case(UNAuthorizationStatus::Provisional, "granted");
   }
 }

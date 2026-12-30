@@ -129,7 +129,7 @@ mod tests {
       .spawn()
       .unwrap();
 
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    thread::sleep(Duration::from_millis(300));
 
     assert_eq!(bar.try_wait().unwrap(), None);
 
