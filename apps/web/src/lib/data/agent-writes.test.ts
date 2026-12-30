@@ -18,6 +18,7 @@ test('a finished run refreshes every query it can change', async () => {
     ['library'],
     ['preferences'],
     ['projects'],
+    ['project-files'],
     ['schedules'],
     ['skills'],
     ['usage'],
