@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { expect, onTestFinished, test } from 'bun:test';
@@ -53,15 +54,13 @@ async function connect(headers: Headers, address: string, apiKey?: string) {
 }
 
 function found() {
-  return models
-    .getModels('local')
-    .map(({ contextWindow, id, input, name, reasoning }) => ({
-      contextWindow,
-      id,
-      images: input.includes('image'),
-      name,
-      reasoning,
-    }));
+  return models.getModels('local').map((model) => ({
+    contextWindow: model.contextWindow,
+    id: model.id,
+    images: model.input.includes('image'),
+    levels: getSupportedThinkingLevels(model).map(String),
+    name: model.name,
+  }));
 }
 
 function windows() {
@@ -74,8 +73,8 @@ const model = {
   contextWindow: 32_768,
   id: 'foo',
   images: false,
+  levels: ['off'],
   name: 'foo',
-  reasoning: false,
 };
 
 test('each kind of server is asked what its models can do', async () => {
@@ -157,28 +156,61 @@ test('each kind of server is asked what its models can do', async () => {
           {
             capabilities: ['completion', 'tools', 'thinking', 'vision'],
             details: { context_length: 262_144 },
+            digest: 'foo',
             name: 'foo',
           },
           {
             capabilities: ['completion', 'tools'],
             details: { context_length: 8192 },
+            digest: 'bar',
             name: 'bar',
           },
-          { capabilities: ['completion'], details: {}, name: 'baz' },
+          {
+            capabilities: ['completion'],
+            details: {},
+            digest: 'baz',
+            name: 'baz',
+          },
           {
             capabilities: ['completion', 'tools'],
             details: {},
+            digest: 'qux',
             name: 'qux',
             remote_host: 'https://foo.test',
           },
         ],
       },
+      '/api/show': { thinking: { values: ['low', 'xhigh'] } },
       '/v1/models': listed,
     },
     [
-      { ...model, contextWindow: 65_536, images: true, reasoning: true },
+      {
+        ...model,
+        contextWindow: 65_536,
+        images: true,
+        levels: ['low', 'xhigh'],
+      },
       { ...model, contextWindow: 8192, id: 'bar', name: 'bar' },
     ]
+  );
+
+  await check(
+    {
+      '/api/ps': { models: [] },
+      '/api/show': { thinking: { values: [false, true] } },
+      '/api/tags': {
+        models: [
+          {
+            capabilities: ['thinking', 'tools'],
+            details: {},
+            digest: 'bob',
+            name: 'foo',
+          },
+        ],
+      },
+      '/v1/models': listed,
+    },
+    [{ ...model, levels: ['off', 'high'] }]
   );
 });
 
@@ -329,6 +361,7 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
                 {
                   capabilities: ['tools'],
                   details: { context_length: 262_144 },
+                  digest: 'foo',
                   name: 'foo',
                 },
               ],

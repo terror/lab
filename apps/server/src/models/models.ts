@@ -77,12 +77,13 @@ export function keyProviders() {
 const unsetLevels: Partial<Record<string, ModelThinkingLevel>> = {
   'anthropic-messages': 'high',
   'google-generative-ai': 'minimal',
+  [LOCAL]: 'low',
 };
 
 export function defaultLevel(model: Model<Api>) {
   const level = getSupportedThinkingLevels(model).includes('off')
     ? 'off'
-    : (unsetLevels[model.api] ?? 'medium');
+    : (unsetLevels[model.provider === LOCAL ? LOCAL : model.api] ?? 'medium');
 
   return clampThinkingLevel(model, level);
 }
