@@ -218,12 +218,15 @@ const chatStart = changingTool({
     checkRate('agentMessages', user.id);
 
     const id = await createChat(user.id, {
-      agent,
       change: {
         ...(await chosenChange(wanted)),
         tools: { remove: withheldTools },
       },
-      draft: { attachments: [], content },
+      draft: {
+        attachments: [],
+        content,
+        writer: { kind: 'agent', name: agent },
+      },
     });
 
     return `Started chat ${id} at ${address(id)}\nCall chat_wait for the answer.`;
@@ -250,7 +253,7 @@ const chatSend = changingTool({
 
     await submitMessage(
       conversation,
-      { agent, attachments: [], content },
+      { attachments: [], content, writer: { kind: 'agent', name: agent } },
       now ? 'steer' : 'followUp'
     );
 

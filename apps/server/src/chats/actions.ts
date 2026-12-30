@@ -290,7 +290,6 @@ export async function startChat(
 export async function createChat(
   ownerId: string,
   {
-    agent,
     change,
     computer,
     draft,
@@ -298,7 +297,6 @@ export async function createChat(
     projectId,
     title,
   }: {
-    agent?: string;
     change: AgentChange;
     computer?: ComputerPlace;
     draft: Parameters<typeof submitMessage>[1];
@@ -315,11 +313,19 @@ export async function createChat(
     BACKGROUND_CONTEXT
   );
 
+  const { writer } = draft;
+
   const id = await startChat(
     ownerId,
     conversation,
-    { agent, computer, people, projectId, title },
-    () => submitMessage(conversation, { ...draft, agent })
+    {
+      agent: writer.kind === 'agent' ? writer.name : undefined,
+      computer,
+      people,
+      projectId,
+      title,
+    },
+    () => submitMessage(conversation, draft)
   );
 
   if (draft.content.trim()) {

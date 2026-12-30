@@ -6,6 +6,7 @@ import type {
   InboxItem,
 } from '@earendil-works/pi-durable';
 import { pages } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
@@ -32,11 +33,16 @@ export const HANDOFF_KIND = 'lab.handoff';
 
 export type MessageData = z.infer<typeof messageDataSchema>;
 
-export type Sender =
+type Person = { id: string; kind: 'person'; name: string };
+
+type Unasked =
   | { kind: 'agent'; name: string }
   | { kind: 'owner' }
-  | { asked: boolean; id: string; kind: 'person'; name: string }
   | { kind: 'schedule'; run: number; task: number };
+
+export type Writer = Person | Unasked;
+
+export type Sender = (Person & { asked: boolean }) | Unasked;
 
 export function isMessage(entry: Pick<EntryRecord, 'kind'>) {
   return entry.kind === MESSAGE_KIND;
@@ -69,6 +75,24 @@ function senderOf({ agent, asked, author, scheduled }: MessageData): Sender {
   }
 
   return { kind: 'owner' };
+}
+
+export function storedSender(
+  writer: Writer,
+  asked: boolean
+): Pick<MessageData, 'agent' | 'asked' | 'author' | 'scheduled'> {
+  switch (writer.kind) {
+    case 'agent':
+      return { agent: writer.name };
+    case 'owner':
+      return {};
+    case 'person':
+      return { asked, author: { id: writer.id, name: writer.name } };
+    case 'schedule':
+      return { scheduled: { run: writer.run, task: writer.task } };
+    default:
+      return assertNever(writer);
+  }
 }
 
 export function messageData(entry: MessageEntry) {

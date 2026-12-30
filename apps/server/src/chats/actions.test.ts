@@ -247,9 +247,12 @@ async function agentChat(headers: Headers, content = 'foo') {
   const { model } = await requireDefaultModel();
 
   return createChat(body.user.id, {
-    agent: 'bar',
     change: modelChange(model),
-    draft: { attachments: [], content },
+    draft: {
+      attachments: [],
+      content,
+      writer: { kind: 'agent', name: 'bar' },
+    },
   });
 }
 

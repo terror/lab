@@ -34,9 +34,11 @@ import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import {
   type MessageData,
+  type Writer,
   messageData,
   messagePerson,
   queuedEntry,
+  storedSender,
 } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
 import { settleModel } from './model';
@@ -60,8 +62,6 @@ export const draftSchema = z.object({
 
 type Draft = z.infer<typeof draftSchema>;
 
-type Authored = Draft & Pick<MessageData, 'author'>;
-
 export function nonEmpty(draft: Draft) {
   return draft.content.length > 0 || draft.attachments.length > 0;
 }
@@ -82,7 +82,10 @@ export function signed(name: string, text: string) {
   return `<message from="${escape(name)}">\n${text.replace(/<(?=\/?message\b)/gi, '&lt;')}\n</message>`;
 }
 
-export function prompt({ attachments, author, content }: Authored) {
+function prompt(
+  { attachments, content }: Draft,
+  author: { name: string } | undefined
+) {
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
     .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);
@@ -285,7 +288,7 @@ export async function selectConnectors(
 
 async function mentionsIn(
   text: string,
-  author: MessageData['author'],
+  author: { id: string } | undefined,
   ownerId: string,
   id: ConversationId
 ) {
@@ -302,8 +305,7 @@ async function mentionsIn(
 
 export async function submitMessage(
   conversation: Conversation,
-  draft: Authored &
-    Pick<MessageData, 'agent' | 'scheduled'> & { requestId?: string },
+  draft: Draft & { requestId?: string; writer: Writer },
   whenBusy: 'followUp' | 'steer' = 'followUp'
 ) {
   if (draft.content.length > MESSAGE_LENGTH) {
@@ -312,7 +314,9 @@ export async function submitMessage(
 
   const ownerId = await requireOwner(conversation.id);
 
-  const { author } = draft;
+  const { writer } = draft;
+
+  const author = writer.kind === 'person' ? writer : undefined;
 
   const asked = !author || asksLab(draft.content);
 
@@ -335,16 +339,14 @@ export async function submitMessage(
     conversation.id
   );
 
-  const content = prompt(draft);
+  const content = prompt(draft, author);
 
   const entry = {
     kind: MESSAGE_KIND,
     data: {
-      ...(draft.agent && { agent: draft.agent }),
-      ...(author && { asked, author }),
+      ...storedSender(writer, asked),
       files: draft.attachments.map(entryFile),
       ...(mentions.length > 0 && { mentions }),
-      ...(draft.scheduled && { scheduled: draft.scheduled }),
       text: draft.content,
     } satisfies MessageData,
   };
