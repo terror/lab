@@ -21,12 +21,13 @@ import { ListRow } from '@/components/ui/list-row';
 import { Page, PageHeader } from '@/components/ui/page';
 import { SwipeBack } from '@/components/ui/swipe-back';
 import {
+  type SettingsSection,
   openingSection,
   settingsIcons,
+  settingsLabels,
   settingsSearchSchema,
   useSettingsGroups,
 } from '@/lib/data/settings';
-import { type SettingsSection, settingsLabels } from '@/lib/data/settings';
 import { skipTransition } from '@/lib/feel/page-transition';
 import { useDocumentTitle } from '@/lib/feel/title';
 import { useMediaQuery } from '@/lib/media';

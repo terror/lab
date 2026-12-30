@@ -29,10 +29,10 @@ type Send = (status: string) => Promise<void>;
 
 class StatusReporter {
   #at = 0;
-  #id: ConversationId;
+  readonly #id: ConversationId;
   #pending = false;
-  #send: Send;
-  #signal: AbortSignal;
+  readonly #send: Send;
+  readonly #signal: AbortSignal;
   #summarized = 0;
 
   constructor(id: ConversationId, send: Send, signal: AbortSignal) {
