@@ -208,6 +208,11 @@ const validators = {
     apps: arr(record({ chat: int(), id: str(), title: str() })),
     count: int(),
   }),
+  artifact_move: details({
+    id: str(),
+    project: nullable(str()),
+    title: str(),
+  }),
   artifact_read: details({ id: str(), title: str(), version: int() }),
   artifact_rename: details({ id: str(), title: str() }),
   artifact_restore: details({ id: str(), title: str(), version: int() }),

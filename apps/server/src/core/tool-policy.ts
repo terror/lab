@@ -9,6 +9,7 @@ export const toolPolicy: Record<
   artifact_delete: { outside: false, withheld: true },
   artifact_home: { outside: false, withheld: true },
   artifact_list: { outside: true, withheld: true },
+  artifact_move: { outside: false, withheld: true },
   artifact_read: { outside: true, withheld: false },
   artifact_rename: { outside: false, withheld: true },
   artifact_restore: { outside: false, withheld: true },

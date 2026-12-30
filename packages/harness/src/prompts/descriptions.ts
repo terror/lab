@@ -5,6 +5,7 @@ import artifactCreate from './tools/artifact_create.jinja' with { type: 'text' }
 import artifactDelete from './tools/artifact_delete.jinja' with { type: 'text' };
 import artifactHome from './tools/artifact_home.jinja' with { type: 'text' };
 import artifactList from './tools/artifact_list.jinja' with { type: 'text' };
+import artifactMove from './tools/artifact_move.jinja' with { type: 'text' };
 import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
 import artifactRename from './tools/artifact_rename.jinja' with { type: 'text' };
 import artifactRestore from './tools/artifact_restore.jinja' with { type: 'text' };
@@ -93,6 +94,7 @@ export const descriptions = {
   artifactDelete: fixed(artifactDelete),
   artifactHome: fixed(artifactHome),
   artifactList: fixed(artifactList),
+  artifactMove: fixed(artifactMove),
   artifactRead: fixed(artifactRead),
   artifactRename: fixed(artifactRename),
   artifactRestore: fixed(artifactRestore),

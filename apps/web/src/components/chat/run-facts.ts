@@ -63,6 +63,7 @@ const work: Record<ToolName, Work> = {
   artifact_delete: 'thinking',
   artifact_home: 'thinking',
   artifact_list: 'searching',
+  artifact_move: 'thinking',
   artifact_read: 'searching',
   artifact_rename: 'thinking',
   artifact_restore: 'writing',

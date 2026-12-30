@@ -10,6 +10,7 @@ import {
   listing,
   obj,
   once,
+  opt,
   readTool,
   requestApproval,
   str,
@@ -27,11 +28,13 @@ import {
 } from '../chats/named-people';
 import { toConversationId } from '../core/ids';
 import { canOpen, isShared, requireConversation } from '../core/records';
+import { findProject } from '../projects/service';
 import { requirePayer } from '../transcript/payer';
 import { deleteApp } from './apps';
 import { copyArtifact } from './copy';
 import { chatParameter, findArtifact } from './find-app';
 import { appPeople, setAppPeople } from './people';
+import { pinArtifact, unpinArtifact } from './pins';
 import { restoreVersion, versionsOf } from './versions';
 
 const missing = (id: string) => failure(`No artifact has the id "${id}".`);
@@ -79,6 +82,55 @@ export const rename = labTool({
     return {
       details: { id, title },
       output: text(`Renamed "${found.title}" (${id}) to "${title}".`),
+    };
+  },
+});
+
+export const move = labTool({
+  name: 'artifact_move',
+  description: descriptions.artifactMove,
+  callers: ['model', 'tools'],
+  parameters: obj({
+    chat: chatParameter,
+    id: artifactId,
+    project_id: opt(
+      int({ description: 'The project id from project_list.', minimum: 1 })
+    ),
+  }),
+  execute: async ({ chat, id, project_id }, api, context) => {
+    const found = await findArtifact(api, context, { chat, id });
+
+    if (!found) {
+      return missing(id);
+    }
+
+    const { artifact, ownerId, title } = found;
+
+    if (ownerId !== (await requirePayer(api.conversationId))) {
+      return foreign(title);
+    }
+
+    if (project_id === undefined) {
+      await unpinArtifact(found.id, id);
+
+      return {
+        details: { id, project: null, title },
+        output: text(`"${title}" (${id}) is not in a project.`),
+      };
+    }
+
+    const project = await findProject(ownerId, project_id);
+
+    if (
+      !project ||
+      !(await pinArtifact(ownerId, found.id, id, project.id, artifact.version))
+    ) {
+      return failure('No project has that id.');
+    }
+
+    return {
+      details: { id, project: project.name, title },
+      output: text(`"${title}" (${id}) is in the project "${project.name}".`),
     };
   },
 });

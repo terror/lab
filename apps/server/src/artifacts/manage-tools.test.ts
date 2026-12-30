@@ -119,7 +119,8 @@ test('Lab can copy an app someone shared, but not change it or see its versions'
     toolCall('artifact_versions', app),
     toolCall('artifact_copy', { id: 'bar' }),
     toolCall('artifact_delete', app),
-    toolCall('artifact_share', { ...app, people: ['foo'], shared: true })
+    toolCall('artifact_share', { ...app, people: ['foo'], shared: true }),
+    toolCall('artifact_move', app)
   );
 
   expect([copied?.replace(/\d+/, '1'), ...refused]).toEqual([
@@ -128,6 +129,7 @@ test('Lab can copy an app someone shared, but not change it or see its versions'
     `"Baz" is someone else's, so only they can change it.`,
     `The versions of "Baz" can't be opened.`,
     'No artifact has the id "bar".',
+    `"Baz" is someone else's, so only they can change it.`,
     `"Baz" is someone else's, so only they can change it.`,
     `"Baz" is someone else's, so only they can change it.`,
   ]);
@@ -235,4 +237,40 @@ test('Lab shares an app and deletes it only once its owner approves', async () =
   expect(
     await status(owner.headers, 'GET', `/conversations/${id}/artifacts/bar`)
   ).toBe(404);
+});
+
+test('Lab moves an app into a project and out of it', async () => {
+  const { headers } = await person();
+
+  const id = await artifactChat(headers);
+
+  await settle(id);
+
+  const { project } = (
+    await call(headers, 'POST', '/projects', { name: 'foo' })
+  ).body;
+
+  const app = { chat: id, id: 'bar' };
+
+  const pinned = async () =>
+    (await call(headers, 'GET', '/conversations/pins')).body.pins.map(
+      ({ projectId }: { projectId: number }) => projectId
+    );
+
+  const moved = await using(
+    headers,
+    toolCall('artifact_move', { ...app, project_id: project.id }),
+    toolCall('artifact_move', { ...app, project_id: project.id + 1000 })
+  );
+
+  const inside = await pinned();
+
+  const out = await using(headers, toolCall('artifact_move', app));
+
+  expect({ inside, moved, out, outside: await pinned() }).toEqual({
+    inside: [project.id],
+    moved: ['"Baz" (bar) is in the project "foo".', 'No project has that id.'],
+    out: ['"Baz" (bar) is not in a project.'],
+    outside: [],
+  });
 });
