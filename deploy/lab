@@ -1,0 +1,100 @@
+#!/bin/sh
+
+set -eu
+
+cd "$(dirname "$0")"
+
+REPOSITORY=terror/lab
+
+fail() {
+  echo "error: $1" >&2
+  exit 1
+}
+
+setting() {
+  sed -n "s/^$1=//p" .env
+}
+
+save() {
+  { grep -v "^$1=" .env || true; echo "$1=$2"; } > .env.new
+  chmod 600 .env.new
+  mv .env.new .env
+}
+
+start() {
+  docker compose up --detach --quiet-pull --remove-orphans --wait ||
+    fail "Lab did not start. Run \`./lab logs\` to see why."
+
+  echo "Lab is running at $(setting LAB_ORIGIN)"
+
+  docker compose logs --no-log-prefix lab |
+    grep '^Open this link to set up Lab: ' | tail -n 1 || true
+}
+
+latest() {
+  curl --fail --silent --show-error --location \
+    "https://api.github.com/repos/$REPOSITORY/releases/latest" |
+    sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p'
+}
+
+update() {
+  version=${1:-$(latest)}
+  previous=$(setting LAB_VERSION)
+
+  [ -n "$version" ] || fail 'Could not find the latest version.'
+
+  if [ "$version" = "$previous" ]; then
+    echo "Lab $version is the latest version"
+    return
+  fi
+
+  for name in compose.yaml lab; do
+    curl --fail --silent --show-error --location --output "$name.new" \
+      "https://raw.githubusercontent.com/$REPOSITORY/$version/deploy/$name"
+  done
+
+  chmod +x lab.new
+  mv compose.yaml.new compose.yaml
+  save LAB_VERSION "$version"
+
+  echo "Updating Lab from $previous to $version"
+  mv lab.new lab
+  exec ./lab start
+}
+
+restore() {
+  [ -d "backups/${1:?Pass the name of a backup from \`./lab backups\`}" ] ||
+    fail "There is no backup named $1"
+
+  docker compose stop lab
+  docker compose run --rm --no-deps lab bun apps/server/dist/restore.js "$1"
+  start
+}
+
+case ${1:-} in
+  address)
+    save LAB_ORIGIN "${2:?Pass the address people open, such as https://lab.example.com}"
+    start
+    ;;
+  backup) docker compose exec lab bun apps/server/dist/backup.js ;;
+  backups) ls backups ;;
+  logs) docker compose logs --follow --tail 200 lab ;;
+  restore) restore "${2:-}" ;;
+  start) start ;;
+  stop) docker compose stop ;;
+  update) update "${2:-}" ;;
+  *)
+    cat << 'EOF'
+Usage: ./lab COMMAND
+
+  address URL    Change the address people open Lab at
+  backup         Back up Lab now
+  backups        List the backups
+  logs           Show what Lab is doing
+  restore NAME   Go back to a backup
+  start          Start Lab
+  stop           Stop Lab
+  update         Update Lab to the latest version
+EOF
+    ;;
+esac

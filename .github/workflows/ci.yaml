@@ -231,6 +231,13 @@ jobs:
         if: failure()
         run: docker logs lab
 
+      - name: Install, back up and restore
+        run: bin/try-install
+        env:
+          LAB_IMAGE: lab
+          LAB_PORT: 3001
+          LAB_VERSION: latest
+
   zizmor:
     runs-on: ubuntu-latest
 
