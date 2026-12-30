@@ -2,14 +2,10 @@ import { TileSkeletons } from '@/components/files/library-tile';
 import { Viewer } from '@/components/library/library-viewer';
 import { LoadError } from '@/components/shared/load-error';
 import { MorePages } from '@/components/shared/load-more';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
 import { LayoutScope } from '@/components/ui/layout-scope';
 import { Page, PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
+import { SearchField } from '@/components/ui/search-field';
 import {
   type LibraryItem,
   type LibraryKind,
@@ -25,7 +21,6 @@ import {
   useNavigate,
   useSearch as useLocationSearch,
 } from '@tanstack/react-router';
-import { Search } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { z } from 'zod';
@@ -191,17 +186,13 @@ export function Library() {
             options={filters}
             value={filter}
           />
-          <InputGroup className='w-full sm:w-56'>
-            <InputGroupAddon>
-              <Search aria-hidden='true' />
-            </InputGroupAddon>
-            <InputGroupInput
-              aria-label='Search library'
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder='Search'
-              value={search}
-            />
-          </InputGroup>
+          <SearchField
+            className='w-full sm:w-56'
+            label='Search library'
+            onChange={setSearch}
+            placeholder='Search'
+            value={search}
+          />
         </div>
         {pending && <TileSkeletons className={grid} />}
         {showsApps && made.isLoadingError && (

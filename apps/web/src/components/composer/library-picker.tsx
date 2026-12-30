@@ -11,15 +11,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
+import { SearchField } from '@/components/ui/search-field';
 import { type LibraryItem, useLibrarySearch } from '@/lib/data/library';
 import { loadedItems } from '@/lib/data/paged-list';
 import { emptyCopy } from '@/lib/feel/voice';
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 
 const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4';
@@ -86,17 +81,12 @@ function PickerBody({ attached, limit, onAdd, onCancel }: PickerProps) {
         <DialogTitle>Add from library</DialogTitle>
         <DialogDescription>{describe(limit, full)}</DialogDescription>
       </DialogHeader>
-      <InputGroup>
-        <InputGroupAddon>
-          <Search aria-hidden='true' />
-        </InputGroupAddon>
-        <InputGroupInput
-          aria-label='Search library'
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder='Search'
-          value={search}
-        />
-      </InputGroup>
+      <SearchField
+        label='Search library'
+        onChange={setSearch}
+        placeholder='Search'
+        value={search}
+      />
       <div className='-mx-1 max-h-112 min-h-48 overflow-y-auto p-1'>
         {list.status === 'loading' && <TileSkeletons className={grid} />}
         {list.status === 'failed' && (

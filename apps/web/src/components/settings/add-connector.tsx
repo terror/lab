@@ -14,11 +14,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
+import { SearchField } from '@/components/ui/search-field';
 import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
@@ -32,7 +28,6 @@ import { cn } from '@/lib/utils';
 import { connectorServices } from '@lab/protocol/connectors';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
 import { useState } from 'react';
 
 import { KeyField } from './connector-key';
@@ -245,17 +240,12 @@ function Services({
         </DialogDescription>
       </DialogHeader>
       <div className='flex flex-col gap-3'>
-        <InputGroup>
-          <InputGroupAddon>
-            <Search aria-hidden='true' />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label='Search services'
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder='Search services'
-            value={search}
-          />
-        </InputGroup>
+        <SearchField
+          label='Search services'
+          onChange={setSearch}
+          placeholder='Search services'
+          value={search}
+        />
         <div
           className={cn(
             'flex flex-col gap-3',

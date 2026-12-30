@@ -1,11 +1,7 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@/components/ui/input-group';
 import { ListRow } from '@/components/ui/list-row';
+import { SearchField } from '@/components/ui/search-field';
 import {
   commonChoice,
   countChoices,
@@ -23,7 +19,7 @@ import { undoToast } from '@/lib/feel/notify';
 import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ToolChoice } from '@lab/protocol/connectors';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { ChoiceMenu } from './choice-menu';
@@ -323,17 +319,12 @@ export function ConnectorTools({ connector }: { connector: Connector }) {
   return (
     <div className='flex flex-col gap-4'>
       {long && (
-        <InputGroup>
-          <InputGroupAddon>
-            <Search aria-hidden='true' />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label='Search tools'
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${tools.length} tools`}
-            value={search}
-          />
-        </InputGroup>
+        <SearchField
+          label='Search tools'
+          onChange={setSearch}
+          placeholder={`Search ${tools.length} tools`}
+          value={search}
+        />
       )}
       {search.trim() ? (
         <FoundTools connector={connector} search={search} />
