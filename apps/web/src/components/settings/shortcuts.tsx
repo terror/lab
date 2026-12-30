@@ -38,16 +38,12 @@ const searchShortcuts: Shortcut[] = [
 
 function ShortcutRow({ command }: { command: ShortcutCommand }) {
   const [changed, setChanged] = usePreference('shortcuts');
-  const [error, setError] = useState<string>();
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState<{ error?: string }>();
   const keys = useShortcutKeys()[command];
 
   const label = shortcutLabels[command];
 
-  const stop = () => {
-    setError(undefined);
-    setRecording(false);
-  };
+  const stop = () => setRecording(undefined);
 
   const record = (event: KeyboardEvent) => {
     if (!recording || event.key === 'Tab') {
@@ -71,10 +67,10 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
         stop();
         break;
       case 'refused':
-        setError(result.error);
+        setRecording({ error: result.error });
         break;
       case 'waiting':
-        setError(undefined);
+        setRecording({});
         break;
       default:
         assertNever(result);
@@ -92,7 +88,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
           onBlur={stop}
           onClick={(event) => {
             event.currentTarget.focus();
-            setRecording(true);
+            setRecording((current) => current ?? {});
           }}
           onKeyDown={record}
           size='sm'
@@ -101,7 +97,9 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
           {recording ? 'Press keys…' : <Keys keys={keys} />}
         </Button>
       }
-      description={error && <FieldError>{error}</FieldError>}
+      description={
+        recording?.error && <FieldError>{recording.error}</FieldError>
+      }
       label={label}
     />
   );
