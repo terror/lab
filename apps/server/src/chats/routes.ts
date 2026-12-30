@@ -98,7 +98,7 @@ const creation = validator(
     })
     .refine(nonEmpty, emptyMessage)
     .refine(({ people, projectId }) => !people || projectId === undefined, {
-      message: 'A shared chat can’t start in a project',
+      error: 'A shared chat can’t start in a project',
     }),
   DRAFT_BYTES
 );
@@ -118,7 +118,7 @@ const update = validator(
     .refine(
       (value) => Object.values(value).some((field) => field !== undefined),
       {
-        message: 'Nothing to update',
+        error: 'Nothing to update',
       }
     )
 );

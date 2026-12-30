@@ -99,7 +99,8 @@ const docsHeaders = secureHeaders({
 
 app.use(async (c, next) => {
   if (framePaths.has(c.req.path)) {
-    return next();
+    await next();
+    return;
   }
 
   const apply = c.req.path === '/api/docs' ? docsHeaders : appHeaders;

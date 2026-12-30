@@ -19,12 +19,12 @@
     "test": "bun run --filter '@lab/*' test"
   },
   "devDependencies": {
-    "knip": "6.45.1",
-    "oxfmt": "0.78.0",
-    "oxlint": "1.93.0",
-    "oxlint-tailwindcss": "1.17.2",
-    "oxlint-tsgolint": "7.0.2007",
-    "typescript": "^7.0.2"
+    "knip": "6.58.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tailwindcss": "1.18.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "zod": "^4.6.7"

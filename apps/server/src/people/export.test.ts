@@ -298,9 +298,11 @@ test('settings and memories belong to the user who made them', async () => {
   });
   await call(foo, 'PUT', '/schedules/timezone', { timezone: 'Asia/Tokyo' });
 
+  const other = await chat(bar, { content: 'bar' });
+
   const [fooId, barId] = await Promise.all([
     conversationOwner(id),
-    conversationOwner(await chat(bar, { content: 'bar' })),
+    conversationOwner(other),
   ]);
 
   expect({
