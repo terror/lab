@@ -5,14 +5,12 @@ import { page } from 'vitest/browser';
 
 import { QueuedMessage, UserMessage } from './user-message';
 
+const bubble = { files: [], id: 'foo', images: [], text: 'bar' };
+
 test('a message steering the answer says so', async () => {
   const { screen } = await renderWithQuery(
     <QueuedMessage
-      bubble={{
-        author: { id: 'foo', image: null, name: 'foo' },
-        id: 'foo',
-        text: 'bar',
-      }}
+      bubble={{ ...bubble, author: { id: 'foo', image: null, name: 'foo' } }}
       next
       steering
     />
@@ -25,7 +23,7 @@ test('a queued message says so after its text and can be cancelled', async () =>
   const onCancel = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <QueuedMessage bubble={{ id: 'foo', text: 'bar' }} onCancel={onCancel} />
+    <QueuedMessage bubble={bubble} onCancel={onCancel} />
   );
 
   await screen.getByRole('button', { name: 'Cancel queued message' }).click();
@@ -38,7 +36,7 @@ test('a queued message says so after its text and can be cancelled', async () =>
 
 test('a quote shows apart from the message under it', async () => {
   const { screen } = await renderWithQuery(
-    <QueuedMessage bubble={{ id: 'foo', text: '> **bar**\n\nbaz' }} />
+    <QueuedMessage bubble={{ ...bubble, text: '> **bar**\n\nbaz' }} />
   );
 
   expect({
@@ -49,11 +47,7 @@ test('a quote shows apart from the message under it', async () => {
 
 test('the escape that ends a composition keeps editing the message', async () => {
   const { screen } = await renderWithQuery(
-    <UserMessage
-      bubble={{ id: 'foo', text: 'bar' }}
-      entryId={1}
-      onEdit={vi.fn()}
-    />
+    <UserMessage bubble={bubble} entryId={1} onEdit={vi.fn()} />
   );
 
   await screen.getByRole('button', { name: 'Edit' }).click();
@@ -86,11 +80,7 @@ test('holding a message on a phone opens its menu', async () => {
   writeText.mockClear();
 
   const { screen } = await renderWithQuery(
-    <UserMessage
-      bubble={{ id: 'foo', text: 'bar' }}
-      entryId={1}
-      onEdit={vi.fn()}
-    />
+    <UserMessage bubble={bubble} entryId={1} onEdit={vi.fn()} />
   );
 
   const hold = () =>

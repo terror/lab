@@ -14,7 +14,7 @@ function said(
   task?: number
 ): Row {
   return {
-    bubble: { id: 'bar', text: 'bar', ...bubble },
+    bubble: { files: [], id: 'bar', images: [], text: 'bar', ...bubble },
     entryId: sent,
     key: `${sent}`,
     kind: 'user',
