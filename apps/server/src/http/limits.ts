@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import type { User } from '../account/auth';
@@ -55,7 +55,7 @@ export function checkRate(bucket: Bucket, userId: string) {
 }
 
 export function rateLimit(bucket: Bucket) {
-  return createMiddleware<{ Variables: { user: User } }>(async (c, next) => {
+  return defineMiddleware<{ Variables: { user: User } }>(async (c, next) => {
     const user = c.get('user');
 
     if (isAdmin(user)) {
