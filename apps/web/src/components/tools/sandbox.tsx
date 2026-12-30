@@ -25,21 +25,8 @@ import {
   text,
 } from './format';
 import { PreviewCode, PreviewList, passagePreview } from './previews';
+import { Terminal } from './terminal';
 import type { ToolRenderers, ToolView, TypedView } from './types';
-
-function Terminal({ active, args, output }: TypedView<'sandbox_exec'>) {
-  const command = text(args.command) ?? '';
-
-  const body = active ? output : output.replace(/^Exit code[^\n]*\n*/, '');
-
-  return (
-    <pre className='max-h-80 overflow-auto rounded-card bg-foreground/4 px-3.5 py-3 font-mono text-xs/relaxed whitespace-pre-wrap text-foreground/80'>
-      <span className='text-muted-foreground'>$ </span>
-      {command}
-      {body && `\n${body.trimEnd()}`}
-    </pre>
-  );
-}
 
 function SavedFile({ details }: TypedView<'sandbox_save'>) {
   if (!details) {
@@ -164,7 +151,12 @@ export const sandboxRenderers = {
   },
   sandbox_exec: {
     icon: SquareTerminal,
-    preview: (view) => <Terminal {...view} />,
+    preview: ({ active, args, output }) => (
+      <Terminal
+        command={text(args.command) ?? ''}
+        output={active ? output : output.replace(/^Exit code[^\n]*\n*/, '')}
+      />
+    ),
     summary: ({ details }) => {
       if (details?.exitCode === undefined) {
         return undefined;

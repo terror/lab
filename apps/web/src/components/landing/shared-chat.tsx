@@ -76,8 +76,8 @@ export function SharedChat() {
   }
 
   return (
-    <div className='flex w-full max-w-130 flex-col bench:min-h-124 bench:justify-end'>
-      <div className='rounded-t-3xl border-4 border-b-0 border-shelf bg-card px-3.5 pt-4 pb-3.5 md:px-5 md:pt-5 md:pb-4'>
+    <div className='w-full max-w-130 bench:min-h-116'>
+      <div className='rounded-card border bg-card p-3.5 md:p-5'>
         <div
           ref={log}
           aria-label='Example chat'
@@ -134,9 +134,6 @@ export function SharedChat() {
           )}
         </div>
       </div>
-      <p className='h-22 pt-3 text-sm text-muted-foreground md:h-24 md:pt-4'>
-        Pick a reply
-      </p>
     </div>
   );
 }

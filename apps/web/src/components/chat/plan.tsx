@@ -1,10 +1,7 @@
 import { Options } from '@/components/shared/options';
-import { Card } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dot } from '@/components/ui/dot';
+import { PlanCard, PlanMark, PlanText } from '@/components/shared/plan-card';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import { ProgressCount } from '@/components/ui/progress-count';
 import { useToolConversation } from '@/lib/chat/tool-history';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
@@ -223,23 +220,15 @@ function Step({
 
   return (
     <li className='group/step flex min-h-8 items-center gap-2.5 py-1.5 text-sm pointer-coarse:min-h-11'>
-      <span className='relative flex'>
-        <Checkbox
-          checked={done}
-          className='disabled:cursor-default disabled:opacity-100'
-          disabled={!editable}
-          id={id}
-          onCheckedChange={() =>
-            onChange({ ...step, status: done ? 'pending' : 'done' })
-          }
-        />
-        {step.status === 'active' && (
-          <Dot
-            className='pointer-events-none absolute inset-0 m-auto size-1.25'
-            tone='live'
-          />
-        )}
-      </span>
+      <PlanMark
+        id={id}
+        onToggle={
+          editable
+            ? () => onChange({ ...step, status: done ? 'pending' : 'done' })
+            : undefined
+        }
+        status={step.status}
+      />
       {editing ? (
         <StepText
           draft={draft}
@@ -248,20 +237,7 @@ function Step({
           text={step.text}
         />
       ) : (
-        <label
-          className={cn(
-            'min-w-0 flex-1 wrap-break-word',
-            done && 'text-muted-foreground'
-          )}
-          htmlFor={id}
-        >
-          <span className='strike-sweep' data-done={done || undefined}>
-            {step.text}
-          </span>
-          {step.status === 'active' && (
-            <span className='sr-only'> (in progress)</span>
-          )}
-        </label>
+        <PlanText {...step} id={id} />
       )}
       {editable && !editing && (
         <StepActions
@@ -371,11 +347,8 @@ export function Plan({
     }
   };
 
-  const heading = useId();
-
-  const done = shown.filter(({ status }) => status === 'done').length;
-
-  const complete = shown.length > 0 && done === shown.length;
+  const complete =
+    shown.length > 0 && shown.every(({ status }) => status === 'done');
 
   const count = useRef<HTMLSpanElement>(null);
 
@@ -388,39 +361,31 @@ export function Plan({
   const stepKeys = keys(rows);
 
   return (
-    <section aria-labelledby={heading}>
-      <Card className='gap-1 py-3.5' variant='inset'>
-        <div className='flex items-baseline justify-between gap-3'>
-          <h3 className='text-sm font-medium' id={heading}>
-            Plan
-          </h3>
-          <ProgressCount done={done} ref={count} total={shown.length} />
-        </div>
-        <ol className='flex flex-col'>
-          {rows.map((step, index) => (
-            <Step
-              key={stepKeys[index]}
-              draft={index === editing ? edit?.text : undefined}
-              editable={editable}
-              first={index === 0}
-              last={index === rows.length - 1}
-              onChange={(next) => change(rows.with(index, next))}
-              onDone={(text) => finish(index, step, text)}
-              onEdit={() => setEdit({ index, step, text: step.text })}
-              onMove={(offset) => change(swapped(rows, index, index + offset))}
-              onRemove={() => change(rows.toSpliced(index, 1))}
-              step={step}
-            />
-          ))}
-        </ol>
-        {editable && shown.length < PLAN_LIMIT && (
-          <AddStep
-            onAdd={(text, onFailed) =>
-              change([...shown, { status: 'pending', text }], onFailed)
-            }
+    <PlanCard count={count} steps={shown}>
+      <ol className='flex flex-col'>
+        {rows.map((step, index) => (
+          <Step
+            key={stepKeys[index]}
+            draft={index === editing ? edit?.text : undefined}
+            editable={editable}
+            first={index === 0}
+            last={index === rows.length - 1}
+            onChange={(next) => change(rows.with(index, next))}
+            onDone={(text) => finish(index, step, text)}
+            onEdit={() => setEdit({ index, step, text: step.text })}
+            onMove={(offset) => change(swapped(rows, index, index + offset))}
+            onRemove={() => change(rows.toSpliced(index, 1))}
+            step={step}
           />
-        )}
-      </Card>
-    </section>
+        ))}
+      </ol>
+      {editable && shown.length < PLAN_LIMIT && (
+        <AddStep
+          onAdd={(text, onFailed) =>
+            change([...shown, { status: 'pending', text }], onFailed)
+          }
+        />
+      )}
+    </PlanCard>
   );
 }

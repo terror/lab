@@ -1,21 +1,14 @@
-import { Answered } from '@/components/asks/answered';
-import { NeedsYou } from '@/components/asks/needs-you';
+import {
+  ApprovalPrompt,
+  type ApprovedAnswer,
+} from '@/components/asks/approval-prompt';
 import { Button } from '@/components/ui/button';
-import { ClampedText } from '@/components/ui/clamped-text';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useAnswer } from '@/lib/data/chat-requests';
 import { chooseTools, useConnectorsUpdate } from '@/lib/data/connectors';
 import { undoToast } from '@/lib/feel/notify';
 import { APPROVED, type Approval, DENIED } from '@lab/protocol/details';
-import { Check, X } from 'lucide-react';
-import { type ReactNode, useContext } from 'react';
-
-export type ApprovedAnswer = { answer: ReactNode; prompt: string };
-
-const decisions = {
-  approved: { icon: Check, label: 'Approved' },
-  denied: { icon: X, label: 'Denied' },
-};
+import { useContext } from 'react';
 
 function AlwaysApprove({
   disabled,
@@ -51,10 +44,6 @@ function AlwaysApprove({
   );
 }
 
-function Scope({ summary }: { summary: readonly string[] }) {
-  return summary.map((line) => <ClampedText key={line}>{line}</ClampedText>);
-}
-
 export function ApprovalCard({
   active: asking,
   approval,
@@ -75,59 +64,26 @@ export function ApprovalCard({
     callId
   );
 
-  const decision =
-    approval.decision ?? (send.isSuccess ? send.variables : undefined);
-
-  const shown = decision === undefined ? undefined : decisions[decision];
-
-  const answer = shown && (
-    <>
-      <shown.icon aria-hidden='true' className='size-4 shrink-0' />
-      {shown.label}
-    </>
-  );
-
-  const settled = decision === APPROVED ? approved : undefined;
-
   const locked = !active || send.isPending;
 
   return (
-    <Answered
-      answer={settled?.answer ?? answer}
-      prompt={settled?.prompt ?? approval.action}
+    <ApprovalPrompt
+      active={active}
+      approval={approval}
+      approved={approved}
+      decision={
+        approval.decision ?? (send.isSuccess ? send.variables : undefined)
+      }
+      locked={locked}
+      onAnswer={(decision) => send.mutate(decision)}
     >
-      <NeedsYou active={active} title={approval.action}>
-        {approval.summary.length > 0 && (
-          <div className='flex flex-col gap-1'>
-            <Scope summary={approval.summary} />
-          </div>
-        )}
-        <div className='flex flex-wrap gap-2'>
-          <Button
-            disabled={locked}
-            onClick={() => send.mutate(APPROVED)}
-            size='sm'
-            variant='outline'
-          >
-            Approve
-          </Button>
-          <Button
-            disabled={locked}
-            onClick={() => send.mutate(DENIED)}
-            size='sm'
-            variant='outline'
-          >
-            Deny
-          </Button>
-          {approval.tool && (
-            <AlwaysApprove
-              disabled={locked}
-              onAllowed={() => send.mutate(APPROVED)}
-              tool={approval.tool}
-            />
-          )}
-        </div>
-      </NeedsYou>
-    </Answered>
+      {approval.tool && (
+        <AlwaysApprove
+          disabled={locked}
+          onAllowed={() => send.mutate(APPROVED)}
+          tool={approval.tool}
+        />
+      )}
+    </ApprovalPrompt>
   );
 }
