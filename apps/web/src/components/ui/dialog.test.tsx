@@ -108,3 +108,17 @@ test('a dialog opened from a menu gives focus back to the menu’s button', asyn
     .element(screen.getByRole('button', { name: 'foo' }))
     .toHaveFocus();
 });
+
+test('a title cut to one line keeps the tails of its letters', async () => {
+  const screen = await render(
+    <Dialog open>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle className='truncate'>gjpqy</DialogTitle>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const title = screen.getByRole('heading').element();
+
+  expect(title.scrollHeight).toBe(title.clientHeight);
+});
