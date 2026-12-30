@@ -6,6 +6,7 @@ import { checkKey, within } from '../core/requests';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
+import { readPage } from './page-reader';
 
 export const searchProviders = [{ id: 'exa', name: 'Exa' }];
 
@@ -146,7 +147,7 @@ function isWebAddress(url: string) {
   return /^https?:\/\//i.test(url);
 }
 
-export async function webAvailable() {
+export async function searchAvailable() {
   return (await apiKey('exa')) !== undefined;
 }
 
@@ -160,6 +161,10 @@ export async function fetchPage(
   }: { fresh?: boolean; images?: boolean; links?: boolean; url: string },
   signal: AbortSignal | undefined
 ) {
+  if (!(await searchAvailable())) {
+    return readPage(url, { images, links }, signal);
+  }
+
   const { results, statuses } = contentsSchema.parse(
     await exa(
       conversationId,

@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
 import { imagesAvailable } from '../images/service';
-import { webAvailable } from '../web/service';
+import { searchAvailable } from '../web/service';
 import { flushToolUse } from './tool-use';
 
 const FRESH_CHATS = 3;
@@ -42,7 +42,7 @@ const capabilities = new Hono().use(requireUser).get('/', async (c) => {
       .where(eq(schema.conversation.ownerId, ownerId))
       .limit(FRESH_CHATS),
     imagesAvailable(),
-    webAvailable(),
+    searchAvailable(),
   ]);
 
   const tried = (name: ToolName) => used.some(({ tool }) => tool === name);

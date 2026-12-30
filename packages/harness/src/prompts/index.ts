@@ -42,6 +42,7 @@ import sandbox from './sections/sandbox.jinja' with { type: 'text' };
 import schedule from './sections/schedule.jinja' with { type: 'text' };
 import skills from './sections/skills.jinja' with { type: 'text' };
 import web from './sections/web.jinja' with { type: 'text' };
+import webPages from './sections/web_pages.jinja' with { type: 'text' };
 import { fixed, template } from './template';
 
 type Named = { id: number; name: string };
@@ -143,4 +144,5 @@ export const templates = {
   title: fixed(title),
   web: fixed(web),
   webPage: template<{ text: string; title: string; url: string }>(webPage),
+  webPages: fixed(webPages),
 };
