@@ -3,7 +3,7 @@ import { useToolConversation } from '@/lib/chat/tool-history';
 import { MessageCircleQuestion } from 'lucide-react';
 
 import { text } from './format';
-import { type ToolRenderers, type TypedView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
 function AskUser({ active, args, callId, details }: TypedView<'ask_user'>) {
   const conversationId = useToolConversation();

@@ -19,7 +19,7 @@ import {
 import { Building, Live, Superseded } from './artifact-card';
 import { counted, namedTitle, quoted, text } from './format';
 import { PreviewList } from './previews';
-import { type ToolRenderers, type ToolView, type TypedView } from './types';
+import type { ToolRenderers, ToolView, TypedView } from './types';
 
 function shown({
   args,

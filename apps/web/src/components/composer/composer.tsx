@@ -30,7 +30,7 @@ import { ModelPicker } from '@/components/composer/model-picker';
 import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
-import { type CommandContext, type SlashCommand } from '@/lib/chat/commands';
+import type { CommandContext, SlashCommand } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';

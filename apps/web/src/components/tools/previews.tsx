@@ -2,7 +2,7 @@ import type { SettingsSection } from '@/lib/data/settings';
 import { Link, useNavigate } from '@tanstack/react-router';
 
 import { text } from './format';
-import { type ToolView } from './types';
+import type { ToolView } from './types';
 
 const PREVIEW_ITEMS = 5;
 

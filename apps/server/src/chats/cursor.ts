@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { sortSchema } from '@lab/protocol/schemas';
+import type { sortSchema } from '@lab/protocol/schemas';
 import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';

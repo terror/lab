@@ -1,7 +1,7 @@
 import { CommandGroup, CommandItem } from '@/components/ui/command';
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Sigil } from '@/components/ui/sigil';
-import { type Segment } from '@/lib/data/search';
+import type { Segment } from '@/lib/data/search';
 import type { Row } from '@/lib/data/search-results';
 
 function Highlighted({ segments }: { segments: readonly Segment[] }) {

@@ -2,7 +2,7 @@ import type { ApprovedAnswer } from '@/components/asks/approval-prompt';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import type { ToolDetails, ToolName } from '@lab/protocol/details';
-import { type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type CallStatus = ToolResult['status'] | 'running';

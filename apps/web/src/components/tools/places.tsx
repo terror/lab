@@ -6,7 +6,7 @@ import { LocateFixed, MapPin, MapPinned, Route } from 'lucide-react';
 
 import { counted, quoted, text } from './format';
 import { PreviewList } from './previews';
-import { type ToolRenderers, type TypedView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
 function around(value: unknown) {
   const near = text(value);

@@ -3,7 +3,7 @@ import { assertNever } from '@lab/protocol/assert';
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import {
-  StreamableHTTPClientTransport,
+  type StreamableHTTPClientTransport,
   StreamableHTTPError,
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {

@@ -1,4 +1,4 @@
-import { schema } from '@lab/db';
+import type { schema } from '@lab/db';
 
 type Row = typeof schema.connector.$inferSelect;
 

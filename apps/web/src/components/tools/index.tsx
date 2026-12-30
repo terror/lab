@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ToolFailure } from './errors';
 import { FooterButton, PreviewPassage, Raw } from './previews';
 import { toolRenderer } from './registry';
-import { type ToolView } from './types';
+import type { ToolView } from './types';
 
 export { type CallStatus, type ToolView } from './types';
 export { stepTitle, toolRenderer } from './registry';
