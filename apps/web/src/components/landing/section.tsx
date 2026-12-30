@@ -1,28 +1,15 @@
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
-const sides = {
-  left: 'border-l-4 pl-2 md:pl-9 xl:pl-13',
-  right: 'border-r-4 pr-2 md:pr-9 xl:pr-13',
-};
-
 export function Section({
   children,
   className,
-  side,
 }: {
   children: ReactNode;
   className?: string;
-  side: keyof typeof sides;
 }) {
   return (
-    <section
-      className={cn(
-        'border-b-4 border-shelf px-3 py-14 md:px-10 md:py-24 xl:px-14',
-        sides[side],
-        className
-      )}
-    >
+    <section className={cn('px-3 py-10 md:px-10 md:py-16 xl:px-14', className)}>
       {children}
     </section>
   );

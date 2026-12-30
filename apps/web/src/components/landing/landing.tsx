@@ -75,32 +75,23 @@ export function Landing({
               </div>
             </div>
             <LiveMark
-              className='-mb-1.5 size-24 md:-mb-2.5 md:size-40 bench:-mb-3.5 bench:size-56'
+              className='size-24 md:mb-4.5 md:size-40 bench:mb-3.5 bench:size-56'
               state={poseOf(run)}
             />
           </div>
-          <div aria-hidden='true' className='relative h-1'>
-            <span className='absolute right-0 h-1 w-screen bg-shelf' />
-          </div>
-          <Section
-            className='flex flex-col gap-6 pt-8 md:gap-8 md:pt-10'
-            side='right'
-          >
+          <Section className='flex flex-col gap-6 pt-8 md:gap-8 md:pt-10'>
             <Say title='A workspace, at a glance'>
               <p>Chats, plans, subagents and live apps, side by side.</p>
             </Say>
             <WorkspaceShot />
           </Section>
-          <Section className='flex flex-col gap-10' side='left'>
+          <Section className='flex flex-col gap-10'>
             <Say title='Give it a task'>
               <p>Pick one, and answer when Lab asks.</p>
             </Say>
             <RunPanel run={run} />
           </Section>
-          <Section
-            className='flex flex-col justify-between gap-x-16 gap-y-10 bench:flex-row'
-            side='right'
-          >
+          <Section className='flex flex-col justify-between gap-x-16 gap-y-10 bench:flex-row'>
             <Say title='It carries on without you'>
               <p>
                 Close the tab, or let Lab restart in the middle, and the run
@@ -113,16 +104,13 @@ export function Landing({
             </Say>
             <RestartDemo />
           </Section>
-          <Section className='flex flex-col gap-10' side='left'>
+          <Section className='flex flex-col gap-10'>
             <Say title='The rest of the week'>
               <p>The same agent, for everyday things. These are examples.</p>
             </Say>
             <Week />
           </Section>
-          <Section
-            className='flex flex-col justify-between gap-x-16 gap-y-14 bench:flex-row'
-            side='right'
-          >
+          <Section className='flex flex-col justify-between gap-x-16 gap-y-14 bench:flex-row'>
             <Say title='Your data'>
               <p>
                 No ads, nothing sold, and nothing used to train AI models. The{' '}
