@@ -29,6 +29,16 @@
         "@types/bun": "^1.5.0",
       },
     },
+    "apps/computer": {
+      "name": "@lab/computer",
+      "dependencies": {
+        "hono": "^5.0.6",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+      },
+    },
     "apps/desktop": {
       "name": "@lab/desktop",
       "devDependencies": {
@@ -455,6 +465,8 @@
     "@lab/app-kit": ["@lab/app-kit@workspace:packages/app-kit"],
 
     "@lab/cli": ["@lab/cli@workspace:apps/cli"],
+
+    "@lab/computer": ["@lab/computer@workspace:apps/computer"],
 
     "@lab/db": ["@lab/db@workspace:packages/db"],
 
