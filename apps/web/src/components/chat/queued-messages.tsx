@@ -43,14 +43,14 @@ export function QueuedMessages({
 }) {
   const messages = queuedMessages(inbox);
 
-  const first = messages.find(({ said }) => !said);
+  const first = messages.find(({ mode }) => mode !== 'write');
 
   return messages.map((message) => {
-    const { bubble, said, steering, submission } = message;
+    const { bubble, mode, submission } = message;
 
     const speaker = speakerOf(bubble.author);
 
-    if (said) {
+    if (mode === 'write') {
       return <UserMessage key={bubble.id} bubble={bubble} speaker={speaker} />;
     }
 
@@ -59,7 +59,7 @@ export function QueuedMessages({
       next: message === first,
       speaker: bubbleSpeaker(bubble, speakerOf),
       stalled,
-      steering,
+      steering: mode === 'steer',
     };
 
     if (speaker) {

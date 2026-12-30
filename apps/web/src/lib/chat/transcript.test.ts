@@ -24,7 +24,7 @@ function reply(key: string, text: string, took = span): Row {
 
 function user(key: string): Row {
   return {
-    bubble: { id: key, text: 'foo' },
+    bubble: { files: [], id: key, images: [], text: 'foo' },
     entryId: 1,
     key,
     kind: 'user',
@@ -68,7 +68,7 @@ test('consecutive replies merge into one row per turn', () => {
 
 function asked(key: string, entryId: number, task?: number): Row {
   return {
-    bubble: { id: key, text: 'foo' },
+    bubble: { files: [], id: key, images: [], text: 'foo' },
     entryId,
     key,
     kind: 'user',

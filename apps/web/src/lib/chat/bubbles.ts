@@ -13,9 +13,9 @@ export type UserBubble = {
   agent?: string;
   asked?: boolean;
   author?: ChatPerson;
-  files?: BubbleFile[];
+  files: BubbleFile[];
   id: string;
-  images?: string[];
+  images: string[];
   text: string;
 };
 
@@ -134,8 +134,7 @@ export function queuedMessages(inbox: InboxState | undefined) {
     return [
       {
         bubble,
-        said,
-        steering: item.mode === 'steer',
+        mode: item.mode,
         submission: Number(item.id),
       },
     ];

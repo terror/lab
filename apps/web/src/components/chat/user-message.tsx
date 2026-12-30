@@ -317,23 +317,23 @@ export function UserMessage({
       >
         {speaker && !next && <SpeakerName sent={sent} speaker={speaker} />}
         {speaker && next && <p className='sr-only'>{speaker.name}</p>}
-        {(bubble.images?.length ?? 0) > 0 && (
+        {bubble.images.length > 0 && (
           <div className={attached}>
-            {bubble.images?.map((source, index) => (
+            {bubble.images.map((source, index) => (
               <ImageCard
                 key={index}
                 className='max-h-48'
                 index={index}
                 name='Image'
-                pictures={bubble.images?.map((src) => ({ name: 'Image', src }))}
+                pictures={bubble.images.map((src) => ({ name: 'Image', src }))}
                 src={source}
               />
             ))}
           </div>
         )}
-        {(bubble.files?.length ?? 0) > 0 && (
+        {bubble.files.length > 0 && (
           <div className={attached}>
-            {bubble.files?.map((file, index) => (
+            {bubble.files.map((file, index) => (
               <AttachedFile key={index} {...file} />
             ))}
           </div>
