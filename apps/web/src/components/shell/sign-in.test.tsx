@@ -2,7 +2,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { authClient } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import { SignIn } from './sign-in';
 
@@ -16,6 +16,37 @@ function App() {
   return session.data ? <p>{session.data.user.name}</p> : <SignIn />;
 }
 
+test('a refused account is told why where it signs in', async () => {
+  onTestFinished(() => window.history.replaceState(null, '', '/'));
+
+  const cases = {
+    foo: 'Couldn’t sign in. Try again.',
+    not_allowed:
+      'This account isn’t invited to Lab. Ask the admin for an invite.',
+    removed:
+      'You’re no longer part of Lab. Ask the admin if you want to come back.',
+    suspended: 'Your access to Lab is suspended. Ask the admin to restore it.',
+  };
+
+  for (const [error, message] of Object.entries(cases)) {
+    window.history.replaceState(null, '', `/?error=${error}`);
+
+    const { screen } = await renderWithQuery(<SignIn />);
+
+    await expect
+      .element(
+        screen.getByRole('heading', {
+          name: 'A private assistant for family and friends',
+        })
+      )
+      .toBeVisible();
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent(message);
+
+    await screen.unmount();
+  }
+});
+
 test('a browser that can’t sign in says so', async () => {
   stubFetch(() => Response.json({}, { status: 500 }));
 
@@ -27,7 +58,10 @@ test('a browser that can’t sign in says so', async () => {
     queryClient
   );
 
-  await screen.getByRole('button', { name: 'Continue with Google' }).click();
+  await screen
+    .getByRole('button', { name: 'Continue with Google' })
+    .first()
+    .click();
 
   await expect
     .element(screen.getByText('Couldn’t sign in. Try again.'))
@@ -56,7 +90,10 @@ test('the desktop app signs in with what the browser hands back', async () => {
 
   const { screen } = await renderWithQuery(<App />);
 
-  await screen.getByRole('button', { name: 'Continue with Google' }).click();
+  await screen
+    .getByRole('button', { name: 'Continue with Google' })
+    .first()
+    .click();
 
   await expect
     .element(screen.getByRole('status'))
