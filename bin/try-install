@@ -43,3 +43,17 @@ query "update foo set value = 'baz'"
 ./lab restore "$backup"
 
 test "$(query 'select value from foo')" = bar
+
+mkdir backups/foo
+
+if ./lab restore foo; then
+  exit 1
+fi
+
+./lab status
+
+if ./lab update 0.10.0; then
+  exit 1
+fi
+
+grep "^LAB_VERSION=$LAB_VERSION$" .env

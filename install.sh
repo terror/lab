@@ -18,7 +18,7 @@ main() {
   port=${LAB_PORT:-3000}
 
   [ ! -e "$directory/.env" ] ||
-    fail "Lab is already in $directory. Run \`$directory/lab update\` to update it."
+    fail "Lab is already in $directory. Run \`$directory/lab start\` to start it, or \`$directory/lab update\` to update it."
 
   command -v docker > /dev/null ||
     fail 'Lab needs Docker. Install it from https://docs.docker.com/get-docker'
