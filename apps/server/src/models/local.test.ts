@@ -12,7 +12,8 @@ import { call, chat, create, entries } from '../../test/client';
 import { chatFailure } from '../chats/ending';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { savedModels } from './local';
+import { env } from '../env';
+import { nearbyServer, savedModels } from './local';
 import {
   defaultLevel,
   defaultModel,
@@ -627,4 +628,23 @@ test('a model without a chosen level gets its own, not the one before it', async
     await levelOf({ id: 'gemma4', provider: 'local' }),
     await levelOf({ id: hosted.id, provider: hosted.provider }),
   ]).toEqual(['high', undefined]);
+});
+
+test('a server on the usual ports of this computer is found', async () => {
+  const { port } = new URL(serve({ '/v1/models': { data: [] } }));
+
+  const other = new URL(serve({ '/v1/models': { foo: 'bar' } })).port;
+
+  const outside = await nearbyServer([Number(port)]);
+
+  Object.assign(env, { LAB_LOCALHOST: '127.0.0.1' });
+
+  onTestFinished(() => {
+    Object.assign(env, { LAB_LOCALHOST: undefined });
+  });
+
+  expect({
+    inside: await nearbyServer([Number(other), Number(port)]),
+    outside,
+  }).toEqual({ inside: `http://localhost:${port}`, outside: undefined });
 });

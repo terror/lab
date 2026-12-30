@@ -11,7 +11,7 @@ import { NO_KEY } from '../core/own-servers';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
 import { keyParam, validator } from '../http/validator';
-import { LOCAL_EXAMPLE, checkLocal } from '../models/local';
+import { LOCAL_EXAMPLE, checkLocal, nearbyServer } from '../models/local';
 import { keyProviders, refreshLocal } from '../models/models';
 import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
@@ -77,6 +77,20 @@ function allProviders() {
   );
 }
 
+async function suggested(entry: ReturnType<typeof allProviders>[number]) {
+  const address = entry.id === LOCAL ? await nearbyServer() : undefined;
+
+  return address
+    ? {
+        ...entry,
+        about: 'Lab found this server on the computer it runs on.',
+        fields: entry.fields.map((field) =>
+          field.id === 'address' ? { ...field, value: address } : field
+        ),
+      }
+    : entry;
+}
+
 function provider(id: string) {
   return found(
     allProviders().find((candidate) => candidate.id === id),
@@ -92,7 +106,13 @@ const providers = new Hono()
       (await credentials.list()).map(({ providerId }) => providerId)
     );
 
-    const list = allProviders().map(
+    const entries = await Promise.all(
+      allProviders().map(async (entry) =>
+        stored.has(entry.id) ? entry : suggested(entry)
+      )
+    );
+
+    const list = entries.map(
       ({ about, fields, id, kind, kindLabel, name }) => ({
         about,
         configured: stored.has(id),

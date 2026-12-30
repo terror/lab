@@ -163,9 +163,18 @@ export function ConnectDialog({
   providers: Provider[];
 }) {
   const [selected, setSelected] = useState(initial);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [changed, setChanged] = useState<Record<string, string>>({});
 
   const provider = providers.find(({ id }) => id === selected);
+
+  const values = {
+    ...Object.fromEntries(
+      (provider?.fields ?? []).flatMap(({ id, value }) =>
+        value ? [[id, value]] : []
+      )
+    ),
+    ...changed,
+  };
 
   const connect = useProviderUpdate(({ id }: Provider) => {
     const { apiKey, ...settings } = values;
@@ -205,7 +214,7 @@ export function ConnectDialog({
               editing={initial !== undefined}
               onChange={(id) => {
                 setSelected(id);
-                setValues({});
+                setChanged({});
               }}
               provider={provider}
               providers={providers}
@@ -213,7 +222,7 @@ export function ConnectDialog({
             {provider && (
               <ProviderFields
                 onChange={(id, value) =>
-                  setValues((current) => ({ ...current, [id]: value }))
+                  setChanged((current) => ({ ...current, [id]: value }))
                 }
                 provider={provider}
                 values={values}

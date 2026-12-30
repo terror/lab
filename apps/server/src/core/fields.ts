@@ -4,6 +4,7 @@ export type Field = {
   optional?: boolean;
   placeholder?: string;
   secret: boolean;
+  value?: string;
 };
 
 export const keyField: Field = { id: 'apiKey', label: 'API key', secret: true };
