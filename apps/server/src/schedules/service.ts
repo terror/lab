@@ -21,7 +21,7 @@ export const UNDESCRIBED = 'Pass a description of the new schedule too.';
 
 type Row = typeof table.$inferSelect;
 
-type ScheduleInput = Pick<
+export type ScheduleInput = Pick<
   ScheduledTask,
   | 'computer'
   | 'cron'
@@ -32,7 +32,7 @@ type ScheduleInput = Pick<
   | 'title'
 >;
 
-type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
+export type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
 
 type Transition =
   | { change: ScheduleChange; kind: 'edit' }
@@ -99,7 +99,7 @@ export function toTask(row: Row): ScheduledTask {
     quiet: row.quiet,
     timezone: row.timezone,
     title: row.title,
-  };
+  } satisfies Record<Exclude<keyof Row, 'createdAt' | 'ownerId'>, unknown>;
 }
 
 function selectTasks() {
