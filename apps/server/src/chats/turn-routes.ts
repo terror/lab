@@ -111,7 +111,12 @@ const turns = new Hono()
 
       const submission = await submitMessage(
         conversation,
-        { ...draft, author: c.var.shared ? { id, name } : undefined },
+        {
+          ...draft,
+          writer: c.var.shared
+            ? { id, kind: 'person', name }
+            : { kind: 'owner' },
+        },
         steer ? 'steer' : 'followUp'
       );
 

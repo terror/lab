@@ -221,7 +221,11 @@ test('stopping an answer returns a message that arrives meanwhile', async () => 
   const abort = conversation.abort.bind(conversation);
 
   spyOn(conversation, 'abort').mockImplementationOnce(async (...args) => {
-    await submitMessage(conversation, { attachments: [], content: 'bar' });
+    await submitMessage(conversation, {
+      attachments: [],
+      content: 'bar',
+      writer: { kind: 'owner' },
+    });
 
     return abort(...args);
   });

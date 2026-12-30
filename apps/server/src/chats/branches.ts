@@ -124,7 +124,11 @@ async function resend(
   entry: EntryRecord,
   content: string
 ) {
-  const draft = { attachments: entryAttachments(entry), content };
+  const draft = {
+    attachments: entryAttachments(entry),
+    content,
+    writer: { kind: 'owner' as const },
+  };
 
   checkAttachments(await answeringModel(source.id), draft.attachments);
 
@@ -285,7 +289,11 @@ async function startSide(
         delete doc.task;
       }, BACKGROUND_CONTEXT);
 
-      await submitMessage(conversation, { attachments, content });
+      await submitMessage(conversation, {
+        attachments,
+        content,
+        writer: { kind: 'owner' },
+      });
 
       await requestTitle(conversation);
     },

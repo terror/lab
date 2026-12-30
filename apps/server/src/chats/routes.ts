@@ -181,8 +181,10 @@ const conversations = new Hono()
         computer,
         draft: {
           attachments,
-          author: people && { id: user.id, name: user.name },
           content: text,
+          writer: people
+            ? { id: user.id, kind: 'person', name: user.name }
+            : { kind: 'owner' },
         },
         people,
         projectId,
