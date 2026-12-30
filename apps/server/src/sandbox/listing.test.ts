@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { chat, toolOutputs } from '../../test/client';
+import { call, chat, settle, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
@@ -145,6 +145,47 @@ test.skipIf(!gnuGrep)('files are searched by text and by name', async () => {
     ],
     touched: false,
   });
+});
+
+test('stopping an answer stops its search on the computer', async () => {
+  const headers = await signIn();
+
+  const runs = [0, 1].map(() =>
+    Promise.withResolvers<AbortSignal | undefined>()
+  );
+
+  const waiting = [...runs];
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: (_computer, { signal }) => {
+      waiting.shift()?.resolve(signal);
+
+      return new Promise(() => undefined);
+    },
+  });
+
+  script(
+    toolCall('sandbox_list', {}),
+    toolCall('sandbox_search', { glob: 'foo' })
+  );
+
+  const stopped: (boolean | undefined)[] = [];
+
+  for (const { promise } of runs) {
+    const { body } = await call(headers, 'POST', '/conversations', {
+      content: 'foo',
+    });
+
+    const signal = await promise;
+
+    await call(headers, 'POST', `/conversations/${body.id}/abort`);
+    await settle(body.id);
+
+    stopped.push(signal?.aborted);
+  }
+
+  expect(stopped).toEqual([true, true]);
 });
 
 test('a long folder says when it leaves files out', async () => {
