@@ -2,8 +2,6 @@ const PAGE = '/offline.html';
 
 const SESSION = '/api/auth/get-session';
 
-const SIGN_OUT = '/api/auth/sign-out';
-
 const OPENING_MS = 10_000;
 
 const SLOW_MS = 300;
@@ -14,6 +12,12 @@ const kept = [
   /^\/api\/auth\/get-session$/,
   /^\/api\/(models|preferences|projects)$/,
   /^\/api\/conversations(\/\d+(\/view)?)?$/,
+];
+
+const clearing = [
+  /^DELETE \/api\/(conversations|projects)\/\d+$/,
+  /^POST \/api\/auth\/sign-out$/,
+  /^POST \/api\/conversations\/\d+\/leave$/,
 ];
 
 const openings = new Map();
@@ -115,7 +119,7 @@ async function settle(place, response, at) {
     return;
   }
 
-  if (await checkUser(response.clone())) {
+  if (at === era && (await checkUser(response.clone()))) {
     await keep(place, response, era);
   }
 }
@@ -252,10 +256,7 @@ async function clear(request) {
 function clears({ method, url }) {
   const { pathname } = new URL(url);
 
-  return (
-    (method === 'POST' && pathname === SIGN_OUT) ||
-    (method === 'DELETE' && /^\/api\/conversations\/\d+$/.test(pathname))
-  );
+  return clearing.some((path) => path.test(`${method} ${pathname}`));
 }
 
 async function show({ badge, body, id, title }) {
