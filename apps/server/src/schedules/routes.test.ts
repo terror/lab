@@ -754,6 +754,27 @@ test('a task says why its last run failed until the chat moves on', async () => 
   ]);
 });
 
+test('changing what a task does keeps why its last run failed', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  await call(headers, 'POST', `/schedules/${created.id}/run`);
+  await settle(id);
+
+  await call(headers, 'PATCH', `/schedules/${created.id}`, { prompt: 'baz' });
+
+  expect((await call(headers, 'GET', '/schedules')).body.tasks[0].failure).toBe(
+    'model_error'
+  );
+});
+
 test('a task says whether its chat is running', async () => {
   const headers = await signIn();
 

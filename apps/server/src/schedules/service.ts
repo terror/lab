@@ -13,7 +13,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { notTrashed, requireOwner } from '../core/records';
-import { latestMessage, messageData } from '../transcript/message-entry';
+import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
 
@@ -148,7 +148,7 @@ export async function taskChats(ownerId: string) {
   return new Map(rows.map(({ taskId, ...found }) => [taskId, found]));
 }
 
-export async function taskFailure({ conversationId, prompt }: ScheduledTask) {
+export async function taskFailure({ conversationId, id }: ScheduledTask) {
   const conversation =
     conversationId === null
       ? undefined
@@ -159,7 +159,7 @@ export async function taskFailure({ conversationId, prompt }: ScheduledTask) {
 
   const message = conversation && (await latestMessage(conversation));
 
-  if (!message || messageData(message)?.text !== prompt) {
+  if (!message || messageSchedule(message)?.task !== id) {
     return null;
   }
 
