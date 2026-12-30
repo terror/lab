@@ -249,6 +249,8 @@ test('emptying the trash says what you restored while it asked', async () => {
   const restored = await trash('foo');
   const deleted = await trash('bar');
 
+  await settle();
+
   const listed = (await call(headers, 'GET', '/trash')).body.items;
 
   emptyTrash();
