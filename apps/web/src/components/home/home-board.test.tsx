@@ -8,7 +8,7 @@ import {
   stubFetch,
 } from '@/test/helpers';
 import { LazyMotion, domAnimation } from 'motion/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { HomeBoard } from './home-board';
@@ -176,8 +176,8 @@ test('an app takes up only the height it needs and keeps the room it was given',
     ]);
 });
 
-function grab(port: MessagePort | undefined, touch: boolean, by: number[]) {
-  const send = (phase: string, y: number) =>
+function grabs(port: MessagePort | undefined, touch: boolean) {
+  return (phase: string, y: number) =>
     port?.postMessage({
       free: false,
       left: 5,
@@ -188,6 +188,10 @@ function grab(port: MessagePort | undefined, touch: boolean, by: number[]) {
       x: 0,
       y,
     });
+}
+
+function grab(port: MessagePort | undefined, touch: boolean, by: number[]) {
+  const send = grabs(port, touch);
 
   send('start', 0);
   by.forEach((y) => send('move', y));
@@ -213,6 +217,52 @@ test('an app is dragged from inside it', async () => {
         2: { height: 360, width: 360, x: 376, y: 0 },
       },
     ]);
+});
+
+function pause() {
+  return new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+test('an unfinished drag ends when another starts or the board goes away', async () => {
+  await page.viewport(1400, 1000);
+
+  const ports = captureFrame();
+
+  const { screen } = await renderBoard();
+
+  await expect.poll(() => ports).toHaveLength(2);
+
+  const scroll = vi
+    .spyOn(Element.prototype, 'scrollBy')
+    .mockImplementation(() => undefined);
+
+  const scrolls = async () => {
+    await pause();
+    scroll.mockClear();
+    await pause();
+
+    return scroll.mock.calls.length > 0;
+  };
+
+  const [first, second] = ports.map((port) => grabs(port, false));
+
+  first?.('start', 0);
+  first?.('move', 2000);
+
+  const seen = [await scrolls()];
+
+  second?.('start', 0);
+  second?.('drop', 0);
+  seen.push(await scrolls());
+
+  second?.('start', 0);
+  second?.('move', 2000);
+  seen.push(await scrolls());
+
+  await screen.unmount();
+  seen.push(await scrolls());
+
+  expect(seen).toEqual([true, false, true, false]);
 });
 
 test('holding an app on a phone lets you arrange them all until you are done', async () => {

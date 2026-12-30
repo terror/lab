@@ -317,10 +317,16 @@ export function HomeBoard({
     window.addEventListener('pointercancel', end, { signal });
   };
 
+  const endGrab = (kept: boolean) => {
+    grabbing.current?.end(kept);
+    grabbing.current = undefined;
+  };
+
   const grab = (place: string, { at, free, phase, touch }: Grab) => {
     const app = apps.find((one) => fitKey(one) === place);
 
     if (phase === 'start') {
+      endGrab(false);
       grabbing.current = app && begin(app, at, 'grab');
 
       if (touch) {
@@ -331,8 +337,7 @@ export function HomeBoard({
     } else if (phase === 'move') {
       grabbing.current?.move(at, free);
     } else {
-      grabbing.current?.end(phase === 'drop');
-      grabbing.current = undefined;
+      endGrab(phase === 'drop');
     }
   };
 
@@ -341,6 +346,8 @@ export function HomeBoard({
   useEffect(() => {
     grabber.current = grab;
   });
+
+  useEffect(() => () => grabbing.current?.end(false), [grabbing]);
 
   useEffect(() => {
     const frame = board.current?.closest('[data-slot=home-frame]');
