@@ -132,6 +132,8 @@ jobs:
           tags:
             ghcr.io/${{ github.repository }}:${{ github.ref_name }}-${{
             matrix.arch }}
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
 
   publish-image:
     needs: [build-image, release]
