@@ -35,6 +35,10 @@ pub(crate) fn read_to_string_opt(path: &Utf8Path) -> FilesystemResult<Option<Str
   optional(path, fs::read_to_string(path))
 }
 
+pub(crate) fn rename(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
+  fs::rename(from, to).context(filesystem_error::Io { path: to })
+}
+
 pub(crate) fn symlink_metadata(path: &Utf8Path) -> FilesystemResult<Metadata> {
   path
     .symlink_metadata()
