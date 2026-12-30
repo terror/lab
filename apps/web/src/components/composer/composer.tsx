@@ -131,13 +131,15 @@ export function Composer({
   submitting?: boolean;
   tips?: boolean;
 }) {
-  const { lost, model, replacement } = useAnsweringModel(chosen);
+  const answeringModel = useAnsweringModel(chosen);
   const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
   const [pending, setPending] = useState<Delivery>();
   const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const online = useOnline();
+
+  const { model } = answeringModel;
 
   const content = draft.trim();
 
@@ -401,7 +403,7 @@ export function Composer({
         </output>
       )}
       <NoModels />
-      <ModelReplaced lost={lost} model={replacement} />
+      <ModelReplaced answering={answeringModel} />
     </form>
   );
 }

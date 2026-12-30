@@ -86,24 +86,35 @@ function preferredOrDefault(
   return catalog?.default ?? undefined;
 }
 
-export function useAnsweringModel(model: ModelChoice | undefined) {
+export type AnsweringModel =
+  | { kind: 'chosen'; model: ModelChoice | undefined }
+  | { kind: 'lost'; model: undefined }
+  | { kind: 'replaced'; model: ModelChoice; replacement: Model };
+
+export function useAnsweringModel(
+  model: ModelChoice | undefined
+): AnsweringModel {
   const { data } = useQuery(modelsQueryOptions);
 
   const options = data?.models ?? [];
 
   const gone = model && !options.some((option) => sameModel(option, model));
 
-  const replacement = (gone && data?.default) || undefined;
+  const standard = data?.default;
 
-  if (replacement && leavesServer(model?.provider, replacement.provider)) {
-    return { lost: true, model: undefined, replacement: undefined };
+  if (!gone || !standard) {
+    return { kind: 'chosen', model };
   }
 
-  return {
-    lost: false,
-    model: replacement ?? model,
-    replacement: options.find((option) => sameModel(option, replacement)),
-  };
+  if (leavesServer(model.provider, standard.provider)) {
+    return { kind: 'lost', model: undefined };
+  }
+
+  const replacement = options.find((option) => sameModel(option, standard));
+
+  return replacement
+    ? { kind: 'replaced', model: standard, replacement }
+    : { kind: 'chosen', model: standard };
 }
 
 export function useChatModel() {
