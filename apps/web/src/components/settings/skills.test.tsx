@@ -112,7 +112,7 @@ test('a skill is edited in a dialog', async () => {
     method: init?.method,
     path: input && requestUrl(input).pathname,
   }).toEqual({
-    body: { description: 'bar', instructions: 'baz', name: 'quux' },
+    body: { name: 'quux' },
     method: 'PATCH',
     path: '/api/skills/qux',
   });

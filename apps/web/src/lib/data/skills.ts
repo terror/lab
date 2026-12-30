@@ -21,7 +21,10 @@ export function createSkill(json: SkillFields) {
   return call(client.skills.$post({ json }));
 }
 
-export function updateSkill({ id, ...json }: SkillFields & { id: string }) {
+export function updateSkill({
+  id,
+  ...json
+}: Partial<SkillFields> & { id: string }) {
   return call(client.skills[':id'].$patch({ json, param: { id } }));
 }
 
