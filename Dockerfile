@@ -20,30 +20,59 @@ RUN apt-get update \
     ca-certificates \
     curl \
     file \
+    fonts-crosextra-caladea \
+    fonts-crosextra-carlito \
     fonts-dejavu-core \
     fonts-liberation \
+    fonts-noto-cjk \
+    fonts-noto-color-emoji \
+    fonts-noto-core \
     git \
+    imagemagick \
     jq \
     less \
+    libreoffice-calc-nogui \
+    libreoffice-impress-nogui \
+    libreoffice-writer-nogui \
+    ocrmypdf \
     pandoc \
     poppler-utils \
     procps \
+    python-is-python3 \
     python3 \
+    python3-bs4 \
+    python3-docx \
     python3-matplotlib \
     python3-numpy \
     python3-openpyxl \
     python3-pandas \
     python3-pip \
     python3-pymupdf \
+    python3-pypdf \
+    python3-reportlab \
+    python3-requests \
+    python3-seaborn \
     python3-venv \
+    python3-xlsxwriter \
+    python3-yaml \
+    qpdf \
     ripgrep \
+    rsync \
+    sqlite3 \
     unzip \
+    weasyprint \
+    wget \
     xz-utils \
     zip \
+  && pip install --break-system-packages --no-cache-dir \
+    pdfplumber==0.11.11 \
+    python-pptx==1.0.2 \
   && rm -rf /var/lib/apt/lists/* /home/node
 
 COPY --from=source /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /app/apps/computer/dist /opt/lab
+COPY apps/computer/image/matplotlibrc /etc/matplotlibrc
+COPY apps/computer/image/apt apps/computer/image/apt-get apps/computer/image/sudo /usr/local/bin/
 
 RUN mkdir --mode 700 /run/computer
 

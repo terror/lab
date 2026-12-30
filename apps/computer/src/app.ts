@@ -13,9 +13,12 @@ export { openRelay } from './relay';
 
 const MISSING = 44;
 
-const READ = `[ -e "$1" ] || exit ${MISSING}; exec head -c "$2" -- "$1"`;
+const FILE =
+  '{ [ ! -e "$1" ] || [ -f "$1" ]; } || { echo "This isn’t a file" >&2; exit 1; }';
 
-const WRITE = 'umask 077; mkdir -p -- "$(dirname -- "$1")" && cat > "$1"';
+const READ = `[ -e "$1" ] || exit ${MISSING}; ${FILE}; exec head -c "$2" -- "$1"`;
+
+const WRITE = `${FILE}; umask 077; mkdir -p -- "$(dirname -- "$1")" && cat > "$1"`;
 
 const REMOVE = 'rm -rf -- "$1"';
 
