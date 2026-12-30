@@ -263,15 +263,13 @@ export function AllowedModels() {
 
   const { data } = choices;
 
-  const preset = data?.models.find((model) =>
-    sameModel(model, catalog.data?.default ?? undefined)
-  );
-
-  if (!data || data.models.length === 0) {
+  if (!catalog.data || !data || data.models.length === 0) {
     return null;
   }
 
-  const count = catalog.data?.models.length ?? 0;
+  const count = catalog.data.models.length;
+  const chosen = catalog.data.default ?? undefined;
+  const preset = data.models.find((model) => sameModel(model, chosen));
 
   return (
     <SettingRow

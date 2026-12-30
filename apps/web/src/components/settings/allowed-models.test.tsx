@@ -1,3 +1,4 @@
+import { modelChoicesQueryOptions } from '@/lib/data/allowed-models';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
@@ -32,6 +33,22 @@ async function open(allowed: unknown, used: unknown[]) {
 
   return { fetch, screen };
 }
+
+test('allowed models wait for the default model', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/workspace/models'
+      ? Response.json({ allowed: null, models, used: [] })
+      : new Promise<Response>(() => undefined)
+  );
+
+  const { client, screen } = await renderWithQuery(<AllowedModels />);
+
+  await expect
+    .poll(() => client.getQueryData(modelChoicesQueryOptions.queryKey))
+    .toEqual({ allowed: null, models, used: [] });
+
+  expect(screen.container.innerHTML).toBe('');
+});
 
 test('choosing models starts from the ones in use', async () => {
   const { fetch, screen } = await open(null, [key('gpt-5.5')]);
