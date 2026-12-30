@@ -54,6 +54,39 @@ test('paths are listed from the chat’s folder and not run by the shell', async
   });
 });
 
+test('a search that can’t be done says so', async () => {
+  const headers = await signIn();
+
+  const dir = await mkdtemp(join(tmpdir(), 'lab-'));
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { command, onOutput }) => {
+      const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
+        .cwd(dir)
+        .nothrow()
+        .quiet();
+
+      onOutput(stdout.toString());
+
+      return { exitCode };
+    },
+  });
+
+  script(
+    toolCall('sandbox_search', { glob: '*', path: 'foo' }),
+    toolCall('sandbox_search', { pattern: '(' }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: 'baz' });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    'Unable to search foo.',
+    'Unable to search for (. Check that it is a valid regular expression.',
+  ]);
+});
+
 const gnuFind = (await Bun.$`find --version`.nothrow().quiet()).exitCode === 0;
 
 test.skipIf(!gnuFind)(

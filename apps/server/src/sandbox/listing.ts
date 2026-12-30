@@ -9,6 +9,8 @@ const LIST_LIMIT = 500;
 
 const SEARCH_LIMIT = 200;
 
+const BAD_PATTERN = 2;
+
 function shellPath(path: string) {
   return quoted(
     path.startsWith('/') ? posix.normalize(path) : `./${posix.normalize(path)}`
@@ -23,7 +25,7 @@ function searchCommand({ glob, path, pattern }: Omit<SearchOptions, 'limit'>) {
   if (pattern === undefined) {
     const pruned = skipped.map((name) => `-name ${name}`).join(' -o ');
 
-    return `find -H ${target} \\( ${pruned} \\) -prune -o -type f -name ${quoted(glob ?? '*')} -print | sort`;
+    return `[ -r ${target} ] && find -H ${target} \\( ${pruned} \\) -prune -o -type f -name ${quoted(glob ?? '*')} -print 2>/dev/null | sort`;
   }
 
   const flags = [
@@ -31,7 +33,9 @@ function searchCommand({ glob, path, pattern }: Omit<SearchOptions, 'limit'>) {
     ...(glob === undefined ? [] : [`--include=${quoted(glob)}`]),
   ];
 
-  return `grep -HrnIP ${flags.join(' ')} -e ${quoted(pattern)} -- ${target} | cut -c1-500`;
+  const valid = `{ grep -qP -e ${quoted(pattern)} /dev/null 2>/dev/null; [ $? -eq 1 ] || exit ${BAD_PATTERN}; }`;
+
+  return `[ -r ${target} ] && ${valid} && grep -HrnIP ${flags.join(' ')} -e ${quoted(pattern)} -- ${target} 2>/dev/null | cut -c1-500`;
 }
 
 export async function searchFiles(
@@ -44,11 +48,21 @@ export async function searchFiles(
     return computer.mac.search({ ...options, limit: SEARCH_LIMIT });
   }
 
-  const { output } = await run(
+  const { exitCode, output } = await run(
     computer,
     `${searchCommand(options)} | head -${SEARCH_LIMIT + 1}`,
     { signal: where.change?.signal }
   );
+
+  if (exitCode === BAD_PATTERN) {
+    throw new Error(
+      `Unable to search for ${options.pattern}. Check that it is a valid regular expression.`
+    );
+  }
+
+  if (exitCode !== 0) {
+    throw new Error(`Unable to search ${options.path}.`);
+  }
 
   const lines = output
     .split('\n')
