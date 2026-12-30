@@ -170,12 +170,9 @@ const webFetch = readTool({
       return {
         details: {
           domain: domain(fetched.url),
-          end: shown.end,
-          passage: shown.passage,
-          start: shown.start,
           title: fetched.title,
-          total: shown.total,
           url: fetched.url,
+          ...shown.details,
         },
         output: text(
           templates.webPage({
