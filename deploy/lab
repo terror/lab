@@ -53,11 +53,14 @@ update() {
       "https://raw.githubusercontent.com/$REPOSITORY/$version/deploy/$name"
   done
 
+  echo "Updating Lab from $previous to $version"
+
+  LAB_VERSION=$version docker compose --file compose.yaml.new pull --quiet ||
+    fail "Could not download Lab $version. Try again later."
+
   chmod +x lab.new
   mv compose.yaml.new compose.yaml
   save LAB_VERSION "$version"
-
-  echo "Updating Lab from $previous to $version"
   mv lab.new lab
   exec ./lab start
 }
@@ -67,7 +70,12 @@ restore() {
     fail "There is no backup named $1"
 
   docker compose stop lab
-  docker compose --progress quiet run --rm --no-deps -T lab lab restore "$1"
+
+  docker compose --progress quiet run --rm --no-deps -T lab lab restore "$1" || {
+    start
+    fail "Could not restore $1"
+  }
+
   start
 }
 
