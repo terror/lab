@@ -47,6 +47,7 @@ use {
     thread,
     time::{Duration, Instant},
   },
+  strum::{EnumString, IntoStaticStr},
   tauri::{
     AppHandle, Config, Manager, RunEvent, State, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent, Wry,
@@ -211,7 +212,7 @@ fn main() {
         eprintln!("error: failed to open chat `{tag}`: {error}");
       }
 
-      if let Some(command) = Command::from_id(id)
+      if let Ok(command) = id.parse::<Command>()
         && let Some(window) = app.get_webview_window(WINDOW)
         && let Err(error) = command.run(&window)
       {

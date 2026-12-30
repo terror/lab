@@ -1,6 +1,7 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, EnumString, IntoStaticStr, PartialEq)]
+#[strum(serialize_all = "kebab-case")]
 pub(crate) enum Command {
   Back,
   CheckForUpdates,
@@ -14,18 +15,6 @@ pub(crate) enum Command {
 }
 
 impl Command {
-  const ALL: [Self; 9] = [
-    Self::Back,
-    Self::CheckForUpdates,
-    Self::Find,
-    Self::Forward,
-    Self::NewChat,
-    Self::Open,
-    Self::Reload,
-    Self::Search,
-    Self::Settings,
-  ];
-
   fn accelerator(self) -> Option<&'static str> {
     match self {
       Self::Back => Some("CmdOrCtrl+["),
@@ -39,26 +28,8 @@ impl Command {
     }
   }
 
-  pub(crate) fn from_id(id: &str) -> Option<Self> {
-    Self::ALL.into_iter().find(|command| command.id() == id)
-  }
-
-  fn id(self) -> &'static str {
-    match self {
-      Self::Back => "back",
-      Self::CheckForUpdates => "check-for-updates",
-      Self::Find => "find",
-      Self::Forward => "forward",
-      Self::NewChat => "new-chat",
-      Self::Open => "open",
-      Self::Reload => "reload",
-      Self::Search => "search",
-      Self::Settings => "settings",
-    }
-  }
-
   pub(crate) fn item(self, app: &AppHandle) -> tauri::Result<MenuItem<Wry>> {
-    let item = MenuItemBuilder::with_id(self.id(), self.label());
+    let item = MenuItemBuilder::with_id(<&str>::from(self), self.label());
 
     match self.accelerator() {
       Some(accelerator) => item.accelerator(accelerator),
@@ -87,7 +58,7 @@ impl Command {
       Self::Forward => window.eval("history.forward();"),
       Self::CheckForUpdates | Self::Find | Self::NewChat | Self::Search | Self::Settings => {
         show(window)?;
-        emit(window, "lab:command", self.id())
+        emit(window, "lab:command", <&str>::from(self))
       }
       Self::Open => show(window),
       Self::Reload => window.reload(),
@@ -101,10 +72,16 @@ mod tests {
 
   #[test]
   fn ids_round_trip() {
-    for command in Command::ALL {
-      assert_eq!(Command::from_id(command.id()), Some(command));
+    #[track_caller]
+    fn case(id: &str, expected: Command) {
+      assert_eq!(id.parse::<Command>(), Ok(expected));
+      assert_eq!(<&str>::from(expected), id);
     }
 
-    assert_eq!(Command::from_id("foo"), None);
+    case("check-for-updates", Command::CheckForUpdates);
+    case("find", Command::Find);
+    case("new-chat", Command::NewChat);
+    case("search", Command::Search);
+    case("settings", Command::Settings);
   }
 }
