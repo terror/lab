@@ -72,7 +72,7 @@ function find(argv: readonly string[]) {
 
   if (!found) {
     throw new Error(
-      `There is no command ${argv[0]}. Run \`lab help\` to see them all.`
+      `There is no command ${argv[0]}. Run \`./lab help\` to see them all.`
     );
   }
 
@@ -123,7 +123,7 @@ export async function* run(argv: readonly string[], lab: Lab) {
   const input = parse(command, argv);
 
   if (!input) {
-    throw new Error(`Usage: lab ${signature(command.usage, command)}`);
+    throw new Error(`Usage: ./lab ${signature(command.usage, command)}`);
   }
 
   const output = command.run({ ...input, lab });

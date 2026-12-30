@@ -16,8 +16,9 @@ To see what Lab is doing, watch its log:
 
 ## Lab doesn’t start
 
-Check that Docker is running, then look at the log. If Lab stopped working after
-an update, [go back to the backup](backups.md) it made just before.
+Check that Docker is running, then run `./lab doctor` to see the end of the log.
+If Lab stopped working after an update, [go back to the backup](backups.md) it
+made just before.
 
 ## You can’t sign in
 

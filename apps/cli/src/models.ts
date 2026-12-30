@@ -9,7 +9,7 @@ export function modelKey(name: string) {
 
   if (id.length === 0) {
     throw new Error(
-      `${name} isn’t a model. Run \`lab models\` to see their names.`
+      `${name} isn’t a model. Run \`./lab models\` to see their names.`
     );
   }
 
@@ -27,7 +27,7 @@ async function find(lab: Lab, id: string) {
 
   if (!found) {
     throw new Error(
-      `There is no provider named ${id}. Run \`lab providers --all\` to see them.`
+      `There is no provider named ${id}. Run \`./lab providers --all\` to see them.`
     );
   }
 
@@ -51,7 +51,7 @@ export const models = {
           contextWindow.toLocaleString('en-US'),
           usual?.id === id && usual.provider === provider ? 'Default' : '',
         ]),
-        'No models yet. Run `lab providers connect local` to use your own.'
+        'No models yet. Run `./lab providers connect local` to use your own.'
       );
     },
     summary: 'See the models people can use',
@@ -99,7 +99,7 @@ export const models = {
             kindLabel,
             configured ? 'Connected' : '',
           ]),
-        'Nothing is connected. Run `lab providers --all` to see what can be.'
+        'Nothing is connected. Run `./lab providers --all` to see what can be.'
       );
     },
     summary: 'See what’s connected, or everything that can be',

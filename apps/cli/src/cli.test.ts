@@ -54,11 +54,11 @@ test('commands explain what they need', async () => {
     number: await problem('chats', 'read', 'foo'),
     unknown: await problem('foo'),
   }).toEqual({
-    extra: 'Usage: lab chats [--limit COUNT]',
-    flag: 'Usage: lab ask MESSAGE... [--chat CHAT] [--model MODEL]',
-    missing: 'Usage: lab people invite EMAIL',
+    extra: 'Usage: ./lab chats [--limit COUNT]',
+    flag: 'Usage: ./lab ask MESSAGE... [--chat CHAT] [--model MODEL]',
+    missing: 'Usage: ./lab people invite EMAIL',
     number: 'foo isn’t a number. Lists show the number of each one.',
-    unknown: 'There is no command foo. Run `lab help` to see them all.',
+    unknown: 'There is no command foo. Run `./lab help` to see them all.',
   });
 });
 
@@ -135,13 +135,13 @@ test('people can be invited, given a link and removed', async () => {
   const list = await output(['people']);
 
   expect({
-    invited: invited.replace(/#.+$/, '#'),
+    invited: invited.replace(/#\S+/, '#'),
     list: list.split('\n').at(-1)?.split(/ {2,}/),
     own: own.replace(/#.+$/, '#'),
     removed: await output(['people', 'remove', 'bar@example.com']),
   }).toEqual({
     invited:
-      'Invited bar@example.com. Send them this link, which works for 7 days:\nhttp://localhost:3000/set-password#',
+      'Invited bar@example.com. Send them this link, which works for 7 days:\nhttp://localhost:3000/set-password#\n\nThis link opens only on the computer Lab runs on. To let others in, give Lab an address first, then make a new link: https://github.com/terror/lab/blob/master/docs/running/address.md',
     list: ['bar@example.com', 'Invited'],
     own: 'Open this link to choose a password. It works for 7 days:\nhttp://localhost:3000/set-password#',
     removed: 'Canceled the invite for bar@example.com',
@@ -150,7 +150,7 @@ test('people can be invited, given a link and removed', async () => {
   await expect(
     output(['people', 'suspend', 'bar@example.com'])
   ).rejects.toThrow(
-    'bar@example.com isn’t in that list. Run `lab people` to see who is.'
+    'bar@example.com isn’t in that list. Run `./lab people` to see who is.'
   );
 });
 

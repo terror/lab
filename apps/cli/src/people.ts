@@ -23,7 +23,7 @@ async function find<Kind extends keyof Everyone>(
 
   if (!found) {
     throw new Error(
-      `${email} isn’t in that list. Run \`lab people\` to see who is.`
+      `${email} isn’t in that list. Run \`./lab people\` to see who is.`
     );
   }
 
@@ -40,6 +40,9 @@ async function change(
   await call(api.people[':id'].$patch({ json, param: { id } }));
 }
 
+const ONLY_HERE =
+  'This link opens only on the computer Lab runs on. To let others in, give Lab an address first, then make a new link: https://github.com/terror/lab/blob/master/docs/running/address.md';
+
 async function linkFor(lab: Lab, email: string) {
   const { env, passwordLink } = await server();
 
@@ -51,7 +54,9 @@ async function linkFor(lab: Lab, email: string) {
 
   const { link } = await call(api.people.links.$post({ json: { email } }));
 
-  return link;
+  return ['localhost', '127.0.0.1'].includes(new URL(env.LAB_ORIGIN).hostname)
+    ? `${link}\n\n${ONLY_HERE}`
+    : link;
 }
 
 function limitText(limit: number | null) {

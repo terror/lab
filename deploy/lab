@@ -33,13 +33,40 @@ profile() {
 }
 
 start() {
-  docker compose up --detach --quiet-pull --remove-orphans --wait ||
-    fail "Lab did not start. Run \`./lab logs\` to see why."
+  docker compose up --detach --quiet-pull --remove-orphans --wait || {
+    echo >&2
+    docker compose logs --no-log-prefix --tail 20 lab >&2
+    fail 'Lab did not start. The end of its log is above.'
+  }
 
   echo "Lab is running at $(setting LAB_ORIGIN)"
 
-  docker compose logs --no-log-prefix lab |
+  started=$(docker inspect --format '{{.State.StartedAt}}' "$(docker compose ps --quiet lab)")
+
+  docker compose logs --no-log-prefix --since "$started" lab |
     grep '^Open this link to set up Lab: ' | tail -n 1 || true
+}
+
+address() {
+  address=${1%/}
+
+  case $address in
+    '')
+      echo "People open Lab at $(setting LAB_ORIGIN)"
+      return
+      ;;
+    http://localhost | http://localhost:* | http://127.0.0.1 | http://127.0.0.1:*) ;;
+    http://*) fail 'Lab needs an address that starts with https, except on this computer. See https://github.com/terror/lab/blob/master/docs/running/address.md' ;;
+    https://?*) ;;
+    *) fail 'Pass the whole address, such as https://lab.example.com' ;;
+  esac
+
+  case ${address#*://} in
+    */* | *[[:space:]]*) fail 'Pass only the start of the address, such as https://lab.example.com' ;;
+  esac
+
+  save LAB_ORIGIN "$address"
+  start
 }
 
 latest() {
@@ -81,6 +108,7 @@ restore() {
     fail "There is no backup named $1"
 
   docker compose stop lab
+  docker compose up --detach --quiet-pull --wait postgres
 
   docker compose --progress quiet run --rm --no-deps -T lab lab restore "$1" || {
     start
@@ -147,7 +175,7 @@ Server
   stop         Stop Lab
   restart      Stop Lab and start it again
   update       Update Lab to the latest version
-  address URL  Change the address people open Lab at
+  address URL  See the address people open Lab at, or change it
   computer     Give Lab a computer for code and files, or turn it `off`
   searxng      Search the web with your own SearXNG, or update it
   logs         Show what Lab is doing
@@ -158,8 +186,16 @@ EOF
 }
 
 inside() {
-  [ -n "$(docker compose ps --quiet --status running lab)" ] ||
+  if [ -z "$(docker compose ps --quiet --status running lab)" ]; then
+    case $1 in
+      backups)
+        exec docker compose --progress quiet run --rm --no-deps -T lab lab backups
+        ;;
+      doctor) docker compose logs --no-log-prefix --tail 20 lab ;;
+    esac
+
     fail 'Lab is not running. Start it with `./lab start`.'
+  fi
 
   if [ -t 0 ] && [ -t 1 ]; then
     exec docker compose exec lab lab "$@"
@@ -168,11 +204,25 @@ inside() {
   fi
 }
 
-case ${1:-help} in
-  address)
-    save LAB_ORIGIN "${2:?Pass the address people open, such as https://lab.example.com}"
-    start
+case ${1:-help}${2:+ $2} in
+  address\ -* | computer\ -* | logs\ -* | restart\ -* | restore\ -* | searxng\ -* | start\ -* | stop\ -* | update\ -*)
+    usage
+    exit
     ;;
+esac
+
+case ${1:-help} in
+  logs | restart | start | stop) allowed=1 ;;
+  address | computer | restore | searxng | update) allowed=2 ;;
+  *) allowed=$# ;;
+esac
+
+if [ "$#" -gt "$allowed" ]; then
+  fail "\`./lab $1\` doesn't take that. Run \`./lab\` to see what it does."
+fi
+
+case ${1:-help} in
+  address) address "${2:-}" ;;
   computer) computer "${2:-}" ;;
   help | -h | --help) usage ;;
   logs) docker compose logs --follow --tail 200 lab ;;
