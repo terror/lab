@@ -1,7 +1,4 @@
-import {
-  ConversationItem,
-  indicators,
-} from '@/components/chats/conversation-item';
+import { indicators } from '@/components/chats/conversation-item';
 import {
   type ProjectEditing,
   ProjectDialog,
@@ -29,6 +26,7 @@ import { LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { Fragment, type MouseEvent, useState } from 'react';
 
+import { ChatRows } from './chat-rows';
 import { HeaderButton, SidebarSection } from './sidebar-section';
 
 const PREVIEW = 5;
@@ -74,16 +72,11 @@ function ProjectChats({
 
   return (
     <ul className='flex flex-col gap-0.5 pl-6'>
-      <AnimatePresence initial={false}>
-        {items.slice(0, PREVIEW).map((conversation) => (
-          <ConversationItem
-            key={conversation.id}
-            conversation={conversation}
-            onSelect={onSelect}
-            selected={conversation.id === selected}
-          />
-        ))}
-      </AnimatePresence>
+      <ChatRows
+        chats={items.slice(0, PREVIEW)}
+        onSelect={onSelect}
+        selected={selected}
+      />
       {(items.length > PREVIEW || next.status !== 'none') && (
         <ShowMore onClick={() => onProject(id)} />
       )}
