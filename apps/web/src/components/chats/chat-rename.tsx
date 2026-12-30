@@ -19,6 +19,7 @@ export function RenameInput({
   onCancel: () => void;
   onSubmit: (title: string) => void;
 }) {
+  const [original] = useState(initial);
   const [value, setValue] = useState(initial);
   const input = useRef<HTMLInputElement>(null);
 
@@ -30,7 +31,7 @@ export function RenameInput({
   const commit = () => {
     const title = value.trim();
 
-    if (title && title !== initial) {
+    if (title && title !== original) {
       onSubmit(title);
     } else {
       onCancel();
