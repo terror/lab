@@ -97,6 +97,20 @@ test('on a phone the box docks at the bottom of the frame and what sits above it
   ).toBe(0);
 });
 
+test('what goes below the box passes under it', async () => {
+  const screen = await render(
+    <div className='h-125'>
+      <HomeFrame above='foo' below={<p className='absolute inset-0'>bar</p>}>
+        <p>baz</p>
+      </HomeFrame>
+    </div>
+  );
+
+  const { x, y } = screen.getByText('baz').element().getBoundingClientRect();
+
+  expect(document.elementFromPoint(x + 1, y + 1)?.textContent).toBe('baz');
+});
+
 test('what goes below the box moves above it on a phone', async () => {
   const desktop = await order();
 
