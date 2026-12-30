@@ -54,24 +54,26 @@ export function wanted(calls: readonly LiveCall[]) {
 
 function settle(
   conversation: Conversation,
-  {
-    answer,
-    callId,
-    taskId,
-  }: { answer: string; callId: string; taskId?: TaskId }
+  answers: readonly { answer: string; callId: string; taskId?: TaskId }[]
 ) {
   return conversation.commit(async (tx) => {
     const doc = await tx.doc(QuestionsDoc, conversation.id);
 
-    doc.answers[callId] ??= answer;
+    for (const { answer, callId } of answers) {
+      doc.answers[callId] ??= answer;
 
-    const settled = doc.answers[callId] === answer;
-
-    if (taskId !== undefined) {
-      await tx.signal(taskId, AnswerSignal, ANSWER_KEY, {});
+      if (doc.answers[callId] !== answer) {
+        throw new HTTPException(409, { message: STALE_ANSWER });
+      }
     }
 
-    return settled;
+    await Promise.all(
+      answers.flatMap(({ taskId }) =>
+        taskId === undefined
+          ? []
+          : [tx.signal(taskId, AnswerSignal, ANSWER_KEY, {})]
+      )
+    );
   }, BACKGROUND_CONTEXT);
 }
 
@@ -109,13 +111,5 @@ export async function answerAsks(
     await checkSpend(await requirePayer(conversation.id));
   }
 
-  const settled = new Array<boolean>();
-
-  for (const answered of answers) {
-    settled.push(await settle(conversation, answered));
-  }
-
-  if (settled.includes(false)) {
-    throw new HTTPException(409, { message: STALE_ANSWER });
-  }
+  await settle(conversation, answers);
 }

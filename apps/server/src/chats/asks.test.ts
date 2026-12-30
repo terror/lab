@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type FauxResponseStep,
   fauxAssistantMessage,
+  fauxToolCall,
 } from '@earendil-works/pi-ai';
 import { type Extension, defineExtension } from '@earendil-works/pi-durable';
 import {
@@ -35,6 +36,8 @@ import {
 import { script, toolCall } from '../../test/models';
 import { env } from '../env';
 import { models } from '../models/models';
+import { chatState } from './activity';
+import { ask } from './asks';
 
 async function untilWaiting(headers: Headers) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -241,6 +244,58 @@ test('an answer is refused for a call that is not waiting, and once another answ
     second: refused,
     unknown: refused,
   });
+});
+
+test('answers given together are all taken or all refused', async () => {
+  const headers = await signIn();
+
+  const task = {
+    cron: '0 9 * * *',
+    description: 'Every day at 9am',
+    prompt: 'bar',
+    title: 'foo',
+  };
+
+  script(
+    fauxAssistantMessage(
+      ['baz', 'qux'].map((id) => fauxToolCall('schedule_create', task, { id })),
+      { stopReason: 'toolUse' }
+    )
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  while ((await chatState(body.id)).calls.filter(ask).length < 2) {
+    await Bun.sleep(5);
+  }
+
+  const give = async (answers: [callId: string, answer: string][]) =>
+    (
+      await call(headers, 'POST', `/conversations/${body.id}/answers`, {
+        answers: answers.map(([callId, value]) => ({ answer: value, callId })),
+      })
+    ).status;
+
+  const refused = await give([
+    ['baz', 'approved'],
+    ['qux', 'approved'],
+    ['qux', 'denied'],
+  ]);
+
+  const taken = await give([
+    ['baz', 'denied'],
+    ['qux', 'denied'],
+  ]);
+
+  await settle(body.id);
+
+  expect({
+    refused,
+    taken,
+    tasks: (await call(headers, 'GET', '/schedules')).body.tasks,
+  }).toEqual({ refused: 409, taken: 204, tasks: [] });
 });
 
 test('an answer only settles the call it was given for', async () => {
