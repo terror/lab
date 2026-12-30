@@ -9,6 +9,7 @@ import {
 } from '@lab/protocol/details';
 import {
   APP_ERROR_LENGTH,
+  SOURCE_NAME_LENGTH,
   STORE_KEY_LENGTH,
   STORE_VALUE_LENGTH,
 } from '@lab/protocol/lengths';
@@ -42,6 +43,7 @@ import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { ratesQuery, readRates } from './rates';
 import { streamSaves } from './saves';
+import { listSources, readSource, removeSource } from './sources';
 import { deleteValue, readValue, saveValue } from './state';
 import { reportTrial } from './trial';
 import { restoreVersion, versionsOf } from './versions';
@@ -68,6 +70,15 @@ const artifactParams = validator(
   z.object({
     artifactId: z.string().regex(artifactIds),
     id: positiveId,
+  })
+);
+
+const sourceParams = validator(
+  'param',
+  z.object({
+    artifactId: z.string().regex(artifactIds),
+    id: positiveId,
+    name: z.string().min(1).max(SOURCE_NAME_LENGTH),
   })
 );
 
@@ -526,6 +537,51 @@ const artifacts = new Hono()
     validator('query', holidaysQuery),
     async (c) =>
       c.json(await live(readHolidays(c.req.valid('query')), 'holidays'))
+  )
+  .get('/:artifactId/sources', artifactParams, changeableApp, async (c) =>
+    c.json({
+      sources: await listSources({
+        artifactId: c.req.valid('param').artifactId,
+        conversationId: c.var.conversation.id,
+      }),
+    })
+  )
+  .delete(
+    '/:artifactId/sources/:name',
+    sourceParams,
+    changeableApp,
+    async (c) => {
+      const { artifactId, name } = c.req.valid('param');
+
+      found(
+        await removeSource(
+          { artifactId, conversationId: c.var.conversation.id },
+          name
+        ),
+        'Live data not found'
+      );
+
+      return c.body(null, 204);
+    }
+  )
+  .get(
+    '/:artifactId/sources/:name',
+    rateLimit('live'),
+    sourceParams,
+    readableApp,
+    async (c) => {
+      const { artifactId, name } = c.req.valid('param');
+
+      return c.json(
+        found(
+          await readSource(
+            { artifactId, conversationId: c.var.conversation.id },
+            name
+          ),
+          `This app has no live source called “${name}” yet.`
+        )
+      );
+    }
   )
   .post(
     '/:artifactId/ask',

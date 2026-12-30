@@ -15,6 +15,7 @@
     "./runner.js": "./src/frame/runner.js",
     "./tester.js": "./src/frame/tester.js",
     "./scripts": "./src/scripts.ts",
+    "./source.js": "./src/source.js",
     "./standalone/page.html": "./src/standalone/page.html",
     "./standalone/storage.js": "./src/standalone/storage.js",
     "./store.js": "./src/store.js",

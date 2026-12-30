@@ -157,6 +157,7 @@ export const kept = isNull(table.deletedAt);
 export const appTables = [
   schema.appHome,
   schema.appMember,
+  schema.appSource,
   schema.artifactPin,
   schema.artifactState,
 ];

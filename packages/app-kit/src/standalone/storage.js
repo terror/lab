@@ -19,6 +19,12 @@ function startStorage({ messageLength }) {
   };
 
   const { store } = createStore(call, () => undefined);
+  const { source } = createSources(call, () => undefined);
 
-  window.lab = createLab(call, () => undefined, store, messageLength);
+  window.lab = createLab(
+    call,
+    () => undefined,
+    { source, store },
+    messageLength
+  );
 }

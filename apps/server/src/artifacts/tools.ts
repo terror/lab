@@ -43,11 +43,27 @@ import {
   versions,
 } from './manage-tools';
 import { reachableApps } from './reach';
+import { sourceAdd, sourceRemove } from './source-tools';
+import { listSources } from './sources';
 import { changeValue, readValues } from './state';
 
 const LIST_LIMIT = 50;
 
 type ArtifactValue = { key: string; value: string };
+
+type LiveSource = { minutes: number; name: string; url: string };
+
+function sourceText(sources: readonly LiveSource[]) {
+  if (sources.length === 0) {
+    return '';
+  }
+
+  const lines = sources.map(
+    ({ minutes, name, url }) => `${name}: ${url} (every ${minutes} min)`
+  );
+
+  return ['', '', 'It reads live data with lab.source:', ...lines].join('\n');
+}
 
 function savedText(
   title: string,
@@ -74,9 +90,14 @@ const stateRead = readTool({
 
       const values = await readValues(artifact.id, id);
 
+      const sources = await listSources({
+        artifactId: id,
+        conversationId: artifact.id,
+      });
+
       return {
         details: { id, keys: values.length, title },
-        output: text(savedText(title, id, values)),
+        output: text(savedText(title, id, values) + sourceText(sources)),
       };
     }),
 });
@@ -319,6 +340,8 @@ export const apps = defineExtension({
     rename,
     restore,
     share,
+    sourceAdd,
+    sourceRemove,
     versions,
   ],
 });

@@ -173,7 +173,7 @@
         "eslint/no-unused-vars": [
           "error",
           {
-            "varsIgnorePattern": "^(createLab|createPicker|createStore|start[A-Z]\\w*)$"
+            "varsIgnorePattern": "^(createLab|createPicker|createSources|createStore|start[A-Z]\\w*)$"
           }
         ]
       }

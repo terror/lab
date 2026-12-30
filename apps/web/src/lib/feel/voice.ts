@@ -56,6 +56,12 @@ const empties = {
     pose: 'default',
     title: 'A clear bench',
   },
+  sources: {
+    description:
+      'Ask Lab to show something live in this app, such as a price or a score.',
+    pose: 'default',
+    title: 'No live data yet',
+  },
   tasks: {
     description: 'Describe a task above and Lab will run it on schedule.',
     pose: 'asleep',

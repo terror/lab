@@ -221,6 +221,18 @@ const validators = {
   artifact_share: details({
     app: record({ id: str(), people: arr(str()), title: str() }),
   }),
+  artifact_source_add: details({
+    source: opt(
+      record({
+        app: str(),
+        host: str(),
+        id: str(),
+        minutes: int(),
+        name: str(),
+      })
+    ),
+  }),
+  artifact_source_remove: details({ id: str(), name: str(), title: str() }),
   artifact_state_read: details({ id: str(), keys: int(), title: str() }),
   artifact_state_update: details({ id: str(), key: str(), title: str() }),
   artifact_update: details({

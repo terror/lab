@@ -60,6 +60,14 @@ export const SKILL_LIMIT = 50;
 
 export const SKILL_NAME_LENGTH = 64;
 
+export const SOURCE_ADDRESS_LENGTH = 500;
+
+export const SOURCE_LIMIT = 10;
+
+export const SOURCE_NAME_LENGTH = 40;
+
+export const SOURCE_VALUE_LENGTH = 200_000;
+
 export const STORE_KEY_LENGTH = 100;
 
 export const STORE_KEY_LIMIT = 100;

@@ -35,7 +35,13 @@ const rates = z.object({
   to: z.array(z.string()),
 });
 
-const readName = z.enum(['holidays', 'rates', 'store.get', 'weather']);
+const readName = z.enum([
+  'holidays',
+  'rates',
+  'source',
+  'store.get',
+  'weather',
+]);
 
 const writeName = z.enum(['ask', 'store.delete', 'store.set', 'store.swap']);
 
@@ -171,6 +177,9 @@ export function artifactCalls(
           query: { base, days: String(days), to: to.join() },
         })
       )
+    ),
+    source: method(z.object({ name: z.string() }), ({ name }) =>
+      call(artifact.sources[':name'].$get({ param: { ...param, name } }))
     ),
     'store.delete': method(keyed, ({ key }) =>
       write(() => call(artifact.state.$delete({ param, query: { key } })))

@@ -18,6 +18,7 @@ import { chosenChange, models } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
 import { OUTSIDE_CALL_ID, readOutside } from '../transcript/outside';
+import { copySources } from './sources';
 
 const free = {
   cacheRead: 0,
@@ -217,6 +218,8 @@ export async function copyArtifact(
       request: `Make my own copy of the app “${artifact.title}”.`,
     }
   );
+
+  await copySources(userId, from, conversationId, [id]);
 
   await readChat(userId, conversationId);
 

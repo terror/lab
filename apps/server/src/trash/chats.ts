@@ -95,6 +95,10 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
         .where(eq(schema.artifactState.conversationId, id));
 
       await tx
+        .delete(schema.appSource)
+        .where(eq(schema.appSource.conversationId, id));
+
+      await tx
         .update(schema.scheduledTask)
         .set({ conversationId: null })
         .where(eq(schema.scheduledTask.conversationId, id));

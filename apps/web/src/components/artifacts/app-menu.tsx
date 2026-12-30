@@ -3,6 +3,7 @@ import {
   LeaveApp,
   ShareApp,
 } from '@/components/artifacts/app-people';
+import { AppSources } from '@/components/artifacts/app-sources';
 import { DialogForm } from '@/components/shared/dialog-form';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
@@ -26,6 +27,7 @@ import {
   House,
   LogOut,
   Pencil,
+  Rss,
   Trash2,
   UserPlus,
 } from 'lucide-react';
@@ -93,7 +95,9 @@ export function AppMenu({
 }) {
   const { artifactId, conversationId, title } = app;
 
-  const [open, setOpen] = useState<'delete' | 'leave' | 'rename' | 'share'>();
+  const [open, setOpen] = useState<
+    'delete' | 'leave' | 'rename' | 'share' | 'sources'
+  >();
   const people = useWorkspacePeople();
   const { data: onHome = false } = useAppOnHome(conversationId, artifactId);
   const place = useHomeUpdate(conversationId, artifactId);
@@ -136,6 +140,12 @@ export function AppMenu({
             <DropdownMenuItem onSelect={() => setOpen('rename')}>
               <Pencil aria-hidden='true' />
               Rename
+            </DropdownMenuItem>
+          )}
+          {owned && (
+            <DropdownMenuItem onSelect={() => setOpen('sources')}>
+              <Rss aria-hidden='true' />
+              Live data
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -185,6 +195,7 @@ export function AppMenu({
         </DialogContent>
       </Dialog>
       <ShareApp app={app} onClose={close} open={open === 'share'} />
+      <AppSources app={app} onClose={close} open={open === 'sources'} />
       <DeleteApp app={app} onClose={close} open={open === 'delete'} />
       <LeaveApp app={app} onClose={close} open={open === 'leave'} />
     </>

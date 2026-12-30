@@ -64,6 +64,8 @@ const work: Record<ToolName, Work> = {
   artifact_rename: 'thinking',
   artifact_restore: 'writing',
   artifact_share: 'thinking',
+  artifact_source_add: 'searching',
+  artifact_source_remove: 'thinking',
   artifact_state_read: 'thinking',
   artifact_state_update: 'writing',
   artifact_update: 'writing',

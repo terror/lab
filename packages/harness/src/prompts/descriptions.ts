@@ -18,6 +18,8 @@ import artifactRead from './tools/artifact_read.jinja' with { type: 'text' };
 import artifactRename from './tools/artifact_rename.jinja' with { type: 'text' };
 import artifactRestore from './tools/artifact_restore.jinja' with { type: 'text' };
 import artifactShare from './tools/artifact_share.jinja' with { type: 'text' };
+import artifactSourceAdd from './tools/artifact_source_add.jinja' with { type: 'text' };
+import artifactSourceRemove from './tools/artifact_source_remove.jinja' with { type: 'text' };
 import artifactStateRead from './tools/artifact_state_read.jinja' with { type: 'text' };
 import artifactStateUpdate from './tools/artifact_state_update.jinja' with { type: 'text' };
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
@@ -102,6 +104,8 @@ export const descriptions = {
   artifact_rename: fixed(artifactRename),
   artifact_restore: fixed(artifactRestore),
   artifact_share: fixed(artifactShare),
+  artifact_source_add: fixed(artifactSourceAdd),
+  artifact_source_remove: fixed(artifactSourceRemove),
   artifact_state_read: fixed(artifactStateRead),
   artifact_state_update: fixed(artifactStateUpdate),
   artifact_update: fixed(artifactUpdate),

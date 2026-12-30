@@ -441,6 +441,18 @@ async function seed(headers: Headers): Promise<Fixtures> {
     .values({ name: secret, ownerId, url: 'http://127.0.0.1:9/mcp' })
     .returning({ id: schema.connector.id })) as [{ id: number }];
 
+  await db.insert(schema.appSource).values({
+    artifactId: 'bar',
+    conversationId: id,
+    minutes: 60,
+    name: 'foo',
+    ownerId,
+    readAt: new Date(),
+    triedAt: new Date(),
+    url: 'https://foo.test',
+    value: JSON.stringify(secret),
+  });
+
   const [{ id: schedule }] = (await db
     .insert(schema.scheduledTask)
     .values({
@@ -467,6 +479,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           image,
           index: 0,
           key: 'foo',
+          name: 'foo',
           submissionId: submission.id,
           version: 1,
         },
@@ -555,7 +568,7 @@ test('no route reaches another user’s records', async () => {
     (await sweep(ownerHeaders, reads)).map(({ path, status, text }) => [
       path,
       status,
-      text.replace(/"exportedAt":"[^"]*"/, ''),
+      text.replace(/"exportedAt":"[^"]*"|"wait":\d+/, ''),
     ]);
 
   const before = await snapshot();

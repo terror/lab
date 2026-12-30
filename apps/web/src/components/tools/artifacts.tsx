@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   LayoutTemplate,
   Pencil,
+  Rss,
   Search,
   Trash2,
   UserPlus,
@@ -243,6 +244,20 @@ export const artifactRenderers = {
 
       return active ? 'Sharing an app' : 'Shared an app';
     },
+  },
+  artifact_source_add: {
+    icon: Rss,
+    preview: ({ details }) =>
+      details?.source && appPreview(details.source.app, details.source.host),
+    title: ({ active }) =>
+      active ? 'Connecting live data' : 'Connected live data',
+  },
+  artifact_source_remove: {
+    icon: Rss,
+    preview: ({ details }) =>
+      details && appPreview(details.title, details.name),
+    title: ({ active }) =>
+      active ? 'Disconnecting live data' : 'Disconnected live data',
   },
   artifact_state_read: {
     icon: LayoutTemplate,

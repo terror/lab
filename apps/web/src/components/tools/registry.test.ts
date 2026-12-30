@@ -273,6 +273,7 @@ test('a tool the user declined says what it didn’t do', () => {
   expect([
     declined('artifact_delete'),
     declined('artifact_share'),
+    declined('artifact_source_add'),
     declined('chat_share'),
     declined('computer_move'),
     declined('connector_add'),
@@ -300,6 +301,7 @@ test('a tool the user declined says what it didn’t do', () => {
   ]).toEqual([
     'Didn’t delete an app',
     'Didn’t share an app',
+    'Didn’t connect live data',
     'Didn’t share a chat',
     'Didn’t move this chat',
     'Didn’t add a connector',
