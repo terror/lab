@@ -1,4 +1,10 @@
-import { defineExtension, section } from '@earendil-works/pi-durable';
+import type { Message } from '@earendil-works/pi-ai';
+import {
+  GenerationTask,
+  defineExtension,
+  hook,
+  section,
+} from '@earendil-works/pi-durable';
 import {
   bool,
   int,
@@ -37,10 +43,8 @@ import { HTTPException } from 'hono/http-exception';
 import { flushHistory } from '../chats/history';
 import { referencesChats } from '../chats/history-tools';
 import { flushProjections } from '../chats/projections';
-import { harness } from '../core/harness';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
-import { latestMessage } from '../transcript/message-entry';
 import { approve } from '../transcript/outside';
 import { listRuns, noteRun, quietRun } from './runs';
 import { runNow } from './scheduler';
@@ -465,31 +469,48 @@ const scheduleUnchanged = labTool({
   },
 });
 
+function withTime(message: Message, format: Intl.DateTimeFormat): Message {
+  if (message.role !== 'user') {
+    return message;
+  }
+
+  const sent = `<sent>${format.format(message.timestamp)}</sent>`;
+
+  const { content } = message;
+
+  return {
+    ...message,
+    content:
+      typeof content === 'string'
+        ? `${sent}\n${content}`
+        : [{ text: sent, type: 'text' }, ...content],
+  };
+}
+
 export const schedule = defineExtension({
   name: 'lab.schedule',
-  sections: [
-    section('schedule', async ({ conversationId, read }, context) => {
-      const zone = await userTimezone(conversationId, read, context);
+  hooks: [
+    hook(GenerationTask, {
+      beforeRequest: async ({ messages }, api, context) => {
+        const format = new Intl.DateTimeFormat('en-US', {
+          dateStyle: 'full',
+          timeStyle: 'short',
+          timeZone: await userTimezone(api.conversationId, api, context),
+        });
 
-      const conversation = await harness().conversation(
-        conversationId,
-        context
-      );
-
-      const message = conversation && (await latestMessage(conversation));
-
-      const wrote = new Intl.DateTimeFormat('en-US', {
-        dateStyle: 'full',
-        timeStyle: 'short',
-        timeZone: zone,
-      }).format(message?.model?.[0]?.timestamp);
-
-      return templates.schedule({
-        quiet: Boolean(await quietRun(conversationId)),
-        wrote,
-        zone,
-      });
+        return {
+          messages: messages.map((message) => withTime(message, format)),
+        };
+      },
     }),
+  ],
+  sections: [
+    section('schedule', async ({ conversationId, read }, context) =>
+      templates.schedule({
+        quiet: Boolean(await quietRun(conversationId)),
+        zone: await userTimezone(conversationId, read, context),
+      })
+    ),
   ],
   tools: [
     scheduleCreate,

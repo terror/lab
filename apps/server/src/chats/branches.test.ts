@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -183,6 +183,12 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
 });
 
 test('an edited message is resent with its attachments in a branch', async () => {
+  onTestFinished(() => {
+    setSystemTime();
+  });
+
+  setSystemTime(new Date('2030-01-01T12:00:00Z'));
+
   const headers = await signIn();
 
   const id = await chat(headers, {
@@ -251,6 +257,10 @@ test('an edited message is resent with its attachments in a branch', async () =>
     image: 'foo',
     original,
     seen: [
+      {
+        text: '<sent>Tuesday, January 1, 2030 at 12:00 PM</sent>',
+        type: 'text',
+      },
       { text: 'qux\n\n<file name="foo.txt">\nbar\n</file>', type: 'text' },
       { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
     ],

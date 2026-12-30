@@ -123,7 +123,7 @@ export const templates = {
     mac: ReachableMac | null;
     other: { mac: ReachableMac | null } | null;
   }>(sandbox),
-  schedule: template<{ quiet: boolean; wrote: string; zone: string }>(schedule),
+  schedule: template<{ quiet: boolean; zone: string }>(schedule),
   shared: fixed(shared),
   skills: template<{
     skills: { description: string; id: string; name: string }[];
