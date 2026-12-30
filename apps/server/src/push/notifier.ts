@@ -6,8 +6,8 @@ import type { User } from '../account/auth';
 import { listUnread } from '../chats/unread';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
-import { every } from '../core/records';
 import { report } from '../core/report';
+import { every } from '../core/turns';
 import { sendPush } from './send';
 import { takeaway } from './takeaway';
 

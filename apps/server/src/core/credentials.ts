@@ -10,7 +10,7 @@ import {
 
 import { env } from '../env';
 import { db } from './db';
-import { takeTurns } from './turns';
+import { inOrder } from './turns';
 
 const table = schema.providerCredential;
 
@@ -155,14 +155,8 @@ function unseal(providerId: string, sealed: string) {
 
 const cache = new Map<string, Credential | undefined>();
 
-const turns = new Map<string, ReturnType<typeof takeTurns>>();
-
 function inTurn<T>(providerId: string, task: () => Promise<T>) {
-  const turn = turns.get(providerId) ?? takeTurns(1);
-
-  turns.set(providerId, turn);
-
-  return turn(task);
+  return inOrder(`credential ${providerId}`, task);
 }
 
 async function load(providerId: string) {
