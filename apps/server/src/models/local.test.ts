@@ -10,6 +10,7 @@ import { call, chat, entries } from '../../test/client';
 import { chatFailure } from '../chats/ending';
 import { harness } from '../core/harness';
 import {
+  defaultLevel,
   defaultModel,
   models,
   refreshLocal,
@@ -66,6 +67,7 @@ function found() {
   return models.getModels('local').map((model) => ({
     appends: appends(model),
     contextWindow: model.contextWindow,
+    defaultLevel: defaultLevel(model),
     id: model.id,
     images: model.input.includes('image'),
     levels: getSupportedThinkingLevels(model).map(String),
@@ -79,9 +81,10 @@ function windows() {
 
 const listed = { data: [{ id: 'foo' }] };
 
-const model = {
+const model: ReturnType<typeof found>[number] = {
   appends: false,
   contextWindow: 32_768,
+  defaultLevel: 'off',
   id: 'foo',
   images: false,
   levels: ['off'],
@@ -91,7 +94,7 @@ const model = {
 test('each kind of server is asked what its models can do', async () => {
   const headers = await signInAdmin();
 
-  async function check(answers: Answers, expected: (typeof model)[]) {
+  async function check(answers: Answers, expected: ReturnType<typeof found>) {
     expect({
       connected: await connect(headers, `${serve(answers)}/v1/`),
       found: found(),
@@ -199,6 +202,7 @@ test('each kind of server is asked what its models can do', async () => {
         ...model,
         appends: true,
         contextWindow: 65_536,
+        defaultLevel: 'low',
         images: true,
         levels: ['low', 'xhigh'],
       },
@@ -218,11 +222,27 @@ test('each kind of server is asked what its models can do', async () => {
             digest: 'bob',
             name: 'foo',
           },
+          {
+            capabilities: ['thinking', 'tools'],
+            details: {},
+            digest: 'bob',
+            name: 'gemma4',
+          },
         ],
       },
       '/v1/models': listed,
     },
-    [{ ...model, appends: true, levels: ['off', 'high'] }]
+    [
+      { ...model, appends: true, levels: ['off', 'high'] },
+      {
+        ...model,
+        appends: true,
+        defaultLevel: 'high',
+        id: 'gemma4',
+        levels: ['off', 'high'],
+        name: 'gemma4',
+      },
+    ]
   );
 });
 
