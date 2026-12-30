@@ -24,6 +24,8 @@ const JOBS_MS = 2_000;
 
 const CLOSE_MS = 5_000;
 
+const ANSWER_SECONDS = 255;
+
 export async function purgeDeleted(path: string) {
   const deleted = await db
     .select({ id: schema.conversationDeletion.id })
@@ -69,6 +71,16 @@ export async function exitOnFailure(
 
     exit(1);
   }
+}
+
+export function listen(
+  hostname: string,
+  fetch: (
+    request: Request,
+    server: Bun.Server<undefined>
+  ) => Promise<Response> | Response
+) {
+  return Bun.serve({ fetch, hostname, idleTimeout: ANSWER_SECONDS });
 }
 
 function atMost(ms: number, work: Promise<unknown>) {

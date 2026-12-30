@@ -20,6 +20,7 @@ import { models } from './models/models';
 import {
   closeLabHarness,
   exitOnFailure,
+  listen,
   purgeDeleted,
   shutDown,
 } from './runtime';
@@ -231,6 +232,18 @@ test('the server exits when the chat engine fails, but not when it closes', asyn
   );
 
   expect(codes).toEqual([1]);
+});
+
+test('a slow answer isn’t cut off after Bun’s usual ten seconds', () => {
+  const serve = spyOn(Bun, 'serve').mockReturnValue(
+    {} as Bun.Server<undefined>
+  );
+
+  listen('foo', app.fetch);
+
+  expect(serve.mock.calls).toEqual([
+    [{ fetch: app.fetch, hostname: 'foo', idleTimeout: 255 }],
+  ]);
 });
 
 test('a request in flight at shutdown is answered before anything closes', async () => {
