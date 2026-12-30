@@ -87,6 +87,15 @@ function renderPage(
       });
     }
 
+    if (pathname === '/api/conversations/1/artifacts/bar/sources') {
+      return Response.json({
+        sources: [
+          { error: null, minutes: 5, name: 'foo', url: 'https://foo.test/bar' },
+          { error: 'qux', minutes: 1, name: 'bob', url: 'https://bob.test/' },
+        ],
+      });
+    }
+
     if (pathname === '/api/conversations/1/artifacts/bar/versions') {
       return Response.json({
         versions: [
@@ -217,6 +226,40 @@ test('an app is shared with people without its chat', async () => {
     ]);
 });
 
+test('an address an app reads is seen and removed from its menu', async () => {
+  const { fetch, rendered } = renderPage('bar');
+
+  const { screen } = await rendered;
+
+  await screen.getByRole('button', { name: 'Options for baz' }).click();
+  await screen.getByRole('menuitem', { name: 'Live data' }).click();
+
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('dialog')
+        .getByRole('listitem')
+        .elements()
+        .map(({ textContent }) => textContent)
+    )
+    .toEqual([
+      'https://foo.test/barRead every 5 minutes while the app is open',
+      'https://bob.test/qux',
+    ]);
+
+  await screen.getByRole('button', { name: 'Remove foo' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Remove' })
+    .click();
+
+  await expect
+    .poll(() => sent(fetch, 'DELETE'))
+    .toEqual([
+      ['DELETE', '/api/conversations/1/artifacts/bar/sources/foo', undefined],
+    ]);
+});
+
 test('an app is deleted forever from its menu', async () => {
   const { fetch, rendered } = renderPage('bar');
 
@@ -301,6 +344,7 @@ test('an app whose chat was deleted can be used but not changed by asking', asyn
       'Share',
       'Add to home',
       'Rename',
+      'Live data',
       'Make your own',
       'Download',
       'Delete app',
@@ -584,7 +628,14 @@ test('an earlier version that can’t load says so', async () => {
         .elements()
         .map(({ textContent }) => textContent)
     )
-    .toEqual(['Share', 'Add to home', 'Rename', 'Make your own', 'Delete app']);
+    .toEqual([
+      'Share',
+      'Add to home',
+      'Rename',
+      'Live data',
+      'Make your own',
+      'Delete app',
+    ]);
 });
 
 test('versions that can’t load are retried from their menu', async () => {

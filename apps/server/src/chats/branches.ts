@@ -15,6 +15,7 @@ import { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
+import { copySources } from '../artifacts/sources';
 import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
@@ -220,12 +221,10 @@ async function startBranch(
         BACKGROUND_CONTEXT
       );
 
-      await copyValues(
-        ownerId,
-        source.id,
-        conversation.id,
-        Object.keys(artifacts?.artifacts ?? {})
-      );
+      const copied = Object.keys(artifacts?.artifacts ?? {});
+
+      await copyValues(ownerId, source.id, conversation.id, copied);
+      await copySources(ownerId, source.id, conversation.id, copied);
 
       await start(conversation);
     }

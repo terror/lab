@@ -198,6 +198,33 @@ export function useAppPeopleUpdate(conversationId: number, artifactId: string) {
   );
 }
 
+export function useAppSources(conversationId: number, artifactId: string) {
+  return useQuery({
+    queryKey: [...artifactKey(conversationId, artifactId), 'sources'],
+    queryFn: async ({ signal }) =>
+      (
+        await call(
+          client.conversations[':id'].artifacts[':artifactId'].sources.$get(
+            { param: { artifactId, id: String(conversationId) } },
+            { init: { signal } }
+          )
+        )
+      ).sources,
+  });
+}
+
+export function useRemoveAppSource(conversationId: number, artifactId: string) {
+  return useRefreshMutation(
+    (name: string) =>
+      call(
+        client.conversations[':id'].artifacts[':artifactId'].sources[
+          ':name'
+        ].$delete({ param: { artifactId, id: String(conversationId), name } })
+      ),
+    { invalidate: [[...artifactKey(conversationId, artifactId), 'sources']] }
+  );
+}
+
 export function useDeleteApp(
   conversationId: number,
   artifactId: string,

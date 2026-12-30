@@ -94,6 +94,28 @@ export const artifactState = pgTable(
   ]
 );
 
+export const appSource = pgTable(
+  'app_source',
+  {
+    conversationId: inConversation(),
+    artifactId: text('artifact_id').notNull(),
+    name: text('name').notNull(),
+    ownerId: ownerId(),
+    url: text('url').notNull(),
+    minutes: integer('minutes').notNull(),
+    value: text('value'),
+    error: text('error'),
+    readAt: timestamp('read_at'),
+    triedAt: timestamp('tried_at'),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.conversationId, table.artifactId, table.name],
+    }),
+    index('app_source_ownerId_idx').on(table.ownerId),
+  ]
+);
+
 export const artifactPin = pgTable(
   'artifact_pin',
   {

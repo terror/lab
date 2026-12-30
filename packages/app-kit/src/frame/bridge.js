@@ -74,7 +74,10 @@ function startBridge({ labelLength, messageLength, settledMs }) {
       send({ args, id: called, method, type: 'call' });
     });
 
-  const { changed, store } = createStore(call, () => send({ type: 'watch' }));
+  const follow = () => send({ type: 'watch' });
+
+  const { changed, store } = createStore(call, follow);
+  const sources = createSources(call, follow);
 
   const setPicking = createPicker(
     (part) => send({ ...part, type: 'picked' }),
@@ -99,7 +102,10 @@ function startBridge({ labelLength, messageLength, settledMs }) {
         reply.resolve(value);
       }
     },
-    saved: ({ key }) => changed(key),
+    saved: ({ key }) => {
+      changed(key);
+      sources.changed(key);
+    },
     test: ({ steps }) =>
       startTest(steps).then((problem) => send({ type: 'tested', problem })),
     theme: ({ theme }) => {
@@ -114,7 +120,12 @@ function startBridge({ labelLength, messageLength, settledMs }) {
     }
   });
 
-  window.lab = createLab(call, send, store, messageLength);
+  window.lab = createLab(
+    call,
+    send,
+    { source: sources.source, store },
+    messageLength
+  );
 
   const size = () =>
     send({

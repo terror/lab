@@ -5,6 +5,7 @@ import grabber from '@lab/app-kit/grabber.js?raw';
 import lab from '@lab/app-kit/lab.js?raw';
 import picker from '@lab/app-kit/picker.js?raw';
 import runner from '@lab/app-kit/runner.js?raw';
+import sources from '@lab/app-kit/source.js?raw';
 import store from '@lab/app-kit/store.js?raw';
 import { callScript, scriptElement } from '@lab/app-kit/template';
 import tester from '@lab/app-kit/tester.js?raw';
@@ -276,7 +277,7 @@ function settled(html: string) {
     });
   });
 
-  frame.srcdoc = `<script>${lab}${store}${picker}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
+  frame.srcdoc = `<script>${lab}${sources}${store}${picker}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
   document.body.append(frame);
 
   return blank;
@@ -309,7 +310,7 @@ async function connectRunner(port: MessagePort) {
 
   const run = callScript([runner], 'startRunner', {
     bridge: scriptElement(
-      callScript([lab, store, picker, bridge], 'startBridge', {
+      callScript([lab, sources, store, picker, bridge], 'startBridge', {
         messageLength: 1,
         settledMs: 0,
       })
@@ -423,7 +424,7 @@ test('a link in an app asks Lab to open it', async () => {
   const place = outer.contentWindow;
   const frame = document.createElement('iframe');
 
-  const run = callScript([lab, store, picker, bridge], 'startBridge', {
+  const run = callScript([lab, sources, store, picker, bridge], 'startBridge', {
     messageLength: 1,
     settledMs: 0,
   });
