@@ -6,7 +6,7 @@ import code from './source.js' with { type: 'text' };
 type Shown = { at: string | null; data: unknown; error: string | null };
 
 type Sources = {
-  changed: (key: string) => void;
+  changed: (key?: string) => void;
   source: (name: string, run: (shown: Shown) => void) => () => void;
 };
 
@@ -43,8 +43,9 @@ test('a source shows new data, keeps the last when reading fails and stops', asy
   await Bun.sleep(1);
   changed('source:btc');
   changed('source:foo');
+  changed('btc');
   await Bun.sleep(1);
-  changed('source:btc');
+  changed();
   await Bun.sleep(1);
   stop();
   changed('source:btc');
