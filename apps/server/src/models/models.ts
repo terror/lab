@@ -11,7 +11,9 @@ import type { z } from 'zod';
 
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { env } from '../env';
+import { LOCAL, local, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
 
 export const models = builtinModels({
@@ -20,7 +22,24 @@ export const models = builtinModels({
     fileExists: async () => false,
   },
   credentials,
+  modelsStore: savedModels,
 });
+
+models.setProvider(local);
+
+const REFRESH_MS = 30_000;
+
+let refreshedAt = 0;
+
+export async function refreshLocal() {
+  refreshedAt = Date.now();
+
+  await models.refresh({ force: true, providers: [LOCAL] });
+}
+
+export async function restoreLocal() {
+  await models.refresh({ allowNetwork: false, providers: [LOCAL] });
+}
 
 function withStrictChoice(model: Model<Api>): Model<Api> {
   return model.api === 'openai-responses' && model.id.startsWith('gpt-')
@@ -228,6 +247,10 @@ function described(model: Model<Api>) {
 }
 
 export async function listModels() {
+  if (Date.now() - refreshedAt > REFRESH_MS) {
+    void refreshLocal().catch(report);
+  }
+
   const { saved, usable } = await usableModels();
 
   return {

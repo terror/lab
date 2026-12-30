@@ -112,7 +112,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'developer mode',
     'coding agents',
   ],
-  providers: ['api keys', 'models'],
+  providers: ['api keys', 'local models', 'models', 'ollama'],
   shortcuts: ['keyboard', 'hotkeys'],
   skills: ['reusable instructions'],
   trash: ['deleted chats', 'restore'],

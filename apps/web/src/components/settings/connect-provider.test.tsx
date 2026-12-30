@@ -101,3 +101,57 @@ test('a provider saved after its dialog closed leaves the next one open', async 
   await expect.poll(() => fetch.mock.calls.length).toBeGreaterThan(loads);
   await expect.element(screen.getByLabelText('API key')).toHaveValue('qux');
 });
+
+test('a provider is saved without the fields it marks as optional', async () => {
+  const fetch = stubFetch((_, init) =>
+    init?.method === 'PUT'
+      ? new Response(null, { status: 204 })
+      : Response.json({
+          providers: [
+            {
+              configured: false,
+              fields: [
+                {
+                  id: 'address',
+                  label: 'Address',
+                  placeholder: 'bar',
+                  secret: false,
+                },
+                {
+                  id: 'apiKey',
+                  label: 'API key',
+                  optional: true,
+                  secret: true,
+                },
+              ],
+              id: 'foo',
+              kind: 'model',
+              kindLabel: 'bar',
+              name: 'Foo',
+            },
+          ],
+        })
+  );
+
+  const { screen } = await renderWithQuery(<Providers />);
+
+  await screen.getByRole('button', { name: 'Add provider' }).click();
+  await screen.getByRole('option', { name: 'Foo' }).click();
+
+  expect(
+    ['Address', 'API key'].map((label) =>
+      screen.getByLabelText(label).element().getAttribute('placeholder')
+    )
+  ).toEqual(['bar', 'Optional']);
+
+  await screen.getByLabelText('Address').fill('baz');
+  await screen.getByRole('button', { name: 'Add', exact: true }).click();
+
+  await expect
+    .poll(() =>
+      fetch.mock.calls.flatMap(([, init]) =>
+        init?.method === 'PUT' ? [JSON.parse(init.body as string)] : []
+      )
+    )
+    .toEqual([{ method: 'api_key', settings: { address: 'baz' } }]);
+});

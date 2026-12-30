@@ -1,0 +1,288 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import { expect, onTestFinished, test } from 'bun:test';
+
+import { signInAdmin } from '../../test/auth';
+import { call, chat, entries } from '../../test/client';
+import { harness } from '../core/harness';
+import { models, refreshLocal } from './models';
+
+type Answers = Record<string, unknown>;
+
+function serve(answers: Answers, key?: string) {
+  const server = Bun.serve({
+    fetch: (request) => {
+      if (key && request.headers.get('authorization') !== `Bearer ${key}`) {
+        return new Response(null, { status: 401 });
+      }
+
+      const answer = answers[new URL(request.url).pathname];
+
+      return answer
+        ? Response.json(answer)
+        : new Response(null, { status: 404 });
+    },
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  return server.url.origin;
+}
+
+async function connect(headers: Headers, address: string, apiKey?: string) {
+  onTestFinished(async () => {
+    await call(headers, 'DELETE', '/providers/local');
+  });
+
+  return call(headers, 'PUT', '/providers/local', {
+    method: 'api_key',
+    settings: { address },
+    ...(apiKey && { apiKey }),
+  });
+}
+
+function found() {
+  return models
+    .getModels('local')
+    .map(({ contextWindow, id, input, name, reasoning }) => ({
+      contextWindow,
+      id,
+      images: input.includes('image'),
+      name,
+      reasoning,
+    }));
+}
+
+const listed = { data: [{ id: 'foo' }] };
+
+const model = {
+  contextWindow: 32_768,
+  id: 'foo',
+  images: false,
+  name: 'foo',
+  reasoning: false,
+};
+
+test('each kind of server is asked what its models can do', async () => {
+  const headers = await signInAdmin();
+
+  async function check(answers: Answers, expected: (typeof model)[]) {
+    expect({
+      connected: await connect(headers, `${serve(answers)}/v1/`),
+      found: found(),
+    }).toEqual({ connected: { body: null, status: 204 }, found: expected });
+  }
+
+  await check({ '/v1/models': listed }, [model]);
+
+  await check(
+    {
+      '/v1/models': {
+        data: [
+          {
+            architecture: {
+              input_modalities: ['text', 'image'],
+              output_modalities: ['text'],
+            },
+            context_length: 8192,
+            id: 'foo',
+            meta: { n_ctx: 4096 },
+          },
+          { architecture: { output_modalities: ['audio'] }, id: 'bar' },
+          { id: 'baz', max_model_len: 65_536, meta: null },
+        ],
+      },
+    },
+    [
+      { ...model, contextWindow: 4096, images: true },
+      { ...model, contextWindow: 65_536, id: 'baz', name: 'baz' },
+    ]
+  );
+
+  await check(
+    {
+      '/api/v1/models': {
+        models: [
+          {
+            capabilities: { vision: true },
+            display_name: 'Foo',
+            key: 'foo',
+            loaded_instances: [{ config: { context_length: 65_536 } }],
+            max_context_length: 262_144,
+            type: 'llm',
+          },
+          {
+            display_name: 'Bar',
+            key: 'bar',
+            loaded_instances: [],
+            max_context_length: 262_144,
+            type: 'llm',
+          },
+          {
+            display_name: 'Baz',
+            key: 'baz',
+            loaded_instances: [],
+            type: 'embedding',
+          },
+        ],
+      },
+      '/v1/models': listed,
+    },
+    [
+      { ...model, contextWindow: 65_536, images: true, name: 'Foo' },
+      { ...model, id: 'bar', name: 'Bar' },
+    ]
+  );
+
+  await check(
+    {
+      '/api/ps': { models: [{ context_length: 65_536, name: 'foo' }] },
+      '/api/tags': {
+        models: [
+          {
+            capabilities: ['completion', 'tools', 'thinking', 'vision'],
+            details: { context_length: 262_144 },
+            name: 'foo',
+          },
+          {
+            capabilities: ['completion', 'tools'],
+            details: { context_length: 8192 },
+            name: 'bar',
+          },
+          { capabilities: ['completion'], details: {}, name: 'baz' },
+          {
+            capabilities: ['completion', 'tools'],
+            details: {},
+            name: 'qux',
+            remote_host: 'https://foo.test',
+          },
+        ],
+      },
+      '/v1/models': listed,
+    },
+    [
+      { ...model, contextWindow: 65_536, images: true, reasoning: true },
+      { ...model, contextWindow: 8192, id: 'bar', name: 'bar' },
+    ]
+  );
+});
+
+test('a server Lab cannot use is not saved', async () => {
+  const headers = await signInAdmin();
+
+  async function check(address: string, error: string, apiKey?: string) {
+    expect(await connect(headers, address, apiKey)).toEqual({
+      body: { error },
+      status: 400,
+    });
+  }
+
+  await check('ftp://foo', 'Enter an address like http://localhost:11434');
+
+  await check(
+    'http://169.254.169.254',
+    'Couldn’t reach a model server at http://169.254.169.254'
+  );
+
+  await check(
+    serve({ '/v1/models': listed }, 'foo'),
+    'This server needs a valid API key',
+    'bar'
+  );
+
+  await check(serve({}), 'This server answered with an error (404)');
+
+  await check(
+    serve({ '/v1/models': { data: [] } }),
+    'This server has no models that can use tools'
+  );
+
+  const { body } = await call(headers, 'GET', '/providers');
+
+  expect(
+    body.providers.find(({ id }: { id: string }) => id === 'local')
+  ).toEqual({
+    configured: false,
+    fields: [
+      {
+        id: 'address',
+        label: 'Address',
+        placeholder: 'http://localhost:11434',
+        secret: false,
+      },
+      { id: 'apiKey', label: 'API key', optional: true, secret: true },
+    ],
+    id: 'local',
+    kind: 'model',
+    kindLabel: 'Models',
+    name: 'Local models',
+  });
+});
+
+test('a chat is answered by a local model, which stays its model while the server is off', async () => {
+  const headers = await signInAdmin();
+
+  const bodies: Record<string, unknown>[] = [];
+
+  const server = Bun.serve({
+    fetch: async (request) => {
+      if (new URL(request.url).pathname !== '/v1/chat/completions') {
+        return Response.json({ data: [{ id: 'foo', max_model_len: 100_000 }] });
+      }
+
+      bodies.push((await request.json()) as Record<string, unknown>);
+
+      return new Response(
+        [
+          { choices: [{ delta: { content: 'bar' }, index: 0 }] },
+          { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] },
+        ]
+          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+          .concat('data: [DONE]\n\n')
+          .join(''),
+        { headers: { 'content-type': 'text/event-stream' } }
+      );
+    },
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  await connect(headers, server.url.origin);
+
+  const id = await chat(headers, {
+    content: 'baz',
+    model: { id: 'foo', provider: 'local' },
+  });
+
+  const answer = (await entries(headers, id)).findLast(
+    ({ model: said }) => said?.[0]?.role === 'assistant'
+  );
+
+  await server.stop(true);
+  await refreshLocal();
+
+  const agent = await harness().snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
+
+  expect({
+    answer: answer?.model?.[0]?.content,
+    found: found().map(({ id: name }) => name),
+    model: agent?.model,
+    sent: Object.keys(bodies.find((body) => 'tools' in body) ?? {}).toSorted(),
+  }).toEqual({
+    answer: [{ text: 'bar', type: 'text' }],
+    found: ['foo'],
+    model: { modelId: 'foo', provider: 'local' },
+    sent: [
+      'max_tokens',
+      'messages',
+      'model',
+      'stream',
+      'stream_options',
+      'tools',
+    ],
+  });
+});

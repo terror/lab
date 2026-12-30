@@ -6,6 +6,7 @@ import { harness } from './core/harness';
 import { initSentry } from './core/instrument';
 import { report } from './core/report';
 import { env } from './env';
+import { restoreLocal } from './models/models';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';
@@ -17,6 +18,8 @@ const CONNECTORS_MS = 5_000;
 initSentry();
 
 await openLabHarness();
+
+await restoreLocal().catch(report);
 
 void exitOnFailure(harness().closed, (code) => process.exit(code));
 
