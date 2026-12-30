@@ -155,21 +155,17 @@ function price({ cost }: Model<Api>) {
 export async function defaultModel() {
   const { saved, usable } = await usableModels();
 
-  const chosen = usable.find(
-    ({ id, provider }) =>
-      id === saved?.defaultModelId && provider === saved.defaultModelProvider
-  );
+  const preferred = saved?.defaultModel;
+
+  const chosen =
+    preferred && usable.find((model) => sameModel(model, preferred));
 
   if (chosen) {
-    return {
-      model: chosen,
-      thinkingLevel: saved?.defaultThinkingLevel ?? undefined,
-    };
+    return { model: chosen, thinkingLevel: preferred.thinkingLevel };
   }
 
   const own = usable.filter(
-    ({ provider }) =>
-      saved?.defaultModelProvider === LOCAL && provider === LOCAL
+    ({ provider }) => preferred?.provider === LOCAL && provider === LOCAL
   );
 
   const pool = own.length > 0 ? own : usable;
@@ -215,11 +211,7 @@ export async function setDefaultModel({
 }: Selection) {
   await findModel({ id, provider });
 
-  await saveWorkspace({
-    defaultModelId: id,
-    defaultModelProvider: provider,
-    defaultThinkingLevel: thinkingLevel ?? null,
-  });
+  await saveWorkspace({ defaultModel: { id, provider, thinkingLevel } });
 }
 
 export async function setAllowedModels(allowed: ModelKey[] | null) {
@@ -240,9 +232,7 @@ export async function setAllowedModels(allowed: ModelKey[] | null) {
 
   await saveWorkspace({
     allowedModels: allowed,
-    defaultModelId: id,
-    defaultModelProvider: provider,
-    defaultThinkingLevel: chosen.thinkingLevel ?? null,
+    defaultModel: { id, provider, thinkingLevel: chosen.thinkingLevel },
   });
 }
 

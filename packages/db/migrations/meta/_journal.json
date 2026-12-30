@@ -526,6 +526,13 @@
       "when": 1798601783439,
       "tag": "0074_home_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798602168757,
+      "tag": "0075_default_model",
+      "breakpoints": true
     }
   ]
 }
