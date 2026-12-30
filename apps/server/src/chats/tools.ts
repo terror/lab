@@ -29,11 +29,11 @@ import {
   trashKinds,
 } from '@lab/protocol/details';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
-import { HTTPException } from 'hono/http-exception';
 
 import { toConversationId } from '../core/ids';
 import { isShared, requireConversation, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
+import { refused } from '../http/refused';
 import { projectOf } from '../projects/service';
 import {
   listTrash,
@@ -219,11 +219,7 @@ const chatFork = labTool({
               `Forked "${conversationTitle(source.title)}" into the new chat ${chat.id}.`
           );
     } catch (error) {
-      if (error instanceof HTTPException) {
-        return failure(error.message);
-      }
-
-      throw error;
+      return refused(error);
     }
   },
 });
@@ -311,11 +307,7 @@ const chatShare = waitingTool({
             ),
           };
         } catch (error) {
-          if (error instanceof HTTPException) {
-            return failure(error.message);
-          }
-
-          throw error;
+          return refused(error);
         }
       }
     );

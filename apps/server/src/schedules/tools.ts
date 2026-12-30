@@ -38,13 +38,13 @@ import {
 } from '@lab/protocol/lengths';
 import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
-import { HTTPException } from 'hono/http-exception';
 
 import { flushHistory } from '../chats/history';
 import { referencesChats } from '../chats/history-tools';
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
+import { refused } from '../http/refused';
 import { approve } from '../transcript/outside';
 import { listRuns, noteRun, quietRun } from './runs';
 import { runNow } from './scheduler';
@@ -400,11 +400,7 @@ async function start(ownerId: string, taskId: number, key: string) {
       ? { details: { task }, output: text(`Started ${line(task)}.`) }
       : failure(missing);
   } catch (error) {
-    if (error instanceof HTTPException) {
-      return failure(error.message);
-    }
-
-    throw error;
+    return refused(error);
   }
 }
 

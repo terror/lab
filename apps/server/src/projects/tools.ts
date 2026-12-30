@@ -27,11 +27,11 @@ import {
   PROJECT_NAME_LENGTH,
 } from '@lab/protocol/lengths';
 import { eq } from 'drizzle-orm';
-import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
 import { moveToTrash } from '../trash/service';
@@ -409,11 +409,7 @@ const projectFileAdd = waitingTool({
             output: text(`Added [${id}] ${saved} to "${target.name}".`),
           };
         } catch (error) {
-          if (error instanceof HTTPException) {
-            return failure(error.message);
-          }
-
-          throw error;
+          return refused(error);
         }
       }
     );
