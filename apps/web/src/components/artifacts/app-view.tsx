@@ -170,11 +170,13 @@ export function AppView({
 
   const download = useDownloadApp();
 
-  const { errors, held, onError, onHeld } = useAppErrors(shown?.version);
+  const { errors, held, onError, onHeld, readErrors } = useAppErrors(
+    shown?.version
+  );
   const onSettled = useAppTrial(
     conversationId,
     { id: artifactId, version: shown?.version },
-    errors,
+    readErrors,
     beside?.updating === true
   );
   const queryClient = useQueryClient();

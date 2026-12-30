@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { reportTrial } from '@/lib/data/artifacts';
 import { plural } from '@/lib/format';
 import { TriangleAlert } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 const ERROR_LIMIT = 5;
 
@@ -10,6 +10,7 @@ export function useAppErrors(version: number | undefined) {
   const [errors, setErrors] = useState<readonly string[]>([]);
   const [held, setHeld] = useState(false);
   const [from, setFrom] = useState(version);
+  const reported = useRef({ errors, version });
 
   if (version !== from) {
     setFrom(version);
@@ -17,28 +18,43 @@ export function useAppErrors(version: number | undefined) {
     setHeld(false);
   }
 
-  const onError = useCallback((message: string) => {
-    setErrors((current) =>
-      current.includes(message) || current.length >= ERROR_LIMIT
-        ? current
-        : [...current, message]
-    );
-  }, []);
+  const readErrors = useCallback(
+    () => (reported.current.version === version ? reported.current.errors : []),
+    [version]
+  );
+
+  const onError = useCallback(
+    (message: string) => {
+      const current = readErrors();
+
+      if (current.includes(message) || current.length >= ERROR_LIMIT) {
+        return;
+      }
+
+      reported.current = { errors: [...current, message], version };
+      setErrors(reported.current.errors);
+    },
+    [readErrors, version]
+  );
 
   const onHeld = useCallback(() => setHeld(true), []);
 
-  return { errors, held, onError, onHeld };
+  return { errors, held, onError, onHeld, readErrors };
 }
 
 export function useAppTrial(
   conversationId: number,
   { id, version }: { id: string; version: number | undefined },
-  errors: readonly string[],
+  readErrors: () => readonly string[],
   trying: boolean
 ) {
   return (blank: boolean) => {
     if (trying && version !== undefined) {
-      void reportTrial(conversationId, id, { blank, errors, version });
+      void reportTrial(conversationId, id, {
+        blank,
+        errors: readErrors(),
+        version,
+      });
     }
   };
 }

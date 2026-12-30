@@ -282,11 +282,13 @@ function Preview({
   const glide = useMoment('apps.glide').on;
   const peek = useMoment('apps.peek').on;
   const [showCode, setShowCode] = useState(false);
-  const { errors, held, onError, onHeld } = useAppErrors(artifact.version);
+  const { errors, held, onError, onHeld, readErrors } = useAppErrors(
+    artifact.version
+  );
   const download = useDownloadApp();
 
   const conversationId = useToolConversation();
-  const onSettled = useAppTrial(conversationId, artifact, errors, trying);
+  const onSettled = useAppTrial(conversationId, artifact, readErrors, trying);
   const opener = useContext(OpenApp);
   const [, setDraft] = useDraft(conversationId);
   const readOnly = useContext(ReadOnly);
