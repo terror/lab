@@ -1,6 +1,7 @@
 import { useAppPane } from '@/components/chat/app-pane';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
+import { OPENING_ROWS, useRowsHeldBack } from '@/components/chat/opening-rows';
 import { originNote } from '@/components/chat/origin-note';
 import { usePaneRoom } from '@/components/chat/pane-room';
 import { SelectionMenu } from '@/components/chat/selection-menu';
@@ -102,8 +103,6 @@ export function Conversation({
   );
 }
 
-const EAGER_ROWS = 6;
-
 const panes = {
   side: { description: 'A chat beside this one', title: 'Side chat' },
   subagent: {
@@ -161,6 +160,12 @@ function ConversationView({
   );
 
   const find = useFind({ arrival, id, transcript, viewport });
+
+  const held = useRowsHeldBack(
+    transcript.rows.length,
+    viewport,
+    find.row !== undefined || side !== undefined
+  );
 
   const touch = useMediaQuery('(pointer: coarse)');
 
@@ -336,8 +341,9 @@ function ConversationView({
                           'animate-in duration-base fade-in slide-in-from-bottom-1'
                       ),
                       eager:
-                        index >= rows.length - EAGER_ROWS || key === find.row,
+                        index >= rows.length - OPENING_ROWS || key === find.row,
                     })}
+                    held={held}
                     label='Transcript'
                     note={originNote(origin, transcript.keyed)}
                     onRetry={asker ? thread.onRetry : undefined}

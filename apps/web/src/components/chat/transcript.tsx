@@ -49,6 +49,7 @@ type RowExtras = Pick<
 export function Transcript({
   children,
   extras,
+  held = 0,
   id,
   item,
   mark,
@@ -60,6 +61,7 @@ export function Transcript({
 }: {
   children?: ReactNode;
   extras?: (row: Row) => RowExtras;
+  held?: number;
   id: number;
   item: (
     keyed: { key: string; row: Row },
@@ -97,10 +99,13 @@ export function Transcript({
   return (
     <ToolConversation value={id}>
       <ToolHistory value={history}>
-        {note && note.after === undefined && note.content}
-        {rows.map(({ key, row }, index) => (
+        {held === 0 && note && note.after === undefined && note.content}
+        {rows.slice(held).map(({ key, row }, index) => (
           <Fragment key={key}>
-            <MessageScrollerItem messageId={key} {...item({ key, row }, index)}>
+            <MessageScrollerItem
+              messageId={key}
+              {...item({ key, row }, index + held)}
+            >
               {renderUser && row.kind === 'user' ? (
                 renderUser(row)
               ) : (

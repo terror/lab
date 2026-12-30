@@ -21,6 +21,7 @@ export function ThreadMessages({
   chat,
   className,
   extras,
+  held,
   item,
   label,
   note,
@@ -32,6 +33,7 @@ export function ThreadMessages({
   chat: 'main' | 'side';
   className: string;
   extras?: TranscriptProps['extras'];
+  held?: TranscriptProps['held'];
   item: TranscriptProps['item'];
   label: string;
   note?: TranscriptProps['note'];
@@ -61,6 +63,7 @@ export function ThreadMessages({
                       ...thread.extras(row),
                       ...extras?.(row),
                     })}
+                    held={held}
                     id={id}
                     item={(keyed, index) => ({
                       scrollAnchor: keyed.row === anchor && !transcript.loading,
