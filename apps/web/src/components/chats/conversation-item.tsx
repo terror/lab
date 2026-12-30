@@ -7,6 +7,7 @@ import {
 import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
 import { useTraceMenu } from '@/components/chats/chat-trace';
 import { useSharedMenu } from '@/components/chats/shared-menu';
+import { ArrivingWords } from '@/components/ui/arriving-words';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -34,7 +35,7 @@ import type { ListedActivity } from '@lab/protocol/activity';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
-import { Fragment, type ReactNode, memo, useRef } from 'react';
+import { type ReactNode, memo, useRef } from 'react';
 
 export const indicators: Record<
   ListedActivity,
@@ -48,28 +49,6 @@ export const indicators: Record<
   unread: { attention: true, mark: <Dot tone='attention' /> },
   waiting: { attention: true, mark: <Dot tone='attention' /> },
 };
-
-function Title({ arrived, title }: { arrived: boolean; title: string }) {
-  if (!arrived) {
-    return <span className='truncate'>{title}</span>;
-  }
-
-  return (
-    <span className='truncate'>
-      {title.split(' ').map((word, index) => (
-        <Fragment key={index}>
-          {index > 0 && ' '}
-          <span
-            className='motion-safe:animate-word-in'
-            style={{ animationDelay: `${Math.min(index, 5) * stagger}s` }}
-          >
-            {word}
-          </span>
-        </Fragment>
-      ))}
-    </span>
-  );
-}
 
 export const ConversationItem = memo(function ConversationItem({
   conversation,
@@ -185,7 +164,9 @@ export const ConversationItem = memo(function ConversationItem({
               params={{ id: conversation.id }}
               to='/c/$id'
             >
-              <Title arrived={arrived} title={title} />
+              <span className='truncate'>
+                {arrived ? <ArrivingWords text={title} /> : title}
+              </span>
               {indicator && (
                 <span className='sr-only'>{activityLabels[current]}</span>
               )}

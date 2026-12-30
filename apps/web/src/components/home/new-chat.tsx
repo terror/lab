@@ -7,6 +7,7 @@ import {
 import { HomeBoard } from '@/components/home/home-board';
 import { HomeMark } from '@/components/home/home-mark';
 import { Samples } from '@/components/shared/samples';
+import { ArrivingWords } from '@/components/ui/arriving-words';
 import { HomeFrame } from '@/components/ui/home-frame';
 import {
   focusNewChat,
@@ -20,7 +21,6 @@ import { homeSamples } from '@/lib/data/samples';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { startChatKey } from '@/lib/data/start-chat';
 import { useMoment } from '@/lib/feel/moment';
-import { stagger } from '@/lib/feel/motion';
 import { greetingFor } from '@/lib/feel/voice';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,6 @@ import { sceneFor } from '@/scenes/scenes';
 import { useIsMutating } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import {
-  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -45,20 +44,6 @@ function select(input: HTMLTextAreaElement | null) {
 
   input?.focus();
   input?.setSelectionRange(start, end);
-}
-
-function Words({ text }: { text: string }) {
-  return text.split(' ').map((word, index) => (
-    <Fragment key={index}>
-      {index > 0 && ' '}
-      <span
-        className='motion-safe:animate-word-in'
-        style={{ animationDelay: `${Math.min(index, 5) * stagger}s` }}
-      >
-        {word}
-      </span>
-    </Fragment>
-  ));
 }
 
 const names = new Intl.ListFormat('en-US');
@@ -192,7 +177,7 @@ export function NewChat({
               )}
             >
               <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
-                {fade ? <Words text={greeting} /> : greeting}
+                {fade ? <ArrivingWords text={greeting} /> : greeting}
               </h1>
               {people && <Followers people={people} />}
             </div>
