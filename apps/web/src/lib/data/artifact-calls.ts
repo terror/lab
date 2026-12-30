@@ -37,7 +37,13 @@ const rates = z.object({
   to: z.array(z.string()),
 });
 
-const reads = new Set(['holidays', 'rates', 'store.get', 'weather']);
+const readName = z.enum(['holidays', 'rates', 'store.get', 'weather']);
+
+const writeName = z.enum(['ask', 'store.delete', 'store.set', 'store.swap']);
+
+const methodName = z.enum([...readName.options, ...writeName.options]);
+
+const stubName = z.enum(['store.get', ...writeName.options]);
 
 type Activity = { asking: number; saved: number };
 
@@ -77,40 +83,34 @@ export function useSaves(
 
 export function previewCalls(calls: ReturnType<typeof artifactCalls>) {
   return async (name: string, args: unknown, active: boolean) =>
-    reads.has(name) ? calls(name, args, active) : undefined;
+    readName.safeParse(name).success ? calls(name, args, active) : undefined;
 }
 
 export function testCalls(calls: ReturnType<typeof artifactCalls>) {
   const saved = new Map<string, string>();
 
-  const methods = new Map<string, (args: unknown) => unknown>([
-    ['ask', () => 'This is an answer.'],
-    ['store.delete', (args) => saved.delete(keyed.parse(args).key)],
-    ['store.get', (args) => saved.get(keyed.parse(args).key) ?? null],
-    [
-      'store.set',
-      (args) => {
-        const { key, value } = written.parse(args);
+  const stubs: Record<z.infer<typeof stubName>, (args: unknown) => unknown> = {
+    ask: () => 'This is an answer.',
+    'store.delete': (args) => saved.delete(keyed.parse(args).key),
+    'store.get': (args) => saved.get(keyed.parse(args).key) ?? null,
+    'store.set': (args) => {
+      const { key, value } = written.parse(args);
 
-        saved.set(key, value);
-      },
-    ],
-    [
-      'store.swap',
-      (args) => {
-        const { key, value } = written.parse(args);
+      saved.set(key, value);
+    },
+    'store.swap': (args) => {
+      const { key, value } = written.parse(args);
 
-        saved.set(key, value);
+      saved.set(key, value);
 
-        return { saved: true };
-      },
-    ],
-  ]);
+      return { saved: true };
+    },
+  };
 
   return async (name: string, args: unknown, active: boolean) => {
-    const run = methods.get(name);
+    const stub = stubName.safeParse(name).data;
 
-    return run ? run(args) : calls(name, args, active);
+    return stub ? stubs[stub](args) : calls(name, args, active);
   };
 }
 
@@ -143,10 +143,10 @@ export function artifactCalls(
     return result;
   };
 
-  const methods = new Map<string, Method>([
-    [
-      'ask',
-      method(z.object({ prompt: z.string() }), async ({ prompt }, active) => {
+  const methods: Record<z.infer<typeof methodName>, Method> = {
+    ask: method(
+      z.object({ prompt: z.string() }),
+      async ({ prompt }, active) => {
         if (reader) {
           throw new Error(
             'Only the person who made this app can ask Lab here.'
@@ -171,93 +171,72 @@ export function artifactCalls(
             asking: activity.asking - 1,
           }));
         }
-      }),
-    ],
-    [
-      'holidays',
-      method(holidays, ({ country, region, year }) =>
-        call(
-          artifact.holidays.$get({
-            param,
-            query: { country, region, year: String(year) },
-          })
-        )
-      ),
-    ],
-    [
-      'rates',
-      method(rates, ({ base, days, to }) =>
-        call(
-          artifact.rates.$get({
-            param,
-            query: { base, days: String(days), to: to.join() },
-          })
-        )
-      ),
-    ],
-    [
-      'store.delete',
-      method(keyed, ({ key }) =>
-        write(() => call(artifact.state.$delete({ param, query: { key } })))
-      ),
-    ],
-    [
-      'store.get',
-      method(keyed, ({ key }) =>
-        inOrder(
-          async () =>
-            (await call(artifact.state.$get({ param, query: { key } }))).value
-        )
-      ),
-    ],
-    [
-      'store.set',
-      method(written, ({ key, value }) =>
+      }
+    ),
+    holidays: method(holidays, ({ country, region, year }) =>
+      call(
+        artifact.holidays.$get({
+          param,
+          query: { country, region, year: String(year) },
+        })
+      )
+    ),
+    rates: method(rates, ({ base, days, to }) =>
+      call(
+        artifact.rates.$get({
+          param,
+          query: { base, days: String(days), to: to.join() },
+        })
+      )
+    ),
+    'store.delete': method(keyed, ({ key }) =>
+      write(() => call(artifact.state.$delete({ param, query: { key } })))
+    ),
+    'store.get': method(keyed, ({ key }) =>
+      inOrder(
+        async () =>
+          (await call(artifact.state.$get({ param, query: { key } }))).value
+      )
+    ),
+    'store.set': method(written, ({ key, value }) =>
+      write(() =>
+        call(artifact.state.$put({ json: { value }, param, query: { key } }))
+      )
+    ),
+    'store.swap': method(
+      keyed.extend({ base: z.string().nullable(), value: z.string() }),
+      ({ base, key, value }) =>
         write(() =>
-          call(artifact.state.$put({ json: { value }, param, query: { key } }))
-        )
-      ),
-    ],
-    [
-      'store.swap',
-      method(
-        keyed.extend({ base: z.string().nullable(), value: z.string() }),
-        ({ base, key, value }) =>
-          write(() =>
-            call(
-              artifact.state.$patch({
-                json: { base, value },
-                param,
-                query: { key },
-              })
-            )
+          call(
+            artifact.state.$patch({
+              json: { base, value },
+              param,
+              query: { key },
+            })
           )
-      ),
-    ],
-    [
-      'weather',
-      method(forecast, ({ latitude, longitude, units }) =>
-        call(
-          artifact.weather.$get({
-            param,
-            query: {
-              latitude: String(latitude),
-              longitude: String(longitude),
-              units,
-            },
-          })
         )
-      ),
-    ],
-  ]);
+    ),
+    weather: method(forecast, ({ latitude, longitude, units }) =>
+      call(
+        artifact.weather.$get({
+          param,
+          query: {
+            latitude: String(latitude),
+            longitude: String(longitude),
+            units,
+          },
+        })
+      )
+    ),
+  };
 
   return async (name: string, args: unknown, active: boolean) => {
-    const run = methods.get(name);
+    const known = methodName.safeParse(name).data;
 
-    if (!run) {
+    if (!known) {
       throw new Error(`lab.${name} isn’t available.`);
     }
 
-    return run(args, active);
+    return methods[known](args, active);
   };
 }
