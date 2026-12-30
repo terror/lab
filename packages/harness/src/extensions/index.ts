@@ -31,6 +31,8 @@ export {
   toolChoice,
 } from './connector';
 export {
+  ANSWER_KEY,
+  AnswerSignal,
   QuestionsDoc,
   requestApproval,
   waitForAnswer,

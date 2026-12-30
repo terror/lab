@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
-import { QuestionsDoc } from '@lab/harness';
+import { ANSWER_KEY, AnswerSignal, QuestionsDoc } from '@lab/harness';
 import type { LiveCall } from '@lab/protocol/activity';
 import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
 import { HTTPException } from 'hono/http-exception';
@@ -72,6 +72,10 @@ export async function answerAsk(
     const doc = await tx.doc(QuestionsDoc, conversation.id);
 
     doc.answers[callId] ??= answer;
+
+    if (approval && call.taskId !== undefined) {
+      await tx.signal(call.taskId, AnswerSignal, ANSWER_KEY, {});
+    }
 
     return doc.answers[callId];
   }, BACKGROUND_CONTEXT);
