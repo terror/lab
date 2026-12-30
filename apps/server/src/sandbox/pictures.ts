@@ -1,6 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { createNodePhotonImages } from '@earendil-works/pi-durable/images/node';
+import { createNodePiImages } from '@earendil-works/pi-durable/images/pi-images/node';
 import { DEFAULT_IMAGE_LIMITS } from '@earendil-works/pi-durable/tools';
 import type { ImageType } from '@lab/protocol/schemas';
 
@@ -12,7 +12,7 @@ const PREVIEW_SIDE = 512;
 
 const inTurn = takeTurns(2);
 
-const processor = createNodePhotonImages();
+const processor = createNodePiImages();
 
 const pictureTypes: Partial<Record<Bun.Image.Format, ImageType>> = {
   gif: 'image/gif',
