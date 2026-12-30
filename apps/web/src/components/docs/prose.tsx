@@ -2,6 +2,8 @@ import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { Link, useLocation } from '@tanstack/react-router';
 import { type ComponentProps, Suspense, use, useEffect } from 'react';
 
+import { ProseSkeleton } from './loading';
+
 const linkSafety = { enabled: false };
 
 const link =
@@ -79,7 +81,7 @@ function Rendered({ children }: { children: string }) {
 export function Prose({ children }: { children: string }) {
   return (
     <div className='text-base/7'>
-      <Suspense>
+      <Suspense fallback={<ProseSkeleton />}>
         <Rendered>{children}</Rendered>
       </Suspense>
     </div>
