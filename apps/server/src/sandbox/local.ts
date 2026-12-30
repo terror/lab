@@ -8,6 +8,12 @@ import type { SandboxProvider } from './provider';
 
 const HERE = 'localhost,127.0.0.1,::1';
 
+const RELAY = '127.0.0.1:3128';
+
+const GITHUB = 'url.http://github.com/.insteadOf';
+
+const list = new Intl.ListFormat('en');
+
 const inspected = z.object({
   computer: z
     .object({ createdAt: z.string(), running: z.boolean() })
@@ -45,8 +51,15 @@ async function* linesOf(body: ReadableStream<Uint8Array>) {
 
 function proxied(proxy: string) {
   return {
+    GIT_CONFIG_COUNT: '2',
+    GIT_CONFIG_KEY_0: GITHUB,
+    GIT_CONFIG_KEY_1: GITHUB,
+    GIT_CONFIG_VALUE_0: 'https://github.com/',
+    GIT_CONFIG_VALUE_1: 'git@github.com:',
     HTTPS_PROXY: proxy,
     HTTP_PROXY: proxy,
+    NPM_CONFIG_AUDIT: 'false',
+    NPM_CONFIG_REGISTRY: 'http://registry.npmjs.org/',
     NODE_USE_ENV_PROXY: '1',
     NO_PROXY: HERE,
     http_proxy: proxy,
@@ -55,34 +68,37 @@ function proxied(proxy: string) {
   };
 }
 
+function refusal(refused: string[]) {
+  const names = list.format(refused);
+
+  return `\n[Lab stopped this command from reaching ${names}. If it can’t do without, run it again with ${names} in sites, and the user is asked first.]\n`;
+}
+
 export function local({
-  address,
   gateway,
-  gatewayHost,
-  token,
+  relay = RELAY,
+  unix,
 }: {
-  address: string;
   gateway: Gateway;
-  gatewayHost: string;
-  token: string;
+  relay?: string;
+  unix: string;
 }): SandboxProvider {
   const ask = async (
     method: string,
     path: string,
     { body, query, signal }: Request = {}
   ) => {
-    const url = new URL(`/computers/${path}`, address);
+    const url = new URL(`http://computer/computers/${path}`);
 
     url.search = new URLSearchParams(query).toString();
 
     const response = await fetch(url, {
       body,
-      headers: {
-        authorization: `Bearer ${token}`,
-        ...(typeof body === 'string' && { 'content-type': 'application/json' }),
-      },
+      headers:
+        typeof body === 'string' ? { 'content-type': 'application/json' } : {},
       method,
       signal,
+      unix,
     }).catch((error: unknown) => {
       signal?.throwIfAborted();
 
@@ -186,7 +202,7 @@ export function local({
           body: JSON.stringify({
             command,
             cwd,
-            env: proxied(`http://${login}@${gatewayHost}`),
+            env: proxied(`http://${login}@${relay}`),
             timeoutMs,
           }),
         });
@@ -196,6 +212,14 @@ export function local({
         await onStart?.({ group, id, startedAt }).catch(report);
 
         return id;
+      };
+
+      const finish = async () => {
+        const refused = await end();
+
+        if (refused.length > 0 && (await computer.networkMode()) === 'ask') {
+          onOutput(refusal(refused));
+        }
       };
 
       const connection = new AbortController();
@@ -225,7 +249,7 @@ export function local({
         connection.abort();
 
         if (!(signal?.aborted && (await harnessClosed()))) {
-          await end();
+          await finish();
         }
       }
     },

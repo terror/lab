@@ -2,33 +2,54 @@ import type { NetworkMode } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { type Socket, connect, createServer } from 'node:net';
+import { connect as secure } from 'node:tls';
 
 import { isPrivateAddress, resolveAddress } from '../core/addresses';
 import type { SandboxComputer } from './provider';
-import { downloads } from './vercel';
 
 const HEAD_BYTES = 64_000;
 
 const HEAD_MS = 30_000;
 
-const WEB_PORTS = [80, 443];
+const downloads = [
+  'codeload.github.com',
+  'files.pythonhosted.org',
+  'index.crates.io',
+  'nodejs.org',
+  'npm.jsr.io',
+  'objects.githubusercontent.com',
+  'pypi.org',
+  'raw.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'static.crates.io',
+];
 
-type Site = { host: string; port: number };
+const mirrors = ['github.com', 'registry.npmjs.org'];
 
-type Tunnel = Site & { end: () => void; grant: string };
+const CLONE = /^\/[^/]+\/[^/]+\/git-upload-pack$/;
+
+const access = { downloads: 1, full: 2, none: 0 };
+
+export type Site = { host: string; port: number; tls: boolean };
+
+type Ask = Site & { grant: string; tunnel: boolean };
+
+type Connection = Ask & { end: () => void; level: number };
 
 type Computer = {
   approved: Map<string, readonly string[]>;
+  connections: Set<Connection>;
   networkMode: () => Promise<NetworkMode>;
-  tunnels: Set<Tunnel>;
+  refused: Map<string, Set<string>>;
 };
 
 type Head = {
   authorization: string | undefined;
-  method: string;
+  download: boolean;
   rest: Buffer;
-  site: Site;
+  site: Site & { tunnel: boolean };
   text: string;
+  upload: boolean;
 };
 
 function readHead(client: Socket) {
@@ -76,26 +97,38 @@ function parseHead(received: Buffer): Head | undefined {
     return undefined;
   }
 
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+
+  const port = Number(url.port) || (tunnel ? 443 : 80);
+
+  const tls = !tunnel && port === 80 && mirrors.includes(host);
+
   const kept = headers.filter(
-    (header) => !/^(connection|keep-alive|proxy-[a-z-]+):/i.test(header)
+    (header) => !/^(connection|host|keep-alive|proxy-[a-z-]+):/i.test(header)
   );
+
+  const reading = method === 'GET' || method === 'HEAD';
 
   return {
     authorization: headers
       .map((header) => /^proxy-authorization: *basic +(\S+)/i.exec(header)?.[1])
       .find(Boolean),
-    method,
+    download:
+      reading ||
+      (method === 'POST' &&
+        host === 'github.com' &&
+        CLONE.test(url.pathname) &&
+        !url.search),
     rest: received.subarray(end + 4),
-    site: {
-      host: url.hostname.replace(/^\[|\]$/g, ''),
-      port: Number(url.port) || (tunnel ? 443 : 80),
-    },
+    site: { host, port: tls ? 443 : port, tls, tunnel },
     text: [
       `${method} ${url.pathname}${url.search} HTTP/1.1`,
+      `Host: ${url.host}`,
       ...kept,
       'Connection: close',
       '\r\n',
     ].join('\r\n'),
+    upload: !reading,
   };
 }
 
@@ -115,29 +148,49 @@ function refuse(client: Socket, status: string, message: string) {
   );
 }
 
-async function allowed(
+async function levelFor(
   { approved, networkMode }: Computer,
-  grant: string,
-  { host, port }: Site
+  { grant, host, port, tls, tunnel }: Ask
 ) {
   const mode = await networkMode();
 
   switch (mode) {
     case 'any':
-      return true;
+      return access.full;
     case 'ask':
-      return (
-        WEB_PORTS.includes(port) &&
-        [...downloads, ...(approved.get(grant) ?? [])].includes(host)
-      );
+      if (approved.get(grant)?.includes(host) && [80, 443].includes(port)) {
+        return access.full;
+      }
+
+      if (tunnel) {
+        return downloads.includes(host) && port === 443
+          ? access.full
+          : access.none;
+      }
+
+      return tls ? access.downloads : access.none;
     case 'none':
-      return false;
+      return access.none;
     default:
       return assertNever(mode);
   }
 }
 
-export function openGateway(secret: string, refused = isPrivateAddress) {
+async function dial({ host, port, tls }: Site) {
+  const address = await resolveAddress(host, isPrivateAddress);
+
+  const { promise, reject, resolve } = Promise.withResolvers<Socket>();
+
+  const socket: Socket = tls
+    ? secure({ host: address, port, servername: host }, () => resolve(socket))
+    : connect({ host: address, port }, () => resolve(socket));
+
+  socket.once('error', () => reject(new Error(`Couldn’t reach ${host}.`)));
+
+  return promise;
+}
+
+export function openGateway(secret: string, reach = dial) {
   const computers = new Map<string, Computer>();
 
   const sign = (user: string) =>
@@ -168,9 +221,9 @@ export function openGateway(secret: string, refused = isPrivateAddress) {
 
   const review = async (computer: Computer) => {
     await Promise.all(
-      [...computer.tunnels].map(async (tunnel) => {
-        if (!(await allowed(computer, tunnel.grant, tunnel))) {
-          tunnel.end();
+      [...computer.connections].map(async (connection) => {
+        if ((await levelFor(computer, connection)) < connection.level) {
+          connection.end();
         }
       })
     );
@@ -185,8 +238,9 @@ export function openGateway(secret: string, refused = isPrivateAddress) {
 
     const computer: Computer = {
       approved: new Map(),
+      connections: new Set(),
       networkMode,
-      tunnels: new Set(),
+      refused: new Map(),
     };
 
     computers.set(name, computer);
@@ -205,73 +259,80 @@ export function openGateway(secret: string, refused = isPrivateAddress) {
       return;
     }
 
-    const { method, rest, site, text } = head;
+    const { download, rest, site, text, upload } = head;
 
-    const access = find(head.authorization);
+    const person = find(head.authorization);
 
-    if (!access) {
+    if (!person) {
       refuse(client, '407 Proxy Authentication Required', 'Sign in first.');
 
       return;
     }
 
-    const { computer, grant } = access;
+    const { computer, grant } = person;
 
-    const tunnel = { ...site, end: () => client.destroy(), grant };
+    const asked = { ...site, grant };
 
-    computer.tunnels.add(tunnel);
-    client.once('close', () => computer.tunnels.delete(tunnel));
+    const connection = {
+      ...asked,
+      end: () => client.destroy(),
+      level: access.none,
+    };
 
-    if (!(await allowed(computer, grant, site))) {
+    computer.connections.add(connection);
+    client.once('close', () => computer.connections.delete(connection));
+
+    connection.level = await levelFor(computer, asked);
+
+    const { level } = connection;
+
+    if (level === access.none || (level === access.downloads && !download)) {
+      computer.refused.get(grant)?.add(site.host);
+
       refuse(
         client,
         '403 Forbidden',
-        `This computer isn’t allowed to reach ${site.host}.`
+        level === access.none
+          ? `This computer isn’t allowed to reach ${site.host}.`
+          : `This computer can only download from ${site.host}.`
       );
 
       return;
     }
 
-    const address = await resolveAddress(site.host, refused).catch(
-      (error: Error) => error
-    );
+    const server = await reach(site).catch((error: Error) => error);
 
-    if (address instanceof Error) {
-      refuse(client, '502 Bad Gateway', address.message);
+    if (server instanceof Error) {
+      refuse(client, '502 Bad Gateway', server.message);
 
       return;
     }
 
-    const server = connect({ host: address, port: site.port });
+    server.once('close', () => client.end());
+    server.once('error', () => client.destroy());
 
     client.once('close', () => server.destroy());
 
-    server.once('error', () => {
-      if (server.connecting || server.bytesRead === 0) {
-        refuse(client, '502 Bad Gateway', `Couldn’t reach ${site.host}.`);
-      } else {
-        client.destroy();
-      }
-    });
+    if (client.destroyed) {
+      server.destroy();
 
-    server.once('connect', () => {
-      if (client.destroyed) {
-        server.destroy();
+      return;
+    }
 
-        return;
-      }
+    if (site.tunnel) {
+      client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+    } else {
+      server.write(text, 'latin1');
+    }
 
-      if (method === 'CONNECT') {
-        client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-      } else {
-        server.write(text, 'latin1');
-      }
-
+    if (site.tunnel || upload) {
       server.write(rest);
-
       client.pipe(server);
-      server.pipe(client);
-    });
+    } else {
+      client.resume();
+    }
+
+    server.pipe(client);
   };
 
   const listener = createServer((client) => {
@@ -288,6 +349,10 @@ export function openGateway(secret: string, refused = isPrivateAddress) {
     ) => {
       const known = know(computer);
 
+      const refused = new Set<string>();
+
+      known.refused.set(id, refused);
+
       if (sites.length > 0) {
         known.approved.set(id, sites);
       }
@@ -296,9 +361,13 @@ export function openGateway(secret: string, refused = isPrivateAddress) {
 
       return {
         end: async () => {
+          known.refused.delete(id);
+
           if (known.approved.delete(id)) {
             await review(known);
           }
+
+          return [...refused];
         },
         login: `${user}:${sign(user)}`,
       };

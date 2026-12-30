@@ -45,7 +45,7 @@ RUN apt-get update \
 COPY --from=source /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /app/apps/computer/dist /opt/lab
 
-EXPOSE 8000
+RUN mkdir --mode 700 /run/computer
 
 CMD ["bun", "/opt/lab/main.js"]
 

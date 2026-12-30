@@ -1,40 +1,52 @@
-import { openComputers } from '@lab/computer';
+import { openComputers, openRelay } from '@lab/computer';
 import { type NetworkMode, templates } from '@lab/harness';
 import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
+import {
+  type AddressInfo,
+  type ListenOptions,
+  type Server,
+  connect,
+} from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { openGateway } from './gateway';
+import { type Site, openGateway } from './gateway';
 import { local } from './local';
 
-async function start(refused?: () => boolean) {
-  const root = mkdtempSync(join(tmpdir(), 'computer-'));
-
-  const computers = openComputers({ root, separate: false, token: 'foo' });
-
-  const server = Bun.serve({ fetch: computers.fetch, port: 0 });
-
-  const gateway = openGateway('foo', refused);
-
-  const { listener } = gateway;
-
+async function listen(server: Server, options: ListenOptions) {
   await new Promise<void>((resolve) => {
-    listener.listen(0, '127.0.0.1', resolve);
+    server.listen(options, resolve);
   });
 
+  onTestFinished(() => void server.close());
+}
+
+async function start(reach?: Parameters<typeof openGateway>[1]) {
+  const root = mkdtempSync(join(tmpdir(), 'lab-'));
+
+  const [unix, gatewayPath] = [join(root, 'server'), join(root, 'gateway')];
+
+  const computers = openComputers({ root, separate: false });
+
+  const server = Bun.serve({ fetch: computers.fetch, unix });
+
   onTestFinished(async () => {
-    listener.close();
     await server.stop(true);
     rmSync(root, { recursive: true });
   });
 
+  const gateway = openGateway('foo', reach);
+
+  const relay = openRelay(gatewayPath);
+
+  await listen(gateway.listener, { path: gatewayPath });
+  await listen(relay, { host: '127.0.0.1', port: 0 });
+
   const provider = local({
-    address: server.url.href,
     gateway,
-    gatewayHost: `127.0.0.1:${(listener.address() as AddressInfo).port}`,
-    token: 'foo',
+    relay: `127.0.0.1:${(relay.address() as AddressInfo).port}`,
+    unix,
   });
 
   const saved: { mode: NetworkMode } = { mode: 'ask' };
@@ -60,6 +72,22 @@ async function start(refused?: () => boolean) {
   };
 
   return { computer, provider, run, saved };
+}
+
+async function startWeb(respond: (request: Request) => Promise<Response>) {
+  const web = Bun.serve({ fetch: respond, port: 0 });
+
+  onTestFinished(() => web.stop(true));
+
+  const reached: Site[] = [];
+
+  const started = await start(async ({ host, port, tls }) => {
+    reached.push({ host, port, tls });
+
+    return connect({ host: '127.0.0.1', port: web.port ?? 0 });
+  });
+
+  return { ...started, reached };
 }
 
 test('files and commands share a computer that can be reset', async () => {
@@ -124,51 +152,64 @@ test('a running command can be followed again, and stopped', async () => {
   ).rejects.toThrow(templates.restarted);
 });
 
-test('commands reach only the sites they are allowed to', async () => {
-  const { run, saved } = await start(() => false);
+function stopped(name: string) {
+  return `\n[Lab stopped this command from reaching ${name}. If it can’t do without, run it again with ${name} in sites, and the user is asked first.]\n`;
+}
 
-  const site = Bun.serve({
-    fetch: async (request) =>
-      new Response(`${new URL(request.url).pathname} ${await request.text()}`),
-    port: 0,
-  });
-
-  onTestFinished(() => site.stop(true));
-
-  const address = `http://localhost:${site.port}/bar`;
-
-  const status =
-    "curl -s -o /dev/null -w '%{http_connect}' https://foo.invalid";
+test('commands reach only what they are allowed to', async () => {
+  const { reached, run, saved } = await startWeb(
+    async (request) =>
+      new Response(
+        `${request.method} ${request.headers.get('host')} ${await request.text()}`
+      )
+  );
 
   const read = async (command: string, sites?: string[]) =>
-    (await run(command, { sites })).output;
+    (await run(`curl -s ${command}`, { sites })).output;
+
+  const status = "-o /dev/null -w '%{http_connect}'";
 
   const asking = {
-    approved: await read(status, ['foo.invalid']),
-    later: await read(status),
-    port: await read(`curl -s --noproxy '' ${address}`, ['localhost']),
+    approved: await read('-d bar http://foo.com', ['foo.com']),
+    clone: await read('-d bar http://github.com/foo/bar/git-upload-pack'),
+    download: await read('-H "Host: foo.com" http://registry.npmjs.org/foo'),
+    forged: await read(
+      '-x "$(echo $http_proxy | sed s/foo/bar/)" http://github.com'
+    ),
+    later: await read('http://foo.com'),
+    package: await read(`${status} https://pypi.org`),
+    port: await read(`${status} https://pypi.org:22`),
+    push: await read('-d bar http://github.com/foo/bar/git-receive-pack'),
   };
 
   saved.mode = 'any';
 
-  const open = {
-    forged: await read(
-      `curl -s --noproxy '' -x "$(echo $http_proxy | sed s/foo/bar/)" ${address}`
-    ),
-    plain: await read(`curl -s --noproxy '' -d baz ${address}`),
-    tunnel: await read(`curl -s --noproxy '' -p -d baz ${address}`),
-  };
+  const open = await read('-p -d bar http://foo.com:8080');
 
   saved.mode = 'none';
 
-  expect({ asking, none: await read(status), open }).toEqual({
+  const none = await read(`${status} https://pypi.org`);
+
+  expect({ asking, none, open, reached }).toEqual({
     asking: {
-      approved: '502',
-      later: '403',
-      port: 'This computer isn’t allowed to reach localhost.\n',
+      approved: 'POST foo.com bar',
+      clone: 'POST github.com bar',
+      download: 'GET registry.npmjs.org ',
+      forged: 'Sign in first.\n',
+      later: `This computer isn’t allowed to reach foo.com.\n${stopped('foo.com')}`,
+      package: '200',
+      port: `403${stopped('pypi.org')}`,
+      push: `This computer can only download from github.com.\n${stopped('github.com')}`,
     },
     none: '403',
-    open: { forged: 'Sign in first.\n', plain: '/bar baz', tunnel: '/bar baz' },
+    open: 'POST foo.com:8080 bar',
+    reached: [
+      { host: 'foo.com', port: 80, tls: false },
+      { host: 'github.com', port: 443, tls: true },
+      { host: 'registry.npmjs.org', port: 443, tls: true },
+      { host: 'pypi.org', port: 443, tls: false },
+      { host: 'foo.com', port: 8080, tls: false },
+    ],
   });
 });
 
@@ -184,24 +225,17 @@ test('private addresses stay out of reach', async () => {
 });
 
 test('turning the internet off ends connections', async () => {
-  const { computer, provider, run, saved } = await start(() => false);
+  const reached = Promise.withResolvers<void>();
+
+  const { computer, provider, run, saved } = await startWeb(() => {
+    reached.resolve();
+
+    return new Promise<Response>(() => undefined);
+  });
 
   saved.mode = 'any';
 
-  const reached = Promise.withResolvers<void>();
-
-  const site = Bun.serve({
-    fetch: () => {
-      reached.resolve();
-
-      return new Promise<Response>(() => undefined);
-    },
-    port: 0,
-  });
-
-  onTestFinished(() => site.stop(true));
-
-  const waiting = run(`curl -s --noproxy '' http://localhost:${site.port}/`);
+  const waiting = run('curl -s http://foo.com');
 
   await reached.promise;
 

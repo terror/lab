@@ -1,9 +1,7 @@
 import { Hono } from 'hono';
-import { bearerAuth } from 'hono/bearer-auth';
 import { HTTPException } from 'hono/http-exception';
 import { stream } from 'hono/streaming';
 import { validator } from 'hono/validator';
-import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 import { openCommands } from './commands';
@@ -11,6 +9,7 @@ import { openHomes } from './homes';
 import { openProcesses } from './processes';
 
 export type { CommandEvent } from './commands';
+export { openRelay } from './relay';
 
 const MISSING = 44;
 
@@ -51,20 +50,12 @@ const command = validator(
   )
 );
 
-function same(a: string, b: string) {
-  const [left, right] = [Buffer.from(a), Buffer.from(b)];
-
-  return left.byteLength === right.byteLength && timingSafeEqual(left, right);
-}
-
 export function openComputers({
   root,
   separate,
-  token,
 }: {
   root: string;
   separate: boolean;
-  token: string;
 }) {
   const homes = openHomes(root, separate);
 
@@ -74,7 +65,6 @@ export function openComputers({
 
   return new Hono()
     .get('/health', (c) => c.body(null, 204))
-    .use(bearerAuth({ verifyToken: (given) => same(given, token) }))
     .get('/computers/:name', computer, (c) => {
       const home = homes.find(c.req.valid('param').name);
 

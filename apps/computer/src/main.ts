@@ -1,20 +1,22 @@
+import { chmodSync, rmSync } from 'node:fs';
+
 import { openComputers } from './app';
+import { openRelay } from './relay';
 
-const token = process.env.LAB_COMPUTER_TOKEN;
+const SOCKETS = '/run/computer';
 
-if (!token) {
-  throw new Error('Set LAB_COMPUTER_TOKEN');
-}
+const RELAY_PORT = 3128;
+
+const unix = `${SOCKETS}/server.sock`;
+
+chmodSync(SOCKETS, 0o700);
+rmSync(unix, { force: true });
 
 const computers = openComputers({
   root: '/home',
   separate: process.getuid?.() === 0,
-  token,
 });
 
-Bun.serve({
-  fetch: computers.fetch,
-  hostname: '0.0.0.0',
-  idleTimeout: 0,
-  port: 8000,
-});
+openRelay(`${SOCKETS}/gateway.sock`).listen(RELAY_PORT, '127.0.0.1');
+
+Bun.serve({ fetch: computers.fetch, idleTimeout: 0, unix });
