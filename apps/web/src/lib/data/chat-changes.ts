@@ -86,6 +86,7 @@ export function useMoveChat(id: number, onListed: () => void) {
     onSuccess: (_, { from, to }) => {
       movedToast(queryClient, to, () => move.mutate({ from: to, to: from }));
     },
+    scope: { id: `chat:${id}` },
   });
 
   return move;
