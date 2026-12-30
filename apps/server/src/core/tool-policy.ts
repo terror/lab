@@ -69,6 +69,7 @@ export const toolPolicy: Record<
   schedule_delete: { outside: false, withheld: false },
   schedule_list: { outside: false, withheld: false },
   schedule_run: { outside: false, withheld: false },
+  schedule_runs: { outside: true, withheld: true },
   schedule_unchanged: { outside: false, withheld: false },
   schedule_update: { outside: false, withheld: false },
   skill_create: { outside: false, withheld: false },

@@ -852,6 +852,49 @@ test('a run left behind by a failed answer does not hold up the next', async () 
   }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
 });
 
+test('Lab lists past runs, with answers only when it can look at other chats', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  script(fauxAssistantMessage('foo'));
+
+  await call(headers, 'POST', `/schedules/${id}/run`, {
+    requestId: crypto.randomUUID(),
+  });
+
+  await settle();
+
+  const look = async (referenceChats: boolean) => {
+    await call(headers, 'PATCH', '/memory', { referenceChats });
+
+    script(
+      toolCall('schedule_runs', { id }),
+      toolCall('schedule_runs', { id: 1_000_000 }),
+      fauxAssistantMessage('bar')
+    );
+
+    const outputs = await toolOutputs(
+      headers,
+      await chat(headers, { content: 'baz' })
+    );
+
+    return outputs.map((output) =>
+      output.replace(/^\[\d+\] \d{4}-\d{2}-\d{2}/, '[run] date')
+    );
+  };
+
+  expect({ off: await look(false), on: await look(true) }).toEqual({
+    off: [
+      '[run] date, done\n\n[Answers are left out because referencing other chats is turned off in Settings → Memory.]',
+      'No scheduled task has that id.',
+    ],
+    on: ['[run] date, done: foo', 'No scheduled task has that id.'],
+  });
+});
+
 test('Lab runs a task now only once you approve', async () => {
   const headers = await signIn();
 
