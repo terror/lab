@@ -25,6 +25,7 @@ import apps from './sections/apps.jinja' with { type: 'text' };
 import artifactApps from './sections/artifact_apps.jinja' with { type: 'text' };
 import artifacts from './sections/artifacts.jinja' with { type: 'text' };
 import cards from './sections/cards.jinja' with { type: 'text' };
+import codemode from './sections/codemode.jinja' with { type: 'text' };
 import connector from './sections/connector.jinja' with { type: 'text' };
 import date from './sections/date.jinja' with { type: 'text' };
 import formatting from './sections/formatting.jinja' with { type: 'text' };
@@ -92,6 +93,7 @@ export const templates = {
     example: cardExample,
     signatures: cardSignatures.join('\n'),
   }),
+  codemode: template<{ tools: string }>(codemode),
   compaction: template<{ instructions: string | null }>(compaction),
   connector: template<{ count: number; name: string; prefix: string }>(
     connector

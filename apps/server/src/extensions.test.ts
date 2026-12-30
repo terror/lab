@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
 import { call, chat, ran, toolDetails } from '../test/client';
-import { script, toolCall } from '../test/models';
+import { prompts, script, toolCall } from '../test/models';
 import { sharedExtensions } from './chats/sharing';
 import { extensions, grants } from './extensions';
 
@@ -22,6 +22,23 @@ test('the agent can run code that calls other tools', async () => {
       /^Script completed\nWall time \d+\.\d seconds\nOutput:\n\[3,"No matching files\."\]$/
     ),
   ]);
+});
+
+test('the prompt names the tools scripts can call', async () => {
+  const headers = await signIn();
+
+  prompts.length = 0;
+
+  const [output] = await ran(
+    headers,
+    "return ALL_TOOLS.map(({ name }) => name).join(', ');"
+  );
+
+  const names = output?.split('Output:\n')[1];
+
+  expect(prompts[0]?.codemode).toBe(
+    `<codemode>\nScripts can call these tools as \`await tools.<name>({ ...args })\`, with the arguments you would give them yourself: ${names}. Each resolves to its output as a string. Find any tool that is not listed here with \`searchTools()\`.\n</codemode>`
+  );
 });
 
 test('scripts cannot make apps or save files, which only a chat records', async () => {
