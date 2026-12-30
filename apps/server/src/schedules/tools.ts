@@ -1,6 +1,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import {
   GenerationTask,
+  LiveDoc,
   defineExtension,
   hook,
   section,
@@ -452,11 +453,19 @@ const scheduleUnchanged = labTool({
       minLength: 1,
     }),
   }),
-  execute: async ({ note }, api) => {
+  execute: async ({ note }, api, context) => {
     const run = await quietRun(api.conversationId);
 
     if (!run) {
       return failure('This message needs an answer. Reply to the user.');
+    }
+
+    const live = await api.snapshot(LiveDoc, api.conversationId, context);
+
+    if (live?.tools?.some(({ name }) => name !== UNCHANGED_TOOL)) {
+      return failure(
+        'Call this on its own, once you know that nothing changed.'
+      );
     }
 
     await noteRun(run.id, note);

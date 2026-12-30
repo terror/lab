@@ -1076,6 +1076,14 @@ test('a quiet task reports its first run, changes, and the first of several fail
     { stopReason: 'toolUse' }
   );
 
+  const hasty = fauxAssistantMessage(
+    [
+      fauxToolCall('schedule_unchanged', { note: 'corge' }),
+      fauxToolCall('trash_list', {}),
+    ],
+    { stopReason: 'toolUse' }
+  );
+
   const broken = fauxAssistantMessage('', {
     errorMessage: '402',
     stopReason: 'error',
@@ -1110,7 +1118,8 @@ test('a quiet task reports its first run, changes, and the first of several fail
   ];
 
   const told = [
-    await read(news(-6, unchanged, fauxAssistantMessage('qux'))),
+    await read(news(-7, unchanged, fauxAssistantMessage('qux'))),
+    await read(news(-6, hasty, fauxAssistantMessage('grault'))),
     await read(news(-5, ...busy)),
     await read(news(-4, unchanged)),
     await read(news(-3, broken)),
@@ -1148,9 +1157,19 @@ test('a quiet task reports its first run, changes, and the first of several fail
       { ...run, status: 'failed', text: 'low_balance' },
       { ...run, status: 'quiet', text: 'corge' },
       { ...run, status: 'quiet', text: 'corge' },
+      { ...run, status: 'done', text: 'grault' },
       { ...run, quiet: false, status: 'done', text: 'qux' },
     ],
-    told: [['qux'], [], [], ['low_balance'], [], ['quux'], ['quux']],
+    told: [
+      ['qux'],
+      ['grault'],
+      [],
+      [],
+      ['low_balance'],
+      [],
+      ['quux'],
+      ['quux'],
+    ],
     unread: true,
   });
 });
