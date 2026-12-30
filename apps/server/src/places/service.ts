@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
+import { checkKey, within } from '../core/requests';
 import type { Category } from './categories';
 
 export const placeProviders = [{ id: 'geoapify', name: 'Geoapify' }];
@@ -126,17 +127,10 @@ async function geoapify(
   const query = new URLSearchParams({ ...parameters, apiKey: key });
 
   const response = await fetch(`${GEOAPIFY_URL}${path}?${query.toString()}`, {
-    signal: AbortSignal.any([
-      AbortSignal.timeout(20_000),
-      ...(signal ? [signal] : []),
-    ]),
+    signal: within(20_000, signal),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new Error(
-      'Geoapify rejected the API key. The user can update it in Settings → Providers.'
-    );
-  }
+  checkKey(response, 'Geoapify');
 
   if (response.status === 429) {
     throw new Error('Geoapify’s limit is used up for now. Try again later.');

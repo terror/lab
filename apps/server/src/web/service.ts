@@ -2,6 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
+import { checkKey, within } from '../core/requests';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -123,17 +124,10 @@ async function exa(
     body: JSON.stringify(body),
     headers: { 'content-type': 'application/json', 'x-api-key': key },
     method: 'POST',
-    signal: AbortSignal.any([
-      AbortSignal.timeout(20_000),
-      ...(signal ? [signal] : []),
-    ]),
+    signal: within(20_000, signal),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new Error(
-      'Exa rejected the API key. The user can update it in Settings → Providers.'
-    );
-  }
+  checkKey(response, 'Exa');
 
   if (!response.ok) {
     throw new Error(`Web search failed (${response.status}).`);

@@ -1,4 +1,5 @@
 import { limitResponses, publicFetch } from '../core/addresses';
+import { within } from '../core/requests';
 import { readPicture } from '../sandbox/pictures';
 
 const REDIRECT_LIMIT = 5;
@@ -44,10 +45,7 @@ export async function downloadPicture(
   url: string,
   signal: AbortSignal | undefined
 ) {
-  const response = await follow(
-    url,
-    AbortSignal.any([AbortSignal.timeout(TIMEOUT), ...(signal ? [signal] : [])])
-  );
+  const response = await follow(url, within(TIMEOUT, signal));
 
   if (!response.ok) {
     await response.body?.cancel();
