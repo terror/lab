@@ -6,7 +6,7 @@ import {
 } from '@/lib/data/attachments';
 import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
 import { conversationsQueryKey } from '@/lib/data/conversations';
-import { settleDraft, useDraft } from '@/lib/data/drafts';
+import { settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { usePreference } from '@/lib/data/preferences';
 import { useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -31,7 +31,7 @@ export function useChatComposer(
 ) {
   const queryClient = useQueryClient();
   const [followUp] = usePreference('followUp');
-  const [draft, setDraft] = useDraft(id);
+  const [draft, setDraft] = useOutgoingDraft(id);
   const [attachments, setAttachments] = useUnsentAttachments(id);
   const [quotes, setQuotes] = useQuotes(id);
   const inputRef = useRef<HTMLTextAreaElement>(null);

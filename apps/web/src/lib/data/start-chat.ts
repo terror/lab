@@ -7,9 +7,11 @@ import type { Attachment } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { conversationsQueryKey, refreshChatLists } from './conversations';
+import type { DraftId } from './drafts';
 import type { ModelChoice } from './models';
 
 async function createConversation(
+  draft: DraftId,
   content: string,
   attachments: Attachment[],
   model: ModelChoice | undefined,
@@ -29,8 +31,8 @@ async function createConversation(
   };
 
   const { id } = await sendOnce(
+    draft,
     JSON.stringify(start),
-    content,
     attachments,
     (requestId) =>
       call(
@@ -50,11 +52,13 @@ const backgroundChatKey = [...conversationsQueryKey, 'background'];
 export function useStartChat({
   background = false,
   computer,
+  draft = 'new',
   people,
   projectId,
 }: {
   background?: boolean;
   computer?: ComputerPlace;
+  draft?: DraftId;
   people?: string[];
   projectId?: number;
 } = {}) {
@@ -73,7 +77,7 @@ export function useStartChat({
       content: string;
       model: ModelChoice | undefined;
     }) =>
-      createConversation(content, attachments, model, {
+      createConversation(draft, content, attachments, model, {
         computer,
         people,
         projectId,

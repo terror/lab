@@ -3,7 +3,7 @@ import { useQuoteMark } from '@/lib/chat/quote-mark';
 import { withQuotes } from '@/lib/chat/quotes';
 import { useUnsentAttachments } from '@/lib/data/attachments';
 import { useStartSide } from '@/lib/data/branches';
-import { useDraft } from '@/lib/data/drafts';
+import { useOutgoingDraft } from '@/lib/data/drafts';
 import type { ModelChoice } from '@/lib/data/models';
 import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
@@ -26,7 +26,7 @@ export function SideStart({
   onStarted: (side: number) => void;
   quotes: string[];
 }) {
-  const [draft, setDraft] = useDraft(`side:${after}`);
+  const [draft, setDraft] = useOutgoingDraft(`side:${after}`);
   const [attachments, setAttachments] = useUnsentAttachments(`side:${after}`);
   const [chosen, setChosen] = useState<ModelChoice>();
   const inputRef = useRef<HTMLTextAreaElement>(null);

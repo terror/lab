@@ -4,7 +4,7 @@ import {
   settleAttachments,
   useUnsentAttachments,
 } from '@/lib/data/attachments';
-import { settleDraft, useDraft } from '@/lib/data/drafts';
+import { type DraftId, settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import { useStartChat } from '@/lib/data/start-chat';
 import type { ComputerPlace } from '@lab/protocol/details';
@@ -21,7 +21,7 @@ export function StartComposer({
   prompt,
 }: {
   background?: boolean;
-  draft: Parameters<typeof useDraft>[0];
+  draft: DraftId;
   inputRef?: Ref<HTMLTextAreaElement>;
   mentionable?: Speaker[];
   people?: string[];
@@ -29,13 +29,13 @@ export function StartComposer({
   projectId?: number;
   prompt?: (content: string) => string;
 }) {
-  const [draft, setDraft] = useDraft(draftKey);
+  const [draft, setDraft] = useOutgoingDraft(draftKey);
   const [model, setModel] = useChatModel();
   const [attachments, setAttachments] = useUnsentAttachments(draftKey);
 
   const [place, setPlace] = useState<ComputerPlace>();
 
-  const target = { computer: place, people, projectId };
+  const target = { computer: place, draft: draftKey, people, projectId };
 
   const start = useStartChat(target);
 
