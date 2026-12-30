@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { PasswordSignIn } from './password-sign-in';
-import { BrowserPage, SignInPage } from './sign-in-page';
+import { BrowserPage, preloadSignInPage, SignInPage } from './sign-in-page';
 
 const errors = new Map([
   [
@@ -94,6 +94,8 @@ function DesktopSignIn({ passwords }: { passwords: boolean }) {
 
 export function SignIn() {
   const methods = useQuery(signInQueryOptions);
+
+  useEffect(preloadSignInPage, []);
 
   if (methods.isPending) {
     return null;

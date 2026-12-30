@@ -55,7 +55,9 @@ test('an unreachable server offers a retry instead of signing in again', async (
   await screen.getByRole('button', { name: 'Retry' }).click();
 
   await expect
-    .element(screen.getByRole('button', { name: 'Continue with Google' }))
+    .element(
+      screen.getByRole('button', { name: 'Continue with Google' }).first()
+    )
     .toBeVisible();
 });
 
@@ -76,7 +78,10 @@ test('coming back to the app while signing in keeps the sign-in going', async ()
 
   const screen = await renderApp();
 
-  await screen.getByRole('button', { name: 'Continue with Google' }).click();
+  await screen
+    .getByRole('button', { name: 'Continue with Google' })
+    .first()
+    .click();
 
   await expect
     .element(screen.getByText('Finish signing in from your browser.'))

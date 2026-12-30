@@ -45,9 +45,13 @@ const Landing = lazyPage(
   'Landing'
 );
 
+export function preloadSignInPage() {
+  void Landing.preload?.();
+}
+
 export function SignInPage(props: SignInPageProps) {
   return (
-    <Suspense fallback={<PlainSignInPage {...props} />}>
+    <Suspense>
       <Landing {...props} />
     </Suspense>
   );
