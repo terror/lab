@@ -186,7 +186,9 @@ test('running conversations are marked in the list', async () => {
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [listed(id, { running: true, unread: false })],
+      conversations: [
+        listed(id, { activity: 'running', running: true, unread: false }),
+      ],
       next: null,
     },
     status: 200,

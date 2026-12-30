@@ -107,7 +107,9 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
   }).toEqual({
     answered: {
       active: [{ id: body.id, title: 'foo', waiting: false }],
-      list: [listed(body.id, { running: true, unread: false })],
+      list: [
+        listed(body.id, { activity: 'running', running: true, unread: false }),
+      ],
       waiting: [],
     },
     settled: [listed(body.id)],
@@ -115,7 +117,12 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
       active: { chats: [{ id: body.id, title: 'foo', waiting: true }] },
       list: {
         conversations: [
-          listed(body.id, { running: true, unread: false, waiting: true }),
+          listed(body.id, {
+            activity: 'waiting',
+            running: true,
+            unread: false,
+            waiting: true,
+          }),
         ],
         next: null,
       },

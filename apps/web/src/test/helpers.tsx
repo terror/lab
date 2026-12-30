@@ -1,5 +1,6 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { createQueryClient } from '@/lib/data/query-client';
+import type { ListedActivity } from '@lab/protocol/activity';
 import type { Flags } from '@lab/protocol/preferences';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -144,6 +145,7 @@ export async function emulateTouch() {
 
 export function listedChat(id: number, title: string) {
   return {
+    activity: 'idle' as ListedActivity,
     id,
     pinned: false,
     projectId: null,

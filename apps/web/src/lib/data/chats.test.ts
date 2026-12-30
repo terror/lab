@@ -8,11 +8,11 @@ function chatId(id: number) {
 }
 
 test('chats take their marks from the active ones', () => {
-  const idle = { id: chatId(1), running: false, unread: true, waiting: false };
+  const unread = { activity: 'unread' as const, id: chatId(1) };
 
-  const asked = { id: chatId(2), running: true, unread: false, waiting: true };
+  const asked = { activity: 'waiting' as const, id: chatId(2) };
 
-  const chats = [idle, asked];
+  const chats = [unread, asked];
 
   const active = [{ id: chatId(1), title: 'foo', waiting: true }];
 
@@ -25,8 +25,8 @@ test('chats take their marks from the active ones', () => {
     unknown: markActive(chats, undefined),
   }).toEqual({
     known: [
-      { ...idle, running: true, unread: false, waiting: true },
-      { ...asked, waiting: false },
+      { ...unread, activity: 'waiting' },
+      { ...asked, activity: 'running' },
     ],
     stale: [true, false],
     unknown: chats,

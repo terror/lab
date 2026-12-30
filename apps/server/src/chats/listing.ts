@@ -1,5 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { listedActivity } from '@lab/protocol/activity';
 import { sortSchema } from '@lab/protocol/schemas';
 import {
   and,
@@ -64,6 +65,23 @@ async function waitingFor(
   );
 }
 
+function marksOf(
+  id: ConversationId,
+  unseen: boolean,
+  {
+    asking,
+    busy,
+  }: { asking: ReadonlySet<number>; busy: ReadonlySet<ConversationId> }
+) {
+  const marks = {
+    running: busy.has(id),
+    unread: unseen && !busy.has(id),
+    waiting: asking.has(id),
+  };
+
+  return { ...marks, activity: listedActivity(marks) };
+}
+
 export async function listConversations(
   user: User,
   { cursor, filter, limit, project, sort }: z.infer<typeof listSchema>
@@ -123,15 +141,13 @@ export async function listConversations(
 
   return {
     conversations: page.map((row) => ({
+      ...marksOf(row.id, row.unread, { asking, busy }),
       id: row.id,
       owned: true,
       pinned: row.pinnedAt !== null,
       projectId: row.projectId,
-      running: busy.has(row.id),
       shared: row.sharedAt !== null,
       title: row.title,
-      unread: row.unread && !busy.has(row.id),
-      waiting: asking.has(row.id),
     })),
     next: next ?? null,
   };
@@ -202,12 +218,10 @@ export async function listShared(userId: string) {
   );
 
   return rows.map(({ id, ownerId, title, unread }) => ({
+    ...marksOf(id, unread, { asking, busy }),
     id,
     owned: ownerId === userId,
-    running: busy.has(id),
     shared: true,
     title,
-    unread: unread && !busy.has(id),
-    waiting: asking.has(id),
   }));
 }

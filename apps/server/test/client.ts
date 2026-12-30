@@ -162,6 +162,7 @@ export async function branch(headers: Headers, id: number, body: object) {
 
 export function listed(id: number, overrides: object = {}) {
   return {
+    activity: 'unread',
     id,
     owned: true,
     pinned: false,
