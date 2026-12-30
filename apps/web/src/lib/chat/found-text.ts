@@ -8,11 +8,19 @@ function escaped(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function spaced(text: string) {
+  return escaped(text).replace(/\s+/g, '\\s+');
+}
+
+export function textPattern(text: string) {
+  return new RegExp(spaced(text.trim()), 'giu');
+}
+
 export function foundPattern(query: string, words: readonly string[]) {
   const exact = query.replaceAll('"', '').trim();
 
   const sources = [
-    ...(exact ? [escaped(exact).replace(/\s+/g, '\\s+')] : []),
+    ...(exact ? [spaced(exact)] : []),
     ...words.map(
       (word) => `(?<![\\p{L}\\p{N}])${escaped(word)}(?![\\p{L}\\p{N}])`
     ),

@@ -1,11 +1,6 @@
 import { useEffect } from 'react';
 
-import {
-  foundPattern,
-  foundRanges,
-  markRanges,
-  rowElement,
-} from './found-text';
+import { foundRanges, markRanges, rowElement, textPattern } from './found-text';
 
 export function useQuoteMark(
   answer: string | undefined,
@@ -25,11 +20,11 @@ export function useQuoteMark(
     markRanges(
       'quoted',
       quotes.flatMap((quote) => {
-        const pattern = foundPattern(quote, []);
+        const pattern = textPattern(quote);
 
-        return pattern
-          ? blocks.flatMap((block) => foundRanges(block, pattern)).slice(0, 1)
-          : [];
+        return blocks
+          .flatMap((block) => foundRanges(block, pattern))
+          .slice(0, 1);
       })
     );
 
