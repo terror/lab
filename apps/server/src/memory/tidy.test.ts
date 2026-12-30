@@ -5,7 +5,13 @@ import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
 import { models } from '../models/models';
-import { changedAt, editMemory, removeMemory, tidyMemories } from './service';
+import {
+  changedAt,
+  editMemory,
+  removeMemory,
+  tidyMemories,
+  undoMerges,
+} from './service';
 import { parsePlan } from './tidy';
 
 type Memory = MemoryState['memories'][number];
@@ -163,6 +169,37 @@ test('an edit clears the note that a memory may be out of date', () => {
     [true],
     [{ ...bar, updatedAt: 4 }],
   ]);
+});
+
+test('undoing merges leaves a merged memory you edited alone', () => {
+  const state = tidy([bar, qux], ['bar', 'qux']);
+
+  const id = state.memories[0]?.id ?? '';
+
+  editMemory(state, { id, now: 10 });
+
+  const kept = state.tidied?.merges.length;
+
+  editMemory(state, { id, now: 10, text: 'quux' });
+  undoMerges(state, 11);
+
+  expect({ kept, state }).toEqual({
+    kept: 1,
+    state: {
+      instructions: '',
+      memories: [
+        {
+          chatId: 7,
+          createdAt: 1,
+          details: 'baz',
+          id,
+          text: 'quux',
+          updatedAt: 10,
+        },
+      ],
+      tidied: { at: 11, merges: [] },
+    },
+  });
 });
 
 test('forgetting a merged memory forgets what it came from', () => {

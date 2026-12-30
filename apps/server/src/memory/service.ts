@@ -62,6 +62,14 @@ export function addMemory(state: MemoryState, memory: Memory) {
   return true;
 }
 
+function takeMerge(state: MemoryState, id: string) {
+  const merges = state.tidied?.merges ?? [];
+
+  const index = merges.findIndex((merge) => merge.id === id);
+
+  return index < 0 ? undefined : merges.splice(index, 1)[0];
+}
+
 export function editMemory(
   state: MemoryState,
   {
@@ -82,6 +90,14 @@ export function editMemory(
 
   if (!memory) {
     return false;
+  }
+
+  const rewritten =
+    (text !== undefined && text !== memory.text) ||
+    (details !== undefined && details !== (memory.details ?? ''));
+
+  if (rewritten) {
+    takeMerge(state, id);
   }
 
   if (chatId !== undefined) {
@@ -120,11 +136,7 @@ export function removeMemory(state: MemoryState, id: string) {
 
   const removed = index < 0 ? undefined : state.memories.splice(index, 1)[0];
 
-  const merges = state.tidied?.merges ?? [];
-
-  const merge = merges.findIndex((entry) => entry.id === id);
-
-  const merged = merge < 0 ? undefined : merges.splice(merge, 1)[0];
+  const merged = takeMerge(state, id);
 
   return (
     removed && {
