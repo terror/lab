@@ -93,12 +93,9 @@ const read = readTool({
 
         return {
           details: {
-            end: shown.end,
             id,
             name: content.name,
-            passage: shown.passage,
-            start: shown.start,
-            total: shown.total,
+            ...shown.details,
           },
           output: text(`${content.name}\n\n${shown.text}`),
         };

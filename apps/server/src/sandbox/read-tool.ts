@@ -131,11 +131,8 @@ export const sandboxRead = readTool({
 
           return {
             details: {
-              end: shown.end,
-              passage: shown.passage,
               path: args.path,
-              start: shown.start,
-              total: shown.total,
+              ...shown.details,
             },
             output: text(shown.text),
           };

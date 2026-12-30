@@ -64,11 +64,13 @@ export function page(
       : ending && `[End of ${ending} at character ${content.length}.]`;
 
   return {
-    end,
-    passage: passage.slice(0, PREVIEW_LENGTH),
-    start,
+    details: {
+      end,
+      passage: passage.slice(0, PREVIEW_LENGTH),
+      start,
+      total: content.length,
+    },
     text: note ? `${passage}\n\n${note}` : passage,
-    total: content.length,
   };
 }
 

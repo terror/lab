@@ -146,8 +146,10 @@ const toolOutputRead = readTool({
       await outputRoom(api, context)
     );
 
+    const { end, start, total } = shown.details;
+
     return {
-      details: { end: shown.end, start: shown.start, total: shown.total },
+      details: { end, start, total },
       output: [{ text: shown.text, type: 'text' as const }],
     };
   },

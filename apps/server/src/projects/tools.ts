@@ -277,12 +277,9 @@ const projectFileRead = readTool({
 
     return {
       details: {
-        end: shown.end,
         id,
         name: file.name,
-        passage: shown.passage,
-        start: shown.start,
-        total: shown.total,
+        ...shown.details,
       },
       output: text(`${file.name}\n\n${shown.text}`),
     };
