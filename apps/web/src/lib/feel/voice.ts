@@ -18,6 +18,11 @@ export function greetingFor(seed: string) {
 type Copy = { description: string; title: string };
 
 const empties = {
+  changes: {
+    description: 'Try fewer words.',
+    pose: 'puzzled',
+    title: 'No matches',
+  },
   library: {
     description: 'Apps, images, and files from your chats collect here.',
     pose: 'default',

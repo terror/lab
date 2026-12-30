@@ -380,6 +380,22 @@ test('home loads what a chat needs before one is opened', async () => {
   expect(router.state.location.pathname).toBe('/');
 });
 
+test('the changelog opens without signing in', async () => {
+  stubFetch(() => Response.json(null));
+
+  const screen = await renderApp();
+
+  void router.navigate({ to: '/changelog' });
+
+  await expect
+    .element(screen.getByRole('heading', { level: 1 }))
+    .toHaveTextContent('Changelog');
+
+  expect(document.title).toBe('Changelog · Lab');
+
+  router.history.push('/');
+});
+
 test('the documentation opens without signing in', async () => {
   stubFetch(() => Response.json(null));
 

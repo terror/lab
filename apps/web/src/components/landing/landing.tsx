@@ -12,6 +12,8 @@ const pages = [
   { href: 'https://github.com/terror/lab', name: 'GitHub' },
 ];
 
+const page = 'h-11 px-2 text-sm md:px-4 md:text-base';
+
 export function Landing({
   busy,
   children,
@@ -23,13 +25,16 @@ export function Landing({
         <header className='flex h-20 items-center justify-between px-3 md:px-10 xl:px-14'>
           <SeasonalMark className='mt-3' />
           <div className='flex items-center gap-1'>
-            <Button asChild className='h-11 px-4 text-base' variant='ghost'>
+            <Button asChild className={page} variant='ghost'>
               <Link params={{ _splat: '' }} to='/docs/$'>
                 Documentation
               </Link>
             </Button>
+            <Button asChild className={page} variant='ghost'>
+              <Link to='/changelog'>Changelog</Link>
+            </Button>
             <Button
-              className='h-11 px-4 text-base'
+              className='h-11 px-3 text-sm md:px-4 md:text-base'
               disabled={busy}
               onClick={onSignIn}
               variant='secondary'

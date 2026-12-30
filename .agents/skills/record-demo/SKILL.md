@@ -1,6 +1,6 @@
 ---
 name: record-demo
-description: Record a polished demo video of Lab for a pull request description, with a visible cursor and clicks, captions, keycaps, zooms and a fade. Use when a PR changes what Lab shows or fixes a bug people could see, and needs a before and after. Only for PR descriptions, not for the README or release posts.
+description: Record a polished demo video of Lab for a pull request description, with a visible cursor and clicks, captions, keycaps, zooms and a fade. Use when a PR changes what Lab shows or fixes a bug people could see, and needs a before and after. Only for PR descriptions and the changelog page, not for the README or release posts.
 ---
 
 # Record a demo
@@ -82,4 +82,6 @@ export default {
 - Look at the contact sheet written beside the video (`after.png`) and fix what
   is wrong before attaching it.
 
-The `pull-request` skill says how to attach it.
+The after video also plays on the changelog page, next to its title and
+description, so it has to make sense without the before. The `pull-request` skill
+says how to attach it and add it there.

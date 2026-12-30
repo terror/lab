@@ -15,6 +15,7 @@ const layers = {
     'components/shared',
     'components/markdown',
     'components/docs',
+    'components/changelog',
     'components/asks',
     'components/files',
     'components/maps',

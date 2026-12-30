@@ -21,7 +21,8 @@ import { useState } from 'react';
 export function Root() {
   const open = useLocation({
     select: ({ pathname }) =>
-      pathname === '/set-password' || /^\/docs(\/|$)/.test(pathname),
+      pathname === '/set-password' ||
+      /^\/(changelog|docs)(\/|$)/.test(pathname),
   });
 
   return open ? <Outlet /> : <Private />;

@@ -1,6 +1,7 @@
 import { loadMarkdown } from '@/components/markdown/load-markdown';
-import { Link, useLocation } from '@tanstack/react-router';
-import { type ComponentProps, Suspense, use, useEffect } from 'react';
+import { useHashScroll } from '@/lib/hash-scroll';
+import { Link } from '@tanstack/react-router';
+import { type ComponentProps, Suspense, use } from 'react';
 
 import { ProseSkeleton } from './loading';
 
@@ -52,17 +53,7 @@ const components = {
 function Rendered({ children }: { children: string }) {
   const { plugins, streamdown } = use(loadMarkdown());
 
-  const hash = useLocation({ select: (location) => location.hash });
-
-  useEffect(() => {
-    const target = hash ? document.getElementById(hash) : null;
-
-    if (target) {
-      target.scrollIntoView();
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [hash]);
+  useHashScroll();
 
   return (
     <streamdown.Streamdown
