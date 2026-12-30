@@ -50,9 +50,8 @@ engines:
     disabled: false
 ```
 
-Then add SearXNG in Settings, Providers with its address. Lab runs in Docker, so
-a SearXNG on the same computer is at `http://host.docker.internal:8080` rather
-than `localhost`.
+Then add SearXNG in Settings, Providers with its address, such as
+`http://localhost:8080`.
 
 ## When a search fails
 

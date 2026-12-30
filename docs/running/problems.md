@@ -29,7 +29,6 @@ If the page opens but signing in fails, open Lab at the exact address
 
 ## Lab can’t reach your model server
 
-- Use `host.docker.internal` instead of `localhost` in the address.
 - On Linux, the server has to
   [listen to more than its own computer](../start/local-models.md).
 - Check that the server is running and that the port is right.
