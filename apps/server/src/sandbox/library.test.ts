@@ -1,10 +1,14 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, toolOutputs } from '../../test/client';
+import { call, chat, stopsQuickly, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
+import { db } from '../core/db';
 import { useSandboxProvider } from './active-provider';
 
 afterEach(() => {
@@ -135,4 +139,42 @@ test('a binary file saved to the library is named as one when read', async () =>
   expect(await toolOutputs(headers, id)).toEqual([
     'foo.zip is a binary file of 3 bytes. Copy it to the computer with sandbox_upload to look inside.',
   ]);
+});
+
+test('a save stopped while its file is read keeps nothing', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const reading = Promise.withResolvers<void>();
+
+  const read = Promise.withResolvers<Uint8Array>();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    read: () => {
+      reading.resolve();
+
+      return read.promise;
+    },
+  });
+
+  script(toolCall('sandbox_save', { path: 'foo' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await reading.promise;
+
+  await stopsQuickly(headers, body.id);
+
+  read.resolve(new Uint8Array([0, 1, 2]));
+
+  await Bun.sleep(100);
+
+  expect(
+    await db
+      .select({ mimeType: schema.upload.mimeType })
+      .from(schema.upload)
+      .where(eq(schema.upload.ownerId, ownerId))
+  ).toEqual([]);
 });

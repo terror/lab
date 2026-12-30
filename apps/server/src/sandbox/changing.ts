@@ -18,12 +18,15 @@ type Run<T extends JsonObject> = (where: Where) => ReturnType<typeof caught<T>>;
 
 export function looking<T extends JsonObject>(
   { conversationId }: Pick<ToolExecutionApi, 'conversationId'>,
+  { abortSignal: signal }: Context,
   run: Run<T>
 ) {
   return caught(async () => {
     const { place } = await placeOf(conversationId);
 
-    const result = await caught(() => run({ conversationId, place }));
+    const result = await caught(() =>
+      run({ change: { signal }, conversationId, place })
+    );
 
     return {
       ...result,
@@ -38,7 +41,7 @@ export function changing<T extends Changed>(
   run: Run<T>,
   approval?: Approval
 ) {
-  return looking<T>(api, async (where) => {
+  return looking<T>(api, context, async (where) => {
     await begin(api, context);
 
     const shown = { computer: where.place, ...(approval && { approval }) };
@@ -48,10 +51,10 @@ export function changing<T extends Changed>(
     return run({
       ...where,
       change: {
+        ...where.change,
         onAsking: (asking) => {
           void api.details({ ...shown, asking }, context).catch(report);
         },
-        signal: context.abortSignal,
       },
     });
   });
