@@ -533,6 +533,13 @@
       "when": 1798602168757,
       "tag": "0075_default_model",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798602390530,
+      "tag": "0076_drop_old_columns",
+      "breakpoints": true
     }
   ]
 }
