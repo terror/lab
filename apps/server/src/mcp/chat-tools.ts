@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { createChat, requestTitle } from '../chats/actions';
 import { chatState, running } from '../chats/activity';
-import { answerAsk, ask } from '../chats/asks';
+import { answerAsks, ask } from '../chats/asks';
 import { chatFailure } from '../chats/ending';
 import { flushHistory } from '../chats/history';
 import { stopAnswer, submitMessage } from '../chats/messages';
@@ -291,12 +291,10 @@ const chatAnswer = changingTool({
 
     checkRate('agentMessages', user.id);
 
-    await answerAsk(
-      user,
-      conversation,
-      { answer, callId: call },
-      { ownerId: user.id, shared: false }
-    );
+    await answerAsks(user, conversation, [{ answer, callId: call }], {
+      ownerId: user.id,
+      shared: false,
+    });
 
     return 'Answered. Call chat_wait for what Lab does next.';
   },

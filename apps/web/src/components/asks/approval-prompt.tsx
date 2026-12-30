@@ -15,7 +15,24 @@ const decisions = {
   denied: { icon: X, label: 'Denied' },
 };
 
-function Scope({ summary }: { summary: readonly string[] }) {
+export function Decided({
+  decision,
+  children = decisions[decision].label,
+}: {
+  children?: ReactNode;
+  decision: Decision;
+}) {
+  const { icon: Icon } = decisions[decision];
+
+  return (
+    <>
+      <Icon aria-hidden='true' className='size-4 shrink-0' />
+      {children}
+    </>
+  );
+}
+
+export function Scope({ summary }: { summary: readonly string[] }) {
   return summary.map((line) => <ClampedText key={line}>{line}</ClampedText>);
 }
 
@@ -36,14 +53,7 @@ export function ApprovalPrompt({
   locked: boolean;
   onAnswer: (decision: Decision) => void;
 }) {
-  const shown = decision === undefined ? undefined : decisions[decision];
-
-  const answer = shown && (
-    <>
-      <shown.icon aria-hidden='true' className='size-4 shrink-0' />
-      {shown.label}
-    </>
-  );
+  const answer = decision && <Decided decision={decision} />;
 
   const settled = decision === 'approved' ? approved : undefined;
 

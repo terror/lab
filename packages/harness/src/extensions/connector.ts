@@ -119,7 +119,7 @@ function connectorParts(connector: Connector) {
 
   const namespace = {
     name: `mcp__${slug}`,
-    description: `Read-only tools of the ${name} connector.`,
+    description: `Tools of the ${name} connector.`,
   };
 
   const usable = namedTools(slug, tools).flatMap(([toolName, tool]) => {
@@ -141,19 +141,16 @@ function connectorParts(connector: Connector) {
           count: usable.length,
           name,
           prefix,
-          scripts: usable.some(({ repeatable }) => repeatable)
-            ? namespace.name
-            : null,
+          scripts: namespace.name,
         })
       ),
     ],
     tools: usable.map(({ allowed, repeatable, tool, toolName }) =>
       defineTool({
-        callers: repeatable ? undefined : ['model'],
         deferred: true,
         description: tool.description,
         name: toolName,
-        namespace: repeatable ? namespace : undefined,
+        namespace,
         parameters: tool.parameters,
         replay: 'safe',
         execute: async (

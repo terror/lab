@@ -1,14 +1,22 @@
 import {
   ApprovalPrompt,
   type ApprovedAnswer,
+  type Decision,
 } from '@/components/asks/approval-prompt';
+import { ApprovalRequests } from '@/components/asks/approval-requests';
 import { Button } from '@/components/ui/button';
+import { undecided } from '@/lib/chat/approvals';
 import { ReadOnly } from '@/lib/chat/read-only';
-import { useAnswer } from '@/lib/data/chat-requests';
+import { useDecisions } from '@/lib/data/chat-requests';
 import { chooseTools, useConnectorsUpdate } from '@/lib/data/connectors';
 import { undoToast } from '@/lib/feel/notify';
-import { APPROVED, type Approval, DENIED } from '@lab/protocol/details';
-import { useContext } from 'react';
+import {
+  APPROVED,
+  type Approval,
+  DENIED,
+  type ScriptApproval,
+} from '@lab/protocol/details';
+import { useContext, useState } from 'react';
 
 function AlwaysApprove({
   disabled,
@@ -46,44 +54,86 @@ function AlwaysApprove({
 
 export function ApprovalCard({
   active: asking,
-  approval,
+  approvals,
   approved,
-  callId,
   conversationId,
 }: {
   active: boolean;
-  approval: Approval;
+  approvals: readonly ScriptApproval[];
   approved?: ApprovedAnswer;
-  callId: string;
   conversationId: number;
 }) {
   const active = !useContext(ReadOnly) && asking;
 
-  const send = useAnswer<typeof APPROVED | typeof DENIED>(
-    conversationId,
-    callId
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+
+  const send = useDecisions(conversationId);
+
+  const sent = new Map(
+    (send.isSuccess ? send.variables : []).map(({ answer, callId }) => [
+      callId,
+      answer,
+    ])
   );
+
+  const known = approvals.map((approval) => ({
+    ...approval,
+    decision: approval.decision ?? sent.get(approval.callId),
+  }));
+
+  const open = undecided(known);
+
+  const [first, ...others] = open.length > 0 ? open : known;
+
+  if (!first) {
+    return null;
+  }
 
   const locked = !active || send.isPending;
 
+  const onAnswer = (decision: Decision) =>
+    send.mutate(
+      open.map(({ callId }) => ({
+        answer: left.has(callId) ? DENIED : decision,
+        callId,
+      }))
+    );
+
+  const always = first.tool && (
+    <AlwaysApprove
+      disabled={locked || open.every(({ callId }) => left.has(callId))}
+      onAllowed={() => onAnswer(APPROVED)}
+      tool={first.tool}
+    />
+  );
+
+  if (others.length === 0) {
+    return (
+      <ApprovalPrompt
+        active={active}
+        approval={first}
+        approved={approved}
+        decision={first.decision}
+        locked={locked}
+        onAnswer={onAnswer}
+      >
+        {always}
+      </ApprovalPrompt>
+    );
+  }
+
   return (
-    <ApprovalPrompt
+    <ApprovalRequests
       active={active}
-      approval={approval}
-      approved={approved}
-      decision={
-        approval.decision ?? (send.isSuccess ? send.variables : undefined)
-      }
+      approvals={[first, ...others]}
+      left={left}
       locked={locked}
-      onAnswer={(decision) => send.mutate(decision)}
+      onAnswer={onAnswer}
+      onToggle={(callId) =>
+        setLeft((last) => last.symmetricDifference(new Set([callId])))
+      }
     >
-      {approval.tool && (
-        <AlwaysApprove
-          disabled={locked}
-          onAllowed={() => send.mutate(APPROVED)}
-          tool={approval.tool}
-        />
-      )}
-    </ApprovalPrompt>
+      {always}
+    </ApprovalRequests>
   );
 }

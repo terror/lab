@@ -61,8 +61,10 @@ export function Ask({
       return (
         <ApprovalCard
           active
-          approval={ask}
-          callId={ask.callId}
+          approvals={[
+            ask,
+            ...(ask.others ?? []).map((other) => ({ ...ask, ...other })),
+          ]}
           conversationId={id}
         />
       );

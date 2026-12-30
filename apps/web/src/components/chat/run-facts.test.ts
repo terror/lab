@@ -14,6 +14,29 @@ test('a call that waits on you comes before one still running', () => {
   expect(currentCall(calls, new Map(), new Map())?.id).toBe('ask_user');
 });
 
+test('a script that waits for approval comes before a call still running', () => {
+  const calls = ['codemode', 'web_fetch'].map((name) => ({
+    arguments: {},
+    id: name,
+    name,
+    type: 'toolCall' as const,
+  }));
+
+  const progress = new Map([
+    [
+      'codemode',
+      {
+        details: {
+          approvals: [{ action: 'foo', callId: 'codemode/c1', summary: [] }],
+        },
+        status: 'waiting' as const,
+      },
+    ],
+  ]);
+
+  expect(currentCall(calls, progress, new Map())?.id).toBe('codemode');
+});
+
 test('an app is being updated until its call has a result', () => {
   const call = {
     arguments: { id: 'foo' },

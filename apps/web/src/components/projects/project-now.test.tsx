@@ -55,7 +55,7 @@ test('a project shows what is happening in it and takes answers', async () => {
       [
         'POST',
         '/api/conversations/5/answers',
-        JSON.stringify({ answer: 'approved', callId: 'f' }),
+        JSON.stringify({ answers: [{ answer: 'approved', callId: 'f' }] }),
       ],
     ]);
 

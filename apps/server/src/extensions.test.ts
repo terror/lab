@@ -37,7 +37,7 @@ test('the prompt names the tools scripts can call', async () => {
   const names = output?.split('Output:\n')[1];
 
   expect(prompts[0]?.codemode).toBe(
-    `<codemode>\nScripts can call these tools as \`await tools.<name>({ ...args })\`, with the arguments you would give them yourself: ${names}. Each resolves to its output as a string. Find any tool that is not listed here with \`api({ query: "what you want to do" })\`.\n</codemode>`
+    `<codemode>\nScripts can call these tools as \`await tools.<name>({ ...args })\`, with the arguments you would give them yourself: ${names}. Each resolves to its output as a string. Find any tool that is not listed here with \`api({ query: "what you want to do" })\`. Some tools wait for the user's approval, for as long as that takes. Read everything the script needs first, then make those calls together with \`Promise.all\`, so the user answers them all at once. A declined call resolves to "The user declined to run it.": carry on with the rest, tell the user what was left out, and never run a script again to get past it.\n</codemode>`
   );
 });
 

@@ -36,14 +36,16 @@ export const Approval = meta.story({
   render: () => (
     <ApprovalCard
       active
-      approval={{
-        action: 'Change the “Monday motivation” scheduled task',
-        summary: [
-          'Schedule: Every Monday at 9:00 AM, New York time',
-          'Prompt: Send a short nudge for the week ahead.',
-        ],
-      }}
-      callId='call-2'
+      approvals={[
+        {
+          action: 'Change the “Monday motivation” scheduled task',
+          callId: 'call-2',
+          summary: [
+            'Schedule: Every Monday at 9:00 AM, New York time',
+            'Prompt: Send a short nudge for the week ahead.',
+          ],
+        },
+      ]}
       conversationId={1}
     />
   ),
@@ -53,12 +55,33 @@ export const ConnectorApproval = meta.story({
   render: () => (
     <ApprovalCard
       active
-      approval={{
+      approvals={[
+        {
+          action: 'Use create_issue from Linear',
+          callId: 'call-4',
+          summary: ['title: "Water the balcony garden"'],
+          tool: { connector: 1, name: 'create_issue' },
+        },
+      ]}
+      conversationId={1}
+    />
+  ),
+});
+
+export const SeveralApprovals = meta.story({
+  render: () => (
+    <ApprovalCard
+      active
+      approvals={[
+        'Water the balcony garden',
+        'Repot the basil',
+        'Order more soil',
+      ].map((title, index) => ({
         action: 'Use create_issue from Linear',
-        summary: ['title: "Water the balcony garden"'],
+        callId: `call-5/c${index}`,
+        summary: [`title: "${title}"`, 'project: "Balcony"'],
         tool: { connector: 1, name: 'create_issue' },
-      }}
-      callId='call-4'
+      }))}
       conversationId={1}
     />
   ),

@@ -1,15 +1,11 @@
+import { waitsOnYou } from '@/lib/chat/approvals';
 import { cheerFor } from '@/lib/chat/cheer';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import type { Backoff } from '@/lib/chat/run-phase';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import {
-  type ToolName,
-  asksQuestion,
-  awaitsUser,
-  isToolName,
-} from '@lab/protocol/details';
+import { type ToolName, asksQuestion, isToolName } from '@lab/protocol/details';
 
 export function countdown({ at }: Backoff, now: number) {
   const seconds = Math.ceil((at - now) / 1_000);
@@ -45,8 +41,9 @@ export function currentCall(
   const open = calls.filter(({ id }) => !results.has(id));
 
   return (
-    open.find(({ id, name }) => awaitsUser(name, progress.get(id)?.details)) ??
-    open.at(-1)
+    open.find(({ id: callId, name }) =>
+      waitsOnYou({ callId, name }, progress.get(callId)?.details)
+    ) ?? open.at(-1)
   );
 }
 
@@ -170,6 +167,9 @@ export function asks(
 
   return (
     current !== undefined &&
-    awaitsUser(current.name, progress.get(current.id)?.details)
+    waitsOnYou(
+      { callId: current.id, name: current.name },
+      progress.get(current.id)?.details
+    )
   );
 }

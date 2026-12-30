@@ -16,6 +16,7 @@ type NestedTitle = (name: string, view: ToolView, status: CallStatus) => string;
 
 function Script({
   args,
+  callId,
   details,
   nestedTitle,
   output,
@@ -29,11 +30,17 @@ function Script({
           {calls.map((call) => {
             const status = statuses[call.status];
 
+            const nestedId = `${callId}/c${call.id}`;
+
+            const approval = details?.approvals?.find(
+              (asked) => asked.callId === nestedId
+            );
+
             const view = {
               active: status === 'running',
               args: parse(call.args),
-              callId: String(call.id),
-              details: undefined,
+              callId: nestedId,
+              details: approval && { approval },
               history: [],
               output: '',
             };

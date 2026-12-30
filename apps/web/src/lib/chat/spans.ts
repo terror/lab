@@ -1,5 +1,6 @@
-import { asksQuestion, readApproval } from '@lab/protocol/details';
+import { asksQuestion } from '@lab/protocol/details';
 
+import { approvalsOf } from './approvals';
 import type { Call, Part } from './parts';
 import type { Round, Row, Span } from './rows';
 import type { Results } from './tool-results';
@@ -134,7 +135,9 @@ function asks(calls: readonly Call[], results: Results) {
     const result = results.get(call.id);
 
     const asked =
-      asksQuestion(call.name) || readApproval(result?.details) !== undefined;
+      asksQuestion(call.name) ||
+      approvalsOf({ callId: call.id, name: call.name }, result?.details)
+        .length > 0;
 
     return asked && result?.span ? [result.span] : [];
   });

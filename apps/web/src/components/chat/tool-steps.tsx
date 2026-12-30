@@ -17,6 +17,7 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
+import { approvalGroups, approvalsOf } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
@@ -27,7 +28,6 @@ import {
 } from '@/lib/chat/tool-history';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
-import { readApproval } from '@lab/protocol/details';
 import { CatchBoundary } from '@tanstack/react-router';
 import {
   type ComponentProps,
@@ -193,7 +193,10 @@ function Cards({ call, progress, result, working }: CallProps) {
 
   const [live] = useState(view.active);
 
-  const approval = readApproval(view.details);
+  const approvals = approvalsOf(
+    { callId: call.id, name: call.name },
+    view.details
+  );
 
   const { approved, inline: render } = toolRenderer(call.name);
 
@@ -201,18 +204,20 @@ function Cards({ call, progress, result, working }: CallProps) {
 
   return (
     <>
-      {approval && (
+      {approvals.length > 0 && (
         <div
-          className='mt-1.5 mb-2 rounded-card'
+          className='mt-1.5 mb-2 flex flex-col gap-2 rounded-card'
           id={approvalId(call.id)}
           tabIndex={-1}
         >
-          <Approval
-            active={view.active}
-            approval={approval}
-            approved={approved?.(view, live)}
-            callId={call.id}
-          />
+          {approvalGroups(approvals).map((group) => (
+            <Approval
+              key={group[0]?.action}
+              active={view.active}
+              approvals={group}
+              approved={approved?.(view, live)}
+            />
+          ))}
         </div>
       )}
       {inline && (

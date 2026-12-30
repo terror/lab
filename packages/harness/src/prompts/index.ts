@@ -101,7 +101,7 @@ export const templates = {
     count: number;
     name: string;
     prefix: string;
-    scripts: string | null;
+    scripts: string;
   }>(connector),
   date: template<{ today: string }>(date),
   formatting: fixed(formatting),

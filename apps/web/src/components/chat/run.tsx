@@ -30,6 +30,7 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
+import { approvalsOf, undecided } from '@/lib/chat/approvals';
 import { useKeptWaiting } from '@/lib/chat/asking';
 import type { Call } from '@/lib/chat/parts';
 import { presence, usePresence } from '@/lib/chat/presence';
@@ -43,7 +44,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { awaitsUser, readApproval } from '@lab/protocol/details';
+import { awaitsUser } from '@lab/protocol/details';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,
@@ -113,16 +114,19 @@ export function useLive({
     current &&
     toolView(current, progress.get(current.id), undefined, true, history);
 
-  const approval = readApproval(view?.details);
+  const approvals = current
+    ? approvalsOf({ callId: current.id, name: current.name }, view?.details)
+    : [];
 
-  const pending = approval !== undefined && approval.decision === undefined;
+  const [pending] = undecided(approvals);
 
   const asking =
-    current !== undefined && awaitsUser(current.name, view?.details);
+    current !== undefined &&
+    (pending !== undefined || awaitsUser(current.name, view?.details));
 
   const asked = asking ? current.id : undefined;
 
-  const denied = approval?.decision === 'denied';
+  const denied = approvals.at(-1)?.decision === 'denied';
 
   const waiting = useMoment('ask.mark');
 
@@ -170,7 +174,7 @@ export function useLive({
 
   const state = gulp.mark ?? drift.mark ?? ahem.mark ?? pose;
 
-  const prompt = pending ? approval.action : text(current?.arguments.question);
+  const prompt = pending ? pending.action : text(current?.arguments.question);
 
   const anchor = pending ? approvalId : resultId;
 

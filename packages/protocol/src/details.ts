@@ -60,12 +60,16 @@ function record<const P extends Properties>(properties: P) {
   return obj(properties, { open: true });
 }
 
-const approval = record({
+const approvalFields = {
   action: str(),
   decision: opt(oneOf([APPROVED, DENIED])),
   summary: arr(str()),
   tool: opt(record({ connector: int(), name: str() })),
-});
+};
+
+const approval = record(approvalFields);
+
+const scriptApproval = record({ ...approvalFields, callId: str() });
 
 const chat = record({ id: int(), pinned: bool(), title: nullable(str()) });
 
@@ -266,6 +270,7 @@ const validators = {
   chat_share: details({ chat, people: arr(str()) }),
   chat_search: details({ count: int(), matches: arr(chatMatch) }),
   codemode: details({
+    approvals: opt(arr(scriptApproval)),
     calls: opt(
       arr(
         record({
@@ -410,6 +415,8 @@ export type Approval = Static<typeof approval>;
 export type ApprovalDetails = { approval: Approval };
 
 export type ApprovalRequest = Omit<Approval, 'decision'>;
+
+export type ScriptApproval = Static<typeof scriptApproval>;
 
 export type ChatSummary = Static<typeof chat>;
 

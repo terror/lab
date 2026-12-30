@@ -1,3 +1,4 @@
+import type { Approval } from '@lab/protocol/details';
 import type { PlanStep } from '@lab/protocol/plan';
 
 import type { Attachment } from './attachments';
@@ -12,6 +13,25 @@ export function useAnswer<T extends string>(id: number, callId: string) {
       await call(
         client.conversations[':id'].answers.$post({
           json: { answer, callId },
+          param: { id: String(id) },
+        })
+      );
+    },
+    { invalidate: [conversationsQueryKey] }
+  );
+}
+
+type Decided = {
+  answer: NonNullable<Approval['decision']>;
+  callId: string;
+};
+
+export function useDecisions(id: number) {
+  return useRefreshMutation(
+    async (answers: Decided[]) => {
+      await call(
+        client.conversations[':id'].answers.$post({
+          json: { answers },
           param: { id: String(id) },
         })
       );

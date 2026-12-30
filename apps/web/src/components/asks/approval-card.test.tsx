@@ -10,8 +10,7 @@ test('approving sends the decision and shows it', async () => {
   const { screen } = await renderWithQuery(
     <ApprovalCard
       active
-      approval={{ action: 'foo', summary: ['bar'] }}
-      callId='baz'
+      approvals={[{ action: 'foo', callId: 'baz', summary: ['bar'] }]}
       conversationId={7}
     />
   );
@@ -23,8 +22,7 @@ test('approving sends the decision and shows it', async () => {
   const [, init] = fetch.mock.calls[0] ?? [];
 
   expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
-    answer: 'approved',
-    callId: 'baz',
+    answers: [{ answer: 'approved', callId: 'baz' }],
   });
 });
 
@@ -35,12 +33,14 @@ test('always approving a connector tool answers this time too, and can be undone
     <>
       <ApprovalCard
         active
-        approval={{
-          action: 'foo',
-          summary: [],
-          tool: { connector: 1, name: 'bar' },
-        }}
-        callId='baz'
+        approvals={[
+          {
+            action: 'foo',
+            callId: 'baz',
+            summary: [],
+            tool: { connector: 1, name: 'bar' },
+          },
+        ]}
         conversationId={7}
       />
       <Toaster />
@@ -57,18 +57,53 @@ test('always approving a connector tool answers this time too, and can be undone
       [
         'POST',
         '/api/conversations/7/answers',
-        '{"answer":"approved","callId":"baz"}',
+        '{"answers":[{"answer":"approved","callId":"baz"}]}',
       ],
       ['PUT', '/api/connectors/1/tools', '{"choices":{"bar":"ask"}}'],
     ]);
+});
+
+test('several requests share a card, and the ones left out are denied', async () => {
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+
+  const { screen } = await renderWithQuery(
+    <ApprovalCard
+      active
+      approvals={['a', 'b', 'c', 'd', 'e', 'f'].map((callId) => ({
+        action: 'foo',
+        callId,
+        summary: [callId],
+      }))}
+      conversationId={7}
+    />
+  );
+
+  await screen.getByRole('checkbox', { name: 'b' }).click();
+  await screen.getByRole('button', { name: 'Show all 6' }).click();
+  await screen.getByRole('checkbox', { name: 'f' }).click();
+  await screen.getByRole('button', { name: 'Approve 4' }).click();
+
+  await expect.element(screen.getByText('Approved 4 of 6')).toBeVisible();
+
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/conversations/7/answers',
+      JSON.stringify({
+        answers: ['a', 'b', 'c', 'd', 'e', 'f'].map((callId) => ({
+          answer: callId === 'b' || callId === 'f' ? 'denied' : 'approved',
+          callId,
+        })),
+      }),
+    ],
+  ]);
 });
 
 async function shown(summary: string[]) {
   const { screen } = await renderWithQuery(
     <ApprovalCard
       active
-      approval={{ action: 'foo', summary }}
-      callId='baz'
+      approvals={[{ action: 'foo', callId: 'baz', summary }]}
       conversationId={7}
     />
   );
