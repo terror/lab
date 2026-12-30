@@ -194,6 +194,9 @@ const written = record({
 const saved = compile(savedFile);
 
 const validators = {
+  artifact_arrange: details({
+    apps: arr(record({ id: str(), title: str() })),
+  }),
   artifact_copy: details({ chat: int(), id: str(), title: str() }),
   artifact_create: details({
     id: str(),

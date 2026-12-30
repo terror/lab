@@ -70,6 +70,7 @@ export function namedTitle<View extends { active: boolean }>(
 
 const bases: Record<string, string> = {
   Adding: 'add',
+  Arranging: 'arrange',
   Asking: 'ask',
   Building: 'build',
   Changing: 'change',

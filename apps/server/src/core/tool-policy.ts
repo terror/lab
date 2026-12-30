@@ -4,6 +4,7 @@ export const toolPolicy: Record<
   ToolName,
   { outside: boolean; withheld: boolean }
 > = {
+  artifact_arrange: { outside: false, withheld: true },
   artifact_copy: { outside: false, withheld: true },
   artifact_create: { outside: false, withheld: false },
   artifact_delete: { outside: false, withheld: true },

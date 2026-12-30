@@ -12,6 +12,7 @@
     "./connectors": "./src/connectors.ts",
     "./details": "./src/details.ts",
     "./failure": "./src/failure.ts",
+    "./home": "./src/home.ts",
     "./images": "./src/images.ts",
     "./lengths": "./src/lengths.ts",
     "./mac": "./src/mac.ts",

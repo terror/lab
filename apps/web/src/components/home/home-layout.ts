@@ -127,8 +127,16 @@ function firstSpot(size: Size, taken: readonly Rect[], area: Area): Rect {
     .filter((y) => y >= 0)
     .toSorted((a, b) => a - b);
 
+  const columns = [
+    0,
+    (right + GAP) / 2,
+    ...taken.map((other) => end(other, 'x') + GAP),
+  ]
+    .filter((x) => x >= 0)
+    .toSorted((a, b) => a - b);
+
   const spots = rows.flatMap((y) =>
-    [0, (right + GAP) / 2].map((x) => fit({ ...size, x, y }, area))
+    columns.map((x) => fit({ ...size, x, y }, area))
   );
 
   const spot = spots.find(

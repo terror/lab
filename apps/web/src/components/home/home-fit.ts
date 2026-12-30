@@ -1,5 +1,6 @@
 import { MIN_HEIGHT } from '@/components/artifacts/sandbox-frame';
 import { type HomeApp, homeKey } from '@/lib/data/home-apps';
+import { PHONE_WIDTH, SMALL_WIDTH, homeSizes } from '@lab/protocol/home';
 
 import {
   type Area,
@@ -11,11 +12,7 @@ import {
   type Tile,
 } from './home-layout';
 
-const PHONE = 360;
-
 const ROOM = 360;
-
-const SMALL = 300;
 
 export type Heights = Readonly<Record<string, number>>;
 
@@ -24,7 +21,7 @@ export function fitKey(app: HomeApp) {
 }
 
 function scaleOf({ phone, right }: Area) {
-  return phone ? right / PHONE : 1;
+  return phone ? right / PHONE_WIDTH : 1;
 }
 
 function spotOf({ spots }: HomeApp, area: Area): Rect | null {
@@ -34,16 +31,18 @@ function spotOf({ spots }: HomeApp, area: Area): Rect | null {
   return spot && { ...spot, width: spot.width * scale, x: spot.x * scale };
 }
 
-function startingWidth({ spots }: HomeApp, { phone, right }: Area) {
+function startingWidth({ size, spots }: HomeApp, { phone, right }: Area) {
   if (!phone) {
-    return HALF;
+    return size?.width ?? HALF;
   }
 
-  return (spots.wide?.width ?? CENTER) < SMALL ? (right - GAP) / 2 : right;
+  const width = spots.wide?.width ?? size?.width ?? CENTER;
+
+  return width < SMALL_WIDTH ? (right - GAP) / 2 : right;
 }
 
 export function roomOf(app: HomeApp, area: Area) {
-  return spotOf(app, area)?.height ?? ROOM;
+  return spotOf(app, area)?.height ?? app.size?.height ?? ROOM;
 }
 
 export function contentHeight(app: HomeApp, heights: Heights) {
@@ -100,13 +99,24 @@ export function spotFor(rect: Rect, height: number, area: Area): Rect {
 export type NamedSize = Size & { name: string };
 
 export function sizesFor({ phone, right }: Area): NamedSize[] {
-  const [half, full] = phone ? [(right - GAP) / 2, right] : [HALF, CENTER];
+  const { large, medium, small, tall, wide } = homeSizes;
+
+  if (!phone) {
+    return [
+      { ...small, name: 'Small' },
+      { ...medium, name: 'Medium' },
+      { ...wide, name: 'Wide' },
+      { ...tall, name: 'Tall' },
+      { ...large, name: 'Large' },
+    ];
+  }
+
+  const half = (right - GAP) / 2;
 
   return [
-    { height: 232, name: 'Small', width: phone ? half : 232 },
-    { height: 360, name: 'Medium', width: phone ? full : half },
-    ...(phone ? [] : [{ height: 360, name: 'Wide', width: full }]),
-    { height: 736, name: 'Tall', width: half },
-    { height: 736, name: 'Large', width: full },
+    { ...small, name: 'Small', width: half },
+    { ...medium, name: 'Medium', width: right },
+    { ...tall, name: 'Tall', width: half },
+    { ...large, name: 'Large', width: right },
   ];
 }
