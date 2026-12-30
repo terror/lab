@@ -131,7 +131,7 @@ export function Composer({
   submitting?: boolean;
   tips?: boolean;
 }) {
-  const { model, replacement } = useAnsweringModel(chosen);
+  const { lost, model, replacement } = useAnsweringModel(chosen);
   const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
   const [pending, setPending] = useState<Delivery>();
@@ -401,7 +401,7 @@ export function Composer({
         </output>
       )}
       <NoModels />
-      <ModelReplaced model={replacement} />
+      <ModelReplaced lost={lost} model={replacement} />
     </form>
   );
 }

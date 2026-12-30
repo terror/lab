@@ -4,6 +4,8 @@ import {
   type Conversation,
   type ConversationId,
 } from '@earendil-works/pi-durable';
+import { leavesServer } from '@lab/protocol/local';
+import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
 import {
@@ -14,13 +16,16 @@ import {
   usableModel,
 } from '../models/models';
 
-async function keptModel(id: ConversationId) {
+async function chatModel(id: ConversationId) {
   const agent = await harness().snapshot(AgentDoc, id, BACKGROUND_CONTEXT);
 
-  return (
-    agent?.model &&
-    usableModel({ id: agent.model.modelId, provider: agent.model.provider })
-  );
+  if (!agent?.model) {
+    return {};
+  }
+
+  const { modelId, provider } = agent.model;
+
+  return { kept: await usableModel({ id: modelId, provider }), provider };
 }
 
 export async function currentAgent(source: Conversation) {
@@ -39,15 +44,34 @@ export async function currentAgent(source: Conversation) {
 }
 
 export async function answeringModel(id: ConversationId) {
-  return (await keptModel(id)) ?? (await defaultModel())?.model;
+  const { kept, provider } = await chatModel(id);
+
+  if (kept) {
+    return kept;
+  }
+
+  const chosen = await defaultModel();
+
+  return chosen && leavesServer(provider, chosen.model.provider)
+    ? undefined
+    : chosen?.model;
 }
 
 export async function replacementModel(id: ConversationId) {
-  if (await keptModel(id)) {
+  const { kept, provider } = await chatModel(id);
+
+  if (kept) {
     return undefined;
   }
 
   const { model, thinkingLevel } = await requireDefaultModel();
+
+  if (leavesServer(provider, model.provider)) {
+    throw new HTTPException(409, {
+      message:
+        'This chat’s local model is no longer available. Choose another model to continue.',
+    });
+  }
 
   return modelChange(model, thinkingLevel ?? defaultLevel(model));
 }

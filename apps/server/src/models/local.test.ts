@@ -7,7 +7,14 @@ import { signInAdmin } from '../../test/auth';
 import { call, chat, entries } from '../../test/client';
 import { chatFailure } from '../chats/ending';
 import { harness } from '../core/harness';
-import { models, refreshLocal } from './models';
+import {
+  defaultModel,
+  models,
+  refreshLocal,
+  requireDefaultModel,
+  saveWorkspace,
+  setDefaultModel,
+} from './models';
 
 type Answers = Record<string, unknown>;
 
@@ -359,5 +366,60 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
     answered: true,
     failure: 'model_error',
     loaded: true,
+  });
+});
+
+test('a chat leaves its local model only for one you choose', async () => {
+  const headers = await signInAdmin();
+
+  const window = { max_model_len: 100_000 };
+
+  const listing = { data: [{ id: 'foo', ...window }] };
+
+  const address = serve({ '/v1/models': listing });
+
+  await connect(headers, address);
+
+  const id = await chat(headers, {
+    content: 'bar',
+    model: { id: 'foo', provider: 'local' },
+  });
+
+  const say = () =>
+    call(headers, 'POST', `/conversations/${id}/messages`, { content: 'baz' });
+
+  await setDefaultModel({ id: 'foo', provider: 'local' });
+
+  onTestFinished(async () => {
+    await saveWorkspace({ defaultModelId: null, defaultModelProvider: null });
+  });
+
+  listing.data = [{ id: 'bar', ...window }];
+
+  await refreshLocal();
+
+  const next = (await defaultModel())?.model.id;
+
+  await call(headers, 'DELETE', '/providers/local');
+
+  const refused = await say();
+
+  const { model: hosted } = await requireDefaultModel();
+
+  await call(headers, 'PUT', `/conversations/${id}/model`, {
+    id: hosted.id,
+    provider: hosted.provider,
+  });
+
+  expect({ next, refused, sent: (await say()).status }).toEqual({
+    next: 'bar',
+    refused: {
+      body: {
+        error:
+          'This chat’s local model is no longer available. Choose another model to continue.',
+      },
+      status: 409,
+    },
+    sent: 202,
   });
 });

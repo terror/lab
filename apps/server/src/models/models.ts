@@ -5,6 +5,7 @@ import {
 } from '@earendil-works/pi-ai/models';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { schema } from '@lab/db';
+import { LOCAL } from '@lab/protocol/local';
 import type { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
@@ -13,7 +14,7 @@ import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { env } from '../env';
-import { LOCAL, local, savedModels } from './local';
+import { local, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
 
 export const models = builtinModels({
@@ -163,11 +164,18 @@ export async function defaultModel() {
     };
   }
 
-  const [first] = saved?.allowedModels
-    ? usable.toSorted((a, b) => price(a) - price(b))
-    : usable;
+  const own = usable.filter(
+    ({ provider }) =>
+      saved?.defaultModelProvider === LOCAL && provider === LOCAL
+  );
 
-  const model = usable.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? first;
+  const pool = own.length > 0 ? own : usable;
+
+  const [first] = saved?.allowedModels
+    ? pool.toSorted((a, b) => price(a) - price(b))
+    : pool;
+
+  const model = pool.find(({ id }) => id === env.LAB_DEFAULT_MODEL) ?? first;
 
   return model && { model, thinkingLevel: undefined };
 }
