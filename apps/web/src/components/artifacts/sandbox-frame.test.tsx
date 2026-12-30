@@ -502,6 +502,9 @@ test('an app is tested step by step until one goes wrong', async () => {
     </form>
     <button disabled>Bar</button>
     <p onclick="list.replaceChildren()">Clear</p>
+    <form onsubmit="event.preventDefault(); list.append('garply')">
+      <textarea aria-label="Grault"></textarea>
+    </form>
     <p id="list"></p>`;
 
   const opened = new Promise((resolve) => {
@@ -530,6 +533,9 @@ test('an app is tested step by step until one goes wrong', async () => {
       { do: 'see', target: 'bazqux' },
       { do: 'click', target: 'Clear' },
       { do: 'gone', target: 'baz' },
+      { do: 'type', target: 'grault', text: 'baz' },
+      { do: 'press', target: 'Enter' },
+      { do: 'gone', target: 'garply' },
     ])
   ).toBe('');
 
@@ -546,8 +552,8 @@ test('an app is tested step by step until one goes wrong', async () => {
     'Step 1 of the test, click “Bar”: it is disabled.',
     'Step 4 of the test, gone “baz”: it is still on the screen.',
     'Step 2 of the test, see “corge”: it is not on the screen.',
-    'Step 1 of the test, click “corge”: nothing to click is called that. It shows “Foo”, “Add”, “Bar”, “Clear”.',
-    'Step 1 of the test, type “corge”: no field is called that. It shows “Foo”.',
+    'Step 1 of the test, click “corge”: nothing to click is called that. It shows “Foo”, “Add”, “Bar”, “Clear”, “Grault”.',
+    'Step 1 of the test, type “corge”: no field is called that. It shows “Foo”, “Grault”.',
   ]);
 });
 
