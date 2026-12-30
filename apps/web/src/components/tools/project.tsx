@@ -34,6 +34,21 @@ const projectTitle = namedTitle(({ details }: View) => details?.project?.name, {
   unnamed: 'a project',
 });
 
+type FileView = TypedView<'project_file_add' | 'project_file_delete'>;
+
+function filePreview({ details }: FileView) {
+  return details?.project ? (
+    <PreviewList items={[projectItem(details.project)]} />
+  ) : undefined;
+}
+
+const changedTitle = namedTitle(
+  ({ details }: FileView) => details?.file?.name,
+  {
+    unnamed: 'a project file',
+  }
+);
+
 export const projectRenderers = {
   chat_move: {
     icon: Folder,
@@ -96,6 +111,31 @@ export const projectRenderers = {
     },
     title: ({ active }) =>
       active ? 'Deleting a project' : 'Moved a project to Trash',
+  },
+  project_file_add: {
+    icon: FileText,
+    preview: filePreview,
+    title: changedTitle('Adding a project file', 'Added'),
+  },
+  project_file_delete: {
+    icon: FileText,
+    preview: filePreview,
+    title: changedTitle('Deleting a project file', 'Deleted'),
+  },
+  project_file_list: {
+    icon: FileText,
+    preview: ({ details }) =>
+      details && (
+        <PreviewList
+          items={details.files.map(({ id, name }) => ({
+            key: String(id),
+            label: name,
+          }))}
+        />
+      ),
+    summary: ({ details }) => counted(details?.count, 'file'),
+    title: ({ active }) =>
+      active ? 'Listing project files' : 'Listed project files',
   },
   project_file_read: {
     icon: FileText,

@@ -9,6 +9,7 @@ import {
   labTool,
   readTool,
   listing,
+  once,
   requestApproval,
   text,
   int,
@@ -26,13 +27,15 @@ import {
   PROJECT_NAME_LENGTH,
 } from '@lab/protocol/lengths';
 import { eq } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
+import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
 import { moveToTrash } from '../trash/service';
-import { listFiles, readFile } from './files';
+import { addFile, listFiles, ownedFiles, readFile, removeFile } from './files';
 import {
   type Project,
   createProject,
@@ -294,6 +297,190 @@ const projectFileRead = readTool({
   },
 });
 
+const FILE_LENGTH = 100_000;
+
+const FILE_NAME_LENGTH = 200;
+
+const SUMMARY_LENGTH = 500;
+
+type FileSource = { library_id?: number; name?: string; text?: string };
+
+const projectFileList = readTool({
+  name: 'project_file_list',
+  description: descriptions.projectFileList,
+  parameters: obj({ project_id: projectId }),
+  execute: async ({ project_id }, api) => {
+    const files = await ownedFiles(
+      await requireOwner(api.conversationId),
+      project_id
+    );
+
+    if (!files) {
+      return failure(missing);
+    }
+
+    return {
+      details: {
+        count: files.length,
+        files: files.map(({ id, name: file }) => ({ id, name: file })),
+      },
+      output: listing(files, {
+        empty: 'The project has no files.',
+        line: ({ id, name: file, size }) => `[${id}] ${file} (${size} bytes)`,
+      }),
+    };
+  },
+});
+
+async function newFile(
+  conversationId: ConversationId,
+  { library_id, name: file, text: written }: FileSource
+) {
+  if (library_id === undefined) {
+    return file && written && !written.includes('\0')
+      ? { name: file.replaceAll(/\s+/g, ' '), text: written }
+      : undefined;
+  }
+
+  const item = await readLibrary(conversationId, library_id);
+
+  return item?.kind === 'file' && item.text
+    ? { name: file ?? item.name, text: item.text }
+    : undefined;
+}
+
+const projectFileAdd = waitingTool({
+  name: 'project_file_add',
+  trims: ['name'],
+  description: descriptions.projectFileAdd,
+  parameters: obj({
+    library_id: opt(
+      int({
+        description:
+          'A text file from library_search to add as it is, instead of text.',
+        minimum: 1,
+      })
+    ),
+    name: opt(
+      str({
+        description: 'The file name, like notes.md. Needed with text.',
+        maxLength: FILE_NAME_LENGTH,
+        minLength: 1,
+      })
+    ),
+    project_id: projectId,
+    text: opt(
+      str({
+        description: 'The whole text of the file.',
+        maxLength: FILE_LENGTH,
+        minLength: 1,
+      })
+    ),
+  }),
+  execute: async ({ project_id, ...source }, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const target = await findProject(ownerId, project_id);
+
+    if (!target) {
+      return failure(missing);
+    }
+
+    const file = await newFile(api.conversationId, source);
+
+    if (!file) {
+      return failure('Pass a name and text, or the library_id of a text file.');
+    }
+
+    return whenApproved(
+      approve(api, context, {
+        action: `Add “${file.name}” to the “${target.name}” project`,
+        summary: [
+          file.text.length > SUMMARY_LENGTH
+            ? `${file.text.slice(0, SUMMARY_LENGTH)}…`
+            : file.text,
+        ],
+      }),
+      'The user declined to add this file.',
+      async () => {
+        try {
+          const added = await once(
+            api,
+            'file',
+            context,
+            async () => (await addFile(ownerId, project_id, file)) ?? null
+          );
+
+          if (!added) {
+            return failure(missing);
+          }
+
+          const { id, name: saved } = added;
+
+          return {
+            details: { file: { id, name: saved }, project: target },
+            output: text(`Added [${id}] ${saved} to "${target.name}".`),
+          };
+        } catch (error) {
+          if (error instanceof HTTPException) {
+            return failure(error.message);
+          }
+
+          throw error;
+        }
+      }
+    );
+  },
+});
+
+const projectFileDelete = waitingTool({
+  name: 'project_file_delete',
+  description: descriptions.projectFileDelete,
+  parameters: obj({
+    id: int({ description: 'The file id.', minimum: 1 }),
+    project_id: projectId,
+  }),
+  execute: async ({ id, project_id }, api, context) => {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const target = await findProject(ownerId, project_id);
+
+    if (!target) {
+      return failure(missing);
+    }
+
+    const file = await once(api, 'file', context, async () => {
+      const found = (await listFiles(project_id)).find(
+        (entry) => entry.id === id
+      );
+
+      return found ? { id, name: found.name } : null;
+    });
+
+    if (!file) {
+      return failure(`No file in this project has the id ${id}.`);
+    }
+
+    return whenApproved(
+      requestApproval(api, context, {
+        action: `Delete “${file.name}” from the “${target.name}” project`,
+        summary: [
+          'Chats in the project can’t read it any more. This can’t be undone.',
+        ],
+      }),
+      'The user declined to delete this file.',
+      async () => {
+        await removeFile(ownerId, project_id, id);
+
+        return {
+          details: { file, project: target },
+          output: text(`Deleted [${id}] ${file.name} from "${target.name}".`),
+        };
+      }
+    );
+  },
+});
+
 export const project = defineExtension({
   name: 'lab.project',
   sections: [
@@ -311,6 +498,9 @@ export const project = defineExtension({
     chatMove,
     projectCreate,
     projectDelete,
+    projectFileAdd,
+    projectFileDelete,
+    projectFileList,
     projectFileRead,
     projectList,
     projectUpdate,

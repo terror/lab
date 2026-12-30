@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, toolOutputs, upload } from '../../test/client';
+import { answered, call, chat, toolOutputs, upload } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -185,4 +185,75 @@ test('project files count towards storage', async () => {
     ).status;
 
   expect([await add(), await add()]).toEqual([201, 413]);
+});
+
+test('Lab lists and adds project files, and deletes one only once you approve', async () => {
+  const headers = await signIn();
+
+  const id = await project(headers);
+
+  await chat(headers, {
+    attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
+    content: 'foo',
+  });
+
+  const [item] = (await call(headers, 'GET', '/library')).body.items;
+
+  script(
+    toolCall('project_file_add', {
+      name: 'foo\n.md',
+      project_id: id,
+      text: 'bar',
+    }),
+    toolCall('project_file_add', { library_id: item.id, project_id: id }),
+    toolCall('project_file_add', { name: 'foo', project_id: id }),
+    toolCall('project_file_add', {
+      name: 'foo',
+      project_id: 1_000_000,
+      text: 'bar',
+    }),
+    toolCall('project_file_list', { project_id: id }),
+    fauxAssistantMessage('qux')
+  );
+
+  const added = await toolOutputs(
+    headers,
+    await chat(headers, { content: 'foo' })
+  );
+
+  const files = async () =>
+    (await call(headers, 'GET', `/projects/${id}/files`)).body.files;
+
+  const [first, second] = await files();
+
+  script(
+    toolCall('project_file_delete', { id: first.id, project_id: id }, 'no'),
+    toolCall('project_file_delete', { id: first.id, project_id: id }, 'yes'),
+    toolCall('project_file_delete', { id: first.id, project_id: id }),
+    fauxAssistantMessage('qux')
+  );
+
+  const deleted = await toolOutputs(
+    headers,
+    await answered(headers, [
+      ['no', 'denied'],
+      ['yes', 'approved'],
+    ])
+  );
+
+  expect({ added, deleted, left: await files() }).toEqual({
+    added: [
+      `Added [${second.id}] foo .md to "foo".`,
+      `Added [${first.id}] bar.txt to "foo".`,
+      'Pass a name and text, or the library_id of a text file.',
+      'No project has that id.',
+      `[${first.id}] bar.txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
+    ],
+    deleted: [
+      'The user declined to delete this file.',
+      `Deleted [${first.id}] bar.txt from "foo".`,
+      `No file in this project has the id ${first.id}.`,
+    ],
+    left: [second],
+  });
 });
