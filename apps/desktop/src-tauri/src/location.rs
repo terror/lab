@@ -11,7 +11,7 @@ use {
 };
 
 thread_local! {
-  static REQUEST: RefCell<Option<Request>> = const { RefCell::new(None) };
+  static REQUESTS: RefCell<Requests<Request>> = const { RefCell::new(Requests(Vec::new())) };
 }
 
 define_class!(
@@ -79,6 +79,16 @@ impl Request {
   }
 }
 
+struct Requests<T>(Vec<(Sender<Option<Position>>, T)>);
+
+impl<T> Requests<T> {
+  fn add(&mut self, sender: Sender<Option<Position>>, request: T) {
+    self.0.retain(|(sender, _request)| !sender.is_closed());
+
+    self.0.push((sender, request));
+  }
+}
+
 fn allowed(status: CLAuthorizationStatus) -> Option<bool> {
   match status {
     CLAuthorizationStatus::AuthorizedAlways | CLAuthorizationStatus::AuthorizedWhenInUse => {
@@ -96,7 +106,9 @@ pub(crate) async fn locate(app: AppHandle) -> Option<Position> {
   app
     .run_on_main_thread(move || {
       if let Some(main_thread) = MainThreadMarker::new() {
-        REQUEST.set(Some(Request::new(main_thread, sender)));
+        let request = Request::new(main_thread, sender.clone());
+
+        REQUESTS.with_borrow_mut(|requests| requests.add(sender, request));
       }
     })
     .ok()?;
@@ -120,5 +132,29 @@ mod tests {
     case(CLAuthorizationStatus::Denied, Some(false));
     case(CLAuthorizationStatus::NotDetermined, None);
     case(CLAuthorizationStatus::Restricted, Some(false));
+  }
+
+  fn names(requests: &Requests<&'static str>) -> Vec<&'static str> {
+    requests.0.iter().map(|(_sender, name)| *name).collect()
+  }
+
+  #[test]
+  fn requests_are_kept_until_answered() {
+    let mut requests = Requests(Vec::new());
+
+    let (sender, foo) = channel(1);
+    requests.add(sender, "foo");
+
+    let (sender, _bar) = channel(1);
+    requests.add(sender, "bar");
+
+    assert_eq!(names(&requests), ["foo", "bar"]);
+
+    drop(foo);
+
+    let (sender, _baz) = channel(1);
+    requests.add(sender, "baz");
+
+    assert_eq!(names(&requests), ["bar", "baz"]);
   }
 }
