@@ -179,7 +179,7 @@ export const tasks: Record<TaskName, Task> = {
       worked: '24s',
     },
     kind: 'Code, on a computer',
-    note: 'Lab runs code on your own Mac, through the Mac app. Some accounts also have a private cloud computer. It asks before moving between them. This Mac is set to let it work in one folder without asking about each command.',
+    note: 'Lab asks before it works on your Mac.',
     plan: backupPlan,
     request:
       'The photo backup on my Mac fails every night with rsync code 23. Find out why and fix it.',
