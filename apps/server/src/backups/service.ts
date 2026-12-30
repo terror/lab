@@ -15,7 +15,7 @@ import { env } from '../env';
 
 const DAY_MS = 86_400_000;
 
-const KEPT = 14;
+const KEPT_DAYS = 14;
 
 const POLL_MS = 3_600_000;
 
@@ -155,18 +155,33 @@ export async function backUpBeforeUpdate(folder: string) {
   return version === env.RAILWAY_GIT_COMMIT_SHA ? undefined : backUp(folder);
 }
 
+async function prune(folder: string, recent: (name: string) => boolean) {
+  const names = await listBackups(folder);
+
+  const days = [...Map.groupBy(names, (name) => name.slice(0, 10)).values()];
+
+  const newest = new Set(
+    days.slice(0, KEPT_DAYS).flatMap(([name]) => name ?? [])
+  );
+
+  for (const name of names) {
+    if (!newest.has(name) && !recent(name)) {
+      await rm(join(folder, name), { recursive: true });
+    }
+  }
+}
+
 export async function backUpDaily(folder: string, now = new Date()) {
+  const recent = (name: string) =>
+    now.getTime() - dateOf(name).getTime() < DAY_MS;
+
   const last = await latest(folder);
 
-  if (last && now.getTime() - dateOf(last).getTime() < DAY_MS) {
-    return;
+  if (!last || !recent(last)) {
+    await backUp(folder, now);
   }
 
-  await backUp(folder, now);
-
-  for (const old of (await listBackups(folder)).slice(KEPT)) {
-    await rm(join(folder, old), { recursive: true });
-  }
+  await prune(folder, recent);
 }
 
 export async function restore(folder: string, name: string) {
