@@ -20,6 +20,7 @@ import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
 import {
+  type ConnectorState,
   connectorState,
   refreshConnector,
   retryConnectors,
@@ -65,10 +66,11 @@ test('unreachable connectors report why', async () => {
     url: 'http://127.0.0.1:1/mcp',
   });
 
-  expect([body.connectors[0].status, body.connectors[0].error]).toEqual([
-    'error',
-    'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
-  ]);
+  expect(body.connectors[0].state).toEqual({
+    kind: 'error',
+    message:
+      'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
+  });
 });
 
 test('a long error from a server is cut short', async () => {
@@ -79,7 +81,7 @@ test('a long error from a server is cut short', async () => {
     url,
   });
 
-  expect(body.connectors[0].error).toBe(
+  expect(body.connectors[0].state.message).toBe(
     `Streamable HTTP error: Error POSTing to endpoint: ${'foo'.repeat(1000)}`.slice(
       0,
       300
@@ -120,7 +122,7 @@ test('a connector that couldn’t connect is tried again', async () => {
     url: 'http://127.0.0.1:1/mcp',
   });
 
-  const [{ id, status }] = body.connectors;
+  const [{ id, state }] = body.connectors;
 
   await db
     .update(schema.connector)
@@ -132,10 +134,10 @@ test('a connector that couldn’t connect is tried again', async () => {
   const { connectors } = (await call(headers, 'GET', '/connectors')).body;
 
   expect([
-    status,
-    connectors.map((connector: { id: number; status: string }) => [
+    state.kind,
+    connectors.map((connector: { id: number; state: ConnectorState }) => [
       connector.id,
-      connector.status,
+      connector.state.kind,
     ]),
   ]).toEqual(['error', [[id, 'connected']]]);
 });
@@ -262,15 +264,23 @@ test('renaming a connector or choosing its tools keeps its connection', async ()
       {
         ...body.connectors[0],
         name: 'Bar',
-        tools: [
-          { choice: 'allow', description: 'bar', name: 'read', readOnly: true },
-          {
-            choice: 'ask',
-            description: 'baz',
-            name: 'write',
-            readOnly: false,
-          },
-        ],
+        state: {
+          kind: 'connected',
+          tools: [
+            {
+              choice: 'allow',
+              description: 'bar',
+              name: 'read',
+              readOnly: true,
+            },
+            {
+              choice: 'ask',
+              description: 'baz',
+              name: 'write',
+              readOnly: false,
+            },
+          ],
+        },
       },
     ],
     output: 'read qux',

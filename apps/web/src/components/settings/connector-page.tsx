@@ -27,12 +27,14 @@ const list = {
   to: '/settings',
 } as const;
 
-function Access({ connector }: { connector: Connector }) {
-  if (connector.status === 'off') {
-    return `Turn on ${connector.name} to use its tools.`;
+function Access({ connector: { name, state } }: { connector: Connector }) {
+  if (state.kind === 'off') {
+    return `Turn on ${name} to use its tools.`;
   }
 
-  return connector.status === 'connected' && describeAccess(connector);
+  return (
+    state.kind === 'connected' && describeAccess({ name, tools: state.tools })
+  );
 }
 
 function Details({
@@ -42,6 +44,8 @@ function Details({
   connector: Connector;
   onDeleted: () => void;
 }) {
+  const { state } = connector;
+
   return (
     <>
       <div className='flex flex-col gap-4'>
@@ -66,7 +70,9 @@ function Details({
         </p>
         <Remedy className='self-start' connector={connector} />
       </div>
-      {connector.tools.length > 0 && <ConnectorTools connector={connector} />}
+      {state.kind === 'connected' && state.tools.length > 0 && (
+        <ConnectorTools connector={connector} tools={state.tools} />
+      )}
     </>
   );
 }

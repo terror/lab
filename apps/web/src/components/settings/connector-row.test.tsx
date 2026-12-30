@@ -7,7 +7,7 @@ import { Connectors } from './connectors';
 test('a connector that cannot connect says why and can reconnect', async () => {
   const fetch = stubFetch(() =>
     Response.json({
-      connectors: [{ ...connector, error: 'bar', status: 'error', tools: [] }],
+      connectors: [{ ...connector, state: { kind: 'error', message: 'bar' } }],
     })
   );
 
@@ -25,7 +25,7 @@ test('a connector that cannot connect says why and can reconnect', async () => {
 test('a connector that needs sign-in links to signing in', async () => {
   stubFetch(() =>
     Response.json({
-      connectors: [{ ...connector, status: 'unauthorized', tools: [] }],
+      connectors: [{ ...connector, state: { kind: 'unauthorized' } }],
     })
   );
 
@@ -40,7 +40,7 @@ test('a connector whose API key does not work can get a new one', async () => {
   const fetch = stubFetch(() =>
     Response.json({
       connectors: [
-        { ...connector, hasKey: true, status: 'unauthorized', tools: [] },
+        { ...connector, hasKey: true, state: { kind: 'unauthorized' } },
       ],
     })
   );

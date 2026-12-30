@@ -20,10 +20,12 @@ import {
   waitingTool,
   whenApproved,
 } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 
 import { requireOwner } from '../core/records';
 import { found } from '../http/found';
+import type { ConnectorState } from './connections';
 import {
   addConnector,
   checkConnector,
@@ -34,14 +36,26 @@ import {
 
 const missing = 'Connector not found';
 
+function saved(state: ConnectorState) {
+  if (state.kind === 'error') {
+    return { error: state.message, status: state.kind, tools: 0 };
+  }
+
+  return {
+    error: null,
+    status: state.kind,
+    tools: state.kind === 'connected' ? state.tools.length : 0,
+  };
+}
+
 type ConnectorSummary = Awaited<ReturnType<typeof summaries>>[number];
 
 async function summaries(ownerId: string) {
   return (await listConnectors(ownerId)).connectors.map(
-    ({ tools, url, ...connector }) => ({
+    ({ state, url, ...connector }) => ({
       ...connector,
+      ...saved(state),
       host: new URL(url).host,
-      tools: tools.length,
     })
   );
 }
@@ -54,22 +68,27 @@ async function summary(ownerId: string, id: number) {
   return found(await find(ownerId, id), missing);
 }
 
-const states: Record<
-  ConnectorSummary['status'],
-  (connector: ConnectorSummary) => string
-> = {
-  connected: ({ tools }) => `connected, ${tools} tools`,
-  connecting: () => 'connecting',
-  error: ({ error }) => `failed to connect: ${error ?? 'unknown error'}`,
-  off: () => 'turned off',
-  unauthorized: ({ hasKey }) =>
-    hasKey
-      ? 'needs the user to change its API key in Settings → Connectors'
-      : 'needs the user to sign in from Settings → Connectors',
-};
+function describeStatus(connector: ConnectorSummary) {
+  switch (connector.status) {
+    case 'connected':
+      return `connected, ${connector.tools} tools`;
+    case 'connecting':
+      return 'connecting';
+    case 'error':
+      return `failed to connect: ${connector.error}`;
+    case 'off':
+      return 'turned off';
+    case 'unauthorized':
+      return connector.hasKey
+        ? 'needs the user to change its API key in Settings → Connectors'
+        : 'needs the user to sign in from Settings → Connectors';
+    default:
+      return assertNever(connector);
+  }
+}
 
 function line(connector: ConnectorSummary) {
-  return `- [${connector.id}] ${connector.name} (${connector.host}): ${states[connector.status](connector)}`;
+  return `- [${connector.id}] ${connector.name} (${connector.host}): ${describeStatus(connector)}`;
 }
 
 const id = int({ description: 'The id of the connector.', minimum: 1 });

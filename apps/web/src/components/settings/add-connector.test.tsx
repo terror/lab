@@ -39,7 +39,7 @@ test('a connector is added by its URL and counts its tools', async () => {
 test('picking a service adds it and goes straight to its sign-in, once', async () => {
   const url = 'https://mcp.notion.com/mcp';
 
-  const added = { ...connector, status: 'unauthorized', tools: [], url };
+  const added = { ...connector, state: { kind: 'unauthorized' }, url };
 
   const fetch = stubFetch((_, init) =>
     Response.json({ connectors: init?.method === 'POST' ? [added] : [] })

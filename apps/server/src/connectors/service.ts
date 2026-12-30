@@ -59,16 +59,12 @@ export async function listConnectors(ownerId: string) {
     connectors: rows.map(({ auth, connector }) => {
       const { enabled, id, name, trustReadOnly, url } = connector;
 
-      const state = connectorState(id);
-
       return {
         enabled,
-        error: state.kind === 'error' ? state.message : null,
         hasKey: sealedKey(id, auth) !== undefined,
         id,
         name,
-        status: state.kind,
-        tools: state.kind === 'connected' ? state.tools : [],
+        state: connectorState(id),
         trustReadOnly,
         url,
       };

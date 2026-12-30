@@ -11,7 +11,7 @@ test('a connecting connector updates on its own', async () => {
     Response.json({ connectors: [connector] })
   ).mockResolvedValueOnce(
     Response.json({
-      connectors: [{ ...connector, status: 'connecting', tools: [] }],
+      connectors: [{ ...connector, state: { kind: 'connecting' } }],
     })
   );
 

@@ -22,7 +22,7 @@ import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
-import { retryConnectors } from './connections';
+import { type ConnectorState, retryConnectors } from './connections';
 
 afterEach(clearConnectors);
 
@@ -41,20 +41,26 @@ test('connectors list the tools of their server', async () => {
       connectors: [
         {
           enabled: true,
-          error: null,
           hasKey: false,
           id: body.connectors[0].id,
           name: 'Foo',
-          status: 'connected',
-          tools: [
-            { choice: 'ask', description: 'bar', name: 'read', readOnly: true },
-            {
-              choice: 'ask',
-              description: 'baz',
-              name: 'write',
-              readOnly: false,
-            },
-          ],
+          state: {
+            kind: 'connected',
+            tools: [
+              {
+                choice: 'ask',
+                description: 'bar',
+                name: 'read',
+                readOnly: true,
+              },
+              {
+                choice: 'ask',
+                description: 'baz',
+                name: 'write',
+                readOnly: false,
+              },
+            ],
+          },
           trustReadOnly: false,
           url,
         },
@@ -89,15 +95,9 @@ test('connectors can be turned off, renamed only to unique names, and deleted', 
 
   expect(
     off.body.connectors.map(
-      ({ status, tools }: { status: string; tools: unknown[] }) => [
-        status,
-        tools.length,
-      ]
+      ({ state }: { state: ConnectorState }) => state.kind
     )
-  ).toEqual([
-    ['off', 0],
-    ['connected', 2],
-  ]);
+  ).toEqual(['off', 'connected']);
 
   await call(headers, 'DELETE', `/connectors/${foo.id}`);
 
@@ -137,9 +137,9 @@ test('a connector with an API key that doesn’t work connects once it is change
   });
 
   expect(
-    [added, changed.body.connectors[0]].map(({ hasKey, status }) => [
+    [added, changed.body.connectors[0]].map(({ hasKey, state }) => [
       hasKey,
-      status,
+      state.kind,
     ])
   ).toEqual([
     [true, 'unauthorized'],
@@ -349,7 +349,7 @@ test('each tool of a connector can be allowed or turned off', async () => {
   const id = await chat(headers, { content: 'foo' });
 
   expect({
-    choices: chosen.connectors[0].tools.map(
+    choices: chosen.connectors[0].state.tools.map(
       ({ choice }: { choice: string }) => choice
     ),
     outputs: await toolOutputs(headers, id),
@@ -729,9 +729,9 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
   const [after] = (await call(headers, 'GET', '/connectors')).body.connectors;
 
   expect({
-    after: [after.status, after.tools.length],
+    after: [after.state.kind, after.state.tools.length],
     authorize: [authorize.status, location.pathname],
-    before: connector.status,
+    before: connector.state.kind,
     expired: [expired.status, expired.headers.get('location')],
     failed: [failed.status, failed.headers.get('location')],
     finished: [finished.status, finished.headers.get('location')],
@@ -838,8 +838,8 @@ test('calls that need a new token at the same time share it', async () => {
 
   expect({
     outputs: (await toolOutputs(headers, chatId)).slice(1),
-    status: connectors[0].status,
-  }).toEqual({ outputs: ['read foo', 'read foo'], status: 'connected' });
+    state: connectors[0].state.kind,
+  }).toEqual({ outputs: ['read foo', 'read foo'], state: 'connected' });
 });
 
 test('a connector that couldn’t renew its sign-in is tried again', async () => {
@@ -863,7 +863,7 @@ test('a connector that couldn’t renew its sign-in is tried again', async () =>
 
     await clearConnectors();
 
-    return [body.connectors[0].status, connectors[0].status];
+    return [body.connectors[0].state.kind, connectors[0].state.kind];
   };
 
   expect([await statuses('setDown'), await statuses('setRefusing')]).toEqual([

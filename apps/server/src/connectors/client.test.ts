@@ -10,6 +10,7 @@ import {
   serveStalledMcp,
 } from '../../test/mcp';
 import { withoutListening } from './client';
+import type { ConnectorState } from './connections';
 
 afterEach(clearConnectors);
 
@@ -30,12 +31,10 @@ test('servers that list too many tools fail to connect', async () => {
   const { body } = await call(headers, 'GET', '/connectors');
 
   expect(
-    body.connectors.map(
-      ({ error, status }: { error: string; status: string }) => [status, error]
-    )
+    body.connectors.map(({ state }: { state: ConnectorState }) => state)
   ).toEqual([
-    ['error', 'The server lists too many tools'],
-    ['error', 'The server lists too many tools'],
+    { kind: 'error', message: 'The server lists too many tools' },
+    { kind: 'error', message: 'The server lists too many tools' },
   ]);
 });
 
@@ -51,7 +50,7 @@ test('a server that floods Lab with pings connects and few are answered', async 
 
   await Bun.sleep(100);
 
-  expect([body.connectors[0].status, replied.mock.calls.length]).toEqual([
+  expect([body.connectors[0].state.kind, replied.mock.calls.length]).toEqual([
     'connected',
     10,
   ]);
@@ -88,15 +87,10 @@ test('a server that stops answering while connecting fails and can be deleted', 
     url: server.url,
   });
 
-  const [{ error, id, status }] = body.connectors;
+  const [{ id, state }] = body.connectors;
 
-  expect([
-    status,
-    error,
-    await call(headers, 'DELETE', `/connectors/${id}`),
-  ]).toEqual([
-    'error',
-    'The server took too long to answer',
+  expect([state, await call(headers, 'DELETE', `/connectors/${id}`)]).toEqual([
+    { kind: 'error', message: 'The server took too long to answer' },
     { body: { connectors: [] }, status: 200 },
   ]);
 });

@@ -215,7 +215,7 @@ function Services({
 
         onClose();
 
-        if (added?.status === 'unauthorized') {
+        if (added?.state.kind === 'unauthorized') {
           openSignIn(added.id);
         }
       },
