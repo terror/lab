@@ -1,12 +1,13 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type FauxResponseFactory,
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
-import type { ConversationId } from '@earendil-works/pi-durable';
+import { type ConversationId, InboxDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
@@ -28,10 +29,12 @@ import { script, toolCall } from '../../test/models';
 import { type Person, news, person, say, status } from '../../test/people';
 import { withChatImages } from '../artifacts/copy';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { env } from '../env';
 import { extensions } from '../extensions';
 import { chatImages, readLibrary } from '../library/service';
+import { stopAnswer } from './messages';
 import { sharedExtensions } from './sharing';
 
 type Request = [method: string, path: string, body?: unknown];
@@ -545,6 +548,30 @@ test('stopping or canceling in a shared chat leaves what others asked alone', as
       status: 200,
     },
   });
+});
+
+test('a message waiting in a shared chat survives a stop that is cut off', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id } = await asking(owner, [member]);
+
+  const { body } = await say(member, id, '@Lab bar');
+
+  const conversation = (await harness().conversation(id, BACKGROUND_CONTEXT))!;
+
+  const abort = conversation.abort.bind(conversation);
+
+  spyOn(conversation, 'abort').mockImplementationOnce(async (...args) => {
+    await abort(...args);
+
+    throw new Error('foo');
+  });
+
+  await stopAnswer(owner.id, conversation).catch(() => undefined);
+
+  const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
+
+  expect(inbox?.items.map((item) => item.id)).toEqual([body.id]);
 });
 
 test('a message waiting in a shared chat is only canceled by who wrote it, without its files’ text', async () => {
