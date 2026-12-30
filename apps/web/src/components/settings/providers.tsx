@@ -14,11 +14,13 @@ import {
   useProviderUpdate,
 } from '@/lib/data/providers';
 import { withinSentence } from '@/lib/format';
+import { LOCAL } from '@lab/protocol/local';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { ConnectDialog } from './connect-provider';
+import { LocalModels } from './local-models';
 
 const list = new Intl.ListFormat('en');
 
@@ -34,6 +36,7 @@ function ConnectedProvider({
   provider: Provider;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   const remove = useProviderUpdate(() => removeProviderKey(provider.id));
 
@@ -41,6 +44,12 @@ function ConnectedProvider({
     <ListRow
       actions={
         <>
+          {provider.id === LOCAL && (
+            <Button onClick={() => setTesting(true)} size='sm' variant='quiet'>
+              Test
+            </Button>
+          )}
+          {testing && <LocalModels onClose={() => setTesting(false)} />}
           <Button
             aria-label={`Edit ${provider.name}`}
             onClick={onEdit}

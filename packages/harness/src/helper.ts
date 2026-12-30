@@ -47,7 +47,7 @@ function sessionHeaders({ provider }: HelperModel, id: ConversationId) {
     : {};
 }
 
-function helperOptions(model: HelperModel, maxTokens: number) {
+export function helperOptions(model: HelperModel, maxTokens: number) {
   const [lowest] = getSupportedThinkingLevels(model);
 
   return lowest === undefined || lowest === 'off'

@@ -19,6 +19,7 @@ export {
   type HelperUsage,
   completeHelper,
   helperModels,
+  helperOptions,
 } from './helper';
 export { pages } from './pages';
 export { mcpDescriptions, templates } from './prompts';
