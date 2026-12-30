@@ -7,6 +7,7 @@ import {
   createHash,
   randomBytes,
 } from 'node:crypto';
+import { z } from 'zod';
 
 import { env } from '../env';
 import { db } from './db';
@@ -143,14 +144,28 @@ export async function resealSecrets() {
   }
 }
 
+const credentialSchema = z.object({
+  env: z.record(z.string(), z.string()).optional(),
+  key: z.string().optional(),
+  type: z.literal('api_key'),
+});
+
 function unseal(providerId: string, sealed: string) {
   const opened = unsealWith(sealed, `provider:${providerId}`, keys);
 
   if (!opened) {
     console.error(`Unable to decrypt the ${providerId} credential`);
+
+    return undefined;
   }
 
-  return opened?.value as Credential | undefined;
+  const { data } = credentialSchema.safeParse(opened.value);
+
+  if (!data) {
+    console.error(`Unable to read the ${providerId} credential`);
+  }
+
+  return data;
 }
 
 const cache = new Map<string, Credential | undefined>();

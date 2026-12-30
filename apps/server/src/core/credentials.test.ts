@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createCipheriv, randomBytes } from 'node:crypto';
 
@@ -10,6 +10,7 @@ import {
   keyring,
   resealSecrets,
   seal,
+  sealSecret,
   unsealWith,
 } from './credentials';
 import { db } from './db';
@@ -174,4 +175,23 @@ test('reads and changes of one provider’s key take turns', async () => {
   ]);
 
   await credentials.delete('qux');
+});
+
+test('a credential that is not a key counts as missing and is not logged', async () => {
+  const log = spyOn(console, 'error').mockImplementation(() => undefined);
+
+  await db.insert(schema.providerCredential).values({
+    credential: sealSecret({ key: 1, type: 'api_key' }, 'provider:corge'),
+    providerId: 'corge',
+  });
+
+  onTestFinished(() => credentials.delete('corge'));
+
+  expect({
+    credential: await credentials.read('corge'),
+    logged: log.mock.calls,
+  }).toEqual({
+    credential: undefined,
+    logged: [['Unable to read the corge credential']],
+  });
 });

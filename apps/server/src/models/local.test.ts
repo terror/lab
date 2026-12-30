@@ -2,13 +2,17 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { AgentDoc } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import type { RunEnding } from '@lab/protocol/schemas';
 import { expect, onTestFinished, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
 import { call, chat, create, entries } from '../../test/client';
 import { chatFailure } from '../chats/ending';
+import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { savedModels } from './local';
 import {
   defaultLevel,
   defaultModel,
@@ -296,6 +300,26 @@ test('a server Lab cannot use is not saved', async () => {
     kindLabel: 'Models',
     name: 'Local models',
   });
+});
+
+test('saved models Lab can no longer read count as missing', async () => {
+  const headers = await signInAdmin();
+
+  await connect(headers, serve({ '/v1/models': listed }));
+
+  const table = schema.providerCredential;
+
+  const saved = await savedModels.read('local');
+
+  await db
+    .update(table)
+    .set({ models: [{ id: 'foo' }] })
+    .where(eq(table.providerId, 'local'));
+
+  expect([
+    saved?.models.map(({ id }) => id),
+    await savedModels.read('local'),
+  ]).toEqual([['foo'], undefined]);
 });
 
 test('a chat is answered by a local model, which stays its model while the server is off', async () => {

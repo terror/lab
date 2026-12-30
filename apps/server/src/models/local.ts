@@ -10,6 +10,7 @@ import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completio
 import { schema } from '@lab/db';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL } from '@lab/protocol/local';
+import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -33,6 +34,42 @@ const MAX_OUTPUT = 32_768;
 const table = schema.providerCredential;
 
 type LocalModel = Model<'openai-completions'>;
+
+const savedList = z.array(
+  z.looseObject({
+    api: z.literal('openai-completions'),
+    baseUrl: z.string(),
+    compat: z
+      .looseObject({
+        maxTokensField: z.literal('max_tokens'),
+        supportsDeveloperRole: z.boolean(),
+        supportsMidConvoSystemMessages: z.boolean().optional(),
+        supportsReasoningEffort: z.boolean(),
+        supportsStore: z.boolean(),
+      })
+      .optional(),
+    contextWindow: z.number(),
+    cost: z.object({
+      cacheRead: z.number(),
+      cacheWrite: z.number(),
+      input: z.number(),
+      output: z.number(),
+    }),
+    id: z.string(),
+    input: z.array(z.enum(['image', 'text'])),
+    maxTokens: z.number(),
+    name: z.string(),
+    provider: z.string(),
+    reasoning: z.boolean(),
+    thinkingLevelMap: z
+      .partialRecord(thinkingLevelSchema, z.string().nullable())
+      .optional(),
+  })
+) satisfies z.ZodType<LocalModel[]>;
+
+function readModels(value: unknown) {
+  return savedList.safeParse(value).data;
+}
 
 type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
   Partial<Pick<LocalModel, 'name' | 'thinkingLevelMap'>> & {
@@ -423,7 +460,7 @@ export function localProvider(refresh: Refresh) {
             credential.env.address,
             credential.key ?? NO_KEY,
             signal,
-            stored?.models as LocalModel[] | undefined
+            readModels(stored?.models)
           )
         : [],
     id: LOCAL,
@@ -445,7 +482,9 @@ export const savedModels: ModelsStore = {
       .from(table)
       .where(eq(table.providerId, providerId));
 
-    return row?.models ? { models: row.models as LocalModel[] } : undefined;
+    const models = readModels(row?.models);
+
+    return models && { models };
   },
   write: async (providerId, { models }) => {
     await db
