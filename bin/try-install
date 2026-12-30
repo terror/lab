@@ -128,3 +128,7 @@ grep "^LAB_VERSION=next$" .env
 test -z "$(docker image ls --quiet "$LAB_IMAGE:$version")"
 docker tag "$LAB_IMAGE:next" "$LAB_IMAGE:$version"
 docker tag "$LAB_IMAGE:next-computer" "$LAB_IMAGE:$version-computer"
+
+./lab uninstall --yes | grep "Lab is gone"
+test -z "$(docker volume ls --quiet --filter label=com.docker.compose.project=lab-server)"
+test -n "$(ls backups)"
