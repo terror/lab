@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
 import source from './store.js' with { type: 'text' };
@@ -53,7 +53,9 @@ function server() {
 
   return {
     open() {
-      const { changed, store } = runInNewContext(`${source}; createStore`)(
+      const { changed, store } = runInNewContext(`${source}; createStore`, {
+        setTimeout: (run: () => void) => setTimeout(run, 1),
+      })(
         async (method: string, args: Args) => {
           await Bun.sleep(1);
 
@@ -158,4 +160,20 @@ test('a watcher hears a removed value and nothing after it stops', async () => {
     later: ['bar', null, 'baz'],
     values: ['bar', null],
   });
+});
+
+test('a watcher hears a value that couldn’t be read at first', async () => {
+  const lab = server();
+
+  lab.saved.set('foo', '"bar"');
+
+  spyOn(lab.saved, 'get').mockImplementationOnce(() => {
+    throw new Error('baz');
+  });
+
+  const { values } = seen(lab.open(), 'foo');
+
+  await Bun.sleep(20);
+
+  expect(values).toEqual(['bar']);
 });
