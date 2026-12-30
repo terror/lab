@@ -31,15 +31,17 @@ import { findProject } from '../projects/service';
 import { requirePayer } from '../transcript/payer';
 import { deleteApp } from './apps';
 import { copyArtifact } from './copy';
-import { chatParameter, findArtifact } from './find-app';
+import {
+  chatParameter,
+  findArtifact,
+  foreign,
+  missing,
+  withArtifact,
+  withOwnArtifact,
+} from './find-app';
 import { appPeople, setAppPeople } from './people';
 import { pinArtifact, unpinArtifact } from './pins';
 import { restoreVersion, versionsOf } from './versions';
-
-const missing = (id: string) => failure(`No artifact has the id "${id}".`);
-
-const foreign = (title: string) =>
-  failure(`"${title}" is someone else's, so only they can change it.`);
 
 export const rename = labTool({
   name: 'artifact_rename',
@@ -55,33 +57,24 @@ export const rename = labTool({
       minLength: 1,
     }),
   }),
-  execute: async ({ chat, id, title }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id, title }, api, context) =>
+    withOwnArtifact(api, context, { chat, id }, async (found) => {
+      const conversation = await requireConversation(found.id);
 
-    if (!found) {
-      return missing(id);
-    }
+      await conversation.commit(
+        (tx) =>
+          changeArtifact(tx, conversation.id, id, (current) => ({
+            ...current,
+            title,
+          })),
+        BACKGROUND_CONTEXT
+      );
 
-    if (found.ownerId !== (await requirePayer(api.conversationId))) {
-      return foreign(found.title);
-    }
-
-    const conversation = await requireConversation(found.id);
-
-    await conversation.commit(
-      (tx) =>
-        changeArtifact(tx, conversation.id, id, (current) => ({
-          ...current,
-          title,
-        })),
-      BACKGROUND_CONTEXT
-    );
-
-    return {
-      details: { id, title },
-      output: text(`Renamed "${found.title}" (${id}) to "${title}".`),
-    };
-  },
+      return {
+        details: { id, title },
+        output: text(`Renamed "${found.title}" (${id}) to "${title}".`),
+      };
+    }),
 });
 
 export const move = labTool({
@@ -94,102 +87,89 @@ export const move = labTool({
       int({ description: 'The project id from project_list.', minimum: 1 })
     ),
   }),
-  execute: async ({ chat, id, project_id }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id, project_id }, api, context) =>
+    withOwnArtifact(api, context, { chat, id }, async (found) => {
+      const { artifact, ownerId, title } = found;
 
-    if (!found) {
-      return missing(id);
-    }
+      if (project_id === undefined) {
+        await unpinArtifact(found.id, id);
 
-    const { artifact, ownerId, title } = found;
+        return {
+          details: { id, project: null, title },
+          output: text(`"${title}" (${id}) is not in a project.`),
+        };
+      }
 
-    if (ownerId !== (await requirePayer(api.conversationId))) {
-      return foreign(title);
-    }
+      const project = await findProject(ownerId, project_id);
 
-    if (project_id === undefined) {
-      await unpinArtifact(found.id, id);
+      if (
+        !project ||
+        !(await pinArtifact(
+          ownerId,
+          found.id,
+          id,
+          project.id,
+          artifact.version
+        ))
+      ) {
+        return failure('No project has that id.');
+      }
 
       return {
-        details: { id, project: null, title },
-        output: text(`"${title}" (${id}) is not in a project.`),
+        details: { id, project: project.name, title },
+        output: text(`"${title}" (${id}) is in the project "${project.name}".`),
       };
-    }
-
-    const project = await findProject(ownerId, project_id);
-
-    if (
-      !project ||
-      !(await pinArtifact(ownerId, found.id, id, project.id, artifact.version))
-    ) {
-      return failure('No project has that id.');
-    }
-
-    return {
-      details: { id, project: project.name, title },
-      output: text(`"${title}" (${id}) is in the project "${project.name}".`),
-    };
-  },
+    }),
 });
 
 export const copy = labTool({
   name: 'artifact_copy',
   callers: ['model', 'tools'],
   parameters: obj({ chat: chatParameter, id: artifactId }),
-  execute: async ({ chat, id }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id }, api, context) =>
+    withArtifact(api, context, { chat, id }, async (found) => {
+      const { artifact, ownerId, title } = found;
 
-    if (!found) {
-      return missing(id);
-    }
+      const copied = await copyArtifact(
+        await requirePayer(api.conversationId),
+        { id: found.id, ownerId, shared: await isShared(found.id) },
+        id,
+        artifact
+      );
 
-    const { artifact, ownerId, title } = found;
-
-    const copied = await copyArtifact(
-      await requirePayer(api.conversationId),
-      { id: found.id, ownerId, shared: await isShared(found.id) },
-      id,
-      artifact
-    );
-
-    return {
-      details: { chat: copied, id, title },
-      output: text(
-        `Copied "${title}" (${id}) to its own new chat, ${copied}. The copy has nothing saved yet.`
-      ),
-    };
-  },
+      return {
+        details: { chat: copied, id, title },
+        output: text(
+          `Copied "${title}" (${id}) to its own new chat, ${copied}. The copy has nothing saved yet.`
+        ),
+      };
+    }),
 });
 
 export const versions = readTool({
   name: 'artifact_versions',
   parameters: obj({ chat: chatParameter, id: artifactId }),
-  execute: async ({ chat, id }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id }, api, context) =>
+    withArtifact(api, context, { chat, id }, async (found) => {
+      const { title } = found;
 
-    if (!found) {
-      return missing(id);
-    }
+      if (!(await canOpen(await requirePayer(api.conversationId), found.id))) {
+        return failure(`The versions of "${title}" can't be opened.`);
+      }
 
-    const { title } = found;
+      const items = (
+        await versionsOf(await requireConversation(found.id), id)
+      ).toReversed();
 
-    if (!(await canOpen(await requirePayer(api.conversationId), found.id))) {
-      return failure(`The versions of "${title}" can't be opened.`);
-    }
-
-    const items = (
-      await versionsOf(await requireConversation(found.id), id)
-    ).toReversed();
-
-    return {
-      details: { count: items.length, id, title },
-      output: listing(items, {
-        empty: `"${title}" has no versions.`,
-        line: (item) =>
-          `version ${item.version}: "${item.title}", ${item.content.length} characters, ${new Date(item.at).toISOString().slice(0, 16)}Z`,
-      }),
-    };
-  },
+      return {
+        details: { count: items.length, id, title },
+        output: listing(items, {
+          empty: `"${title}" has no versions.`,
+          line: (item) =>
+            `version ${item.version}: "${item.title}", ${item.content.length} characters, ${new Date(item.at).toISOString().slice(0, 16)}Z`,
+        }),
+      };
+    }),
 });
 
 export const restore = labTool({
@@ -204,34 +184,27 @@ export const restore = labTool({
       minimum: 1,
     }),
   }),
-  execute: async ({ chat, id, version }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id, version }, api, context) =>
+    withOwnArtifact(api, context, { chat, id }, async (found) => {
+      const restored =
+        (await canOpen(found.ownerId, found.id)) &&
+        (await restoreVersion(
+          await requireConversation(found.id),
+          id,
+          version
+        ));
 
-    if (!found) {
-      return missing(id);
-    }
+      if (!restored) {
+        return failure(`"${found.title}" has no version ${version}.`);
+      }
 
-    const userId = await requirePayer(api.conversationId);
-
-    if (found.ownerId !== userId) {
-      return foreign(found.title);
-    }
-
-    const restored =
-      (await canOpen(userId, found.id)) &&
-      (await restoreVersion(await requireConversation(found.id), id, version));
-
-    if (!restored) {
-      return failure(`"${found.title}" has no version ${version}.`);
-    }
-
-    return {
-      details: { id, title: restored.title, version: restored.version },
-      output: text(
-        `Brought back version ${version} of "${restored.title}" (${id}) as version ${restored.version}.`
-      ),
-    };
-  },
+      return {
+        details: { id, title: restored.title, version: restored.version },
+        output: text(
+          `Brought back version ${version} of "${restored.title}" (${id}) as version ${restored.version}.`
+        ),
+      };
+    }),
 });
 
 export const remove = waitingTool({
@@ -293,58 +266,49 @@ export const share = waitingTool({
       description: 'True to share it with them, false to stop sharing it.',
     }),
   }),
-  execute: async ({ chat, id, people, shared }, api, context) => {
-    const found = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id, people, shared }, api, context) =>
+    withOwnArtifact(api, context, { chat, id }, async (found) => {
+      const { id: place, ownerId, title } = found;
 
-    if (!found) {
-      return missing(id);
-    }
+      const { people: picked, problem } = await namedPeople(ownerId, people);
 
-    const { id: place, ownerId, title } = found;
-
-    if (ownerId !== (await requirePayer(api.conversationId))) {
-      return foreign(title);
-    }
-
-    const { people: picked, problem } = await namedPeople(ownerId, people);
-
-    if (!picked) {
-      return failure(problem);
-    }
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: shared
-          ? `Share “${title}” with ${nameList(picked)}`
-          : `Stop sharing “${title}” with ${nameList(picked)}`,
-        summary: [
-          shared
-            ? 'They can use the app and change what’s saved in it. They get your changes to it too, but can’t see its chat.'
-            : 'They lose the app, unless its chat is shared with them too. What they saved in it stays.',
-        ],
-      }),
-      'The user declined to change who it is shared with.',
-      async () => {
-        const now = changedPeople(await appPeople(place, id), picked, shared);
-
-        await setAppPeople(
-          ownerId,
-          place,
-          id,
-          now.map((person) => person.id)
-        );
-
-        return {
-          details: {
-            app: { id, people: now.map(({ name }) => name), title },
-          },
-          output: text(
-            now.length > 0
-              ? `"${title}" (${id}) is shared with ${nameList(now)}.`
-              : `"${title}" (${id}) is not shared with anyone.`
-          ),
-        };
+      if (!picked) {
+        return failure(problem);
       }
-    );
-  },
+
+      return whenApproved(
+        requestApproval(api, context, {
+          action: shared
+            ? `Share “${title}” with ${nameList(picked)}`
+            : `Stop sharing “${title}” with ${nameList(picked)}`,
+          summary: [
+            shared
+              ? 'They can use the app and change what’s saved in it. They get your changes to it too, but can’t see its chat.'
+              : 'They lose the app, unless its chat is shared with them too. What they saved in it stays.',
+          ],
+        }),
+        'The user declined to change who it is shared with.',
+        async () => {
+          const now = changedPeople(await appPeople(place, id), picked, shared);
+
+          await setAppPeople(
+            ownerId,
+            place,
+            id,
+            now.map((person) => person.id)
+          );
+
+          return {
+            details: {
+              app: { id, people: now.map(({ name }) => name), title },
+            },
+            output: text(
+              now.length > 0
+                ? `"${title}" (${id}) is shared with ${nameList(now)}.`
+                : `"${title}" (${id}) is not shared with anyone.`
+            ),
+          };
+        }
+      );
+    }),
 });

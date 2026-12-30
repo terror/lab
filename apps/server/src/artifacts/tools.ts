@@ -25,7 +25,7 @@ import {
 
 import { db } from '../core/db';
 import { requirePayer } from '../transcript/payer';
-import { chatParameter, findArtifact } from './find-app';
+import { chatParameter, findArtifact, withArtifact } from './find-app';
 import {
   addToHome,
   onHome,
@@ -68,22 +68,17 @@ function savedText(
 const stateRead = readTool({
   name: 'artifact_state_read',
   parameters: obj({ chat: chatParameter, id: artifactId }),
-  execute: async ({ chat, id }, api, context) => {
-    const artifact = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id }, api, context) =>
+    withArtifact(api, context, { chat, id }, async (artifact) => {
+      const { title } = artifact;
 
-    if (!artifact) {
-      return failure(`No artifact has the id "${id}".`);
-    }
+      const values = await readValues(artifact.id, id);
 
-    const { title } = artifact;
-
-    const values = await readValues(artifact.id, id);
-
-    return {
-      details: { id, keys: values.length, title },
-      output: text(savedText(title, id, values)),
-    };
-  },
+      return {
+        details: { id, keys: values.length, title },
+        output: text(savedText(title, id, values)),
+      };
+    }),
 });
 
 function checked(value: string) {
@@ -131,42 +126,38 @@ const stateUpdate = labTool({
       );
     }
 
-    const artifact = await findArtifact(api, context, { chat, id });
+    return withArtifact(api, context, { chat, id }, async (artifact) => {
+      const { ownerId, title } = artifact;
 
-    if (!artifact) {
-      return failure(`No artifact has the id "${id}".`);
-    }
+      const result = await changeValue(
+        { ownerId, userId: await requirePayer(api.conversationId) },
+        artifact.id,
+        id,
+        key,
+        (current) => {
+          if (value !== undefined) {
+            return checked(value);
+          }
 
-    const { ownerId, title } = artifact;
+          if (current === null) {
+            return { error: `"${title}" has nothing saved under "${key}".` };
+          }
 
-    const result = await changeValue(
-      { ownerId, userId: await requirePayer(api.conversationId) },
-      artifact.id,
-      id,
-      key,
-      (current) => {
-        if (value !== undefined) {
-          return checked(value);
+          const next = applyEdits(current, edits ?? []);
+
+          return 'error' in next ? next : checked(next.content);
         }
+      );
 
-        if (current === null) {
-          return { error: `"${title}" has nothing saved under "${key}".` };
-        }
-
-        const next = applyEdits(current, edits ?? []);
-
-        return 'error' in next ? next : checked(next.content);
+      if ('error' in result) {
+        return failure(result.error);
       }
-    );
 
-    if ('error' in result) {
-      return failure(result.error);
-    }
-
-    return {
-      details: { id, key, title },
-      output: text(`Changed "${key}" in "${title}" (${id}).`),
-    };
+      return {
+        details: { id, key, title },
+        output: text(`Changed "${key}" in "${title}" (${id}).`),
+      };
+    });
   },
 });
 
@@ -285,39 +276,34 @@ const home = labTool({
     }),
     size: opt(size),
   }),
-  execute: async ({ chat, id, shown, size: chosen }, api, context) => {
-    const artifact = await findArtifact(api, context, { chat, id });
+  execute: ({ chat, id, shown, size: chosen }, api, context) =>
+    withArtifact(api, context, { chat, id }, async (artifact) => {
+      const { title } = artifact;
+      const userId = await requirePayer(api.conversationId);
 
-    if (!artifact) {
-      return failure(`No artifact has the id "${id}".`);
-    }
+      if (shown) {
+        await addToHome(db, [userId], artifact.id, id);
 
-    const { title } = artifact;
-    const userId = await requirePayer(api.conversationId);
-
-    if (shown) {
-      await addToHome(db, [userId], artifact.id, id);
-
-      if (chosen) {
-        await sizeOnHome(
-          userId,
-          { artifactId: id, conversationId: artifact.id },
-          chosen
-        );
+        if (chosen) {
+          await sizeOnHome(
+            userId,
+            { artifactId: id, conversationId: artifact.id },
+            chosen
+          );
+        }
+      } else {
+        await removeFromHome(userId, artifact.id, id);
       }
-    } else {
-      await removeFromHome(userId, artifact.id, id);
-    }
 
-    return {
-      details: { id, shown, title },
-      output: text(
-        shown
-          ? `"${title}" (${id}) is on the user's home page.`
-          : `"${title}" (${id}) is off the user's home page.`
-      ),
-    };
-  },
+      return {
+        details: { id, shown, title },
+        output: text(
+          shown
+            ? `"${title}" (${id}) is on the user's home page.`
+            : `"${title}" (${id}) is off the user's home page.`
+        ),
+      };
+    }),
 });
 
 export const apps = defineExtension({
