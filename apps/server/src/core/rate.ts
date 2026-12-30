@@ -13,14 +13,26 @@ const buckets = {
   uploads: 30,
 };
 
-const hits = new Map<string, number[]>();
+export const hits = new Map<string, number[]>();
 
 export type Bucket = keyof typeof buckets;
+
+function forget(before: number) {
+  for (const [key, times] of hits) {
+    if (times.some((at) => at > before)) {
+      return;
+    }
+
+    hits.delete(key);
+  }
+}
 
 export function take(bucket: Bucket, id: string) {
   const key = `${bucket}:${id}`;
 
   const now = Date.now();
+
+  forget(now - MINUTE);
 
   const recent = (hits.get(key) ?? []).filter((at) => at > now - MINUTE);
 
@@ -30,6 +42,7 @@ export function take(bucket: Bucket, id: string) {
     return Math.max(1, Math.ceil((oldest + MINUTE - now) / 1000));
   }
 
+  hits.delete(key);
   hits.set(key, [...recent, now]);
 
   return undefined;
