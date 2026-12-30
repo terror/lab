@@ -6,6 +6,7 @@ import { libraryQueryKey } from './library';
 import { memoryQueryOptions } from './memory';
 import { invalidateAll } from './mutations';
 import { preferencesQueryOptions } from './preferences';
+import { projectFilesKey } from './project-files';
 import { projectsQueryOptions } from './projects';
 import { schedulesQueryOptions } from './schedules';
 import { skillsQueryOptions } from './skills';
@@ -20,6 +21,7 @@ const agentWritable = [
   libraryQueryKey,
   preferencesQueryOptions.queryKey,
   projectsQueryOptions.queryKey,
+  projectFilesKey,
   schedulesQueryOptions.queryKey,
   skillsQueryOptions.queryKey,
   usageQueryKey,

@@ -313,6 +313,18 @@ const validators = {
   preferences_update: details({ change: settings, preferences: opt(settings) }),
   project_create: details({ project: opt(project) }),
   project_delete: details({ chats: opt(int()), project }),
+  project_file_add: details({
+    file: opt(record({ id: int(), name: str() })),
+    project: opt(project),
+  }),
+  project_file_delete: details({
+    file: opt(record({ id: int(), name: str() })),
+    project: opt(project),
+  }),
+  project_file_list: details({
+    count: int(),
+    files: arr(record({ id: int(), name: str() })),
+  }),
   project_file_read: details({ ...passage, id: int(), name: opt(str()) }),
   project_list: details({ count: int(), projects: arr(project) }),
   project_update: details({ project: opt(project) }),

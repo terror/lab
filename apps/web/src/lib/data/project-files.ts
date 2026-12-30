@@ -8,8 +8,10 @@ import { projectsQueryOptions } from './projects';
 
 const limit = { chars: MAX_ATTACHMENT_TEXT, model: 'a project' };
 
+export const projectFilesKey = ['project-files'];
+
 function filesKey(projectId: number) {
-  return ['project-files', projectId];
+  return [...projectFilesKey, projectId];
 }
 
 export function useProjectFiles(projectId: number) {

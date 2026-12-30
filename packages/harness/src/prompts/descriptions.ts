@@ -53,6 +53,9 @@ import planUpdate from './tools/plan_update.jinja' with { type: 'text' };
 import preferencesUpdate from './tools/preferences_update.jinja' with { type: 'text' };
 import projectCreate from './tools/project_create.jinja' with { type: 'text' };
 import projectDelete from './tools/project_delete.jinja' with { type: 'text' };
+import projectFileAdd from './tools/project_file_add.jinja' with { type: 'text' };
+import projectFileDelete from './tools/project_file_delete.jinja' with { type: 'text' };
+import projectFileList from './tools/project_file_list.jinja' with { type: 'text' };
 import projectFileRead from './tools/project_file_read.jinja' with { type: 'text' };
 import projectList from './tools/project_list.jinja' with { type: 'text' };
 import projectUpdate from './tools/project_update.jinja' with { type: 'text' };
@@ -144,6 +147,9 @@ export const descriptions = {
   preferencesUpdate: fixed(preferencesUpdate),
   projectCreate: fixed(projectCreate),
   projectDelete: fixed(projectDelete),
+  projectFileAdd: fixed(projectFileAdd),
+  projectFileDelete: fixed(projectFileDelete),
+  projectFileList: fixed(projectFileList),
   projectFileRead: template<{ length: number }>(projectFileRead),
   projectList: fixed(projectList),
   projectUpdate: fixed(projectUpdate),
