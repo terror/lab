@@ -2,7 +2,7 @@ import {
   GenerationTask,
   defineTask,
   hook,
-  runEndTask,
+  hookTask,
 } from '@earendil-works/pi-durable';
 import {
   type MemoryState,
@@ -136,7 +136,7 @@ export const tidy = {
         );
 
         return doc && needsTidy(doc)
-          ? { tasks: [runEndTask(TidyTask, {})] }
+          ? { tasks: [hookTask(TidyTask, {})] }
           : undefined;
       },
     }),

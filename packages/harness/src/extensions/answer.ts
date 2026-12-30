@@ -49,7 +49,9 @@ export const answer = defineExtension({
         }
       },
       onYield: (message) =>
-        empty(message) ? { continue: CONTINUE_PROMPT } : undefined,
+        empty(message)
+          ? { kind: 'continue', continue: CONTINUE_PROMPT }
+          : undefined,
     }),
   ],
   name: 'lab.answer',

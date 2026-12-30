@@ -19,7 +19,7 @@ export type ToolResult = {
 export type ToolProgress = {
   details?: unknown;
   output?: string;
-  status: 'pending' | 'running' | 'done';
+  status: NonNullable<LiveState['tools']>[number]['status'];
 };
 
 export type Results = ReadonlyMap<string, ToolResult>;

@@ -10,7 +10,7 @@ import {
   defineExtension,
   defineTask,
   hook,
-  runEndTask,
+  hookTask,
 } from '@earendil-works/pi-durable';
 
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
@@ -181,7 +181,7 @@ export function title(onHelperUsage: HelperUsage) {
             return undefined;
           }
 
-          return { tasks: [runEndTask(GenerateTitle, {})] };
+          return { tasks: [hookTask(GenerateTitle, {})] };
         },
       }),
     ],

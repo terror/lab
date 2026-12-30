@@ -178,7 +178,7 @@ function ownLimits(extension: Extension): Extension {
           context
         );
 
-        return limitOutput(result, api, context);
+        return result.kind ? result : limitOutput(result, api, context);
       },
       outputLimits,
     })),

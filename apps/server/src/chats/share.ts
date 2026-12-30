@@ -73,7 +73,7 @@ export async function shareChat(
       }
 
       await configure(change, id, sharedAgent);
-      await conversation.submit(change, { entry, type: 'write' });
+      await conversation.admit(change, { entry, type: 'write' });
     }, BACKGROUND_CONTEXT);
 
     return true;

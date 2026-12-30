@@ -40,7 +40,7 @@ export async function retryAnswer(
   try {
     await conversation.commit(async (tx) => {
       await configure(tx, conversation.id, change);
-      await conversation.submit(tx, { type: 'continue' });
+      await conversation.admit(tx, { type: 'continue' });
     }, BACKGROUND_CONTEXT);
   } catch (error) {
     if (error instanceof ConversationBusy) {
