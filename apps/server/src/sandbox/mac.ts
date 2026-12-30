@@ -1,5 +1,10 @@
 import { type Mac, userDocs } from '@lab/harness';
-import type { MacListing, MacReply, MacRequest } from '@lab/protocol/mac';
+import {
+  type MacReply,
+  type MacRequest,
+  macListingSchema,
+} from '@lab/protocol/mac';
+import { z } from 'zod';
 
 import { readUserDoc } from '../core/user-docs';
 import type { SandboxProvider } from './provider';
@@ -18,13 +23,23 @@ type Work = Unaddressed<Exclude<MacRequest, { kind: 'cancel' }>>;
 
 export type SearchOptions = Omit<Extract<Work, { kind: 'search' }>, 'kind'>;
 
-type Result =
-  | Exclude<
-      MacReply,
-      { asking: unknown } | { error: unknown } | { output: unknown }
-    >
-  | { content: Uint8Array }
-  | { missing: true };
+const answerSchemas = {
+  list: macListingSchema,
+  read: z.union([
+    z.object({ content: z.instanceof(Uint8Array) }),
+    z.object({ missing: z.literal(true) }),
+  ]),
+  run: z.object({ exitCode: z.int() }),
+  search: macListingSchema,
+  write: z.object({ done: z.literal(true) }),
+} satisfies Record<Work['kind'], z.ZodType>;
+
+type Answers = {
+  [Kind in Work['kind']]: z.infer<(typeof answerSchemas)[Kind]>;
+};
+
+const answers: { [Kind in Work['kind']]: z.ZodType<Answers[Kind]> } =
+  answerSchemas;
 
 export type MacChange = {
   onAsking?: (asking: boolean) => void;
@@ -35,7 +50,7 @@ type Pending = {
   onAsking: (asking: boolean) => void;
   onOutput: (chunk: Uint8Array) => void;
   reject: (error: Error) => void;
-  resolve: (result: Result) => void;
+  resolve: (answer: unknown) => void;
 };
 
 type Link = {
@@ -160,10 +175,10 @@ export async function reachMac(
   }
 }
 
-async function ask(
+async function ask<Kind extends Work['kind']>(
   ownerId: string,
   mac: Mac,
-  work: Work,
+  work: Work & { kind: Kind },
   {
     onAsking,
     onOutput = () => {},
@@ -178,7 +193,7 @@ async function ask(
 
   const id = crypto.randomUUID();
 
-  const { promise, reject, resolve } = Promise.withResolvers<Result>();
+  const { promise, reject, resolve } = Promise.withResolvers<unknown>();
 
   const finished = new AbortController();
 
@@ -218,7 +233,13 @@ async function ask(
   try {
     link.send({ id, ...work });
 
-    return await promise;
+    const { data, success } = answers[work.kind].safeParse(await promise);
+
+    if (!success) {
+      throw new Error("The user's Mac gave an answer Lab didn't expect.");
+    }
+
+    return data;
   } finally {
     clearTimeout(timer);
     finished.abort();
@@ -230,44 +251,30 @@ function transferMs(bytes: number) {
   return ANSWER_MS + bytes / SLOWEST_BYTES_PER_MS;
 }
 
-function unexpected(): never {
-  throw new Error("The user's Mac gave an answer Lab didn't expect.");
-}
-
-function listing(result: Result): MacListing {
-  return 'lines' in result ? result : unexpected();
-}
-
 export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
   return {
-    list: async (path: string, limit: number) =>
-      listing(
-        await ask(
-          ownerId,
-          mac,
-          { kind: 'list', limit, path },
-          { signal: change?.signal }
-        )
+    list: (path: string, limit: number) =>
+      ask(
+        ownerId,
+        mac,
+        { kind: 'list', limit, path },
+        { signal: change?.signal }
       ),
     provider: {
       read: async (_computer, path, limit) => {
-        const result = await ask(
+        const answer = await ask(
           ownerId,
           mac,
           { kind: 'read', limit, path },
           { signal: change?.signal, timeoutMs: transferMs(limit) }
         );
 
-        if ('missing' in result) {
-          return undefined;
-        }
-
-        return 'content' in result ? result.content : unexpected();
+        return 'content' in answer ? answer.content : undefined;
       },
-      run: async (_computer, { command, onOutput, signal, timeoutMs }) => {
+      run: (_computer, { command, onOutput, signal, timeoutMs }) => {
         const decoder = new TextDecoder();
 
-        const result = await ask(
+        return ask(
           ownerId,
           mac,
           { command, kind: 'run', timeoutMs },
@@ -279,11 +286,9 @@ export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
             timeoutMs: timeoutMs + EXIT_MS,
           }
         );
-
-        return 'exitCode' in result ? result : unexpected();
       },
       write: async (_computer, path, content) => {
-        const result = await ask(
+        await ask(
           ownerId,
           mac,
           {
@@ -293,20 +298,14 @@ export function macTools(ownerId: string, mac: Mac, change?: MacChange) {
           },
           { ...change, timeoutMs: transferMs(content.byteLength) }
         );
-
-        if (!('done' in result)) {
-          unexpected();
-        }
       },
     } satisfies Pick<SandboxProvider, 'read' | 'run' | 'write'>,
-    search: async (options: SearchOptions) =>
-      listing(
-        await ask(
-          ownerId,
-          mac,
-          { kind: 'search', ...options },
-          { signal: change?.signal }
-        )
+    search: (options: SearchOptions) =>
+      ask(
+        ownerId,
+        mac,
+        { kind: 'search', ...options },
+        { signal: change?.signal }
       ),
   };
 }
