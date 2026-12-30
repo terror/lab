@@ -234,6 +234,50 @@ test('emptying the trash deletes only what was in it when you were asked', async
   });
 });
 
+test('emptying the trash says what you restored while it asked', async () => {
+  const headers = await signIn();
+
+  const trash = async (title: string) => {
+    const id = await create(headers);
+
+    await call(headers, 'PATCH', `/conversations/${id}`, { title });
+    await call(headers, 'DELETE', `/conversations/${id}`);
+
+    return id;
+  };
+
+  const restored = await trash('foo');
+  const deleted = await trash('bar');
+
+  const listed = (await call(headers, 'GET', '/trash')).body.items;
+
+  emptyTrash();
+
+  const { body: asked } = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+  });
+
+  await untilAsked(headers, asked.id, 'qux');
+
+  await call(headers, 'POST', `/trash/conversation/${restored}/restore`);
+  await call(headers, 'DELETE', `/trash/conversation/${deleted}`);
+
+  await answer(headers, asked.id, 'qux', 'approved');
+  await settle(asked.id);
+
+  const [details] = await toolDetails(headers, asked.id);
+
+  expect({
+    items: (details as { items: unknown }).items,
+    outputs: await toolOutputs(headers, asked.id),
+  }).toEqual({
+    items: listed.filter(({ id }: { id: number }) => id === deleted),
+    outputs: [
+      'Permanently deleted “bar”. Left “foo” alone, no longer in the Trash.',
+    ],
+  });
+});
+
 test('Lab shares a chat, or takes people out of it, only once you approve', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 

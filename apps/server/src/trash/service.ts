@@ -1,12 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { assertNever } from '@lab/protocol/assert';
 import { type TrashKind, trashKinds } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
 import { report } from '../core/report';
 import { conversations } from './chats';
 import { projects } from './projects';
-import type { Trashable } from './trashable';
+import type { Purge, Trashable } from './trashable';
 
 const claims = new Set<string>();
 
@@ -74,8 +75,16 @@ export async function restoreFromTrash(
   return restored ?? false;
 }
 
-export function purgeFromTrash(kind: TrashKind, ownerId: string, id: number) {
-  return claimed(kind, ownerId, id, () => trashables[kind].purge(ownerId, id));
+export async function purgeFromTrash(
+  kind: TrashKind,
+  ownerId: string,
+  id: number
+): Promise<Purge> {
+  const purge = await claimed(kind, ownerId, id, () =>
+    trashables[kind].purge(ownerId, id)
+  );
+
+  return purge ?? { status: 'kept' };
 }
 
 export async function listTrash(ownerId: string) {
@@ -103,19 +112,31 @@ export async function purgeAll<T extends { id: number; kind: TrashKind }>(
 ) {
   const chats = new Array<ConversationId>();
   const failed = new Array<T>();
+  const kept = new Array<T>();
 
   for (const item of items) {
     try {
-      chats.push(
-        ...((await purgeFromTrash(item.kind, ownerId, item.id)) ?? [])
-      );
+      const purge = await purgeFromTrash(item.kind, ownerId, item.id);
+
+      switch (purge.status) {
+        case 'purged':
+          chats.push(...purge.chats);
+          break;
+        case 'kept':
+          kept.push(item);
+          break;
+        case 'gone':
+          break;
+        default:
+          assertNever(purge);
+      }
     } catch (error) {
       report(error);
       failed.push(item);
     }
   }
 
-  return { chats, failed };
+  return { chats, failed, kept };
 }
 
 export async function emptyTrash(ownerId: string) {
