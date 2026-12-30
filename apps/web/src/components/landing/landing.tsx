@@ -7,8 +7,8 @@ import { type Entry, GoogleButton } from './google-button';
 import { RestartDemo } from './restart-demo';
 import { poseOf, RunPanel } from './run-panel';
 import { Say, Section } from './section';
-import { SharedChat } from './shared-chat';
 import { useRun } from './use-run';
+import { Week } from './week';
 
 const CODE = 'https://github.com/terror/lab';
 
@@ -16,25 +16,6 @@ const pages = [
   { href: '/privacy.html', name: 'Privacy' },
   { href: '/terms.html', name: 'Terms' },
   { href: CODE, name: 'GitHub' },
-];
-
-const extras = [
-  {
-    name: 'Small apps',
-    text: 'Ask for one and Lab builds it. It keeps its data, updates live on everyone’s screen and stays on your home page.',
-  },
-  {
-    name: 'Scheduled tasks',
-    text: 'Every weekday at 5 PM, or only when something changes.',
-  },
-  {
-    name: 'Memory',
-    text: 'Lab remembers what you tell it. Read a memory, change it or have it forgotten.',
-  },
-  {
-    name: 'Shared chats',
-    text: 'Bring in family and friends. Lab answers when someone writes @Lab, and everyone in the chat sees all of it.',
-  },
 ];
 
 const inlineLink =
@@ -120,26 +101,11 @@ export function Landing({
             </Say>
             <RestartDemo />
           </Section>
-          <Section
-            className='flex flex-col justify-between gap-x-16 gap-y-10 bench:flex-row'
-            side='right'
-          >
-            <div className='w-full max-w-120'>
-              <Say title='The rest of the week'>
-                <p>The same agent, for everyday things.</p>
-              </Say>
-              <dl className='mt-8 flex flex-col gap-5'>
-                {extras.map(({ name, text }) => (
-                  <div key={name}>
-                    <dt className='font-medium'>{name}</dt>
-                    <dd className='text-pretty text-muted-foreground'>
-                      {text}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <SharedChat />
+          <Section className='flex flex-col gap-10' side='right'>
+            <Say title='The rest of the week'>
+              <p>The same agent, for everyday things. These are examples.</p>
+            </Say>
+            <Week />
           </Section>
           <Section
             className='flex flex-col justify-between gap-x-16 gap-y-14 bench:flex-row'
