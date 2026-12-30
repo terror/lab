@@ -35,7 +35,7 @@ const table = schema.providerCredential;
 type LocalModel = Model<'openai-completions'>;
 
 type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
-  Partial<Pick<LocalModel, 'name' | 'reasoning'>> & {
+  Partial<Pick<LocalModel, 'name' | 'thinkingLevelMap'>> & {
     guessed?: boolean;
     images: boolean;
     load?: () => Promise<unknown>;
@@ -86,10 +86,17 @@ const ollamaModels = z.object({
     z.object({
       capabilities: z.array(z.string()),
       details: z.object({ context_length: count.nullish() }),
+      digest: z.string(),
       name: z.string(),
       remote_host: z.string().optional(),
     })
   ),
+});
+
+const ollamaDetails = z.object({
+  thinking: z
+    .object({ values: z.array(z.union([z.boolean(), z.string()])) })
+    .nullish(),
 });
 
 const ollamaLoaded = z.object({
@@ -116,6 +123,53 @@ async function fromLmStudio(ask: Ask): Promise<Found[]> {
     }));
 }
 
+type Thinking = NonNullable<LocalModel['thinkingLevelMap']>;
+
+const levels = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+const switched: Thinking = {
+  high: 'high',
+  low: null,
+  medium: null,
+  minimal: null,
+  off: 'none',
+};
+
+const thinkers = new Map<string, Thinking>();
+
+async function thinkingOf(ask: Ask, name: string, digest: string) {
+  const known = thinkers.get(digest);
+
+  if (known) {
+    return known;
+  }
+
+  const shown = await ask('/api/show', { model: name })
+    .then((body) => ollamaDetails.parse(body))
+    .catch(() => undefined);
+
+  const values = shown?.thinking?.values;
+
+  const named = levels.filter((level) => values?.includes(level));
+
+  const thinking: Thinking =
+    values && named.length > 0
+      ? {
+          ...Object.fromEntries(
+            levels.map((level) => [level, named.includes(level) ? level : null])
+          ),
+          off:
+            values.includes(false) || values.includes('none') ? 'none' : null,
+        }
+      : switched;
+
+  if (shown) {
+    thinkers.set(digest, thinking);
+  }
+
+  return thinking;
+}
+
 async function fromOllama(ask: Ask): Promise<Found[]> {
   const [{ models }, loaded] = await Promise.all([
     ask('/api/tags').then((body) => ollamaModels.parse(body)),
@@ -126,21 +180,25 @@ async function fromOllama(ask: Ask): Promise<Found[]> {
     loaded.models.map(({ context_length, name }) => [name, context_length])
   );
 
-  return models
-    .filter(
-      ({ capabilities, remote_host }) =>
-        !remote_host && capabilities.includes('tools')
-    )
-    .map(({ capabilities, details, name }) => ({
+  const usable = models.filter(
+    ({ capabilities, remote_host }) =>
+      !remote_host && capabilities.includes('tools')
+  );
+
+  return Promise.all(
+    usable.map(async ({ capabilities, details, digest, name }) => ({
       contextWindow: windows.get(name) ?? assumed(details.context_length),
       guessed: !windows.has(name),
       id: name,
       images: capabilities.includes('vision'),
-      reasoning: capabilities.includes('thinking'),
+      ...(capabilities.includes('thinking') && {
+        thinkingLevelMap: await thinkingOf(ask, name, digest),
+      }),
       ...(!windows.has(name) && {
         load: () => ask('/api/generate', { model: name }),
       }),
-    }));
+    }))
+  );
 }
 
 function fromOpenAi({ data }: z.infer<typeof openAiModels>): Found[] {
@@ -232,7 +290,9 @@ async function discover(
   );
 
   return found.map(({ guessed, id, images, name = id, ...model }) => {
-    const { reasoning = false } = model;
+    const { thinkingLevelMap } = model;
+
+    const reasoning = thinkingLevelMap !== undefined;
 
     const contextWindow =
       (guessed ? windows.get(id) : undefined) ?? model.contextWindow;
@@ -254,7 +314,7 @@ async function discover(
       name,
       provider: LOCAL,
       reasoning,
-      ...(reasoning && { thinkingLevelMap: { off: 'none' } }),
+      ...(reasoning && { thinkingLevelMap }),
     };
   });
 }
