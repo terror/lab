@@ -33,7 +33,9 @@ export async function removeProviderKey(id: string) {
   await call(client.providers[':id'].$delete({ param: { id } }));
 }
 
-export function useProviderUpdate(mutationFn: () => Promise<void>) {
+export function useProviderUpdate<T = void>(
+  mutationFn: (value: T) => Promise<void>
+) {
   return useRefreshMutation(mutationFn, {
     onSuccess: (_, queryClient) =>
       invalidateAll(queryClient, [

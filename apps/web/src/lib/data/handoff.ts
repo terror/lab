@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { authClient } from './auth';
 
 const SCHEME = 'com.scalzulli.lab.desktop';
@@ -32,17 +34,21 @@ export async function askBrowser() {
   return verifier;
 }
 
-export async function offerHandoff(challenge: string) {
-  const { data } = await authClient.$fetch<{ token: string }>(
-    '/handoff/offer',
-    { body: { challenge }, method: 'POST' }
-  );
+const offerSchema = z.object({ token: z.string() });
 
-  if (!data) {
+export async function offerHandoff(challenge: string) {
+  const { data } = await authClient.$fetch('/handoff/offer', {
+    body: { challenge },
+    method: 'POST',
+  });
+
+  const offer = offerSchema.safeParse(data);
+
+  if (!offer.success) {
     throw new Error('Couldn’t open Lab. Try again.');
   }
 
-  return `${SCHEME}://signed-in?token=${data.token}`;
+  return `${SCHEME}://signed-in?token=${offer.data.token}`;
 }
 
 export async function acceptHandoff(token: string, verifier: string) {
