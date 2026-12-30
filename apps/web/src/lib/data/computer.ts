@@ -104,7 +104,7 @@ export function useChooseFolder() {
       };
     },
     {
-      invalidate: [computerQueryOptions.queryKey],
+      invalidate: [computerQueryOptions.queryKey, deviceQueryOptions.queryKey],
       onSuccess: async (chosen, queryClient) => {
         if (chosen) {
           await showSaved(chosen.saved, queryClient);

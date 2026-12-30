@@ -21,15 +21,17 @@ export function MacLink() {
 
   const mac = linked ? places?.mac : undefined;
 
-  const ask = device?.ask;
-
   useEffect(() => {
-    if (mac && ask !== undefined && mac.ask !== ask) {
-      const { folder, id, name } = mac;
+    if (!mac || !device?.folder) {
+      return;
+    }
 
+    const { ask, folder, id, name } = device;
+
+    if (mac.ask !== ask || mac.folder !== folder || mac.name !== name) {
       change({ mac: { ask, folder, id, name } });
     }
-  }, [ask, change, mac]);
+  }, [change, device, mac]);
 
   const left = shared !== undefined && places !== undefined && !linked;
 
