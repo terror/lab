@@ -897,6 +897,34 @@ test('someone added to a chat that is not shared cannot open it', async () => {
   expect(await status(member.headers, 'GET', `/conversations/${id}`)).toBe(404);
 });
 
+test('search finds what a shared branch shows from before it split off, but none from after', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const id = await chat(owner.headers, { content: 'bar' });
+
+  await say(owner, id, 'baz');
+  await settle(id);
+
+  const messages = (await entries(owner.headers, id)).filter(
+    ({ kind }) => kind === MESSAGE_KIND
+  );
+
+  const branched = await branch(owner.headers, id, {
+    content: 'qux',
+    entryId: messages[1]?.id,
+    kind: 'edit',
+  });
+
+  await call(owner.headers, 'PUT', `/conversations/${branched}/people`, {
+    people: [member.id],
+  });
+
+  expect([
+    (await searched(member, 'bar')).chats,
+    (await searched(member, 'baz')).chats,
+  ]).toEqual([[[branched, null, [{ match: true, text: 'bar' }]]], []]);
+});
+
 test('search finds a shared chat only for the people in it', async () => {
   const [owner, member, former] = await Promise.all([
     person(),
