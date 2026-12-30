@@ -90,7 +90,7 @@ function rewoundResult(
   { artifacts, created }: Rewind,
   message: ToolResultMessage
 ): Rewind {
-  if (message.isError || !appWriters.has(message.toolName)) {
+  if (!appWriters.has(message.toolName)) {
     return { artifacts, created };
   }
 
