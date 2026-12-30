@@ -14,7 +14,12 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
-import { MESSAGE_LENGTH, selectConnectors } from './messages';
+import {
+  MESSAGE_LENGTH,
+  selectConnectors,
+  stopAnswer,
+  submitMessage,
+} from './messages';
 import { sharedAgent, sharedExtensions } from './sharing';
 
 test('messages longer than the limit are rejected', async () => {
@@ -182,11 +187,7 @@ test('stopping an answer returns the messages it withdrew even if naming the cha
 
   const error = new Error('foo');
 
-  const commit = conversation.commit.bind(conversation);
-
-  spyOn(conversation, 'commit')
-    .mockImplementationOnce(commit)
-    .mockRejectedValueOnce(error);
+  spyOn(conversation, 'commit').mockRejectedValueOnce(error);
 
   const open = harness().conversation.bind(harness());
 
@@ -199,6 +200,35 @@ test('stopping an answer returns the messages it withdrew even if naming the cha
   ).toEqual({ body: { withdrawn: [draft] }, status: 200 });
 
   expect(logged.mock.calls).toEqual([[error]]);
+});
+
+test('stopping an answer returns a message that arrives meanwhile', async () => {
+  const headers = await signIn();
+
+  script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await pendingToolCall(headers, body.id);
+
+  const conversation = (await harness().conversation(
+    body.id,
+    BACKGROUND_CONTEXT
+  ))!;
+
+  const abort = conversation.abort.bind(conversation);
+
+  spyOn(conversation, 'abort').mockImplementationOnce(async (...args) => {
+    await submitMessage(conversation, { attachments: [], content: 'bar' });
+
+    return abort(...args);
+  });
+
+  expect(await stopAnswer('foo', conversation)).toEqual([
+    { attachments: [], content: 'bar' },
+  ]);
 });
 
 test('a chat shared while a message is sent keeps only the shared tools', async () => {

@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { copyJson } from '@earendil-works/chord/json';
 import {
   AgentDoc,
   type Conversation,
@@ -10,6 +9,7 @@ import {
   type InboxState,
   type SubmissionId,
   type UserInput,
+  type WithdrawnInput,
   configure,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
@@ -172,8 +172,6 @@ export function entryAttachments(entry: EntryRecord) {
   );
 }
 
-type QueuedInput = Exclude<InboxItem, { mode: 'write' }>;
-
 function queuedInputs({ items }: InboxState) {
   return items.flatMap((item) => (item.mode === 'write' ? [] : [item]));
 }
@@ -210,7 +208,7 @@ export async function checkWithdraw(
   }
 }
 
-function queuedDrafts(items: readonly QueuedInput[]) {
+function queuedDrafts(items: readonly WithdrawnInput[]) {
   return items.flatMap((item) => {
     const data = item.entry && messageData(item.entry);
 
@@ -226,20 +224,13 @@ function queuedDrafts(items: readonly QueuedInput[]) {
 }
 
 export async function stopAnswer(userId: string, conversation: Conversation) {
-  const [queued] = await Promise.all([
-    conversation.commit(
-      async (tx) =>
-        queuedInputs(
-          copyJson(await tx.doc(InboxDoc, conversation.id), {
-            omitUndefinedProperties: true,
-          }) as InboxState
-        ),
-      BACKGROUND_CONTEXT
-    ),
-    conversation.abort(BACKGROUND_CONTEXT),
-  ]);
+  const { withdrawn } = await conversation.abort(BACKGROUND_CONTEXT);
 
-  const own = (item: QueuedInput) =>
+  const queued = withdrawn.filter(
+    ({ conversationId }) => conversationId === conversation.id
+  );
+
+  const own = (item: WithdrawnInput) =>
     (queuedAuthor(item)?.id ?? userId) === userId;
 
   for (const item of queued.filter((other) => !own(other))) {
