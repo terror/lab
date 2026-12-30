@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { apiKey } from '../core/credentials';
 import { requireOwner } from '../core/records';
 import { report } from '../core/report';
+import { checkKey, within } from '../core/requests';
 import { queryRows } from '../core/rows';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
@@ -104,17 +105,10 @@ async function complete(
       'content-type': 'application/json',
     },
     method: 'POST',
-    signal: AbortSignal.any([
-      AbortSignal.timeout(120_000),
-      ...(signal ? [signal] : []),
-    ]),
+    signal: within(120_000, signal),
   });
 
-  if (response.status === 401 || response.status === 403) {
-    throw new Error(
-      'The Vercel AI Gateway rejected the API key. The user can update it in Settings → Providers.'
-    );
-  }
+  checkKey(response, 'The Vercel AI Gateway');
 
   if (!response.ok) {
     const message = errorSchema.safeParse(

@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 import { guardedFetch, isLinkLocal } from '../core/addresses';
 import { db } from '../core/db';
+import { within } from '../core/requests';
 
 export const NO_KEY = 'none';
 
@@ -193,11 +194,9 @@ export function localAddress(value: string) {
 
 function asker(address: string, key: string, signal?: AbortSignal): Ask {
   return async (path, load) => {
-    const timeout = AbortSignal.timeout(load ? LOAD_TIMEOUT_MS : TIMEOUT_MS);
-
     const response = await localFetch(`${address}${path}`, {
       headers: key === NO_KEY ? {} : { authorization: `Bearer ${key}` },
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: within(load ? LOAD_TIMEOUT_MS : TIMEOUT_MS, signal),
       ...(load && {
         body: JSON.stringify({ ...load, stream: false }),
         method: 'POST',
