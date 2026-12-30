@@ -66,7 +66,7 @@ test('deleted conversations go to the trash until purged', async () => {
   }).toEqual({
     after: [kept],
     again: 404,
-    emptied: { chats: [kept] },
+    emptied: { chats: [kept], failed: 0 },
     hidden: { body: { error: 'Conversation not found' }, status: 404 },
     listed: [restored],
     purge: { body: { chats: [purged] }, status: 200 },
@@ -253,4 +253,34 @@ test('restoring waits for a delete that is finishing', async () => {
   );
 
   expect(statuses).toEqual([404, 404]);
+});
+
+test('emptying the trash goes on past a chat it can’t delete', async () => {
+  const headers = await signIn();
+
+  const first = await chat(headers, { content: 'foo' });
+  const stuck = await chat(headers, { content: 'bar' });
+  const last = await chat(headers, { content: 'baz' });
+
+  for (const id of [first, stuck, last]) {
+    await call(headers, 'DELETE', `/conversations/${id}`);
+  }
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    remove: async (_computer, path) => {
+      if (path === `chats/${stuck}`) {
+        throw new Error('foo');
+      }
+    },
+  });
+
+  const { body: emptied } = await call(headers, 'DELETE', '/trash');
+
+  const { body: left } = await call(headers, 'GET', '/trash');
+
+  expect({
+    emptied,
+    left: left.items.map(({ id }: { id: number }) => id),
+  }).toEqual({ emptied: { chats: [last, first], failed: 1 }, left: [stuck] });
 });

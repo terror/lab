@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
@@ -55,7 +56,7 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
 
       items = [];
 
-      return Response.json({ chats: [] });
+      return Response.json({ chats: [], failed: 0 });
     }
 
     return pathname === '/api/trash'
@@ -79,6 +80,42 @@ test('emptying the trash shows the empty state once the rows are gone', async ()
 
   await expect.element(screen.getByText('Nothing to throw out')).toBeVisible();
   await expect.element(screen.getByText('foo')).not.toBeInTheDocument();
+});
+
+test('emptying the trash says how much couldn’t be deleted', async () => {
+  stubFetch((_, init) =>
+    Response.json(
+      init?.method === 'DELETE'
+        ? { chats: [], failed: 1 }
+        : {
+            items: [
+              {
+                deletedAt: '2026-01-02T00:00:00.000Z',
+                id: 7,
+                kind: 'conversation',
+                title: 'foo',
+              },
+            ],
+          }
+    )
+  );
+
+  const { screen } = await renderWithQuery(
+    <>
+      <Trash />
+      <Toaster />
+    </>
+  );
+
+  await screen.getByRole('button', { name: 'Empty Trash' }).click();
+  await screen
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Empty Trash' })
+    .click();
+
+  await expect
+    .element(screen.getByText('Couldn’t delete 1 item. Try again later.'))
+    .toBeVisible();
 });
 
 test('a project deleted forever leaves at once and comes back if that fails', async () => {

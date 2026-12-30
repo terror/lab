@@ -1,4 +1,5 @@
 import { undoToast } from '@/lib/feel/notify';
+import { plural } from '@/lib/format';
 import { useCurrentPath } from '@/lib/location';
 import { conversationTitle } from '@lab/protocol/chats';
 import {
@@ -86,7 +87,15 @@ async function deleteForever(item: TrashRef) {
 }
 
 export async function emptyTrash() {
-  clearDrafts(await call(client.trash.$delete()));
+  const { chats, failed } = await call(client.trash.$delete());
+
+  clearDrafts({ chats });
+
+  if (failed > 0) {
+    throw new Error(
+      `Couldn’t delete ${plural(failed, 'item')}. Try again later.`
+    );
+  }
 }
 
 const trashedQueryKeys = [

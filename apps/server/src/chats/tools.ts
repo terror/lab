@@ -38,6 +38,7 @@ import { projectOf } from '../projects/service';
 import {
   listTrash,
   moveToTrash,
+  purgeAll,
   purgeFromTrash,
   restoreFromTrash,
 } from '../trash/service';
@@ -440,13 +441,24 @@ const trashEmpty = waitingTool({
       }),
       'The user declined to empty the Trash.',
       async () => {
-        for (const item of items) {
-          await purgeFromTrash(item.kind, ownerId, item.id);
+        const { failed } = await purgeAll(ownerId, items);
+
+        const deleted = items.filter((item) => !failed.includes(item));
+
+        if (deleted.length === 0) {
+          return failure(
+            'Nothing could be deleted. It’s all still in the Trash.'
+          );
         }
 
+        const left =
+          failed.length > 0
+            ? ` Couldn’t delete ${itemNames(failed)}, still in the Trash.`
+            : '';
+
         return {
-          details: { items },
-          output: text(`Permanently deleted ${itemNames(items)}.`),
+          details: { items: deleted },
+          output: text(`Permanently deleted ${itemNames(deleted)}.${left}`),
         };
       }
     );

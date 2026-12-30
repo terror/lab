@@ -3,6 +3,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { type TrashKind, trashKinds } from '@lab/protocol/details';
 
 import { harness } from '../core/harness';
+import { report } from '../core/report';
 import { conversations } from './chats';
 import { projects } from './projects';
 import type { Trashable } from './trashable';
@@ -96,12 +97,29 @@ export async function listTrash(ownerId: string) {
     }));
 }
 
-export async function emptyTrash(ownerId: string) {
+export async function purgeAll<T extends { id: number; kind: TrashKind }>(
+  ownerId: string,
+  items: readonly T[]
+) {
   const chats = new Array<ConversationId>();
+  const failed = new Array<T>();
 
-  for (const { id, kind } of await listTrash(ownerId)) {
-    chats.push(...((await purgeFromTrash(kind, ownerId, id)) ?? []));
+  for (const item of items) {
+    try {
+      chats.push(
+        ...((await purgeFromTrash(item.kind, ownerId, item.id)) ?? [])
+      );
+    } catch (error) {
+      report(error);
+      failed.push(item);
+    }
   }
 
-  return chats;
+  return { chats, failed };
+}
+
+export async function emptyTrash(ownerId: string) {
+  const { chats, failed } = await purgeAll(ownerId, await listTrash(ownerId));
+
+  return { chats, failed: failed.length };
 }
