@@ -199,6 +199,7 @@ export function SandboxFrame({
   const dark = useDark();
 
   const frame = useRef<HTMLIFrameElement>(null);
+  const joined = useRef<Window>(undefined);
   const port = useRef<MessagePort>(undefined);
   const latest = useRef<View>({
     dark,
@@ -342,8 +343,13 @@ export function SandboxFrame({
 
     if (port.current) {
       port.current.close();
-      setPhase('closed');
-      return;
+
+      if (target === joined.current) {
+        setPhase('closed');
+        return;
+      }
+
+      setPhase('waiting');
     }
 
     if (!target) {
@@ -439,6 +445,7 @@ export function SandboxFrame({
 
     channel.port1.start();
 
+    joined.current = target;
     port.current = channel.port1;
 
     target.postMessage({ type: 'lab:connect' }, '*', [channel.port2]);
