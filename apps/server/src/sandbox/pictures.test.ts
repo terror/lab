@@ -48,9 +48,12 @@ test('previews are upright, see-through and never larger than the picture', asyn
     jpeg.subarray(2),
   ]);
 
+  const large = await sized(3072, 1024).png().buffer();
+  const little = await sized(600, 400).png().buffer();
+
   const [wide, small, upright] = await Promise.all([
-    previewPicture(await sized(3072, 1024).png().buffer(), 'image/png'),
-    previewPicture(await sized(600, 400).png().buffer(), 'image/png'),
+    previewPicture(large, 'image/png'),
+    previewPicture(little, 'image/png'),
     previewPicture(rotated, 'image/jpeg'),
   ]);
 

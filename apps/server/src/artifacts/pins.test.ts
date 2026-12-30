@@ -7,12 +7,13 @@ import { script, toolCall } from '../../test/models';
 
 test('artifacts pin to the sidebar or a project and hide with their project', async () => {
   const headers = await signIn();
+  const other = await signIn();
 
   const id = await artifactChat(headers);
 
   const [mine, theirs] = await Promise.all([
     call(headers, 'POST', '/projects', { name: 'foo' }),
-    call(await signIn(), 'POST', '/projects', { name: 'bar' }),
+    call(other, 'POST', '/projects', { name: 'bar' }),
   ]);
 
   const artifact = `/conversations/${id}/artifacts/bar`;

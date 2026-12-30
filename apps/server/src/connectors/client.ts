@@ -64,7 +64,8 @@ function limitReplies(transport: StreamableHTTPClientTransport) {
 
   transport.send = async (message, options) => {
     if (Array.isArray(message) || 'method' in message) {
-      return send(message, options);
+      await send(message, options);
+      return;
     }
 
     if (replying >= REPLY_LIMIT) {
