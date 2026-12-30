@@ -8,7 +8,7 @@ import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
-import { findModel, modelChange } from '../models/models';
+import { chosenChange } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
@@ -34,10 +34,7 @@ export async function retryAnswer(
   await checkSpend(userId);
 
   const change = model
-    ? modelChange(
-        await findModel(model.provider, model.id),
-        model.thinkingLevel
-      )
+    ? await chosenChange(model)
     : ((await replacementModel(conversation.id)) ?? {});
 
   try {

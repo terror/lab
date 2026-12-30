@@ -19,7 +19,7 @@ import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
-import { findModel, modelChange } from '../models/models';
+import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
 import {
   type Descendant,
@@ -138,12 +138,7 @@ async function regenerate(
   model: z.infer<typeof modelSchema> | undefined
 ) {
   return {
-    change:
-      model &&
-      modelChange(
-        await findModel(model.provider, model.id),
-        model.thinkingLevel
-      ),
+    change: model && (await chosenChange(model)),
     start: async (conversation: Conversation) => {
       await checkSpend(ownerId);
       await settleModel(conversation);
@@ -264,7 +259,7 @@ async function startSide(
 ) {
   const { entry } = await branchPoint(source, entryId, 'assistant');
 
-  const chosen = model && (await findModel(model.provider, model.id));
+  const chosen = model && (await findModel(model));
 
   checkAttachments(chosen ?? (await answeringModel(source.id)), attachments);
 

@@ -27,11 +27,9 @@ import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import { plainText } from '../http/validator';
 import {
+  chosenChange,
   defaultModel,
-  findModel,
   listModels,
-  modelChange,
-  requireDefaultModel,
   sameModel,
 } from '../models/models';
 import { changingTool, readOnlyTool } from './tool';
@@ -219,17 +217,10 @@ const chatStart = changingTool({
   run: async ({ agent, user }, { message: content, model: wanted }) => {
     checkRate('agentMessages', user.id);
 
-    const chosen = wanted
-      ? {
-          model: await findModel(wanted.provider, wanted.id),
-          thinkingLevel: wanted.thinkingLevel,
-        }
-      : await requireDefaultModel();
-
     const id = await createChat(user.id, {
       agent,
       change: {
-        ...modelChange(chosen.model, chosen.thinkingLevel),
+        ...(await chosenChange(wanted)),
         tools: { remove: withheldTools },
       },
       draft: { attachments: [], content },
