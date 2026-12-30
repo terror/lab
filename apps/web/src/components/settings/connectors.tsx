@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
-import { AddConnector, blankConnector } from './add-connector';
+import { AddConnector, picking } from './add-connector';
 import { ConnectorRow } from './connector-row';
 
 const signInErrors = new Map([
@@ -33,8 +33,13 @@ function describeSignInError(error: string) {
 export function Connectors() {
   const connectors = useQuery(connectorsQueryOptions);
 
-  const [adding, setAdding] = useState(false);
-  const [fields, setFields] = useState(blankConnector);
+  const [{ adding, open }, setDialog] = useState({
+    adding: picking,
+    open: false,
+  });
+
+  const onOpenChange = (next: boolean) =>
+    setDialog((current) => ({ ...current, open: next }));
 
   useAddressError(describeSignInError);
 
@@ -42,7 +47,7 @@ export function Connectors() {
     <>
       <PageHeader
         actions={
-          <Button onClick={() => setAdding(true)} size='sm'>
+          <Button onClick={() => onOpenChange(true)} size='sm'>
             <Plus aria-hidden='true' />
             Add connector
           </Button>
@@ -65,19 +70,26 @@ export function Connectors() {
           <ConnectorRow key={connector.id} connector={connector} />
         ))}
       </ul>
-      <Dialog onOpenChange={setAdding} open={adding}>
+      <Dialog onOpenChange={onOpenChange} open={open}>
         <DialogContent className='sm:max-w-lg'>
-          {adding && (
+          {open && (
             <AddConnector
+              adding={adding}
               connectors={connectors.data?.connectors ?? []}
-              fields={fields}
               onAdded={(added) =>
-                setFields((current) =>
-                  current === added ? blankConnector : current
+                setDialog((current) =>
+                  current.adding.fields === added
+                    ? {
+                        adding: picking,
+                        open: current.open && current.adding.kind === 'pick',
+                      }
+                    : current
                 )
               }
-              onChange={setFields}
-              onClose={() => setAdding(false)}
+              onChange={(next) =>
+                setDialog((current) => ({ ...current, adding: next }))
+              }
+              onClose={() => onOpenChange(false)}
             />
           )}
         </DialogContent>
