@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+set -euxo pipefail
+
+LAB_DIRECTORY=$(mktemp -d)/lab
+
+export LAB_ADMIN_EMAIL=foo@example.com
+export LAB_DIRECTORY
+export LAB_SOURCE=file://$PWD
+
+sh install.sh | tee "$LAB_DIRECTORY.log"
+
+grep "^Open this link to set up Lab: http://localhost:.*/set-password#" "$LAB_DIRECTORY.log"
+
+cd "$LAB_DIRECTORY"
+
+trap 'docker compose down --volumes' EXIT
+
+query() {
+  docker compose exec -T postgres psql -U lab -d lab -Atc "$1"
+}
+
+query "create table foo as select 'bar' as value"
+./lab backup
+
+backup=$(./lab backups | tail -n 1)
+
+query "update foo set value = 'baz'"
+./lab restore "$backup"
+
+test "$(query 'select value from foo')" = bar
