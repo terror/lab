@@ -96,6 +96,31 @@ test('a page that can’t be reached shows the last one, or the offline page', a
   expect(await text(send('/c/1', page))).toBe('bar');
 });
 
+test('an error from the host shows what was kept, however late it comes', async () => {
+  const shell = await caches.open('shell');
+  const data = await caches.open('data');
+
+  await shell.put('/', new Response('foo'));
+  await data.put('/api/projects', new Response('bar'));
+
+  const late = Promise.withResolvers<Response>();
+
+  vi.spyOn(window, 'fetch')
+    .mockResolvedValueOnce(new Response('baz', { status: 502 }))
+    .mockReturnValueOnce(late.promise);
+
+  const answers = [
+    text(send('/', { ...page, client: 'baz' })),
+    text(send('/api/projects', { client: 'qux' })),
+  ];
+
+  await answers[0];
+
+  late.resolve(new Response('baz', { status: 502 }));
+
+  expect(await Promise.all(answers)).toEqual(['foo', 'bar']);
+});
+
 test('a slow opening shows what was kept, then catches up', async () => {
   const data = await caches.open('data');
 
