@@ -413,6 +413,82 @@ test('an error from the version being replaced is not blamed on the new one', as
   expect(heard.filter((each) => each.endsWith('2'))).toEqual(['settled 2']);
 });
 
+test('a link in an app asks Lab to open it', async () => {
+  const outer = document.createElement('iframe');
+
+  onTestFinished(() => outer.remove());
+
+  document.body.append(outer);
+
+  const place = outer.contentWindow;
+  const frame = document.createElement('iframe');
+
+  const run = callScript([lab, store, picker, bridge], 'startBridge', {
+    messageLength: 1,
+    settledMs: 0,
+  });
+
+  frame.srcdoc = `${scriptElement(run)}<a href='https://foo.test/?a=1&amp;b=2'><b>foo</b></a>`;
+
+  const opened: unknown[] = [];
+
+  place?.addEventListener('message', ({ data }) => {
+    if (data.type === 'open') {
+      opened.push(data.url);
+    }
+  });
+
+  const loaded = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  outer.contentDocument?.body.append(frame);
+
+  await loaded;
+
+  frame.contentDocument?.querySelector('b')?.click();
+
+  await expect.poll(() => opened).toEqual(['https://foo.test/?a=1&b=2']);
+});
+
+test('Lab opens only the links written in an app', async () => {
+  const ports = captureFrame();
+
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
+
+  vi.spyOn(navigator, 'userActivation', 'get').mockReturnValue({
+    hasBeenActive: true,
+    isActive: true,
+  });
+
+  await render(
+    <SandboxFrame
+      html='<a href="https://foo.test/?a=1&amp;b=2">foo</a><a href="http://bar.test">bar</a>'
+      title='baz'
+    />
+  );
+
+  await expect.poll(() => ports.length).toBe(1);
+
+  const [port] = ports;
+
+  port?.start();
+
+  for (const url of [
+    'https://foo.test/?a=1&b=2',
+    'https://foo.test/',
+    'http://bar.test',
+  ]) {
+    port?.postMessage({ type: 'open', url });
+  }
+
+  port?.postMessage({ type: 'watch' });
+
+  await expect
+    .poll(() => open.mock.calls)
+    .toEqual([['https://foo.test/?a=1&b=2', '_blank', 'noopener,noreferrer']]);
+});
+
 test('an app is tested step by step until one goes wrong', async () => {
   const frame = document.createElement('iframe');
 

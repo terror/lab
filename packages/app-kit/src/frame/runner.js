@@ -307,6 +307,15 @@ function startRunner({
     }
 
     if (
+      data.type === 'open' &&
+      typeof data.url === 'string' &&
+      event.source === frames[shown].contentWindow &&
+      navigator.userActivation.isActive
+    ) {
+      port.postMessage({ type: 'open', url: data.url.slice(0, messageLength) });
+    }
+
+    if (
       data.type === 'call' &&
       typeof data.method === 'string' &&
       Number.isInteger(data.id)

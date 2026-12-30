@@ -63,6 +63,21 @@ test('the frame runner relays a send only during user activation in its content'
   ]);
 });
 
+test('the frame runner relays a link only during user activation in its content', async () => {
+  const frame = await runner();
+
+  frame.render('foo', true);
+  frame.open('bar');
+  frame.navigator.userActivation.isActive = true;
+  frame.open('baz');
+
+  expect(frame.posted).toEqual([
+    { type: 'ready' },
+    { type: 'shown' },
+    { type: 'open', url: 'baz' },
+  ]);
+});
+
 test('the frame runner relays a picked part once, and only while someone is picking', async () => {
   const frame = await runner();
 

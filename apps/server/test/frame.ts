@@ -118,6 +118,13 @@ export async function runner() {
     },
     names: () => [a.title, b.title],
     navigator,
+    open(url: string) {
+      dispatch({
+        data: { type: 'open', url },
+        ports: [],
+        source: rendered.contentWindow,
+      });
+    },
     pick(data: object) {
       dispatch({
         data: { ...data, type: 'picked' },

@@ -167,6 +167,18 @@ function startBridge({ labelLength, messageLength, settledMs }) {
     );
   });
 
+  addEventListener('click', (event) => {
+    const url =
+      event.target instanceof Element
+        ? event.target.closest('a[href]')?.getAttribute('href')
+        : undefined;
+
+    if (url?.startsWith('https://') && !event.defaultPrevented) {
+      event.preventDefault();
+      send({ type: 'open', url });
+    }
+  });
+
   addEventListener('error', (event) => {
     if (!event.message.startsWith('ResizeObserver loop')) {
       report(event.message, true);
