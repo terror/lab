@@ -8,6 +8,7 @@ services:
     environment:
       DATABASE_URL: postgres://lab:${POSTGRES_PASSWORD}@postgres:5432/lab
       LAB_BACKUP_PATH: /backups
+      LAB_LOCALHOST: host.docker.internal
     extra_hosts:
       - host.docker.internal:host-gateway
     ports:

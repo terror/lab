@@ -28,6 +28,7 @@ const schema = z.object({
   LAB_DEFAULT_MODEL: z.string().min(1).default('anthropic/claude-sonnet-5.5'),
   LAB_HOST: z.string().min(1).default('127.0.0.1'),
   LAB_IMAGE_MODEL: z.string().min(1).default('google/gemini-nano-banana-3'),
+  LAB_LOCALHOST: z.string().min(1).optional(),
   LAB_MONTHLY_LIMIT: z.coerce.number().positive().optional(),
   LAB_ORIGIN: z.url(),
   LAB_REPOSITORY: z.string().min(1).default('terror/lab'),

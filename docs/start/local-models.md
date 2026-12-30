@@ -40,17 +40,17 @@ llama-server -m model.gguf --jinja -c 49152
 
 ## Connect it
 
-In Lab, go to Settings, then Providers, and connect Local models. Lab runs in
-Docker, where `localhost` means Docker itself, so use `host.docker.internal` for
-a server on the same computer:
+In Lab, go to Settings, then Providers, and connect Local models with the
+address of your server. On the same computer, these are the usual ones:
 
-| Server    | Address                             |
-| --------- | ----------------------------------- |
-| Ollama    | `http://host.docker.internal:11434` |
-| LM Studio | `http://host.docker.internal:1234`  |
-| llama.cpp | `http://host.docker.internal:8080`  |
+| Server    | Address                  |
+| --------- | ------------------------ |
+| Ollama    | `http://localhost:11434` |
+| LM Studio | `http://localhost:1234`  |
+| llama.cpp | `http://localhost:9931`  |
 
-For a server on another computer, use that computer’s address.
+Older versions of llama.cpp use 8080 instead of 9931. For a server on another
+computer, use that computer’s address.
 
 You can do the same from a terminal:
 
