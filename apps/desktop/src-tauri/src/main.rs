@@ -5,8 +5,9 @@ use {
     filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
     line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
     permission::Permission, position::Position, progress::Progress, progress_event::ProgressEvent,
-    prompt::Prompt, prompts::Prompts, settings::Settings, sharing::Sharing, status::Status,
-    stored_settings::StoredSettings, updates::Updates, visible::Visible,
+    prompt::Prompt, prompts::Prompts, requests::Requests, settings::Settings, sharing::Sharing,
+    status::Status, stored_settings::StoredSettings, updates::Updates, visible::Visible,
+    work::Work,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -29,7 +30,7 @@ use {
   serde_with::{DeserializeFromStr, SerializeDisplay},
   snafu::{OptionExt, ResultExt, Snafu, ensure},
   std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     fmt::{self, Display, Formatter},
     fs::{self, File, Metadata},
     io::{self, PipeReader, Read},
@@ -95,6 +96,7 @@ mod progress;
 mod progress_event;
 mod prompt;
 mod prompts;
+mod requests;
 mod settings;
 mod sharing;
 mod status;
@@ -103,6 +105,7 @@ mod stored_settings;
 mod test;
 mod updates;
 mod visible;
+mod work;
 
 const WINDOW: &str = "main";
 
@@ -171,6 +174,8 @@ fn keep_loading(window: WebviewWindow, origin: Url, loaded: Arc<AtomicBool>) {
 }
 
 fn main() {
+  let requests = Requests::default();
+
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
     .plugin(
@@ -178,10 +183,11 @@ fn main() {
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build(),
     )
-    .manage(Jobs::default())
+    .manage(Jobs(requests.clone()))
     .manage(Opened::default())
-    .manage(Prompts::default())
+    .manage(Prompts::new(requests.clone()))
     .manage(Updates::default())
+    .manage(requests)
     .invoke_handler(tauri::generate_handler![
       computer::computer_ask,
       computer::computer_cancel,
@@ -339,7 +345,7 @@ fn main() {
     .expect("error: failed to run lab")
     .run(|app, event| {
       if let RunEvent::Exit = event {
-        app.state::<Jobs>().cancel_all();
+        app.state::<Requests>().cancel_all();
       }
 
       if let RunEvent::Reopen { .. } = event

@@ -5,9 +5,8 @@ use {
 
 #[derive(Default)]
 pub(crate) struct Prompts {
-  cancelled: Mutex<BTreeSet<String>>,
+  requests: Requests,
   turn: async_runtime::Mutex<()>,
-  waiting: Mutex<BTreeMap<String, Sender<bool>>>,
 }
 
 impl Prompts {
@@ -47,52 +46,24 @@ impl Prompts {
 
     let allowed = self.answer(window, prompt, sender, &mut receiver).await;
 
-    self.waiting().remove(id);
+    let approved = self.requests.answer(id, matches!(allowed, Ok(true)));
 
-    allowed
+    allowed.map(|_allowed| approved)
   }
 
-  pub(crate) fn cancel(&self, id: &str) {
-    let waiting = self.waiting();
-
-    if let Some(sender) = waiting.get(id) {
-      let _ = sender.try_send(false);
-    } else {
-      self.cancelled().insert(id.into());
+  pub(crate) fn new(requests: Requests) -> Self {
+    Self {
+      requests,
+      turn: async_runtime::Mutex::default(),
     }
-  }
-
-  pub(crate) fn cancel_all(&self) {
-    self.cancelled().clear();
-
-    for sender in self.waiting().values() {
-      let _ = sender.try_send(false);
-    }
-  }
-
-  fn cancelled(&self) -> MutexGuard<'_, BTreeSet<String>> {
-    self
-      .cancelled
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
   }
 
   fn wait(&self, id: &str) -> (Sender<bool>, Receiver<bool>) {
     let (sender, receiver) = channel(1);
 
-    let mut waiting = self.waiting();
-
-    waiting.insert(id.into(), sender.clone());
-
-    if self.cancelled().remove(id) {
-      let _ = sender.try_send(false);
-    }
+    self.requests.ask(id, sender.clone());
 
     (sender, receiver)
-  }
-
-  fn waiting(&self) -> MutexGuard<'_, BTreeMap<String, Sender<bool>>> {
-    self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }
 
@@ -107,8 +78,8 @@ mod tests {
     let (_foo, mut foo) = prompts.wait("foo");
     let (_bar, mut bar) = prompts.wait("bar");
 
-    prompts.cancel("foo");
-    prompts.cancel("baz");
+    prompts.requests.cancel("foo");
+    prompts.requests.cancel("baz");
 
     let (_baz, mut baz) = prompts.wait("baz");
 
@@ -116,7 +87,7 @@ mod tests {
     assert_eq!(baz.try_recv(), Ok(false));
     assert!(bar.try_recv().is_err());
 
-    prompts.cancel_all();
+    prompts.requests.cancel_all();
 
     assert_eq!(bar.try_recv(), Ok(false));
   }

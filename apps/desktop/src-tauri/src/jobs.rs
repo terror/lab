@@ -1,43 +1,15 @@
 use super::*;
 
 #[derive(Clone, Default)]
-pub(crate) struct Jobs(Arc<Mutex<BTreeMap<String, Pid>>>);
+pub(crate) struct Jobs(pub(crate) Requests);
 
 impl Jobs {
   const BACKGROUND_GRACE: Duration = Duration::from_millis(250);
 
   const POLL: Duration = Duration::from_millis(20);
 
-  pub(crate) fn cancel(&self, id: &str) {
-    if let Some(group) = self.running().get(id) {
-      Self::kill(id, *group);
-    }
-  }
-
-  pub(crate) fn cancel_all(&self) {
-    for (id, group) in &*self.running() {
-      Self::kill(id, *group);
-    }
-  }
-
-  fn kill(id: &str, group: Pid) {
-    if let Err(error) = kill_process_group(group, Signal::KILL) {
-      eprintln!("error: failed to stop command `{id}`: {error}");
-    }
-  }
-
-  fn running(&self) -> MutexGuard<'_, BTreeMap<String, Pid>> {
-    self.0.lock().unwrap_or_else(PoisonError::into_inner)
-  }
-
   pub(crate) fn start(&self, folder: &Utf8Path, id: &str, command: &str) -> ComputerResult<Job> {
-    let mut running = self.running();
-
-    let job = Job::spawn(folder, command)?;
-
-    running.insert(id.into(), Pid::from_child(&job.child));
-
-    Ok(job)
+    self.0.start(id, || Job::spawn(folder, command))
   }
 
   pub(crate) fn wait(
@@ -81,25 +53,25 @@ impl Jobs {
     let deadline = Instant::now() + timeout;
 
     loop {
-      let mut running = self.running();
+      let mut work = self.0.work();
 
       match child.try_wait() {
         Err(error) => {
           eprintln!("error: failed to wait for command `{id}`: {error}");
-          running.remove(id);
+          work.remove(id);
           return 1;
         }
         Ok(None) => {}
         Ok(Some(status)) => {
-          running.remove(id);
+          work.remove(id);
           return Job::exit_code(status);
         }
       }
 
-      drop(running);
+      drop(work);
 
       if Instant::now() > deadline {
-        self.cancel(id);
+        self.0.cancel(id);
       }
 
       thread::sleep(Self::POLL);
@@ -119,6 +91,8 @@ mod tests {
 
       let jobs = Jobs::default();
 
+      jobs.0.approve("foo");
+
       let job = jobs.start(&root, "foo", command).unwrap();
 
       let (sender, receiver) = mpsc::channel();
@@ -132,7 +106,7 @@ mod tests {
         },
       );
 
-      assert!(jobs.running().is_empty());
+      assert!(jobs.0.work().is_empty());
 
       let mut output = Vec::new();
 

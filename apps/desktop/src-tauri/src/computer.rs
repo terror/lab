@@ -9,6 +9,7 @@ async fn allow(
   let folder = folder(app)?;
 
   if Settings::load(&config_dir(app)?)?.sharing.trusted() {
+    app.state::<Requests>().approve(id);
     return Ok(folder);
   }
 
@@ -26,6 +27,7 @@ async fn allow(
 pub(crate) async fn computer_ask(
   app: AppHandle,
   prompts: State<'_, Prompts>,
+  requests: State<'_, Requests>,
   window: WebviewWindow,
   ask: bool,
 ) -> ComputerResult<Device> {
@@ -34,19 +36,18 @@ pub(crate) async fn computer_ask(
   let trusted = !ask
     && prompts
       .ask("ask", &window, Prompt::trust(&folder(&app)?.root))
-      .await?;
+      .await?
+    && requests.claim("ask").is_ok();
 
   Ok(Settings::update(&config, |sharing| sharing.trust(trusted))?.into())
 }
 
 #[tauri::command]
-pub(crate) fn computer_cancel(jobs: State<Jobs>, prompts: State<Prompts>, id: Option<&str>) {
+pub(crate) fn computer_cancel(requests: State<Requests>, id: Option<&str>) {
   if let Some(id) = id {
-    prompts.cancel(id);
-    jobs.cancel(id);
+    requests.cancel(id);
   } else {
-    prompts.cancel_all();
-    jobs.cancel_all();
+    requests.cancel_all();
   }
 }
 
@@ -87,13 +88,11 @@ pub(crate) async fn computer_device(app: AppHandle) -> ComputerResult<Device> {
 #[tauri::command]
 pub(crate) async fn computer_leave(
   app: AppHandle,
-  jobs: State<'_, Jobs>,
-  prompts: State<'_, Prompts>,
+  requests: State<'_, Requests>,
 ) -> ComputerResult {
   Settings::update(&config_dir(&app)?, Sharing::leave)?;
 
-  prompts.cancel_all();
-  jobs.cancel_all();
+  requests.cancel_all();
 
   Ok(())
 }
@@ -157,6 +156,7 @@ pub(crate) fn computer_search(
 #[tauri::command]
 pub(crate) async fn computer_write(
   app: AppHandle,
+  requests: State<'_, Requests>,
   window: WebviewWindow,
   id: String,
   path: String,
@@ -168,6 +168,8 @@ pub(crate) async fn computer_write(
     Prompt::write(folder, &path, before.as_deref(), &content.0)
   })
   .await?;
+
+  requests.claim(&id)?;
 
   folder.replace(&path, before.as_deref(), &content.0)
 }
