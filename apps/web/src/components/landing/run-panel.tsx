@@ -4,7 +4,6 @@ import {
 } from '@/components/asks/approval-prompt';
 import { PlanCard, PlanMark, PlanText } from '@/components/shared/plan-card';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
-import { Button } from '@/components/ui/button';
 import { LiveMark } from '@/components/ui/live-mark';
 import {
   RunLine,
@@ -19,6 +18,7 @@ import {
 import type { PlanStep } from '@lab/protocol/plan';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { Choices } from './choices';
 import { RunStep, StepLine, Subagents } from './run-step';
 import { type TaskName, tasks } from './tasks';
 import type { RunState } from './use-run';
@@ -35,35 +35,11 @@ function verbOf({ asking, at, ending, steps }: RunState) {
   return steps[at]?.active ?? `Worked for ${ending?.worked}`;
 }
 
-const names = Object.keys(tasks) as TaskName[];
-
-function Tasks({
-  onStart,
-  task,
-}: {
-  onStart: RunState['start'];
-  task: string;
-}) {
-  return (
-    <fieldset className='flex flex-col gap-1'>
-      <legend className='mb-2 text-sm font-medium'>Give it a task</legend>
-      {names.map((name) => (
-        <Button
-          key={name}
-          aria-pressed={name === task}
-          className='h-auto flex-col items-start gap-0 px-3 py-2.5 text-left text-base/6 whitespace-normal aria-pressed:bg-muted md:-mx-3'
-          onClick={() => onStart(name)}
-          variant='ghost'
-        >
-          {tasks[name].title}
-          <span className='text-sm/5 font-normal text-muted-foreground'>
-            {tasks[name].kind}
-          </span>
-        </Button>
-      ))}
-    </fieldset>
-  );
-}
+const choices = (Object.keys(tasks) as TaskName[]).map((name) => ({
+  name,
+  text: tasks[name].kind,
+  title: tasks[name].title,
+}));
 
 function PlanRow({ step }: { step: PlanStep }) {
   const id = useId();
@@ -142,7 +118,12 @@ export function RunPanel({ run }: { run: RunState }) {
   return (
     <div className='flex flex-col gap-8 bench:flex-row bench:gap-14'>
       <div className='flex shrink-0 flex-col gap-6 bench:w-80'>
-        <Tasks onStart={run.start} task={task} />
+        <Choices
+          chosen={task}
+          legend='Give it a task'
+          onChoose={run.start}
+          options={choices}
+        />
         <PlanCard steps={run.plan}>
           <ol className='flex flex-col'>
             {run.plan.map((step) => (

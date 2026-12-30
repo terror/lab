@@ -76,64 +76,62 @@ export function SharedChat() {
   }
 
   return (
-    <div className='w-full max-w-130 bench:min-h-116'>
-      <div className='rounded-card border bg-card p-3.5 md:p-5'>
-        <div
-          ref={log}
-          aria-label='Example chat'
-          className='flex flex-col gap-2.5 rounded-control'
-          role='log'
-          tabIndex={-1}
-        >
-          <Bubble name='Ana'>Lunch on Saturday, all six of us?</Bubble>
-          <Bubble name='Theo'>
-            Outside, please. Not the place with the wasps.
-          </Bubble>
-          {said.map((text) => (
-            <div key={text} className='contents'>
-              <Bubble>{text}</Bubble>
-              {text === ASK && waiting && (
-                <FromLab searching>Searching the web</FromLab>
-              )}
-              {text === ASK && !waiting && (
-                <FromLab>
-                  Three places nearby can seat six outside. The closest is a ten
-                  minute walk, and nobody mentions wasps.
-                </FromLab>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className='mt-5 flex min-h-11 flex-wrap gap-2'>
-          {replies
-            .filter((text) => !said.includes(text))
-            .map((text) => (
-              <Button
-                key={text}
-                className='h-11 px-4 text-base'
-                onClick={() => {
-                  setSearching(searching || text === ASK);
-                  say([...said, text]);
-                }}
-                variant='secondary'
-              >
-                {text}
-              </Button>
-            ))}
-          {said.length === replies.length && !waiting && (
+    <>
+      <div
+        ref={log}
+        aria-label='Example chat'
+        className='flex flex-col gap-2.5 rounded-control'
+        role='log'
+        tabIndex={-1}
+      >
+        <Bubble name='Ana'>Lunch on Saturday, all six of us?</Bubble>
+        <Bubble name='Theo'>
+          Outside, please. Not the place with the wasps.
+        </Bubble>
+        {said.map((text) => (
+          <div key={text} className='contents'>
+            <Bubble>{text}</Bubble>
+            {text === ASK && waiting && (
+              <FromLab searching>Searching the web</FromLab>
+            )}
+            {text === ASK && !waiting && (
+              <FromLab>
+                Three places nearby can seat six outside. The closest is a ten
+                minute walk, and nobody mentions wasps.
+              </FromLab>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className='mt-5 flex min-h-11 flex-wrap gap-2'>
+        {replies
+          .filter((text) => !said.includes(text))
+          .map((text) => (
             <Button
+              key={text}
               className='h-11 px-4 text-base'
               onClick={() => {
-                setSearching(false);
-                say([]);
+                setSearching(searching || text === ASK);
+                say([...said, text]);
               }}
               variant='secondary'
             >
-              Start over
+              {text}
             </Button>
-          )}
-        </div>
+          ))}
+        {said.length === replies.length && !waiting && (
+          <Button
+            className='h-11 px-4 text-base'
+            onClick={() => {
+              setSearching(false);
+              say([]);
+            }}
+            variant='secondary'
+          >
+            Start over
+          </Button>
+        )}
       </div>
-    </div>
+    </>
   );
 }
