@@ -15,7 +15,7 @@ import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
-import { readySoon } from '@/lib/data/ready';
+import { loadOnce, readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
 import { pageTransition } from '@/lib/feel/page-transition';
@@ -102,11 +102,7 @@ const chatRoute = createRoute({
   id: 'chat',
   loader: async () => {
     await Promise.allSettled([
-      queryClient.query({
-        ...modelsQueryOptions,
-        retry: false,
-        staleTime: 'static',
-      }),
+      loadOnce(queryClient, { ...modelsQueryOptions, retry: false }),
       queryClient.query({ ...projectsQueryOptions, retry: false }),
       loadSidebar(),
     ]);
@@ -140,10 +136,7 @@ const scheduledRoute = createRoute({
     'Scheduled'
   ),
   getParentRoute: () => chatRoute,
-  loader: () =>
-    readySoon([
-      queryClient.query({ ...schedulesQueryOptions, staleTime: 'static' }),
-    ]),
+  loader: () => readySoon([loadOnce(queryClient, schedulesQueryOptions)]),
   path: '/scheduled',
 });
 
@@ -166,7 +159,7 @@ const projectRoute = createRoute({
   loader: ({ params }) =>
     readySoon([
       loadProjectChats(params.projectId),
-      queryClient.query({ ...pinsQueryOptions, staleTime: 'static' }),
+      loadOnce(queryClient, pinsQueryOptions),
     ]),
   path: '/projects/$projectId',
 });
