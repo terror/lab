@@ -210,6 +210,7 @@ async function startBranch(
     {
       aside,
       computer: await chatPlace(source.id),
+      openedInId: aside ? source.id : undefined,
       projectId,
       relation,
       title: aside ? undefined : (title?.title ?? undefined),

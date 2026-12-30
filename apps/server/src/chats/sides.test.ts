@@ -148,6 +148,30 @@ test('a side chat needs something to say', async () => {
   });
 });
 
+test('a side chat goes to the trash with the chat it was opened in', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const entryId = (await entries(headers, id)).at(-1)!.id;
+
+  const fork = await branch(headers, id, { entryId, kind: 'fork' });
+
+  const side = await branch(headers, fork, {
+    content: 'bar',
+    entryId,
+    kind: 'side',
+  });
+
+  const trash = async (chat: number) => {
+    await call(headers, 'DELETE', `/conversations/${chat}`);
+
+    return (await call(headers, 'GET', `/conversations/${side}`)).status;
+  };
+
+  expect([await trash(id), await trash(fork)]).toEqual([200, 404]);
+});
+
 test('side chats follow their chat into projects and the trash', async () => {
   const { headers, id, side } = await started();
 

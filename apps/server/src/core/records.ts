@@ -83,7 +83,7 @@ export function withAsides(id: ConversationId) {
   return or(
     eq(schema.conversation.id, id),
     and(
-      eq(schema.conversation.parentId, id),
+      eq(schema.conversation.openedInId, id),
       eq(schema.conversation.aside, true)
     )
   );

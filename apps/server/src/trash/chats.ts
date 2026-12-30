@@ -34,7 +34,7 @@ async function branched(reader: Reader, id: ConversationId) {
 
 const original = alias(table, 'original');
 
-const withOriginal = sql`(${table.aside} and exists (select 1 from ${table} ${original} where ${original.id} = ${table.parentId} and ${original.deletedAt} = ${table.deletedAt}))`;
+const withOriginal = sql`(${table.aside} and exists (select 1 from ${table} ${original} where ${original.id} = ${table.openedInId} and ${original.deletedAt} = ${table.deletedAt}))`;
 
 function inTrash(ownerId: string) {
   return and(

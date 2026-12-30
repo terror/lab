@@ -31,6 +31,7 @@ export const conversation = pgTable(
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
     branch: text('branch', { enum: ['fork', 'side'] }),
     aside: boolean('aside').default(false).notNull(),
+    openedInId: integer('opened_in_id').$type<ConversationId>(),
     sharedAt: timestamp('shared_at'),
     agent: text('agent'),
     computer: text('computer', { enum: ['cloud', 'mac'] }),

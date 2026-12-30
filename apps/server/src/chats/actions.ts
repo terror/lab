@@ -216,6 +216,7 @@ export async function startChat(
     agent,
     aside,
     computer,
+    openedInId,
     people,
     projectId,
     relation = { kind: 'root' },
@@ -224,6 +225,7 @@ export async function startChat(
     agent?: string;
     aside?: boolean;
     computer?: ComputerPlace;
+    openedInId?: ConversationId;
     people?: readonly string[];
     projectId?: number;
     relation?: Relation;
@@ -245,6 +247,7 @@ export async function startChat(
         branch,
         computer,
         id: conversation.id,
+        openedInId,
         ownerId,
         ...parent,
         sharedAt: people && now,
