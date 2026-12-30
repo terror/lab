@@ -43,10 +43,6 @@ export const appHome = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     addedAt: timestamp('added_at').notNull().defaultNow(),
-    x: integer('x'),
-    y: integer('y'),
-    width: integer('width'),
-    height: integer('height'),
     position: integer('position'),
     size: jsonb('size').$type<HomeRoom>(),
     phone: jsonb('phone').$type<HomeSpot>(),
