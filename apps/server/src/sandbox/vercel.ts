@@ -389,7 +389,7 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
         connection.abort(signal?.reason);
       };
 
-      signal?.addEventListener('abort', stop, {
+      signal?.addEventListener('abort', () => void stop(), {
         once: true,
         signal: connection.signal,
       });

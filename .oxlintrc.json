@@ -20,6 +20,7 @@
     "unicorn"
   ],
   "rules": {
+    "eslint/eqeqeq": "error",
     "eslint/no-nested-ternary": "error",
     "eslint/no-restricted-imports": [
       "error",
@@ -62,6 +63,7 @@
       }
     ],
     "import/no-cycle": "error",
+    "import/no-duplicates": "error",
     "import/no-unassigned-import": [
       "error",
       {
@@ -120,6 +122,7 @@
     "tailwindcss/no-unknown-classes": "error",
     "tailwindcss/no-unnecessary-arbitrary-value": "error",
     "typescript/no-deprecated": "error",
+    "typescript/no-misused-promises": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",
@@ -127,6 +130,8 @@
     "typescript/no-unsafe-member-access": "error",
     "typescript/no-unsafe-return": "error",
     "typescript/no-unsafe-type-assertion": "off",
+    "typescript/prefer-readonly": "error",
+    "typescript/return-await": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/triple-slash-reference": ["error", { "path": "always" }]
   },

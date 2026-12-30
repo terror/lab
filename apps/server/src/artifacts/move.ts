@@ -73,7 +73,7 @@ async function moveApp(
     .from(chats)
     .where(eq(chats.id, id));
 
-  const shared = chat?.sharedAt != null;
+  const shared = Boolean(chat?.sharedAt);
 
   const versions = await conversation.commit(
     (tx) => artifactVersions(tx, id, artifactId),
