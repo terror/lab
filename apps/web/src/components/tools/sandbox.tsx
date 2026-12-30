@@ -3,6 +3,7 @@ import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
+import type { ToolDetails } from '@lab/protocol/details';
 import {
   ArrowLeftRight,
   Download,
@@ -93,16 +94,22 @@ function changedText(value: unknown) {
     .join('\n\n');
 }
 
-function placed<View extends Pick<ToolView, 'active' | 'args' | 'details'>>(
+type PlacedView = Pick<ToolView, 'active' | 'args'> & {
+  details:
+    | Pick<ToolDetails<'computer_move'>, 'asking' | 'computer'>
+    | undefined;
+};
+
+function placed<View extends PlacedView>(
   title: (view: View) => string,
   where = 'on'
 ) {
   return (view: View) => {
-    if (view.active && field(view.details, 'asking') === true) {
+    if (view.active && view.details?.asking) {
       return 'Waiting for you to answer on your Mac';
     }
 
-    return [view.args.computer, field(view.details, 'computer')].includes('mac')
+    return [view.args.computer, view.details?.computer].includes('mac')
       ? `${title(view)} ${where} your Mac`
       : title(view);
   };
