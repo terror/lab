@@ -1,3 +1,5 @@
+import { keysOf } from '@/lib/utils';
+
 type Picture = {
   lively: Record<number, string>;
   rest: string[];
@@ -218,7 +220,7 @@ const pictures = {
 
 type PictureName = keyof typeof pictures;
 
-const pictureNames = Object.keys(pictures) as PictureName[];
+const pictureNames = keysOf(pictures);
 
 function pictureFrames(name: PictureName) {
   const { lively, rest }: Picture = pictures[name];

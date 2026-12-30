@@ -16,3 +16,7 @@ export const cn = createCn({
     },
   },
 });
+
+export function keysOf<T extends object>(record: T) {
+  return Object.keys(record) as (keyof T & string)[];
+}

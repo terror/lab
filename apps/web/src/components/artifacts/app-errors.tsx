@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { reportTrial } from '@/lib/data/artifacts';
+import { plural } from '@/lib/format';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -76,9 +77,7 @@ export function AppErrors({
           aria-hidden='true'
           className='size-4 text-muted-foreground'
         />
-        <span>
-          {errors.length === 1 ? '1 error' : `${errors.length} errors`}
-        </span>
+        <span>{plural(errors.length, 'error')}</span>
         {onFix && (
           <Button
             className='ml-auto'

@@ -1,4 +1,5 @@
 import { tracePixels } from '@/lib/pixels';
+import { keysOf } from '@/lib/utils';
 import { useEffect, useRef } from 'react';
 
 const CELL = 2;
@@ -136,7 +137,7 @@ const outfits = {
 
 type OutfitName = keyof typeof outfits;
 
-const outfitNames = Object.keys(outfits) as OutfitName[];
+const outfitNames = keysOf(outfits);
 
 function lookOf(name: OutfitName): Look {
   return { name, pieces: [outfits[name]] };

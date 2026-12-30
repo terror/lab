@@ -4,6 +4,7 @@ import { LiveMark } from '@/components/ui/live-mark';
 import { useMoment } from '@/lib/feel/moment';
 import { type Moment, type MomentId, moments } from '@/lib/feel/moments';
 import { clearStored } from '@/lib/storage';
+import { keysOf } from '@/lib/utils';
 import { useDeferredValue, useRef, useState } from 'react';
 
 type Limit = NonNullable<Moment['budget']>[number];
@@ -120,7 +121,7 @@ function Row({ id }: { id: MomentId }) {
 }
 
 export function MomentsTable() {
-  const ids = Object.keys(moments) as MomentId[];
+  const ids = keysOf(moments);
 
   return (
     <div className='flex flex-col gap-2 text-sm'>
