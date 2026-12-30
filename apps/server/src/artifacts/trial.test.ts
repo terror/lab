@@ -4,7 +4,7 @@ import {
 } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
-import { call, create, raw, settle } from '../../test/client';
+import { branch, call, create, raw, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { toConversationId } from '../core/ids';
@@ -144,4 +144,46 @@ test('an app that fails on screen is fixed before the answer, and is left alone 
       "It ran on the user's screen without errors, so there is no need to test it yourself.",
     ],
   ]);
+});
+
+test('an app keeps its version when its answer is stopped while it is tried out', async () => {
+  const { headers } = await person();
+
+  const id = await create(headers);
+
+  const events = await raw(headers, `/conversations/${id}/events`);
+
+  const reader = events.body?.getReader();
+
+  await reader?.read();
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' })
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'foo',
+  });
+
+  await shown(headers, `/conversations/${id}/artifacts/bar`, 1);
+
+  await call(headers, 'POST', `/conversations/${id}/abort`);
+
+  await settle(id);
+  await reader?.cancel();
+
+  const fork = await branch(headers, id, { kind: 'fork' });
+
+  const copy = await call(
+    headers,
+    'GET',
+    `/conversations/${fork}/artifacts/bar`
+  );
+
+  const { body } = await call(headers, 'GET', '/library/apps');
+
+  expect({
+    copy: copy.body.version,
+    listed: body.apps.map(({ title }: { title: string }) => title),
+  }).toEqual({ copy: 1, listed: ['Baz'] });
 });
