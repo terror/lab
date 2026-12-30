@@ -70,12 +70,11 @@ export function Landing({
         <main>
           <div className='px-3 pt-6 pb-8 md:px-10 md:pt-10 md:pb-14 xl:px-14'>
             <h1 className='max-w-180 text-4xl/11 font-semibold tracking-tight text-balance md:text-6xl/16'>
-              A chat that hands you the finished thing
+              A lab for family and friends
             </h1>
             <p className='mt-4 max-w-120 text-lg/6.5 text-pretty text-muted-foreground md:mt-5 md:text-lg/7'>
-              Lab is a private assistant for family and friends. Ask in plain
-              words and it looks things up, makes pictures, builds small apps
-              and keeps an eye on things.
+              A private assistant you talk to in plain words. It looks things
+              up, makes pictures, builds small apps and keeps an eye on things.
             </p>
             <GoogleButton
               busy={busy}

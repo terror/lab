@@ -36,7 +36,7 @@ test('a refused account is told why where it signs in', async () => {
     await expect
       .element(
         screen.getByRole('heading', {
-          name: 'A chat that hands you the finished thing',
+          name: 'A lab for family and friends',
         })
       )
       .toBeVisible();
