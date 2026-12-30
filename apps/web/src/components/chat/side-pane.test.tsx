@@ -6,7 +6,7 @@ import {
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
-import { useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '@/index.css';
@@ -45,12 +45,15 @@ async function show(id: number, entries: unknown[]) {
 }
 
 function Chat({ id }: { id: number }) {
-  const [side, setSide] = useState<number>();
+  const { side } = useSearch({ strict: false });
+  const navigate = useNavigate();
 
   return (
     <Conversation
       id={id}
-      onSide={(next) => setTimeout(() => setSide(next), 50)}
+      onSide={(next) =>
+        setTimeout(() => void navigate({ search: { side: next }, to: '.' }), 50)
+      }
       side={side}
     />
   );
@@ -188,6 +191,31 @@ test('a side chat from an answer’s menu is ready to type in', async () => {
         .getByRole('textbox', { name: 'Message' })
     )
     .toHaveFocus();
+});
+
+test('going back from a new side chat shows the one that was open', async () => {
+  const { router, screen } = await open(1, main, [
+    { after: 3, id: 2, title: 'qux' },
+  ]);
+
+  await screen
+    .getByRole('list', { name: 'Side chats' })
+    .getByRole('button', { name: 'qux' })
+    .click();
+
+  const kept = screen.getByRole('button', { name: 'Open as its own chat' });
+
+  await expect.element(kept).toBeVisible();
+
+  await screen.getByRole('button', { name: 'More' }).click();
+  await screen.getByRole('menuitem', { name: 'Side chat' }).click();
+
+  await expect.poll(() => router.state.location.search).toEqual({});
+  await expect.element(kept).not.toBeInTheDocument();
+
+  router.history.back();
+
+  await expect.element(kept).toBeVisible();
 });
 
 test('side chats stay under their answer and can move out of it', async () => {
