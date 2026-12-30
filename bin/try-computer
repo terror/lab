@@ -53,11 +53,23 @@ ask POST foo/stop
 test "$(ask GET foo | jq .computer.running)" = false
 test "$(run foo 'cat bob')" = baz
 
-run foo 'python3 -c "import matplotlib, openpyxl, pandas, pymupdf" && node --version && git --version && rg --version'
+test "$(run bar "python -c 'import socket; socket.socket(socket.AF_INET, socket.SOCK_STREAM, 132)' 2>&1 | tail -n 1")" = "OSError: [Errno 97] Address family not supported by protocol"
+test "$(run bar "python -c 'import socket; socket.socket(socket.AF_ALG)' 2>&1 | tail -n 1")" = "OSError: [Errno 97] Address family not supported by protocol"
+test "$(run bar "python -c 'import socket; socket.create_server((\"localhost\", 0))'; ulimit -u")" = 512
+run bar 'mkfifo pipe'
+test "$(docker exec "$container" curl --silent --max-time 5 --unix-socket "$socket" "http://computer/computers/bar/file?path=pipe&limit=1")" = "This isn’t a file"
+
+test "$(run foo 'sudo apt-get install foo 2>&1 | head -c 16')" = "apt doesn't work"
+test "$(run foo 'python -m venv env && env/bin/pip --version > /dev/null && echo bar')" = bar
+test "$(run foo 'python -c "import bs4, docx, matplotlib, openpyxl, pandas, pdfplumber, pptx, pymupdf, pypdf, reportlab, seaborn, xlsxwriter, yaml" && echo bar')" = bar
+test "$(run foo 'echo bar > bar.md && pandoc bar.md -o bar.docx && soffice --headless --convert-to pdf bar.docx > /dev/null 2>&1 && pdftotext bar.pdf - | head -n 1')" = bar
+test -z "$(run foo "python -W error -c 'import matplotlib.pyplot as p; p.title(\"日本 ไทย हिन्दी עברית\"); p.savefig(\"bar.png\")' 2>&1")"
+test "$(run foo '{ node --version && git --version && rg --version && sqlite3 --version && magick -version; } > /dev/null && echo bar')" = bar
 
 docker restart "$container"
 sleep 2
 test "$(run bar whoami)" = lab10001
 
 ask DELETE foo
+test "$(run baz 'id -u; whoami')" = $'10002\nlab10002'
 test "$(ask GET foo)" = '{"computer":null}'

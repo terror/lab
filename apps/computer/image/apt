@@ -1,0 +1,4 @@
+#!/bin/sh
+
+echo "apt doesn't work here, because nothing runs as root. Use pip or npm, or a tool that is already installed." >&2
+exit 1

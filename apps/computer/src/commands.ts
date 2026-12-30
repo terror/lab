@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Home } from './homes';
-import type { Processes } from './processes';
+import { type Processes, stop } from './processes';
 
 const KILLED = 137;
 
@@ -23,18 +23,6 @@ type Command = {
 };
 
 export type CommandEvent = { exitCode?: number; output?: string };
-
-function kill(pid: number | undefined) {
-  if (pid === undefined) {
-    return;
-  }
-
-  try {
-    process.kill(-pid, 'SIGKILL');
-  } catch {
-    return;
-  }
-}
 
 function change(command: Command) {
   const { changed } = command;
@@ -97,7 +85,7 @@ export function openCommands(processes: Processes) {
     end: (home: Home) => {
       for (const { home: owner, pid } of commands.values()) {
         if (owner.path === home.path) {
-          kill(pid);
+          stop(pid);
         }
       }
     },
@@ -110,7 +98,7 @@ export function openCommands(processes: Processes) {
       const command = find(home, id);
 
       if (command && command.exitCode === undefined) {
-        kill(command.pid);
+        stop(command.pid);
       }
     },
     start: (
@@ -134,7 +122,7 @@ export function openCommands(processes: Processes) {
         [
           'bash',
           '-c',
-          'umask 077; exec 2>&1 < /dev/null; mkdir -p -- "$1" && cd -- "$1" || exit 1; eval "$2"',
+          'umask 077; exec 2>&1 < /dev/null; mkdir -p -- "$TMPDIR" "$1" && cd -- "$1" || exit 1; eval "$2"',
           'bash',
           cwd,
           script,
@@ -161,7 +149,7 @@ export function openCommands(processes: Processes) {
         }
       };
 
-      const timer = setTimeout(() => kill(child.pid), timeoutMs);
+      const timer = setTimeout(() => stop(child.pid), timeoutMs);
 
       const finish = (exitCode: number) => {
         if (command.exitCode !== undefined) {
