@@ -1,16 +1,12 @@
 import { backgroundChatsQueryOptions } from '@/lib/data/conversations';
 import { finishedKey, saidKey, waitingKey } from '@lab/protocol/alerts';
 import { useQuery } from '@tanstack/react-query';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 
-function subscribe(onChange: () => void) {
-  document.addEventListener('visibilitychange', onChange);
-
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
+import { useHidden } from './hidden';
 
 export function useAway() {
-  const hidden = useSyncExternalStore(subscribe, () => document.hidden);
+  const hidden = useHidden();
   const [before, setBefore] = useState<Set<string>>();
 
   const { data } = useQuery({

@@ -1,9 +1,10 @@
+import { hide } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
 import { useAwake } from './awake';
 
-test('the screen stays on only while asked to', async () => {
+test('the screen stays on only while asked to, also after coming back', async () => {
   const release = vi.fn();
 
   const request = vi.spyOn(navigator.wakeLock, 'request').mockResolvedValue(
@@ -27,9 +28,17 @@ test('the screen stays on only while asked to', async () => {
 
   const active = calls();
 
-  await rerender(false);
+  hide(true);
 
   await expect.poll(calls).toEqual([1, 1]);
+
+  hide(false);
+
+  await expect.poll(calls).toEqual([2, 1]);
+
+  await rerender(false);
+
+  await expect.poll(calls).toEqual([2, 2]);
 
   expect([idle, active]).toEqual([
     [0, 0],
