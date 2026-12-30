@@ -13,10 +13,6 @@ import { toConversationId } from '../core/ids';
 import { canOpenApp } from '../core/records';
 import { readArtifact } from './apps';
 
-const OLD_STEP = 736 / 6;
-
-const OLD_GAP = 16;
-
 const PHONE_GAP = 16;
 
 const table = schema.appHome;
@@ -101,21 +97,6 @@ export async function arrangeHome(
   });
 }
 
-function oldSpot({ height, width, x, y }: Row) {
-  return height === null || width === null || x === null || y === null
-    ? null
-    : {
-        height: height * OLD_STEP - OLD_GAP,
-        width: width * OLD_STEP - OLD_GAP,
-        x: x * OLD_STEP,
-        y: y * OLD_STEP,
-      };
-}
-
-function wideSpot(row: Row) {
-  return row.wide ?? oldSpot(row);
-}
-
 export async function sizeOnHome(userId: string, place: Place, name: HomeSize) {
   const size = homeSizes[name];
 
@@ -130,8 +111,6 @@ export async function sizeOnHome(userId: string, place: Place, name: HomeSize) {
       return;
     }
 
-    const wide = wideSpot(row);
-
     const width =
       size.width < SMALL_WIDTH ? (PHONE_WIDTH - PHONE_GAP) / 2 : PHONE_WIDTH;
 
@@ -140,14 +119,14 @@ export async function sizeOnHome(userId: string, place: Place, name: HomeSize) {
       .set({
         phone: row.phone && { ...row.phone, height: size.height, width },
         size,
-        wide: wide && { ...wide, ...size },
+        wide: row.wide && { ...row.wide, ...size },
       })
       .where(placed(userId, place));
   });
 }
 
 function inOrder(rows: readonly Row[]) {
-  const at = (row: Row) => wideSpot(row) ?? { x: 0, y: Infinity };
+  const at = (row: Row) => row.wide ?? { x: 0, y: Infinity };
 
   return rows.toSorted((a, b) => {
     const [first, second] = [at(a), at(b)];
@@ -187,21 +166,18 @@ export async function orderHome(
 
     for (const [position, row] of ordered.entries()) {
       const chosen = first[rank(first, row)]?.size;
-      const spot = wideSpot(row);
 
-      const kept = spot ? { height: spot.height, width: spot.width } : row.size;
+      const kept = row.wide
+        ? { height: row.wide.height, width: row.wide.width }
+        : row.size;
 
       await tx
         .update(table)
         .set({
-          height: null,
           phone: null,
           position,
           size: chosen ? homeSizes[chosen] : kept,
           wide: null,
-          width: null,
-          x: null,
-          y: null,
         })
         .where(placed(userId, row));
     }
@@ -231,7 +207,7 @@ export async function homeApps(userId: string) {
               artifactId,
               conversationId,
               size: row.size,
-              spots: { phone: row.phone, wide: wideSpot(row) },
+              spots: { phone: row.phone, wide: row.wide },
               title: artifact.title,
             },
           ]

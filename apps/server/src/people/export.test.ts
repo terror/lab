@@ -155,7 +155,15 @@ test('users can export their artifacts, files and usage', async () => {
 
   await call(headers, 'PUT', `${artifact}/state?key=foo`, { value: 'baz' });
   await call(headers, 'PUT', `${artifact}/pin`, { projectId: null });
+  await call(headers, 'PUT', `${artifact}/home`);
   await call(headers, 'PUT', '/usage/budget', { limit: 2 });
+
+  const spot = { height: 200, width: 300, x: 0, y: 0 };
+
+  await call(headers, 'PATCH', '/conversations/home', {
+    apps: [{ artifactId: 'bar', conversationId: id, spot }],
+    screen: 'wide',
+  });
 
   const attached = await chat(headers, {
     attachments: [{ name: 'qux.txt', text: 'quux', type: 'file' }],
@@ -177,6 +185,7 @@ test('users can export their artifacts, files and usage', async () => {
   const { body } = await call(headers, 'GET', '/profile/export');
 
   expect({
+    home: body.artifacts.home.map(({ wide }: Record<string, unknown>) => wide),
     library: body.library.map(
       ({
         conversationId,
@@ -211,6 +220,7 @@ test('users can export their artifacts, files and usage', async () => {
       )
       .toSorted(),
   }).toEqual({
+    home: [spot],
     library: [
       {
         conversationId: attached,
