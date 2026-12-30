@@ -47,8 +47,6 @@ const trash = new Hono()
 
     return c.json({ chats });
   })
-  .delete('/', async (c) =>
-    c.json({ chats: await emptyTrash(c.get('user').id) })
-  );
+  .delete('/', async (c) => c.json(await emptyTrash(c.get('user').id)));
 
 export default trash;
