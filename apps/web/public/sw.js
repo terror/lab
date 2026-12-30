@@ -8,6 +8,8 @@ const OPENING_MS = 10_000;
 
 const SLOW_MS = 300;
 
+const unreachable = [502, 503, 504];
+
 const limits = { assets: 400, data: 100, shell: 1 };
 
 const kept = [
@@ -168,10 +170,20 @@ async function catchUp(opening, settled) {
   page?.postMessage({ fresh: true }, []);
 }
 
+async function reach(request) {
+  const response = await fetch(request);
+
+  if (unreachable.includes(response.status)) {
+    throw new TypeError(`The host answered ${response.status}`);
+  }
+
+  return response;
+}
+
 async function answer(event, place) {
   const at = era;
   const opening = openingOf(event);
-  const live = fetch(event.request);
+  const live = reach(event.request);
 
   const settled = live
     .then((response) => settle(place, response.clone(), at))
