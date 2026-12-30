@@ -46,7 +46,7 @@ export function Week() {
       <div className='shrink-0 bench:w-80'>
         <Choices
           chosen={chosen}
-          legend='Try one'
+          legend='Examples'
           onChoose={setChosen}
           options={choices}
         />
