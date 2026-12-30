@@ -14,7 +14,7 @@ import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { findModel, modelChange, requireDefaultModel } from '../models/models';
+import { chosenModel, modelChange } from '../models/models';
 import { moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { moveToTrash } from '../trash/service';
@@ -164,9 +164,7 @@ const conversations = new Hono()
       thinkingLevel,
     } = c.req.valid('json');
 
-    const chosen = model
-      ? { model: await findModel(model.provider, model.id), thinkingLevel }
-      : await requireDefaultModel();
+    const chosen = await chosenModel(model);
 
     checkAttachments(chosen.model, attachments);
 

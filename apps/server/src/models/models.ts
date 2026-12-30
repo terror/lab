@@ -118,6 +118,8 @@ async function availableModels() {
 
 type ModelKey = z.infer<typeof modelKeySchema>;
 
+type Selection = z.infer<typeof modelSchema>;
+
 export function sameModel(a: ModelKey, b: ModelKey) {
   return a.id === b.id && a.provider === b.provider;
 }
@@ -209,8 +211,8 @@ export async function setDefaultModel({
   id,
   provider,
   thinkingLevel,
-}: z.infer<typeof modelSchema>) {
-  await findModel(provider, id);
+}: Selection) {
+  await findModel({ id, provider });
 
   await saveWorkspace({
     defaultModelId: id,
@@ -299,8 +301,8 @@ export async function usableModel({ id, provider }: ModelKey) {
     : undefined;
 }
 
-export async function findModel(provider: string, id: string) {
-  const model = await usableModel({ id, provider });
+export async function findModel(key: ModelKey) {
+  const model = await usableModel(key);
 
   if (!model) {
     throw new HTTPException(400, {
@@ -326,4 +328,21 @@ export function modelChange(
         ? undefined
         : clampThinkingLevel(model, thinkingLevel),
   };
+}
+
+export async function chosenModel(selection: Selection | undefined) {
+  if (!selection) {
+    return requireDefaultModel();
+  }
+
+  return {
+    model: await findModel(selection),
+    thinkingLevel: selection.thinkingLevel,
+  };
+}
+
+export async function chosenChange(selection?: Selection) {
+  const { model, thinkingLevel } = await chosenModel(selection);
+
+  return modelChange(model, thinkingLevel);
 }

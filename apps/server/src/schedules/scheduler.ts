@@ -12,7 +12,7 @@ import { harness } from '../core/harness';
 import { policy } from '../core/policy';
 import { report } from '../core/report';
 import { every, inOrder } from '../core/turns';
-import { modelChange, requireDefaultModel } from '../models/models';
+import { chosenChange } from '../models/models';
 import { moveRun, runRequest, skipRun, startRun, wasSent } from './runs';
 import { toTask, transitionTask } from './service';
 
@@ -75,15 +75,13 @@ async function sendRun(
     return;
   }
 
-  const id = await startOnce(row.ownerId, requestId, async () => {
-    const { model, thinkingLevel } = await requireDefaultModel();
-
-    return createChat(row.ownerId, {
-      change: modelChange(model, thinkingLevel),
+  const id = await startOnce(row.ownerId, requestId, async () =>
+    createChat(row.ownerId, {
+      change: await chosenChange(),
       draft,
       title: row.title,
-    });
-  });
+    })
+  );
 
   await db.transaction(async (tx) => {
     await tx

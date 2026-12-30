@@ -10,7 +10,7 @@ import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
-import { findModel, modelChange } from '../models/models';
+import { chosenChange } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import {
@@ -189,10 +189,8 @@ const turns = new Hono()
   .put('/:id/model', idParam, readableChat, modelSelection, async (c) => {
     const { conversation } = c.var;
 
-    const { id, provider, thinkingLevel } = c.req.valid('json');
-
     await conversation.configure(
-      modelChange(await findModel(provider, id), thinkingLevel),
+      await chosenChange(c.req.valid('json')),
       BACKGROUND_CONTEXT
     );
 
