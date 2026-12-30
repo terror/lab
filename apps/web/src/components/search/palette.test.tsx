@@ -7,6 +7,7 @@ import {
   renderWithRouter,
   requestUrl,
   sent,
+  sentPaths,
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
@@ -291,6 +292,22 @@ test('asking Lab right after typing asks about the whole query and keeps it if t
   await expect
     .poll(() => window.localStorage.getItem('lab:foo:draft:new'))
     .toBe('"foo"');
+});
+
+test('control and enter asks Lab instead of opening the selected result', async () => {
+  const fetch = stubWorkspace();
+
+  const { screen } = await openSearch();
+
+  await screen.getByRole('combobox', { name: 'Search Lab' }).fill('trash');
+
+  await expect.poll(values).toEqual(['go-trash', 'ask']);
+
+  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+
+  await expect
+    .poll(() => sentPaths(fetch, 'POST'))
+    .toEqual(['/api/conversations']);
 });
 
 test('asking Lab while offline says it will be sent later', async () => {

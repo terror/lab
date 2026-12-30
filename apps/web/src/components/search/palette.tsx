@@ -201,12 +201,14 @@ export function Palette({
       return;
     }
 
-    if (event.key === 'Enter' && event.metaKey) {
+    const command = event.metaKey || event.ctrlKey;
+
+    if (event.key === 'Enter' && command) {
       event.preventDefault();
       ask();
     }
 
-    if (event.key === 'Enter' && !event.metaKey && settling) {
+    if (event.key === 'Enter' && !command && settling) {
       event.preventDefault();
       setChoice({ key: choice.key, kind: 'opening', query: search.trim() });
     }
