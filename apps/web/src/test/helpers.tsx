@@ -98,18 +98,26 @@ export function hide(hidden: boolean) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-export function captureFrame() {
+export function captureFrame(title?: string) {
   const ports: MessagePort[] = [];
 
-  vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get').mockReturnValue(
-    Object.assign(Object.create(Window.prototype), {
+  vi.spyOn(
+    HTMLIFrameElement.prototype,
+    'contentWindow',
+    'get'
+  ).mockImplementation(function (this: HTMLIFrameElement) {
+    return Object.assign(Object.create(Window.prototype), {
       postMessage: (
         _message: unknown,
         _origin: string,
         transfer: MessagePort[]
-      ) => ports.push(...transfer),
-    })
-  );
+      ) => {
+        if (title === undefined || this.title === title) {
+          ports.push(...transfer);
+        }
+      },
+    });
+  });
 
   return ports;
 }
