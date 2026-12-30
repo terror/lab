@@ -1,11 +1,10 @@
-import { undoToast } from '@/lib/feel/notify';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 import { useRefreshMutation } from './mutations';
-import { projectsQueryOptions } from './projects';
+import { movedToast } from './projects';
 
 export type PinnedApp = InferResponseType<
   typeof client.conversations.pins.$get,
@@ -65,13 +64,7 @@ export function useMoveApp(conversationId: number, artifactId: string) {
     {
       invalidate: [pinsQueryOptions.queryKey],
       onSuccess: (_, queryClient, { from, to }) => {
-        const name = queryClient
-          .getQueryData(projectsQueryOptions.queryKey)
-          ?.projects.find((project) => project.id === to)?.name;
-
-        undoToast(name ? `Moved to ${name}.` : 'Removed from project.', () =>
-          move.mutate({ from: to, to: from })
-        );
+        movedToast(queryClient, to, () => move.mutate({ from: to, to: from }));
       },
     }
   );

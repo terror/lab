@@ -1,4 +1,9 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { undoToast } from '@/lib/feel/notify';
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
@@ -28,6 +33,23 @@ export function useProject(id: number) {
     ...projectsQueryOptions,
     select: ({ projects }) => projects.find((project) => project.id === id),
   });
+}
+
+export function movedToast(
+  queryClient: QueryClient,
+  to: number | null,
+  onUndo: () => unknown
+) {
+  if (to === null) {
+    undoToast('Removed from project.', onUndo);
+    return;
+  }
+
+  const name = queryClient
+    .getQueryData(projectsQueryOptions.queryKey)
+    ?.projects.find((project) => project.id === to)?.name;
+
+  undoToast(`Moved to ${name ?? 'project'}.`, onUndo);
 }
 
 export async function createProject(name: string) {
