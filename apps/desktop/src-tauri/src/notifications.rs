@@ -88,6 +88,10 @@ impl Opened {
 
     None
   }
+
+  pub(crate) fn start(&self) {
+    self.0.lock().unwrap_or_else(PoisonError::into_inner).loaded = false;
+  }
 }
 
 #[derive(Default)]
@@ -220,8 +224,16 @@ mod tests {
     let opened = Opened::default();
 
     assert_eq!(opened.receive("foo"), None);
+
+    opened.start();
+
     assert_eq!(opened.finish(), Some("foo".into()));
     assert_eq!(opened.receive("bar"), Some("bar".into()));
+
+    opened.start();
+
+    assert_eq!(opened.receive("baz"), None);
+    assert_eq!(opened.finish(), Some("baz".into()));
   }
 
   #[test]

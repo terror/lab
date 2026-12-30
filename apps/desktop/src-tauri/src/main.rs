@@ -299,10 +299,13 @@ fn main() {
           move |window, payload| {
             loaded.store(true, atomic::Ordering::Relaxed);
 
-            if payload.event() == PageLoadEvent::Finished
-              && let Err(error) = notifications::deliver(&window)
-            {
-              eprintln!("error: failed to open a notification: {error}");
+            match payload.event() {
+              PageLoadEvent::Finished => {
+                if let Err(error) = notifications::deliver(&window) {
+                  eprintln!("error: failed to open a notification: {error}");
+                }
+              }
+              PageLoadEvent::Started => window.state::<Opened>().start(),
             }
           }
         })
