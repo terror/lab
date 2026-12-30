@@ -39,7 +39,7 @@ function startRunner({
       !states[shown].broke
     ) {
       held = true;
-      port.postMessage({ type: 'held' });
+      port.postMessage({ type: 'held', run: states[index].run });
       return;
     }
 
@@ -103,6 +103,7 @@ function startRunner({
           states[next] = {
             broke: false,
             keep: message.keep === true,
+            run: message.run,
             scripts,
           };
 
@@ -228,11 +229,16 @@ function startRunner({
       port.postMessage({
         type: 'error',
         message: data.message.slice(0, errorLength),
+        run: states[index].run,
       });
     }
 
     if (data.type === 'settled' && typeof data.blank === 'boolean') {
-      port.postMessage({ type: 'settled', blank: data.blank });
+      port.postMessage({
+        type: 'settled',
+        blank: data.blank,
+        run: states[index].run,
+      });
 
       if (held && index === pending) {
         pending = -1;

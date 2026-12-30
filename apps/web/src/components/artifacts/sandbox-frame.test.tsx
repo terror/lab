@@ -302,7 +302,7 @@ test('an app says whether it drew anything', async () => {
   ).toEqual([true, true, false, false, true, false, true, false]);
 });
 
-test('a version that breaks as it loads leaves the last one that worked in place', async () => {
+async function connectRunner(port: MessagePort) {
   const frame = document.createElement('iframe');
 
   onTestFinished(() => frame.remove());
@@ -329,6 +329,14 @@ test('a version that breaks as it loads leaves the last one that worked in place
 
   await opened;
 
+  frame.contentDocument?.defaultView?.postMessage(
+    { type: 'lab:connect' },
+    '*',
+    [port]
+  );
+}
+
+test('a version that breaks as it loads leaves the last one that worked in place', async () => {
   const { port1, port2 } = new MessageChannel();
 
   const heard: unknown[] = [];
@@ -340,7 +348,7 @@ test('a version that breaks as it loads leaves the last one that worked in place
   });
   port1.start();
 
-  frame.contentWindow?.postMessage({ type: 'lab:connect' }, '*', [port2]);
+  await connectRunner(port2);
 
   const load = async (html: string, keep = true) => {
     heard.length = 0;
@@ -372,6 +380,37 @@ test('a version that breaks as it loads leaves the last one that worked in place
     ['shown', 'settled'],
     [error, 'shown', 'settled'],
   ]);
+});
+
+test('an error from the version being replaced is not blamed on the new one', async () => {
+  const ports = captureFrame();
+
+  const heard: string[] = [];
+
+  const app = (html: string, version: number) => (
+    <SandboxFrame
+      html={html}
+      onError={() => heard.push(`error ${version}`)}
+      onSettled={() => heard.push(`settled ${version}`)}
+      title='foo'
+    />
+  );
+
+  const screen = await render(
+    app("<script>setInterval(() => { throw 'bar' })</script>", 1)
+  );
+
+  await expect.poll(() => ports.length).toBe(1);
+
+  await connectRunner(ports[0]!);
+
+  await expect.poll(() => heard).toContain('error 1');
+
+  await screen.rerender(app('baz', 2));
+
+  await expect.poll(() => heard).toContain('settled 2');
+
+  expect(heard.filter((each) => each.endsWith('2'))).toEqual(['settled 2']);
 });
 
 test('an app is tested step by step until one goes wrong', async () => {
