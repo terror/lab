@@ -170,7 +170,7 @@ export function connectMac(device: string, onChange: () => void) {
 
         const started = change(id, 'computer_run', { command, timeoutMs });
 
-        runs.set(id, { chunks: [], sending: Promise.resolve(), started });
+        runs.set(id, { chunks: [], sending: started, started });
 
         await started;
         break;

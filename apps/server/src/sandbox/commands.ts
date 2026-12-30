@@ -64,9 +64,23 @@ export async function runCommand(
     timeoutMs: number;
   }
 ) {
-  const computer = await computerFor(where);
+  const { change } = where;
 
-  const started = Date.now();
+  let started = Date.now();
+
+  const computer = await computerFor({
+    ...where,
+    change: {
+      ...change,
+      onAsking: (asking) => {
+        started = Date.now();
+
+        change?.onAsking?.(asking);
+      },
+    },
+  });
+
+  started = Date.now();
 
   const { exitCode, output } = await run(computer, command, {
     onOutput,
