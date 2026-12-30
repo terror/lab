@@ -7,8 +7,10 @@ cd ~/lab
 ./lab update
 ```
 
-This gets the latest version, backs up Lab and starts the new one. Read what
-changed on the [releases page](https://github.com/terror/lab/releases).
+This gets the latest version, backs up Lab and starts the new one. If the new
+one doesn’t start, Lab goes back to the version you had, with everything as it
+was. Read what changed on the
+[releases page](https://github.com/terror/lab/releases).
 
 ## Back up
 

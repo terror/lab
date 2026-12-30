@@ -14,6 +14,9 @@ grep "^Open this link to set up Lab: http://localhost:.*/set-password#" "$LAB_DI
 
 cd "$LAB_DIRECTORY"
 
+version=$LAB_VERSION
+unset LAB_VERSION
+
 trap 'docker compose --profile "*" down --volumes' EXIT
 
 query() {
@@ -103,4 +106,25 @@ if ./lab update 0.10.0; then
   exit 1
 fi
 
-grep "^LAB_VERSION=$LAB_VERSION$" .env
+grep "^LAB_VERSION=$version$" .env
+
+docker build --tag "$LAB_IMAGE:broken" - << EOF
+FROM $LAB_IMAGE:$version
+ENV RAILWAY_GIT_COMMIT_SHA=foo
+CMD lab backup --before-update && psql "\$DATABASE_URL" -c 'drop table foo'; exit 1
+EOF
+
+if ./lab update broken; then
+  exit 1
+fi
+
+grep "^LAB_VERSION=$version$" .env
+test "$(query 'select value from foo')" = bar
+
+docker tag "$LAB_IMAGE:$version" "$LAB_IMAGE:next"
+docker tag "$LAB_IMAGE:$version-computer" "$LAB_IMAGE:next-computer"
+./lab update next
+grep "^LAB_VERSION=next$" .env
+test -z "$(docker image ls --quiet "$LAB_IMAGE:$version")"
+docker tag "$LAB_IMAGE:next" "$LAB_IMAGE:$version"
+docker tag "$LAB_IMAGE:next-computer" "$LAB_IMAGE:$version-computer"
