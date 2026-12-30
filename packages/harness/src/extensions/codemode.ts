@@ -3,7 +3,13 @@ import {
   CodemodeSandbox,
   type CodemodeSandboxOptions,
 } from '@earendil-works/pi-codemode';
-import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
+import { defineExtension, section } from '@earendil-works/pi-durable';
+import {
+  CODEMODE_TOOL_NAME,
+  createCodemodeTool,
+} from '@earendil-works/pi-durable/codemode';
+
+import { templates } from '../prompts';
 
 const MAX_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -55,7 +61,7 @@ export class DeadlineSandbox extends CodemodeSandbox {
   }
 }
 
-export const codemode = createCodemodeExtension({
+const run = createCodemodeTool({
   models: false,
   sandbox: new DeadlineSandbox({
     acquireWorker: workerSlots(SCRIPTS),
@@ -63,4 +69,19 @@ export const codemode = createCodemodeExtension({
     memoryLimitBytes: MEMORY_LIMIT_BYTES,
     timeoutMs: TIMEOUT_MS,
   }),
+});
+
+export const codemode = defineExtension({
+  name: CODEMODE_TOOL_NAME,
+  sections: [
+    section('codemode', ({ agent }) =>
+      templates.codemode({
+        tools: agent.callable
+          .filter(({ deferred }) => !deferred)
+          .map(({ name }) => name)
+          .join(', '),
+      })
+    ),
+  ],
+  tools: [run],
 });
