@@ -1,3 +1,4 @@
+import { getBunServer } from '@hono/bun';
 import { LOCAL } from '@lab/protocol/local';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -6,9 +7,11 @@ import { z } from 'zod';
 import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { found } from '../http/found';
+import type { BunServer } from '../http/live-stream';
 import { keyParam, validator } from '../http/validator';
 import { NO_KEY, checkLocal, localAddress } from '../models/local';
 import { keyProviders, refreshLocal } from '../models/models';
+import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
 import { refreshTools } from '../services';
@@ -152,6 +155,15 @@ const providers = new Hono()
 
     return c.body(null, 204);
   })
+  .post(
+    '/local/try',
+    validator('json', z.object({ id: z.string().min(1) })),
+    async (c) => {
+      getBunServer<BunServer | undefined>(c)?.timeout(c.req.raw, 0);
+
+      return c.json(await tryLocal(c.req.valid('json').id));
+    }
+  )
   .delete('/:id', keyParam, async (c) => {
     const { id } = provider(c.req.valid('param').id);
 
