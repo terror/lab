@@ -25,7 +25,7 @@ import { z } from 'zod';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { liveChat, requireChat, requireOwner } from '../core/records';
+import { privateChat, requireChat, requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import { lineage, within } from '../transcript/lineage';
 import { type Period, findChats } from './message-search';
@@ -47,13 +47,7 @@ async function readTranscript(
   const [chat] = await db
     .select({ title: schema.conversation.title })
     .from(schema.conversation)
-    .where(
-      and(
-        liveChat(ownerId, id),
-        isNull(schema.conversation.agent),
-        isNull(schema.conversation.sharedAt)
-      )
-    );
+    .where(and(privateChat(ownerId, id), isNull(schema.conversation.agent)));
 
   if (!chat) {
     return undefined;

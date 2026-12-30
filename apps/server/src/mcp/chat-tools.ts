@@ -5,7 +5,7 @@ import { descriptions } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -19,7 +19,7 @@ import { retryAnswer } from '../chats/retry';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat } from '../core/records';
+import { privateChat } from '../core/records';
 import { toolPolicy } from '../core/tool-policy';
 import { env } from '../env';
 import { extensions } from '../extensions';
@@ -68,9 +68,7 @@ async function agentChat(ownerId: string, id: number): Promise<Conversation> {
   const [row] = await db
     .select({ agent: table.agent, id: table.id })
     .from(table)
-    .where(
-      and(liveChat(ownerId, toConversationId(id)), isNull(table.sharedAt))
-    );
+    .where(privateChat(ownerId, toConversationId(id)));
 
   const { agent, id: chatId } = found(row, 'Chat not found');
 

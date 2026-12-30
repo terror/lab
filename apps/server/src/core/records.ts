@@ -115,6 +115,10 @@ export function liveChat(ownerId: string, id: ConversationId) {
   return and(eq(schema.conversation.id, id), liveChatsOf(ownerId));
 }
 
+export function privateChat(ownerId: string, id: ConversationId) {
+  return and(liveChat(ownerId, id), isNull(schema.conversation.sharedAt));
+}
+
 export function withAsides(id: ConversationId) {
   return or(
     eq(schema.conversation.id, id),
