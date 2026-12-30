@@ -210,6 +210,10 @@ async function outcome(
 }
 
 async function failedBefore({ id, taskId }: Run) {
+  if (taskId === null) {
+    return false;
+  }
+
   const [previous] = await db
     .select({ status: table.status })
     .from(table)

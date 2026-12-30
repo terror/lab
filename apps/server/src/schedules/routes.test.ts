@@ -28,6 +28,7 @@ import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
 import { prompts, script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import { project } from '../chats/projections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -1236,6 +1237,31 @@ test('a quiet task reports its first run, changes, and the first of several fail
     ],
     unread: true,
   });
+});
+
+test('deleting a quiet task does not turn its silent runs into news', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  await fire(headers, id, -1);
+  await settle(id);
+  await call(headers, 'POST', `/conversations/${id}/read`);
+
+  script(toolCall('schedule_unchanged', { note: 'foo' }));
+
+  await fire(headers, id, 0);
+  await settle(id);
+
+  await call(headers, 'DELETE', `/schedules/${taskId}`);
+  await project(id);
+
+  expect(
+    (await call(headers, 'GET', '/conversations/unread')).body.chats
+  ).toEqual([]);
 });
 
 test('a run you start answers you, and a run that could not start says why', async () => {

@@ -18,7 +18,7 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
   const latest = async () =>
     (await call(headers, 'GET', '/milestones')).body.milestone;
 
-  const run = async (count: number, taskId: number) => {
+  const run = async (count: number, taskId: number | null) => {
     await db.insert(schema.scheduledRun).values(
       Array.from({ length: count }, () => ({
         ownerId,
@@ -78,13 +78,18 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
 
   const [foo = 0, bar = 0] = tasks.map((task) => task.id);
 
-  const runs = [await run(99, foo), await run(1, bar), await run(1, foo)];
+  const runs = [
+    await run(100, null),
+    await run(99, foo),
+    await run(1, bar),
+    await run(1, foo),
+  ];
 
   expect({ app, chat, none, past, runs }).toEqual({
     app: 'app',
     chat: 'chat',
     none: null,
     past: null,
-    runs: [null, null, 'run'],
+    runs: [null, null, null, 'run'],
   });
 });

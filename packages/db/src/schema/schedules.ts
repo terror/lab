@@ -45,9 +45,9 @@ export const scheduledRun = pgTable(
   'scheduled_run',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    taskId: integer('task_id')
-      .notNull()
-      .references(() => scheduledTask.id, { onDelete: 'cascade' }),
+    taskId: integer('task_id').references(() => scheduledTask.id, {
+      onDelete: 'set null',
+    }),
     ownerId: ownerId(),
     conversationId: integer('conversation_id')
       .$type<ConversationId>()

@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 
 import { requireUser } from './account/auth';
@@ -56,7 +56,11 @@ async function hundredthRun(ownerId: string) {
     })
     .from(run)
     .where(
-      and(eq(run.ownerId, ownerId), inArray(run.status, ['done', 'quiet']))
+      and(
+        eq(run.ownerId, ownerId),
+        isNotNull(run.taskId),
+        inArray(run.status, ['done', 'quiet'])
+      )
     )
     .as('runs');
 
