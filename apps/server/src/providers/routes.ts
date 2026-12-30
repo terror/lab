@@ -1,3 +1,4 @@
+import { LOCAL } from '@lab/protocol/local';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { found } from '../http/found';
 import { keyParam, validator } from '../http/validator';
-import { LOCAL, NO_KEY, checkLocal, localAddress } from '../models/local';
+import { NO_KEY, checkLocal, localAddress } from '../models/local';
 import { keyProviders, refreshLocal } from '../models/models';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';

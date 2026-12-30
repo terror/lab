@@ -9,14 +9,13 @@ import { lazyStream } from '@earendil-works/pi-ai/api/lazy';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { schema } from '@lab/db';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
+import { LOCAL } from '@lab/protocol/local';
 import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { guardedFetch, isLinkLocal } from '../core/addresses';
 import { db } from '../core/db';
-
-export const LOCAL = 'local';
 
 export const NO_KEY = 'none';
 

@@ -15,6 +15,7 @@
     "./home": "./src/home.ts",
     "./images": "./src/images.ts",
     "./lengths": "./src/lengths.ts",
+    "./local": "./src/local.ts",
     "./mac": "./src/mac.ts",
     "./mentions": "./src/mentions.ts",
     "./plan": "./src/plan.ts",

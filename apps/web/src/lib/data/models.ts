@@ -1,4 +1,5 @@
 import { usePersistentState } from '@/lib/storage';
+import { leavesServer } from '@lab/protocol/local';
 import { modelSchema, type thinkingLevelSchema } from '@lab/protocol/schemas';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
@@ -94,7 +95,12 @@ export function useAnsweringModel(model: ModelChoice | undefined) {
 
   const replacement = (gone && data?.default) || undefined;
 
+  if (replacement && leavesServer(model?.provider, replacement.provider)) {
+    return { lost: true, model: undefined, replacement: undefined };
+  }
+
   return {
+    lost: false,
     model: replacement ?? model,
     replacement: options.find((option) => sameModel(option, replacement)),
   };
