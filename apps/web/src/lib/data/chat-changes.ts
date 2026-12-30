@@ -8,7 +8,7 @@ import { renameKey } from './chat-title';
 import { call, client } from './client';
 import { conversationsQueryKey } from './conversations';
 import { invalidateAll } from './mutations';
-import { projectsQueryOptions } from './projects';
+import { movedToast, projectsQueryOptions } from './projects';
 import { trashedQueryKeys, useUndoTrash } from './trash';
 
 async function updateConversation(
@@ -92,13 +92,7 @@ export function useMoveChat(id: number, onListed: () => void) {
       await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
     },
     onSuccess: (_, { from, to }) => {
-      const name = queryClient
-        .getQueryData(projectsQueryOptions.queryKey)
-        ?.projects.find((project) => project.id === to)?.name;
-
-      undoToast(name ? `Moved to ${name}.` : 'Removed from project.', () =>
-        move.mutate({ from: to, to: from })
-      );
+      movedToast(queryClient, to, () => move.mutate({ from: to, to: from }));
     },
   });
 
