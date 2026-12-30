@@ -102,19 +102,26 @@ export function queuedEntry(item: InboxItem): EntryDraft | undefined {
 }
 
 export async function recentMessages(
-  conversation: Conversation
+  conversation: Conversation,
+  since = Infinity
 ): Promise<EntryRecord[]> {
+  const messages = new Array<EntryRecord>();
+
   for await (const items of pages((cursor) =>
     conversation.entries({}, 50, cursor, BACKGROUND_CONTEXT)
   )) {
-    const messages = items.filter(isMessage);
+    messages.push(...items.filter(isMessage));
 
-    if (messages.length > 0) {
+    const reached = items.some(
+      ({ model }) => (model?.[0]?.timestamp ?? Infinity) <= since
+    );
+
+    if (messages.length > 0 && reached) {
       return messages;
     }
   }
 
-  return [];
+  return messages;
 }
 
 export async function latestMessage(conversation: Conversation) {

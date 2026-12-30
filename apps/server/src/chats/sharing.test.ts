@@ -706,6 +706,27 @@ test('an answer is still news when someone writes after asking', async () => {
   });
 });
 
+test('an answer is still news when someone writes after a long run', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const step = { status: 'pending', text: 'foo' };
+
+  script(
+    ...Array.from({ length: 25 }, () =>
+      toolCall('plan_update', { steps: [step] })
+    )
+  );
+
+  const id = await share(owner, [member]);
+
+  await say(member, id, 'bar');
+
+  expect(await news(owner)).toEqual({
+    chats: [id],
+    messages: [[member.name, 'bar']],
+  });
+});
+
 test('someone mentioned hears about it even when more is written after', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
