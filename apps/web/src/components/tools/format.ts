@@ -1,7 +1,5 @@
 import { plural } from '@/lib/format';
 
-import type { ToolView } from './types';
-
 export function text(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
@@ -35,7 +33,7 @@ export function parse(args: string) {
 }
 
 export function pathTitle(running: string, done: string) {
-  return ({ active, args }: Pick<ToolView, 'active' | 'args'>) => {
+  return ({ active, args }: { active: boolean; args: { path: unknown } }) => {
     const target = text(args.path);
 
     if (active) {

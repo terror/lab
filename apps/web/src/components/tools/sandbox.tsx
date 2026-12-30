@@ -27,7 +27,7 @@ import {
 } from './format';
 import { PreviewCode, PreviewList, passagePreview } from './previews';
 import { Terminal } from './terminal';
-import type { ToolRenderers, ToolView, TypedView } from './types';
+import type { ToolRenderers, TypedView } from './types';
 
 function SavedFile({ details }: TypedView<'sandbox_save'>) {
   if (!details) {
@@ -94,14 +94,16 @@ function changedText(value: unknown) {
     .join('\n\n');
 }
 
-type PlacedView = Pick<ToolView, 'active' | 'args'> & {
+type PlacedView = {
+  active: boolean;
+  args: { computer: unknown };
   details:
     | Pick<ToolDetails<'computer_move'>, 'asking' | 'computer'>
     | undefined;
 };
 
 function placed<View extends PlacedView>(
-  title: (view: View) => string,
+  title: (view: NoInfer<View>) => string,
   where = 'on'
 ) {
   return (view: View) => {

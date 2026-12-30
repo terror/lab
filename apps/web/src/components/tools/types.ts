@@ -1,7 +1,7 @@
 import type { ApprovedAnswer } from '@/components/asks/approval-prompt';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
-import type { ToolDetails, ToolName } from '@lab/protocol/details';
+import type { ToolArgs, ToolDetails, ToolName } from '@lab/protocol/details';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -16,7 +16,11 @@ export type ToolView = {
   output: string;
 };
 
-export type TypedView<Name extends ToolName> = Omit<ToolView, 'details'> & {
+export type TypedView<Name extends ToolName> = Omit<
+  ToolView,
+  'args' | 'details'
+> & {
+  args: ToolArgs<Name>;
   details: ToolDetails<Name> | undefined;
 };
 

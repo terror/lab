@@ -2,6 +2,7 @@ import {
   type ToolName,
   isToolName,
   readApproval,
+  readArgs,
   readDetails,
 } from '@lab/protocol/details';
 import { Cable, PackageSearch, Wrench } from 'lucide-react';
@@ -63,6 +64,7 @@ function typed<Name extends ToolName>(
 
   const read = (view: ToolView) => ({
     ...view,
+    args: readArgs(name, view.args),
     details: readDetails(name, view.details),
   });
 

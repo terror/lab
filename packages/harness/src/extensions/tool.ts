@@ -1,5 +1,5 @@
 import { type ToolRegistration, defineTool } from '@earendil-works/pi-durable';
-import type { StoredDetails } from '@lab/protocol/details';
+import type { ShownArg, StoredDetails } from '@lab/protocol/details';
 
 import { descriptions } from '../prompts';
 
@@ -23,13 +23,20 @@ export function trimmed<Args>(args: Args, keys: readonly (keyof Args)[]): Args {
 
 type Described = keyof typeof descriptions;
 
+type Shows<Name extends Described, TParameters extends object> = [
+  ShownArg<Name>,
+] extends [keyof ToolArgs<TParameters>]
+  ? unknown
+  : { missing: Exclude<ShownArg<Name>, keyof ToolArgs<TParameters>> };
+
 type Definition<Name extends Described, TParameters extends object> = Pick<
   ToolRegistration<TParameters, StoredDetails<Name>>,
   Exclude<keyof ToolRegistration, 'description'>
-> & {
-  name: Name;
-  trims?: readonly (keyof ToolArgs<TParameters>)[];
-};
+> &
+  Shows<Name, TParameters> & {
+    name: Name;
+    trims?: readonly (keyof ToolArgs<TParameters>)[];
+  };
 
 export function labTool<Name extends Described, TParameters extends object>({
   trims,
