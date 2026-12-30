@@ -187,6 +187,39 @@ test('signing out or in as someone else removes what was kept', async () => {
   expect(await keptPaths()).toEqual([]);
 });
 
+test('leaving, trashing or signing out removes what was kept, also what was still loading', async () => {
+  const fetch = vi.spyOn(window, 'fetch');
+
+  const left = async (method: string, path: string) => {
+    const data = await caches.open('data');
+    const late = Promise.withResolvers<Response>();
+
+    await data.put('/api/conversations/1/view', new Response('foo'));
+
+    fetch
+      .mockReturnValueOnce(late.promise)
+      .mockResolvedValueOnce(new Response());
+
+    const session = send('/api/auth/get-session');
+
+    await send(path, { method });
+
+    late.resolve(Response.json({ user: { id: 'foo' } }));
+
+    await session;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    return keptPaths();
+  };
+
+  expect([
+    await left('DELETE', '/api/conversations/1'),
+    await left('DELETE', '/api/projects/1'),
+    await left('POST', '/api/conversations/1/leave'),
+    await left('POST', '/api/auth/sign-out'),
+  ]).toEqual([[], [], [], []]);
+});
+
 test('an asset is loaded once', async () => {
   const fetch = vi
     .spyOn(window, 'fetch')
