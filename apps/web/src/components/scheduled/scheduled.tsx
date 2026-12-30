@@ -161,7 +161,9 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   });
   const remove = useScheduleAction(deleteTask);
 
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState<'delete' | 'edit' | 'runs'>();
+
+  const onClose = () => setOpen(undefined);
 
   const winds = useMoment('places.wind').on;
 
@@ -174,10 +176,6 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
     });
   }
 
-  const [editing, setEditing] = useState(false);
-
-  const [reviewing, setReviewing] = useState(false);
-
   const summary = <TaskSummary now={now} task={task} turns={wound.turns} />;
 
   const status = task.unread && !problem(task) && <Dot tone='attention' />;
@@ -186,7 +184,7 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
     <>
       <IconButton
         label={`Runs of ${task.title}`}
-        onClick={() => setReviewing(true)}
+        onClick={() => setOpen('runs')}
         size='icon-sm'
         tip='Runs'
       >
@@ -194,13 +192,13 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
       </IconButton>
       <RunsSheet
         now={now}
-        onOpenChange={setReviewing}
-        open={reviewing}
+        onOpenChange={onClose}
+        open={open === 'runs'}
         task={task}
       />
-      <TaskDialog onOpenChange={setEditing} open={editing} task={task} />
+      <TaskDialog onOpenChange={onClose} open={open === 'edit'} task={task} />
       <Options name={task.title}>
-        <DropdownMenuItem onSelect={() => setEditing(true)}>
+        <DropdownMenuItem onSelect={() => setOpen('edit')}>
           Edit
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run.mutate(task.id)}>
@@ -215,7 +213,7 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => setConfirming(true)}
+          onSelect={() => setOpen('delete')}
           variant='destructive'
         >
           Delete
@@ -225,8 +223,8 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
         action='Delete'
         description='This can’t be undone. To stop it for a while, pause it instead.'
         onConfirm={() => remove.mutate(task.id)}
-        onOpenChange={setConfirming}
-        open={confirming}
+        onOpenChange={onClose}
+        open={open === 'delete'}
         title={`Delete ${task.title}?`}
       />
     </>

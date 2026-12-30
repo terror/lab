@@ -28,8 +28,9 @@ export function ConnectorMenu({
   const reconnect = useConnectorsUpdate(reconnectConnector);
   const remove = useConnectorsUpdate(deleteConnector, { onSaved: onDeleted });
 
-  const [changingKey, setChangingKey] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState<'delete' | 'key'>();
+
+  const onClose = () => setOpen(undefined);
 
   return (
     <>
@@ -51,13 +52,13 @@ export function ConnectorMenu({
             Reconnect
           </DropdownMenuItem>
           {connector.hasKey && (
-            <DropdownMenuItem onSelect={() => setChangingKey(true)}>
+            <DropdownMenuItem onSelect={() => setOpen('key')}>
               Change API key
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => setConfirming(true)}
+            onSelect={() => setOpen('delete')}
             variant='destructive'
           >
             Delete
@@ -68,14 +69,14 @@ export function ConnectorMenu({
         action='Delete'
         description={`Lab will disconnect from ${connector.name} and forget its ${connector.hasKey ? 'API key' : 'sign-in'}. This can’t be undone.`}
         onConfirm={() => remove.mutate(connector.id)}
-        onOpenChange={setConfirming}
-        open={confirming}
+        onOpenChange={onClose}
+        open={open === 'delete'}
         title={`Delete ${connector.name}?`}
       />
       <KeyDialog
         connector={connector}
-        onOpenChange={setChangingKey}
-        open={changingKey}
+        onOpenChange={onClose}
+        open={open === 'key'}
       />
     </>
   );
