@@ -66,6 +66,7 @@ export function useMoveApp(conversationId: number, artifactId: string) {
       onSuccess: (_, queryClient, { from, to }) => {
         movedToast(queryClient, to, () => move.mutate({ from: to, to: from }));
       },
+      scope: `app:${conversationId}:${artifactId}`,
     }
   );
 
