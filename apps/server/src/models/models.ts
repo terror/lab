@@ -80,8 +80,17 @@ const unsetLevels: Partial<Record<string, ModelThinkingLevel>> = {
   [LOCAL]: 'low',
 };
 
+const unreliableUnlessThinking = /gemma-?4/i;
+
+function answersWithoutThinking(model: Model<Api>) {
+  return (
+    getSupportedThinkingLevels(model).includes('off') &&
+    !(model.provider === LOCAL && unreliableUnlessThinking.test(model.id))
+  );
+}
+
 export function defaultLevel(model: Model<Api>) {
-  const level = getSupportedThinkingLevels(model).includes('off')
+  const level = answersWithoutThinking(model)
     ? 'off'
     : (unsetLevels[model.provider === LOCAL ? LOCAL : model.api] ?? 'medium');
 
