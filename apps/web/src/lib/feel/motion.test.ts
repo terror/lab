@@ -55,8 +55,8 @@ test('reduced motion takes the travel and zoom out of an entrance', async () => 
   await reduceMotion();
 
   expect({ moving, reduced: entrance() }).toEqual({
-    moving: { scale: '.95', y: 'calc(2*0.25rem)' },
-    reduced: { scale: '1', y: '0' },
+    moving: { scale: '0.95', y: '8px' },
+    reduced: { scale: '1', y: '0px' },
   });
 });
 
