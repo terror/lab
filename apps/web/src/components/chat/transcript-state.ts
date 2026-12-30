@@ -1,7 +1,7 @@
 import { type Part, visible } from '@/lib/chat/parts';
 import { cachedRows } from '@/lib/chat/rows';
 import { quietEnding } from '@/lib/chat/run-failure';
-import { runPhase } from '@/lib/chat/run-phase';
+import { liveRun, runPhase } from '@/lib/chat/run-phase';
 import { runTiming } from '@/lib/chat/spans';
 import {
   toolHistory,
@@ -84,7 +84,10 @@ export function useTranscript(
 
   const keyed = useMemo(() => keyRows(committed), [committed]);
 
-  const phase = runPhase(live, visible(partial));
+  const phase = useMemo(
+    () => runPhase(live, visible(partial)),
+    [live, partial]
+  );
 
   const state = chatActivity(live, inboxState(view));
 
@@ -124,6 +127,11 @@ export function useTranscript(
     [pulse.at, pulse.open, timing]
   );
 
+  const run = useMemo(
+    () => liveRun(clock, phase, pulse.status),
+    [clock, phase, pulse.status]
+  );
+
   const last = rows.at(-1)?.row;
 
   const quiet = running ? undefined : quietEnding(items ?? []);
@@ -132,10 +140,6 @@ export function useTranscript(
 
   return {
     after,
-    activity: phase.kind === 'thinking' ? pulse.status : undefined,
-    backoff: phase.kind === 'retrying' ? phase.retry : undefined,
-    busy: running && phase.kind !== 'finishing',
-    clock,
     committed,
     earlier,
     failedReply:
@@ -147,6 +151,7 @@ export function useTranscript(
     keyed: keyed.rows,
     last,
     latest: committed.findLast(({ kind }) => kind === 'assistant'),
+    live: run,
     loadTo: back.mutate,
     loading: earlier.isPending || gap.isPending || back.isPending,
     onEarlier: earlier.mutate,

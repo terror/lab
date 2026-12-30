@@ -12,7 +12,7 @@ export function useAppPane({
   id,
   onApp,
   steps,
-  transcript: { busy, history, results },
+  transcript: { history, live, results },
 }: {
   app: string | undefined;
   focusComposer: () => void;
@@ -52,7 +52,7 @@ export function useAppPane({
             focusComposer,
             made: madeApp(history, app),
             onClose: () => show(undefined),
-            updating: busy && updatesApp(app, steps, results),
+            updating: live !== undefined && updatesApp(app, steps, results),
           }}
           conversationId={id}
         />

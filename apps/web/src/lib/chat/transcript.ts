@@ -3,7 +3,7 @@ import { assertNever } from '@lab/protocol/assert';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
 import { type Part, visible } from './parts';
-import type { Row, Span } from './rows';
+import type { Reply, Row, Span } from './rows';
 import type { Results } from './tool-results';
 
 function joined(first: Span, second: Span): Span {
@@ -12,8 +12,6 @@ function joined(first: Span, second: Span): Span {
     start: Math.min(first.start, second.start),
   };
 }
-
-type Reply = Extract<Row, { kind: 'assistant' }>;
 
 type SavedReply = Extract<Reply, { state: 'saved' }>;
 

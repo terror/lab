@@ -1,6 +1,7 @@
 import { cheerFor } from '@/lib/chat/cheer';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
+import type { Backoff } from '@/lib/chat/run-phase';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import {
@@ -10,13 +11,7 @@ import {
   isToolName,
 } from '@lab/protocol/details';
 
-export type Backoff = { at: number; error: string };
-
-export function countdown({ at }: Backoff, now: number | undefined) {
-  if (now === undefined) {
-    return undefined;
-  }
-
+export function countdown({ at }: Backoff, now: number) {
   const seconds = Math.ceil((at - now) / 1_000);
 
   return seconds > 0 ? `in ${seconds}s` : undefined;

@@ -1,8 +1,8 @@
 import { Answering } from '@/components/chat/answering';
-import { MessageActions, type Retry } from '@/components/chat/message-actions';
+import { MessageActions } from '@/components/chat/message-actions';
 import { Plan } from '@/components/chat/plan';
 import { Run, RunHead } from '@/components/chat/run';
-import { type Backoff, callsOf } from '@/components/chat/run-facts';
+import { callsOf } from '@/components/chat/run-facts';
 import { ToolCards } from '@/components/chat/tool-steps';
 import type { Asker } from '@/components/chat/voices';
 import { Markdown } from '@/components/markdown/markdown';
@@ -12,12 +12,13 @@ import { StatusIcon } from '@/components/ui/status-icon';
 import { TraceIcon } from '@/components/ui/trace';
 import { Choose } from '@/lib/chat/choose';
 import type { Call, Part } from '@/lib/chat/parts';
-import type { Clock } from '@/lib/chat/presence';
-import type { Round, Span } from '@/lib/chat/rows';
+import type { Reply } from '@/lib/chat/rows';
 import { runEnding } from '@/lib/chat/run-failure';
+import type { LiveRun } from '@/lib/chat/run-phase';
 import { steps } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import type { ModelChoice } from '@/lib/data/models';
+import { answerEnd } from '@/lib/chat/transcript';
+import type { BranchRequest } from '@/lib/data/branches';
 import { useAdmin } from '@/lib/data/profile';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
@@ -185,8 +186,6 @@ function Segments({
 
 export type ShownPlan = { editable: boolean; steps: readonly PlanStep[] };
 
-const noRounds: readonly Round[] = [];
-
 function Arrival({
   anchor,
   children,
@@ -216,54 +215,44 @@ function Arrival({
 }
 
 export function AssistantMessage({
-  activity,
   asker,
-  backoff,
-  clock,
-  end,
-  entryId,
   failure,
   hop,
   latest = false,
-  model,
-  onRetry,
-  parts,
+  live,
+  onBranch,
   plan,
   progress,
   results,
   retrying = false,
-  rounds = noRounds,
+  row,
   sides,
   slip = false,
-  span,
-  streaming,
   versions,
-  working = false,
 }: {
-  activity?: string;
   asker?: Asker;
-  backoff?: Backoff;
-  clock?: Clock;
-  end?: number;
-  entryId?: number;
   failure?: RunEnding;
   hop?: 'done' | 'proud';
   latest?: boolean;
-  model?: ModelChoice;
-  onRetry?: Retry;
-  parts: readonly Part[];
+  live?: LiveRun;
+  onBranch?: (request: BranchRequest) => void;
   plan?: ShownPlan;
   progress: Progress;
   results: Results;
   retrying?: boolean;
-  rounds?: readonly Round[];
+  row: Reply;
   sides?: ReactNode;
   slip?: boolean;
-  span?: Span;
-  streaming: boolean;
   versions?: ReactNode;
-  working?: boolean;
 }) {
+  const { parts, rounds = [], span } = row;
+
+  const saved = row.state === 'saved' ? row : undefined;
+
+  const streaming = row.state === 'streaming';
+
+  const working = live !== undefined;
+
   const choose = use(Choose);
 
   const [mended, setMended] = useState(false);
@@ -273,8 +262,6 @@ export function AssistantMessage({
   }
 
   const text = replyText(parts);
-
-  const answer = !streaming && (text.length > 0 || failure !== undefined);
 
   const all = segments(parts);
 
@@ -305,17 +292,14 @@ export function AssistantMessage({
         {shown && (
           <Arrival anchor={latest || working} late={hidden}>
             <Run
-              activity={activity}
-              clock={clock}
               failed={failure !== undefined}
               hop={hop}
               latest={latest}
+              live={live}
               progress={progress}
               results={results}
-              retry={backoff}
               span={span}
               steps={ledger}
-              working={working}
               writing={streaming && parts.at(-1)?.type === 'text'}
             />
           </Arrival>
@@ -332,18 +316,22 @@ export function AssistantMessage({
                 .length
             }
             mark={retrying ? 'recover' : broken}
-            provider={model?.provider}
+            provider={saved?.model.provider}
             reason={failure}
             wrote={text.length > 0}
           />
         )}
-        {answer && (
+        {saved && (text.length > 0 || failure !== undefined) && (
           <MessageActions
-            end={failure === undefined ? end : undefined}
-            entryId={entryId}
+            end={failure === undefined ? answerEnd(saved) : undefined}
+            entryId={saved.entryId}
             latest={latest}
-            model={model}
-            onRetry={onRetry}
+            model={saved.model}
+            onRetry={
+              onBranch &&
+              ((model) =>
+                onBranch({ entryId: saved.entryId, kind: 'retry', model }))
+            }
             failed={failure !== undefined && failure !== 'aborted'}
             text={text}
             versions={versions}

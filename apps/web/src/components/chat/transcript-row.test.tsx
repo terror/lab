@@ -57,8 +57,8 @@ function turn(id: number, callId: string) {
 function rendered() {
   return vi
     .mocked(AssistantMessage)
-    .mock.calls.flatMap(([{ parts, results }]) =>
-      parts.flatMap((part) =>
+    .mock.calls.flatMap(([{ results, row }]) =>
+      row.parts.flatMap((part) =>
         part.type === 'toolCall'
           ? [[part.id, results.get(part.id)?.output]]
           : []
@@ -111,8 +111,8 @@ function reply(id: number, text: string) {
 function texts() {
   return vi
     .mocked(AssistantMessage)
-    .mock.calls.flatMap(([{ parts }]) =>
-      parts.flatMap((part) => (part.type === 'text' ? [part.text] : []))
+    .mock.calls.flatMap(([{ row }]) =>
+      row.parts.flatMap((part) => (part.type === 'text' ? [part.text] : []))
     );
 }
 
