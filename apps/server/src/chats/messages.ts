@@ -6,10 +6,9 @@ import {
   type EntryRecord,
   InboxDoc,
   type InboxItem,
-  type InboxState,
+  LiveDoc,
   type SubmissionId,
   type UserInput,
-  type WithdrawnInput,
   configure,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
@@ -41,6 +40,8 @@ import {
 import { checkSpend } from '../usage/spend';
 import { settleModel } from './model';
 import { chatPeople } from './sharing';
+
+type QueuedInput = Exclude<InboxItem, { mode: 'write' }>;
 
 export const MESSAGE_LENGTH = 4_000_000;
 
@@ -172,8 +173,12 @@ export function entryAttachments(entry: EntryRecord) {
   );
 }
 
-function queuedInputs({ items }: InboxState) {
-  return items.flatMap((item) => (item.mode === 'write' ? [] : [item]));
+async function queuedInputs(id: ConversationId) {
+  const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
+
+  return (inbox?.items ?? []).flatMap((item) =>
+    item.mode === 'write' ? [] : [item]
+  );
 }
 
 function queuedAuthor(item: InboxItem) {
@@ -183,9 +188,7 @@ function queuedAuthor(item: InboxItem) {
 }
 
 export async function firstQueuedAuthor(id: ConversationId) {
-  const inbox = await harness().snapshot(InboxDoc, id, BACKGROUND_CONTEXT);
-
-  const [first] = inbox ? queuedInputs(inbox) : [];
+  const [first] = await queuedInputs(id);
 
   return first && queuedAuthor(first);
 }
@@ -208,7 +211,7 @@ export async function checkWithdraw(
   }
 }
 
-function queuedDrafts(items: readonly WithdrawnInput[]) {
+function queuedDrafts(items: readonly QueuedInput[]) {
   return items.flatMap((item) => {
     const data = item.entry && messageData(item.entry);
 
@@ -223,29 +226,55 @@ function queuedDrafts(items: readonly WithdrawnInput[]) {
   });
 }
 
-export async function stopAnswer(userId: string, conversation: Conversation) {
-  const { withdrawn } = await conversation.abort(BACKGROUND_CONTEXT);
+async function withdrawAuthored(userId: string, id: ConversationId) {
+  const withdrawn: QueuedInput[] = [];
 
-  const queued = withdrawn.filter(
-    ({ conversationId }) => conversationId === conversation.id
-  );
+  for (const item of await queuedInputs(id)) {
+    if (queuedAuthor(item)?.id !== userId) {
+      continue;
+    }
 
-  const own = (item: WithdrawnInput) =>
-    (queuedAuthor(item)?.id ?? userId) === userId;
-
-  for (const item of queued.filter((other) => !own(other))) {
-    await conversation.submit(
-      {
-        content: item.content,
-        entry: item.entry,
-        type: 'input',
-        whenBusy: item.mode,
-      },
-      BACKGROUND_CONTEXT
+    const result = await harness().abortSubmission(
+      item.id,
+      BACKGROUND_CONTEXT,
+      id
     );
+
+    if (result === 'aborted') {
+      withdrawn.push(item);
+    }
   }
 
-  return queuedDrafts(queued.filter(own));
+  return withdrawn;
+}
+
+async function answerQueued(conversation: Conversation) {
+  if ((await queuedInputs(conversation.id)).length === 0) {
+    return;
+  }
+
+  await conversation.commit(async (tx) => {
+    const { run } = await tx.doc(LiveDoc, conversation.id);
+
+    if (!run) {
+      await conversation.admit(tx, { type: 'continue' });
+    }
+  }, BACKGROUND_CONTEXT);
+}
+
+export async function stopAnswer(userId: string, conversation: Conversation) {
+  const authored = await withdrawAuthored(userId, conversation.id);
+
+  const { withdrawn } = await conversation.abort(BACKGROUND_CONTEXT);
+
+  await answerQueued(conversation);
+
+  return queuedDrafts([
+    ...authored,
+    ...withdrawn.filter(
+      ({ conversationId }) => conversationId === conversation.id
+    ),
+  ]);
 }
 
 function attachmentBytes(attachments: readonly Attachment[]) {
@@ -367,6 +396,7 @@ export async function submitMessage(
     {
       content,
       entry,
+      onAbort: author && 'keep',
       requestId: draft.requestId,
       type: 'input',
       whenBusy,
