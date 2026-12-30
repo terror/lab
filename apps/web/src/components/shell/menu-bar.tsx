@@ -5,15 +5,14 @@ import {
 import { alertTag } from '@/lib/feel/alerts';
 import { useFreshFinish } from '@/lib/feel/fresh-finish';
 import { useMoment } from '@/lib/feel/moment';
+import { type DesktopChat, desktop } from '@/lib/native';
 import { conversationTitle } from '@lab/protocol/chats';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-type Listed = { tag: string; title: string };
-
 function listed(
   chats: readonly Pick<UnreadChats['runs'][number], 'id' | 'title'>[]
-): Listed[] {
+): DesktopChat[] {
   return chats.map(({ id, title }) => ({
     tag: alertTag(id),
     title: conversationTitle(title),
@@ -30,8 +29,8 @@ const menuBarQueryOptions = queryOptions({
 });
 
 function activityOf(
-  running: readonly Listed[] | undefined,
-  waiting: readonly Listed[] | undefined
+  running: readonly DesktopChat[] | undefined,
+  waiting: readonly DesktopChat[] | undefined
 ) {
   if (waiting?.length) {
     return 'waiting';
@@ -40,8 +39,8 @@ function activityOf(
   return running?.length ? 'running' : 'idle';
 }
 
-function tell(command: string, args: Record<string, unknown>) {
-  void window.labDesktop?.invoke(command, args).catch(() => undefined);
+function tell(told: Promise<unknown>) {
+  void told.catch(() => undefined);
 }
 
 export function MenuBar() {
@@ -59,23 +58,25 @@ export function MenuBar() {
 
     announced.current = fresh;
 
-    tell('show_activity', { activity, finished, moving });
+    tell(desktop.showActivity({ activity, finished, moving }));
   }, [activity, fresh, moving]);
 
   useEffect(() => {
     if (running && waiting) {
-      tell('show_chats', { running, waiting });
+      tell(desktop.showChats({ running, waiting }));
     }
   }, [running, waiting]);
 
   useEffect(
     () => () => {
-      tell('show_activity', {
-        activity: 'idle',
-        finished: false,
-        moving: false,
-      });
-      tell('show_chats', { running: [], waiting: [] });
+      tell(
+        desktop.showActivity({
+          activity: 'idle',
+          finished: false,
+          moving: false,
+        })
+      );
+      tell(desktop.showChats({ running: [], waiting: [] }));
     },
     []
   );

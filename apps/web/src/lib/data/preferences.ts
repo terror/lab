@@ -1,3 +1,4 @@
+import { desktop } from '@/lib/native';
 import { currentShortcuts } from '@/lib/shortcuts';
 import { keepStored, readLastStored, readStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
@@ -56,8 +57,8 @@ export function useStoredPreferences() {
 
   useEffect(() => {
     if (shortcuts) {
-      void window.labDesktop
-        ?.invoke('set_shortcuts', { shortcuts: currentShortcuts(shortcuts) })
+      void desktop
+        .setShortcuts({ shortcuts: currentShortcuts(shortcuts) })
         .catch(() => undefined);
     }
   }, [shortcuts]);

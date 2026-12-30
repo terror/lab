@@ -8,7 +8,7 @@ import { useDraft } from '@/lib/data/drafts';
 import { useSeen } from '@/lib/data/hints';
 import { usePreference } from '@/lib/data/preferences';
 import { useOpenSettings } from '@/lib/location';
-import { onNative } from '@/lib/native';
+import { type DesktopCommand, onNative } from '@/lib/native';
 import { shortcutCommand } from '@/lib/shortcuts';
 import type { ShortcutCommand } from '@lab/protocol/preferences';
 import { useLocation, useNavigate } from '@tanstack/react-router';
@@ -72,7 +72,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [shortcuts] = usePreference('shortcuts');
 
   useEffect(() => {
-    const commands: Record<string, () => void> = {
+    const commands: Partial<Record<DesktopCommand, () => void>> = {
       'new-chat': newChat,
       search: () => setOpen((current) => !current),
       settings: () => {
@@ -82,7 +82,9 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     } satisfies Record<ShortcutCommand, () => void>;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      const run = commands[shortcutCommand(event, shortcuts) ?? ''];
+      const command = shortcutCommand(event, shortcuts);
+
+      const run = command && commands[command];
 
       if (run) {
         event.preventDefault();

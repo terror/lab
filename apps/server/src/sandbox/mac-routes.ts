@@ -1,4 +1,4 @@
-import type { MacRequest } from '@lab/protocol/mac';
+import { type MacRequest, macReplySchema } from '@lab/protocol/mac';
 import type { MacEvents } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -10,7 +10,7 @@ import { streamUser } from '../chats/event-streams';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
 import { uuidParam, validator } from '../http/validator';
 import { MAX_SAVE_BYTES } from './files';
-import { answerMac, answerMacFile, macOf, macReply, openMacLink } from './mac';
+import { answerMac, answerMacFile, macOf, openMacLink } from './mac';
 
 const REPLY_BYTES = 2_000_000;
 
@@ -66,7 +66,7 @@ const mac = new Hono()
   .post(
     '/requests/:id',
     uuidParam,
-    validator('json', macReply, REPLY_BYTES),
+    validator('json', macReplySchema, REPLY_BYTES),
     (c) => {
       requirePending(
         answerMac(

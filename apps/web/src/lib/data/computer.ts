@@ -1,11 +1,10 @@
-import { inDesktopApp } from '@/lib/native';
+import { type DesktopDevice, desktop, inDesktopApp } from '@/lib/native';
 import {
   type QueryClient,
   queryOptions,
   useQuery,
 } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
-import { z } from 'zod';
 
 import { call, client } from './client';
 import { useRefreshMutation } from './mutations';
@@ -39,16 +38,12 @@ export const computerPlacesQueryOptions = queryOptions({
     call(client.computer.places.$get(undefined, { init: { signal } })),
 });
 
-const deviceSchema = z.object({
-  ask: z.boolean().default(true),
-  folder: z.string().nullable(),
-  id: z.string(),
-  name: z.string(),
-});
+function shownDevice({ ask = true, ...device }: DesktopDevice) {
+  return { ...device, ask };
+}
 
 export const deviceQueryOptions = queryOptions({
-  queryFn: async () =>
-    deviceSchema.parse(await window.labDesktop?.invoke('computer_device')),
+  queryFn: async () => shownDevice(await desktop.device()),
   queryKey: ['computer-device'],
   retry: false,
   staleTime: Infinity,
@@ -88,9 +83,9 @@ export function useComputerChange() {
 export function useChooseFolder() {
   return useRefreshMutation(
     async () => {
-      const device = deviceSchema
-        .nullable()
-        .parse(await window.labDesktop?.invoke('computer_choose'));
+      const chosen = await desktop.chooseFolder();
+
+      const device = chosen && shownDevice(chosen);
 
       if (!device?.folder) {
         return undefined;
@@ -118,10 +113,7 @@ export function useChooseFolder() {
 
 export function useAskFirst() {
   return useRefreshMutation(
-    async (ask: boolean) =>
-      deviceSchema.parse(
-        await window.labDesktop?.invoke('computer_ask', { ask })
-      ),
+    async (ask: boolean) => shownDevice(await desktop.askFirst({ ask })),
     { set: deviceQueryOptions.queryKey }
   );
 }

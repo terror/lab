@@ -1,6 +1,6 @@
-import { type Position, positionSchema } from '@lab/protocol/schemas';
+import type { Position } from '@lab/protocol/schemas';
 
-import { inDesktopApp } from './native';
+import { desktop, inDesktopApp } from './native';
 
 const WAIT_MS = 15_000;
 
@@ -24,15 +24,13 @@ function browserPosition() {
 }
 
 async function desktopPosition() {
-  const found = await window.labDesktop?.invoke('locate').catch(() => null);
+  const position = await desktop.locate().catch(() => null);
 
-  const { data } = positionSchema.safeParse(found);
-
-  if (!data) {
+  if (!position) {
     throw new Error(UNSEEN);
   }
 
-  return data;
+  return position;
 }
 
 function devicePosition() {

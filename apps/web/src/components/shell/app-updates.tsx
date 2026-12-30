@@ -1,16 +1,12 @@
 import { notify, notifyError, notifyWhile } from '@/lib/feel/notify';
-import { onNative } from '@/lib/native';
+import { desktop, onNative } from '@/lib/native';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
-import { z } from 'zod';
 
 const HOUR = 60 * 60 * 1000;
 
-const versionSchema = z.string().nullable();
-
 const appUpdateQueryOptions = queryOptions({
-  queryFn: async () =>
-    versionSchema.parse(await window.labDesktop?.invoke('check_for_update')),
+  queryFn: desktop.checkForUpdate,
   queryKey: ['app-update'],
   refetchInterval: HOUR,
   retry: false,
@@ -19,7 +15,7 @@ const appUpdateQueryOptions = queryOptions({
 
 async function installUpdate() {
   try {
-    await window.labDesktop?.invoke('install_update');
+    await desktop.installUpdate();
   } catch (cause) {
     throw new Error('Couldn’t update the Lab app. Try again.', { cause });
   }

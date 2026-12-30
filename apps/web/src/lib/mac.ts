@@ -1,8 +1,13 @@
 import { client, call } from '@/lib/data/client';
 import { followEvents } from '@/lib/data/event-source';
-import { onNative } from '@/lib/native';
+import { desktop, onNative } from '@/lib/native';
 import { assertNever } from '@lab/protocol/assert';
-import { type MacRequest, macRequestSchema } from '@lab/protocol/mac';
+import {
+  type MacReply,
+  type MacRequest,
+  macFailureSchema,
+  macRequestSchema,
+} from '@lab/protocol/mac';
 import type { MacEvents } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
@@ -15,15 +20,6 @@ const progressSchema = z.union([
   z.object({ id: z.string(), output: z.string() }),
 ]);
 
-const listingSchema = z.object({
-  lines: z.array(z.string()),
-  more: z.boolean(),
-});
-
-const askingSchema = z.object({ ask: z.boolean() });
-
-const failureSchema = z.object({ message: z.string(), missing: z.boolean() });
-
 type Run = {
   chunks: string[];
   sending: Promise<unknown>;
@@ -32,13 +28,7 @@ type Run = {
 
 const requests = client.computer.mac.requests[':id'];
 
-type Reply = Parameters<typeof requests.$post>[0]['json'];
-
-function invoke(command: string, args: Record<string, unknown> = {}) {
-  return Promise.resolve(window.labDesktop?.invoke(command, args));
-}
-
-function reply(id: string, json: Reply) {
+function reply(id: string, json: MacReply) {
   return call(requests.$post({ json, param: { id } }));
 }
 
@@ -55,7 +45,7 @@ async function sendFile(id: string, content: string) {
 
 function failure(error: unknown) {
   return (
-    failureSchema.safeParse(error).data ?? {
+    macFailureSchema.safeParse(error).data ?? {
       message: error instanceof Error ? error.message : String(error),
       missing: false,
     }
@@ -78,18 +68,18 @@ export function connectMac(device: string, onChange: () => void) {
     runs.delete(id);
     stopped.add(id);
 
-    await invoke('computer_cancel', { id });
+    await desktop.cancel({ id });
 
     if (run) {
       await run.started.catch(() => {});
-      await invoke('computer_cancel', { id });
+      await desktop.cancel({ id });
     }
   };
 
   const cancelAll = async () => {
     const cancelling = [...runs.keys()].map(cancel);
 
-    await Promise.all([...cancelling, invoke('computer_cancel')]);
+    await Promise.all([...cancelling, desktop.cancel()]);
   };
 
   const giveUp = async (id: string) => {
@@ -108,22 +98,16 @@ export function connectMac(device: string, onChange: () => void) {
     run.sending = run.sending.then(() => task()).catch(() => giveUp(id));
   };
 
-  const change = async (
-    id: string,
-    command: string,
-    args: Record<string, unknown>
-  ) => {
-    const settings = askingSchema.safeParse(
-      await invoke('computer_device')
-    ).data;
+  const change = async (id: string, task: () => Promise<unknown>) => {
+    const { ask } = await desktop.device();
 
-    if (!settings) {
+    if (ask === undefined) {
       throw new Error(
         "Lab on the user's Mac is out of date, so it can't make changes. Ask them to update it."
       );
     }
 
-    if (settings.ask) {
+    if (ask) {
       await reply(id, { asking: true });
     }
 
@@ -132,20 +116,16 @@ export function connectMac(device: string, onChange: () => void) {
     }
 
     try {
-      await invoke(command, { ...args, id });
+      await task();
     } finally {
-      if (settings.ask) {
+      if (ask) {
         await reply(id, { asking: false }).catch(() => {});
       }
     }
   };
 
-  const start = (
-    id: string,
-    command: string,
-    args: Record<string, unknown>
-  ) => {
-    const started = change(id, command, args);
+  const start = (id: string, task: () => Promise<unknown>) => {
+    const started = change(id, task);
 
     runs.set(id, { chunks: [], sending: started, started });
 
@@ -162,42 +142,31 @@ export function connectMac(device: string, onChange: () => void) {
       case 'list': {
         const { limit, path } = request;
 
-        await reply(
-          id,
-          listingSchema.parse(await invoke('computer_list', { limit, path }))
-        );
+        await reply(id, await desktop.list({ limit, path }));
         break;
       }
       case 'read': {
         const { limit, path } = request;
 
-        await sendFile(
-          id,
-          z.string().parse(await invoke('computer_read', { limit, path }))
-        );
+        await sendFile(id, await desktop.read({ limit, path }));
         break;
       }
       case 'run': {
         const { command, timeoutMs } = request;
 
-        await start(id, 'computer_run', { command, timeoutMs });
+        await start(id, () => desktop.run({ command, id, timeoutMs }));
         break;
       }
       case 'search': {
         const { glob, limit, path, pattern } = request;
 
-        await reply(
-          id,
-          listingSchema.parse(
-            await invoke('computer_search', { glob, limit, path, pattern })
-          )
-        );
+        await reply(id, await desktop.search({ glob, limit, path, pattern }));
         break;
       }
       case 'write': {
         const { content, path } = request;
 
-        await start(id, 'computer_write', { content, path });
+        await start(id, () => desktop.write({ content, id, path }));
 
         runs.delete(id);
 
