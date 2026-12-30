@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonObject, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { begin, caught } from '@lab/harness';
-import type { Approval } from '@lab/protocol/details';
+import type { Approval, ComputerPlace } from '@lab/protocol/details';
 
 import { report } from '../core/report';
 import type { Where } from './chat-computer';
@@ -19,10 +19,11 @@ type Run<T extends JsonObject> = (where: Where) => ReturnType<typeof caught<T>>;
 export function looking<T extends JsonObject>(
   { conversationId }: Pick<ToolExecutionApi, 'conversationId'>,
   { abortSignal: signal }: Context,
-  run: Run<T>
+  run: Run<T>,
+  started?: ComputerPlace
 ) {
   return caught(async () => {
-    const { place } = await placeOf(conversationId);
+    const place = started ?? (await placeOf(conversationId)).place;
 
     const result = await caught(() =>
       run({ change: { signal }, conversationId, place })
@@ -44,23 +45,28 @@ export function changing<T extends Changed>(
     resuming = false,
   }: { approval?: Approval; resuming?: boolean } = {}
 ) {
-  return looking<T>(api, context, async (where) => {
-    if (!resuming) {
-      await begin(api, context);
-    }
+  return looking<T>(
+    api,
+    context,
+    async (where) => {
+      if (!resuming) {
+        await begin(api, context);
+      }
 
-    const shown = { computer: where.place, ...(approval && { approval }) };
+      const shown = { computer: where.place, ...(approval && { approval }) };
 
-    await api.details(shown, context);
+      await api.details(shown, context);
 
-    return run({
-      ...where,
-      change: {
-        ...where.change,
-        onAsking: (asking) => {
-          void api.details({ ...shown, asking }, context).catch(report);
+      return run({
+        ...where,
+        change: {
+          ...where.change,
+          onAsking: (asking) => {
+            void api.details({ ...shown, asking }, context).catch(report);
+          },
         },
-      },
-    });
-  });
+      });
+    },
+    resuming ? 'cloud' : undefined
+  );
 }
