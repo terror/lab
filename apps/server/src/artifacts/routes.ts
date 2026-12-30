@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
 import { setTweaks } from '@lab/app-kit/tweaks';
-import { type Artifact, ArtifactsDoc, changeArtifact } from '@lab/harness';
+import { type Artifact, changeArtifact } from '@lab/harness';
 import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
@@ -26,7 +26,6 @@ import {
 } from '../chats/actions';
 import { sharing } from '../chats/sharing';
 import { db } from '../core/db';
-import { harness } from '../core/harness';
 import { canOpen } from '../core/records';
 import { report } from '../core/report';
 import { fileHeaders } from '../files/headers';
@@ -34,7 +33,7 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { checkSpend } from '../usage/spend';
-import { deleteApp } from './apps';
+import { deleteApp, readArtifact } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact } from './copy';
 import { holidaysQuery, readHolidays } from './holidays';
@@ -141,16 +140,12 @@ const pinning = validator(
 const artifact = createMiddleware<{
   Variables: { artifact: Artifact; conversation: Conversation };
 }>(async (c, next) => {
-  const doc = await harness().snapshot(
-    ArtifactsDoc,
+  const read = await readArtifact(
     c.var.conversation.id,
-    BACKGROUND_CONTEXT
+    c.req.param('artifactId') ?? ''
   );
 
-  c.set(
-    'artifact',
-    found(doc?.artifacts[c.req.param('artifactId') ?? ''], 'App not found')
-  );
+  c.set('artifact', found(read, 'App not found'));
 
   await next();
 });

@@ -8,6 +8,7 @@ import { schema } from '@lab/db';
 import {
   AppDeletionEntry,
   AppEntry,
+  ArtifactsDoc,
   deleteArtifact,
   pages,
 } from '@lab/harness';
@@ -139,6 +140,16 @@ async function lastChange(id: ConversationId, artifactId: string) {
   }
 
   return undefined;
+}
+
+export async function readArtifact(
+  conversationId: ConversationId,
+  artifactId: string,
+  context = BACKGROUND_CONTEXT
+) {
+  const doc = await harness().snapshot(ArtifactsDoc, conversationId, context);
+
+  return doc?.artifacts[artifactId];
 }
 
 export const kept = isNull(table.deletedAt);

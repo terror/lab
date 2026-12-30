@@ -1,13 +1,11 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { ArtifactsDoc } from '@lab/harness';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { harness } from '../core/harness';
 import { keepsApps } from '../core/records';
 import { findProject } from '../projects/service';
+import { readArtifact } from './apps';
 
 const table = schema.artifactPin;
 
@@ -34,13 +32,7 @@ export async function listPins(ownerId: string) {
 
   const pins = await Promise.all(
     rows.map(async (row) => {
-      const doc = await harness().snapshot(
-        ArtifactsDoc,
-        row.conversationId,
-        BACKGROUND_CONTEXT
-      );
-
-      const artifact = doc?.artifacts[row.artifactId];
+      const artifact = await readArtifact(row.conversationId, row.artifactId);
 
       return artifact
         ? [{ ...row, title: artifact.title, version: artifact.version }]

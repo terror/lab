@@ -1,15 +1,12 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { ArtifactsDoc } from '@lab/harness';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { closeStreams } from '../chats/event-streams';
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db } from '../core/db';
-import { harness } from '../core/harness';
 import { contains, follows, keepsApps, notTrashed } from '../core/records';
-import { appPipeline, kept, listApps } from './apps';
+import { appPipeline, kept, listApps, readArtifact } from './apps';
 import { addToHome } from './home';
 
 const app = schema.app;
@@ -158,13 +155,9 @@ async function guestApps(userId: string, terms: readonly string[]) {
 
   const apps = await Promise.all(
     rows.map(async ({ joinedAt, updatedAt, ...row }) => {
-      const doc = await harness().snapshot(
-        ArtifactsDoc,
-        row.conversationId,
-        BACKGROUND_CONTEXT
-      );
+      const artifact = await readArtifact(row.conversationId, row.artifactId);
 
-      const title = doc?.artifacts[row.artifactId]?.title;
+      const title = artifact?.title;
 
       return title !== undefined &&
         terms.every((term) => title.toLowerCase().includes(term.toLowerCase()))

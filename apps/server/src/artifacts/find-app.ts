@@ -1,9 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { ArtifactsDoc, int, opt } from '@lab/harness';
+import { failure, int, opt } from '@lab/harness';
 
-import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
+import { requirePayer } from '../transcript/payer';
+import { readArtifact } from './apps';
 import { appChat } from './reach';
 
 export const chatParameter = opt(
@@ -14,10 +15,12 @@ export const chatParameter = opt(
   })
 );
 
+type Target = { chat?: number; id: string };
+
 export async function findArtifact(
   api: ToolExecutionApi,
   context: Context,
-  { chat, id }: { chat?: number; id: string }
+  { chat, id }: Target
 ) {
   const place = await appChat(
     api.conversationId,
@@ -25,10 +28,41 @@ export async function findArtifact(
     chat === undefined ? undefined : toConversationId(chat)
   );
 
-  const doc =
-    place && (await harness().snapshot(ArtifactsDoc, place.id, context));
-
-  const artifact = doc?.artifacts[id];
+  const artifact = place && (await readArtifact(place.id, id, context));
 
   return place && artifact && { ...place, artifact, title: artifact.title };
+}
+
+type Found = NonNullable<Awaited<ReturnType<typeof findArtifact>>>;
+
+export function missing(id: string) {
+  return failure(`No artifact has the id "${id}".`);
+}
+
+export function foreign(title: string) {
+  return failure(`"${title}" is someone else's, so only they can change it.`);
+}
+
+export async function withArtifact<T>(
+  api: ToolExecutionApi,
+  context: Context,
+  target: Target,
+  run: (found: Found) => Promise<T>
+) {
+  const found = await findArtifact(api, context, target);
+
+  return found ? run(found) : missing(target.id);
+}
+
+export function withOwnArtifact<T>(
+  api: ToolExecutionApi,
+  context: Context,
+  target: Target,
+  run: (found: Found) => Promise<T>
+) {
+  return withArtifact(api, context, target, async (found) =>
+    found.ownerId === (await requirePayer(api.conversationId))
+      ? run(found)
+      : foreign(found.title)
+  );
 }

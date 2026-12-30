@@ -1,7 +1,5 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { ArtifactsDoc } from '@lab/harness';
 import {
   type HomeSize,
   PHONE_WIDTH,
@@ -11,9 +9,9 @@ import {
 import { and, asc, eq } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
-import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { canOpenApp } from '../core/records';
+import { readArtifact } from './apps';
 
 const OLD_STEP = 736 / 6;
 
@@ -225,13 +223,7 @@ export async function homeApps(userId: string) {
         return [];
       }
 
-      const doc = await harness().snapshot(
-        ArtifactsDoc,
-        conversationId,
-        BACKGROUND_CONTEXT
-      );
-
-      const artifact = doc?.artifacts[artifactId];
+      const artifact = await readArtifact(conversationId, artifactId);
 
       return artifact
         ? [
