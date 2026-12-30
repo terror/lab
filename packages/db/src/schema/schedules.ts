@@ -1,6 +1,8 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   pgTable,
@@ -68,5 +70,13 @@ export const scheduledRun = pgTable(
     index('scheduled_run_taskId_idx').on(table.taskId, table.id),
     index('scheduled_run_conversationId_idx').on(table.conversationId),
     index('scheduled_run_ownerId_idx').on(table.ownerId),
+    check(
+      'scheduled_run_reason',
+      sql`${table.status} not in ('failed', 'skipped') or ${table.reason} is not null`
+    ),
+    check(
+      'scheduled_run_note',
+      sql`${table.status} <> 'quiet' or ${table.note} is not null`
+    ),
   ]
 );
