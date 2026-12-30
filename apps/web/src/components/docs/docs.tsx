@@ -1,22 +1,12 @@
+import { usePageTitle } from '@/lib/page-title';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
-import { useEffect } from 'react';
 
 import { Frame } from './frame';
 import { type Page, docs } from './pages';
 import { Prose } from './prose';
 
 const all = docs.sections.flatMap(({ pages }) => pages);
-
-function useTitle(title: string) {
-  useEffect(() => {
-    document.title = `${title} · Lab`;
-
-    return () => {
-      document.title = 'Lab';
-    };
-  }, [title]);
-}
 
 function Contents() {
   return (
@@ -123,11 +113,15 @@ function Article({ page }: { page: Page }) {
 export function Docs({ path }: { path: string }) {
   const page = all.find((candidate) => candidate.path === path);
 
-  useTitle(page?.title ?? 'Documentation');
+  usePageTitle(page?.title ?? 'Documentation');
 
   if (!page && path !== '') {
     return <Navigate params={{ _splat: '' }} replace to='/docs/$' />;
   }
 
-  return <Frame>{page ? <Article page={page} /> : <Contents />}</Frame>;
+  return (
+    <Frame label='All documentation' to='/docs'>
+      {page ? <Article page={page} /> : <Contents />}
+    </Frame>
+  );
 }

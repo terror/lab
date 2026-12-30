@@ -56,7 +56,7 @@ what you are changing: other screens, stories, tests and wording.
 Run the tests you touched while you work, then everything before you push:
 
 ```sh
-bunx oxfmt apps packages
+bunx oxfmt apps changelog packages
 bun run lint
 bun run check
 bun run knip
@@ -73,7 +73,9 @@ Server tests need the local Postgres from `just services`.
    commit.
 2. Open the pull request with the `pull-request` skill, and record anything
    people can see with `record-demo`.
-3. Once it is merged, clean up from the main checkout:
+3. If people can notice the change, add its file to `changelog`, as the
+   `pull-request` skill describes.
+4. Once it is merged, clean up from the main checkout:
 
 ```sh
 git worktree remove .claude/worktrees/NAME

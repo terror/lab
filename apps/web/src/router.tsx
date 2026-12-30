@@ -1,3 +1,4 @@
+import { ChangelogLoading } from '@/components/changelog/loading';
 import { Conversation } from '@/components/chat/conversation';
 import { DocsLoading } from '@/components/docs/loading';
 import { NewChat } from '@/components/home/new-chat';
@@ -304,6 +305,16 @@ const docsRoute = createRoute({
   pendingComponent: DocsPending,
 });
 
+const changelogRoute = createRoute({
+  component: lazyPage(
+    () => import('@/components/changelog/changelog'),
+    'Changelog'
+  ),
+  getParentRoute: () => rootRoute,
+  path: '/changelog',
+  pendingComponent: ChangelogLoading,
+});
+
 const routeTree = rootRoute.addChildren([
   chatRoute.addChildren([
     newChatRoute,
@@ -314,6 +325,7 @@ const routeTree = rootRoute.addChildren([
     conversationRoute,
     appRoute,
   ]),
+  changelogRoute,
   connectRoute,
   desktopRoute,
   docsRoute,

@@ -21,6 +21,14 @@ test('Google profile pictures can load', () => {
   ]);
 });
 
+test('the changelog’s videos can load', () => {
+  expect(contentSecurityPolicy('').mediaSrc).toEqual([
+    "'self'",
+    'https://github.com',
+    'https://github-production-user-asset-6210df.s3.amazonaws.com',
+  ]);
+});
+
 test('the page connects only to Lab, Sentry and the map’s host', async () => {
   const source = await Bun.file(
     new URL('../../../web/src/lib/sentry.ts', import.meta.url)

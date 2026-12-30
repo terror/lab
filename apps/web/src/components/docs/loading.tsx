@@ -15,7 +15,7 @@ export function ProseSkeleton() {
 
 export function DocsLoading({ path }: { path: string }) {
   return (
-    <Frame>
+    <Frame label='All documentation' to='/docs'>
       <main
         className={cn(
           'pt-6 pb-24 md:pt-10',
