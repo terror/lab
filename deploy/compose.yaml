@@ -28,6 +28,7 @@ services:
       - default
       - searxng
     volumes:
+      - computer:/run/computer
       - lab:/data
       - ./backups:/backups
     depends_on:
@@ -49,6 +50,35 @@ services:
       start_interval: 1s
     volumes:
       - postgres:/var/lib/postgresql/data
+
+  computer:
+    image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}-computer
+    profiles: [computer]
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID, SETUID]
+    cap_drop: [ALL]
+    cpu_shares: 512
+    mem_limit: 4g
+    pids_limit: 2048
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - --unix-socket
+        - /run/computer/server.sock
+        - http://computer/health
+      interval: 5s
+      retries: 10
+      start_period: 1m
+      start_interval: 1s
+    volumes:
+      - computer:/run/computer
+      - computers:/home
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
@@ -91,5 +121,7 @@ networks:
   searxng:
 
 volumes:
+  computer:
+  computers:
   lab:
   postgres:

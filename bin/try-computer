@@ -2,7 +2,7 @@
 
 set -euxo pipefail
 
-LAB_COMPUTER_IMAGE=${LAB_COMPUTER_IMAGE:-lab-computer}
+LAB_COMPUTER_IMAGE=${LAB_COMPUTER_IMAGE:-lab:latest-computer}
 
 socket=/run/computer/server.sock
 

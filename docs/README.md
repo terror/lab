@@ -15,6 +15,8 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   llama.cpp or another server.
 - [Connect other services](start/services.md): Hosted models, web search, maps,
   pictures and a computer for Lab.
+- [Give Lab a computer](start/computer.md): Let Lab run code and work with
+  files, next to Lab or in the cloud.
 - [Search the web](start/search.md): Use Exa, with or without a key, or run your
   own search with SearXNG.
 

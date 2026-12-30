@@ -21,7 +21,7 @@ change them, everyone is signed out and Lab can’t read the keys you saved.
 | -------------------- | -------------------------------------------------------------------------------------------- |
 | `LAB_MONTHLY_LIMIT`  | How many dollars each person can spend a month, unless you set theirs                        |
 | `LAB_STORAGE_LIMIT`  | How many megabytes each person can store                                                     |
-| `LAB_COMPUTER_USERS` | Who can use the cloud computer: `admin` or `everyone`                                        |
+| `LAB_COMPUTER_USERS` | Who can use [Lab’s computer](../start/computer.md): `admin` or `everyone`                    |
 | `LAB_ALLOWED_EMAILS` | Emails that don’t need an invite, separated by commas. `*@example.com` allows a whole domain |
 
 ## Services that need your own app

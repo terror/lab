@@ -8,8 +8,8 @@ cd ~/lab
 ./lab
 ```
 
-Commands about chats act as the admin. Those outside the first table came after
-version 0.9.0, so [update](../running/backups.md) if yours doesn’t have them.
+Commands about chats act as the admin. If yours doesn’t have a command from this
+page, [update](../running/backups.md) Lab.
 
 ## Run Lab
 
@@ -26,13 +26,14 @@ version 0.9.0, so [update](../running/backups.md) if yours doesn’t have them.
 
 ## Check on it
 
-| Command   | What it does                                                        |
-| --------- | ------------------------------------------------------------------- |
-| `restart` | Stop Lab and start it again                                         |
-| `status`  | See the version, address and default model                          |
-| `doctor`  | Check that everything works, and how to fix what doesn’t            |
-| `usage`   | See what your chats used in the last 30 days. `--days 7` for a week |
-| `searxng` | Search the web with your own SearXNG, or update it. `off` to stop   |
+| Command    | What it does                                                        |
+| ---------- | ------------------------------------------------------------------- |
+| `restart`  | Stop Lab and start it again                                         |
+| `status`   | See the version, address and default model                          |
+| `doctor`   | Check that everything works, and how to fix what doesn’t            |
+| `usage`    | See what your chats used in the last 30 days. `--days 7` for a week |
+| `searxng`  | Search the web with your own SearXNG, or update it. `off` to stop   |
+| `computer` | [Give Lab a computer](../start/computer.md). `off` to stop          |
 
 ## Ask
 

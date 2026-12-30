@@ -15,10 +15,21 @@ setting() {
   sed -n "s/^$1=//p" .env
 }
 
-save() {
-  { grep -v "^$1=" .env || true; echo "$1=$2"; } > .env.new
+forget() {
+  { grep -v "^$1=" .env || true; } > .env.new
   chmod 600 .env.new
   mv .env.new .env
+}
+
+save() {
+  forget "$1"
+  echo "$1=$2" >> .env
+}
+
+profile() {
+  profiles=$(setting COMPOSE_PROFILES | tr , '\n' | grep -vx "$1" | paste -s -d , -)
+  [ "$2" = off ] || profiles="${profiles:+$profiles,}$1"
+  save COMPOSE_PROFILES "$profiles"
 }
 
 start() {
@@ -82,7 +93,7 @@ restore() {
 searxng() {
   case ${1:-on} in
     on)
-      save COMPOSE_PROFILES searxng
+      profile searxng on
 
       if [ -z "$(setting SEARXNG_SECRET)" ]; then
         save SEARXNG_SECRET "$(od -A n -t x1 -N 32 /dev/urandom | tr -d ' \n')"
@@ -97,9 +108,33 @@ searxng() {
     off)
       docker compose exec -T lab lab providers disconnect searxng
       docker compose --progress quiet rm --stop --force searxng
-      save COMPOSE_PROFILES ''
+      profile searxng off
       ;;
     *) fail 'Run `./lab searxng` to search with SearXNG, or `./lab searxng off` to stop.' ;;
+  esac
+}
+
+computer() {
+  case ${1:-on} in
+    on)
+      echo 'Getting the computer ready. The first time, this downloads about 1 GB.'
+
+      docker compose --profile computer pull --policy missing --quiet computer ||
+        fail 'Could not download the computer. Try again later.'
+
+      profile computer on
+      save LAB_SANDBOX_PROVIDER local
+      start
+      echo 'Lab can now run code and work with files on its own computer here'
+      ;;
+    off)
+      docker compose --progress quiet --profile computer rm --stop --force computer
+      profile computer off
+      forget LAB_SANDBOX_PROVIDER
+      start
+      echo 'The computer is off. Its files are kept for next time.'
+      ;;
+    *) fail 'Run `./lab computer` to give Lab a computer, or `./lab computer off` to stop it.' ;;
   esac
 }
 
@@ -113,6 +148,7 @@ Server
   restart      Stop Lab and start it again
   update       Update Lab to the latest version
   address URL  Change the address people open Lab at
+  computer     Give Lab a computer for code and files, or turn it `off`
   searxng      Search the web with your own SearXNG, or update it
   logs         Show what Lab is doing
 
@@ -137,6 +173,7 @@ case ${1:-help} in
     save LAB_ORIGIN "${2:?Pass the address people open, such as https://lab.example.com}"
     start
     ;;
+  computer) computer "${2:-}" ;;
   help | -h | --help) usage ;;
   logs) docker compose logs --follow --tail 200 lab ;;
   restart)

@@ -14,7 +14,7 @@ that does them. Add keys in Settings, then Providers, or from a terminal:
 | Web search                                          | [Exa, with or without a key, or SearXNG](search.md)               |
 | Maps and places                                     | [Geoapify](https://www.geoapify.com)                              |
 | Pictures and dictation                              | [Vercel AI Gateway](https://vercel.com/ai-gateway)                |
-| A computer where Lab runs code and works with files | [Vercel Sandbox](https://vercel.com/sandbox)                      |
+| A computer where Lab runs code and works with files | [One next to Lab, or Vercel Sandbox](computer.md)                 |
 
 Lab hides what isn’t connected, so the model doesn’t try to use it.
 
