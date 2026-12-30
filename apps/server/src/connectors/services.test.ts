@@ -45,6 +45,20 @@ test('only services with a client are offered', async () => {
   });
 });
 
+test('a client that is only half set up is reported', () => {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
+
+  env.GMAIL_CLIENT_SECRET = undefined;
+
+  services.warnOfHalfClients();
+
+  expect(warn.mock.calls).toEqual([
+    [
+      'GMAIL_CLIENT_ID is set without GMAIL_CLIENT_SECRET, so people can’t connect it.',
+    ],
+  ]);
+});
+
 test('a service that answers anyone still asks for a sign-in', async () => {
   const headers = await signInAdmin();
 

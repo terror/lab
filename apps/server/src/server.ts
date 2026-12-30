@@ -1,6 +1,7 @@
 import { sealOAuthTokens } from './account/auth';
 import app from './app';
 import { startConnectors } from './connectors/connections';
+import { warnOfHalfClients } from './connectors/services';
 import { resealSecrets } from './core/credentials';
 import { harness } from './core/harness';
 import { initSentry } from './core/instrument';
@@ -16,6 +17,7 @@ import { startScheduler } from './schedules/scheduler';
 const CONNECTORS_MS = 5_000;
 
 initSentry();
+warnOfHalfClients();
 
 await openLabHarness();
 
