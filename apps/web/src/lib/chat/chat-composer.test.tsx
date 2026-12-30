@@ -59,7 +59,7 @@ test('files and quotes stay with their chat until they are sent', async () => {
 });
 
 test('a message is the same request until it arrives, changes or is stopped', async () => {
-  const statuses = [500, 200, 500, 500, 200, 200];
+  const statuses = [500, 200, 500, 500, 200, 502, 502, 200];
 
   const fetch = stubFetch(({ pathname }) =>
     pathname.endsWith('/messages')
@@ -102,9 +102,18 @@ test('a message is the same request until it arrives, changes or is stopped', as
 
   await send('bar');
 
+  result.current.composer.onDraftChange('foo');
+
+  await send('foo');
+  await send('foo');
+
+  result.current.composer.onDraftChange('');
+
+  await send('foo');
+
   const ids = requests();
 
-  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3, 4]);
+  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3, 4, 5, 5, 7]);
 });
 
 async function steered(followUp: FollowUp) {

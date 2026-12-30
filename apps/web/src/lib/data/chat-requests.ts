@@ -84,6 +84,10 @@ function unsentRequest(
   return requestId;
 }
 
+export function forgetRequest(key: number | string) {
+  unsent.delete(key);
+}
+
 export async function sendOnce<T>(
   key: number | string,
   content: string,
@@ -92,7 +96,7 @@ export async function sendOnce<T>(
 ) {
   const sent = await send(unsentRequest(key, content, attachments));
 
-  unsent.delete(key);
+  forgetRequest(key);
 
   return sent;
 }
@@ -130,7 +134,7 @@ export async function abortConversation(id: number) {
     client.conversations[':id'].abort.$post({ param: { id: String(id) } })
   );
 
-  unsent.delete(id);
+  forgetRequest(id);
 
   return withdrawn;
 }
@@ -151,5 +155,5 @@ export async function cancelSubmission(id: number, submission: number) {
     })
   );
 
-  unsent.delete(id);
+  forgetRequest(id);
 }

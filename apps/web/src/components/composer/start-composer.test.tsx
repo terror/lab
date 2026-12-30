@@ -287,7 +287,7 @@ test('an attached file waits for you to come back and goes once it is sent', asy
 });
 
 test('a chat is the same request until it starts or changes', async () => {
-  const statuses = [500, 201, 500, 201];
+  const statuses = [500, 201, 500, 500, 201];
 
   const fetch = stubStart(() =>
     Response.json({ id: 1 }, { status: statuses.shift() })
@@ -318,8 +318,10 @@ test('a chat is the same request until it starts or changes', async () => {
   await start('foo');
   await start('foo');
   await start('bar');
+  await message.fill('');
+  await start('bar');
 
   const ids = requests();
 
-  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3]);
+  expect(ids.map((id) => ids.indexOf(id))).toEqual([0, 0, 2, 3, 4]);
 });

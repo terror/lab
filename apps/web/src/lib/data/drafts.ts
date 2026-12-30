@@ -7,9 +7,11 @@ import {
 import { type SetStateAction, useCallback } from 'react';
 import { z } from 'zod';
 
+import { forgetRequest } from './chat-requests';
+
 const draftSchema = z.string();
 
-type DraftId =
+export type DraftId =
   | number
   | 'new'
   | 'scheduled'
@@ -49,6 +51,20 @@ export function useDraft(id: DraftId) {
   );
 
   return [draft, setDraft] as const;
+}
+
+export function useOutgoingDraft(id: DraftId) {
+  const [draft, setDraft] = useDraft(id);
+
+  const changeDraft = useCallback(
+    (next: SetStateAction<string>) => {
+      forgetRequest(id);
+      setDraft(next);
+    },
+    [id, setDraft]
+  );
+
+  return [draft, changeDraft] as const;
 }
 
 export function appendDraft(id: DraftId, message: string) {
