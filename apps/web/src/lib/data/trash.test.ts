@@ -1,13 +1,21 @@
-import { renderHookWithQuery, sent, stubFetch } from '@/test/helpers';
+import {
+  fetchedPaths,
+  renderHookWithQuery,
+  sent,
+  stubFetch,
+} from '@/test/helpers';
 import { useQuery } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
 import { createQueryClient } from './query-client';
+import { schedulesQueryOptions } from './schedules';
 import {
   type TrashItem,
   emptyTrash,
+  restoreFromTrash,
   trashQueryOptions,
   useDeleteForever,
+  useTrashAction,
 } from './trash';
 
 test('emptying the trash forgets drafts of purged chats', async () => {
@@ -74,4 +82,23 @@ test('deleting two items reads the trash again only after both are gone', async 
   await deletes[1];
 
   expect([between, reads()]).toEqual([[1, []], 2]);
+});
+
+test('restoring a chat reads the scheduled tasks again', async () => {
+  const fetch = stubFetch(() => Response.json({ tasks: [] }));
+
+  const { result } = await renderHookWithQuery(() => ({
+    restore: useTrashAction(restoreFromTrash),
+    tasks: useQuery(schedulesQueryOptions),
+  }));
+
+  await expect.poll(() => result.current.tasks.data).toEqual({ tasks: [] });
+
+  await result.current.restore.mutateAsync({ id: 1, kind: 'conversation' });
+
+  expect(fetchedPaths(fetch)).toEqual([
+    '/api/schedules',
+    '/api/trash/conversation/1/restore',
+    '/api/schedules',
+  ]);
 });

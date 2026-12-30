@@ -13,6 +13,7 @@ import { clearDraft } from './drafts';
 import { libraryQueryKey } from './library';
 import { invalidateAll, useRefreshMutation } from './mutations';
 import { projectsQueryOptions } from './projects';
+import { schedulesQueryOptions } from './schedules';
 
 export type TrashItem = InferResponseType<
   typeof client.trash.$get,
@@ -81,6 +82,7 @@ export const trashedQueryKeys = [
   conversationsQueryKey,
   libraryQueryKey,
   projectsQueryOptions.queryKey,
+  schedulesQueryOptions.queryKey,
 ];
 
 export function useTrashAction<T>(mutationFn: (value: T) => Promise<void>) {
