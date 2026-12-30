@@ -1,6 +1,8 @@
+import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { UsagePanel } from './usage';
 
@@ -73,4 +75,18 @@ test('usage stays when a refresh fails', async () => {
   await new Promise((resolve) => setTimeout(resolve, 100));
 
   await expect.element(screen.getByText(/^Most on .* \$/)).toBeVisible();
+});
+
+test('the ranges fit on a narrow phone', async () => {
+  await page.viewport(272, 600);
+
+  const { screen } = await renderUsage();
+
+  const ranges = screen.getByRole('group', { name: 'Range' });
+
+  await expect.element(ranges).toBeVisible();
+
+  const { clientWidth, scrollWidth } = ranges.element();
+
+  expect(scrollWidth).toBe(clientWidth);
 });

@@ -101,6 +101,7 @@ export function UsagePanel() {
       <BudgetPanel />
       <section className='flex flex-col gap-4'>
         <SectionHeading
+          className='flex-wrap'
           actions={
             <Pills
               label='Range'
