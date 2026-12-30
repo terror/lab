@@ -37,7 +37,7 @@ test('the conversation follows its event stream', async () => {
 
   const running = {
     live: result.current.view?.docs['pi.live'],
-    status: result.current.pulse.status,
+    run: result.current.pulse.run,
   };
 
   await act(() => {
@@ -50,17 +50,25 @@ test('the conversation follows its event stream', async () => {
     items: result.current.view?.items.map((item) =>
       item.kind === 'entry' ? item.entry.id : item.kind
     ),
+    run: result.current.pulse.run,
     running,
     source: { closed: source?.closed, url: String(source?.url) },
-    status: result.current.pulse.status,
   }).toEqual({
     items: [2],
-    running: { live: { run: {} }, status: 'bar' },
+    run: { began: expect.any(Number), fresh: true, kind: 'idle' },
+    running: {
+      live: { run: {} },
+      run: {
+        began: expect.any(Number),
+        fresh: true,
+        kind: 'running',
+        status: 'bar',
+      },
+    },
     source: {
       closed: true,
       url: `${window.location.origin}/api/conversations/1/events`,
     },
-    status: undefined,
   });
 });
 
@@ -81,7 +89,11 @@ test('a status that arrives after the run ends is dropped', async () => {
 
   await unmount();
 
-  expect(result.current.pulse.status).toBe(undefined);
+  expect(result.current.pulse.run).toEqual({
+    began: expect.any(Number),
+    fresh: true,
+    kind: 'running',
+  });
 });
 
 test('a status does not carry over to the run that follows', async () => {
@@ -102,7 +114,7 @@ test('a status does not carry over to the run that follows', async () => {
     source?.emit('status', 'foo');
   });
 
-  const first = result.current.pulse.status;
+  const first = result.current.pulse.run;
 
   await act(() => {
     source?.emit('ops', [['s', ['docs', 'pi.live'], { run: { inputs: [8] } }]]);
@@ -110,7 +122,12 @@ test('a status does not carry over to the run that follows', async () => {
 
   await unmount();
 
-  expect([first, result.current.pulse.status]).toEqual(['foo', undefined]);
+  const run = { began: expect.any(Number), kind: 'running' };
+
+  expect([first, result.current.pulse.run]).toEqual([
+    { ...run, fresh: false, id: 7, status: 'foo' },
+    { ...run, fresh: true, id: 8 },
+  ]);
 });
 
 test('the stream stamps when each run was seen starting, when it last spoke and whether it is still connected', async ({
@@ -159,15 +176,22 @@ test('the stream stamps when each run was seen starting, when it last spoke and 
 
   await unmount();
 
+  const first = { began: 1_000, fresh: false, kind: 'running' };
+  const second = { began: 6_000, fresh: true, id: 7, kind: 'running' };
+
   expect(pulses).toEqual([
-    { at: 1_000, began: 1_000, fresh: false, open: true },
-    { at: 2_000, began: 1_000, fresh: false, open: true },
-    { at: 2_000, began: 1_000, fresh: false, open: false },
-    { at: 2_000, began: 1_000, fresh: false, open: false },
-    { at: 5_000, began: 5_000, fresh: true, open: true },
-    { at: 6_000, began: 6_000, fresh: true, open: true },
-    { at: 7_000, began: 6_000, fresh: true, open: true },
-    { at: 8_000, began: 8_000, fresh: true, open: true },
+    { at: 1_000, open: true, run: first },
+    { at: 2_000, open: true, run: first },
+    { at: 2_000, open: false, run: first },
+    { at: 2_000, open: false, run: first },
+    {
+      at: 5_000,
+      open: true,
+      run: { began: 5_000, fresh: true, kind: 'idle' },
+    },
+    { at: 6_000, open: true, run: second },
+    { at: 7_000, open: true, run: second },
+    { at: 8_000, open: true, run: { ...second, began: 8_000, id: 8 } },
   ]);
 });
 
