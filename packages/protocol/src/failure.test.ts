@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { EMPTY_ANSWER, failureEnding } from './failure';
+import { EMPTY_ANSWER, SMALL_CONTEXT, failureEnding } from './failure';
 
 function endings(...details: string[]) {
   return details.map((detail) =>
@@ -29,6 +29,7 @@ test('a model error says what went wrong when the provider does', () => {
       '{"error":{"code":404,"message":"foo"}}'
     ),
     other: endings('500: {"code":404}', 'foo 404'),
+    small: endings(SMALL_CONTEXT),
     stopped: failureEnding({ detail: '404', reason: 'aborted' }),
   }).toEqual({
     busy: ['busy_provider', 'busy_provider'],
@@ -38,6 +39,7 @@ test('a model error says what went wrong when the provider does', () => {
     low: ['low_balance', 'low_balance'],
     missing: ['missing_model', 'missing_model'],
     other: ['model_error', 'model_error'],
+    small: ['small_context'],
     stopped: 'aborted',
   });
 });

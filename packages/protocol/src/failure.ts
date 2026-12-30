@@ -6,10 +6,14 @@ export type ModelFailure =
   | 'missing_model'
   | 'no_answer'
   | 'provider_limit'
-  | 'rejected_key';
+  | 'rejected_key'
+  | 'small_context';
 
 export const EMPTY_ANSWER =
   'The model stopped without an answer or a tool call';
+
+export const SMALL_CONTEXT =
+  'The server gives this model less room than Lab needs';
 
 const signs: readonly (readonly [RegExp, ModelFailure])[] = [
   [/openrouter_in_flight_budget/, 'busy_provider'],
@@ -20,6 +24,7 @@ const signs: readonly (readonly [RegExp, ModelFailure])[] = [
   [/credit balance is too low|insufficient_quota/, 'low_balance'],
   [/API key not valid/, 'rejected_key'],
   [new RegExp(EMPTY_ANSWER), 'no_answer'],
+  [new RegExp(SMALL_CONTEXT), 'small_context'],
 ];
 
 const statuses = new Map<string | undefined, ModelFailure>([

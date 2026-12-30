@@ -40,6 +40,7 @@ const reasons: Record<ModelFailure, string> = {
   no_answer: 'the model stopped without answering',
   provider_limit: 'a spending limit was reached',
   rejected_key: 'the provider didn’t accept its key',
+  small_context: 'the model’s context length is too low',
 };
 
 export type Status = Pick<Trace, 'ending' | 'running'>;
