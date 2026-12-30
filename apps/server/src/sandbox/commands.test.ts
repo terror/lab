@@ -1,15 +1,72 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { afterEach, expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { chat, toolDetails, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  settle,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
+import { harness } from '../core/harness';
+import { startPipelines } from '../pipelines';
+import { openLabHarness } from '../runtime';
 import { useSandboxProvider } from './active-provider';
+import { setChatPlace } from './place';
 import type { SandboxProvider } from './provider';
 
 afterEach(() => {
   useSandboxProvider(undefined);
+});
+
+test('a command carries on in the cloud after its chat moves', async () => {
+  const headers = await signIn();
+
+  const started = Promise.withResolvers<void>();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput, onStart, running, signal }) => {
+      if (running) {
+        onOutput(running.id);
+
+        return { exitCode: 0 };
+      }
+
+      await onStart?.({ group: 'foo', id: 'bar', startedAt: 0 });
+
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+        started.resolve();
+      });
+    },
+  });
+
+  script(
+    toolCall('sandbox_exec', { command: 'baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await started.promise;
+
+  await harness().close(BACKGROUND_CONTEXT);
+  await setChatPlace(body.id, 'mac');
+  await openLabHarness();
+
+  startPipelines();
+  harness().resume();
+
+  await settle(body.id);
+
+  expect(await toolOutputs(headers, body.id)).toEqual(['Exit code 0\n\nbar']);
 });
 
 test('commands run on the user computer in the chat directory', async () => {
