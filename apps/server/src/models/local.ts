@@ -36,6 +36,7 @@ type LocalModel = Model<'openai-completions'>;
 
 type Found = Pick<LocalModel, 'contextWindow' | 'id'> &
   Partial<Pick<LocalModel, 'name' | 'thinkingLevelMap'>> & {
+    appends?: boolean;
     guessed?: boolean;
     images: boolean;
     load?: () => Promise<unknown>;
@@ -187,6 +188,7 @@ async function fromOllama(ask: Ask): Promise<Found[]> {
 
   return Promise.all(
     usable.map(async ({ capabilities, details, digest, name }) => ({
+      appends: true,
       contextWindow: windows.get(name) ?? assumed(details.context_length),
       guessed: !windows.has(name),
       id: name,
@@ -289,7 +291,7 @@ async function discover(
       .map(({ contextWindow, id }) => [id, contextWindow])
   );
 
-  return found.map(({ guessed, id, images, name = id, ...model }) => {
+  return found.map(({ appends, guessed, id, images, name = id, ...model }) => {
     const { thinkingLevelMap } = model;
 
     const reasoning = thinkingLevelMap !== undefined;
@@ -303,6 +305,7 @@ async function discover(
       compat: {
         maxTokensField: 'max_tokens',
         supportsDeveloperRole: false,
+        ...(appends && { supportsMidConvoSystemMessages: true }),
         supportsReasoningEffort: reasoning,
         supportsStore: false,
       },
