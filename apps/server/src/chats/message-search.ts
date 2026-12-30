@@ -143,7 +143,7 @@ async function chatsDuring(
   }));
 }
 
-function shownMessages(ownerId: string) {
+function shownMessages(userId: string) {
   return sql`(
     select
       ${table.conversationId},
@@ -164,9 +164,9 @@ function shownMessages(ownerId: string) {
         ${table.role},
         ${table.search},
         ${table.text}
-      from ${ancestors(ownerId)}
+      from ${ancestors(userId, ownsOrFollows(userId))}
       join ${table} on ${table.conversationId} = ancestor.source
-      where ancestor.trashed
+      where ancestor.hidden
         and ${table.entryId} <= ancestor.cutoff
       order by ${table.entryId}, ancestor.id desc
     )

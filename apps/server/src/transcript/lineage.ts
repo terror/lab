@@ -13,7 +13,7 @@ import {
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
-import { follows, notTrashed } from '../core/records';
+import { follows, notTrashed, openChats } from '../core/records';
 
 const table = schema.conversation;
 
@@ -85,7 +85,10 @@ export function within(
   );
 }
 
-function ancestorsOf(chats: SQL | undefined) {
+export function ancestors(
+  userId: string,
+  chats: SQL | undefined = eq(table.ownerId, userId)
+) {
   return sql`(
     with recursive ancestor (id, source, cutoff) as (
       select ${table.id}, ${table.parentId}, ${table.parentEntryId}
@@ -103,14 +106,10 @@ function ancestorsOf(chats: SQL | undefined) {
       ancestor.id,
       ancestor.source,
       ancestor.cutoff,
-      ${isNotNull(table.deletedAt)} as trashed
+      not (${openChats(userId)}) as hidden
     from ancestor
     join ${table} on ${table.id} = ancestor.source
   ) as ancestor`;
-}
-
-export function ancestors(ownerId: string) {
-  return ancestorsOf(eq(table.ownerId, ownerId));
 }
 
 export function openItem(userId: string) {
@@ -128,7 +127,7 @@ export function openItem(userId: string) {
     ),
     sql`exists (
       select 1
-      from ${ancestorsOf(follows(userId))}
+      from ${ancestors(userId, follows(userId))}
       where ancestor.source = ${item.conversationId}
         and ancestor.cutoff >= ${item.entryId}
     )`
@@ -146,7 +145,7 @@ export function shownIn(
     (
       select max(ancestor.id)
       from ${ancestors(ownerId)}
-      where ancestor.trashed
+      where ancestor.hidden
         and ancestor.source = ${conversationId}
         and ancestor.cutoff >= ${entryId}
     ),
