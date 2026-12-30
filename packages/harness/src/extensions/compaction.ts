@@ -73,7 +73,7 @@ export function compaction(onHelperUsage: HelperUsage) {
           const saved = await api.memo<string>('summary', context);
 
           if (saved) {
-            return { summary: saved };
+            return { kind: 'summary', summary: saved };
           }
 
           const agent = await api.snapshot(
@@ -123,7 +123,10 @@ export function compaction(onHelperUsage: HelperUsage) {
               )));
 
           return summary
-            ? { summary: await api.memo('summary', summary, context) }
+            ? {
+                kind: 'summary',
+                summary: await api.memo('summary', summary, context),
+              }
             : undefined;
         },
       }),

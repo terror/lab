@@ -29,7 +29,7 @@ test('a run is in one phase at a time', () => {
 test('a run is live until it is finishing, and only a thinking one has an activity', () => {
   const clock = { at: 0, linked: true, start: 0, waited: 0 };
 
-  const retry = { at: 0, error: 'foo' };
+  const retry = { at: 0, error: 'foo', from: 0 };
 
   expect([
     liveRun(undefined, { kind: 'thinking' }, 'bar'),

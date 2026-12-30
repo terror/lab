@@ -36,7 +36,7 @@ test('a model without a chosen level reports how much it really thinks', () => {
     level('anthropic', 'claude-haiku-5-5'),
     level('anthropic', 'claude-sonnet-5-5'),
     level('google', 'gemini-3.5-flash-lite'),
-    level('openai', 'gpt-5-nano'),
+    level('openai', 'gpt-6-astra'),
     level('openai', 'gpt-6-luna'),
   ]).toEqual(['off', 'high', 'minimal', 'medium', 'off']);
 });
