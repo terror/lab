@@ -5,6 +5,7 @@ import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { currentAgent } from '../chats/model';
 import { type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
 import { readOutside } from '../transcript/outside';
@@ -88,6 +89,7 @@ async function moveApp(
     agent: chat?.agent ?? undefined,
     aside: true,
     at: versions.at(-1)?.at ?? Date.now(),
+    chosen: await currentAgent(conversation),
     earlier: await Promise.all(versions.slice(0, -1).map(safe)),
     outside: shared || (await readOutside(id, BACKGROUND_CONTEXT)),
     reply: 'Here it is. What would you like to change?',

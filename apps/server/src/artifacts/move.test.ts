@@ -1,9 +1,10 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
-import { call, chat, settle } from '../../test/client';
+import { artifactChat, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, person, status } from '../../test/people';
+import { models } from '../models/models';
 
 async function library({ headers }: Person) {
   const { body } = await call(headers, 'GET', '/library/apps');
@@ -110,5 +111,28 @@ test('an app moves out of its chat when the chat is deleted forever', async () =
       owner: [[from, false, false]],
     },
     versions: [2, 1],
+  });
+});
+
+test('a chat with an app can be deleted forever with no provider', async () => {
+  const owner = await person();
+
+  const from = await artifactChat(owner.headers);
+
+  await call(owner.headers, 'DELETE', `/conversations/${from}`);
+
+  spyOn(models, 'getAvailable').mockResolvedValue([]);
+
+  const purged = await call(
+    owner.headers,
+    'DELETE',
+    `/trash/conversation/${from}`
+  );
+
+  await settle();
+
+  expect({ apps: await library(owner), purged }).toEqual({
+    apps: [[expect.any(Number), true, false]],
+    purged: { body: { chats: [from] }, status: 200 },
   });
 });
