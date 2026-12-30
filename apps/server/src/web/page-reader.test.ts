@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import { pictureSite, servePictures } from '../../test/pictures';
 import { readPage } from './page-reader';
@@ -25,6 +25,7 @@ const pages: Record<string, () => Response> = {
     }),
   '/moved': () => Response.redirect('/foo'),
   '/pdf': html('foo', 'application/pdf'),
+  '/slow': html('<div>'.repeat(2_000)),
 };
 
 function read(path: string, options = {}) {
@@ -33,6 +34,18 @@ function read(path: string, options = {}) {
     undefined
   ).catch((error: Error) => error.message);
 }
+
+test('a page that takes too long to parse is given up on', async () => {
+  servePictures((path) => pages[path]!());
+
+  const timeout = AbortSignal.timeout(1_000);
+
+  spyOn(AbortSignal, 'timeout').mockReturnValue(timeout);
+
+  expect(await read('/slow')).toEqual(
+    `Unable to read ${pictureSite}/slow. It took too long.`
+  );
+});
 
 test('pages are read as text without a service', async () => {
   servePictures(
