@@ -183,6 +183,50 @@ export const moments = {
     tier: 'run',
     use: 'An image develops from a grey blur into color as it loads.',
   },
+  'landing.answer': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'The question you ask on the signed-out page flies into place, and its answer appears a word at a time.',
+  },
+  'landing.feed': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A chore you finish on the signed-out page flies into the monster, which chews it.',
+  },
+  'landing.gulp': {
+    mark: 'gulp',
+    ms: 640,
+    reduced: 'skip',
+    tier: 'run',
+    use: 'You ask a question on the signed-out page, and the mark swallows it.',
+  },
+  'landing.hop': {
+    mark: 'done',
+    ms: 700,
+    reduced: 'skip',
+    tier: 'run',
+    use: 'An answer on the signed-out page finishes, or the mark changes its outfit, and it hops.',
+  },
+  'landing.lean': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'The mark on the signed-out page leans towards the question you point at.',
+  },
+  'landing.pour': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A flask on the signed-out page brews what you asked for and pours it into the card.',
+  },
+  'landing.talk': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'The shared chat on the signed-out page waits a moment before someone answers.',
+  },
+  'landing.watch': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'The nights on the signed-out page pass by themselves until the comet comes.',
+  },
   'memory.saved': {
     reduced: 'still',
     tier: 'run',

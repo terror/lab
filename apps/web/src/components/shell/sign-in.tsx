@@ -1,12 +1,11 @@
 import { ErrorMessage } from '@/components/shared/error-message';
-import { GoogleLogo } from '@/components/shell/google-logo';
-import { Button } from '@/components/ui/button';
-import { LabMark } from '@/components/ui/lab-mark';
 import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { inDesktopApp, onNative } from '@/lib/native';
 import { useMutation } from '@tanstack/react-query';
-import { type ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
+
+import { SignInPage } from './sign-in-page';
 
 const errors = new Map([
   [
@@ -22,37 +21,6 @@ const errors = new Map([
     'Your access to Lab is suspended. Ask the admin to restore it.',
   ],
 ]);
-
-function SignInPage({
-  children,
-  disabled,
-  onSignIn,
-}: {
-  children: ReactNode;
-  disabled: boolean;
-  onSignIn: () => void;
-}) {
-  return (
-    <main className='flex min-h-svh items-center justify-center bg-background p-6'>
-      <div className='flex w-full max-w-sm animate-in flex-col items-center gap-8 px-8 py-10 text-center duration-story fade-in slide-in-from-bottom-2'>
-        <h1 className='sr-only'>Sign in to Lab</h1>
-        <LabMark className='size-12' />
-        <div className='flex w-full flex-col gap-3'>
-          <Button
-            className='h-11 w-full gap-3 rounded-xl'
-            disabled={disabled}
-            onClick={onSignIn}
-            variant='secondary'
-          >
-            <GoogleLogo className='size-5' />
-            Continue with Google
-          </Button>
-          {children}
-        </div>
-      </div>
-    </main>
-  );
-}
 
 function BrowserSignIn() {
   const { pathname, search } = window.location;
@@ -74,7 +42,7 @@ function BrowserSignIn() {
   });
 
   return (
-    <SignInPage disabled={signIn.isPending} onSignIn={() => signIn.mutate()}>
+    <SignInPage busy={signIn.isPending} onSignIn={() => signIn.mutate()}>
       {error && (
         <ErrorMessage>
           {errors.get(error) ?? 'Couldn’t sign in. Try again.'}
@@ -105,7 +73,7 @@ function DesktopSignIn() {
 
   return (
     <SignInPage
-      disabled={ask.isPending || accept.isPending}
+      busy={ask.isPending || accept.isPending}
       onSignIn={() => {
         accept.reset();
         ask.mutate();

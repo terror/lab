@@ -28,6 +28,7 @@ const layers = {
     'components/chat',
     'components/search',
     'components/sidebar',
+    'components/landing',
     'components/shell',
     'components/home',
   ],

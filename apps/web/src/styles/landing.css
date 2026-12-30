@@ -1,0 +1,228 @@
+html:has([data-slot='landing']) {
+  overflow-anchor: none;
+  scroll-padding-bottom: 8.5rem;
+}
+
+[data-slot='landing-dock'] {
+  background: linear-gradient(to top, var(--background) 76%, transparent);
+}
+
+[data-slot='night-sky'] {
+  --night: #33405c;
+  --roof: #1f2940;
+  --star: #b4bfd6;
+  --moon: #faf0d6;
+  background: var(--night);
+}
+
+.dark [data-slot='night-sky'] {
+  --night: #1a2233;
+  --roof: #0d121e;
+  --star: #8794b5;
+  --moon: #d9cfb2;
+}
+
+[data-slot='night-sky'] [data-part='stars'] {
+  fill: var(--star);
+}
+
+[data-slot='night-sky'] [data-part='moon'] {
+  fill: var(--moon);
+}
+
+[data-slot='night-sky'] [data-part='roofs'] {
+  fill: var(--roof);
+}
+
+[data-slot='night-sky']:not([data-comet]) [data-part='comet'] {
+  opacity: 0;
+}
+
+[data-slot='night-sky'] [data-slot='live-mark'] [data-part='z'] {
+  fill: var(--star);
+}
+
+[data-slot='comet-print'] {
+  [data-ink='n'] {
+    fill: #1d3b57;
+  }
+  [data-ink='d'] {
+    fill: #2b5573;
+  }
+  [data-ink='h'] {
+    fill: #4d7f9a;
+  }
+  [data-ink='w'] {
+    fill: #dce8f0;
+  }
+  [data-ink='t'] {
+    fill: #a5cfe6;
+  }
+  [data-ink='y'] {
+    fill: #f1be58;
+  }
+  [data-ink='l'] {
+    fill: #fff4d6;
+  }
+  [data-ink='g'] {
+    fill: #1b4252;
+  }
+  [data-ink='r'] {
+    fill: #0e2430;
+  }
+}
+
+[data-slot='pour-flask'] {
+  --tip: -26deg;
+  --from-x: 1px;
+  --to-x: -55px;
+  --to-y: 168px;
+
+  [data-part='flask'] {
+    transform-origin: 6.25% 93.75%;
+  }
+
+  [data-part='liquid'] {
+    clip-path: inset(56.25% 0 0 0);
+  }
+
+  [data-part='neck'] {
+    transform-origin: 25% 56.25%;
+  }
+
+  [data-part='bubbles'],
+  [data-part='drop'] {
+    opacity: 0;
+  }
+
+  &[data-phase='pour'] [data-part='flask'] {
+    transform: rotate(var(--tip));
+  }
+
+  &[data-phase='gulp'] [data-part='neck'] {
+    transform: rotate(-38deg);
+  }
+
+  &[data-phase='pour'] [data-part='liquid'] {
+    clip-path: inset(87.5% 0 0 0);
+  }
+
+  @media (min-width: 768px) {
+    --tip: 26deg;
+    --from-x: 83px;
+    --to-x: 180px;
+    --to-y: 142px;
+
+    [data-part='flask'] {
+      transform-origin: 93.75% 93.75%;
+    }
+  }
+}
+
+@keyframes landing-settle {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes landing-surge {
+  0%,
+  55% {
+    clip-path: inset(56.25% 0 0 0);
+  }
+  25%,
+  80% {
+    clip-path: inset(62.5% 0 0 0);
+  }
+}
+
+@keyframes landing-drop {
+  from {
+    opacity: 1;
+    transform: translate(var(--from-x), -8px);
+  }
+  35% {
+    transform: translate(calc((2 * var(--from-x) + var(--to-x)) / 3), -22px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(calc(var(--to-x) + var(--order) * 9px), var(--to-y));
+  }
+}
+
+@keyframes landing-comet {
+  from {
+    opacity: 0;
+    transform: translate(96px, -40px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot='landing-demo'][data-arrived] {
+    animation: switch-on var(--motion-story) var(--ease-out);
+  }
+
+  [data-slot='night-sky'] [data-part='stars'] {
+    transition: transform var(--motion-story) var(--ease-out);
+  }
+
+  [data-slot='night-sky'][data-comet] [data-part='comet'] {
+    animation: landing-comet 900ms var(--ease-out);
+  }
+
+  [data-slot='monster'][data-fed] {
+    animation: live-mark-gulp 360ms var(--ease-out);
+    transform-origin: bottom;
+  }
+
+  [data-slot='pour-flask'] {
+    [data-part='flask'] {
+      transition: transform var(--motion-slow) var(--ease-out);
+    }
+
+    [data-part='liquid'] {
+      transition: clip-path 700ms steps(4);
+    }
+
+    [data-part='neck'] {
+      transition: transform var(--motion-base) var(--ease-out);
+    }
+
+    &[data-phase='gulp'] [data-part='flask'] {
+      animation: live-mark-gulp var(--motion-slow) var(--ease-out);
+    }
+
+    &[data-phase='brew'] [data-part='liquid'] {
+      animation: landing-surge 800ms step-end;
+    }
+
+    &[data-phase='brew'] [data-part='bubbles'] {
+      opacity: 1;
+    }
+
+    &[data-phase='brew'] rect {
+      animation: live-mark-bubble 700ms cubic-bezier(0.3, 0, 0.6, 1) infinite
+        backwards;
+    }
+
+    &[data-phase='brew'] rect:nth-child(2) {
+      animation-delay: 220ms;
+    }
+
+    &[data-phase='brew'] rect:nth-child(3) {
+      animation-delay: 440ms;
+    }
+
+    &[data-phase='pour'] [data-part='drop'] {
+      animation: landing-drop 380ms var(--ease-in)
+        calc(130ms + var(--order) * 90ms);
+    }
+  }
+
+  [data-slot='poured'][data-phase='pour'] {
+    animation: landing-settle 560ms steps(10) 200ms backwards;
+  }
+}
