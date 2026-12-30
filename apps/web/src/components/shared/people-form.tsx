@@ -1,8 +1,8 @@
 import { DialogForm } from '@/components/shared/dialog-form';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { PresenceLabel } from '@/components/shared/presence-label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { ListRow } from '@/components/ui/list-row';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { type Presence, usePresence } from '@/lib/data/presence';
 import { type ChatPerson, useWorkspacePeople } from '@/lib/data/sharing';
@@ -87,10 +87,7 @@ export function PeopleForm({
       ready={!pending && (optional || chosen.length > 0)}
       title={title}
     >
-      {people.isPending && <ListSkeleton />}
-      {people.isLoadingError && (
-        <LoadError onRetry={() => people.refetch()} subject='people' />
-      )}
+      <ListStatus query={people} subject='people' />
       {people.data && (
         <ul className='-mx-3 flex max-h-80 flex-col gap-0.5 overflow-y-auto'>
           {people.data.people.map((person) => (

@@ -1,8 +1,7 @@
 import { ConnectorLogo } from '@/components/shared/connector-logo';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListSkeleton } from '@/components/ui/list-row';
 import { describeAccess } from '@/lib/data/connector-tools';
 import { type Connector, connectorsQueryOptions } from '@/lib/data/connectors';
 import { useQuery } from '@tanstack/react-query';
@@ -122,13 +121,7 @@ export function ConnectorPage({ id }: { id: number }) {
   return (
     <>
       <BackToConnectors className='-mb-4 -ml-2 hidden self-start @2xl:inline-flex' />
-      {connectors.isPending && <ListSkeleton />}
-      {connectors.isLoadingError && (
-        <LoadError
-          onRetry={() => connectors.refetch()}
-          subject='the connector'
-        />
-      )}
+      <ListStatus query={connectors} subject='the connector' />
       {connectors.data && !connector && (
         <EmptyState
           description='It may have been deleted.'

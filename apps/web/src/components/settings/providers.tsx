@@ -1,11 +1,11 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Options } from '@/components/shared/options';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { ListRow } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import {
   type Provider,
@@ -101,10 +101,7 @@ export function Providers() {
         description='Model, search, and computer services.'
         title='Providers'
       />
-      {providers.isPending && <ListSkeleton />}
-      {providers.isLoadingError && (
-        <LoadError onRetry={() => providers.refetch()} subject='providers' />
-      )}
+      <ListStatus query={providers} subject='providers' />
       {providers.isSuccess && connected.length === 0 && (
         <EmptyState
           description='Lab needs a model provider before it can answer.'

@@ -1,9 +1,9 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { LoadError } from '@/components/shared/load-error';
+import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
-import { ListRow, ListSkeleton } from '@/components/ui/list-row';
+import { ListRow } from '@/components/ui/list-row';
 import {
   useProjectFiles,
   useRemoveProjectFile,
@@ -89,12 +89,8 @@ export function ProjectFiles({
 }) {
   const files = useProjectFiles(projectId);
 
-  if (files.isPending) {
-    return <ListSkeleton />;
-  }
-
-  if (files.isLoadingError) {
-    return <LoadError onRetry={() => files.refetch()} subject='files' />;
+  if (!files.data) {
+    return <ListStatus query={files} subject='files' />;
   }
 
   const add = (
@@ -103,14 +99,14 @@ export function ProjectFiles({
     </Button>
   );
 
-  if (files.data?.length === 0) {
+  if (files.data.length === 0) {
     return <EmptyState action={add} {...emptyCopy('projectFiles')} />;
   }
 
   return (
     <div className='flex flex-col items-start gap-4'>
       <ul className='flex flex-col gap-0.5 self-stretch'>
-        {files.data?.map((file) => (
+        {files.data.map((file) => (
           <FileRow key={file.id} file={file} projectId={projectId} />
         ))}
       </ul>
