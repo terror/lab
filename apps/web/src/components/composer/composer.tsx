@@ -149,6 +149,8 @@ export function Composer({
 
   const writing = dictation.state.kind === 'writing';
 
+  const written = dictation.state.kind === 'written';
+
   const watching = tips === true && focused && !touch;
 
   const tip = useComposerTip(
@@ -178,11 +180,13 @@ export function Composer({
 
   useDroppedFiles((files) => void intake.addFiles(files));
 
-  const unready = empty || submitting === true || intake.waiting;
+  const waiting = submitting === true || intake.waiting;
 
-  const transcribing = pending !== undefined && dictation.holding;
+  const unready = empty || waiting;
 
-  const blocked = unready || transcribing;
+  const delivering = pending !== undefined && dictation.state.kind !== 'idle';
+
+  const blocked = unready || delivering;
 
   const senders = {
     background: onBackground,
@@ -218,16 +222,15 @@ export function Composer({
   };
 
   const settle = useEffectEvent((delivery: Delivery) => {
-    if (dictation.state.kind === 'written') {
-      deliver(delivery);
-    }
+    dictation.cancel();
+    deliver(delivery);
   });
 
   useEffect(() => {
-    if (pending && !dictation.holding) {
+    if (pending && written && !waiting) {
       settle(pending);
     }
-  }, [dictation.holding, pending]);
+  }, [pending, waiting, written]);
 
   const dictate = () => {
     setPending(undefined);
@@ -381,7 +384,7 @@ export function Composer({
               aside={deferring}
               disabled={blocked}
               onStop={onStop}
-              sending={submitting === true || transcribing}
+              sending={submitting === true || delivering}
               stopping={stoppable}
             />
             {deferring && (

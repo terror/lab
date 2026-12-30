@@ -1,6 +1,7 @@
 import { Composer } from '@/components/composer/composer';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
+import { paste } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -299,6 +300,33 @@ test('sending while recording writes down what you said first', async () => {
 
   await expect.poll(() => onSubmit.mock.calls).toEqual([['foo bar']]);
   await expect.element(send).toBeEnabled();
+});
+
+test('sending while recording waits for a file attached since', async () => {
+  const onSubmit = vi.fn<(content: string) => void>();
+
+  const bytes = Promise.withResolvers<ArrayBuffer>();
+  const written = Promise.withResolvers<Response>();
+
+  vi.spyOn(File.prototype, 'arrayBuffer').mockReturnValue(bytes.promise);
+
+  const { screen } = await renderRecorder(() => written.promise, onSubmit);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  const message = screen.getByLabelText('Message');
+
+  paste(message.element(), [new File(['baz'], 'baz')]);
+  written.resolve(Response.json({ text: 'bar' }));
+
+  await expect.element(message).toHaveValue('foo bar');
+
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  bytes.resolve(new ArrayBuffer());
+
+  await expect.poll(() => onSubmit.mock.calls).toEqual([['foo bar']]);
 });
 
 test('sending while recording keeps the draft when writing it down fails', async () => {
