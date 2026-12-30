@@ -1,7 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 
 import {
   artifactChat,
@@ -12,7 +10,6 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, person } from '../../test/people';
-import { db } from '../core/db';
 
 async function home({ headers }: Person) {
   return (await call(headers, 'GET', '/conversations/home')).body.apps;
@@ -134,11 +131,6 @@ test('where apps sit on the home page is kept for each person', async () => {
       screen,
     });
 
-  await db
-    .update(schema.appHome)
-    .set({ height: 1, width: 3, x: 0, y: 6 })
-    .where(eq(schema.appHome.userId, member.id));
-
   await arrange('wide', wide);
   await arrange('phone', phone);
 
@@ -151,15 +143,7 @@ test('where apps sit on the home page is kept for each person', async () => {
 
   expect([await home(owner), await home(member)]).toEqual([
     [{ ...app, spots: { phone, wide } }],
-    [
-      {
-        ...app,
-        spots: {
-          phone: null,
-          wide: { height: 736 / 6 - 16, width: 352, x: 0, y: 736 },
-        },
-      },
-    ],
+    [{ ...app, spots: { phone: null, wide: null } }],
   ]);
 });
 

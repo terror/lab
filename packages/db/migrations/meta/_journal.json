@@ -519,6 +519,13 @@
       "when": 1798597117717,
       "tag": "0073_app_source",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798601783439,
+      "tag": "0074_home_layout",
+      "breakpoints": true
     }
   ]
 }
