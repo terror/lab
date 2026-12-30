@@ -1,5 +1,6 @@
 import { useAppPane } from '@/components/chat/app-pane';
 import { ChatHeader } from '@/components/chat/chat-header';
+import { ChatSplit } from '@/components/chat/chat-split';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
 import { OPENING_ROWS, useRowsHeldBack } from '@/components/chat/opening-rows';
 import { originNote } from '@/components/chat/origin-note';
@@ -7,12 +8,7 @@ import { usePaneRoom } from '@/components/chat/pane-room';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import { OpenSide } from '@/components/chat/side-chips';
 import { useSidePane } from '@/components/chat/side-pane';
-import {
-  ChatSplit,
-  SubagentPane,
-  lanesOf,
-} from '@/components/chat/subagent-pane';
-import { SubagentThread } from '@/components/chat/subagent-thread';
+import { subagentPane } from '@/components/chat/subagent-pane';
 import { ThreadMessages } from '@/components/chat/thread-messages';
 import { useThread } from '@/components/chat/thread-state';
 import { useTranscript } from '@/components/chat/transcript-state';
@@ -102,14 +98,6 @@ export function Conversation({
     </MessageScrollerProvider>
   );
 }
-
-const panes = {
-  side: { description: 'A chat beside this one', title: 'Side chat' },
-  subagent: {
-    description: 'A read-only view of this subagent’s work',
-    title: 'Subagent',
-  },
-};
 
 const noVoices: ReadonlyMap<Row, Voice> = new Map();
 
@@ -273,30 +261,15 @@ function ConversationView({
     transcript,
   });
 
-  const subagentPane = subagent !== undefined && onSubagent && (
-    <SubagentPane
-      agent={subagent}
-      lanes={lanesOf(subagent, transcript.results, transcript.progress)}
-      onClose={() => onSubagent(undefined)}
-      onOpen={onSubagent}
-    >
-      <SubagentThread key={subagent} agent={subagent} id={id} />
-    </SubagentPane>
-  );
+  const pane =
+    subagentPane({ agent: subagent, id, onAgent: onSubagent, transcript }) ??
+    sideChat.pane;
 
   return (
     <ReadOnly value={reader}>
       <OpenSubagent value={opener}>
         <ComposerDrop>
-          <ChatSplit
-            {...(subagentPane ? panes.subagent : panes.side)}
-            app={appPane}
-            onClose={
-              subagentPane ? () => onSubagent(undefined) : sideChat.close
-            }
-            pane={subagentPane || sideChat.pane}
-            room={room}
-          >
+          <ChatSplit app={appPane} pane={pane} room={room}>
             <OpenSide value={sideChat.opener}>
               <OpenApp value={appOpener}>
                 {header}

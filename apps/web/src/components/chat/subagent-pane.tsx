@@ -1,26 +1,15 @@
+import type { Pane } from '@/components/chat/chat-split';
 import { PaneStepper } from '@/components/chat/pane-stepper';
+import { SubagentThread } from '@/components/chat/subagent-thread';
+import type { useTranscript } from '@/components/chat/transcript-state';
 import { laneState, states, type Subagent } from '@/components/tools/delegate';
 import { IconButton } from '@/components/ui/icon-button';
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from '@/components/ui/resizable';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { StatusIcon } from '@/components/ui/status-icon';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { cn } from '@/lib/utils';
 import { readDetails } from '@lab/protocol/details';
 import { Lock, X } from 'lucide-react';
-import { AnimatePresence, usePresence } from 'motion/react';
 import type { ReactNode } from 'react';
-
-import type { PaneRoom } from './pane-room';
 
 type Lanes = { active: boolean; lanes: Subagent[] };
 
@@ -40,11 +29,7 @@ function holding(
     .find((lanes) => lanes?.some(({ id }) => id === agent));
 }
 
-export function lanesOf(
-  agent: number,
-  results: Results,
-  progress: Progress
-): Lanes {
+function lanesOf(agent: number, results: Results, progress: Progress): Lanes {
   const settled = holding(agent, results.values());
 
   if (settled) {
@@ -54,7 +39,7 @@ export function lanesOf(
   return { active: true, lanes: holding(agent, progress.values()) ?? [] };
 }
 
-export function SubagentPane({
+function SubagentPane({
   agent,
   children,
   lanes: { active, lanes },
@@ -128,145 +113,36 @@ export function SubagentPane({
   );
 }
 
-function PaneSheet({
-  description,
-  onClose,
-  open,
-  pane,
-  title,
-}: {
-  description: string;
-  onClose: () => void;
-  open: boolean;
-  pane: ReactNode;
-  title: string;
-}) {
-  return (
-    <Sheet
-      onOpenChange={(shown) => {
-        if (!shown) {
-          onClose();
-        }
-      }}
-      open={open}
-    >
-      <SheetContent
-        className='top-11 gap-0 overflow-hidden rounded-t-2xl bg-background p-0'
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-
-          if (event.currentTarget instanceof HTMLElement) {
-            event.currentTarget.focus();
-          }
-        }}
-        showCloseButton={false}
-        side='bottom'
-      >
-        <SheetTitle className='sr-only'>{title}</SheetTitle>
-        <SheetDescription className='sr-only'>{description}</SheetDescription>
-        {pane}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function BesidePanel({
-  children,
+export function subagentPane({
+  agent,
   id,
-  size,
+  onAgent,
+  transcript: { progress, results },
 }: {
-  children: ReactNode;
-  id: string;
-  size: number | string;
-}) {
-  const [present, remove] = usePresence();
-
-  return (
-    <>
-      <ResizableHandle />
-      <ResizablePanel
-        className='overflow-hidden!'
-        data-beside={present ? 'open' : 'closed'}
-        defaultSize={size}
-        id={id}
-        inert={!present}
-        minSize={360}
-        onAnimationEnd={({ currentTarget, target }) => {
-          if (!present && target === currentTarget) {
-            remove();
-          }
-        }}
-      >
-        <div className='h-full min-w-90'>{children}</div>
-      </ResizablePanel>
-    </>
-  );
-}
-
-export function ChatSplit({
-  app,
-  children,
-  description,
-  onClose,
-  pane,
-  room: { beside, desktop, setSplit },
-  title,
-}: {
-  app: ReactNode;
-  children: ReactNode;
-  description: string;
-  onClose: () => void;
-  pane: ReactNode;
-  room: PaneRoom;
-  title: string;
-}) {
-  const open = Boolean(pane);
-
-  const sheet = (
-    <PaneSheet
-      description={description}
-      onClose={onClose}
-      open={open && beside === false}
-      pane={pane}
-      title={title}
-    />
-  );
-
-  if (!desktop) {
-    return (
-      <>
-        {children}
-        {sheet}
-      </>
-    );
+  agent: number | undefined;
+  id: number;
+  onAgent: ((agent: number | undefined) => void) | undefined;
+  transcript: ReturnType<typeof useTranscript>;
+}): Pane | undefined {
+  if (agent === undefined || !onAgent) {
+    return undefined;
   }
 
-  const shown = open && beside === true;
+  const close = () => onAgent(undefined);
 
-  return (
-    <>
-      <ResizablePanelGroup elementRef={setSplit} orientation='horizontal'>
-        <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
-          {children}
-        </ResizablePanel>
-        <AnimatePresence initial={false}>
-          {(app || shown) && (
-            <BesidePanel
-              key='beside'
-              id={app ? 'app' : 'pane'}
-              size={app ? '50%' : 440}
-            >
-              {app && (
-                <div className='h-full' hidden={shown}>
-                  {app}
-                </div>
-              )}
-              {shown && pane}
-            </BesidePanel>
-          )}
-        </AnimatePresence>
-      </ResizablePanelGroup>
-      {sheet}
-    </>
-  );
+  return {
+    content: (
+      <SubagentPane
+        agent={agent}
+        lanes={lanesOf(agent, results, progress)}
+        onClose={close}
+        onOpen={onAgent}
+      >
+        <SubagentThread key={agent} agent={agent} id={id} />
+      </SubagentPane>
+    ),
+    description: 'A read-only view of this subagent’s work',
+    onClose: close,
+    title: 'Subagent',
+  };
 }

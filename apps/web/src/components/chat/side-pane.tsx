@@ -1,3 +1,4 @@
+import type { Pane } from '@/components/chat/chat-split';
 import { PaneStepper } from '@/components/chat/pane-stepper';
 import { SideStart } from '@/components/chat/side-start';
 import { SideThread } from '@/components/chat/side-thread';
@@ -241,7 +242,11 @@ export function useSidePane({
 
   const close = () => open(undefined);
 
-  const pane = () => {
+  const content = () => {
+    if (!onSide) {
+      return undefined;
+    }
+
     if (fresh) {
       return (
         <SidePane onClose={close} title={newTitle}>
@@ -252,42 +257,50 @@ export function useSidePane({
             id={id}
             model={model}
             onQuotesChange={(quotes) => setFresh({ ...fresh, quotes })}
-            onStarted={(started) => onSide?.(started)}
+            onStarted={onSide}
             quotes={fresh.quotes}
           />
         </SidePane>
       );
     }
 
-    return (
-      side !== undefined && (
-        <KeptSide
-          key={side}
-          answer={answer}
-          chat={id}
-          id={side}
-          onClose={close}
-          onOpen={open}
-          onQuote={(text) => {
-            if (!beside) {
-              close();
-            }
+    if (side === undefined) {
+      return undefined;
+    }
 
-            onQuote(text);
-          }}
-          sides={sides}
-        />
-      )
+    return (
+      <KeptSide
+        key={side}
+        answer={answer}
+        chat={id}
+        id={side}
+        onClose={close}
+        onOpen={open}
+        onQuote={(text) => {
+          if (!beside) {
+            close();
+          }
+
+          onQuote(text);
+        }}
+        sides={sides}
+      />
     );
   };
 
-  const shown = onSide && pane();
+  const shown = content();
+
+  const pane: Pane | undefined = shown && {
+    content: <OpenSubagent value={undefined}>{shown}</OpenSubagent>,
+    description: 'A chat beside this one',
+    onClose: close,
+    title: 'Side chat',
+  };
 
   return {
-    close,
     onSide: startable ? start : undefined,
     opener,
-    pane: shown && <OpenSubagent value={undefined}>{shown}</OpenSubagent>,
+    pane,
     placed,
     sideOf: startable ? sideOf : undefined,
   };
