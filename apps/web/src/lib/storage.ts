@@ -22,6 +22,8 @@ const areas = {
 
 const listeners = new Set<() => void>();
 
+export type UnsentKey<T> = { empty: T; name: string };
+
 const unsent = new Map<string, unknown>();
 
 const unstored = new Map<string, string>();
@@ -193,39 +195,26 @@ function setUnsent(place: string, value: unknown) {
   notify();
 }
 
-export function settleUnsent(key: string, sent: string) {
-  const place = scoped(key);
-  const value = unsent.get(place);
-
-  if (typeof value === 'string' && value.trim() === sent) {
-    setUnsent(place, undefined);
-  }
-}
-
-function readUnsent<T>(place: string, fallback: T) {
-  return unsent.has(place) ? (unsent.get(place) as T) : fallback;
+function readUnsent<T>(place: string, empty: T) {
+  return unsent.has(place) ? (unsent.get(place) as T) : empty;
 }
 
 export function changeUnsent<T>(
-  key: string,
-  fallback: T,
+  { empty, name }: UnsentKey<T>,
   change: (current: T) => T
 ) {
-  const place = scoped(key);
+  const place = scoped(name);
 
-  setUnsent(place, change(readUnsent(place, fallback)));
+  setUnsent(place, change(readUnsent(place, empty)));
 }
 
-export function useUnsent<T>(
-  key: string,
-  fallback: T
-): [T, Dispatch<SetStateAction<T>>] {
-  const place = scoped(key);
+export function useUnsent<T>({
+  empty,
+  name,
+}: UnsentKey<T>): [T, Dispatch<SetStateAction<T>>] {
+  const place = scoped(name);
 
-  const read = useCallback(
-    () => readUnsent(place, fallback),
-    [fallback, place]
-  );
+  const read = useCallback(() => readUnsent(place, empty), [empty, place]);
 
   const setValue = useCallback(
     (next: SetStateAction<T>) =>

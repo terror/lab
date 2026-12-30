@@ -21,7 +21,7 @@ export type OutgoingMessage = {
 const noQuotes: string[] = [];
 
 export function useQuotes(id: number) {
-  return useUnsent(`quotes:${id}`, noQuotes);
+  return useUnsent({ empty: noQuotes, name: `quotes:${id}` });
 }
 
 export function useChatComposer(

@@ -24,7 +24,9 @@ test('one user never reads what another user kept in this browser', () => {
 });
 
 test('what one user has not sent is never shown to another or kept after signing out', async () => {
-  const { result, rerender } = await renderHook(() => useUnsent('foo', ''));
+  const { result, rerender } = await renderHook(() =>
+    useUnsent({ empty: '', name: 'foo' })
+  );
 
   const [, setFoo] = result.current;
 

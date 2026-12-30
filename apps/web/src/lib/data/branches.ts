@@ -1,5 +1,5 @@
 import { useCurrentPath } from '@/lib/location';
-import { settleUnsent, useUnsent } from '@/lib/storage';
+import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
@@ -27,12 +27,15 @@ export type BranchRequest = InferRequestType<
   (typeof client.conversations)[':id']['branches']['$post']
 >['json'];
 
-function editKey(id: number | undefined, entryId: number | undefined) {
-  return `edit:${id}:${entryId}`;
+function editKey(
+  id: number | undefined,
+  entryId: number | undefined
+): UnsentKey<string | undefined> {
+  return { empty: undefined, name: `edit:${id}:${entryId}` };
 }
 
 export function useUnsentEdit(id?: number, entryId?: number) {
-  return useUnsent<string | undefined>(editKey(id, entryId), undefined);
+  return useUnsent(editKey(id, entryId));
 }
 
 export function useBranch(id: number) {
@@ -68,7 +71,9 @@ export function useBranch(id: number) {
       }
 
       if (json.kind === 'edit') {
-        settleUnsent(editKey(id, json.entryId), json.content);
+        changeUnsent(editKey(id, json.entryId), (current) =>
+          current?.trim() === json.content ? undefined : current
+        );
       }
 
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
