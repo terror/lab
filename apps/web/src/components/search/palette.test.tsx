@@ -207,11 +207,13 @@ test('a query finds actions, and settings by what they hold', async () => {
     await finds('new project'),
     await finds('mode'),
     await finds('restore'),
+    await finds('scene'),
   ]).toEqual([
     ['theme', 'settings-appearance', 'ask'],
     ['new-project', 'ask'],
     ['theme', 'settings-profile', 'settings-appearance', 'ask'],
     ['go-trash', 'ask'],
+    ['settings-appearance', 'ask'],
   ]);
 });
 

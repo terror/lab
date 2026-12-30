@@ -1,5 +1,6 @@
 import { usePhone } from '@/lib/media';
 import { readStored } from '@/lib/storage';
+import type { Preferences } from '@lab/protocol/preferences';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -85,18 +86,10 @@ export const settingsLabels: Record<SettingsSection, string> = {
 };
 
 const settingsWords: Record<SettingsSection, string[]> = {
-  appearance: [
-    'dark mode',
-    'light mode',
-    'theme',
-    'font',
-    'text size',
-    'code font',
-    'line numbers',
-  ],
+  appearance: [],
   computer: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
   connectors: ['mcp', 'integrations', 'services', 'tools'],
-  labs: ['feature flags', 'experiments', 'beta', 'markdown'],
+  labs: ['experiments', 'beta'],
   memory: ['memories', 'remember', 'reference other chats'],
   notifications: ['alerts'],
   profile: [
@@ -107,13 +100,10 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'instructions',
     'export data',
     'delete account',
-    'steer',
-    'queue',
-    'developer mode',
     'coding agents',
   ],
   providers: ['api keys', 'local models', 'models', 'ollama'],
-  shortcuts: ['keyboard', 'hotkeys'],
+  shortcuts: [],
   skills: ['reusable instructions'],
   trash: ['deleted chats', 'restore'],
   usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
@@ -126,6 +116,24 @@ const settingsWords: Record<SettingsSection, string[]> = {
   ],
 };
 
+const preferenceWords: Record<
+  keyof Preferences,
+  { section: SettingsSection; words: string[] } | null
+> = {
+  chatSort: null,
+  codeFont: { section: 'appearance', words: ['code font'] },
+  developerMode: { section: 'profile', words: ['developer mode'] },
+  flags: { section: 'labs', words: ['feature flags', 'markdown'] },
+  followUp: { section: 'profile', words: ['steer', 'queue'] },
+  font: { section: 'appearance', words: ['font'] },
+  fontSize: { section: 'appearance', words: ['font size', 'text size'] },
+  hints: null,
+  lineNumbers: { section: 'appearance', words: ['line numbers'] },
+  scene: { section: 'appearance', words: ['home scene'] },
+  shortcuts: { section: 'shortcuts', words: ['keyboard', 'hotkeys'] },
+  theme: { section: 'appearance', words: ['dark mode', 'light mode', 'theme'] },
+};
+
 const adminSections: SettingsSection[] = ['providers', 'workspace'];
 
 const keyboardSections: SettingsSection[] = ['shortcuts'];
@@ -135,7 +143,11 @@ export const openingSection: SettingsSection = 'profile';
 export function settingMatches(section: SettingsSection, query: string) {
   return (
     matches(settingsLabels[section], query) ||
-    matchesWords(settingsWords[section], query)
+    matchesWords(settingsWords[section], query) ||
+    Object.values(preferenceWords).some(
+      (preference) =>
+        preference?.section === section && matchesWords(preference.words, query)
+    )
   );
 }
 
