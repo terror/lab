@@ -36,16 +36,7 @@ pub(crate) async fn computer_ask(
       .ask("ask", &window, Prompt::trust(&folder(&app)?.root))
       .await?;
 
-  let Settings { id, sharing } = Settings::load(&config)?;
-
-  let settings = Settings {
-    id,
-    sharing: sharing.trust(trusted),
-  };
-
-  settings.save(&config)?;
-
-  Ok(settings.into())
+  Ok(Settings::update(&config, |sharing| sharing.trust(trusted))?.into())
 }
 
 #[tauri::command]
@@ -66,9 +57,7 @@ pub(crate) async fn computer_choose(
 ) -> ComputerResult<Option<Device>> {
   let config = config_dir(&app)?;
 
-  let Settings { id, sharing } = Settings::load(&config)?;
-
-  let start = match sharing.folder() {
+  let start = match Settings::load(&config)?.sharing.folder() {
     Some(folder) => folder.into(),
     None => home_dir(&app)?,
   };
@@ -85,12 +74,7 @@ pub(crate) async fn computer_choose(
 
   let folder = filesystem::canonicalize(&decode_path(chosen.path().into())?)?;
 
-  let settings = Settings {
-    id,
-    sharing: sharing.share(folder),
-  };
-
-  settings.save(&config)?;
+  let settings = Settings::update(&config, |sharing| sharing.share(folder))?;
 
   Ok(Some(settings.into()))
 }
@@ -106,15 +90,7 @@ pub(crate) async fn computer_leave(
   jobs: State<'_, Jobs>,
   prompts: State<'_, Prompts>,
 ) -> ComputerResult {
-  let config = config_dir(&app)?;
-
-  let Settings { id, sharing } = Settings::load(&config)?;
-
-  Settings {
-    id,
-    sharing: sharing.leave(),
-  }
-  .save(&config)?;
+  Settings::update(&config_dir(&app)?, Sharing::leave)?;
 
   prompts.cancel_all();
   jobs.cancel_all();
