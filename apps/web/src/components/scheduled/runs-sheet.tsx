@@ -26,7 +26,7 @@ import {
   taskRunsQueryOptions,
   useScheduleAction,
 } from '@/lib/data/schedules';
-import { restoreFromTrash, trashedQueryKeys } from '@/lib/data/trash';
+import { restoreFromTrash, useTrashAction } from '@/lib/data/trash';
 import { plural } from '@/lib/format';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -216,9 +216,7 @@ function Runs({ onOpen, task }: { onOpen: () => void; task: ScheduledTask }) {
 }
 
 function Trashed({ chat }: { chat: number }) {
-  const restore = useRefreshMutation(restoreFromTrash, {
-    invalidate: [...trashedQueryKeys, schedulesQueryOptions.queryKey],
-  });
+  const restore = useTrashAction(restoreFromTrash);
 
   return (
     <div className='flex flex-col items-start gap-2'>
