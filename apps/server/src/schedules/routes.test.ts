@@ -1,6 +1,8 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
+  type AssistantMessage,
   type FauxResponseStep,
+  type Message,
   fauxAssistantMessage,
   fauxToolCall,
 } from '@earendil-works/pi-ai';
@@ -1196,7 +1198,18 @@ test('a task runs on its own computer, not its chat’s', async () => {
   });
 });
 
-test('Lab is told the time once per message, in the person’s timezone', async () => {
+test('Lab is told when each message was sent, without changing what it was told before', async () => {
+  const heard: Message[][] = [];
+
+  function hear(at: string, answer: AssistantMessage) {
+    return ({ messages }: { messages: Message[] }) => {
+      heard.push(messages.filter(({ role }) => role === 'user'));
+      setSystemTime(new Date(at));
+
+      return answer;
+    };
+  }
+
   try {
     setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
@@ -1206,24 +1219,53 @@ test('Lab is told the time once per message, in the person’s timezone', async 
       timezone: 'Pacific/Kiritimati',
     });
 
-    script(() => {
-      setSystemTime(new Date('2030-01-01T12:05:00Z'));
+    script(
+      hear('2030-01-01T12:05:00Z', toolCall('schedule_list', {})),
+      hear('2030-01-01T12:10:00Z', fauxAssistantMessage('foo')),
+      hear('2030-01-01T12:15:00Z', fauxAssistantMessage('bar'))
+    );
 
-      return toolCall('schedule_list', {});
+    prompts.length = 0;
+
+    const id = await chat(headers, { content: 'foo' });
+
+    await call(headers, 'POST', `/conversations/${id}/messages`, {
+      attachments: [
+        {
+          data: 'Zm9v',
+          mimeType: 'image/png',
+          name: 'foo.png',
+          type: 'image',
+        },
+      ],
+      content: 'bar',
     });
 
-    await chat(headers, { content: 'foo' });
+    await settle(id);
 
-    const told = [
-      '<date>\nToday is Wednesday, January 2, 2030.\n</date>',
-      "<schedule>\nThe user's timezone is Pacific/Kiritimati, where it was Wednesday, January 2, 2030 at 2:00 AM when they last wrote",
-    ];
+    const first = '<sent>Wednesday, January 2, 2030 at 2:00 AM</sent>\nfoo';
 
     expect(
-      prompts
-        .slice(-2)
-        .map(({ date, schedule }) => [date, schedule?.split('. ')[0]])
-    ).toEqual([told, told]);
+      heard.map((messages) => messages.map(({ content }) => content))
+    ).toEqual([
+      [first],
+      [first],
+      [
+        first,
+        [
+          {
+            text: '<sent>Wednesday, January 2, 2030 at 2:10 AM</sent>',
+            type: 'text',
+          },
+          { text: 'bar', type: 'text' },
+          { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
+        ],
+      ],
+    ]);
+
+    expect(new Set(prompts.map((prompt) => JSON.stringify(prompt))).size).toBe(
+      1
+    );
   } finally {
     setSystemTime();
   }
