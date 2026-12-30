@@ -1,4 +1,5 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
+import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 
 import { guardedFetch, isPrivateAddress, limitResponses } from './addresses';
 
@@ -142,6 +143,60 @@ test('an answer can be abandoned partway', async () => {
   } finally {
     server.stop(true);
   }
+});
+
+test('compressed answers are read and measured as what they hold', async () => {
+  const encoders = {
+    br: brotliCompressSync,
+    deflate: deflateSync,
+    gzip: gzipSync,
+  };
+
+  const asked: (string | null)[] = [];
+
+  const server = Bun.serve({
+    fetch: async (request) => {
+      const encoding = new URL(request.url).pathname.slice(
+        1
+      ) as keyof typeof encoders;
+
+      asked.push(request.headers.get('accept-encoding'));
+
+      return new Response(encoders[encoding](await request.text()), {
+        headers: { 'content-encoding': encoding },
+      });
+    },
+    hostname: '127.0.0.1',
+    port: 0,
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  const fetchAny = limitResponses((url, init) =>
+    guardedFetch(url, init, () => false)
+  );
+
+  const read = (path: string, body: string) =>
+    fetchAny(new URL(path, server.url), { body, method: 'POST' })
+      .then(async (response) => [
+        await response.text(),
+        response.headers.get('content-encoding'),
+      ])
+      .catch((error: Error) => error.message);
+
+  expect([
+    await read('/br', 'foo'),
+    await read('/deflate', 'foo'),
+    await read('/gzip', 'foo'),
+    await read('/gzip', 'a'.repeat(10_000_001)),
+    asked,
+  ]).toEqual([
+    ['foo', null],
+    ['foo', null],
+    ['foo', null],
+    'The server sent more than 10000000 bytes.',
+    ['identity', 'identity', 'identity', 'identity'],
+  ]);
 });
 
 test('responses past the size limit fail', async () => {

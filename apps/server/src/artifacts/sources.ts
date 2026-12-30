@@ -18,7 +18,6 @@ const DAY_MS = 24 * 60 * 60_000;
 
 const headers = {
   accept: 'application/json',
-  'accept-encoding': 'identity',
   'user-agent': 'Lab/1.0',
 };
 
