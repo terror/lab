@@ -5,14 +5,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useConversationSummary } from '@/lib/data/conversations';
-import { invalidateAll } from '@/lib/data/mutations';
-import { type Project, deleteProject } from '@/lib/data/projects';
-import { trashedQueryKeys, useUndoTrash } from '@/lib/data/trash';
-import { undoToast } from '@/lib/feel/notify';
-import { useCurrentPath } from '@/lib/location';
+import type { Project } from '@/lib/data/projects';
+import { useMoveToTrash } from '@/lib/data/trash';
 import { cn } from '@/lib/utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useParams } from '@tanstack/react-router';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 
 export function ProjectMenu({
@@ -24,39 +20,14 @@ export function ProjectMenu({
   onRename: () => void;
   project: Project;
 }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const currentPath = useCurrentPath();
   const chat = useConversationSummary(useParams({ strict: false }).id);
 
-  const page = `/projects/${project.id}`;
-
-  const undo = useUndoTrash();
-
-  const remove = useMutation({
-    mutationFn: () => deleteProject(project.id),
-    onSuccess: async () => {
-      const path = currentPath();
-
-      const viewing =
-        path === page ||
-        (chat.data?.projectId === project.id && path === `/c/${chat.data.id}`);
-
-      undoToast('Project moved to Trash.', () =>
-        undo({ id: project.id, kind: 'project' }, async () => {
-          if (viewing) {
-            await navigate({ href: path });
-          }
-        })
-      );
-
-      if (viewing) {
-        await navigate({ to: '/' });
-      }
-
-      await invalidateAll(queryClient, trashedQueryKeys);
-    },
-  });
+  const remove = useMoveToTrash(
+    { id: project.id, kind: 'project' },
+    (path) =>
+      path === `/projects/${project.id}` ||
+      (chat.data?.projectId === project.id && path === `/c/${chat.data.id}`)
+  );
 
   return (
     <DropdownMenu>

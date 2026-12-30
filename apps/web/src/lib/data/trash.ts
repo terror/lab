@@ -1,9 +1,12 @@
+import { undoToast } from '@/lib/feel/notify';
+import { useCurrentPath } from '@/lib/location';
 import { conversationTitle } from '@lab/protocol/chats';
 import {
   queryOptions,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import type { InferResponseType } from 'hono/client';
 import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 
@@ -59,6 +62,15 @@ function param({ id, kind }: TrashRef) {
   return { param: { id: String(id), kind } };
 }
 
+const trashable = {
+  conversation: client.conversations[':id'],
+  project: client.projects[':id'],
+};
+
+async function moveToTrash({ id, kind }: TrashRef) {
+  await call(trashable[kind].$delete({ param: { id: String(id) } }));
+}
+
 export async function restoreFromTrash(item: TrashRef) {
   await call(client.trash[':kind'][':id'].restore.$post(param(item)));
 }
@@ -77,7 +89,7 @@ export async function emptyTrash() {
   clearDrafts(await call(client.trash.$delete()));
 }
 
-export const trashedQueryKeys = [
+const trashedQueryKeys = [
   trashQueryKey,
   conversationsQueryKey,
   libraryQueryKey,
@@ -112,23 +124,46 @@ export function useDeleteForever() {
   });
 }
 
-export function useUndoTrash() {
+export function useMoveToTrash(
+  item: TrashRef,
+  isInside: (path: string) => boolean
+) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const currentPath = useCurrentPath();
 
-  const restore = useMutation({
+  const undo = useMutation({
     mutationFn: async ({
-      item,
-      restored,
+      back,
+      trashed,
     }: {
-      item: TrashRef;
-      restored?: () => Promise<void>;
+      back?: string;
+      trashed: TrashRef;
     }) => {
-      await restoreFromTrash(item);
+      await restoreFromTrash(trashed);
       await invalidateAll(queryClient, trashedQueryKeys);
-      await restored?.();
+
+      if (back) {
+        await navigate({ href: back });
+      }
     },
   });
 
-  return (item: TrashRef, restored?: () => Promise<void>) =>
-    restore.mutate({ item, restored });
+  return useMutation({
+    mutationFn: () => moveToTrash(item),
+    onSuccess: async () => {
+      const path = currentPath();
+      const back = isInside(path) ? path : undefined;
+
+      undoToast(`${trashKinds[item.kind].label} moved to Trash.`, () =>
+        undo.mutate({ back, trashed: item })
+      );
+
+      if (back) {
+        await navigate({ to: '/' });
+      }
+
+      await invalidateAll(queryClient, trashedQueryKeys);
+    },
+  });
 }
