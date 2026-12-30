@@ -11,10 +11,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolChoice } from '@lab/protocol/connectors';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import {
-  StreamableHTTPClientTransport,
-  StreamableHTTPError,
-} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { eq } from 'drizzle-orm';
 
@@ -248,12 +245,8 @@ async function connect({
   } catch (error) {
     await client.close().catch(() => undefined);
 
-    if (key && error instanceof StreamableHTTPError && error.code === 401) {
-      return { kind: 'signedOut', ownerId };
-    }
-
     if (signInRefused(error)) {
-      const tokens = await authProvider.tokens();
+      const tokens = key ? undefined : await authProvider.tokens();
 
       return {
         kind: tokens?.refresh_token ? 'refreshFailed' : 'signedOut',

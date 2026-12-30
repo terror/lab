@@ -125,7 +125,7 @@ const connectors = new Hono()
 
         const redirects = new Array<URL>();
 
-        const result = await auth(
+        await auth(
           connectorAuth(row, (url) => {
             redirects.push(url);
           }),
@@ -138,15 +138,7 @@ const connectors = new Hono()
           }
         );
 
-        const [target] = redirects;
-
-        if (result === 'REDIRECT' && target) {
-          return target.href;
-        }
-
-        await refreshConnector(row);
-
-        return SETTINGS;
+        return redirects[0]?.href ?? SETTINGS;
       })
     );
   })

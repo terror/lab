@@ -306,7 +306,9 @@ export function connectorAuth(
       return `${connectorId}.${nonce}`;
     },
     tokens: async () =>
-      OAuthTokensSchema.safeParse((await load(connectorId)).tokens).data,
+      interactive
+        ? undefined
+        : OAuthTokensSchema.safeParse((await load(connectorId)).tokens).data,
   };
 }
 

@@ -156,13 +156,14 @@ export async function opened(
   await Promise.race([client.connect(transport, { timeout: TIMEOUT }), late()]);
 }
 
-const rejections = new Set<number | undefined>([400, 401, 404]);
+const rejections = new Set<number | undefined>([400, 404]);
 
 export function signInRefused(error: unknown) {
   return (
     error instanceof UnauthorizedError ||
     error instanceof InvalidClientError ||
-    error instanceof UnauthorizedClientError
+    error instanceof UnauthorizedClientError ||
+    (error instanceof StreamableHTTPError && error.code === 401)
   );
 }
 

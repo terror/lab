@@ -1067,6 +1067,25 @@ test('a connector that couldn’t renew its sign-in is tried again', async () =>
   ]);
 });
 
+test('a connector still refused after renewing its sign-in can be signed in to again', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveProtectedMcp());
+
+  const id = await signInConnector(headers, server.url);
+
+  server.revoke();
+
+  const { body } = await call(headers, 'POST', `/connectors/${id}/reconnect`);
+
+  const authorize = await raw(headers, `/connectors/${id}/authorize`);
+
+  expect([
+    body.connectors[0].state,
+    new URL(authorize.headers.get('location') ?? '', server.url).pathname,
+  ]).toEqual([{ kind: 'unauthorized' }, '/authorize']);
+});
+
 test('authorization servers can read Lab’s client metadata without signing in', async () => {
   expect(
     await call(new Headers(), 'GET', '/connectors/client-metadata.json')

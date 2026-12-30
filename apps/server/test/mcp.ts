@@ -193,12 +193,13 @@ type Protection = {
   down: boolean;
   issued: Tokens[];
   refusing: boolean;
+  revoked: boolean;
   slash: string;
 };
 
 async function protectedMcp(
   request: Request,
-  { down, issued, refusing, slash }: Protection
+  { down, issued, refusing, revoked, slash }: Protection
 ) {
   const { origin, pathname } = new URL(request.url);
 
@@ -263,7 +264,11 @@ async function protectedMcp(
 
   const access = issued.at(-1)?.access_token;
 
-  if (!access || request.headers.get('authorization') !== `Bearer ${access}`) {
+  if (
+    revoked ||
+    !access ||
+    request.headers.get('authorization') !== `Bearer ${access}`
+  ) {
     return new Response(null, {
       headers: {
         'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
@@ -280,6 +285,7 @@ export function serveProtectedMcp(slash = '') {
     down: false,
     issued: [],
     refusing: false,
+    revoked: false,
     slash,
   };
 
@@ -290,6 +296,9 @@ export function serveProtectedMcp(slash = '') {
       if (last) {
         last.access_token = '';
       }
+    },
+    revoke: () => {
+      state.revoked = true;
     },
     setDown: (down: boolean) => {
       state.down = down;
