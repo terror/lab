@@ -36,7 +36,11 @@ export async function computersOf(ownerId: string) {
     providerFor(ownerId),
   ]);
 
-  return { cloud: provider !== undefined, mac };
+  return {
+    cloud: provider !== undefined,
+    local: provider?.local === true,
+    mac,
+  };
 }
 
 export async function requireMac(ownerId: string) {

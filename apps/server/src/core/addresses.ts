@@ -82,7 +82,7 @@ async function find(host: string) {
   }
 }
 
-async function resolveAddress(host: string, refuse: Check) {
+export async function resolveAddress(host: string, refuse: Check) {
   const addresses = isIP(host)
     ? [host]
     : (await find(host))

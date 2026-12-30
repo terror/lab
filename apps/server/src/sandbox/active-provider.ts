@@ -1,6 +1,8 @@
 import { credentials } from '../core/credentials';
 import { policy } from '../core/policy';
 import { env } from '../env';
+import { openGateway } from './gateway';
+import { local } from './local';
 import type { SandboxProvider } from './provider';
 import { vercel } from './vercel';
 
@@ -37,10 +39,37 @@ async function configuredVercel() {
     : undefined;
 }
 
+function configuredLocal() {
+  const token = env.LAB_COMPUTER_TOKEN;
+
+  if (!token) {
+    return undefined;
+  }
+
+  const gateway = openGateway(token);
+
+  const provider = local({
+    address: env.LAB_COMPUTER_ADDRESS,
+    gateway,
+    gatewayHost: env.LAB_COMPUTER_GATEWAY,
+    token,
+  });
+
+  return { gateway, provider };
+}
+
+const ownComputer = configuredLocal();
+
+export function startGateway() {
+  const { port } = new URL(`http://${env.LAB_COMPUTER_GATEWAY}`);
+
+  ownComputer?.gateway.listener.listen(Number(port), '0.0.0.0');
+}
+
 const override: { provider?: SandboxProvider } = {};
 
 export async function activeProvider() {
-  return override.provider ?? configuredVercel();
+  return override.provider ?? ownComputer?.provider ?? configuredVercel();
 }
 
 export function useSandboxProvider(provider: SandboxProvider | undefined) {
