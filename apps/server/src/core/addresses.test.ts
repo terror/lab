@@ -1,6 +1,22 @@
 import { expect, test } from 'bun:test';
 
-import { guardedFetch, isPrivateAddress, limitResponses } from './addresses';
+import {
+  guardedFetch,
+  isLinkLocal,
+  isPrivateAddress,
+  limitResponses,
+} from './addresses';
+
+test('servers on this computer aren’t link-local', () => {
+  const addresses = [
+    '0.250.250.254',
+    '127.0.0.1',
+    '169.254.169.254',
+    'fe80::1',
+  ];
+
+  expect(addresses.filter(isLinkLocal)).toEqual(['169.254.169.254', 'fe80::1']);
+});
 
 test('private network addresses are recognized', () => {
   const addresses = [

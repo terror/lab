@@ -49,7 +49,6 @@ export function isPrivateAddress(address: string) {
 
 const linkLocal = new BlockList();
 
-linkLocal.addSubnet('0.0.0.0', 8, 'ipv4');
 linkLocal.addSubnet('169.254.0.0', 16, 'ipv4');
 linkLocal.addSubnet('fe80::', 10, 'ipv6');
 
