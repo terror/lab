@@ -247,6 +247,7 @@ test('an app reports how it ran while Lab waits for it, and only then', async ()
 
     port?.postMessage({ message: 'corge', run: 1, type: 'error' });
     port?.postMessage({ run: 1, type: 'held' });
+    port?.postMessage({ blank: false, run: 1, type: 'settled' });
 
     await expect.element(screen.getByText('corge')).toBeVisible();
 
@@ -255,8 +256,6 @@ test('an app reports how it ran while Lab waits for it, and only then', async ()
         screen.getByText('You’re still seeing the last version that worked.')
       )
       .toBeVisible();
-
-    port?.postMessage({ blank: false, run: 1, type: 'settled' });
 
     await expect
       .poll(() => sent(fetch, 'POST'))
