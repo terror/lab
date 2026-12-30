@@ -1,11 +1,17 @@
 import { Database } from 'bun:sqlite';
 import { beforeEach, expect, test } from 'bun:test';
-import { chmod, mkdtemp, readdir } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
 import { env } from '../env';
-import { backUp, backUpBeforeUpdate, backUpDaily, restore } from './service';
+import {
+  backUp,
+  backUpBeforeUpdate,
+  backUpDaily,
+  listBackups,
+  restore,
+} from './service';
 
 const path = process.env.PATH;
 
@@ -96,6 +102,37 @@ test('a failed backup leaves nothing behind', async () => {
     kept: [],
     message: 'The backup failed: foo',
   });
+});
+
+test('two backups at once are both whole', async () => {
+  await stub({ pg_dump: 'sleep 0.2; printf foo > "${2#--file=}"' });
+
+  const names = await Promise.all([
+    backUp(folder, noon(1)),
+    backUp(folder, noon(2)),
+  ]);
+
+  const contents = names.map(async (name) => ({
+    dump: await Bun.file(join(folder, name, 'lab.dump')).text(),
+    tables: tables(join(folder, name, 'lab.sqlite')),
+  }));
+
+  const whole = { dump: 'foo', tables: tables(env.LAB_STORAGE_PATH) };
+
+  expect(await Promise.all(contents)).toEqual([whole, whole]);
+});
+
+test('a backup clears what an interrupted one left, but not one still being made', async () => {
+  await mkdir(join(folder, 'partial-1'), { recursive: true });
+  await mkdir(join(folder, 'partial-2'));
+  await utimes(join(folder, 'partial-1'), noon(1), noon(1));
+
+  const name = await backUp(folder, noon(1));
+
+  expect({
+    backups: await listBackups(folder),
+    kept: (await readdir(folder)).toSorted(),
+  }).toEqual({ backups: [name], kept: [name, 'partial-2'] });
 });
 
 test('a restore puts a backup in place and keeps what was there', async () => {

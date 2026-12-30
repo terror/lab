@@ -1,5 +1,13 @@
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readdir, rename, rm } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  rm,
+  stat,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { every } from '../core/turns';
@@ -69,7 +77,10 @@ export async function listBackups(folder: string) {
   const names = await readdir(folder);
 
   return names
-    .filter((name) => !Number.isNaN(dateOf(name).getTime()))
+    .filter(
+      (name) =>
+        !name.startsWith(PARTIAL) && !Number.isNaN(dateOf(name).getTime())
+    )
     .toSorted()
     .toReversed();
 }
@@ -82,13 +93,27 @@ async function latest(folder: string) {
   return name;
 }
 
+async function clearInterrupted(folder: string) {
+  const names = await readdir(folder);
+
+  for (const name of names.filter((entry) => entry.startsWith(PARTIAL))) {
+    const partial = join(folder, name);
+
+    const found = await stat(partial).catch(() => undefined);
+
+    if (found && Date.now() - found.mtimeMs > DAY_MS) {
+      await rm(partial, { force: true, recursive: true });
+    }
+  }
+}
+
 export async function backUp(folder: string, now = new Date()) {
   const name = nameOf(now);
 
-  const partial = join(folder, PARTIAL);
+  await mkdir(folder, { recursive: true });
+  await clearInterrupted(folder);
 
-  await rm(partial, { force: true, recursive: true });
-  await mkdir(partial, { mode: 0o700, recursive: true });
+  const partial = await mkdtemp(join(folder, `${PARTIAL}-`));
 
   try {
     await run(
