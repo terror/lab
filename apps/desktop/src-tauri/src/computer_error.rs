@@ -18,6 +18,10 @@ pub(crate) enum ComputerError {
   Glob { glob: String, source: ignore::Error },
   #[snafu(display("no file at `{path}`"))]
   Missing { path: DisplayPath },
+  #[snafu(display(
+    "the folder `{path}` Lab can use on this Mac is gone, so ask the user to choose another"
+  ))]
+  MissingFolder { path: DisplayPath },
   #[snafu(display("`{path}` is not a file"))]
   NotFile { path: DisplayPath },
   #[snafu(display("this Mac has not been set up for Lab"))]

@@ -93,6 +93,11 @@ impl Folder {
   }
 
   pub(crate) fn resolve(&self, path: &str) -> ComputerResult<Utf8PathBuf> {
+    ensure! {
+      filesystem::metadata_opt(&self.root)?.is_some(),
+      computer_error::MissingFolder { path: &self.root },
+    }
+
     let full = match path.strip_prefix("~/") {
       Some(rest) => self.home.join(rest),
       None => self.root.join(path),
@@ -234,6 +239,21 @@ mod tests {
         lines: vec!["bar/".into(), "bar/foo/".into(), "foo (3 bytes)".into()],
         more: false,
       }
+    );
+  }
+
+  #[test]
+  fn missing_folder_is_named() {
+    let (_tempdir, folder) = folder();
+
+    fs::remove_dir(&folder.root).unwrap();
+
+    assert_eq!(
+      folder.write("foo", b"bar").unwrap_err().to_string(),
+      format!(
+        "the folder `{}` Lab can use on this Mac is gone, so ask the user to choose another",
+        folder.root,
+      ),
     );
   }
 
