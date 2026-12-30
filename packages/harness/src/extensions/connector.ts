@@ -116,30 +116,43 @@ function connectorParts(connector: Connector) {
 
   const prefix = connectorToolName(slug, '');
 
-  const usable = namedTools(slug, tools)
-    .map(([toolName, tool]) => ({
-      choice: toolChoice(connector, tool),
-      tool,
-      toolName,
-    }))
-    .filter(({ choice }) => choice !== 'off');
+  const namespace = {
+    name: `mcp__${slug}`,
+    description: `Read-only tools of the ${name} connector.`,
+  };
+
+  const usable = namedTools(slug, tools).flatMap(([toolName, tool]) => {
+    const choice = toolChoice(connector, tool);
+
+    if (choice === 'off') {
+      return [];
+    }
+
+    const allowed = choice === 'allow';
+
+    return [{ allowed, repeatable: allowed && tool.readOnly, tool, toolName }];
+  });
 
   return {
     sections: [
       section(`connector-${slug}`, () =>
-        templates.connector({ count: usable.length, name, prefix })
+        templates.connector({
+          count: usable.length,
+          name,
+          prefix,
+          scripts: usable.some(({ repeatable }) => repeatable)
+            ? namespace.name
+            : null,
+        })
       ),
     ],
-    tools: usable.map(({ choice, tool, toolName }) => {
-      const allowed = choice === 'allow';
-
-      const repeatable = allowed && tool.readOnly;
-
-      return defineTool({
+    tools: usable.map(({ allowed, repeatable, tool, toolName }) =>
+      defineTool({
         callers: repeatable ? undefined : ['model'],
         deferred: true,
         description: tool.description,
         name: toolName,
+        namespace: repeatable ? namespace : undefined,
         parameters: tool.parameters,
         replay: 'safe',
         execute: async (args, api, context): Promise<ToolExecutionResult> => {
@@ -184,8 +197,8 @@ function connectorParts(connector: Connector) {
             run
           );
         },
-      });
-    }),
+      })
+    ),
   };
 }
 
