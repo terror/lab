@@ -317,16 +317,17 @@ export function acceptsImages(model: Model<Api> | undefined) {
   return model?.input.includes('image') ?? false;
 }
 
+function startingLevel(model: Model<Api>) {
+  return model.provider === LOCAL ? defaultLevel(model) : null;
+}
+
 export function modelChange(
   model: Model<Api>,
-  thinkingLevel?: ModelThinkingLevel
+  thinkingLevel: ModelThinkingLevel | null = startingLevel(model)
 ) {
   return {
     model: { provider: model.provider, modelId: model.id },
-    thinkingLevel:
-      thinkingLevel === undefined
-        ? undefined
-        : clampThinkingLevel(model, thinkingLevel),
+    thinkingLevel: thinkingLevel && clampThinkingLevel(model, thinkingLevel),
   };
 }
 
