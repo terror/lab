@@ -4,7 +4,7 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
@@ -142,7 +142,7 @@ export async function sealOAuthTokens() {
   }
 }
 
-export const requireAdmin = createMiddleware<{ Variables: { user: User } }>(
+export const requireAdmin = defineMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {
     if (!isAdmin(c.get('user'))) {
       throw new HTTPException(403, { message: 'Only the admin can do this' });
@@ -162,7 +162,7 @@ export async function requireAccess(user: Identity) {
   }
 }
 
-export const requireUser = createMiddleware<{
+export const requireUser = defineMiddleware<{
   Variables: { sessionId: string; user: User };
 }>(async (c, next) => {
   if (fromElsewhere(c.req.raw)) {

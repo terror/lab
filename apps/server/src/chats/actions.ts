@@ -8,7 +8,7 @@ import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
 import type { ChatSummary, ComputerPlace } from '@lab/protocol/details';
 import { type SQL, and, eq, sql } from 'drizzle-orm';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import type { User } from '../account/auth';
@@ -40,7 +40,7 @@ function chatGate(
     artifactId?: string
   ) => SQL | undefined
 ) {
-  return createMiddleware<{
+  return defineMiddleware<{
     Variables: {
       computer: ComputerPlace | null;
       conversation: Conversation;

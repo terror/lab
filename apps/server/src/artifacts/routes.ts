@@ -14,7 +14,7 @@ import {
   STORE_VALUE_LENGTH,
 } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -148,7 +148,7 @@ const pinning = validator(
   z.object({ projectId: z.number().int().positive().nullable() })
 );
 
-const artifact = createMiddleware<{
+const artifact = defineMiddleware<{
   Variables: { artifact: Artifact; conversation: Conversation };
 }>(async (c, next) => {
   const read = await readArtifact(

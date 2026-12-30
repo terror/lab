@@ -1,6 +1,6 @@
 import { schema } from '@lab/db';
 import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { challenge, digest } from '../account/agent-sign-in';
@@ -107,7 +107,7 @@ async function tokenCaller(token: string): Promise<Caller | undefined> {
   );
 }
 
-export const requireAgent = createMiddleware<{ Variables: { caller: Caller } }>(
+export const requireAgent = defineMiddleware<{ Variables: { caller: Caller } }>(
   async (c, next) => {
     const [, token] =
       /^Bearer (\S+)$/i.exec(c.req.header('authorization') ?? '') ?? [];

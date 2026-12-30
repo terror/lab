@@ -1,13 +1,13 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { lineage } from '../transcript/lineage';
 
-export const ownedSubagent = createMiddleware<{
+export const ownedSubagent = defineMiddleware<{
   Variables: {
     conversation: Conversation;
     subagent: Conversation;
