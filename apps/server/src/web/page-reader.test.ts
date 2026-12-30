@@ -1,0 +1,77 @@
+import { expect, test } from 'bun:test';
+
+import { pictureSite, servePictures } from '../../test/pictures';
+import { readPage } from './page-reader';
+
+function html(body: string, type = 'text/html') {
+  return () => new Response(body, { headers: { 'content-type': type } });
+}
+
+const article = `<html><head><title>Foo</title></head><body>
+<nav><a href="/baz">baz</a></nav>
+<article><h1>Foo</h1><p>${'bar '.repeat(60)}<a href="/bob">bob</a>.</p>
+<img alt="foo" src="/foo.png" width="600" height="400"></article>
+</body></html>`;
+
+const pages: Record<string, () => Response> = {
+  '/empty': html('<div id="foo"></div><script>bar()</script>'),
+  '/foo': html(article),
+  '/inside': () => Response.redirect('http://127.0.0.1/foo'),
+  '/json': html('{"foo":"bar"}', 'application/json'),
+  '/latin': () =>
+    new Response(new Uint8Array([0xe9]), {
+      headers: { 'content-type': 'text/plain; charset=iso-8859-1' },
+    }),
+  '/moved': () => Response.redirect('/foo'),
+  '/pdf': html('foo', 'application/pdf'),
+};
+
+function read(path: string, options = {}) {
+  return readPage(`${pictureSite}${path}`, options, undefined).catch(
+    (error: Error) => error.message
+  );
+}
+
+test('pages are read as text without a service', async () => {
+  servePictures(
+    (path) => pages[path]?.() ?? new Response(null, { status: 404 })
+  );
+
+  const bar = 'bar '.repeat(60);
+
+  const page = { images: [], title: 'Foo', url: `${pictureSite}/foo` };
+
+  expect({
+    empty: await read('/empty'),
+    full: await read('/foo', { images: true, links: true }),
+    inside: await read('/inside'),
+    json: await read('/json'),
+    latin: await read('/latin'),
+    missing: await read('/bar'),
+    moved: await read('/moved'),
+    pdf: await read('/pdf'),
+  }).toEqual({
+    empty: `Unable to read ${pictureSite}/empty. It has no text without running its scripts.`,
+    full: {
+      ...page,
+      images: [{ alt: 'foo', url: `${pictureSite}/foo.png` }],
+      text: `${bar}[bob](${pictureSite}/bob).`,
+    },
+    inside: 'Lab can only reach public internet addresses',
+    json: {
+      images: [],
+      text: '{"foo":"bar"}',
+      title: `${pictureSite}/json`,
+      url: `${pictureSite}/json`,
+    },
+    latin: {
+      images: [],
+      text: 'é',
+      title: `${pictureSite}/latin`,
+      url: `${pictureSite}/latin`,
+    },
+    missing: `Unable to load ${pictureSite}/bar (404).`,
+    moved: { ...page, text: `${bar}bob.` },
+    pdf: `Unable to read ${pictureSite}/pdf, because it is not a web page.`,
+  });
+});

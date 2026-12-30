@@ -21,8 +21,8 @@ import {
   type WebImage,
   type WebResult,
   fetchPage,
+  searchAvailable,
   searchWeb,
-  webAvailable,
 } from './service';
 
 const UNSEEN =
@@ -192,12 +192,7 @@ export const web = defineExtension({
   name: 'lab.web',
   sections: [
     section('web', async () =>
-      (await webAvailable())
-        ? templates.web
-        : templates.missing({
-            ability: 'search the web or open pages',
-            key: 'an Exa key',
-          })
+      (await searchAvailable()) ? templates.web : templates.webPages
     ),
   ],
   tools: [webFetch, webSearch],

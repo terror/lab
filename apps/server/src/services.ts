@@ -6,7 +6,7 @@ import { registry } from './core/registry';
 import { extensions } from './extensions';
 import { imagesAvailable } from './images/service';
 import { placesAvailable } from './places/service';
-import { webAvailable } from './web/service';
+import { searchAvailable } from './web/service';
 
 type Service = {
   available: () => Promise<boolean>;
@@ -19,7 +19,7 @@ const services: readonly Service[] = [
     available: placesAvailable,
     tools: ['directions', 'location_ask', 'map_show', 'place_search'],
   },
-  { available: webAvailable, tools: ['web_fetch', 'web_search'] },
+  { available: searchAvailable, tools: ['web_search'] },
 ];
 
 const names = new Set<string>(services.flatMap(({ tools }) => tools));

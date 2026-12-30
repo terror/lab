@@ -32,9 +32,11 @@
     "chart.js": "^4.6.4",
     "croner": "11.2.1",
     "d3": "^7.9.2",
+    "defuddle": "^0.19.13",
     "drizzle-orm": "0.45.4",
     "hono": "^5.0.6",
     "hono-openapi": "1.7.0",
+    "linkedom": "^0.18.15",
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },

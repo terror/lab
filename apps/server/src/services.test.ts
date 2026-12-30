@@ -3,6 +3,7 @@ import {
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
+import { templates } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { signInAdmin } from '../test/auth';
@@ -57,10 +58,9 @@ test('tools are offered only while the service behind them is set up', async () 
       'location_ask',
       'map_show',
       'place_search',
-      'web_fetch',
       'web_search',
     ],
-    removed: ['web_fetch', 'web_search'],
-    web: '<web>\nYou can’t search the web or open pages, because it isn’t set up. If someone asks for that, tell them the admin can add an Exa key in Settings → Providers.\n</web>',
+    removed: ['web_search'],
+    web: `<web>\n${templates.webPages}\n</web>`,
   });
 });
