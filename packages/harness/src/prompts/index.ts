@@ -129,6 +129,7 @@ export const templates = {
   restarted: fixed(restarted),
   sandbox: template<{
     cloud: { network: NetworkMode } | null;
+    local: boolean;
     mac: ReachableMac | null;
     other: { mac: ReachableMac | null } | null;
   }>(sandbox),

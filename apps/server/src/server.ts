@@ -14,6 +14,7 @@ import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';
 import { exitOnFailure, openLabHarness, shutDown } from './runtime';
+import { startGateway } from './sandbox/active-provider';
 import { startScheduler } from './schedules/scheduler';
 
 const CONNECTORS_MS = 5_000;
@@ -28,6 +29,7 @@ await restoreLocal().catch(report);
 void exitOnFailure(harness().closed, (code) => process.exit(code));
 
 startPipelines();
+startGateway();
 
 await startConnectors(CONNECTORS_MS).catch(report);
 

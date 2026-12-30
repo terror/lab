@@ -137,6 +137,8 @@ export const sandbox = defineExtension({
 
       const settings = await read.snapshot(userDocs.computer, ownerId, context);
 
+      const { local } = computers;
+
       const cloud = { network: networkOf(settings?.network) };
 
       const mac = computers.mac
@@ -153,6 +155,7 @@ export const sandbox = defineExtension({
       if (place === 'mac') {
         return templates.sandbox({
           cloud: null,
+          local,
           mac,
           other: movable && computers.cloud ? { mac: null } : null,
         });
@@ -160,6 +163,7 @@ export const sandbox = defineExtension({
 
       return templates.sandbox({
         cloud: computers.cloud ? cloud : null,
+        local,
         mac: null,
         other: movable && mac ? { mac } : null,
       });

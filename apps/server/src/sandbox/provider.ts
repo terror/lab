@@ -23,6 +23,7 @@ export type SandboxProvider = {
   destroy(computer: string): Promise<void>;
   inspect(computer: string): Promise<ComputerState | undefined>;
   label: string;
+  local?: boolean;
   network(computer: SandboxComputer): Promise<void>;
   read(
     computer: SandboxComputer,
