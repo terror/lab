@@ -25,6 +25,7 @@ import { found } from '../http/found';
 import { findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
 import { type Branch, type Parent, placeOf } from '../transcript/lineage';
+import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
 import { keepChat, startChat } from './actions';
 import { running } from './activity';
@@ -305,6 +306,38 @@ async function startSide(
   });
 }
 
+async function forkFrom(
+  ownerId: string,
+  source: Conversation,
+  projectId: number | undefined,
+  { conversationId, id }: EntryRecord
+) {
+  return startBranch(ownerId, source, {
+    agent: await currentAgent(source),
+    branch: 'fork',
+    parent: { conversationId, entryId: id },
+    projectId,
+    start: (conversation) =>
+      conversation.commit(async (tx) => {
+        (await tx.doc(TitleDoc, conversation.id)).after = id;
+      }, BACKGROUND_CONTEXT),
+  });
+}
+
+export async function forkBeforeAsked(
+  ownerId: string,
+  source: Conversation,
+  projectId: number | undefined
+) {
+  const asked = await latestMessage(source);
+
+  const previous =
+    asked &&
+    (await newestEntry(source, { maxEntryId: toEntryId(asked.id - 1) }));
+
+  return previous && forkFrom(ownerId, source, projectId, previous);
+}
+
 const roles = { edit: 'user', retry: 'assistant' } as const;
 
 export async function branchChat(
@@ -314,18 +347,12 @@ export async function branchChat(
   request: z.infer<typeof branchSchema>
 ) {
   if (request.kind === 'fork') {
-    const { conversationId, id } = await forkPoint(source, request.entryId);
-
-    return startBranch(ownerId, source, {
-      agent: await currentAgent(source),
-      branch: 'fork',
-      parent: { conversationId, entryId: id },
+    return forkFrom(
+      ownerId,
+      source,
       projectId,
-      start: (conversation) =>
-        conversation.commit(async (tx) => {
-          (await tx.doc(TitleDoc, conversation.id)).after = id;
-        }, BACKGROUND_CONTEXT),
-    });
+      await forkPoint(source, request.entryId)
+    );
   }
 
   if (request.kind === 'side') {

@@ -239,6 +239,7 @@ const validators = {
     question: str(),
   }),
   chat_delete: details({ chat }),
+  chat_fork: details({ chat }),
   chat_move: details({
     chat: record({ id: int(), title: nullable(str()) }),
     project: nullable(project),

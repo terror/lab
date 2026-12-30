@@ -2,7 +2,14 @@ import { trashKinds } from '@/lib/data/trash';
 import { shortDate } from '@/lib/format';
 import { conversationTitle } from '@lab/protocol/chats';
 import type { ToolDetails } from '@lab/protocol/details';
-import { ArchiveRestore, Pencil, Pin, Trash2, UserPlus } from 'lucide-react';
+import {
+  ArchiveRestore,
+  GitFork,
+  Pencil,
+  Pin,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
 
 import { text } from './format';
 import { PreviewList } from './previews';
@@ -10,7 +17,9 @@ import type { ToolRenderers, TypedView } from './types';
 
 const names = new Intl.ListFormat('en-US');
 
-type ChatView = TypedView<'chat_delete' | 'chat_pin' | 'chat_rename'>;
+type ChatView = TypedView<
+  'chat_delete' | 'chat_fork' | 'chat_pin' | 'chat_rename'
+>;
 
 type TrashEntry = ToolDetails<'trash_restore'>['item'];
 
@@ -59,6 +68,11 @@ export const manageRenderers = {
     preview: chatPreview('In Trash', false),
     title: ({ active }) =>
       active ? 'Deleting a chat' : 'Moved a chat to Trash',
+  },
+  chat_fork: {
+    icon: GitFork,
+    preview: chatPreview('Forked', true),
+    title: ({ active }) => (active ? 'Forking a chat' : 'Forked a chat'),
   },
   chat_pin: {
     icon: Pin,

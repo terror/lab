@@ -21,6 +21,7 @@ export const toolPolicy: Record<
   artifact_versions: { outside: true, withheld: true },
   ask_user: { outside: false, withheld: false },
   chat_delete: { outside: false, withheld: true },
+  chat_fork: { outside: false, withheld: true },
   chat_move: { outside: false, withheld: true },
   chat_pin: { outside: false, withheld: true },
   chat_read: { outside: true, withheld: false },

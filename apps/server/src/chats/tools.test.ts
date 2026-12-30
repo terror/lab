@@ -12,6 +12,7 @@ import {
   call,
   chat,
   create,
+  entries,
   settle,
   toolDetails,
   toolOutputs,
@@ -350,5 +351,71 @@ test('sharing a chat says why it can’t', async () => {
     missing: 'No chat has that id.',
     unknown: 'No one person here is called "bar"',
     unshared: 'That chat is not shared.',
+  });
+});
+
+test('Lab forks a chat, and the one it is in up to what you just asked', async () => {
+  const headers = await signIn();
+
+  const other = await create(headers);
+
+  script(fauxAssistantMessage('foo'));
+
+  const id = await chat(headers, { content: 'bar' });
+
+  const texts = async (chat_id: number) =>
+    (await entries(headers, chat_id)).flatMap(({ model }) =>
+      (model ?? []).map(({ content, role }) => [
+        role,
+        typeof content === 'string'
+          ? content
+          : (content as { text?: string }[]).map(({ text }) => text).join(''),
+      ])
+    );
+
+  const ask = async (...calls: ReturnType<typeof toolCall>[]) => {
+    script(...calls, fauxAssistantMessage('baz'));
+
+    await call(headers, 'POST', `/conversations/${id}/messages`, {
+      content: 'qux',
+    });
+
+    await settle(id);
+
+    return toolOutputs(headers, id);
+  };
+
+  const outputs = await ask(
+    toolCall('chat_fork', {}),
+    toolCall('chat_fork', { chat_id: other }),
+    toolCall('chat_fork', { chat_id: 1_000_000 })
+  );
+
+  const [here = 0, there = 0] = outputs.map((output) =>
+    Number(/new chat (\d+)/.exec(output)?.[1])
+  );
+
+  script(toolCall('chat_fork', {}), fauxAssistantMessage('baz'));
+
+  const empty = await chat(headers, { content: 'foo' });
+
+  expect({
+    empty: await toolOutputs(headers, empty),
+    here: await texts(here),
+    outputs,
+    there: await texts(there),
+  }).toEqual({
+    empty: ['There is nothing in this chat to fork yet.'],
+    here: [
+      ['user', 'bar'],
+      ['system', ''],
+      ['assistant', 'foo'],
+    ],
+    outputs: [
+      `Forked "foo" into the new chat ${here}.`,
+      `Forked "foo" into the new chat ${there}.`,
+      'No chat has that id.',
+    ],
+    there: await texts(other),
   });
 });
