@@ -4,7 +4,6 @@
   "main": "expo-router/entry",
   "scripts": {
     "check": "tsc --noEmit",
-    "fingerprint": "fingerprint fingerprint:generate --platform ios",
     "ios": "bun run native && expo run:ios",
     "native": "bun node_modules/react-native-enriched-markdown/postinstall.mjs && expo prebuild --platform ios",
     "test": "bun test"
@@ -39,7 +38,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@expo/fingerprint": "~0.22.0",
     "@lab/server": "workspace:*",
     "@types/bun": "^1.5.0",
     "@types/react": "~19.3.0"
