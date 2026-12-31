@@ -59,6 +59,36 @@ test('tool calls in a row become one line', () => {
   ]);
 });
 
+test('images come with the message, or from its saved entry', () => {
+  const image = { mimeType: 'image/webp', type: 'image' };
+
+  expect(
+    show([
+      entry(
+        1,
+        'pi.user',
+        {},
+        {
+          content: [
+            { text: 'foo', type: 'text' },
+            { ...image, data: 'bar' },
+            { ...image, data: '' },
+          ],
+          role: 'user',
+        }
+      ),
+    ])
+  ).toMatchObject([
+    {
+      images: [
+        { data: 'bar', mimeType: 'image/webp' },
+        { entryId: 1, index: 1 },
+      ],
+      text: 'foo',
+    },
+  ]);
+});
+
 test('what you answered stays in the chat', () => {
   const approval = { action: 'foo', decision: 'approved', summary: [] };
 

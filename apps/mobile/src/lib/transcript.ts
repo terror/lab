@@ -16,6 +16,10 @@ import { asksQuestion } from '@lab/protocol/tools';
 
 export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
 
+export type MessageImage =
+  | { data: string; mimeType: string }
+  | { entryId: number; index: number };
+
 export type Row =
   | {
       done: boolean;
@@ -29,7 +33,7 @@ export type Row =
   | { key: string; kind: 'notice'; text: string }
   | {
       files: string[];
-      images: number;
+      images: MessageImage[];
       key: string;
       kind: 'message';
       name?: string;
@@ -41,7 +45,13 @@ export type Row =
 
 type Content =
   | string
-  | readonly { name?: string; text?: string; type: string }[]
+  | readonly {
+      data?: string;
+      mimeType?: string;
+      name?: string;
+      text?: string;
+      type: string;
+    }[]
   | undefined;
 
 type Result = { details?: unknown; toolCallId: string; toolName: string };
@@ -62,10 +72,27 @@ function senderName({ agent, author, scheduled }: MessageData) {
   return scheduled ? 'Scheduled task' : (agent ?? author?.name);
 }
 
+function messageImages(content: Content, entryId?: number): MessageImage[] {
+  if (typeof content === 'string') {
+    return [];
+  }
+
+  return (content ?? [])
+    .filter(({ type }) => type === 'image')
+    .flatMap(({ data, mimeType }, index): MessageImage[] => {
+      if (data && mimeType) {
+        return [{ data, mimeType }];
+      }
+
+      return entryId === undefined ? [] : [{ entryId, index }];
+    });
+}
+
 function messageRow(
   data: unknown,
   content: Content,
-  place: { key: string; queued: boolean }
+  place: { key: string; queued: boolean },
+  entryId?: number
 ): Row[] {
   const message = parseMessage(data);
 
@@ -73,13 +100,11 @@ function messageRow(
     .filter(({ type }) => type === 'file')
     .map(({ name }) => name);
 
-  const images = Array.isArray(content)
-    ? content.filter(({ type }) => type === 'image').length
-    : 0;
+  const images = messageImages(content, entryId);
 
   const text = message?.text ?? contentText(content);
 
-  if (!text && files.length === 0 && images === 0) {
+  if (!text && files.length === 0 && images.length === 0) {
     return [];
   }
 
@@ -191,7 +216,12 @@ class Rows {
       this.finish();
 
       this.rows.push(
-        ...messageRow(entry.data, message?.content, { key, queued: false })
+        ...messageRow(
+          entry.data,
+          message?.content,
+          { key, queued: false },
+          entry.id
+        )
       );
     }
 

@@ -29,6 +29,14 @@
           "locationWhenInUsePermission": "Lab finds places around you when you share where you are."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Lab uses the camera when you take a photo to send.",
+          "microphonePermission": false,
+          "photosPermission": false
+        }
+      ],
       "expo-router",
       "expo-web-browser"
     ]

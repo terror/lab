@@ -10,7 +10,7 @@ import { randomUUID } from 'expo-crypto';
 import { Alert } from 'react-native';
 
 import { call, client } from './client';
-import { type DraftKey, returnToDraft } from './drafts';
+import { type Draft, type DraftKey, returnToDraft } from './drafts';
 import { onServerChange } from './server';
 
 export const chatKeys = { list: ['chats'], search: ['search'] };
@@ -72,31 +72,41 @@ const preferencesQueryOptions = queryOptions({
   queryKey: ['preferences'],
 });
 
-type Unsent = { content: string; requestId: string };
+type Unsent = { draft: Draft; requestId: string };
 
 const unsent = new Map<DraftKey, Unsent>();
 
 onServerChange(() => unsent.clear());
 
-function unsentRequest(key: DraftKey, content: string) {
+function sameDraft(a: Draft, b: Draft) {
+  return (
+    a.content === b.content &&
+    a.attachments.length === b.attachments.length &&
+    a.attachments.every(
+      (attachment, index) => attachment === b.attachments[index]
+    )
+  );
+}
+
+function unsentRequest(key: DraftKey, draft: Draft) {
   const last = unsent.get(key);
 
-  if (last?.content === content) {
+  if (last && sameDraft(last.draft, draft)) {
     return last.requestId;
   }
 
   const requestId = randomUUID();
 
-  unsent.set(key, { content, requestId });
+  unsent.set(key, { draft, requestId });
 
   return requestId;
 }
 
-async function send(key: DraftKey, content: string, steer: boolean) {
+async function send(key: DraftKey, draft: Draft, steer: boolean) {
   const json = {
-    attachments: [],
-    content,
-    requestId: unsentRequest(key, content),
+    attachments: [...draft.attachments],
+    content: draft.content,
+    requestId: unsentRequest(key, draft),
   };
 
   if (key === 'new') {
@@ -123,8 +133,8 @@ export function useSend(key: DraftKey) {
   const steer = data?.preferences.followUp !== 'queue';
 
   return useMutation({
-    mutationFn: (content: string) => send(key, content, steer),
-    onError: (_error, content) => returnToDraft(key, [content]),
+    mutationFn: (draft: Draft) => send(key, draft, steer),
+    onError: (_error, draft) => returnToDraft(key, [draft]),
     onSuccess: () => {
       unsent.delete(key);
 
@@ -186,10 +196,7 @@ export function useStop(id: number) {
     onSuccess: (withdrawn) => {
       unsent.delete(id);
 
-      returnToDraft(
-        id,
-        withdrawn.map(({ content }) => content)
-      );
+      returnToDraft(id, withdrawn);
     },
   });
 }

@@ -8,17 +8,33 @@ const { readDraft, returnToDraft, writeDraft } = await import('./drafts');
 
 const { setServer } = await import('./server');
 
-test('a message that comes back goes before what was typed since', () => {
-  writeDraft(1, 'baz');
-  returnToDraft(1, ['foo', '', 'bar']);
+const image = (name: string) => ({
+  data: 'foo',
+  mimeType: 'image/webp' as const,
+  name,
+  type: 'image' as const,
+});
 
-  expect(readDraft(1)).toBe('foo\n\nbar\n\nbaz');
-  expect(readDraft('new')).toBe('');
+test('a message that comes back goes before what was written since', () => {
+  writeDraft(1, { attachments: [image('bar')], content: 'baz' });
+
+  returnToDraft(1, [
+    { attachments: [image('foo')], content: 'foo' },
+    { attachments: [], content: '' },
+    { attachments: [], content: 'bar' },
+  ]);
+
+  expect(readDraft(1)).toEqual({
+    attachments: [image('foo'), image('bar')],
+    content: 'foo\n\nbar\n\nbaz',
+  });
+
+  expect(readDraft('new')).toEqual({ attachments: [], content: '' });
 });
 
 test('drafts stay with the Lab they were typed in', () => {
-  writeDraft(1, 'foo');
+  writeDraft(1, { content: 'foo' });
   setServer('https://bar.com');
 
-  expect(readDraft(1)).toBe('');
+  expect(readDraft(1)).toEqual({ attachments: [], content: '' });
 });

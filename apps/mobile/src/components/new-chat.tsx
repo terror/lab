@@ -54,7 +54,7 @@ export function NewChat({ onCreated }: { onCreated: (id: number) => void }) {
             autoFocus
             draftKey='new'
             error={send.error?.message}
-            onSend={(content) => send.mutate(content, { onSuccess: onCreated })}
+            onSend={(draft) => send.mutate(draft, { onSuccess: onCreated })}
             onStop={() => {}}
             running={false}
             sending={send.isPending}

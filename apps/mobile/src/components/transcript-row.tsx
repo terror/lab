@@ -1,4 +1,5 @@
 import { useColors } from '@/lib/colors';
+import { messageImageUri } from '@/lib/images';
 import type { Gap, Row } from '@/lib/transcript';
 import { assertNever } from '@lab/protocol/assert';
 import { memo } from 'react';
@@ -12,6 +13,7 @@ import {
 
 import { AnswerActions } from './answer-actions';
 import { Markdown } from './markdown';
+import { MessageImages } from './message-images';
 
 const styles = StyleSheet.create({
   bubble: {
@@ -23,7 +25,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  message: { fontSize: 17, lineHeight: 24 },
+  message: { gap: 6 },
+  messageText: { fontSize: 17, lineHeight: 24 },
   more: { alignSelf: 'center', padding: 12 },
   queued: { opacity: 0.6 },
   receipt: {
@@ -42,34 +45,46 @@ const styles = StyleSheet.create({
 
 type MessageRow = Extract<Row, { kind: 'message' }>;
 
-function Message({ files, images, name, queued, text }: MessageRow) {
+function Message({
+  chatId,
+  files,
+  images,
+  name,
+  queued,
+  text,
+}: MessageRow & { chatId: number }) {
   const colors = useColors();
 
   const muted = [styles.small, { color: colors.mutedForeground }];
 
+  const wordless = !name && files.length === 0 && text === '' && !queued;
+
   return (
-    <View
-      style={[
-        styles.bubble,
-        { backgroundColor: colors.muted },
-        queued && styles.queued,
-      ]}
-    >
-      {name && <Text style={muted}>{name}</Text>}
-      {images > 0 && (
-        <Text style={muted}>{images === 1 ? 'Image' : `${images} images`}</Text>
+    <View style={[styles.message, queued && styles.queued]}>
+      {images.length > 0 && (
+        <MessageImages
+          uris={images.map((image) => messageImageUri(chatId, image))}
+        />
       )}
-      {files.map((file, index) => (
-        <Text key={index} style={muted}>
-          {file}
-        </Text>
-      ))}
-      {text !== '' && (
-        <Text selectable style={[styles.message, { color: colors.foreground }]}>
-          {text}
-        </Text>
+      {!wordless && (
+        <View style={[styles.bubble, { backgroundColor: colors.muted }]}>
+          {name && <Text style={muted}>{name}</Text>}
+          {files.map((file, index) => (
+            <Text key={index} style={muted}>
+              {file}
+            </Text>
+          ))}
+          {text !== '' && (
+            <Text
+              selectable
+              style={[styles.messageText, { color: colors.foreground }]}
+            >
+              {text}
+            </Text>
+          )}
+          {queued && <Text style={muted}>Queued</Text>}
+        </View>
       )}
-      {queued && <Text style={muted}>Queued</Text>}
     </View>
   );
 }
@@ -102,13 +117,20 @@ function More({
 }
 
 type TranscriptRowProps = {
+  chatId: number;
   loading: boolean;
   onEarlier: () => void;
   onGap: (gap: Gap) => void;
   row: Row;
 };
 
-function RowContent({ loading, onEarlier, onGap, row }: TranscriptRowProps) {
+function RowContent({
+  chatId,
+  loading,
+  onEarlier,
+  onGap,
+  row,
+}: TranscriptRowProps) {
   const colors = useColors();
 
   const muted = [styles.small, { color: colors.mutedForeground }];
@@ -138,7 +160,7 @@ function RowContent({ loading, onEarlier, onGap, row }: TranscriptRowProps) {
         />
       );
     case 'message':
-      return <Message {...row} />;
+      return <Message {...row} chatId={chatId} />;
     case 'notice':
       return <Text style={muted}>{row.text}</Text>;
     case 'receipt':
