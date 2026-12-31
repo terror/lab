@@ -50,6 +50,20 @@ export const indicators: Record<
   waiting: { attention: true, mark: <Dot tone='attention' /> },
 };
 
+export function ActivityWords({ activity }: { activity: ListedActivity }) {
+  return (
+    <span
+      className={
+        activity === 'waiting'
+          ? 'ml-auto shrink-0 text-xs font-medium text-status-attention-ink'
+          : 'sr-only'
+      }
+    >
+      {activityLabels[activity]}
+    </span>
+  );
+}
+
 export const ConversationItem = memo(function ConversationItem({
   conversation,
   onSelect,
@@ -167,9 +181,7 @@ export const ConversationItem = memo(function ConversationItem({
               <span className='truncate'>
                 {arrived ? <ArrivingWords text={title} /> : title}
               </span>
-              {indicator && (
-                <span className='sr-only'>{activityLabels[current]}</span>
-              )}
+              {indicator && <ActivityWords activity={current} />}
             </Link>
           </MotionSidebarRow>
         </ContextMenuTrigger>

@@ -1,4 +1,7 @@
-import { indicators } from '@/components/chats/conversation-item';
+import {
+  ActivityWords,
+  indicators,
+} from '@/components/chats/conversation-item';
 import {
   type ProjectEditing,
   ProjectDialog,
@@ -13,7 +16,6 @@ import {
   rowAction,
   useRowPresence,
 } from '@/components/ui/sidebar-row';
-import { activityLabels } from '@/lib/data/chats';
 import {
   useConversationSummary,
   useConversations,
@@ -129,9 +131,7 @@ function ProjectRow({
       >
         <ProjectFlask project={project} />
         <span className='truncate'>{project.name}</span>
-        {indicator && (
-          <span className='sr-only'>{activityLabels[activity]}</span>
-        )}
+        {indicator && <ActivityWords activity={activity} />}
       </Link>
     </MotionSidebarRow>
   );
