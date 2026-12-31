@@ -1,14 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
-  type AssistantMessage,
   type FauxResponseFactory,
   contentText,
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
-import {
-  getCurrentSystemMessage,
-  getCurrentTools,
-} from '@earendil-works/pi-ai/utils/transcript';
+import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import type { JsonObject, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { templates } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
@@ -18,16 +14,15 @@ import {
   call,
   chat,
   connectProvider,
-  settle,
   toolOutputs,
+  until,
 } from '../test/client';
 import { prompts, script, toolCall } from '../test/models';
-import { person, say } from '../test/people';
+import { person } from '../test/people';
 import * as secrets from './core/credentials';
-import * as reports from './core/report';
+import { registry } from './core/registry';
 import { images } from './images/tools';
 import { location, places } from './places/tools';
-import { hiddenTools } from './services';
 import { web } from './web/tools';
 
 test('tools are offered only while the service behind them is set up', async () => {
@@ -67,16 +62,9 @@ test('tools are offered only while the service behind them is set up', async () 
 
   const removed = await offered();
 
-  spyOn(reports, 'report').mockImplementation(() => undefined);
-
-  spyOn(secrets, 'apiKey').mockRejectedValue(new Error('foo'));
-
-  const unsure = await offered();
-
   expect({
     connected: [...connected.difference(before)].toSorted(),
     removed: [...connected.difference(removed)].toSorted(),
-    unsure,
     web: prompt?.web,
   }).toEqual({
     connected: [
@@ -88,9 +76,41 @@ test('tools are offered only while the service behind them is set up', async () 
       'web_search',
     ],
     removed: ['web_search'],
-    unsure: connected,
     web: `<web>\n${templates.webPages}\n</web>`,
   });
+});
+
+test('two provider changes at once leave the tools for what is saved', async () => {
+  const headers = await signInAdmin();
+
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  const { apiKey } = secrets;
+
+  const reads = spyOn(secrets, 'apiKey').mockImplementationOnce(async (id) => {
+    await held;
+
+    return apiKey(id);
+  });
+
+  const removed = call(headers, 'DELETE', '/providers/exa');
+
+  await until('the removal to look for keys', () => reads.mock.calls.length);
+
+  const added = connectProvider(headers, 'exa');
+
+  await Promise.race([added, Bun.sleep(100)]);
+
+  release();
+
+  await Promise.all([removed, added]);
+
+  expect(
+    registry
+      .snapshot()
+      .extension('lab.web')
+      ?.tools?.map(({ name }) => name)
+  ).toEqual(['web_fetch', 'web_search']);
 });
 
 const scripted = (offered: boolean) =>
@@ -112,71 +132,9 @@ test('a tool without a key refuses to run', async () => {
   expect(
     await toolOutputs(headers, await chat(headers, { content: 'foo' }))
   ).toEqual([
-    '<harness>\n[error] Tool call blocked: web_search isn’t set up.\n</harness>',
+    '<harness>\n[error] Tool web_search is not available\n</harness>',
     scripted(false),
   ]);
-});
-
-test('a failed lookup hides no tools and keeps what the prompt says about them', async () => {
-  const owner = await person();
-
-  const seen: { offered: boolean; scripts: string | undefined }[] = [];
-
-  const look =
-    (reply: AssistantMessage): FauxResponseFactory =>
-    ({ messages }) => {
-      seen.push({
-        offered: getCurrentTools(messages).some(
-          ({ name }) => name === 'web_search'
-        ),
-        scripts:
-          getCurrentSystemMessage(messages)?.sections?.codemode ?? undefined,
-      });
-
-      return reply;
-    };
-
-  script(
-    look(fauxAssistantMessage('foo')),
-    look(toolCall('web_search', { query: 'foo' })),
-    toolCall('codemode', { code: "return 'web_search' in tools;" }),
-    fauxAssistantMessage('foo')
-  );
-
-  const id = await chat(owner.headers, { content: 'foo' });
-
-  spyOn(reports, 'report').mockImplementation(() => undefined);
-
-  spyOn(secrets, 'apiKey').mockRejectedValue(new Error('foo'));
-
-  await say(owner, id, 'foo');
-  await settle(id);
-
-  const scripts = expect.not.stringContaining('web_search');
-
-  expect({ outputs: await toolOutputs(owner.headers, id), seen }).toEqual({
-    outputs: ['foo', scripted(true)],
-    seen: [
-      { offered: false, scripts },
-      { offered: true, scripts: seen[0]!.scripts },
-    ],
-  });
-});
-
-test('a failed lookup is reported', async () => {
-  const error = new Error('foo');
-
-  const reported = spyOn(reports, 'report').mockImplementation(() => undefined);
-
-  spyOn(secrets, 'apiKey').mockRejectedValue(error);
-
-  expect({
-    hidden: await hiddenTools('show'),
-    reported: reported.mock.calls,
-  }).toEqual({
-    hidden: new Set(),
-    reported: [[error]],
-  });
 });
 
 test('each tool that needs a key says when there is none', async () => {
