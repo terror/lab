@@ -15,7 +15,11 @@ import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 
 import { call, client } from './client';
-import { useOptimisticMutation, useRefreshMutation } from './mutations';
+import {
+  useOneAtATime,
+  useOptimisticMutation,
+  useRefreshMutation,
+} from './mutations';
 import { createQueryClient } from './query-client';
 import { useStartChat } from './start-chat';
 
@@ -39,6 +43,28 @@ test('a slow load does not overwrite what was just saved', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(result.current.query.data).toBe('bar');
+});
+
+test('a second press waits for the first, and can try again after it', async () => {
+  const save = vi
+    .fn<(value: string) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('foo'))
+    .mockResolvedValue();
+
+  const { result } = await renderHookWithQuery(() =>
+    useOneAtATime(useRefreshMutation(save, {}))
+  );
+
+  result.current.mutate('bar');
+  result.current.mutate('baz');
+
+  await expect.poll(() => result.current.isError).toBe(true);
+
+  result.current.mutate('qux');
+
+  await expect.poll(() => result.current.isSuccess).toBe(true);
+
+  expect(save.mock.calls.map(([value]) => value)).toEqual(['bar', 'qux']);
 });
 
 test('changes to the same list are saved in order', async () => {

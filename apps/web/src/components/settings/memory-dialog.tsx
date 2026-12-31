@@ -10,6 +10,7 @@ import {
   useForgetMemory,
   useMemoryUpdate,
 } from '@/lib/data/memory';
+import { useOneAtATime } from '@/lib/data/mutations';
 import { useFormDraft } from '@/lib/form-draft';
 import { conversationTitle } from '@lab/protocol/chats';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
@@ -91,13 +92,15 @@ function MemoryForm({
 
   const { details, text } = value;
 
-  const save = useMemoryUpdate((memory: typeof blank) => {
-    const json = { details: memory.details.trim(), text: memory.text.trim() };
+  const save = useOneAtATime(
+    useMemoryUpdate((memory: typeof blank) => {
+      const json = { details: memory.details.trim(), text: memory.text.trim() };
 
-    return editing.kind === 'edit'
-      ? editMemory({ ...json, id: editing.memory.id })
-      : addMemory(json);
-  }, settle);
+      return editing.kind === 'edit'
+        ? editMemory({ ...json, id: editing.memory.id })
+        : addMemory(json);
+    }, settle)
+  );
 
   const forget = useForgetMemory();
 

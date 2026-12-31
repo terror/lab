@@ -3,6 +3,7 @@ import {
   readAttachment,
   readLibraryItem,
 } from '@/lib/data/attachments';
+import type { DraftId } from '@/lib/data/drafts';
 import type { LibraryItem } from '@/lib/data/library';
 import {
   type ModelChoice,
@@ -14,12 +15,12 @@ import { moments } from '@/lib/feel/moments';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { textLimit, tooManyPages } from '@/lib/files/attachment-limits';
 import type { ReadProgress } from '@/lib/files/pdf';
+import { useUnsent } from '@/lib/storage';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {
   useEffect,
   useRef,
-  useState,
   type ClipboardEvent,
   type Dispatch,
   type SetStateAction,
@@ -48,6 +49,10 @@ export type Reading = { id: number; name: string } & (
   | { attachments: AttachedFile[]; kind: 'attached'; pour: number }
   | { kind: 'reading'; libraryId?: number; progress?: ReadProgress }
 );
+
+const noReading: Reading[] = [];
+
+let lastId = 0;
 
 type Group = { attachments: AttachedFile[]; name: string };
 
@@ -86,10 +91,12 @@ function intakeError(
 
 export function useAttachmentIntake({
   attachments,
+  draftId,
   model,
   onAttachmentsChange,
 }: {
   attachments: AttachedFile[];
+  draftId: DraftId;
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<AttachedFile[]>>;
 }) {
@@ -99,11 +106,12 @@ export function useAttachmentIntake({
     catalog?.find((candidate) => sameModel(candidate, model))
   );
 
-  const [reading, setReading] = useState<Reading[]>([]);
+  const [reading, setReading] = useUnsent({
+    empty: noReading,
+    name: `reading:${draftId}`,
+  });
 
   const pours = useMoment('file.read').on;
-
-  const nextId = useRef(0);
 
   const latest = useRef(attachments);
 
@@ -121,9 +129,9 @@ export function useAttachmentIntake({
     ) => Promise<AttachedFile[]>
   ) => {
     const started = sources.slice(0, room).map((source) => {
-      nextId.current += 1;
+      lastId += 1;
 
-      return { id: nextId.current, source };
+      return { id: lastId, source };
     });
 
     const ids = new Set(started.map(({ id }) => id));

@@ -42,6 +42,10 @@ export function SwipeBack({
     const stop = watchSwipe(page, {
       direction: 'right',
       onEnd: (completed) => {
+        if (completed) {
+          stop();
+        }
+
         const from = page.style.transform;
 
         move(completed ? 1 : 0);
@@ -61,7 +65,10 @@ export function SwipeBack({
         });
       },
       onMove: move,
-      onStart: () => flushSync(() => setPulled(place)),
+      onStart: () => {
+        slide?.cancel();
+        flushSync(() => setPulled(place));
+      },
       size: () => Math.max(page.offsetWidth, 1),
     });
 

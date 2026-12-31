@@ -1,3 +1,4 @@
+import { ATTACHMENT_NAME_LENGTH } from '@lab/protocol/lengths';
 import { MAX_ATTACHMENT_TEXT } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -21,6 +22,7 @@ import {
 } from './actions';
 import { addFile, ownedFiles } from './files';
 import { listOverviews } from './overview';
+import { oneLine } from './service';
 
 const projectId = positiveId.describe(
   'Number of the project, from `lab projects`'
@@ -38,8 +40,8 @@ const adding = validator(
   'json',
   z.object({
     name: plainText
-      .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
-      .pipe(z.string().min(1).max(200)),
+      .transform((value) => oneLine(value).trim())
+      .pipe(z.string().min(1).max(ATTACHMENT_NAME_LENGTH)),
     text: z
       .string()
       .min(1)

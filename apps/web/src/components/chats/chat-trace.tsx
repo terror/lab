@@ -73,31 +73,21 @@ function ChatTrace({
   );
 }
 
-export function useTraceMenu({ id, owned }: { id: number; owned: boolean }) {
+export function useTrace({ id, owned }: { id: number; owned: boolean }) {
   const [developerMode] = usePreference('developerMode');
-  const [open, setOpen] = useState(false);
 
-  useCloseOnLeave(open, () => setOpen(false));
+  const [view, setView] = useState<{ open: boolean; run?: number }>({
+    open: false,
+  });
 
-  if (!developerMode || !owned) {
-    return { items: {}, sheet: undefined };
-  }
+  useCloseOnLeave(view.open, () =>
+    setView((current) => ({ ...current, open: false }))
+  );
 
-  return {
-    items: { onTrace: () => setOpen(true) },
-    sheet: <ChatTrace id={id} onOpenChange={setOpen} open={open} />,
-  };
-}
-
-export function useRunTrace({ id, owned }: { id: number; owned: boolean }) {
-  const [developerMode] = usePreference('developerMode');
-  const [open, setOpen] = useState(false);
-  const [run, setRun] = useState<number>();
-
-  const onView = useCallback((entryId: number) => {
-    setRun(entryId);
-    setOpen(true);
-  }, []);
+  const onView = useCallback(
+    (run?: number) => setView({ open: true, run }),
+    []
+  );
 
   if (!developerMode || !owned) {
     return { onView: undefined, sheet: undefined };
@@ -105,6 +95,12 @@ export function useRunTrace({ id, owned }: { id: number; owned: boolean }) {
 
   return {
     onView,
-    sheet: <ChatTrace id={id} onOpenChange={setOpen} open={open} run={run} />,
+    sheet: (
+      <ChatTrace
+        {...view}
+        id={id}
+        onOpenChange={(open) => setView({ ...view, open })}
+      />
+    ),
   };
 }

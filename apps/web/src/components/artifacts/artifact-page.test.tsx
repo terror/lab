@@ -600,6 +600,22 @@ test('a control changed while saving stays open', async () => {
   await expect.element(blue).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('picking the version you are on keeps the controls you changed', async () => {
+  const { rendered } = renderPage('bar', 2, false);
+
+  const { screen } = await rendered;
+
+  const green = screen.getByRole('button', { name: 'Green' });
+
+  await screen.getByRole('button', { name: 'Tweak app' }).click();
+  await green.click();
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+  await expect.element(green).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('an earlier version that can’t load says so', async () => {
   const { rendered, state } = renderPage('bar', 2, false);
 

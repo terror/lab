@@ -17,6 +17,7 @@ mod computer;
 mod help;
 mod lock;
 mod offline;
+mod restart;
 mod restore;
 mod searxng;
 mod start;

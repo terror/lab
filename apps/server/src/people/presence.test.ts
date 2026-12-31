@@ -1,16 +1,12 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call } from '../../test/client';
-
-afterEach(() => {
-  setSystemTime();
-});
 
 test('people are online while they use Lab, away while it’s only open, and offline after', async () => {
   const [me, other] = await Promise.all([signIn(), signIn()]);
 
-  const session = await call(other, 'GET', '/auth/get-session');
+  const id = await idOf(other);
 
   const start = Date.now();
 
@@ -19,7 +15,7 @@ test('people are online while they use Lab, away while it’s only open, and off
 
     const { body } = await call(headers, 'POST', '/presence', { active });
 
-    return body.people[session.body.user.id];
+    return body.people[id];
   };
 
   expect([

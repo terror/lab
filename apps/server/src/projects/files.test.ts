@@ -16,7 +16,7 @@ import {
   upload,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
-import { person } from '../../test/people';
+import { blocked, person } from '../../test/people';
 import { db, lockOwner } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from '../files/storage';
@@ -203,7 +203,7 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
   const id = await project(headers);
 
   await chat(headers, {
-    attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
+    attachments: [{ name: 'bar\n.txt', text: 'baz', type: 'file' }],
     content: 'foo',
   });
 
@@ -254,14 +254,14 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
   expect({ added, deleted, left: await files() }).toEqual({
     added: [
       `Added [${second.id}] foo .md to "foo".`,
-      `Added [${first.id}] bar.txt to "foo".`,
+      `Added [${first.id}] bar .txt to "foo".`,
       'Pass a name and text, or the library_id of a text file.',
       'Project not found',
-      `[${first.id}] bar.txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
+      `[${first.id}] bar .txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
     ],
     deleted: [
       'The user declined to delete this file.',
-      `Deleted [${first.id}] bar.txt from "foo".`,
+      `Deleted [${first.id}] bar .txt from "foo".`,
       'File not found',
     ],
     left: [second],
@@ -312,24 +312,22 @@ test('a file can be added while its owner is locked', async () => {
 
   const id = await project(headers);
 
-  const { added } = await db.transaction(async (tx) => {
-    await lockOwner(tx, ownerId);
-
-    const pending = call(headers, 'POST', `/projects/${id}/files`, {
-      name: 'foo',
-      text: 'bar',
-    });
-
-    await Bun.sleep(100);
-
-    await tx
-      .select({ id: schema.project.id })
-      .from(schema.project)
-      .where(eq(schema.project.id, id))
-      .for('update');
-
-    return { added: pending };
-  });
-
-  expect((await added).status).toBe(201);
+  expect(
+    await blocked(
+      (tx) => lockOwner(tx, ownerId),
+      [
+        () =>
+          call(headers, 'POST', `/projects/${id}/files`, {
+            name: 'foo',
+            text: 'bar',
+          }),
+      ],
+      (tx) =>
+        tx
+          .select({ id: schema.project.id })
+          .from(schema.project)
+          .where(eq(schema.project.id, id))
+          .for('update')
+    )
+  ).toEqual([201]);
 });

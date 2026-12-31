@@ -1,9 +1,10 @@
 import { schema } from '@lab/db';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
-import { and, eq, lte, sql } from 'drizzle-orm';
+import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { removeLink } from '../account/passwords';
+import { accountAddress } from '../account/roster';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
@@ -26,7 +27,7 @@ async function erase(id: string, before: Date) {
   const [person] = await db
     .select({ email: table.email })
     .from(table)
-    .innerJoin(schema.user, sql`lower(${schema.user.email}) = ${table.email}`)
+    .innerJoin(schema.user, eq(accountAddress, table.email))
     .where(and(eq(schema.user.id, id), lte(table.removedAt, before)));
 
   if (!person || isAdmin(person)) {
@@ -85,7 +86,7 @@ export async function eraseDue(now = new Date()) {
   const due = await db
     .select({ id: schema.user.id })
     .from(table)
-    .innerJoin(schema.user, sql`lower(${schema.user.email}) = ${table.email}`)
+    .innerJoin(schema.user, eq(accountAddress, table.email))
     .where(lte(table.removedAt, before));
 
   for (const { id } of due) {

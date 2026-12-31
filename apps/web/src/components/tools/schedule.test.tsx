@@ -2,6 +2,7 @@ import { ToolCards } from '@/components/chat/tool-steps';
 import { toolRenderer } from '@/components/tools';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { renderWithRouter } from '@/test/helpers';
+import { toolViewOf } from '@/test/tools';
 import { expect, test } from 'vitest';
 
 const stored = {
@@ -73,14 +74,11 @@ test('an approved schedule says when it runs and what is next', async () => {
 test('a deleted schedule does not say when it runs next', async () => {
   const { screen } = await renderWithRouter(() => (
     <>
-      {toolRenderer('schedule_delete').preview?.({
-        active: false,
-        args: {},
-        callId: 'foo',
-        details: { task: { ...stored, computer: 'mac', enabled: false } },
-        history: [],
-        output: '',
-      })}
+      {toolRenderer('schedule_delete').preview?.(
+        toolViewOf({
+          details: { task: { ...stored, computer: 'mac', enabled: false } },
+        })
+      )}
     </>
   ));
 

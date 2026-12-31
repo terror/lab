@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
@@ -11,6 +11,7 @@ import {
   settle,
   toolOutputs,
 } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { runTask } from '../schedules/scheduler';
@@ -28,25 +29,20 @@ async function online() {
 
   await connectProvider(headers, 'exa');
 
-  const requests = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (_input: string | Request | URL, init?: RequestInit) => {
-        const [url = 'https://foo.example/found'] = requested(init);
+  const requests = stubFetch((_url, init) => {
+    const [url = 'https://foo.example/found'] = requested(init);
 
-        return Response.json({
-          results: [
-            {
-              highlights: ['bar'],
-              text: 'bar https://foo.example/linked',
-              title: 'foo',
-              url,
-            },
-          ],
-        });
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+    return Response.json({
+      results: [
+        {
+          highlights: ['bar'],
+          text: 'bar https://foo.example/linked',
+          title: 'foo',
+          url,
+        },
+      ],
+    });
+  });
 
   const sent = () => requests.mock.calls.flatMap(([, init]) => requested(init));
 

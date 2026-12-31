@@ -1,4 +1,10 @@
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import {
@@ -10,6 +16,7 @@ import {
 import { call, client } from './client';
 import { chatKeys, useActiveChats } from './conversations';
 import { useRefreshMutation } from './mutations';
+import { pagedList } from './paged-list';
 
 export type ChatPerson = InferResponseType<
   typeof client.conversations.people.$get,
@@ -27,10 +34,21 @@ export function useWorkspacePeople() {
   return useQuery(chatPeopleQueryOptions);
 }
 
-export const sharedChatsQueryOptions = queryOptions({
+export const sharedChatsQueryOptions = infiniteQueryOptions({
   queryKey: [...chatKeys.lists, 'shared'],
-  queryFn: ({ signal }) =>
-    call(client.conversations.shared.$get(undefined, { init: { signal } })),
+  queryFn: ({ pageParam, signal }) =>
+    call(
+      client.conversations.shared.$get(
+        { query: { cursor: pageParam } },
+        { init: { signal } }
+      )
+    ),
+  initialPageParam: undefined as string | undefined,
+  getNextPageParam: ({ next }) => next ?? undefined,
+  select: ({ pages }) =>
+    pages.flatMap(({ chats }) =>
+      (chats ?? []).map((chat) => ({ ...chat, pinned: false, projectId: null }))
+    ),
 });
 
 export function useSharedChats() {
@@ -40,20 +58,22 @@ export function useSharedChats() {
     queryClient.invalidateQueries(sharedChatsQueryOptions)
   );
 
-  return useQuery({
-    ...sharedChatsQueryOptions,
-    refetchInterval: ({ state }) =>
-      hasStaleRun(state.data?.chats ?? [], active)
-        ? ACTIVE_CHATS_MS
-        : IDLE_CHATS_MS,
-    select: ({ chats }) => ({
-      chats: markActive(chats ?? [], active).map((chat) => ({
-        ...chat,
-        pinned: false,
-        projectId: null,
-      })),
-    }),
-  });
+  const list = pagedList(
+    useInfiniteQuery({
+      ...sharedChatsQueryOptions,
+      refetchInterval: ({ state }) =>
+        hasStaleRun(
+          state.data?.pages.flatMap(({ chats }) => chats ?? []) ?? [],
+          active
+        )
+          ? ACTIVE_CHATS_MS
+          : IDLE_CHATS_MS,
+    })
+  );
+
+  return list.status === 'ready'
+    ? { ...list, items: markActive(list.items, active) }
+    : list;
 }
 
 export function useChatPeopleUpdate(id: number) {

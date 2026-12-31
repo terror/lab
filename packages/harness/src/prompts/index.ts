@@ -2,7 +2,11 @@
 import type { AppProblems } from '@lab/app-kit/check';
 import { appClasses, appVariables } from '@lab/app-kit/kit';
 import { cardExample, cardSignatures } from '@lab/protocol/cards';
-import { STORE_KEY_LIMIT, STORE_VALUE_LENGTH } from '@lab/protocol/lengths';
+import {
+  STORE_KEY_LIMIT,
+  STORE_VALUE_LENGTH,
+  TAKEAWAY_LENGTH,
+} from '@lab/protocol/lengths';
 
 import type { NetworkMode } from '../network';
 import mcp from './agents/mcp.jinja' with { type: 'text' };
@@ -142,7 +146,7 @@ export const templates = {
   }>(skills),
   status: fixed(status),
   subagent: fixed(subagent),
-  takeaway: fixed(takeaway),
+  takeaway: template<{ length: number }>(takeaway)({ length: TAKEAWAY_LENGTH }),
   tidy: fixed(tidy),
   title: fixed(title),
   web: fixed(web),

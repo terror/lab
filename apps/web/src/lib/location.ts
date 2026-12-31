@@ -6,7 +6,7 @@ import { notifyError } from './feel/notify';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    covered?: boolean;
+    covered?: 'address' | 'page';
   }
 }
 
@@ -42,7 +42,7 @@ export function useCloseOnBack(onClose: () => void) {
     mounted.current = true;
 
     if (!state.covered) {
-      history.push(href, { ...state, covered: true });
+      history.push(href, { ...state, covered: 'page' });
     }
 
     const stop = history.subscribe(({ action, location }) => {
@@ -62,6 +62,33 @@ export function useCloseOnBack(onClose: () => void) {
           history.back();
         }
       });
+    };
+  }, [history]);
+}
+
+export function useSkipClosed() {
+  const { history } = useRouter();
+
+  useEffect(() => {
+    let mounted = true;
+
+    const skip = () => {
+      if (mounted && history.location.state.covered === 'page') {
+        history.back();
+      }
+    };
+
+    queueMicrotask(skip);
+
+    const stop = history.subscribe(({ action }) => {
+      if (action.type === 'BACK') {
+        skip();
+      }
+    });
+
+    return () => {
+      mounted = false;
+      stop();
     };
   }, [history]);
 }

@@ -7,7 +7,9 @@ pub(crate) enum Error {
     "Lab isn’t in this folder. To use one on another computer, run `lab sign-in https://lab.example.com` with its address."
   ))]
   AccountMissing { backtrace: Option<Backtrace> },
-  #[snafu(display("Could not read `{path}`"))]
+  #[snafu(display(
+    "Could not read `{path}`. Run `lab sign-in` with your Lab’s address to sign in again."
+  ))]
   AccountRead {
     backtrace: Option<Backtrace>,
     path: Utf8PathBuf,
@@ -118,10 +120,10 @@ pub(crate) enum Error {
   },
   #[snafu(display("People sign in to this Lab with Google, not a password"))]
   PasswordsOff { backtrace: Option<Backtrace> },
-  #[snafu(display("Found {count}"))]
+  #[snafu(display("Found {count} problem{}", if *count == 1 { "" } else { "s" }))]
   Problems {
     backtrace: Option<Backtrace>,
-    count: Count,
+    count: usize,
   },
   #[snafu(display(
     "{profile} isn’t running. Run `./lab start` to start it, or `./lab {} off` to do without it.",
@@ -305,6 +307,16 @@ pub(crate) enum Error {
 }
 
 impl Error {
+  pub(crate) fn after<T>(self, recovery: Result) -> Result<T> {
+    match recovery {
+      Err(err) => {
+        self.report();
+        Err(err)
+      }
+      Ok(()) => Err(self),
+    }
+  }
+
   pub(crate) fn explain(self) -> Self {
     if !Installation::exists() {
       return self;
@@ -360,5 +372,21 @@ impl Error {
 
   pub(crate) fn warn(&self) {
     self.print("warning");
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn problems() {
+    #[track_caller]
+    fn case(count: usize, expected: &str) {
+      assert_eq!(error::Problems { count }.build().to_string(), expected);
+    }
+
+    case(1, "Found 1 problem");
+    case(2, "Found 2 problems");
   }
 }

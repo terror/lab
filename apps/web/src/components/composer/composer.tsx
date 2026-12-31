@@ -30,6 +30,7 @@ import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
 import { composing } from '@/lib/composing';
 import type { Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';
+import type { DraftId } from '@/lib/data/drafts';
 import {
   type ModelChoice,
   useAnsweringModel,
@@ -37,7 +38,7 @@ import {
 } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { focusBlank } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
@@ -84,6 +85,7 @@ export function Composer({
   commandContext = noCommandContext,
   computer,
   draft,
+  draftId,
   inputRef,
   model: chosen,
   onAttachmentsChange,
@@ -110,6 +112,7 @@ export function Composer({
   commandContext?: CommandContext;
   computer?: ComponentProps<typeof ComputerPicker>;
   draft: string;
+  draftId: DraftId;
   inputRef?: Ref<HTMLTextAreaElement>;
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
@@ -135,7 +138,7 @@ export function Composer({
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const marks = useRef<HTMLDivElement>(null);
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
   const online = useOnline();
 
   useImperativeHandle<HTMLTextAreaElement | null, HTMLTextAreaElement | null>(
@@ -167,6 +170,7 @@ export function Composer({
 
   const intake = useAttachmentIntake({
     attachments,
+    draftId,
     model,
     onAttachmentsChange: changeFiles,
   });
@@ -356,8 +360,8 @@ export function Composer({
               onLeave();
             }}
             onChange={(event) => {
-              if (dictation.listening) {
-                dictation.onType();
+              if (dictation.listening && !dictation.holding) {
+                dictation.cancel();
               }
 
               changeDraft(event.target.value);

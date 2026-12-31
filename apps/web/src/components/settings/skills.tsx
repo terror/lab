@@ -16,6 +16,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Textarea } from '@/components/ui/textarea';
 import { fieldMessage } from '@/lib/data/client';
+import { useOneAtATime } from '@/lib/data/mutations';
 import {
   type Skill,
   type SkillFields,
@@ -98,17 +99,19 @@ function SkillForm({
     editing.kind === 'edit'
   );
 
-  const save = useSkillsUpdate(
-    (skill: SkillFields) =>
-      editing.kind === 'edit'
-        ? updateSkill({
-            description: changed(skill.description, from.description),
-            id: editing.skill.id,
-            instructions: changed(skill.instructions, from.instructions),
-            name: changed(skill.name, from.name),
-          })
-        : createSkill(skill),
-    { fieldStatuses: nameStatuses, onSaved: settle }
+  const save = useOneAtATime(
+    useSkillsUpdate(
+      (skill: SkillFields) =>
+        editing.kind === 'edit'
+          ? updateSkill({
+              description: changed(skill.description, from.description),
+              id: editing.skill.id,
+              instructions: changed(skill.instructions, from.instructions),
+              name: changed(skill.name, from.name),
+            })
+          : createSkill(skill),
+      { fieldStatuses: nameStatuses, onSaved: settle }
+    )
   );
 
   const complete = Object.values(fields).every((value) => value.trim());

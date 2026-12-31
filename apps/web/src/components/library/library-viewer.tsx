@@ -181,7 +181,9 @@ function ArrowKeys({
 }
 
 function ItemDetails({ item }: { item: LibraryItem }) {
-  const covered = useLocation({ select: ({ state }) => state.covered });
+  const covered = useLocation({
+    select: ({ state }) => state.covered !== undefined,
+  });
 
   return (
     <>
@@ -293,7 +295,14 @@ export function Viewer({
 
   return (
     <Dialog onOpenChange={onClose} open>
-      <DialogContent className='sm:max-w-3xl' ref={viewer}>
+      <DialogContent
+        className='sm:max-w-3xl'
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          viewer.current?.focus();
+        }}
+        ref={viewer}
+      >
         <ArrowKeys next={next} previous={previous} viewer={viewer} />
         <DialogHeader>
           <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>

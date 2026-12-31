@@ -385,7 +385,16 @@
     "command": ["chats", "shared"],
     "method": "GET",
     "name": "chat_shared",
-    "parameters": [],
+    "parameters": [
+      {
+        "about": "Show <COUNT> chats",
+        "default": 100,
+        "field": "limit",
+        "kind": "integer",
+        "name": "limit",
+        "place": "query"
+      }
+    ],
     "path": "conversations/shared",
     "set": {}
   },

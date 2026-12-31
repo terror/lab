@@ -1,7 +1,7 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
-import { call, callIfFound, client } from './client';
+import { call, callIfFound, client, loadFile } from './client';
 import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
 import { uploadUrl } from './uploads';
@@ -70,11 +70,7 @@ export function useUploadContent(uploadId: string) {
     gcTime: 0,
     queryKey: ['uploads', uploadId],
     queryFn: async ({ signal }) => {
-      const response = await fetch(uploadUrl(uploadId), { signal });
-
-      if (!response.ok) {
-        throw new Error('Couldn’t load this file.');
-      }
+      const response = await loadFile(uploadUrl(uploadId), signal);
 
       const content = await response.blob();
 

@@ -10,7 +10,7 @@ import { and, asc, eq } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { canOpenApp } from '../core/records';
+import { type AppPlace, appKey, canOpenApp, ofApp } from '../core/records';
 import { readArtifact } from '../transcript/artifacts';
 
 const PHONE_GAP = 16;
@@ -19,20 +19,14 @@ const table = schema.appHome;
 
 type Row = typeof table.$inferSelect;
 
-type Place = { artifactId: string; conversationId: ConversationId };
-
 const added = [
   asc(table.position),
   asc(table.addedAt),
   asc(table.conversationId),
 ];
 
-function placed(userId: string, { artifactId, conversationId }: Place) {
-  return and(
-    eq(table.userId, userId),
-    eq(table.conversationId, conversationId),
-    eq(table.artifactId, artifactId)
-  );
+function placed(userId: string, place: AppPlace) {
+  return and(eq(table.userId, userId), ofApp(table, place));
 }
 
 export async function addToHomes(
@@ -79,11 +73,7 @@ export async function onHome(userId: string) {
     .from(table)
     .where(eq(table.userId, userId));
 
-  return new Set(
-    rows.map(
-      ({ artifactId, conversationId }) => `${conversationId}/${artifactId}`
-    )
-  );
+  return new Set(rows.map(appKey));
 }
 
 export async function arrangeHome(
@@ -110,7 +100,11 @@ export async function arrangeHome(
   });
 }
 
-export async function sizeOnHome(userId: string, place: Place, name: HomeSize) {
+export async function sizeOnHome(
+  userId: string,
+  place: AppPlace,
+  name: HomeSize
+) {
   const size = homeSizes[name];
 
   await db.transaction(async (tx) => {
@@ -148,7 +142,7 @@ function inOrder(rows: readonly Row[]) {
   });
 }
 
-function rank(first: readonly Place[], { artifactId, conversationId }: Row) {
+function rank(first: readonly AppPlace[], { artifactId, conversationId }: Row) {
   const index = first.findIndex(
     (place) =>
       place.artifactId === artifactId && place.conversationId === conversationId
@@ -159,7 +153,7 @@ function rank(first: readonly Place[], { artifactId, conversationId }: Row) {
 
 export async function orderHome(
   userId: string,
-  first: readonly (Place & { size?: HomeSize })[]
+  first: readonly (AppPlace & { size?: HomeSize })[]
 ) {
   await db.transaction(async (tx) => {
     for (const { artifactId, conversationId } of first) {

@@ -61,7 +61,7 @@ type Lift = Held & {
   room?: number;
 };
 
-type Gesture = { how: 'grab' | 'press'; lift?: Lift };
+type Gesture = { how: 'grab' | 'press'; lift?: Lift; owner: string };
 
 function carry(
   key: string,
@@ -145,8 +145,8 @@ export function HomeBoard({
   const [gesture, setGesture] = useState<Gesture>();
   const heightsNow = useRef(heights);
   const [arranging, setArranging] = useState(false);
-  const grabbing = useRef<Drag>(undefined);
-  const dragged = useRef(false);
+  const drags = useRef(new Map<string, Drag>());
+  const dragged = useRef<string>(undefined);
   const save = useArrangeHome();
 
   const onHeight = useCallback((place: string, height: number) => {
@@ -190,18 +190,33 @@ export function HomeBoard({
     }
   };
 
+  const endOthers = (owner: string) => {
+    for (const [other, drag] of drags.current) {
+      if (other !== owner) {
+        drag.end(false);
+      }
+    }
+  };
+
   const begin = (
     app: HomeApp,
     at: Point,
     how: Gesture['how'],
-    { edge, onStart }: { edge?: Edge; onStart?: () => void } = {}
+    owner: string,
+    {
+      edge,
+      onEnd,
+      onStart,
+    }: { edge?: Edge; onEnd?: () => void; onStart?: () => void } = {}
   ) => {
+    drags.current.get(owner)?.end(false);
+
     const key = homeKey(app);
     const from = places.get(key);
     const frame = board.current?.closest('[data-slot=home-frame]');
 
     if (!area || !from || !frame) {
-      return undefined;
+      return;
     }
 
     const room = roomOf(app, area);
@@ -215,14 +230,17 @@ export function HomeBoard({
     let last: Rect | undefined;
     let latest: Lift | undefined;
 
-    dragged.current = false;
-    setGesture({ how });
+    setGesture((now) => (now?.lift ? now : { how, owner }));
 
-    return startDrag(frame, at, {
+    const drag = startDrag(frame, at, {
       onEnd: (kept) => {
-        setGesture(undefined);
+        drags.current.delete(owner);
+        onEnd?.();
+        setGesture((now) => (now?.owner === owner ? undefined : now));
         setTimeout(() => {
-          dragged.current = false;
+          if (dragged.current === owner) {
+            dragged.current = undefined;
+          }
         });
 
         if (latest && kept) {
@@ -260,13 +278,16 @@ export function HomeBoard({
         }
 
         last = landing;
-        setGesture({ how, lift: latest });
+        setGesture({ how, lift: latest, owner });
       },
       onStart: () => {
-        dragged.current = true;
+        endOthers(owner);
+        dragged.current = owner;
         onStart?.();
       },
     });
+
+    drags.current.set(owner, drag);
   };
 
   const press = (
@@ -289,18 +310,23 @@ export function HomeBoard({
       return;
     }
 
-    const drag = begin(app, { x: clientX, y: clientY }, 'press', {
-      edge,
-      onStart: () => currentTarget.setPointerCapture(pointerId),
-    });
-
+    const owner = `press ${pointerId}`;
     const stop = new AbortController();
     const { signal } = stop;
 
+    begin(app, { x: clientX, y: clientY }, 'press', owner, {
+      edge,
+      onEnd: () => stop.abort(),
+      onStart: () => currentTarget.setPointerCapture(pointerId),
+    });
+
+    if (!drags.current.has(owner)) {
+      return;
+    }
+
     const end = (event: PointerEvent) => {
       if (event.pointerId === pointerId) {
-        stop.abort();
-        drag?.end(event.type === 'pointerup');
+        drags.current.get(owner)?.end(event.type === 'pointerup');
       }
     };
 
@@ -308,10 +334,12 @@ export function HomeBoard({
       'pointermove',
       (event) => {
         if (event.pointerId === pointerId) {
-          drag?.move(
-            { x: event.clientX, y: event.clientY },
-            event.altKey || event.metaKey
-          );
+          drags.current
+            .get(owner)
+            ?.move(
+              { x: event.clientX, y: event.clientY },
+              event.altKey || event.metaKey
+            );
         }
       },
       { signal }
@@ -320,27 +348,25 @@ export function HomeBoard({
     window.addEventListener('pointercancel', end, { signal });
   };
 
-  const endGrab = (kept: boolean) => {
-    grabbing.current?.end(kept);
-    grabbing.current = undefined;
-  };
-
   const grab = (place: string, { at, free, phase, touch }: Grab) => {
     const app = apps.find((one) => fitKey(one) === place);
 
     if (phase === 'start') {
-      endGrab(false);
-      grabbing.current = app && begin(app, at, 'grab');
+      endOthers(place);
+
+      if (app) {
+        begin(app, at, 'grab', place);
+      }
 
       if (touch) {
         setArranging(true);
-        grabbing.current?.lift();
+        drags.current.get(place)?.lift();
         tick();
       }
     } else if (phase === 'move') {
-      grabbing.current?.move(at, free);
+      drags.current.get(place)?.move(at, free);
     } else {
-      endGrab(phase === 'drop');
+      drags.current.get(place)?.end(phase === 'drop');
     }
   };
 
@@ -350,7 +376,11 @@ export function HomeBoard({
     grabber.current = grab;
   });
 
-  useEffect(() => () => grabbing.current?.end(false), [grabbing]);
+  useEffect(() => {
+    const underWay = drags.current;
+
+    return () => underWay.forEach((drag) => drag.end(false));
+  }, [drags]);
 
   useEffect(() => {
     const frame = board.current?.closest('[data-slot=home-frame]');

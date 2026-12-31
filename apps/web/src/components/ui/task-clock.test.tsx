@@ -33,19 +33,17 @@ async function sequence(steps: Props[]) {
   return seen;
 }
 
-test('the hand turns with the wait and each wind-up adds a turn', async () => {
+test('the hand turns with the wait', async () => {
   expect([
     await hand({}),
     await hand({ progress: 0.5 }),
     await hand({ progress: Number.NaN }),
     await hand({ progress: 2 }),
-    await hand({ progress: 0.25, turns: 1 }),
   ]).toEqual([
     'rotate(0deg)',
     'rotate(180deg)',
     'rotate(0deg)',
     'rotate(360deg)',
-    'rotate(450deg)',
   ]);
 });
 
@@ -54,13 +52,37 @@ test('the hand turns on past twelve only when a new wait starts', async () => {
     await sequence([
       { progress: 0.75, since: 'foo' },
       { progress: 0.7, since: 'foo' },
-      { paused: true, progress: 0.1, since: 'foo' },
       { progress: 0.25, since: 'bar' },
+      { paused: true, progress: 0.1, since: 'bar' },
     ])
   ).toEqual([
     'rotate(270deg)',
     'rotate(252deg)',
-    'rotate(252deg)',
+    'rotate(450deg)',
     'rotate(450deg)',
   ]);
+});
+
+test('the hand winds one turn each time a task resumes', async () => {
+  expect(
+    await sequence([
+      { progress: 0.25 },
+      { paused: true, progress: 0.25 },
+      { progress: 0.25 },
+      { paused: true, progress: 0.25 },
+      { progress: 0.25 },
+    ])
+  ).toEqual([
+    'rotate(90deg)',
+    'rotate(90deg)',
+    'rotate(450deg)',
+    'rotate(450deg)',
+    'rotate(810deg)',
+  ]);
+});
+
+test('the hand winds once when it appears for a task you just approved', async () => {
+  const { screen } = await renderWithQuery(<TaskClock winds />);
+
+  await expect.poll(() => transform(screen.container)).toBe('rotate(360deg)');
 });

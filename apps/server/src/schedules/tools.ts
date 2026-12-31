@@ -43,7 +43,7 @@ import {
   scheduleUpdate,
 } from './actions';
 import { runTasks, shortenRuns } from './earlier-runs';
-import { UNDESCRIBED, cronError, findTask } from './service';
+import { checkEdit, findTask } from './service';
 
 const computerWords: Record<ComputerPlace, string> = {
   cloud: 'Runs on Lab’s computer',
@@ -161,20 +161,13 @@ const changing = agentTool(scheduleUpdate, {
 
     const task = await requireTask(ownerId, id);
 
-    const [nextCron, nextZone] = [
-      change.cron ?? task.cron,
-      change.timezone ?? task.timezone,
-    ];
+    const edit = checkEdit(task, change);
 
-    const invalid = cronError(nextCron, nextZone);
-
-    const words = invalid ? undefined : scheduleWords(nextCron, nextZone);
-
-    const retimed = nextCron !== task.cron || nextZone !== task.timezone;
-
-    if (invalid ?? (retimed && !words && change.description === undefined)) {
-      throw new HTTPException(400, { message: invalid ?? UNDESCRIBED });
+    if (edit.kind === 'invalid') {
+      throw new HTTPException(400, { message: edit.message });
     }
+
+    const { cron: nextCron, timezone: nextZone } = edit.next;
 
     return {
       approval: {
@@ -190,7 +183,7 @@ const changing = agentTool(scheduleUpdate, {
               : `Description: ${change.description}`,
             change.cron === undefined && change.timezone === undefined
               ? ''
-              : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
+              : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
             change.quiet === undefined ? '' : tells(change.quiet),
             change.computer ? computerWords[change.computer] : '',
             change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,

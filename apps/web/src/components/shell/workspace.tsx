@@ -29,6 +29,7 @@ import {
   useCurrentPath,
   usePathId,
   useShownPath,
+  useSkipClosed,
 } from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { pages } from '@/lib/pages';
@@ -340,6 +341,7 @@ export function Workspace() {
   const desktop = useMediaQuery('(min-width: 768px)');
 
   useTimezoneReport();
+  useSkipClosed();
 
   const tab = useTab();
 

@@ -69,6 +69,7 @@ export function StartComposer({
         own ? { onChange: setPlace, value: place ?? 'cloud' } : undefined
       }
       draft={draft}
+      draftId={draftKey}
       inputRef={inputRef}
       model={model}
       onAttachmentsChange={setAttachments}

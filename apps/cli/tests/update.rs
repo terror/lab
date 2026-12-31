@@ -31,6 +31,47 @@ Lab is running at http://localhost:3000
 }
 
 #[test]
+fn backup_failure_is_shown_when_lab_does_not_start_either() {
+  #[track_caller]
+  fn case(test: Test, stdout: &str) {
+    test
+      .answer("curl", DOWNLOAD)
+      .answer("docker compose --file compose.yaml.new --progress", "exit 1")
+      .answer(
+        "docker compose up --detach --quiet-pull --remove-orphans",
+        "exit 1",
+      )
+      .stderr(
+        "
+error: Could not back Lab up, so it wasn’t updated. The reason is above.
+  `docker compose --file compose.yaml.new --progress quiet run --rm --no-deps -T lab lab backup` failed: exit status: 1
+error: Lab did not start. The end of its log is above.
+  `docker compose up --detach --quiet-pull --remove-orphans --wait lab` failed: exit status: 1
+",
+      )
+      .stdout(stdout)
+      .failure();
+  }
+
+  case(
+    Test::new().args(["update", "bar"]),
+    "\
+Updating Lab from foo to bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+",
+  );
+
+  case(
+    Test::new().args(["start"]).interrupted(false, false),
+    "\
+Finishing the update to Lab bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+Going back to Lab foo
+",
+  );
+}
+
+#[test]
 fn backup_missing() {
   Test::new()
     .answer("curl", DOWNLOAD)
@@ -326,15 +367,8 @@ fn latest_is_installed() {
 
 #[test]
 fn older() {
-  let test = Test::new();
-
-  fs::write(
-    test.directory().join(".env"),
-    UPDATED.replace("bar", "0.10.0"),
-  )
-  .unwrap();
-
-  test
+  Test::new()
+    .installed(&UPDATED.replace("bar", "0.10.0"))
     .answer("curl", DOWNLOAD)
     .answer("docker compose --file compose.yaml.new --progress", SAVED)
     .args(["update", "0.9.0"])
@@ -353,17 +387,13 @@ Go back to the backup from just before you updated: find it with `./lab backups`
 
 #[test]
 fn older_failure() {
-  let test = Test::new();
-
-  fs::write(test.directory().join(".env"), "LAB_VERSION=0.10.0\n").unwrap();
-
-  test
+  Test::new()
+    .installed("LAB_VERSION=0.10.0\n")
     .answer(
       "curl",
       "printf '#!/bin/sh\necho foo >&2; exit 1\n' > lab.new",
     )
     .args(["update", "0.9.0"])
-    .settings("LAB_VERSION=0.10.0\n")
     .stderr("foo\n")
     .failure();
 }
@@ -430,4 +460,32 @@ bar
   );
   assert!(!test.directory().join("compose.yaml.old").exists());
   assert!(!test.directory().join("lab.old").exists());
+}
+
+#[test]
+fn success_survives_what_comes_after() {
+  let test = Test::new()
+    .answer("curl", DOWNLOAD)
+    .answer("docker compose --file compose.yaml.new --progress", SAVED)
+    .answer(
+      "docker compose logs --no-log-prefix --since",
+      "grep -q LAB_VERSION=foo .env || exit 1",
+    )
+    .answer(
+      "docker compose --profile computer config --images",
+      "exit 1",
+    )
+    .args(["update", "bar"])
+    .settings(UPDATED)
+    .stderr("warning: `docker compose logs --no-log-prefix --since  lab` failed: exit status: 1\n")
+    .stdout(
+      "\
+Updating Lab from foo to bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+Lab is running at http://localhost:3000
+",
+    )
+    .success();
+
+  assert!(!test.directory().join("update.json").exists());
 }

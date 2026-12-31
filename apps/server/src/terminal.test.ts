@@ -1,4 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import {
   beforeAll,
   beforeEach,
@@ -6,6 +7,7 @@ import {
   setDefaultTimeout,
   test,
 } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import {
   chmod,
   copyFile,
@@ -16,9 +18,9 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-import { signIn, signInAdmin } from '../test/auth';
+import { idOf, signIn, signInAdmin } from '../test/auth';
 import { answered, call, chat, send, settle } from '../test/client';
 import { script, toolCall } from '../test/models';
 import { db } from './core/db';
@@ -132,7 +134,10 @@ async function problem(...argv: string[]) {
 }
 
 async function sessions() {
-  return (await call(admin, 'GET', '/auth/list-sessions')).body.length;
+  return db.$count(
+    schema.session,
+    eq(schema.session.userId, await idOf(admin))
+  );
 }
 
 function cells(text: string) {
@@ -577,5 +582,26 @@ test('another computer can sign in, use Lab and sign out', async () => {
         'error: This works only in the folder Lab is in, on the computer that runs it\n',
       stdout: '',
     },
+  });
+});
+
+test('signing in again replaces a damaged account', async () => {
+  const account = join(folder, '.config/lab/account.json');
+
+  await mkdir(dirname(account), { recursive: true });
+  await writeFile(account, '');
+
+  const damaged = await away('chats');
+
+  const signedIn = await away('sign-in', server);
+
+  expect({
+    damaged: damaged.stderr.split('\n')[0],
+    signedIn: signedIn.stdout.split('Code: ')[1],
+    signedOut: await away('sign-out'),
+  }).toEqual({
+    damaged: `error: Could not read \`${account}\`. Run \`lab sign-in\` with your Lab’s address to sign in again.`,
+    signedIn: `Signed in to ${server} as foo@example.com\n`,
+    signedOut: { stderr: '', stdout: `Signed out of ${server}\n` },
   });
 });

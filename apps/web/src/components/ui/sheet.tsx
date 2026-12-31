@@ -7,7 +7,14 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 
 import { useReturnFocus } from './return-focus';
-import { type Side, pull, release, sizeOf, watchSwipeAway } from './swipe-away';
+import {
+  type Side,
+  pull,
+  release,
+  reset,
+  sizeOf,
+  watchSwipeAway,
+} from './swipe-away';
 import { keepOpenForToasts } from './toast-clicks';
 
 const SheetContext = React.createContext<
@@ -31,6 +38,7 @@ function useSheet() {
 
 function Sheet({
   onOpenChange,
+  open,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const content = React.useRef<HTMLDivElement>(null);
@@ -41,11 +49,18 @@ function Sheet({
     [onOpenChange]
   );
 
+  React.useLayoutEffect(() => {
+    if (open) {
+      reset({ content, overlay });
+    }
+  }, [open]);
+
   return (
     <SheetContext value={sheet}>
       <SheetPrimitive.Root
         data-slot='sheet'
         onOpenChange={onOpenChange}
+        open={open}
         {...props}
       />
     </SheetContext>
@@ -126,7 +141,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot='sheet-overlay'
       className={cn(
-        'fixed inset-0 z-50 bg-black/10 transition-opacity duration-base ease-out supports-backdrop-filter:backdrop-blur-xs motion-reduce:transition-none data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-closed:animate-out data-closed:ease-in data-closed:fade-out-0',
+        'fixed inset-0 z-50 bg-black/10 transition-opacity duration-base ease-out motion-reduce:transition-none pointer-coarse:bg-black/20 pointer-fine:supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-closed:animate-out data-closed:ease-in data-closed:fade-out-0',
         className
       )}
       {...props}
@@ -158,7 +173,7 @@ function SheetContent({
         data-slot='sheet-content'
         data-side={side}
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-slow ease-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:pb-safe-0 data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b motion-reduce:transition-none data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-[side=bottom]:data-open:slide-in-from-bottom data-[side=left]:data-open:slide-in-from-left data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-pulled:data-closed:ease-out data-[side=bottom]:data-closed:slide-out-to-bottom data-[side=left]:data-closed:slide-out-to-left data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10',
+          'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-slow ease-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:pb-safe-0 data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l motion-reduce:transition-none data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-[side=bottom]:data-open:slide-in-from-bottom data-[side=left]:data-open:slide-in-from-left data-[side=right]:data-open:slide-in-from-right-10 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-pulled:data-closed:ease-out data-[side=bottom]:data-closed:slide-out-to-bottom data-[side=left]:data-closed:slide-out-to-left data-[side=right]:data-closed:slide-out-to-right-10',
           className
         )}
         onEscapeKeyDown={(event) => {

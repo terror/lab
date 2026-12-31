@@ -2,12 +2,11 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, onTestFinished, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { connect } from '../test/agent';
-import { signIn, signInAdmin } from '../test/auth';
+import { idOf, signIn, signInAdmin } from '../test/auth';
 import {
   call,
   chat,
@@ -16,6 +15,7 @@ import {
   idle,
   raw,
   resetWorkspace,
+  saveTask,
   settle,
   toolDetails,
   upload,
@@ -139,22 +139,7 @@ test('the 0.13.0 lab program still gets its answers', async () => {
 
   const id = await create(headers);
 
-  const [row] = await db
-    .select({ ownerId: schema.conversation.ownerId })
-    .from(schema.conversation)
-    .where(eq(schema.conversation.id, id));
-
-  const [task] = await db
-    .insert(schema.scheduledTask)
-    .values({
-      cron: '0 9 * * *',
-      description: 'foo',
-      ownerId: row!.ownerId,
-      prompt: 'foo',
-      timezone: 'UTC',
-      title: 'foo',
-    })
-    .returning({ id: schema.scheduledTask.id });
+  const task = await saveTask(await idOf(headers));
 
   onTestFinished(async () => {
     await db.delete(schema.scheduledTask);
@@ -174,7 +159,7 @@ test('the 0.13.0 lab program still gets its answers', async () => {
 
   const personPath = `/people/${somebody.id}`;
 
-  const taskPath = `/schedules/${task!.id}`;
+  const taskPath = `/schedules/${task.id}`;
 
   const answers: Record<string, unknown> = {};
 
@@ -615,12 +600,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   const agents = await call(headers, 'GET', '/mcp/agents');
 
-  const [chatRow] = await db
-    .select({ ownerId: schema.conversation.ownerId })
-    .from(schema.conversation)
-    .where(eq(schema.conversation.id, id));
-
-  const { ownerId } = defined(chatRow);
+  const ownerId = await idOf(headers);
 
   const [{ id: connector }] = (await db
     .insert(schema.connector)
@@ -639,18 +619,12 @@ async function seed(headers: Headers): Promise<Fixtures> {
     value: JSON.stringify(secret),
   });
 
-  const [{ id: schedule }] = (await db
-    .insert(schema.scheduledTask)
-    .values({
-      conversationId: id,
-      cron: '0 9 * * *',
-      description: secret,
-      ownerId,
-      prompt: secret,
-      timezone: 'UTC',
-      title: secret,
-    })
-    .returning({ id: schema.scheduledTask.id })) as [{ id: number }];
+  const { id: schedule } = await saveTask(ownerId, {
+    conversationId: id,
+    description: secret,
+    prompt: secret,
+    title: secret,
+  });
 
   return {
     params: {

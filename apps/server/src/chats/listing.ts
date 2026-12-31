@@ -24,9 +24,8 @@ import { after, encode, sorts } from './cursor';
 import { flushProjections } from './projections';
 import { membership, unreadBy, unreadColumn } from './unread';
 
-export const listSchema = z.object({
+export const sharedSchema = z.object({
   cursor: z.string().min(1).max(2_000).optional(),
-  filter: z.enum(['all', 'pinned', 'recent']).default('all'),
   limit: z.coerce
     .number()
     .int()
@@ -34,6 +33,12 @@ export const listSchema = z.object({
     .max(100)
     .default(50)
     .describe('Show <COUNT> chats'),
+});
+
+export const listSchema = z.object({
+  cursor: sharedSchema.shape.cursor,
+  filter: z.enum(['all', 'pinned', 'recent']).default('all'),
+  limit: sharedSchema.shape.limit,
   project: z.coerce.number().int().positive().optional(),
   sort: sortSchema.default('activity'),
 });
@@ -88,20 +93,43 @@ function marksOf(
   return { ...marks, activity: listedActivity(marks) };
 }
 
+function placed(sort: z.infer<typeof sortSchema>) {
+  const { ascending, keys } = sorts[sort];
+
+  const order = ascending ? asc : desc;
+
+  const columns = keys(schema.conversation);
+
+  return {
+    order: [...columns.map((key) => order(key)), order(schema.conversation.id)],
+    position: sql<string[]>`array[${sql.join(
+      columns.map((key) => sql`(${key})::text`),
+      sql`, `
+    )}]`,
+  };
+}
+
+function paged<T extends { id: ConversationId; position: string[] }>(
+  rows: T[],
+  limit: number
+) {
+  const page = rows.slice(0, limit);
+
+  const last = page.at(-1);
+
+  return {
+    next: last && rows.length > limit ? encode(last.position, last.id) : null,
+    page,
+  };
+}
+
 export async function listConversations(
   user: User,
   { cursor, filter, limit, project, sort }: z.infer<typeof listSchema>
 ) {
   await flushProjections();
 
-  const { ascending, keys } = sorts[sort];
-
-  const order = ascending ? asc : desc;
-
-  const position = sql<string[]>`array[${sql.join(
-    keys(schema.conversation).map((key) => sql`(${key})::text`),
-    sql`, `
-  )}]`;
+  const { order, position } = placed(sort);
 
   const rows = await db
     .select({
@@ -125,18 +153,10 @@ export async function listConversations(
         cursor === undefined ? undefined : after(cursor, sort)
       )
     )
-    .orderBy(
-      ...keys(schema.conversation).map((key) => order(key)),
-      order(schema.conversation.id)
-    )
+    .orderBy(...order)
     .limit(limit + 1);
 
-  const page = rows.slice(0, limit);
-
-  const last = page.at(-1);
-
-  const next =
-    last && rows.length > limit ? encode(last.position, last.id) : undefined;
+  const { next, page } = paged(rows, limit);
 
   const busy = await running();
 
@@ -155,7 +175,7 @@ export async function listConversations(
       shared: row.sharedAt !== null,
       title: row.title,
     })),
-    next: next ?? null,
+    next,
   };
 }
 
@@ -181,10 +201,13 @@ export async function listActive(userId: string) {
   return rows.map(({ id, title }) => ({ id, title, waiting: asking.has(id) }));
 }
 
-const SHARED_LIMIT = 100;
-
-export async function listShared(userId: string) {
+export async function listShared(
+  userId: string,
+  { cursor, limit }: z.infer<typeof sharedSchema>
+) {
   await flushProjections();
+
+  const { order, position } = placed('activity');
 
   const table = schema.conversation;
 
@@ -194,6 +217,7 @@ export async function listShared(userId: string) {
     .select({
       id: table.id,
       ownerId: table.ownerId,
+      position,
       title: table.title,
       unread: unreadBy(userId),
     })
@@ -210,24 +234,30 @@ export async function listShared(userId: string) {
             isNull(table.pinnedAt),
             isNull(table.projectId)
           )
-        )
+        ),
+        cursor === undefined ? undefined : after(cursor, 'activity')
       )
     )
-    .orderBy(desc(table.lastMessageAt), desc(table.id))
-    .limit(SHARED_LIMIT);
+    .orderBy(...order)
+    .limit(limit + 1);
+
+  const { next, page } = paged(rows, limit);
 
   const busy = await running();
 
   const asking = await waitingFor(
     userId,
-    rows.filter(({ id }) => busy.has(id))
+    page.filter(({ id }) => busy.has(id))
   );
 
-  return rows.map(({ id, ownerId, title, unread }) => ({
-    ...marksOf(id, unread, { asking, busy }),
-    id,
-    owned: ownerId === userId,
-    shared: true,
-    title,
-  }));
+  return {
+    chats: page.map(({ id, ownerId, title, unread }) => ({
+      ...marksOf(id, unread, { asking, busy }),
+      id,
+      owned: ownerId === userId,
+      shared: true,
+      title,
+    })),
+    next,
+  };
 }

@@ -1,4 +1,4 @@
-import { CELL, rangeOf, topEdge } from '../pixels';
+import { CELL, rangeOf, snap, topEdge } from '../pixels';
 import type { Performer, Stage } from '../scene';
 
 const GROUND_GAP = 26;
@@ -113,7 +113,7 @@ export function sprouts(_day: Date, random = Math.random): Performer {
       context.fillRect(0, floor, stage.width, SOIL * CELL);
 
       for (const each of ground) {
-        const x = Math.floor((each.along * stage.width) / CELL) * CELL;
+        const x = snap(each.along * stage.width);
 
         paint(context, stage, each, { x, y: floor });
       }

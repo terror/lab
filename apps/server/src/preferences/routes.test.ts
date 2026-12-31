@@ -3,7 +3,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, chat, saying, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
@@ -123,10 +123,10 @@ test('preferences are shared by the settings and the agent', async () => {
 test('saved preferences gain new settings and lose removed ones', async () => {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'GET', '/auth/get-session');
+  const id = await idOf(headers);
 
   await harness().commit(async (tx) => {
-    const doc = await tx.doc(userDocs.preferences, body.user.id, null);
+    const doc = await tx.doc(userDocs.preferences, id, null);
 
     Object.assign(doc, { foo: 'bar', theme: 'dark' });
     delete (doc as Partial<typeof doc>).fontSize;

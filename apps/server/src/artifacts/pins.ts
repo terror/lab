@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { keepsApps } from '../core/records';
+import { keepsApps, ofApp } from '../core/records';
 import { findProject } from '../projects/service';
 import { readArtifact } from '../transcript/artifacts';
 
@@ -79,24 +79,12 @@ export async function seeArtifact(
   await db
     .update(table)
     .set({ seenVersion: version })
-    .where(
-      and(
-        eq(table.conversationId, conversationId),
-        eq(table.artifactId, artifactId)
-      )
-    );
+    .where(ofApp(table, { artifactId, conversationId }));
 }
 
 export async function unpinArtifact(
   conversationId: ConversationId,
   artifactId: string
 ) {
-  await db
-    .delete(table)
-    .where(
-      and(
-        eq(table.conversationId, conversationId),
-        eq(table.artifactId, artifactId)
-      )
-    );
+  await db.delete(table).where(ofApp(table, { artifactId, conversationId }));
 }

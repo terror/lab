@@ -1,15 +1,11 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { chat, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('files too large to read or save are refused without loading them whole', async () => {
   const headers = await signIn();

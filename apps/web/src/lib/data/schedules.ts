@@ -1,12 +1,15 @@
+import { subscribeHidden } from '@/lib/feel/hidden';
 import {
   infiniteQueryOptions,
   queryOptions,
   useMutation,
+  useQueryClient,
 } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { call, client } from './client';
+import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
 
 export type ScheduledTask = InferResponseType<
@@ -44,11 +47,12 @@ export function taskRunsQueryOptions(id: number) {
 }
 
 function subscribeReturn(listener: () => void) {
-  document.addEventListener('visibilitychange', listener);
+  const stop = subscribeHidden(listener);
+
   window.addEventListener('focus', listener);
 
   return () => {
-    document.removeEventListener('visibilitychange', listener);
+    stop();
     window.removeEventListener('focus', listener);
   };
 }
@@ -95,8 +99,19 @@ export function changeTask({
   );
 }
 
-export function runTask(id: number) {
+function runTask(id: number) {
   return call(client.schedules[':id'].run.$post({ param: { id: String(id) } }));
+}
+
+export function useRunTask(
+  onSuccess?: (result: Awaited<ReturnType<typeof runTask>>) => Promise<void>
+) {
+  const queryClient = useQueryClient();
+
+  return useScheduleAction(runTask, async (result) => {
+    await queryClient.invalidateQueries({ queryKey: chatKeys.all });
+    await onSuccess?.(result);
+  });
 }
 
 export function deleteTask(id: number) {

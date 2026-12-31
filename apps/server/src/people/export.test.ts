@@ -5,7 +5,7 @@ import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   artifactChat,
   branch,
@@ -250,10 +250,10 @@ test('users can export their artifacts, files and usage', async () => {
 test('users can export which shared chats they are in', async () => {
   const [owner, member] = [await signIn(), await signIn()];
 
-  const { id: memberId } = (await call(member, 'GET', '/auth/get-session')).body
-    .user;
-
-  const id = await chat(owner, { content: 'foo', people: [memberId] });
+  const id = await chat(owner, {
+    content: 'foo',
+    people: [await idOf(member)],
+  });
 
   await settle();
 

@@ -41,19 +41,31 @@ export const SIGN_IN_PLACES = ['settings', 'welcome'] as const;
 
 export type SignInPlace = (typeof SIGN_IN_PLACES)[number];
 
+type SignIn = {
+  client?: OAuthClientInformationMixed;
+  from?: SignInPlace;
+  nonce: string;
+  verifier: string;
+};
+
 type AuthState = {
   client?: OAuthClientInformationMixed;
   credential?: Credential;
-  pending?: { from?: SignInPlace; nonce: string; verifier: string };
+  pending?: SignIn;
 };
+
+const clientSchema = OAuthClientInformationFullSchema.or(
+  OAuthClientInformationSchema
+)
+  .optional()
+  .catch(undefined);
 
 const stateSchema = z.object({
   apiKey: z.string().optional(),
-  client: OAuthClientInformationFullSchema.or(OAuthClientInformationSchema)
-    .optional()
-    .catch(undefined),
+  client: clientSchema,
   from: z.enum(SIGN_IN_PLACES).optional().catch(undefined),
   nonce: z.string().optional(),
+  pendingClient: clientSchema,
   tokens: OAuthTokensSchema.optional().catch(undefined),
   verifier: z.string().optional(),
 });
@@ -100,12 +112,15 @@ function opened(
     return {};
   }
 
-  const { client, from, nonce, verifier } = saved;
+  const { client, from, nonce, pendingClient = client, verifier } = saved;
 
   return {
     client,
     credential: credentialOf(saved),
-    pending: nonce && verifier ? { from, nonce, verifier } : undefined,
+    pending:
+      nonce && verifier
+        ? { client: pendingClient, from, nonce, verifier }
+        : undefined,
   };
 }
 
@@ -138,7 +153,14 @@ async function change(
     const { client, credential, pending } = next(opened(connectorId, row));
 
     const state = sealSecret(
-      { client, ...credential, ...pending },
+      {
+        client,
+        ...credential,
+        from: pending?.from,
+        nonce: pending?.nonce,
+        pendingClient: pending?.client,
+        verifier: pending?.verifier,
+      },
       `connector:${connectorId}`
     );
 
@@ -177,24 +199,18 @@ export function saveKey(
   );
 }
 
-async function clientInformation({ id, url }: Target) {
+function serviceClient(url: string) {
   const service = connectorService(url);
 
-  if (service) {
-    return {
+  return (
+    service && {
       ...clientMetadata,
       client_id: service.clientId,
       client_secret: service.clientSecret,
       issuer: service.issuer,
       token_endpoint_auth_method: 'client_secret_post',
-    };
-  }
-
-  return (await load(id)).client;
-}
-
-export async function connectorIssuer(connector: Target) {
-  return (await clientInformation(connector))?.issuer;
+    }
+  );
 }
 
 export async function signInScope(serverUrl: string, fetchFn: Fetch) {
@@ -217,10 +233,12 @@ export function stateConnector(state: string) {
   return Number.isInteger(id) && id > 0 ? id : undefined;
 }
 
-export async function checkState(connectorId: number, state: string) {
+export async function startedSignIn(connectorId: number, state: string) {
   const { pending } = await load(connectorId);
 
-  return pending !== undefined && state === `${connectorId}.${pending.nonce}`;
+  return pending && state === `${connectorId}.${pending.nonce}`
+    ? pending
+    : undefined;
 }
 
 export async function signInPlace(connectorId: number): Promise<SignInPlace> {
@@ -229,7 +247,11 @@ export async function signInPlace(connectorId: number): Promise<SignInPlace> {
   return pending?.from ?? 'settings';
 }
 
-export async function finishAuthorization(connectorId: number) {
+export function signInIssuer({ url }: Target, { client }: SignIn) {
+  return (serviceClient(url) ?? client)?.issuer;
+}
+
+export async function cancelSignIn(connectorId: number) {
   await change(connectorId, (current) => ({ ...current, pending: undefined }));
 }
 
@@ -312,46 +334,31 @@ function renewalRefused(connectorId: number, current: AuthState) {
   return token !== undefined && refused.get(connectorId) === token;
 }
 
-export function connectorAuth(
-  connector: Target,
-  onRedirect?: (url: URL) => void,
+const signInProvider = {
+  clientMetadata,
+  codeVerifier: () => {
+    throw new Error('Start signing in to this connector again.');
+  },
+  redirectToAuthorization: () => undefined,
+  redirectUrl,
+  saveCodeVerifier: () => undefined,
+  saveTokens: () => undefined,
+  tokens: () => undefined,
+  ...(new URL(env.LAB_ORIGIN).protocol === 'https:' && { clientMetadataUrl }),
+} satisfies Omit<OAuthClientProvider, 'clientInformation'>;
+
+export function startingAuth(
+  { id, url }: Target,
+  onRedirect: (url: URL) => void,
   from?: SignInPlace
 ): OAuthClientProvider {
-  const { id: connectorId, url } = connector;
-
-  const interactive = onRedirect !== undefined;
-
   const nonce = randomUUID();
 
+  let client: OAuthClientInformationMixed | undefined;
+
   return {
-    clientInformation: () => clientInformation(connector),
-    clientMetadata,
-    ...(new URL(env.LAB_ORIGIN).protocol === 'https:' && { clientMetadataUrl }),
-    codeVerifier: async () => {
-      const { pending } = await load(connectorId);
-
-      if (!pending) {
-        throw new Error('Start signing in to this connector again.');
-      }
-
-      return pending.verifier;
-    },
-    invalidateCredentials: async (scope) => {
-      const cleared: Record<typeof scope, (current: AuthState) => AuthState> = {
-        all: ({ credential }) => ({
-          credential: credential?.kind === 'key' ? credential : undefined,
-        }),
-        client: (current) => ({ ...current, client: undefined }),
-        discovery: (current) => current,
-        tokens: (current) =>
-          renewalRefused(connectorId, current)
-            ? { ...current, credential: undefined }
-            : current,
-        verifier: (current) => ({ ...current, pending: undefined }),
-      };
-
-      await change(connectorId, cleared[scope]);
-    },
+    ...signInProvider,
+    clientInformation: () => serviceClient(url) ?? client,
     redirectToAuthorization: (target) => {
       const parameters = connectorService(url)?.parameters ?? {};
 
@@ -359,39 +366,82 @@ export function connectorAuth(
         target.searchParams.set(name, value);
       }
 
-      onRedirect?.(target);
+      onRedirect(target);
     },
-    redirectUrl,
-    saveClientInformation: (client) =>
-      change(connectorId, (current) => ({ ...current, client })),
-    saveCodeVerifier: async (verifier) => {
-      if (interactive) {
-        await change(connectorId, (current) => ({
-          ...current,
-          pending: { from, nonce, verifier },
-        }));
-      }
+    saveClientInformation: (registered) => {
+      client = registered;
     },
-    saveTokens: (tokens) =>
-      change(connectorId, (current) => ({
+    saveCodeVerifier: (verifier) =>
+      change(id, (current) => ({
         ...current,
-        credential: { kind: 'oauth', tokens },
+        pending: { client, from, nonce, verifier },
       })),
-    state: () => `${connectorId}.${nonce}`,
-    tokens: async () =>
-      interactive ? undefined : tokensOf(await load(connectorId)),
+    state: () => `${id}.${nonce}`,
   };
 }
 
-export function renewalAuth(connector: Target): OAuthClientProvider {
-  const provider = connectorAuth(connector);
+export function finishingAuth(
+  { id, url }: Target,
+  { client: registered, nonce, verifier }: SignIn
+): OAuthClientProvider {
+  let client = registered;
 
   return {
-    ...provider,
+    ...signInProvider,
+    clientInformation: () => serviceClient(url) ?? client,
+    codeVerifier: () => verifier,
+    saveClientInformation: (bound) => {
+      client = bound;
+    },
+    saveTokens: (tokens) =>
+      change(id, ({ pending }) => ({
+        client,
+        credential: { kind: 'oauth', tokens },
+        pending: pending?.nonce === nonce ? undefined : pending,
+      })),
+  };
+}
+
+export function renewalAuth({ id, url }: Target): OAuthClientProvider {
+  let signIn: Pick<AuthState, 'client'> | undefined;
+
+  const ours = ({ client }: AuthState) =>
+    !signIn || client?.client_id === signIn.client?.client_id;
+
+  const current = async () => {
+    const state = await load(id);
+
+    signIn ??= { client: state.client };
+
+    return ours(state) ? state : signIn;
+  };
+
+  const changeOurs = (next: (state: AuthState) => AuthState) =>
+    change(id, (state) => (ours(state) ? next(state) : state));
+
+  return {
+    ...signInProvider,
+    clientInformation: async () =>
+      serviceClient(url) ?? (await current()).client,
     invalidateCredentials: async (scope) => {
-      if (scope !== 'all') {
-        await provider.invalidateCredentials?.(scope);
+      if (scope === 'tokens') {
+        await changeOurs((state) =>
+          renewalRefused(id, state)
+            ? { ...state, credential: undefined }
+            : state
+        );
       }
     },
+    saveClientInformation: async (client) => {
+      await changeOurs((state) => ({ ...state, client }));
+
+      signIn = { client };
+    },
+    saveTokens: (tokens) =>
+      changeOurs((state) => ({
+        ...state,
+        credential: { kind: 'oauth', tokens },
+      })),
+    tokens: async () => tokensOf(await current()),
   };
 }

@@ -4,12 +4,14 @@ use super::*;
 pub(crate) struct Origin(String);
 
 impl Origin {
-  const THIS_COMPUTER: [&str; 2] = ["127.0.0.1", "localhost"];
+  const THIS_COMPUTER: [&str; 3] = ["127.0.0.1", "[::1]", "localhost"];
 
   pub(crate) fn is_local(&self) -> bool {
-    let (_, host) = self.0.split_once("://").unwrap();
-
-    Self::THIS_COMPUTER.contains(&name(host))
+    self.0.parse::<Uri>().is_ok_and(|uri| {
+      uri
+        .host()
+        .is_some_and(|host| Self::THIS_COMPUTER.contains(&host))
+    })
   }
 }
 
@@ -29,28 +31,30 @@ impl FromStr for Origin {
   type Err = OriginError;
 
   fn from_str(text: &str) -> Result<Self, Self::Err> {
-    let text = text.strip_suffix('/').unwrap_or(text);
+    let (scheme, rest) = text.split_once("://").ok_or(OriginError::Incomplete)?;
 
-    let (scheme, host) = text.split_once("://").ok_or(OriginError::Incomplete)?;
+    let host = rest.strip_suffix('/').unwrap_or(rest);
 
-    let name = name(host);
+    if host.is_empty() || host.starts_with(':') {
+      return Err(OriginError::Incomplete);
+    }
+
+    let authority = host
+      .parse::<Authority>()
+      .ok()
+      .filter(|authority| !authority.as_str().contains('@'))
+      .ok_or(OriginError::Path)?;
 
     match scheme {
-      "http" if !Self::THIS_COMPUTER.contains(&name) => return Err(OriginError::Insecure),
-      "http" | "https" if !name.is_empty() => {}
+      "http" if !Self::THIS_COMPUTER.contains(&authority.host()) => {
+        return Err(OriginError::Insecure);
+      }
+      "http" | "https" => {}
       _ => return Err(OriginError::Incomplete),
     }
 
-    if host.contains(|c: char| c == '/' || c.is_whitespace()) {
-      return Err(OriginError::Path);
-    }
-
-    Ok(Self(text.into()))
+    Ok(Self(format!("{scheme}://{authority}")))
   }
-}
-
-fn name(host: &str) -> &str {
-  host.split_once(':').map_or(host, |(name, _port)| name)
 }
 
 #[cfg(test)]
@@ -66,6 +70,7 @@ mod tests {
 
     case("http://127.0.0.1", "http://127.0.0.1");
     case("http://localhost:3000", "http://localhost:3000");
+    case("http://[::1]:3000", "http://[::1]:3000");
     case("https://foo.example/", "https://foo.example");
   }
 
@@ -80,10 +85,14 @@ mod tests {
     case("foo.example", OriginError::Incomplete);
     case("ftp://foo.example", OriginError::Incomplete);
     case("https://", OriginError::Incomplete);
+    case("https://:443", OriginError::Incomplete);
     case("http://foo.example", OriginError::Insecure);
     case("http://localhost.foo.example", OriginError::Insecure);
     case("http://localhost:3000/foo", OriginError::Path);
     case("https://foo.example/bar", OriginError::Path);
+    case("https://foo.example?bar", OriginError::Path);
+    case("https://foo.example#bar", OriginError::Path);
+    case("https://bar@foo.example", OriginError::Path);
     case("https://foo bar", OriginError::Path);
   }
 

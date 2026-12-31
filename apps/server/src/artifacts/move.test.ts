@@ -15,6 +15,7 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, blocked, person, say, status } from '../../test/people';
+import { withPictures } from '../../test/pictures';
 import { db } from '../core/db';
 import { env } from '../env';
 import { models } from '../models/models';
@@ -66,11 +67,7 @@ test('an app keeps its pictures when its project is deleted forever', async () =
   });
 
   const from = await chat(owner.headers, {
-    attachments: [
-      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-    ],
-    content: 'foo',
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+    ...withPictures('foo'),
     projectId: body.project.id,
   });
 
@@ -104,24 +101,11 @@ test('an app keeps its pictures when its project is deleted forever', async () =
 test('an app keeps its pictures once the last fork of its chat is deleted forever', async () => {
   const owner = await person();
 
-  const model = {
-    id: 'anthropic/claude-haiku-5.5',
-    provider: 'vercel-ai-gateway',
-  };
-
-  const picture = (name: string) => ({
-    attachments: [
-      { data: btoa(name), mimeType: 'image/png', name, type: 'image' },
-    ],
-    content: 'foo',
-    model,
-  });
-
-  const from = await chat(owner.headers, picture('foo'));
+  const from = await chat(owner.headers, withPictures('foo'));
 
   const fork = await branch(owner.headers, from, { kind: 'fork' });
 
-  const { content, ...second } = picture('bar');
+  const { content, ...second } = withPictures('bar');
 
   await say(owner, from, content, second);
   await settle(from);
@@ -168,13 +152,7 @@ test('an app keeps its pictures once the last fork of its chat is deleted foreve
 test('a branch of a moved app’s chat keeps its pictures', async () => {
   const owner = await person();
 
-  const from = await chat(owner.headers, {
-    attachments: [
-      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-    ],
-    content: 'foo',
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
-  });
+  const from = await chat(owner.headers, withPictures('foo'));
 
   const [{ id: image }] = (await call(owner.headers, 'GET', '/library')).body
     .items;
@@ -216,11 +194,7 @@ test('every app of a shared chat keeps its picture when the chat is deleted fore
   const [owner, member] = await Promise.all([person(), person()]);
 
   const from = await chat(owner.headers, {
-    attachments: [
-      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-    ],
-    content: 'foo',
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+    ...withPictures('foo'),
     people: [member.id],
   });
 

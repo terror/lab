@@ -15,7 +15,7 @@ import { useThread } from '@/components/chat/thread-state';
 import { useTranscript } from '@/components/chat/transcript-state';
 import { useVersions } from '@/components/chat/versions';
 import { type Voice, voicesOf } from '@/components/chat/voices';
-import { useRunTrace } from '@/components/chats/chat-trace';
+import { useTrace } from '@/components/chats/chat-trace';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
@@ -31,7 +31,7 @@ import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useArrivals } from '@/lib/feel/glide';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { wantsAnswer } from '@lab/protocol/messages';
 import {
@@ -157,7 +157,7 @@ function ConversationView({
     find.row !== undefined || side !== undefined
   );
 
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   const { committed, rows, running } = transcript;
 
@@ -173,7 +173,7 @@ function ConversationView({
 
   const reader = summary.data?.owned === false;
 
-  const trace = useRunTrace({ id, owned: summary.data?.owned === true });
+  const trace = useTrace({ id, owned: summary.data?.owned === true });
 
   const shared = Boolean(summary.data?.shared);
 

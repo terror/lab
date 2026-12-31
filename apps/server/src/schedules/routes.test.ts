@@ -232,7 +232,7 @@ test('tasks skip runs while their chat is in the trash', async () => {
   });
 });
 
-test('changing what a task does asks first, and removed users’ tasks stop', async () => {
+test('changing what a task does asks first, and the runs a removed user missed are skipped', async () => {
   const headers = await signIn();
 
   await ask(headers, 'approved');
@@ -255,11 +255,18 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   env.LAB_ALLOWED_EMAILS = [];
 
-  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  const now = new Date('2026-01-01T00:00:30Z');
+
+  await runDueTasks(now);
+
+  env.LAB_ALLOWED_EMAILS = ['*'];
+
+  await runDueTasks(now);
 
   const [stored] = await db
     .select({
       lastRunAt: schema.scheduledTask.lastRunAt,
+      nextRunAt: schema.scheduledTask.nextRunAt,
       prompt: schema.scheduledTask.prompt,
     })
     .from(schema.scheduledTask)
@@ -267,7 +274,11 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   expect({ declined, stored }).toEqual({
     declined: ['The user declined to change this task.'],
-    stored: { lastRunAt: null, prompt: 'bar' },
+    stored: {
+      lastRunAt: null,
+      nextRunAt: new Date('2026-01-01T09:00:00Z'),
+      prompt: 'bar',
+    },
   });
 });
 
@@ -383,7 +394,7 @@ test('you can change a task yourself, and its description follows', async () => 
   });
 });
 
-test('a task with no runs left can be paused but not resumed', async () => {
+test('a task with no runs left can be paused and changed but not resumed', async () => {
   const headers = await signIn();
 
   const id = await chat(headers, { content: 'foo' });
@@ -402,11 +413,26 @@ test('a task with no runs left can be paused but not resumed', async () => {
 
   const paused = await change(false);
 
+  script(
+    toolCall(
+      'schedule_update',
+      { id: finished?.id ?? 0, prompt: 'qux' },
+      'foo'
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  await answered(headers, [['foo', 'approved']]);
+
+  const [changed] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
   expect({
     paused: [paused.status, paused.body.task?.enabled],
+    prompt: changed.prompt,
     resumed: await change(true),
   }).toEqual({
     paused: [200, false],
+    prompt: 'qux',
     resumed: {
       body: { error: 'Invalid schedule: it never runs.' },
       status: 400,
@@ -708,7 +734,18 @@ test('a task that could not start says why until it next runs', async () => {
 
   const provider = await miss(null);
 
-  spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
+  const conversation = spyOn(harness(), 'conversation');
+
+  conversation.mockRejectedValueOnce(new Error('foo'));
+
+  const waiting = await miss(id);
+
+  await db
+    .update(schema.scheduledRun)
+    .set({ startedAt: new Date(Date.now() - 5 * 60_000) })
+    .where(eq(schema.scheduledRun.taskId, created.id));
+
+  conversation.mockRejectedValueOnce(new Error('foo'));
 
   const unexpected = await miss(id);
 
@@ -718,15 +755,18 @@ test('a task that could not start says why until it next runs', async () => {
 
   await settle(id);
 
-  expect({ before, provider, ran, unexpected }).toEqual({
+  const provided = 'Add a provider in settings to start chatting';
+
+  expect({ before, provider, ran, unexpected, waiting }).toEqual({
     before: null,
-    provider: 'Add a provider in settings to start chatting',
+    provider: provided,
     ran: null,
     unexpected: 'Something went wrong',
+    waiting: provided,
   });
 });
 
-test('a run that hits a passing problem is tried again', async () => {
+test('a run that hits a passing problem is tried again, however late it starts', async () => {
   const headers = await signIn();
 
   const { id } = await ask(headers, 'approved');
@@ -738,8 +778,8 @@ test('a run that hits a passing problem is tried again', async () => {
 
   spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
 
-  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
-  await runDueTasks(new Date('2026-01-01T00:01:00Z'));
+  await runDueTasks(new Date('2026-01-01T00:10:00Z'));
+  await runDueTasks(new Date('2026-01-01T00:10:30Z'));
   await settle(id);
 
   const [{ id: taskId, lastError, lastRunAt }] = (
@@ -755,7 +795,7 @@ test('a run that hits a passing problem is tried again', async () => {
     runs: runs.map(({ status }: { status: string }) => status),
   }).toEqual({
     lastError: null,
-    lastRunAt: '2026-01-01T00:01:00.000Z',
+    lastRunAt: '2026-01-01T00:10:30.000Z',
     runs: ['done'],
   });
 });
@@ -1108,6 +1148,30 @@ test('runs that overlap share one new chat', async () => {
   ]);
 
   expect(await chatCount(headers)).toBe(2);
+});
+
+test('a run tried again in a chat another run started still finishes', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const id = await loseChat(headers);
+
+  spyOn(harness(), 'createConversation').mockRejectedValueOnce(
+    new Error('foo')
+  );
+
+  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  await call(headers, 'POST', `/schedules/${id}/run`);
+  await runDueTasks(new Date('2026-01-01T00:01:00Z'));
+  await settle();
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${id}/runs`)).body;
+
+  expect(runs.map(({ status }: { status: string }) => status)).toEqual([
+    'done',
+    'done',
+  ]);
 });
 
 test('stopping an answer does not hand back a scheduled prompt', async () => {

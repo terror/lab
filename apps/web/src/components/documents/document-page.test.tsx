@@ -36,11 +36,17 @@ const layout =
 async function open({
   content,
   kind,
+  versions = [saved(1)],
 }: {
   content: Blob;
   kind: keyof typeof documentTypes;
+  versions?: ReturnType<typeof saved>[];
 }) {
-  const state = { down: false, stale: false, versions: [saved(1)] };
+  const state = {
+    restored: Promise.resolve(),
+    refusal: 0,
+    versions,
+  };
   const requests = new Array<string>();
 
   const load = window.fetch;
@@ -57,12 +63,12 @@ async function open({
     if (method === 'POST' || method === 'PUT') {
       requests.push(`${method} ${pathname}`);
 
-      if (state.down) {
-        return Response.json({ error: 'foo' }, { status: 503 });
+      if (state.refusal > 0) {
+        return Response.json({ error: 'foo' }, { status: state.refusal });
       }
 
-      if (state.stale) {
-        return Response.json({ error: 'foo' }, { status: 409 });
+      if (pathname.endsWith('/restore')) {
+        await state.restored;
       }
 
       const next = saved(state.versions.length + 1);
@@ -117,7 +123,7 @@ async function open({
     routeTree: root.addChildren([chat.addChildren([page]), other]),
   });
 
-  const { screen } = await renderWithQuery(
+  const { client, screen } = await renderWithQuery(
     <div style={{ display: 'flex', height: 600 }}>
       <style>{layout}</style>
       <RouterProvider router={router as never} />
@@ -125,7 +131,7 @@ async function open({
     </div>
   );
 
-  return { requests, router, screen, state };
+  return { client, requests, router, screen, state };
 }
 
 async function openWord() {
@@ -176,7 +182,7 @@ test('choosing the version already open keeps edits that aren’t saved', async 
     .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
     .toBeVisible();
 
-  state.down = true;
+  state.refusal = 503;
 
   await userEvent.keyboard('baz');
 
@@ -191,10 +197,10 @@ test('choosing the version already open keeps edits that aren’t saved', async 
   await expect.element(failed).toBeVisible();
 }, 90_000);
 
-test('a file someone else changed is not overwritten', async () => {
+test('a file someone else changed is not overwritten, also when you keep typing', async () => {
   const { requests, screen, state } = await openWord();
 
-  state.stale = true;
+  state.refusal = 409;
 
   await screen.getByText('foo', { exact: true }).click({ force: true });
   await userEvent.keyboard('bar');
@@ -205,11 +211,16 @@ test('a file someone else changed is not overwritten', async () => {
     })
     .toBeVisible();
 
+  await userEvent.keyboard('baz');
+
   state.versions = [saved(2), ...state.versions];
 
   await screen
     .getByRole('button', { name: 'Version 1' })
     .click({ timeout: 30_000 });
+
+  expect(requests).toHaveLength(1);
+
   await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
 
   await expect.poll(() => requests.length).toBe(2);
@@ -218,6 +229,31 @@ test('a file someone else changed is not overwritten', async () => {
 
   await expect
     .element(screen.getByRole('button', { name: 'Version 2' }))
+    .toBeVisible();
+}, 90_000);
+
+test('picking a version someone else just saved keeps what isn’t saved yet', async () => {
+  const { client, screen, state } = await openWord();
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Not saved yet', { exact: true }))
+    .toBeVisible();
+
+  state.refusal = 409;
+  state.versions = [saved(2), ...state.versions];
+
+  await client.invalidateQueries();
+
+  await screen.getByRole('button', { name: 'Version 1' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Download my copy' }), {
+      timeout: 30_000,
+    })
     .toBeVisible();
 }, 90_000);
 
@@ -268,4 +304,107 @@ test('rows can’t be added to a workbook with a table', async () => {
   await router.navigate({ to: '/' });
 
   expect(requests).toEqual([]);
+}, 90_000);
+
+test('restoring a version leaves the latest one you went back to', async () => {
+  const { requests, screen, state } = await openWord();
+
+  const text = screen.getByText('foo', { exact: true });
+
+  await text.click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  const restored = Promise.withResolvers<void>();
+
+  state.restored = restored.promise;
+
+  const latest = screen.getByRole('button', { name: 'Version 2' });
+
+  await latest.click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+  await screen.getByRole('button', { name: 'Restore' }).click();
+  await screen.getByRole('button', { name: 'Back to latest' }).click();
+  await expect.element(latest).toBeVisible();
+  await text.click({ force: true });
+  await userEvent.keyboard('baz');
+
+  await expect
+    .element(screen.getByText('Not saved yet', { exact: true }))
+    .toBeVisible();
+
+  restored.resolve();
+
+  await expect
+    .poll(() => requests, { timeout: 30_000 })
+    .toEqual([
+      'POST /api/conversations/1/documents',
+      'POST /api/documents/bar/restore',
+      'PUT /api/documents/bar',
+    ]);
+}, 90_000);
+
+test('a save that fails can be tried again, and leaving before that asks first', async () => {
+  const { requests, router, screen, state } = await openWord();
+
+  state.refusal = 500;
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  const retry = screen.getByRole('button', { name: 'Retry' });
+
+  await expect.element(retry, { timeout: 30_000 }).toBeVisible();
+
+  void router.navigate({ to: '/' });
+
+  const leaving = screen.getByRole('alertdialog', {
+    name: 'Leave without saving?',
+  });
+
+  await leaving.getByRole('button', { name: 'Cancel' }).click();
+  await expect.element(leaving).not.toBeInTheDocument();
+
+  state.refusal = 0;
+  requests.length = 0;
+
+  await retry.click();
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  expect({ path: router.state.location.pathname, requests }).toEqual({
+    path: '/documents/1/upload-1',
+    requests: ['POST /api/conversations/1/documents'],
+  });
+}, 90_000);
+
+test('an earlier version can be restored', async () => {
+  const { requests, screen, state } = await open({
+    content: wordDocument,
+    kind: 'docx',
+    versions: [saved(2), saved(1)],
+  });
+
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+
+  await expect
+    .element(screen.getByText('You’re looking at version 1'))
+    .toBeVisible();
+
+  await screen.getByRole('button', { name: 'Restore' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Version 3' }))
+    .toBeVisible();
+
+  expect([requests, state.versions.length]).toEqual([
+    ['POST /api/documents/bar/restore'],
+    3,
+  ]);
 }, 90_000);

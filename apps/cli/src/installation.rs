@@ -16,6 +16,7 @@ impl Installation {
   const PROJECT: &str = "label=com.docker.compose.project=lab-server";
   const SETTINGS: &str = ".env";
   const SETUP_LINK: &str = "Open this link to set up Lab: ";
+  const VOLUME: &str = "name=lab-server_postgres";
 
   pub(crate) fn admin_link(&self) -> Result<String> {
     let output = self
@@ -110,6 +111,14 @@ impl Installation {
     let folder = Self::find_folder()?;
 
     Ok(FOLDER.get_or_init(|| folder).clone())
+  }
+
+  pub(crate) fn has_database() -> Result<bool> {
+    let volumes = Command::new("docker")
+      .args(["volume", "ls", "--quiet", "--filter", Self::VOLUME])
+      .read()?;
+
+    Ok(!volumes.is_empty())
   }
 
   pub(crate) fn healthy(&self) -> bool {
@@ -250,11 +259,10 @@ impl Installation {
   pub(crate) fn restore(&self, backup: &Backup) -> Result {
     self.require(backup)?;
 
-    let restored = self.put_back(backup, self.outside());
-
-    self.start()?;
-
-    restored
+    match self.put_back(backup, self.outside()) {
+      Err(err) => err.after(self.start()),
+      Ok(()) => self.start(),
+    }
   }
 
   pub(crate) fn running(&self) -> Result<bool> {
@@ -333,8 +341,10 @@ impl Installation {
 
     println!("Lab is running at {}", self.settings.origin()?)?;
 
-    if let Some(link) = self.setup_link()? {
-      println!("{link}")?;
+    match self.setup_link() {
+      Err(err) => err.warn(),
+      Ok(None) => {}
+      Ok(Some(link)) => println!("{link}")?,
     }
 
     Ok(())

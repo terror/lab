@@ -16,23 +16,22 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
 import { useSampleSupport } from '@/lib/data/capabilities';
-import { chatKeys, useUnreadChats } from '@/lib/data/conversations';
+import { useUnreadChats } from '@/lib/data/conversations';
 import { scheduledSamples } from '@/lib/data/samples';
 import {
   type ScheduledTask,
   changeTask,
   deleteTask,
-  runTask,
   schedulesQueryOptions,
+  useRunTask,
   useScheduleAction,
 } from '@/lib/data/schedules';
-import { useMoment } from '@/lib/feel/moment';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useCurrentPath } from '@/lib/location';
 import { untilRun } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/protocol/alerts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { History } from 'lucide-react';
 import { type Ref, useRef, useState } from 'react';
@@ -98,15 +97,7 @@ function Problem({ now, task }: { now: number; task: ScheduledTask }) {
   );
 }
 
-function TaskSummary({
-  now,
-  task,
-  turns,
-}: {
-  now: number;
-  task: ScheduledTask;
-  turns: number;
-}) {
+function TaskSummary({ now, task }: { now: number; task: ScheduledTask }) {
   return (
     <>
       {task.running ? (
@@ -117,7 +108,6 @@ function TaskSummary({
           paused={!task.enabled}
           progress={progress(task, Math.floor(now / 60_000) * 60_000)}
           since={task.lastRunAt ?? undefined}
-          turns={turns}
         />
       )}
       <span className='flex min-w-0 flex-col'>
@@ -147,33 +137,20 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   const currentPath = useCurrentPath();
 
   const toggle = useScheduleAction(changeTask);
-  const queryClient = useQueryClient();
 
-  const run = useScheduleAction(runTask, async ({ task: ran }) => {
-    await queryClient.invalidateQueries({ queryKey: chatKeys.all });
-
+  const run = useRunTask(async ({ task: ran }) => {
     if (ran.conversationId !== null && currentPath() === '/scheduled') {
       await navigate({ params: { id: ran.conversationId }, to: '/c/$id' });
     }
   });
+
   const remove = useScheduleAction(deleteTask);
 
   const [open, setOpen] = useState<'delete' | 'edit' | 'runs'>();
 
   const onClose = () => setOpen(undefined);
 
-  const winds = useMoment('places.wind').on;
-
-  const [wound, setWound] = useState({ enabled: task.enabled, turns: 0 });
-
-  if (wound.enabled !== task.enabled) {
-    setWound({
-      enabled: task.enabled,
-      turns: task.enabled && winds ? wound.turns + 1 : wound.turns,
-    });
-  }
-
-  const summary = <TaskSummary now={now} task={task} turns={wound.turns} />;
+  const summary = <TaskSummary now={now} task={task} />;
 
   const status = task.unread && !problem(task) && <Dot tone='attention' />;
 

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { MessageSquarePlus, TextQuote } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -99,7 +99,7 @@ export function SelectionMenu({
   sideOf?: (root: Element) => ((text: string) => void) | undefined;
 }) {
   const [selected, dismiss] = useSelected();
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   const anchor = useMemo(
     () =>

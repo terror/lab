@@ -14,17 +14,22 @@ export const projectLimitMessage = `You can have up to ${PROJECT_LIMIT} projects
 
 const table = schema.project;
 
+type Row = typeof table.$inferSelect;
+
 const fields = {
   id: table.id,
   instructions: table.instructions,
   name: table.name,
-};
+} satisfies Record<
+  Exclude<keyof Row, 'createdAt' | 'deletedAt' | 'ownerId'>,
+  unknown
+>;
 
-export type Project = { id: number; instructions: string; name: string };
+export type Project = Pick<Row, keyof typeof fields>;
 
 type ProjectChange = { instructions?: string; name?: string };
 
-function oneLine(name: string) {
+export function oneLine(name: string) {
   return name.replace(/\s+/g, ' ');
 }
 

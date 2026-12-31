@@ -9,6 +9,8 @@ const HALF = 26;
 
 const LABEL_WEEKS = 3;
 
+const steps = { ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1 };
+
 const fills = [
   'bg-foreground/8',
   'bg-usage-1',
@@ -127,7 +129,7 @@ export function YearChart({ daily }: { daily: Day[] }) {
   const label = useId();
   const chart = useRef<HTMLDivElement>(null);
 
-  const { day, dayProps, pointer } = usePointed(chart, daily);
+  const { day, dayProps, pointer } = usePointed(chart, daily, steps);
 
   const { cells, keyed, sentence, used } = usageYear(daily);
 
@@ -151,35 +153,6 @@ export function YearChart({ daily }: { daily: Day[] }) {
       start,
     }))
     .filter((half) => half.cells.length > 0);
-
-  const onKeyDown = (event: React.KeyboardEvent, date: string) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-
-    const index = daily.findIndex((entry) => entry.date === date);
-
-    const targets: Record<string, number> = {
-      ArrowDown: index + 1,
-      ArrowLeft: index - 7,
-      ArrowRight: index + 7,
-      ArrowUp: index - 1,
-      End: daily.length - 1,
-      Home: 0,
-    };
-
-    const target = targets[event.key];
-
-    if (target === undefined) {
-      return;
-    }
-
-    event.preventDefault();
-
-    chart.current
-      ?.querySelector<HTMLElement>(`[data-date='${daily[target]?.date}']`)
-      ?.focus();
-  };
 
   return (
     <figure aria-labelledby={label} className='@container flex flex-col gap-3'>
@@ -212,8 +185,6 @@ export function YearChart({ daily }: { daily: Day[] }) {
                   key={cell.date}
                   aria-label={`${date}: ${tokens}`}
                   className='flex aspect-square p-px focus-ring-inset data-active:z-10 data-active:outline-2 data-active:outline-foreground'
-                  data-date={cell.date}
-                  onKeyDown={(event) => onKeyDown(event, cell.date)}
                   style={{
                     gridColumn: cell.week - half.start + 2,
                     gridRow: cell.row + 2,

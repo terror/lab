@@ -165,7 +165,7 @@ test('going back closes an open file, and closing it leaves nothing to go back t
 
   await file.click();
   await expect.element(dialog).toBeVisible();
-  await screen.getByRole('button', { name: 'Close' }).click();
+  await userEvent.keyboard('{Escape}');
   await expect.element(dialog).not.toBeInTheDocument();
 
   router.history.back();

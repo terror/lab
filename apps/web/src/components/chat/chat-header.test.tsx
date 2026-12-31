@@ -135,3 +135,26 @@ test('an undo that fails says why', async () => {
 
   await expect.element(screen.getByText('Not in the Trash')).toBeVisible();
 });
+
+test('a chat’s trace can be viewed before the rest of it loads', async () => {
+  stubFetch(({ pathname }) => {
+    switch (pathname) {
+      case '/api/conversations/1':
+        return new Promise<Response>(() => undefined);
+      case '/api/preferences':
+        return Response.json({ preferences: { developerMode: true } });
+      default:
+        return new Response(null, { status: 204 });
+    }
+  });
+
+  const { screen } = await renderWithRouter(() => <MobileChatHeader id={1} />, {
+    path: '/c/1',
+  });
+
+  await screen.getByRole('button', { name: /^Options for/ }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'View trace' }))
+    .toBeVisible();
+});

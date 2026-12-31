@@ -230,6 +230,21 @@ test('side chats follow their chat into projects and the trash', async () => {
   ]).toEqual([{ chats: [side, id] }, [], 404]);
 });
 
+test('a side chat moved into a project stays there when its chat goes to the trash', async () => {
+  const { headers, id, side } = await started();
+
+  const project = (await call(headers, 'POST', '/projects', { name: 'foo' }))
+    .body.project.id;
+
+  await call(headers, 'PATCH', `/conversations/${side}`, {
+    projectId: project,
+  });
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  expect(await listedIn(headers, `?project=${project}`)).toEqual([side]);
+});
+
 test('a side chat that is shared or pinned stays when its chat goes to the trash', async () => {
   const [shared, pinned] = [await started(), await started()];
 

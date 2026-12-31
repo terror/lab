@@ -3,10 +3,10 @@ import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { ArtifactsDoc } from '@lab/harness';
-import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   branch,
   call,
@@ -26,7 +26,6 @@ import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { branchChat, branchSchema } from './branches';
 import { startChat } from './start';
@@ -128,7 +127,7 @@ test('a reply is retried with another model in a branch beside the original', as
     original,
     row: [
       {
-        ownerId: (await conversationOwner(id)) ?? '',
+        ownerId: await idOf(headers),
         parentEntryId: system!.id,
         parentId: id,
         projectId: created.project.id,
@@ -189,10 +188,6 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
 });
 
 test('an edited message is resent with its attachments in a branch', async () => {
-  onTestFinished(() => {
-    setSystemTime();
-  });
-
   setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
   const headers = await signIn();
@@ -322,6 +317,58 @@ test('an edited first message starts a branch with the current model', async () 
       [id, 'foo'],
     ],
   });
+});
+
+test('a version made with another model is retried with that model', async () => {
+  const headers = await signIn();
+
+  const answer = async (id: number) => (await entries(headers, id)).at(-1)!;
+
+  const id = await create(headers);
+
+  const second = await branch(headers, id, {
+    entryId: (await answer(id)).id,
+    kind: 'retry',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+  });
+
+  const third = await branch(headers, second, {
+    entryId: (await answer(second)).id,
+    kind: 'retry',
+  });
+
+  expect((await answer(third)).model?.[0]?.model).toBe(
+    'anthropic/claude-haiku-5.5'
+  );
+});
+
+test('a retry keeps the thinking level of the chat, also when none is chosen', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const original = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  const retried = async () => {
+    const version = await branch(headers, id, {
+      entryId: (await entries(headers, id)).at(-1)!.id,
+      kind: 'retry',
+    });
+
+    const agent = await harness().snapshot(
+      AgentDoc,
+      version,
+      BACKGROUND_CONTEXT
+    );
+
+    return agent?.thinkingLevel;
+  };
+
+  const unchosen = await retried();
+
+  await original!.configure({ thinkingLevel: 'high' }, BACKGROUND_CONTEXT);
+
+  expect([unchosen, await retried()]).toEqual([undefined, 'high']);
 });
 
 test('branches are refused like messages', async () => {

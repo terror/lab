@@ -64,35 +64,31 @@ function Flask({
 }) {
   const id = React.useId();
   const pours = useMoment('places.pour').on;
-  const still = !pour || !pours;
 
-  const [poured, setPoured] = React.useState(still);
-  const [settled, setSettled] = React.useState(still);
+  const [phase, setPhase] = React.useState<'empty' | 'full' | 'pouring'>(
+    pour && pours ? 'empty' : 'full'
+  );
 
   React.useEffect(() => {
-    if (poured) {
+    if (phase === 'full') {
       return undefined;
+    }
+
+    if (phase === 'pouring') {
+      const timer = setTimeout(() => setPhase('full'), story * 1000);
+
+      return () => clearTimeout(timer);
     }
 
     let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => setPoured(true));
+      frame = requestAnimationFrame(() => setPhase('pouring'));
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [poured]);
-
-  React.useEffect(() => {
-    if (!poured || settled) {
-      return undefined;
-    }
-
-    const timer = setTimeout(() => setSettled(true), story * 1000);
-
-    return () => clearTimeout(timer);
-  }, [poured, settled]);
+  }, [phase]);
 
   const full = tone === 'over' ? 3 : surface(value);
-  const level = poured ? Math.min(full, value > 0 ? 27 : 29) : 29;
+  const level = phase === 'empty' ? 29 : Math.min(full, value > 0 ? 27 : 29);
 
   return (
     <svg
@@ -111,7 +107,7 @@ function Flask({
         <g
           className={cn(
             'transition-transform ease-out motion-reduce:transition-none',
-            settled ? 'duration-base' : 'duration-story'
+            phase === 'full' ? 'duration-base' : 'duration-story'
           )}
           style={{ transform: `translateY(${level}px)` }}
         >
@@ -139,7 +135,7 @@ function Flask({
         d={markOutline}
         strokeWidth='2'
       />
-      {tone === 'over' && settled && (
+      {tone === 'over' && phase === 'full' && (
         <rect
           className='fill-destructive'
           data-part='drop'

@@ -1,18 +1,63 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call, chat, raw, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/access';
-import { connectorState } from '../connectors/connections';
+import { enrolEveryone } from '../account/memberships';
+import { connectorState, refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
+import { env } from '../env';
 import { checkSpend } from '../usage/spend';
 
 const person = { email: 'foo@quux.com', emailVerified: true };
+
+afterEach(async () => {
+  await db.delete(schema.workspaceMember);
+});
+
+async function ownWork(ownerId: string) {
+  const [connector] = await db
+    .insert(schema.connector)
+    .values({
+      name: 'foo',
+      ownerId,
+      url: 'http://127.0.0.1:1',
+    })
+    .returning();
+
+  await db.insert(schema.scheduledTask).values({
+    cron: '0 9 * * *',
+    description: 'foo',
+    nextRunAt: new Date('2026-01-01T09:00:00Z'),
+    ownerId,
+    prompt: 'bar',
+    timezone: 'UTC',
+    title: 'baz',
+  });
+
+  return connector!;
+}
+
+async function resumed(ownerId: string, connectorId: number) {
+  while (['connecting', 'off'].includes(connectorState(connectorId).kind)) {
+    await Bun.sleep(5);
+  }
+
+  const [task] = await db
+    .select({ nextRunAt: schema.scheduledTask.nextRunAt })
+    .from(schema.scheduledTask)
+    .where(eq(schema.scheduledTask.ownerId, ownerId));
+
+  return {
+    connector: connectorState(connectorId).kind,
+    later: Number(task?.nextRunAt) > Date.now(),
+  };
+}
 
 test('suspending someone locks them out and stops their work until restored', async () => {
   const admin = await signInAdmin();
@@ -37,31 +82,9 @@ test('suspending someone locks them out and stops their work until restored', as
 
   const signal = await asked.promise;
 
-  const [user] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, person.email));
+  const ownerId = await idOf(headers);
 
-  const ownerId = user?.id ?? '';
-
-  const [connector] = await db
-    .insert(schema.connector)
-    .values({
-      name: 'foo',
-      ownerId,
-      url: 'http://127.0.0.1:1',
-    })
-    .returning({ id: schema.connector.id });
-
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 9 * * *',
-    description: 'foo',
-    nextRunAt: new Date('2026-01-01T09:00:00Z'),
-    ownerId,
-    prompt: 'bar',
-    timezone: 'UTC',
-    title: 'baz',
-  });
+  const connector = await ownWork(ownerId);
 
   const stream = await raw(headers, `/conversations/${created.body.id}/events`);
 
@@ -89,7 +112,7 @@ test('suspending someone locks them out and stops their work until restored', as
   const during = {
     access: await access(person),
     chats: (await call(headers, 'GET', '/conversations')).status,
-    connector: connectorState(connector?.id ?? 0),
+    connector: connectorState(connector.id),
     spend: await checkSpend(ownerId).catch(String),
     stopped: signal?.aborted,
     suspended,
@@ -97,22 +120,21 @@ test('suspending someone locks them out and stops their work until restored', as
 
   const restored = await change(false);
 
-  const [task] = await db
-    .select({ nextRunAt: schema.scheduledTask.nextRunAt })
-    .from(schema.scheduledTask)
-    .where(eq(schema.scheduledTask.ownerId, ownerId));
-
   const after = {
     access: await access(person),
     chats: (await call(headers, 'GET', '/conversations')).status,
-    later: Number(task?.nextRunAt) > Date.now(),
     suspended: restored,
+    ...(await resumed(ownerId, connector.id)),
   };
 
-  await db.delete(schema.workspaceMember);
-
   expect({ after, during }).toEqual({
-    after: { access: 'active', chats: 401, later: true, suspended: false },
+    after: {
+      access: 'active',
+      chats: 401,
+      connector: 'error',
+      later: true,
+      suspended: false,
+    },
     during: {
       access: 'suspended',
       chats: 401,
@@ -122,6 +144,30 @@ test('suspending someone locks them out and stops their work until restored', as
       suspended: true,
     },
   });
+});
+
+test('someone invited back gets their connectors, and no run they missed', async () => {
+  const email = 'bar@quux.com';
+
+  const headers = await signIn({ email, emailVerified: true });
+
+  const ownerId = await idOf(headers);
+
+  const connector = await ownWork(ownerId);
+
+  env.LAB_ALLOWED_EMAILS = [];
+
+  await enrolEveryone();
+  await refreshConnector(connector);
+
+  const out = connectorState(connector.id);
+
+  await call(await signInAdmin(), 'POST', '/people/invites', { email });
+
+  expect([out, await resumed(ownerId, connector.id)]).toEqual([
+    { kind: 'off' },
+    { connector: 'error', later: true },
+  ]);
 });
 
 test('the admin can’t be suspended', async () => {
@@ -167,8 +213,6 @@ test('each person has their own monthly limit', async () => {
   const before = await listed('GET');
 
   const raised = await listed('PATCH', { limit: 30 });
-
-  await db.delete(schema.workspaceMember);
 
   expect({ before, raised }).toEqual({
     before: {

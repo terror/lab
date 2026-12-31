@@ -11,8 +11,9 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { signIn } from '../test/auth';
-import { create } from '../test/client';
+import { chat, create, restart } from '../test/client';
 import { script, toolCall } from '../test/models';
+import { person } from '../test/people';
 import app from './app';
 import * as secrets from './core/credentials';
 import { db } from './core/db';
@@ -204,23 +205,17 @@ test('fork parents and missing stores are handled by the purge', async () => {
   ]).toEqual([[], [root, child, grandchild], [root]]);
 });
 
-test('shutting down saves queued usage before the database closes', async () => {
-  const id = await create(await signIn());
+test('shutting down saves what a shared chat used before the chats close', async () => {
+  const [owner, guest] = [await person(), await person()];
+
+  const id = await chat(owner.headers, {
+    content: '@Lab foo',
+    people: [guest.id],
+  });
 
   const table = schema.usageEvent;
 
-  const saved = Promise.withResolvers<{ model: string }[]>();
-
-  spyOn(harness(), 'close').mockResolvedValue(undefined);
-
-  spyOn(db.$client, 'close').mockImplementation(async () => {
-    saved.resolve(
-      await db
-        .select({ model: table.model })
-        .from(table)
-        .where(and(eq(table.conversationId, id), eq(table.kind, 'artifact')))
-    );
-  });
+  spyOn(db.$client, 'close').mockResolvedValue(undefined);
 
   recordHelperUsage(id, 'artifact', {
     ...fauxAssistantMessage('foo'),
@@ -229,7 +224,14 @@ test('shutting down saves queued usage before the database closes', async () => 
 
   await closeLabHarness();
 
-  expect(await saved.promise).toEqual([{ model: 'bar' }]);
+  const saved = await db
+    .select({ model: table.model })
+    .from(table)
+    .where(and(eq(table.conversationId, id), eq(table.kind, 'artifact')));
+
+  await restart();
+
+  expect(saved).toEqual([{ model: 'bar' }]);
 });
 
 test('the server exits when the chat engine fails, but not when it closes', async () => {

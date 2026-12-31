@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { loadFile } from './client';
 import { uploadUrl } from './uploads';
 
 export const MAX_TEXT_BYTES = 1_000_000;
@@ -125,16 +126,10 @@ export function parseTable(text: string, limit: number) {
 
 export function uploadTextQueryOptions(id: string) {
   return queryOptions({
-    queryFn: async ({ signal }) => {
-      const response = await fetch(uploadUrl(id), { signal });
-
-      if (!response.ok) {
-        throw new Error('Unable to load file');
-      }
-
-      return response.text();
-    },
+    queryFn: async ({ signal }) =>
+      (await loadFile(uploadUrl(id), signal)).text(),
     queryKey: ['upload-text', id],
+    retry: 3,
     staleTime: Infinity,
   });
 }

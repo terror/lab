@@ -12,6 +12,7 @@ export function composer(props: Partial<ComponentProps<typeof Composer>> = {}) {
     <Composer
       attachments={[]}
       draft=''
+      draftId='new'
       model={undefined}
       onAttachmentsChange={() => undefined}
       onDraftChange={() => undefined}

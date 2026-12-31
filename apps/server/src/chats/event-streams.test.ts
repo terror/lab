@@ -3,7 +3,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, jest, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, create, entries, raw, settle } from '../../test/client';
+import { call, create, entries, raw, settle, until } from '../../test/client';
 import { script } from '../../test/models';
 import { auth } from '../account/auth';
 import { harness } from '../core/harness';
@@ -39,13 +39,7 @@ test('closing the event stream right away stops the watch', async () => {
 
   await response.body?.cancel();
 
-  for (
-    let attempt = 0;
-    attempt < 50 && stop.mock.calls.length === 0;
-    attempt++
-  ) {
-    await Bun.sleep(10);
-  }
+  await until('the watch to stop', () => stop.mock.calls.length > 0);
 
   expect(stop).toHaveBeenCalledTimes(1);
 });

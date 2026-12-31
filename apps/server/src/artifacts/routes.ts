@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { setTweaks } from '@lab/app-kit/tweaks';
 import { changeArtifact } from '@lab/harness';
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
-import { APP_ERROR_LENGTH } from '@lab/protocol/lengths';
+import { APP_ERROR_LENGTH, APP_ERROR_LIMIT } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -69,13 +69,11 @@ const asking = validator(
   z.object({ prompt: z.string().trim().min(1).max(ASK_PROMPT_LENGTH) })
 );
 
-const TRIAL_ERRORS = 5;
-
 const trying = validator(
   'json',
   z.object({
     blank: z.boolean(),
-    errors: z.array(z.string().max(APP_ERROR_LENGTH)).max(TRIAL_ERRORS),
+    errors: z.array(z.string().max(APP_ERROR_LENGTH)).max(APP_ERROR_LIMIT),
     tested: z.boolean().default(false),
     version: positiveId,
   })

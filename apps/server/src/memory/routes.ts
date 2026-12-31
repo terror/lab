@@ -1,4 +1,4 @@
-import { userDocs } from '@lab/harness';
+import { type MemoryState, userDocs } from '@lab/harness';
 import { INSTRUCTIONS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -82,7 +82,7 @@ const record = z.object({
   stale: z.boolean().optional(),
   text: factText,
   updatedAt: z.number().optional(),
-});
+} satisfies Record<keyof MemoryState['memories'][number], z.ZodType>);
 
 const restoration = validator(
   'json',

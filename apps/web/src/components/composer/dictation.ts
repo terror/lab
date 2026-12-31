@@ -205,7 +205,6 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
   return {
     cancel,
     holding: false,
-    onType: cancel,
     start,
     state,
     stop,

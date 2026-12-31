@@ -1,31 +1,24 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   fauxAssistantMessage,
   fauxText,
   fauxToolCall,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
   call,
   chat,
+  restart,
   settle,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
-import { harness } from '../core/harness';
-import { startPipelines } from '../pipelines';
-import { openLabHarness } from '../runtime';
 import { useSandboxProvider } from './active-provider';
 import { setChatPlace } from './place';
 import type { SandboxProvider } from './provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('a command carries on in the cloud after its chat moves', async () => {
   const headers = await signIn();
@@ -61,12 +54,7 @@ test('a command carries on in the cloud after its chat moves', async () => {
 
   await started.promise;
 
-  await harness().close(BACKGROUND_CONTEXT);
-  await setChatPlace(body.id, 'mac');
-  await openLabHarness();
-
-  startPipelines();
-  harness().resume();
+  await restart(() => setChatPlace(body.id, 'mac'));
 
   await settle(body.id);
 

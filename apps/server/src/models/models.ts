@@ -147,16 +147,16 @@ async function usableModels() {
     allows(saved?.allowedModels, model)
   );
 
-  return { saved, usable };
+  return { available, saved, usable };
 }
+
+type Usable = Awaited<ReturnType<typeof usableModels>>;
 
 function price({ cost }: Model<Api>) {
   return cost.input + cost.output;
 }
 
-export async function defaultModel() {
-  const { saved, usable } = await usableModels();
-
+function usualModel({ saved, usable }: Usable) {
   const preferred = saved?.defaultModel;
 
   const chosen =
@@ -181,14 +181,18 @@ export async function defaultModel() {
   return model && { model, thinkingLevel: undefined };
 }
 
+export async function defaultModel() {
+  return usualModel(await usableModels());
+}
+
 export async function requireDefaultModel() {
-  const chosen = await defaultModel();
+  const found = await usableModels();
+
+  const chosen = usualModel(found);
 
   if (!chosen) {
-    const saved = await workspaceSettings();
-
     throw new HTTPException(400, {
-      message: saved?.allowedModels
+      message: found.saved?.allowedModels
         ? 'None of the allowed models are connected. Ask the admin to choose one.'
         : 'Add a provider in settings to start chatting',
     });
@@ -251,11 +255,20 @@ export async function listModels() {
     void refreshLocal().catch(report);
   }
 
-  const { saved, usable } = await usableModels();
+  const found = await usableModels();
+
+  const usual = usualModel(found);
 
   return {
-    limited: Boolean(saved?.allowedModels),
-    models: usable.map((model) => ({
+    default: usual
+      ? {
+          id: usual.model.id,
+          provider: usual.model.provider,
+          ...(usual.thinkingLevel && { thinkingLevel: usual.thinkingLevel }),
+        }
+      : null,
+    limited: Boolean(found.saved?.allowedModels),
+    models: found.usable.map((model) => ({
       ...described(model),
       defaultLevel: defaultLevel(model),
       thinkingLevels: getSupportedThinkingLevels(model),
@@ -264,10 +277,7 @@ export async function listModels() {
 }
 
 export async function modelChoices() {
-  const [available, saved] = await Promise.all([
-    availableModels(),
-    workspaceSettings(),
-  ]);
+  const { available, saved } = await usableModels();
 
   return {
     allowed: saved?.allowedModels ?? null,
@@ -278,17 +288,19 @@ export async function modelChoices() {
   };
 }
 
-export async function usableModel({ id, provider }: ModelKey) {
-  const model = models.getModel(provider, id);
+export async function connectedModel({ id, provider }: ModelKey) {
+  return (await models.checkAuth(provider))
+    ? models.getModel(provider, id)
+    : undefined;
+}
 
-  const [connected, saved] = await Promise.all([
-    models.checkAuth(provider),
+export async function usableModel(key: ModelKey) {
+  const [model, saved] = await Promise.all([
+    connectedModel(key),
     workspaceSettings(),
   ]);
 
-  return model && connected && allows(saved?.allowedModels, { id, provider })
-    ? model
-    : undefined;
+  return allows(saved?.allowedModels, key) ? model : undefined;
 }
 
 export async function findModel(key: ModelKey) {

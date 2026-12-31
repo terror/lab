@@ -7,9 +7,7 @@ import { memberStanding, standing } from '../core/standing';
 
 const table = schema.workspaceMember;
 
-export function sameAddress(email: string) {
-  return eq(sql`lower(${schema.user.email} collate "C")`, email);
-}
+export const accountAddress = sql<string>`lower(${schema.user.email} collate "C")`;
 
 function everyone(match: SQL, order: readonly AnyPgColumn[] = []) {
   return db
@@ -36,9 +34,7 @@ export async function roster(...order: AnyPgColumn[]) {
 }
 
 export async function invited() {
-  const users = await everyone(
-    eq(table.email, sql`lower(${schema.user.email})`)
-  );
+  const users = await everyone(eq(accountAddress, table.email));
 
   return users.map((user) => ({
     ...user,

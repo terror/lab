@@ -10,6 +10,7 @@ import { rateLimit } from '../http/limits';
 import {
   BODY_BYTES,
   idParam,
+  megabytes,
   positiveId,
   uuidParam,
   validator,
@@ -30,7 +31,7 @@ const edit = {
     .instanceof(File)
     .refine(
       async (file) => file.size <= DOCUMENT_BYTES && (await isZip(file)),
-      'Save a Word, Excel or PowerPoint file up to 20 MB'
+      `Save a Word, Excel or PowerPoint file up to ${megabytes(DOCUMENT_BYTES)}`
     ),
   session: z.uuid(),
 };

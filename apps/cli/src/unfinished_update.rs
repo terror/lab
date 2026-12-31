@@ -63,8 +63,7 @@ impl UnfinishedUpdate {
     match Self::prepare(&installation, previous, version) {
       Err(err) => {
         Self::clean(&installation)?;
-        installation.start()?;
-        Err(err)
+        err.after(installation.start())
       }
       Ok(update) => update.advance(installation),
     }
@@ -129,10 +128,7 @@ impl UnfinishedUpdate {
 
     if !self.started {
       return match Self::prepare(&installation, self.previous.clone(), self.version.clone()) {
-        Err(err) => {
-          self.undo(&mut installation)?;
-          Err(err)
-        }
+        Err(err) => err.after(self.undo(&mut installation)),
         Ok(update) => update.advance(installation),
       };
     }
@@ -216,18 +212,19 @@ impl UnfinishedUpdate {
   }
 
   fn settle(&self, installation: &Installation) -> Result {
+    Self::clean(installation)?;
+
     let images = installation
       .compose()
       .env("LAB_VERSION", self.previous.as_ref())
       .args(["--profile", Profile::Computer.name(), "config", "--images"])
-      .read()?;
+      .read()
+      .unwrap_or_default();
 
     let images = images
       .lines()
       .filter(|image| image.contains(&format!(":{}", self.previous)))
       .collect::<Vec<&str>>();
-
-    Self::clean(installation)?;
 
     if !images.is_empty() {
       Command::new("docker")

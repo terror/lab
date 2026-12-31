@@ -1,6 +1,7 @@
+import '@/index.css';
 import { renderWithRouter } from '@/test/helpers';
 import type { Change } from '@lab/protocol/changelog';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 import { Changelog } from './changelog';
 
@@ -96,6 +97,15 @@ async function tallVideo() {
   return URL.createObjectURL(await recorded);
 }
 
+function shapeOf(screen: Awaited<ReturnType<typeof open>>['screen']) {
+  const { height, width } = screen
+    .getByLabelText('Foo', { exact: true })
+    .element()
+    .getBoundingClientRect();
+
+  return width / height;
+}
+
 test('a video keeps its own shape', async () => {
   const video = await tallVideo();
 
@@ -105,14 +115,36 @@ test('a video keeps its own shape', async () => {
 
   await screen.getByRole('button', { name: 'Watch: Foo' }).click();
 
-  await expect
-    .poll(() => {
-      const { height, width } = screen
-        .getByLabelText('Foo', { exact: true })
-        .element()
-        .getBoundingClientRect();
+  await expect.poll(() => shapeOf(screen)).toBeCloseTo(0.5);
+});
 
-      return width / height;
-    })
-    .toBeCloseTo(0.5);
+test('a video that breaks while it plays keeps its place while it loads again', async () => {
+  const controller = new AbortController();
+
+  onTestFinished(() => controller.abort());
+
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (event.isTrusted) {
+        event.stopImmediatePropagation();
+      }
+    },
+    { capture: true, signal: controller.signal }
+  );
+
+  const { screen } = await open(changes.slice(0, 1));
+
+  await screen.getByRole('button', { name: 'Watch: Foo' }).click();
+
+  const before = shapeOf(screen);
+  const video = screen.getByLabelText('Foo', { exact: true }).element();
+
+  video.dispatchEvent(new Event('loadedmetadata'));
+  video.dispatchEvent(new Event('error'));
+
+  await screen.getByRole('button', { name: 'Retry' }).click();
+
+  expect(before).toBeCloseTo(16 / 9);
+  expect(shapeOf(screen)).toBeCloseTo(before);
 });

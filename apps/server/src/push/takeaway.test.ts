@@ -3,11 +3,10 @@ import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
 import { script } from '../../test/models';
 import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { models } from '../models/models';
 import { flushHelperUsage } from '../usage/helpers';
@@ -22,7 +21,7 @@ async function finished(reply: string) {
 
   const { body } = await call(headers, 'GET', '/conversations/unread');
 
-  const userId = (await conversationOwner(id)) ?? '';
+  const userId = await idOf(headers);
 
   return {
     id,

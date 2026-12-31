@@ -18,12 +18,12 @@ test('a flock perches, startles one at a time, scatters, and comes back', () => 
 
   const before = perched();
 
-  birds.startle(stage);
-  birds.startle(stage);
+  birds.cue('type', stage);
+  birds.cue('type', stage);
 
   expect(perched()).toBe(before - 1);
 
-  birds.scatter(stage);
+  birds.cue('send', stage);
 
   expect(perched()).toBe(0);
 

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -12,10 +12,6 @@ import {
 import { memoryProvider, png, shownImages } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('stopping a chat does not wait for a computer that is stuck', async () => {
   const headers = await signIn();

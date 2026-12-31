@@ -7,7 +7,7 @@ import { issueLines } from './errors';
 test('a failed tool explains its error and keeps the raw output', async () => {
   const { screen } = await renderWithQuery(
     <ToolBody
-      active={false}
+      status='done'
       args={{}}
       callId='baz'
       details={{

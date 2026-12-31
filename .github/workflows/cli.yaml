@@ -6,12 +6,18 @@ on:
     paths:
       - .github/workflows/cli.yaml
       - apps/cli/**
+      - apps/clippy.toml
+      - apps/rustfmt.toml
       - deploy/compose.yaml
+      - docs/**
   pull_request:
     paths:
       - .github/workflows/cli.yaml
       - apps/cli/**
+      - apps/clippy.toml
+      - apps/rustfmt.toml
       - deploy/compose.yaml
+      - docs/**
   workflow_dispatch:
 
 permissions:
