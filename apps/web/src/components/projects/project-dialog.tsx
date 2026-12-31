@@ -2,6 +2,7 @@ import { DialogForm } from '@/components/shared/dialog-form';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useOneAtATime } from '@/lib/data/mutations';
 import {
   type Project,
   createProject,
@@ -34,7 +35,7 @@ function ProjectForm({
     editing.kind === 'rename' ? editing.project.name : ''
   );
 
-  const create = useProjectSave(createProject);
+  const create = useOneAtATime(useProjectSave(createProject));
   const rename = useProjectSave(updateProject);
 
   const save = editing.kind === 'rename' ? rename : create;

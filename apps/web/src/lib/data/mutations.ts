@@ -3,6 +3,7 @@ import {
   type NetworkMode,
   type QueryClient,
   type QueryKey,
+  type UseMutationResult,
   hashKey,
   useMutation,
   useQueryClient,
@@ -74,6 +75,30 @@ export function useRefreshMutation<T = void, R = unknown>(
     onSettled: () => invalidateAll(queryClient, invalidate),
     scope: serial === undefined ? undefined : { id: serial },
   });
+}
+
+export function useOneAtATime<R, E, T, C>(
+  mutation: UseMutationResult<R, E, T, C>
+): UseMutationResult<R, E, T, C> {
+  const sending = useRef(false);
+
+  const settled =
+    mutation.status === 'pending' ? undefined : mutation.submittedAt;
+
+  useEffect(() => {
+    if (settled !== undefined) {
+      sending.current = false;
+    }
+  }, [settled]);
+
+  const mutate: typeof mutation.mutate = (...change) => {
+    if (!sending.current) {
+      sending.current = true;
+      mutation.mutate(...change);
+    }
+  };
+
+  return { ...mutation, mutate };
 }
 
 export function useOptimisticMutation<T, Data>({

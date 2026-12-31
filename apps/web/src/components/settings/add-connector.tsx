@@ -24,6 +24,7 @@ import {
   openSignIn,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
+import { useOneAtATime } from '@/lib/data/mutations';
 import { cn } from '@/lib/utils';
 import { connectorServices } from '@lab/protocol/connectors';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
@@ -74,10 +75,12 @@ function ByUrl({
   onClose: () => void;
   service?: KeyService;
 }) {
-  const create = useConnectorsUpdate(createConnector, {
-    fieldStatuses: [...nameStatuses, ...urlStatuses],
-    onSaved: onAdded,
-  });
+  const create = useOneAtATime(
+    useConnectorsUpdate(createConnector, {
+      fieldStatuses: [...nameStatuses, ...urlStatuses],
+      onSaved: onAdded,
+    })
+  );
 
   const edit = (key: keyof ConnectorFields) => (value: string) =>
     onChange({ ...fields, [key]: value });
@@ -182,7 +185,7 @@ function Services({
   onClose: () => void;
   onKey: (service: KeyService) => void;
 }) {
-  const create = useConnectorsUpdate(createConnector);
+  const create = useOneAtATime(useConnectorsUpdate(createConnector));
 
   const configured = useQuery(connectorServicesQueryOptions);
 

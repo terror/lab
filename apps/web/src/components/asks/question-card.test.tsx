@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 
 import { QuestionCard } from './question-card';
 
-test('choosing an option answers the question once', async () => {
+test('choosing an option answers the question once, even with a double click', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
   const { screen } = await renderWithQuery(
@@ -20,7 +20,7 @@ test('choosing an option answers the question once', async () => {
     />
   );
 
-  await screen.getByRole('button', { name: 'baz' }).click();
+  await screen.getByRole('button', { name: 'baz' }).dblClick();
 
   await expect.poll(() => screen.container.textContent).toBe('foobaz');
 
