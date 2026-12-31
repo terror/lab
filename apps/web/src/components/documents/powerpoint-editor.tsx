@@ -1,5 +1,5 @@
 import type { EditorProps } from '@/components/documents/editor';
-import { configureFontCdn } from '@betteroffice/fonts';
+import { autosave } from '@/components/documents/editor-setup';
 import {
   type PptxAsyncEditorApi,
   type PptxCommandId,
@@ -7,13 +7,9 @@ import {
 } from '@betteroffice/pptx-react';
 import { useImperativeHandle, useRef } from 'react';
 
-configureFontCdn({ baseUrl: false, remote: 'off' });
-
 const NOTES_HEIGHT = 500;
 
 const hidden: PptxCommandId[] = ['exportPng', 'save'];
-
-const autosave = { idleMs: 2_000, maxMs: 30_000 };
 
 export default function PowerPointEditor({
   bytes,
