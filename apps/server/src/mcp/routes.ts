@@ -41,17 +41,6 @@ const mcp = new Hono()
   .get('/agents', requireUser, async (c) =>
     c.json({ agents: await listAgents(c.get('user').id) })
   )
-  // Tabs opened before agents always had full control still ask to change it.
-  .put('/agents/:id', requireUser, keyParam, async (c) => {
-    const agents = await listAgents(c.get('user').id);
-
-    found(
-      agents.find(({ id }) => id === c.req.valid('param').id),
-      'Agent not found'
-    );
-
-    return c.json({ agents });
-  })
   .delete('/agents/:id', requireUser, keyParam, async (c) => {
     const { id } = c.get('user');
 
