@@ -335,7 +335,13 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
   return {
     destroy: async (computer) => {
-      await (await find(computer))?.delete({ deleteOrphanSnapshots: true });
+      const state = stateOf({ name: computer });
+
+      await state.enqueue(async () => {
+        cancelStop(state);
+
+        await (await find(computer))?.delete({ deleteOrphanSnapshots: true });
+      });
     },
     inspect: async (computer) => {
       const sandbox = await find(computer);

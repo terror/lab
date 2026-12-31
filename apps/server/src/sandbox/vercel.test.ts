@@ -327,6 +327,27 @@ test('a stopped computer started to delete files stops again once, unless someth
   ]);
 });
 
+test('a computer reset right after its files were deleted is not stopped again', async () => {
+  settling.ms = 0;
+
+  const calls: string[] = [];
+
+  fakeSandbox(
+    {
+      delete: async () => calls.push('delete'),
+      runCommand: async () => calls.push('rm'),
+      stop: async () => calls.push('stop'),
+    },
+    { status: { value: 'stopped' } }
+  );
+
+  await provider.remove('fred', 'foo');
+  await provider.destroy('fred');
+  await Bun.sleep(20);
+
+  expect(calls).toEqual(['rm', 'delete']);
+});
+
 test('a command that ends because it was stopped counts as stopped', async () => {
   const [started, killed] = [
     Promise.withResolvers<void>(),
