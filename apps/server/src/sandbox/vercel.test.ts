@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import type { NetworkMode } from '@lab/harness';
 import { APIError, type NetworkPolicy, Sandbox } from '@vercel/sandbox';
@@ -9,12 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { call, chat, settle, toolOutputs } from '../../test/client';
+import { call, chat, restart, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../core/credentials';
-import { harness } from '../core/harness';
-import { startPipelines } from '../pipelines';
-import { openLabHarness } from '../runtime';
 import { downloads, readUpTo, settling, vercel } from './vercel';
 
 test('reading a file stops at the limit', async () => {
@@ -499,11 +495,7 @@ test('a command carries on while Lab restarts', async () => {
 
   await started.promise;
 
-  await harness().close(BACKGROUND_CONTEXT);
-  await openLabHarness();
-
-  startPipelines();
-  harness().resume();
+  await restart();
 
   await settle(body.id);
 
