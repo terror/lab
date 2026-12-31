@@ -1,4 +1,4 @@
-const SLOP = 6;
+export const SLOP = 6;
 
 const FLICK = 0.3;
 
@@ -25,15 +25,17 @@ type Drag = {
   y: number;
 };
 
-function handlesItself(node: Element, { axis, sign }: Vector) {
-  const { overflowX, overflowY, touchAction } = getComputedStyle(node);
+export function takesTouch(node: Element, axis: 'x' | 'y') {
+  const { touchAction } = getComputedStyle(node);
 
-  if (
+  return (
     !['auto', 'manipulation'].includes(touchAction) &&
     !touchAction.includes(`pan-${axis}`)
-  ) {
-    return true;
-  }
+  );
+}
+
+function hasRoom(node: Element, { axis, sign }: Vector) {
+  const { overflowX, overflowY } = getComputedStyle(node);
 
   const { overflow, position, room } = {
     x: {
@@ -55,26 +57,35 @@ function handlesItself(node: Element, { axis, sign }: Vector) {
   return sign === 1 ? position > 0 : position < room - 1;
 }
 
-export function isFree(
+export function touchTaker(
   target: EventTarget | null,
-  root: Element,
-  direction: Direction
+  direction: Direction,
+  root: Element = document.documentElement
 ) {
-  if (document.getSelection()?.type === 'Range') {
-    return false;
-  }
+  const vector = vectors[direction];
 
   let node = target instanceof Element ? target : null;
 
   while (node) {
-    if (handlesItself(node, vectors[direction])) {
-      return false;
+    if (takesTouch(node, vector.axis) || hasRoom(node, vector)) {
+      return node;
     }
 
     node = node === root ? null : node.parentElement;
   }
 
-  return true;
+  return undefined;
+}
+
+function isFree(
+  target: EventTarget | null,
+  root: Element,
+  direction: Direction
+) {
+  return (
+    document.getSelection()?.type !== 'Range' &&
+    !touchTaker(target, direction, root)
+  );
 }
 
 export function translation(direction: Direction, amount: number) {
