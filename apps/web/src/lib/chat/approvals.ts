@@ -3,7 +3,6 @@ import {
   readApproval,
   readDetails,
 } from '@lab/protocol/details';
-import { awaitsUser } from '@lab/protocol/tools';
 
 export function approvalsOf(
   { callId, name }: { callId: string; name: string },
@@ -20,16 +19,6 @@ export function approvalsOf(
 
 export function undecided(approvals: readonly ScriptApproval[]) {
   return approvals.filter(({ decision }) => decision === undefined);
-}
-
-export function waitsOnYou(
-  call: { callId: string; name: string },
-  details: unknown
-) {
-  return (
-    awaitsUser(call.name, details) ||
-    undecided(approvalsOf(call, details)).length > 0
-  );
 }
 
 export function approvalGroups(approvals: readonly ScriptApproval[]) {

@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
+import { assertNever } from '@lab/protocol/assert';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
@@ -31,6 +32,24 @@ import { lockChats, removeChat } from './removal';
 import { addPeople, sharedAgent } from './sharing';
 
 const table = schema.conversation;
+
+export type Place =
+  | { kind: 'app-home' }
+  | { kind: 'listed' }
+  | { kind: 'side'; of: ConversationId };
+
+function placed(place: Place) {
+  switch (place.kind) {
+    case 'app-home':
+      return { aside: true };
+    case 'listed':
+      return { aside: false };
+    case 'side':
+      return { aside: true, openedInId: place.of };
+    default:
+      return assertNever(place);
+  }
+}
 
 export async function markStarted(id: ConversationId, requestId: string) {
   await db.update(table).set({ requestId }).where(eq(table.id, id));
@@ -90,20 +109,18 @@ export async function startChat(
   conversation: Conversation,
   {
     agent,
-    aside,
     computer,
-    openedInId,
     people,
+    place = { kind: 'listed' },
     projectId,
     relation = { kind: 'root' },
     requestId,
     title,
   }: {
     agent?: string;
-    aside?: boolean;
     computer?: ComputerPlace;
-    openedInId?: ConversationId;
     people?: readonly string[];
+    place?: Place;
     projectId?: number;
     relation?: Relation;
     requestId?: string;
@@ -126,13 +143,12 @@ export async function startChat(
 
       await tx.insert(schema.conversation).values({
         agent,
-        aside,
         branch,
         computer,
         id: conversation.id,
-        openedInId,
         ownerId,
         ...parent,
+        ...placed(place),
         requestId,
         sharedAt: people && now,
         title,

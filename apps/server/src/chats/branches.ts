@@ -39,7 +39,7 @@ import {
   submitMessage,
 } from './messages';
 import { answeringModel, currentAgent, settleModel } from './model';
-import { markStarted, requestTitle, startChat } from './start';
+import { type Place, markStarted, requestTitle, startChat } from './start';
 
 export async function newestEntry(
   conversation: Conversation,
@@ -229,14 +229,14 @@ async function startBranch(
   source: Conversation,
   {
     agent,
-    aside = false,
+    place = { kind: 'listed' },
     projectId,
     relation,
     requestId,
     start,
   }: {
     agent: AgentChange | undefined;
-    aside?: boolean;
+    place?: Place;
     projectId: number | undefined;
     relation: Descendant;
     requestId?: string;
@@ -255,13 +255,12 @@ async function startBranch(
     ownerId,
     conversation,
     {
-      aside,
       computer: await chatPlace(source.id),
-      openedInId: aside ? source.id : undefined,
+      place,
       projectId,
       relation,
       requestId,
-      title: aside ? undefined : (title?.title ?? undefined),
+      title: place.kind === 'side' ? undefined : (title?.title ?? undefined),
     },
     async () => {
       const artifacts = await harness().snapshot(
@@ -318,7 +317,7 @@ async function startSide(
     agent: chosen
       ? modelChange(chosen, model.thinkingLevel)
       : await currentAgent(source),
-    aside: true,
+    place: { kind: 'side', of: source.id },
     projectId,
     relation: {
       kind: 'side',

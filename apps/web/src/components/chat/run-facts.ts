@@ -2,11 +2,11 @@ import { cheerFor } from '@/components/chat/cheer';
 import type { Backoff } from '@/components/chat/run-phase';
 import { type Step, worked } from '@/components/chat/spans';
 import { toolRenderer } from '@/components/tools';
-import { waitsOnYou } from '@/lib/chat/approvals';
+import { approvalsOf, undecided } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import { readArgs } from '@lab/protocol/details';
+import { type ScriptApproval, readArgs } from '@lab/protocol/details';
 import { asksQuestion } from '@lab/protocol/tools';
 
 export function countdown({ at }: Backoff, now: number) {
@@ -19,12 +19,6 @@ export function callsOf(steps: readonly Step[]) {
   return steps.flatMap((step) => (step.kind === 'tool' ? [step.call] : []));
 }
 
-const cheers = {
-  done: 'run.done',
-  idle: undefined,
-  proud: 'run.proud',
-} as const;
-
 export function cheerOf(
   steps: readonly Step[],
   span: Span | undefined,
@@ -32,7 +26,25 @@ export function cheerOf(
 ) {
   const calls = callsOf(steps);
 
-  return cheers[cheerFor(worked(span, calls, results) ?? 0, calls.length)];
+  return cheerFor(worked(span, calls, results) ?? 0, calls.length);
+}
+
+export type Ask =
+  | { approval: ScriptApproval; call: Call; kind: 'approval' }
+  | { call: Call; kind: 'question' };
+
+function askFor(call: Call, progress: Progress): Ask | undefined {
+  const { id: callId, name } = call;
+
+  const [approval] = undecided(
+    approvalsOf({ callId, name }, progress.get(callId)?.details)
+  );
+
+  if (approval) {
+    return { approval, call, kind: 'approval' };
+  }
+
+  return asksQuestion(name) ? { call, kind: 'question' } : undefined;
 }
 
 export function currentCall(
@@ -42,25 +54,21 @@ export function currentCall(
 ) {
   const open = calls.filter(({ id }) => !results.has(id));
 
-  return (
-    open.find(({ id: callId, name }) =>
-      waitsOnYou({ callId, name }, progress.get(callId)?.details)
-    ) ?? open.at(-1)
-  );
+  return open.find((call) => askFor(call, progress)) ?? open.at(-1);
+}
+
+export function askOf(
+  calls: readonly Call[],
+  progress: Progress,
+  results: Results
+) {
+  const current = currentCall(calls, progress, results);
+
+  return current && askFor(current, progress);
 }
 
 export function workOf(call: Call | undefined) {
   return call ? toolRenderer(call.name).work : 'thinking';
-}
-
-export function questionOf(
-  steps: readonly Step[],
-  progress: Progress,
-  results: Results
-) {
-  const current = currentCall(callsOf(steps), progress, results);
-
-  return current && asksQuestion(current.name) ? current.id : undefined;
 }
 
 export function updatesApp(
@@ -73,21 +81,5 @@ export function updatesApp(
       name === 'artifact_update' &&
       readArgs(name, args).id === app &&
       !results.has(id)
-  );
-}
-
-export function asks(
-  steps: readonly Step[],
-  progress: Progress,
-  results: Results
-) {
-  const current = currentCall(callsOf(steps), progress, results);
-
-  return (
-    current !== undefined &&
-    waitsOnYou(
-      { callId: current.id, name: current.name },
-      progress.get(current.id)?.details
-    )
   );
 }

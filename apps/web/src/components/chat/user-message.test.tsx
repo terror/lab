@@ -20,26 +20,11 @@ const bubble: UserBubble = {
   text: 'bar',
 };
 
-test('a message steering the answer says so', async () => {
-  const { screen } = await renderWithQuery(
-    <QueuedMessage
-      bubble={{
-        ...bubble,
-        sender: { asked: true, id: 'foo', kind: 'person', name: 'foo' },
-      }}
-      next
-      steering
-    />
-  );
-
-  expect(screen.container.textContent).toBe('barSteering');
-});
-
 test('a queued message says so after its text and can be cancelled', async () => {
   const onCancel = vi.fn();
 
   const { screen } = await renderWithQuery(
-    <QueuedMessage bubble={bubble} onCancel={onCancel} />
+    <QueuedMessage bubble={bubble} onCancel={onCancel} state='queued' />
   );
 
   await screen.getByRole('button', { name: 'Cancel queued message' }).click();
@@ -57,7 +42,7 @@ test('a document can be edited once its message is sent', async () => {
 
   const { screen } = await renderWithRouter(() => (
     <ToolConversation value={1}>
-      <QueuedMessage bubble={{ ...bubble, files: [file] }} />
+      <QueuedMessage bubble={{ ...bubble, files: [file] }} state='queued' />
       <UserMessage
         bubble={{ ...bubble, files: [{ ...file, name: 'baz.docx' }] }}
         entryId={2}
@@ -97,7 +82,10 @@ test('what a message points at is marked, and Lab only in a shared chat', async 
 
 test('a quote shows apart from the message under it', async () => {
   const { screen } = await renderWithQuery(
-    <QueuedMessage bubble={{ ...bubble, text: '> **bar**\n\nbaz' }} />
+    <QueuedMessage
+      bubble={{ ...bubble, text: '> **bar**\n\nbaz' }}
+      state='queued'
+    />
   );
 
   expect({
@@ -110,6 +98,7 @@ test('a skill shows by name over the message under it', async () => {
   const { screen } = await renderWithQuery(
     <QueuedMessage
       bubble={{ ...bubble, text: 'Use the “bar” skill.\n\nbaz' }}
+      state='queued'
     />
   );
 

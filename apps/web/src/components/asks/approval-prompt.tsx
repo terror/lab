@@ -41,18 +41,18 @@ export function ApprovalPrompt({
   approval,
   approved,
   children,
-  decision,
   locked,
   onAnswer,
 }: {
   active: boolean;
-  approval: Pick<Approval, 'action' | 'summary'>;
+  approval: Pick<Approval, 'action' | 'decision' | 'summary'>;
   approved?: ApprovedAnswer;
   children?: ReactNode;
-  decision: Decision | undefined;
   locked: boolean;
   onAnswer: (decision: Decision) => void;
 }) {
+  const { decision } = approval;
+
   const answer = decision && <Decided decision={decision} />;
 
   const settled = decision === 'approved' ? approved : undefined;

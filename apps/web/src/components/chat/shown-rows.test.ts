@@ -1,5 +1,5 @@
 import type { Part } from '@/lib/chat/parts';
-import type { Row, Span } from '@/lib/chat/rows';
+import type { SavedRow, Span } from '@/lib/chat/rows';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import type { Sender } from '@lab/protocol/messages';
 import { expect, test } from 'vitest';
@@ -10,7 +10,7 @@ const model = { id: 'foo', provider: 'bar' };
 
 const span: Span = { end: 1, start: 0 };
 
-function reply(key: string, text: string, took = span): Row {
+function reply(key: string, text: string, took = span): SavedRow {
   return {
     entryId: 1,
     key,
@@ -23,7 +23,7 @@ function reply(key: string, text: string, took = span): Row {
   };
 }
 
-function user(key: string): Row {
+function user(key: string): SavedRow {
   return {
     bubble: {
       files: [],
@@ -38,7 +38,7 @@ function user(key: string): Row {
   };
 }
 
-function keyed(row: Row) {
+function keyed(row: SavedRow) {
   return { key: row.key, row };
 }
 
@@ -73,7 +73,7 @@ test('consecutive replies merge into one row per turn', () => {
   ]);
 });
 
-function asked(key: string, entryId: number, sender: Sender): Row {
+function asked(key: string, entryId: number, sender: Sender): SavedRow {
   return {
     bubble: { files: [], id: key, images: [], sender, text: 'foo' },
     entryId,
@@ -83,14 +83,18 @@ function asked(key: string, entryId: number, sender: Sender): Row {
   };
 }
 
-function checked(id: string): Row {
+function checked(id: string): SavedRow {
   return {
+    entryId: 1,
     key: id,
     kind: 'assistant',
+    model,
     parts: [
       { arguments: {}, id, name: 'schedule_unchanged', type: 'toolCall' },
     ],
-    state: 'streaming',
+    rounds: [],
+    span,
+    state: 'saved',
   };
 }
 

@@ -97,7 +97,6 @@ export function ApprovalCard({
         active={active}
         approval={first}
         approved={approved}
-        decision={first.decision}
         locked={locked}
         onAnswer={onAnswer}
       >

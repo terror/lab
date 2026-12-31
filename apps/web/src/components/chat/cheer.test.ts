@@ -9,5 +9,5 @@ test('a turn is cheered in proportion to its work', () => {
     cheerFor(119_999, 7),
     cheerFor(120_000, 1),
     cheerFor(10_000, 8),
-  ]).toEqual(['idle', 'done', 'done', 'proud', 'proud']);
+  ]).toEqual([undefined, 'run.done', 'run.done', 'run.proud', 'run.proud']);
 });

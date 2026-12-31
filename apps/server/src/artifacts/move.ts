@@ -89,13 +89,13 @@ async function moveApp(
 
   const to = await startAppChat(ownerId, artifactId, artifact, {
     agent,
-    aside: true,
     at: versions.at(-1)?.at ?? Date.now(),
     chosen: await currentAgent(conversation),
     earlier: versions.slice(0, -1),
     images,
     limited: false,
     outside: shared || (await readOutside(id, BACKGROUND_CONTEXT)),
+    place: { kind: 'app-home' },
     reply: 'Here it is. What would you like to change?',
     request: `Keep the app “${artifact.title}” from a chat I deleted.`,
   });

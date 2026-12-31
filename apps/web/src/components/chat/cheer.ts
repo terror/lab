@@ -6,8 +6,8 @@ const LONG_STEPS = 8;
 
 export function cheerFor(worked: number, steps: number) {
   if (worked < QUICK_MS) {
-    return 'idle';
+    return undefined;
   }
 
-  return worked >= LONG_MS || steps >= LONG_STEPS ? 'proud' : 'done';
+  return worked >= LONG_MS || steps >= LONG_STEPS ? 'run.proud' : 'run.done';
 }
