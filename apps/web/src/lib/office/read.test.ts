@@ -118,6 +118,13 @@ test('visible Excel sheets are read as CSV', async () => {
   await reads('<c s="1"><v>0</v></c>', '1904-01-01', 1);
 });
 
+test('Excel formulas without a saved result are read as formulas', async () => {
+  await reads(
+    '<c><f>SUM(A1:A2)</f><v/></c><c><f>foo</f></c><c><f t="shared" si="0"/></c><c t="str"><f>bar</f><v/></c><c><v>1</v></c>',
+    '=SUM(A1:A2),=foo,,,1'
+  );
+});
+
 test('large sheets are read in batches until the limit', async () => {
   const count = 20_000;
 
