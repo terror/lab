@@ -59,6 +59,6 @@ Anything you did after that backup isn’t in it.
 
 1. Make a backup with `./lab backup`, then stop Lab with `./lab stop`.
 2. Copy the whole `lab` folder to the new computer.
-3. There, run the [installer](../start/install.md). It keeps your settings and
-   starts Lab. Then run `./lab restore` with the name of the backup.
+3. There, run the [installer](../start/install.md). It keeps your settings,
+   starts Lab and shows the command that brings your chats back.
 4. If the address is different, set it with `./lab address`.
