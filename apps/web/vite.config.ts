@@ -33,6 +33,31 @@ function compress(): Plugin {
   };
 }
 
+async function uploadSourceMaps(env: Record<string, string>) {
+  if (!env.SENTRY_AUTH_TOKEN) {
+    return [];
+  }
+
+  process.env.SENTRY_CLI_NO_TELEMETRY = '1';
+
+  const { sentryVitePlugin } = await import('@sentry/bundler-plugins/vite');
+
+  return sentryVitePlugin({
+    authToken: env.SENTRY_AUTH_TOKEN,
+    org: 'liam-scalzulli',
+    project: 'lab',
+    release: {
+      create: false,
+      finalize: false,
+      inject: false,
+      name: env.RAILWAY_GIT_COMMIT_SHA,
+      setCommits: false,
+    },
+    sourcemaps: { delete: true },
+    telemetry: false,
+  });
+}
+
 export default defineConfig(({ mode }) => {
   const envDir = fileURLToPath(new URL('../..', import.meta.url));
   const env = loadEnv(mode, envDir, '');
@@ -53,7 +78,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     envDir,
-    plugins: [react(), tailwindcss(), compress()],
+    plugins: [react(), tailwindcss(), compress(), uploadSourceMaps(env)],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -68,6 +93,9 @@ export default defineConfig(({ mode }) => {
         '/frame': `http://${hostname}:${port}`,
       },
     },
-    worker: { format: 'es' },
+    worker: {
+      format: 'es',
+      plugins: () => [uploadSourceMaps(env)],
+    },
   };
 });

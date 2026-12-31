@@ -57,6 +57,7 @@
     "@lab/app-kit": "workspace:*",
     "@lab/protocol": "workspace:*",
     "@lab/server": "workspace:*",
+    "@sentry/bundler-plugins": "11.29.0",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/addon-themes": "11.1.0",

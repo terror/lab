@@ -6,7 +6,12 @@ COPY . .
 
 FROM source AS build
 
-RUN bun install --frozen-lockfile && bun run build
+RUN bun install --frozen-lockfile
+
+ARG RAILWAY_GIT_COMMIT_SHA
+ARG SENTRY_AUTH_TOKEN
+
+RUN bun run build
 
 FROM source AS dependencies
 
