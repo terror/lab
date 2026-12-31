@@ -42,7 +42,7 @@ const workspace = new Hono()
   .get('/models', async (c) =>
     c.json({
       ...(await modelChoices(LEGACY_PATH_WORKSPACE)),
-      used: await recentlyUsedModels(),
+      used: await recentlyUsedModels(LEGACY_PATH_WORKSPACE),
     })
   )
   .put('/models', allowing, async (c) => {

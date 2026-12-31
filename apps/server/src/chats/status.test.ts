@@ -1,10 +1,13 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationView } from '@earendil-works/pi-durable';
+import { schema } from '@lab/db';
 import { helperModels } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { create } from '../../test/client';
+import { create, spent } from '../../test/client';
+import { db } from '../core/db';
+import * as reports from '../core/report';
 import { models } from '../models/models';
 import { subscribeStatus } from './status';
 
@@ -60,6 +63,52 @@ test('thinking is summarized once for every tab watching a chat', async () => {
     models: ['anthropic/claude-haiku-5.5'],
     sent: ['foo: foo', 'bar: foo'],
   });
+});
+
+test('the status line stops quietly when its spending is refused', async () => {
+  const id = await create(await signIn());
+
+  const complete = spyOn(models, 'completeSimple').mockResolvedValue(
+    fauxAssistantMessage('foo')
+  );
+
+  const reported = spyOn(reports, 'report').mockReturnValue(undefined);
+
+  const sent: string[] = [];
+
+  async function check(calls: number, errors: Error[]) {
+    const status = subscribeStatus(id, async (value) => {
+      sent.push(value);
+    });
+
+    await status.report(view('foo'.repeat(100)));
+
+    status.unsubscribe();
+
+    expect({
+      calls: complete.mock.calls.length,
+      errors: reported.mock.calls.map(([error]) => error),
+    }).toEqual({ calls, errors });
+  }
+
+  await check(1, []);
+
+  await spent(id, 25);
+
+  await check(1, []);
+
+  await db.delete(schema.usageEvent);
+
+  const error = new Error('bar');
+
+  spyOn(db, 'select').mockImplementationOnce(() => {
+    throw error;
+  });
+
+  await check(1, [error]);
+  await check(2, [error]);
+
+  expect(sent).toEqual(['foo', 'foo']);
 });
 
 function helper(provider: string, modelId: string) {

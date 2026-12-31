@@ -15,7 +15,7 @@ import app from '../src/app';
 import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
-import { conversationOwner } from '../src/core/records';
+import { requireChat } from '../src/core/records';
 import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { extensions } from '../src/extensions';
 import { models, workspaceModels } from '../src/models/models';
@@ -227,6 +227,8 @@ export async function upload(
 }
 
 export async function spent(id: ConversationId, cost = 2) {
+  const { ownerId, workspaceId } = await requireChat(id);
+
   await db.insert(schema.usageEvent).values({
     cacheRead: 0,
     cacheWrite: 0,
@@ -236,9 +238,9 @@ export async function spent(id: ConversationId, cost = 2) {
     input: 0,
     model: 'foo',
     output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId,
     provider: 'foo',
-    workspaceId: FIRST_WORKSPACE,
+    workspaceId,
   });
 }
 
@@ -265,13 +267,13 @@ export async function resetWorkspace() {
     .set({ allowedModels: null, defaultModel: null, imageModel: null });
 }
 
-export async function dictate(headers: Headers, type: string) {
+export async function dictate(headers: Headers, type: string, workspace = '') {
   const form = new FormData();
 
   form.set('audio', new File(['foo'], 'foo'));
   form.set('type', type);
 
-  const response = await app.request('/api/dictation', {
+  const response = await app.request(`/api${workspace}/dictation`, {
     body: form,
     headers,
     method: 'POST',

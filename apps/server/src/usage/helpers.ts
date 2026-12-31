@@ -64,11 +64,17 @@ export async function recordUsage(
 ) {
   const chat = await chatOf(conversationId);
 
-  if (chat) {
+  if (!chat) {
+    return;
+  }
+
+  const ownerId = payer ?? (await chatPayer(chat))?.userId;
+
+  if (ownerId !== undefined) {
     await db.insert(schema.usageEvent).values({
       ...event,
       conversationId: chat.id,
-      ownerId: payer ?? (await chatPayer(chat)),
+      ownerId,
       workspaceId: chat.workspaceId,
     });
   }

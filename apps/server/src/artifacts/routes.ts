@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { requireMember } from '../account/members';
 import { sharing } from '../chats/sharing';
 import { canOpen } from '../core/records';
+import { workspaceOf } from '../core/workspaces';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -352,7 +353,10 @@ const artifacts = new Hono()
     async (c) => {
       const { id } = c.get('user');
 
-      await checkSpend(id);
+      await checkSpend({
+        userId: id,
+        workspaceId: await workspaceOf(c.var.conversation.id),
+      });
 
       return c.json({
         text: await askModel(

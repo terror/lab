@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { env } from '../env';
 import { db } from './db';
-import { policy } from './policy';
+import { allowance, policy } from './policy';
 import { roleIn } from './standing';
 import { FIRST_WORKSPACE } from './workspaces';
 
@@ -24,9 +24,14 @@ async function limits(role: 'admin' | 'member') {
       ],
     });
 
-  const { privateNetwork, spendLimit, storageLimit } = await policy('policy');
+  const { privateNetwork, storageLimit } = await policy('policy');
 
-  return { privateNetwork, spendLimit, storageLimit };
+  const { limit } = await allowance({
+    userId: 'policy',
+    workspaceId: FIRST_WORKSPACE,
+  });
+
+  return { limit, privateNetwork, storageLimit };
 }
 
 test('only the admin has no limits, whatever role is stored', async () => {
@@ -45,11 +50,11 @@ test('only the admin has no limits, whatever role is stored', async () => {
 
   expect({ admin: await limits('member'), former }).toEqual({
     admin: {
+      limit: undefined,
       privateNetwork: true,
-      spendLimit: undefined,
       storageLimit: undefined,
     },
-    former: { privateNetwork: false, spendLimit: 20, storageLimit: 1000 },
+    former: { limit: 20, privateNetwork: false, storageLimit: 1000 },
   });
 });
 

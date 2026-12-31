@@ -9,9 +9,13 @@ import {
   templates,
 } from '@lab/harness';
 import { agentState, liveState } from '@lab/protocol/activity';
+import { HTTPException } from 'hono/http-exception';
 
+import { report } from '../core/report';
 import { modelsFor } from '../models/models';
+import { requirePayer } from '../transcript/payer';
 import { recordHelperUsage } from '../usage/helpers';
+import { checkSpend } from '../usage/spend';
 
 const INTERVAL_MS = 2_500;
 
@@ -64,6 +68,8 @@ class StatusReporter {
     this.#at = Date.now();
 
     try {
+      await checkSpend(await requirePayer(this.#id));
+
       const models = await modelsFor(this.#id);
 
       const [model] = helperModels(models, chosen);
@@ -91,8 +97,8 @@ class StatusReporter {
         await this.#send(status);
       }
     } catch (error) {
-      if (!this.#signal.aborted) {
-        console.error(error);
+      if (!this.#signal.aborted && !(error instanceof HTTPException)) {
+        report(error);
       }
     } finally {
       this.#pending = false;

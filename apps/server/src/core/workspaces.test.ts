@@ -21,6 +21,7 @@ import {
   branch,
   call,
   chat,
+  dictate,
   entries,
   idle,
   resetWorkspace,
@@ -31,7 +32,13 @@ import { memoryProvider } from '../../test/computer';
 import { mac, share } from '../../test/mac';
 import { prompts, script, toolCall } from '../../test/models';
 import { withoutOldKeys } from '../../test/old-keys';
-import { type Person, person, say } from '../../test/people';
+import {
+  type Person,
+  join,
+  person,
+  say,
+  secondWorkspaceOf,
+} from '../../test/people';
 import { askModel } from '../artifacts/ask';
 import { subscribeStatus } from '../chats/status';
 import { dictationStatus, transcribe } from '../dictation/service';
@@ -154,15 +161,6 @@ function offline() {
   return spyOn(globalThis, 'fetch').mockRejectedValue(new Error('foo'));
 }
 
-async function secondWorkspaceOf({ id: ownerId }: Person) {
-  const [project] = await db
-    .insert(schema.project)
-    .values({ name: 'foo', ownerId, workspaceId: await anotherWorkspace() })
-    .returning({ id: schema.project.id });
-
-  return project!.id;
-}
-
 function thinking(text: string) {
   return {
     docs: {
@@ -270,6 +268,8 @@ test('each workspace pays for its own chats with its own keys', async () => {
   ]);
 
   const projectId = await secondWorkspaceOf(second);
+
+  await join(member.id);
 
   spyOn(globalThis, 'fetch').mockImplementation((async (
     input: string | URL | Request,
@@ -441,7 +441,11 @@ test('a workspace without keys uses nothing of the first one or of the server', 
         generateImage(id, { images: [], name: 'foo', prompt: 'foo' }, signal)
       ),
       await refusal(
-        transcribe(2, owner.id, new File(['foo'], 'foo'), 'audio/webm')
+        transcribe(
+          { userId: owner.id, workspaceId: 2 },
+          new File(['foo'], 'foo'),
+          'audio/webm'
+        )
       ),
     ],
     requests,
@@ -814,6 +818,7 @@ test('dictation is paid by its workspace', async () => {
 
   const owner = await person();
 
+  await join(owner.id);
   await connect(workspaceId, 'foo');
 
   const keys: (string | null)[] = [];
@@ -827,11 +832,10 @@ test('dictation is paid by its workspace', async () => {
     return Response.json({ durationInSeconds: 1, text: 'bar' });
   }) as typeof fetch);
 
-  const text = await transcribe(
-    workspaceId,
-    owner.id,
-    new File(['foo'], 'foo'),
-    'audio/webm'
+  const written = await dictate(
+    owner.headers,
+    'audio/webm',
+    `/w/${workspaceId}`
   );
 
   const spent = await db
@@ -839,10 +843,22 @@ test('dictation is paid by its workspace', async () => {
     .from(schema.usageEvent)
     .where(eq(schema.usageEvent.ownerId, owner.id));
 
-  expect({ keys, spent, text }).toEqual({
+  const offered = async (path: string) =>
+    (await call(owner.headers, 'GET', `${path}/dictation`)).body;
+
+  expect({
+    keys,
+    offered: [await offered(''), await offered(`/w/${workspaceId}`)],
+    spent,
+    written,
+  }).toEqual({
     keys: ['Bearer foo'],
+    offered: [
+      { available: false, own: false },
+      { available: true, own: false },
+    ],
     spent: [{ workspaceId }],
-    text: 'bar',
+    written: [200, { text: 'bar' }],
   });
 });
 

@@ -8,9 +8,9 @@ import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
-import { workspaceOf } from '../core/workspaces';
+import { requireChat } from '../core/records';
 import { chosenChange } from '../models/models';
-import { requirePayer } from '../transcript/payer';
+import { ASKER_GONE, chatPayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './actions';
 import { firstQueuedAuthor } from './messages';
@@ -21,21 +21,25 @@ export async function retryAnswer(
   conversation: Conversation,
   model: z.infer<typeof modelSchema> | undefined
 ) {
+  const chat = await requireChat(conversation.id);
+
+  const payer = await chatPayer(chat);
+
   const askers = [
-    await requirePayer(conversation.id),
+    payer?.userId,
     (await firstQueuedAuthor(conversation.id))?.id,
   ];
 
   if (!askers.includes(userId)) {
     throw new HTTPException(403, {
-      message: 'Only the person who asked can try again',
+      message: payer ? 'Only the person who asked can try again' : ASKER_GONE,
     });
   }
 
-  await checkSpend(userId);
+  await checkSpend({ userId, workspaceId: chat.workspaceId });
 
   const change = model
-    ? await chosenChange(await workspaceOf(conversation.id), model)
+    ? await chosenChange(chat.workspaceId, model)
     : ((await replacementModel(conversation.id)) ?? {});
 
   try {

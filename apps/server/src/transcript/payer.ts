@@ -7,12 +7,18 @@ import type {
 import { schema } from '@lab/db';
 import { type Sender, wantsAnswer } from '@lab/protocol/messages';
 import { eq } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { isShared, requireChat } from '../core/records';
+import { type Place, isShared, requireChat } from '../core/records';
+import type { Payer } from '../core/standing';
 import { entryPages } from './entries';
 import { messageData } from './message-entry';
+
+export const ASKER_GONE = 'The person who asked no longer uses Lab';
+
+type Chat = { id: ConversationId; ownerId: string };
 
 async function latestAsker(
   conversation: Conversation,
@@ -31,10 +37,7 @@ async function latestAsker(
   return undefined;
 }
 
-export async function chatPayer(
-  { id, ownerId }: { id: ConversationId; ownerId: string },
-  at?: EntryId
-) {
+async function askerOf({ id, ownerId }: Chat, at?: EntryId) {
   if (!(await isShared(id))) {
     return ownerId;
   }
@@ -52,20 +55,36 @@ export async function chatPayer(
     .from(schema.user)
     .where(eq(schema.user.id, asker.id));
 
-  return user?.id ?? ownerId;
+  return user?.id;
 }
 
-export async function askedBy(
-  userId: string,
-  chats: readonly { id: ConversationId; ownerId: string }[]
-) {
-  const payers = await Promise.all(chats.map((chat) => chatPayer(chat)));
+export async function chatPayer(
+  chat: Chat & Place,
+  at?: EntryId
+): Promise<Payer | undefined> {
+  const userId = await askerOf(chat, at);
+
+  return userId === undefined
+    ? undefined
+    : { userId, workspaceId: chat.workspaceId };
+}
+
+export async function askedBy(userId: string, chats: readonly Chat[]) {
+  const askers = await Promise.all(
+    chats.map(async (chat) => (await askerOf(chat)) ?? chat.ownerId)
+  );
 
   return new Set(
-    chats.filter((_, index) => payers[index] === userId).map(({ id }) => id)
+    chats.filter((_, index) => askers[index] === userId).map(({ id }) => id)
   );
 }
 
 export async function requirePayer(conversationId: ConversationId) {
-  return chatPayer(await requireChat(conversationId));
+  const payer = await chatPayer(await requireChat(conversationId));
+
+  if (!payer) {
+    throw new HTTPException(403, { message: ASKER_GONE });
+  }
+
+  return payer;
 }

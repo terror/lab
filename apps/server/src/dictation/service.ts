@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { apiKey } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import type { Payer } from '../core/standing';
 import { charge } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 import { ownSpeech, transcribeHere } from './own-speech';
@@ -62,8 +63,7 @@ async function request(key: string, audio: File, mediaType: string) {
 }
 
 async function recordDictation(
-  workspaceId: number,
-  ownerId: string,
+  { userId, workspaceId }: Payer,
   seconds: number
 ) {
   await db.insert(schema.usageEvent).values({
@@ -73,18 +73,13 @@ async function recordDictation(
       model: MODEL,
       provider: PROVIDER,
     }),
-    ownerId,
+    ownerId: userId,
     workspaceId,
   });
 }
 
-async function transcribeHosted(
-  workspaceId: number,
-  ownerId: string,
-  audio: File,
-  mediaType: string
-) {
-  const key = await apiKey(workspaceId, PROVIDER);
+async function transcribeHosted(payer: Payer, audio: File, mediaType: string) {
+  const key = await apiKey(payer.workspaceId, PROVIDER);
 
   if (key === undefined) {
     throw new HTTPException(409, {
@@ -93,31 +88,25 @@ async function transcribeHosted(
     });
   }
 
-  await checkSpend(ownerId);
+  await checkSpend(payer);
 
   const { durationInSeconds, text } = await request(key, audio, mediaType);
 
   await recordDictation(
-    workspaceId,
-    ownerId,
+    payer,
     durationInSeconds ?? audio.size / BYTES_PER_SECOND
   ).catch(report);
 
   return text;
 }
 
-export async function transcribe(
-  workspaceId: number,
-  ownerId: string,
-  audio: File,
-  mediaType: string
-) {
-  const speech = await ownSpeech(workspaceId);
+export async function transcribe(payer: Payer, audio: File, mediaType: string) {
+  const speech = await ownSpeech(payer.workspaceId);
 
   try {
     const text = speech
       ? await transcribeHere(speech, audio, mediaType)
-      : await transcribeHosted(workspaceId, ownerId, audio, mediaType);
+      : await transcribeHosted(payer, audio, mediaType);
 
     return text.trim();
   } catch (error) {

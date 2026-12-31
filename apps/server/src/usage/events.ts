@@ -25,14 +25,16 @@ export const usagePipeline = entryPipeline({
 
         const chat = await chatOf(entry.conversationId);
 
-        return message?.role === 'assistant' && chat
+        const payer = chat && (await chatPayer(chat, entry.id));
+
+        return message?.role === 'assistant' && payer
           ? [
               {
                 ...usageFields(message),
                 conversationId: chat.id,
                 entryId: entry.id,
-                ownerId: await chatPayer(chat, entry.id),
-                workspaceId: chat.workspaceId,
+                ownerId: payer.userId,
+                workspaceId: payer.workspaceId,
               },
             ]
           : [];

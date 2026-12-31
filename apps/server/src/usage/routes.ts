@@ -22,23 +22,21 @@ const usage = new Hono()
   .get('/budget', async (c) => {
     await flushUsage();
 
-    return c.json(await readBudget(c.get('user').id));
+    return c.json(await readBudget(c.get('seat')));
   })
   .put('/budget', budgetBody, async (c) => {
-    const user = c.get('user');
+    const seat = c.get('seat');
 
     const { limit } = c.req.valid('json');
 
-    await setBudget(user.id, limit);
+    await setBudget(seat, limit);
 
-    return c.json(await readBudget(user.id));
+    return c.json(await readBudget(seat));
   })
   .get('/', range, async (c) => {
-    const user = c.get('user');
-
     const { days } = c.req.valid('query');
 
-    return c.json(await usageReport(user.id, days));
+    return c.json(await usageReport(c.get('seat'), days));
   });
 
 export default usage;

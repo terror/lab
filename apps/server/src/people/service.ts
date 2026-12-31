@@ -37,7 +37,7 @@ export async function listPeople() {
         )
       )
       .orderBy(asc(table.createdAt)),
-    monthSpends(),
+    monthSpends(LEGACY_PATH_WORKSPACE),
   ]);
 
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));

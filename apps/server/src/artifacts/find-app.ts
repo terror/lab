@@ -61,7 +61,7 @@ export function withOwnArtifact<T>(
   run: (found: Found) => Promise<T>
 ) {
   return withArtifact(api, context, target, async (found) =>
-    found.ownerId === (await requirePayer(api.conversationId))
+    found.ownerId === (await requirePayer(api.conversationId)).userId
       ? run(found)
       : foreign(found.title)
   );
