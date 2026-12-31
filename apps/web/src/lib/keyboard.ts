@@ -1,4 +1,4 @@
-import { isFree } from './feel/swipe';
+import { scrollForKeyboard } from './feel/keyboard-scroll';
 
 const SMALLEST_KEYBOARD = 120;
 
@@ -13,8 +13,6 @@ const SLIDE = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const TEXT_FIELDS =
   'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])';
 
-const began = { x: 0, y: 0 };
-
 const byTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
 export function openWithoutKeyboard(event: Event) {
@@ -24,47 +22,20 @@ export function openWithoutKeyboard(event: Event) {
   }
 }
 
-function hasText(target: EventTarget | null) {
-  return (
-    (target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement) &&
-    target === document.activeElement &&
-    target.value !== ''
-  );
-}
-
-function holdPage(event: TouchEvent) {
-  const { cancelable, target, touches } = event;
-  const [touch] = touches;
-
-  if (!touch || touches.length > 1 || !cancelable || hasText(target)) {
-    return;
-  }
-
-  const down = touch.clientY - began.y;
-
-  if (
-    Math.abs(down) > Math.abs(touch.clientX - began.x) &&
-    isFree(target, document.documentElement, down > 0 ? 'down' : 'up')
-  ) {
-    event.preventDefault();
-  }
-}
-
 function show(height: number | undefined) {
   const root = document.documentElement;
 
   if (height === undefined) {
     delete root.dataset.keyboard;
     root.style.removeProperty('--visible-height');
-    document.removeEventListener('touchmove', holdPage);
+    scrollForKeyboard(false);
 
     return;
   }
 
   root.dataset.keyboard = 'open';
   root.style.setProperty('--visible-height', `${height}px`);
-  document.addEventListener('touchmove', holdPage, { passive: false });
+  scrollForKeyboard(true);
 }
 
 function pinned(list: HTMLElement) {
@@ -227,11 +198,13 @@ function watchFocus({
 }
 
 function watchPutAway() {
+  const from = { x: 0, y: 0 };
+
   document.addEventListener(
     'touchstart',
     ({ touches: [touch] }) => {
       if (touch) {
-        Object.assign(began, { x: touch.clientX, y: touch.clientY });
+        Object.assign(from, { x: touch.clientX, y: touch.clientY });
       }
     },
     { passive: true }
@@ -251,9 +224,9 @@ function watchPutAway() {
         return;
       }
 
-      const down = touch.clientY - began.y;
+      const down = touch.clientY - from.y;
 
-      if (down > PUT_AWAY && down > Math.abs(touch.clientX - began.x)) {
+      if (down > PUT_AWAY && down > Math.abs(touch.clientX - from.x)) {
         activeElement.blur();
       }
     },

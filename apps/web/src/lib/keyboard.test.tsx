@@ -279,7 +279,7 @@ async function openKeyboard() {
   return { close: () => resize(full), viewport };
 }
 
-function held(target: Element, x: number, y: number) {
+function held(target: Element, x: number, y: number, at = 10) {
   let prevented = false;
 
   const look = (event: Event) => {
@@ -290,56 +290,116 @@ function held(target: Element, x: number, y: number) {
 
   swipe(target, [
     [100, 100, 0],
-    [100 + x, 100 + y, 10],
-  ]).finish(20);
+    [100 + x, 100 + y, at],
+  ]).finish(at + 200);
 
   return prevented;
 }
 
-test('with the keyboard open, a swipe scrolls a list but never the page', async () => {
-  const { close } = await openKeyboard();
-
+async function renderRows() {
   const screen = await render(
     <>
       <p>foo</p>
       <div className='h-20 overflow-y-auto' data-testid='bar'>
-        <div className='h-100'>bar</div>
+        <div className='h-500'>bar</div>
       </div>
-      <input aria-label='baz' />
+      <div className='overflow-x-auto' data-testid='baz'>
+        <div className='w-1000'>baz</div>
+      </div>
+      <input aria-label='qux' />
     </>
   );
 
-  const field = screen.getByLabelText('baz');
-  const list = screen.getByTestId('bar').element();
-  const page = screen.getByText('foo').element();
+  return {
+    field: screen.getByLabelText('qux'),
+    list: screen.getByTestId('bar').element(),
+    page: screen.getByText('foo').element(),
+    row: screen.getByTestId('baz').element(),
+  };
+}
+
+test('with the keyboard open, a swipe never reaches the page', async () => {
+  const { close } = await openKeyboard();
+  const { field, list, page, row } = await renderRows();
+
+  await field.fill('foo');
 
   const open = {
-    across: held(page, 50, 0),
-    emptyField: held(field.element(), 0, -50),
-    listDownAtTop: held(list, 0, 50),
-    listUpAtTop: held(list, 0, -50),
+    acrossPage: held(page, 50, 0),
+    acrossRow: held(row, -50, 0),
+    caret: held(field.element(), 0, -50, 300),
+    field: held(field.element(), 0, -50),
+    list: held(list, 0, -50),
     page: held(page, 0, -50),
   };
 
-  list.scrollTo(0, 1_000);
+  close();
 
-  const listUpAtEnd = held(list, 0, -50);
+  expect({ ...open, closed: held(page, 0, -50) }).toEqual({
+    acrossPage: true,
+    acrossRow: false,
+    caret: false,
+    closed: false,
+    field: true,
+    list: true,
+    page: true,
+  });
+});
 
-  await field.fill('qux');
+test('with the keyboard open, a list follows the finger and coasts after a flick', async () => {
+  await openKeyboard();
 
-  const text = held(field.element(), 0, -50);
+  const { list } = await renderRows();
+
+  const { finish } = swipe(list, [
+    [100, 100, 0],
+    [100, 97, 10],
+    [100, 80, 20],
+    [100, 50, 30],
+  ]);
+
+  const dragged = list.scrollTop;
+
+  finish(40);
+
+  await expect.poll(() => list.scrollTop).toBeGreaterThan(200);
+
+  expect(dragged).toBe(47);
+});
+
+test('a list keeps following a finger that puts the keyboard away', async () => {
+  const { close } = await openKeyboard();
+  const { list, page } = await renderRows();
+
+  list.scrollTo(0, 500);
+
+  const first = swipe(list, [
+    [100, 100, 0],
+    [100, 150, 10],
+  ]);
+
+  const before = list.scrollTop;
 
   close();
 
-  expect({ ...open, closed: held(page, 0, -50), listUpAtEnd, text }).toEqual({
-    across: false,
+  list.dispatchEvent(
+    new TouchEvent('touchmove', {
+      bubbles: true,
+      cancelable: true,
+      changedTouches: [
+        new Touch({ clientX: 100, clientY: 200, identifier: 1, target: list }),
+      ],
+    })
+  );
+
+  const after = list.scrollTop;
+
+  first.finish(1_000_000);
+
+  expect({ after, before, closed: held(page, 0, -50) }).toEqual({
+    after: 400,
+    before: 450,
     closed: false,
-    emptyField: true,
-    listDownAtTop: true,
-    listUpAtEnd: true,
-    listUpAtTop: false,
-    page: true,
-    text: false,
   });
 });
 
