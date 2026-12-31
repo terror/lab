@@ -3,6 +3,7 @@ import type { ConversationView } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { helperModels } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { create, spent } from '../../test/client';
@@ -97,7 +98,9 @@ test('the status line stops quietly when its spending is refused', async () => {
 
   await check(1, []);
 
-  await db.delete(schema.usageEvent);
+  await db
+    .delete(schema.usageEvent)
+    .where(eq(schema.usageEvent.conversationId, id));
 
   const error = new Error('bar');
 
