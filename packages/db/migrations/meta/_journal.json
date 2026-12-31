@@ -582,6 +582,13 @@
       "when": 1798728944084,
       "tag": "0082_drop_workspace_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798743040700,
+      "tag": "0083_keep_side_chats",
+      "breakpoints": true
     }
   ]
 }
