@@ -132,7 +132,7 @@ test('request logs leave out query strings', () => {
 });
 
 test('the 0.13.0 lab program still gets its answers', async () => {
-  Object.assign(env, { GOOGLE_CLIENT_ID: undefined, LAB_ALLOWED_EMAILS: [] });
+  env.GOOGLE_CLIENT_ID = undefined;
 
   const headers = await signInAdmin();
 

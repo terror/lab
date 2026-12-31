@@ -40,14 +40,12 @@ const people = new Hono()
 
     const { limit, removed, suspended } = c.req.valid('json');
 
-    const admin = c.get('user').id;
-
     if (limit !== undefined) {
-      await setLimit(admin, id, limit);
+      await setLimit(id, limit);
     }
 
     if (suspended === true) {
-      await suspend(admin, id);
+      await suspend(id);
     }
 
     if (suspended === false) {
@@ -55,7 +53,7 @@ const people = new Hono()
     }
 
     if (removed === true) {
-      await remove(admin, id);
+      await remove(id);
     }
 
     if (removed === false) {

@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { accessTurn } from '../account/access';
+import { access, accessTurn } from '../account/access';
 import { saveMember } from '../account/memberships';
 import { removeLink } from '../account/passwords';
 import { refreshConnector } from '../connectors/connections';
@@ -11,8 +11,9 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
-import { isAdmin } from '../core/standing';
+import { emailAllowed, isAdmin } from '../core/standing';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
+import { env } from '../env';
 import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
 import { disconnectMac } from '../sandbox/mac';
@@ -79,33 +80,30 @@ async function memberTurn(
   refusal: string,
   task: (email: string) => Promise<void>
 ) {
-  await accessTurn(await member(id, refusal), async () =>
-    task(await member(id, refusal))
-  );
+  await accessTurn(await member(id, refusal), async () => {
+    const email = await member(id, refusal);
+
+    if ((await access({ email, emailVerified: true })) === 'uninvited') {
+      throw new HTTPException(404, { message: 'Person not found' });
+    }
+
+    await task(email);
+  });
 }
 
-export function setLimit(admin: string, id: string, monthlyLimit: number) {
+export function setLimit(id: string, monthlyLimit: number) {
   return memberTurn(id, 'The admin has no limit', (email) =>
-    saveMember(
-      { email, id },
-      { invitedBy: admin },
-      { allowedByServer: false, monthlyLimit }
-    )
+    saveMember({ email, id }, { monthlyLimit })
   );
 }
 
 async function lockOut(
   id: string,
   refusal: string,
-  change: { removedAt: Date } | { suspendedAt: Date },
-  invitedBy?: string
+  change: { removedAt: Date } | { suspendedAt: Date }
 ) {
   await memberTurn(id, refusal, async (email) => {
-    await saveMember(
-      { email, id },
-      { invitedBy },
-      { ...change, allowedByServer: false }
-    );
+    await saveMember({ email, id }, change);
 
     await db.transaction(async (tx) => {
       await removeLink(tx, email);
@@ -122,22 +120,14 @@ async function lockOut(
   );
 }
 
-export function suspend(admin: string, id: string) {
-  return lockOut(
-    id,
-    'The admin can’t be suspended',
-    { suspendedAt: new Date() },
-    admin
-  );
+export function suspend(id: string) {
+  return lockOut(id, 'The admin can’t be suspended', {
+    suspendedAt: new Date(),
+  });
 }
 
-export function remove(admin: string, id: string) {
-  return lockOut(
-    id,
-    'The admin can’t be removed',
-    { removedAt: new Date() },
-    admin
-  );
+export function remove(id: string) {
+  return lockOut(id, 'The admin can’t be removed', { removedAt: new Date() });
 }
 
 export function leave(id: string) {
@@ -152,11 +142,19 @@ export async function restore(
 
   await skipMissedRuns(id);
 
+  const listed = emailAllowed(email, env.LAB_ALLOWED_EMAILS);
+
+  const ended = 'removedAt' in change ? table.removedAt : table.suspendedAt;
+
   await db
     .update(table)
-    .set(change)
+    .set(listed ? change : { ...change, allowedByServer: false })
     .where(
-      and(eq(table.workspaceId, LEGACY_PATH_WORKSPACE), eq(table.email, email))
+      and(
+        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
+        eq(table.email, email),
+        isNotNull(ended)
+      )
     );
 
   void refreshConnectors(id).catch(report);

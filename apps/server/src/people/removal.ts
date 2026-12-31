@@ -54,6 +54,7 @@ export function eraseSelf({ email, id }: { email: string; id: string }) {
 
     if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
       await tx.insert(table).values({
+        allowedByServer: true,
         email: address,
         removedAt: new Date(),
         workspaceId: LEGACY_PATH_WORKSPACE,
