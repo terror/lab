@@ -1,8 +1,7 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, ValueEnum)]
 pub(crate) enum Toggle {
   Off,
-  #[default]
   On,
 }

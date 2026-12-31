@@ -2,9 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [".agents/skills/**"],
   "ignoreExportsUsedInFile": true,
-  "ignoreIssues": {
-    "apps/web/src/components/ui/**": ["exports"]
-  },
   "workspaces": {
     "apps/server": {
       "ignore": ["src/**/*.d.*.ts"],
