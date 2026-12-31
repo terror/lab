@@ -2,6 +2,7 @@ import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { readSavedFiles } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
+import { cut } from '@lab/protocol/text';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -89,7 +90,7 @@ function items(entry: EntryRecord, ownerId: string): Item[] {
           mimeType: 'text/plain',
           name: storable(name),
           position,
-          preview: storable(text.slice(0, PREVIEW_LENGTH)),
+          preview: storable(cut(text, PREVIEW_LENGTH)),
           size: content.byteLength,
           uploadId,
         },
@@ -222,7 +223,7 @@ async function savedItem(
       content: new TextEncoder().encode(text),
       kind: 'file',
       mimeType: 'text/plain',
-      preview: text.slice(0, PREVIEW_LENGTH) || null,
+      preview: cut(text, PREVIEW_LENGTH) || null,
       size: upload.content.byteLength,
     },
   ];

@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { cut } from '@lab/protocol/text';
 import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
@@ -78,7 +79,7 @@ async function tokenCaller(token: string): Promise<Caller | undefined> {
 
   return (
     row && {
-      agent: row.name?.trim().slice(0, NAME_LENGTH) || 'A coding agent',
+      agent: cut(row.name?.trim() ?? '', NAME_LENGTH) || 'A coding agent',
       changes: row.changes,
       user: row.user,
     }

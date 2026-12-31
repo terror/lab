@@ -38,6 +38,7 @@ import {
 } from '@lab/protocol/lengths';
 import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
+import { cut } from '@lab/protocol/text';
 
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
@@ -218,7 +219,7 @@ const scheduleList = readTool({
 const RUN_LENGTH = 400;
 
 function clipped(said: string) {
-  return said.length > RUN_LENGTH ? `${said.slice(0, RUN_LENGTH)}…` : said;
+  return said.length > RUN_LENGTH ? `${cut(said, RUN_LENGTH)}…` : said;
 }
 
 const scheduleRuns = readTool({
