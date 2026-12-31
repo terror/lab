@@ -31,6 +31,7 @@ type Options<Name extends ActionName, Input extends z.ZodObject> = {
     input: z.output<Input>
   ) => Promise<Before<Name>>;
   declined?: string;
+  gone?: string;
 };
 
 export function toolInput<Input extends z.ZodObject>(input: Input) {
@@ -62,8 +63,12 @@ function trimmed(input: z.ZodObject, args: object) {
   );
 }
 
-function missing(error: unknown) {
-  return error instanceof HTTPException && error.status === 404;
+function missing(error: unknown, gone?: string) {
+  return (
+    error instanceof HTTPException &&
+    error.status === 404 &&
+    (gone === undefined || error.message === gone)
+  );
 }
 
 async function prepared<Name extends ActionName>(
@@ -77,14 +82,12 @@ async function prepared<Name extends ActionName>(
     return saved;
   }
 
-  const fresh = await before();
-
-  return fresh.done ? api.memo('before', fresh, context) : fresh;
+  return api.memo('before', await before(), context);
 }
 
 export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
   action: Action<Name, Input>,
-  { before, declined }: Partial<Options<Name, Input>> = {}
+  { before, declined, gone }: Partial<Options<Name, Input>> = {}
 ) {
   const { input, name, run, say } = action;
 
@@ -95,13 +98,15 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
     prepareArguments: (args) =>
       typeof args === 'object' && args !== null ? trimmed(input, args) : args,
     execute: async (args, api, context) => {
-      const parsed = input.safeParse(args);
+      const checked = input.strict().safeParse(args);
 
-      if (!parsed.success) {
+      if (!checked.success) {
         return failure(
-          parsed.error.issues.map(({ message }) => message).join('\n')
+          checked.error.issues.map(({ message }) => message).join('\n')
         );
       }
+
+      const given = input.parse(args);
 
       try {
         const asking = {
@@ -110,7 +115,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
         };
 
         const { approval, done } = before
-          ? await prepared(api, context, () => before(asking, parsed.data))
+          ? await prepared(api, context, () => before(asking, given))
           : {};
 
         return await whenApproved(
@@ -127,10 +132,10 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
 
             try {
               const { details } = await once(api, 'result', context, () =>
-                run(by, parsed.data).then(
+                run(by, given).then(
                   (result) => ({ details: result }),
                   (error: unknown) => {
-                    if (done && missing(error)) {
+                    if (done && missing(error, gone)) {
                       return { details: done };
                     }
 

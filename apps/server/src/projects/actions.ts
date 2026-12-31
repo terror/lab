@@ -21,6 +21,8 @@ import {
 
 export const MISSING = 'Project not found';
 
+export const FILE_MISSING = 'File not found';
+
 const id = z.number().int().min(1).describe('The project id.');
 
 const name = plainText
@@ -49,7 +51,7 @@ export async function requireFile(
   );
 
   return {
-    file: { id: fileId, name: found(file, 'File not found').name },
+    file: { id: fileId, name: found(file, FILE_MISSING).name },
     project,
   };
 }
@@ -157,7 +159,7 @@ export const projectFileDelete = action({
   run: async ({ ownerId }, { id: fileId, project_id }) => {
     const details = await requireFile(ownerId, project_id, fileId);
 
-    found(await removeFile(ownerId, project_id, fileId), 'File not found');
+    found(await removeFile(ownerId, project_id, fileId), FILE_MISSING);
 
     return details;
   },

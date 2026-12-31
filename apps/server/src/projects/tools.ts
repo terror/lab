@@ -26,6 +26,7 @@ import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
 import {
+  FILE_MISSING,
   MISSING,
   projectCreate,
   projectDelete,
@@ -229,25 +230,23 @@ const projectFileAdd = waitingTool({
 
 const deletingFile = agentTool(projectFileDelete, {
   before: async ({ ownerId }, { id, project_id }) => {
-    const { file, project: target } = await requireFile(
-      ownerId,
-      project_id,
-      id
-    );
+    const done = await requireFile(ownerId, project_id, id);
 
     return {
       approval: {
         request: {
-          action: `Delete “${file.name}” from the “${target.name}” project`,
+          action: `Delete “${done.file.name}” from the “${done.project.name}” project`,
           summary: [
             'Chats in the project can’t read it any more. This can’t be undone.',
           ],
         },
         when: 'always',
       },
+      done,
     };
   },
   declined: 'The user declined to delete this file.',
+  gone: FILE_MISSING,
 });
 
 export const project = defineExtension({

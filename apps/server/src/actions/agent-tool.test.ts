@@ -31,7 +31,7 @@ async function remembering(forgotten?: string) {
   } as unknown as ToolExecutionApi;
 }
 
-function removal(kept: Set<string>) {
+function removal(kept: Set<string>, gone?: string) {
   const keys: string[] = [];
 
   const find = (id: string) => {
@@ -63,6 +63,7 @@ function removal(kept: Set<string>) {
       done: find(id),
     }),
     declined: 'bar',
+    gone,
   });
 
   return { keys, tool };
@@ -84,6 +85,46 @@ test('an action cut off by a restart is done once and still says so', async () =
     done,
     done,
     1,
+  ]);
+});
+
+test('an action that finished before a restart still says so', async () => {
+  const { keys, tool } = removal(new Set(['foo']));
+
+  const api = await remembering();
+
+  const attempt = () => tool.execute({ id: 'foo' }, api, BACKGROUND_CONTEXT);
+
+  const first = await attempt();
+
+  expect(await attempt()).toEqual(first);
+  expect(keys).toHaveLength(1);
+});
+
+test('only the refusal that means it is gone counts as done', async () => {
+  const { tool } = removal(new Set(['foo']), 'bar');
+
+  const api = await remembering('result');
+
+  await tool.execute({ id: 'foo' }, api, BACKGROUND_CONTEXT);
+
+  expect(
+    await tool.execute({ id: 'foo' }, api, BACKGROUND_CONTEXT)
+  ).toMatchObject({ output: [{ text: 'Nothing has that id' }] });
+});
+
+test('an argument an action no longer takes is refused', async () => {
+  const { keys, tool } = removal(new Set(['foo']));
+
+  const result = await tool.execute(
+    { id: 'foo', project: true },
+    await remembering(),
+    BACKGROUND_CONTEXT
+  );
+
+  expect([keys, 'output' in result && result.output]).toEqual([
+    [],
+    [{ text: 'Unrecognized key: "project"', type: 'text' }],
   ]);
 });
 
