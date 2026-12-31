@@ -5,7 +5,7 @@ import { and, desc, eq, isNotNull, not, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { moveApps } from '../artifacts/move';
-import { type Reader, type Transaction, db } from '../core/db';
+import { type Reader, type Transaction, db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { purged, withAsides } from '../core/records';
@@ -121,6 +121,8 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
   await removeChatFolder(ownerId, id);
 
   const purge = await db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     const [locked] = await tx
       .select({ workspaceId: table.workspaceId })
       .from(table)

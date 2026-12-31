@@ -14,5 +14,5 @@ export async function lockOwner(tx: Transaction, ownerId: string) {
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(eq(schema.user.id, ownerId))
-    .for('update');
+    .for('no key update');
 }

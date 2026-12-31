@@ -127,6 +127,8 @@ export async function moveChat(
   projectId: number | null
 ) {
   return db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     if (projectId !== null) {
       const [project] = await tx
         .select({ id: table.id })
@@ -169,6 +171,8 @@ export async function trashProject(
   { running }: { running?: ConversationId } = {}
 ) {
   const trashed = await db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     const deletedAt = new Date();
 
     const [project] = await tx
