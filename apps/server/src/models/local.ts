@@ -112,6 +112,8 @@ const openAiModels = z.object({
   ),
 });
 
+const llamaProps = z.object({ chat_template: z.string() });
+
 const lmStudioModels = z.object({
   models: z.array(
     z.object({
@@ -268,7 +270,16 @@ async function fromOllama(
   );
 }
 
-function fromOpenAi({ data }: z.infer<typeof openAiModels>): Found[] {
+async function fromOpenAi(
+  ask: Ask,
+  { data }: z.infer<typeof openAiModels>
+): Promise<Found[]> {
+  const props = llamaProps.safeParse(
+    await ask('/props').catch(() => undefined)
+  );
+
+  const thinks = props.data?.chat_template.includes('enable_thinking');
+
   return data
     .filter(
       ({ architecture }) =>
@@ -282,6 +293,7 @@ function fromOpenAi({ data }: z.infer<typeof openAiModels>): Found[] {
       return {
         id,
         images: architecture?.input_modalities.includes('image') ?? false,
+        ...(thinks && { thinkingLevelMap: switched }),
         window: windowOf(windows.length > 0 ? Math.min(...windows) : undefined),
       };
     });
@@ -336,7 +348,7 @@ async function find(ask: Ask): Promise<Found[]> {
     case 'ollama':
       return fromOllama(ask, server);
     case 'openai':
-      return fromOpenAi(server);
+      return fromOpenAi(ask, server);
     default:
       return assertNever(server);
   }
