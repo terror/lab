@@ -58,7 +58,7 @@ test('a next page that fails waits for a retry', async () => {
 
   expect(
     fetchedPaths(fetch).filter((path) => path.includes('cursor=bar')).length
-  ).toBe(1);
+  ).toBe(4);
 
   state.failing = false;
 

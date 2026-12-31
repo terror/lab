@@ -9,6 +9,8 @@ import {
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
+import { libraryItem } from '@/test/library';
+import { point } from '@/test/media';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -18,16 +20,6 @@ vi.mock('@/components/composer/library-picker', () => {
 });
 
 vi.mock('@/lib/reload', () => ({ reloadWindow: vi.fn<() => void>() }));
-
-const matchMedia = window.matchMedia.bind(window);
-
-function point(pointer: 'coarse' | 'fine') {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    query === '(pointer: coarse)'
-      ? matchMedia(pointer === 'coarse' ? 'all' : 'not all')
-      : matchMedia(query)
-  );
-}
 
 async function enter(pointer: 'coarse' | 'fine') {
   stubFetch(() => Response.json({ default: null, models: [] }));
@@ -194,18 +186,6 @@ test('typing @ offers Lab and the people in the chat, and adds the one chosen at
 
 const at = new Date(0).toISOString();
 
-const library = {
-  conversation: { id: 1, title: 'foo' },
-  createdAt: at,
-  id: 1,
-  kind: 'file',
-  mimeType: 'text/plain',
-  name: 'bar.txt',
-  preview: null,
-  size: 3,
-  upload: null,
-};
-
 function stubThings() {
   const replies: Record<string, unknown> = {
     '/api/connectors': {
@@ -222,7 +202,7 @@ function stubThings() {
       ],
       next: null,
     },
-    '/api/library': { items: [library], next: null },
+    '/api/library': { items: [libraryItem({ name: 'bar.txt' })], next: null },
     '/api/library/apps': {
       apps: [
         { artifactId: 'baz', conversationId: 4, title: 'Qux', updatedAt: at },

@@ -68,13 +68,11 @@ test('every scene paints with colors the theme has', async () => {
   const style = getComputedStyle(document.documentElement);
   const inks = new Set<string>();
 
-  for (const { value } of sceneOptions.slice(2)) {
-    const load = sceneFor(value, new Date(2026, 0, 1))?.load;
-    const performer = (await load?.())?.(new Date(2026, 0, 1));
+  const day = new Date(2026, 0, 1);
 
-    if (!performer || value === 'snow') {
-      continue;
-    }
+  for (const { value } of sceneOptions.slice(2)) {
+    const load = sceneFor(value, day)!.load;
+    const performer = (await load())(day);
 
     run(performer, 20);
     performer.cue('type', stage);

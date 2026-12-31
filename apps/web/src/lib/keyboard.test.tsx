@@ -1,6 +1,6 @@
 import '@/index.css';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { emulateTouch, swipe } from '@/test/helpers';
+import { emulateTouch, hide, swipe } from '@/test/helpers';
 import type { ReactNode } from 'react';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -69,19 +69,13 @@ test('leaving on a phone puts the keyboard away', async () => {
 
   await expect.element(field).toHaveFocus();
 
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-
-  document.dispatchEvent(new Event('visibilitychange'));
+  hide(true);
 
   await expect.element(field).not.toHaveFocus();
 });
 
 test('dragging the page down puts the keyboard away', async () => {
   document.documentElement.dataset.keyboard = 'open';
-
-  onTestFinished(() => {
-    delete document.documentElement.dataset.keyboard;
-  });
 
   watchKeyboard();
 

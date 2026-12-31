@@ -7,28 +7,44 @@ export const stage = {
   width: 400,
 } satisfies Stage;
 
-export function run(performer: Pick<Performer, 'step'>, seconds: number) {
+export function run(
+  performer: Pick<Performer, 'step'>,
+  seconds: number,
+  on: Stage = stage
+) {
   for (let step = 0; step < seconds * 10; step++) {
-    performer.step(0.1, stage);
+    performer.step(0.1, on);
   }
 }
 
-export function painted(performer: Performer) {
+export function painted(performer: Performer, on: Stage = stage) {
   const rects = new Array<{
     bottom: number;
     ink: string;
     left: number;
     top: number;
+    width: number;
   }>();
 
+  const rect = (left: number, top: number, width: number, height: number) =>
+    rects.push({
+      bottom: top + height,
+      ink: context.fillStyle,
+      left,
+      top,
+      width,
+    });
+
   const context = {
-    fillRect: (left: number, top: number, _width: number, height: number) =>
-      rects.push({ bottom: top + height, ink: context.fillStyle, left, top }),
+    beginPath: () => undefined,
+    fill: () => undefined,
+    fillRect: rect,
     fillStyle: '',
     globalAlpha: 1,
+    rect,
   };
 
-  performer.draw(context as unknown as CanvasRenderingContext2D, stage);
+  performer.draw(context as unknown as CanvasRenderingContext2D, on);
 
   return rects;
 }

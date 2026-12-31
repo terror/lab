@@ -1,4 +1,5 @@
 import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
+import { libraryItem } from '@/test/library';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -43,18 +44,6 @@ test('apps are shelved first and can be shown on their own', async () => {
   expect([before, screen.getByRole('link').elements().length]).toEqual([4, 5]);
 });
 
-function libraryFile(id: number, name: string) {
-  return {
-    conversation: { id: 1, title: 'foo' },
-    createdAt: new Date(0).toISOString(),
-    id,
-    kind: 'file',
-    name,
-    size: 1,
-    upload: null,
-  };
-}
-
 test('a link opens its file on any page, or the library when it is gone', async () => {
   vi.stubGlobal(
     'IntersectionObserver',
@@ -71,8 +60,12 @@ test('a link opens its file on any page, or the library when it is gone', async 
 
     return Response.json(
       searchParams.has('cursor')
-        ? { apps: [], items: [libraryFile(2, 'bar')], next: null }
-        : { apps: [], items: [libraryFile(3, 'qux')], next: 'foo' }
+        ? { apps: [], items: [libraryItem({ id: 2, name: 'bar' })], next: null }
+        : {
+            apps: [],
+            items: [libraryItem({ id: 3, name: 'qux' })],
+            next: 'foo',
+          }
     );
   });
 
@@ -97,7 +90,7 @@ test('the filter, search and open file are kept in the address', async () => {
       ? new Response('baz')
       : Response.json({
           apps: [],
-          items: [libraryFile(2, 'bar')],
+          items: [libraryItem({ id: 2, name: 'bar' })],
           next: null,
         })
   );
@@ -138,7 +131,10 @@ test('going back closes an open file, and closing it leaves nothing to go back t
       ? new Response('baz')
       : Response.json({
           apps: [],
-          items: [libraryFile(2, 'bar'), libraryFile(1, 'qux')],
+          items: [
+            libraryItem({ id: 2, name: 'bar' }),
+            libraryItem({ name: 'qux' }),
+          ],
           next: null,
         })
   );

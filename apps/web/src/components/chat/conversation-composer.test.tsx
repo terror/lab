@@ -1,69 +1,37 @@
 import { Toaster } from '@/components/ui/sonner';
 import {
-  FakeEventSource,
-  renderWithRouter,
+  answering,
+  called,
+  emitChat,
+  emitDoc,
+  openChat,
+  replied,
+  said,
+} from '@/test/chat';
+import {
   requestUrl,
   sent,
   stubChat,
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
 
 function reply(id: number, label: string) {
-  return {
-    conversationId: 1,
+  return replied(
     id,
-    kind: 'pi.assistant',
-    model: [
-      {
-        content: [
-          {
-            text: `\`\`\`card\nroot = Card([foo])\nfoo = Choices([Choice("${label}")])\n\`\`\``,
-            type: 'text',
-          },
-        ],
-        role: 'assistant',
-        timestamp: 0,
-      },
-    ],
-  };
+    `\`\`\`card\nroot = Card([foo])\nfoo = Choices([Choice("${label}")])\n\`\`\``
+  );
 }
 
-const question = {
-  conversationId: 1,
-  id: 1,
-  kind: 'pi.assistant',
-  model: [
-    {
-      content: [
-        {
-          arguments: { options: ['foo'], question: 'bar' },
-          id: 'baz',
-          name: 'ask_user',
-          type: 'toolCall',
-        },
-      ],
-      role: 'assistant',
-      timestamp: 0,
-    },
-  ],
-};
-
-function emit(live: object) {
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': live },
-    entries: [question],
-  });
-}
+const question = replied(1, [
+  called('baz', 'ask_user', { options: ['foo'], question: 'bar' }),
+]);
 
 test('typing while Lab asks a question answers it', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const fetch = stubFetch(({ pathname }) => {
     if (pathname === '/api/conversations/1/answers') {
       return new Response(null, { status: 204 });
@@ -76,11 +44,9 @@ test('typing while Lab asks a question answers it', async () => {
     );
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  emit({ run: {} });
+  emitChat([question], answering);
 
   const composer = screen.getByRole('textbox', { name: 'Message' });
 
@@ -97,8 +63,6 @@ test('typing while Lab asks a question answers it', async () => {
 });
 
 test('an answer or a message that fails says so and keeps what you typed', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const responses = [
     Response.json({ error: 'foo' }, { status: 409 }),
     Response.json({ error: 'bar' }, { status: 409 }),
@@ -116,18 +80,16 @@ test('an answer or a message that fails says so and keeps what you typed', async
     );
   });
 
-  const { screen } = await renderWithRouter(() => (
+  const { screen } = await openChat(
     <>
       <Conversation id={1} />
       <Toaster />
     </>
-  ));
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  );
 
   const composer = screen.getByRole('textbox', { name: 'Message' });
 
-  emit({ run: {} });
+  emitChat([question], answering);
 
   await composer.fill('qux');
   await screen.getByRole('button', { name: 'Answer' }).click();
@@ -137,7 +99,7 @@ test('an answer or a message that fails says so and keeps what you typed', async
     .toBeVisible();
   await expect.element(composer).toHaveValue('qux');
 
-  emit({});
+  emitDoc('live', {});
 
   await screen.getByRole('button', { name: 'Send' }).last().click();
 
@@ -150,25 +112,9 @@ test('an answer or a message that fails says so and keeps what you typed', async
 test('choosing from the latest reply sends it as a message and keeps the draft', async () => {
   const fetch = stubChat();
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [
-      reply(1, 'foo'),
-      {
-        conversationId: 1,
-        data: { text: 'bar' },
-        id: 2,
-        kind: 'lab.message',
-        model: [{ content: 'bar', role: 'user', timestamp: 0 }],
-      },
-      reply(3, 'baz'),
-    ],
-  });
+  emitChat([reply(1, 'foo'), said(2, 'bar'), reply(3, 'baz')]);
 
   await expect
     .element(screen.getByRole('button', { exact: true, name: 'foo' }))
@@ -201,8 +147,6 @@ test('choosing from the latest reply sends it as a message and keeps the draft',
 });
 
 test('a message waits for the model picked before it', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const changed = Promise.withResolvers<Response>();
 
   const fetch = stubFetch(({ pathname }) => {
@@ -236,15 +180,9 @@ test('a message waits for the model picked before it', async () => {
     }
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [],
-  });
+  emitChat([]);
 
   const messages = () =>
     sent(fetch, 'POST').filter(
@@ -271,8 +209,6 @@ test('a message waits for the model picked before it', async () => {
 });
 
 test('sending a message posts it and empties the composer', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const messages: unknown[] = [];
 
   stubFetch(({ pathname }, init) => {
@@ -289,15 +225,9 @@ test('sending a message posts it and empties the composer', async () => {
     );
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={3} />);
+  const { screen } = await openChat(<Conversation id={3} />);
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 3 },
-    docs: {},
-    entries: [],
-  });
+  emitChat([], { conversation: { id: 3 } });
 
   const message = screen.getByRole('textbox', { name: 'Message' });
 
@@ -317,8 +247,6 @@ test('sending a message posts it and empties the composer', async () => {
 });
 
 test('stopping puts queued messages back in the composer', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const aborted = Promise.withResolvers<Response>();
 
   const fetch = stubFetch(({ pathname }) => {
@@ -333,17 +261,9 @@ test('stopping puts queued messages back in the composer', async () => {
     );
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={2} />);
+  const { screen } = await openChat(<Conversation id={2} />);
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 2 },
-    docs: {
-      'pi.live': { run: {} },
-    },
-    entries: [],
-  });
+  emitChat([], { conversation: { id: 2 }, ...answering });
 
   await screen.getByRole('button', { name: 'Stop' }).click();
   await screen.getByRole('button', { name: 'Stop' }).click();

@@ -19,11 +19,13 @@ test('approving sends the decision and shows it', async () => {
 
   await expect.element(screen.getByText('Approved')).toBeVisible();
 
-  const [, init] = fetch.mock.calls[0] ?? [];
-
-  expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
-    answers: [{ answer: 'approved', callId: 'baz' }],
-  });
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/conversations/7/answers',
+      JSON.stringify({ answers: [{ answer: 'approved', callId: 'baz' }] }),
+    ],
+  ]);
 });
 
 test('always approving a connector tool answers this time too, and can be undone', async () => {

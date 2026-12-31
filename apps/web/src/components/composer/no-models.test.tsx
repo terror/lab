@@ -1,6 +1,5 @@
 import { composer } from '@/test/composer';
 import { renderWithQuery, renderWithRouter, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
 async function hint(admin: boolean, limited: boolean, text: string) {
@@ -49,10 +48,7 @@ test('models that fail to load say so', async () => {
       : Response.json({ default: null, models: [] })
   );
 
-  const { screen } = await renderWithQuery(
-    composer(),
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
+  const { screen } = await renderWithQuery(composer());
 
   await expect.element(screen.getByText('Couldn’t load models.')).toBeVisible();
 });

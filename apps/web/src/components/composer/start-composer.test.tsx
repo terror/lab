@@ -1,25 +1,12 @@
 import { useLatestChats } from '@/lib/data/conversations';
-import {
-  renderWithQuery,
-  renderWithRouter,
-  sent,
-  stubFetch,
-} from '@/test/helpers';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { onPhone } from '@/test/media';
 import { onlineManager } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { StartComposer } from './start-composer';
-
-const matchMedia = window.matchMedia.bind(window);
 
 function stubStart(
   start: () => Response | Promise<Response> = () =>
@@ -42,25 +29,7 @@ function stubStart(
 async function open(ui: ReactNode) {
   const fetch = stubStart();
 
-  const rootRoute = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: () => ui,
-        getParentRoute: () => rootRoute,
-        path: '/',
-      }),
-      createRoute({
-        component: () => null,
-        getParentRoute: () => rootRoute,
-        path: '/c/$id',
-      }),
-    ]),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(() => ui, { route: '/' });
 
   const prompts = () =>
     sent(fetch, 'POST').flatMap(([, path, body]) =>
@@ -151,11 +120,7 @@ test('option-enter or the menu starts a chat in the background and stays on the 
 });
 
 test('on a phone the attach sheet starts a chat in the background', async () => {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    matchMedia(
-      query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
-    )
-  );
+  onPhone();
 
   const { prompts, router, screen } = await open(
     <StartComposer background draft='scheduled' />

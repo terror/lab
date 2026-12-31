@@ -6,7 +6,6 @@ import { installDesktopNotifications } from './notifications';
 const browser = window.Notification;
 
 afterEach(() => {
-  delete window.labDesktop;
   window.Notification = browser;
 });
 
@@ -24,7 +23,7 @@ test('notifications go through the desktop app', async () => {
     Promise.resolve(answers[command])
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   const reopened = vi.fn();
 

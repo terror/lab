@@ -1,78 +1,47 @@
 import '@/index.css';
 import {
-  FakeEventSource,
-  fetchedPaths,
-  renderWithRouter,
-  sentPaths,
-  stubChat,
-} from '@/test/helpers';
+  emitChat,
+  emitDoc,
+  openChat,
+  replied,
+  answering,
+  said,
+} from '@/test/chat';
+import { fetchedPaths, sentPaths, stubChat } from '@/test/helpers';
 import { expect, test } from 'vitest';
-
-import { Conversation } from './conversation';
 
 const failed = {
   runFailure: { detail: '404', inputs: [], reason: 'model_error', taskId: 3 },
 };
 
-const user = {
-  conversationId: 1,
-  data: { text: 'foo' },
-  id: 1,
-  kind: 'lab.message',
-  model: [{ content: 'foo', role: 'user', timestamp: 0 }],
-};
+const user = said(1, 'foo');
 
-const reply = {
-  conversationId: 1,
-  id: 2,
-  kind: 'pi.assistant',
-  model: [
-    {
-      content: [{ text: 'bar', type: 'text' }],
-      role: 'assistant',
-      timestamp: 0,
-    },
-  ],
-};
-
-function live(state: object) {
-  FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
-}
+const reply = replied(2, 'bar');
 
 function queue(...ids: number[]) {
-  FakeEventSource.current?.emit('ops', [
-    [
-      's',
-      ['docs', 'pi.inbox'],
-      { items: ids.map((id) => ({ content: 'foo', id, mode: 'followUp' })) },
-    ],
-  ]);
+  emitDoc('inbox', {
+    items: ids.map((id) => ({ content: 'foo', id, mode: 'followUp' })),
+  });
 }
 
-async function openChat(entries: unknown[]) {
+async function open(entries: object[]) {
   const fetch = stubChat();
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {} } },
-    entries,
-  });
+  emitChat(entries, answering);
 
   return { fetch, screen };
 }
 
 test('a message left behind by a failed run can be sent', async () => {
-  const { fetch, screen } = await openChat([user, reply]);
+  const { fetch, screen } = await open([user, reply]);
 
   queue(4);
 
   await expect.element(screen.getByText('Queued')).toBeVisible();
 
-  live(failed);
+  emitDoc('live', failed);
 
   const transcript = screen.getByLabelText('Transcript');
 
@@ -90,37 +59,31 @@ test('a message left behind by a failed run can be sent', async () => {
 });
 
 test('what others write shows as sent, and what they ask can’t be canceled', async () => {
-  const { screen } = await openChat([user, reply]);
+  const { screen } = await open([user, reply]);
 
   const data = { author: { id: 'baz', name: 'qux' } };
 
-  FakeEventSource.current?.emit('ops', [
-    [
-      's',
-      ['docs', 'pi.inbox'],
+  emitDoc('inbox', {
+    items: [
       {
-        items: [
-          {
-            entry: { data: { ...data, text: 'one' }, kind: 'lab.message' },
-            id: 4,
-            mode: 'write',
-          },
-          {
-            content: 'two',
-            entry: { data: { ...data, text: 'two' }, kind: 'lab.message' },
-            id: 5,
-            mode: 'followUp',
-          },
-          {
-            content: 'three',
-            entry: { data: { ...data, text: 'three' }, kind: 'lab.message' },
-            id: 6,
-            mode: 'followUp',
-          },
-        ],
+        entry: { data: { ...data, text: 'one' }, kind: 'lab.message' },
+        id: 4,
+        mode: 'write',
+      },
+      {
+        content: 'two',
+        entry: { data: { ...data, text: 'two' }, kind: 'lab.message' },
+        id: 5,
+        mode: 'followUp',
+      },
+      {
+        content: 'three',
+        entry: { data: { ...data, text: 'three' }, kind: 'lab.message' },
+        id: 6,
+        mode: 'followUp',
       },
     ],
-  ]);
+  });
 
   await expect.element(screen.getByText('three')).toBeVisible();
 
@@ -144,26 +107,20 @@ test('what others write shows as sent, and what they ask can’t be canceled', a
 });
 
 test('a message that steers the answer says so, even when it is next', async () => {
-  const { screen } = await openChat([user, reply]);
+  const { screen } = await open([user, reply]);
 
   const data = { asked: true, author: { id: 'baz', name: 'qux' }, text: 'one' };
 
-  FakeEventSource.current?.emit('ops', [
-    [
-      's',
-      ['docs', 'pi.inbox'],
+  emitDoc('inbox', {
+    items: [
       {
-        items: [
-          {
-            content: 'one',
-            entry: { data, kind: 'lab.message' },
-            id: 4,
-            mode: 'steer',
-          },
-        ],
+        content: 'one',
+        entry: { data, kind: 'lab.message' },
+        id: 4,
+        mode: 'steer',
       },
     ],
-  ]);
+  });
 
   await expect.element(screen.getByText('Steering')).toBeVisible();
 
@@ -171,7 +128,7 @@ test('a message that steers the answer says so, even when it is next', async () 
 });
 
 test('each queued message can only be canceled once', async () => {
-  const { fetch, screen } = await openChat([user, reply]);
+  const { fetch, screen } = await open([user, reply]);
 
   queue(4, 5);
 

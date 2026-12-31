@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { spend } from './moment-budget';
 
@@ -16,10 +16,6 @@ vi.mock('./moments', () => ({
     },
   },
 }));
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const shot = spend as unknown as (id: string) => number | undefined;
 

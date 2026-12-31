@@ -28,12 +28,13 @@ test('a connector is added by its URL and counts its tools', async () => {
 
   await expect.element(screen.getByText('2 tools')).toBeVisible();
 
-  const [, init] = fetch.mock.calls.at(-1) ?? [];
-
-  expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
-    name: 'foo',
-    url: 'https://foo.com/mcp',
-  });
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/connectors',
+      JSON.stringify({ name: 'foo', url: 'https://foo.com/mcp' }),
+    ],
+  ]);
 });
 
 test('picking a service adds it and goes straight to its sign-in, once', async () => {
@@ -52,12 +53,9 @@ test('picking a service adds it and goes straight to its sign-in, once', async (
 
   await expect.poll(() => vi.mocked(openSignIn).mock.calls).toEqual([[1]]);
 
-  const [, init] = fetch.mock.calls.at(-1) ?? [];
-
-  expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
-    name: 'Notion',
-    url,
-  });
+  expect(sent(fetch, 'POST')).toEqual([
+    ['POST', '/api/connectors', JSON.stringify({ name: 'Notion', url })],
+  ]);
 
   await screen.getByRole('button', { name: 'Add connector' }).click();
 

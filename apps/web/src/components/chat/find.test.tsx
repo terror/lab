@@ -1,5 +1,6 @@
-import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import { emitChat, openChat, said } from '@/test/chat';
+import { stubFetch } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@/index.css';
 
@@ -7,17 +8,12 @@ import { Conversation } from './conversation';
 import type { Arrival } from './find';
 
 function entries(from: number, to: number) {
-  return Array.from({ length: to - from + 1 }, (_, index) => ({
-    conversationId: 1,
-    data: { text: `foo ${from + index}` },
-    id: from + index,
-    kind: 'lab.message',
-  }));
+  return Array.from({ length: to - from + 1 }, (_, index) =>
+    said(from + index, `foo ${from + index}`)
+  );
 }
 
 async function open(arrival?: Arrival) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   stubFetch(({ pathname, searchParams }) => {
     if (pathname.endsWith('/entries')) {
       return Response.json({ items: entries(1, 50).toReversed() });
@@ -41,20 +37,13 @@ async function open(arrival?: Arrival) {
     });
   });
 
-  const { screen } = await renderWithRouter(() => (
+  const { screen } = await openChat(
     <div className='flex h-150 flex-col'>
       <Conversation arrival={arrival} id={1} />
     </div>
-  ));
+  );
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    before: 50,
-    conversation: { id: 1 },
-    docs: {},
-    entries: entries(51, 100),
-  });
+  emitChat(entries(51, 100), { before: 50 });
 
   return screen;
 }

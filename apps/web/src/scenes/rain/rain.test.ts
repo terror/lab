@@ -1,35 +1,19 @@
 import { random } from '@/lib/feel/seed';
+import { painted, run, stage } from '@/test/scenes';
 import { expect, test } from 'vitest';
 
-import type { Performer, Stage } from '../scene';
+import type { Performer } from '../scene';
 import { rain } from './rain';
 
-const stage: Stage = {
-  box: { height: 40, left: 100, top: 200, width: 84 },
-  height: 400,
-  ink: (token) => token,
-  width: 400,
-};
-
-function run(performer: Performer, seconds: number) {
-  for (let step = 0; step < seconds * 10; step++) {
-    performer.step(0.1, stage);
-  }
-}
+const narrow = { ...stage, box: { ...stage.box, width: 84 } };
 
 function drawn(performer: Performer) {
-  const rects = new Array<number[]>();
-
-  const context = {
-    fillRect: (...rect: number[]) => rects.push(rect),
-  };
-
-  performer.draw(context as unknown as CanvasRenderingContext2D, stage);
+  const rects = painted(performer, narrow);
 
   return {
-    rim: rects.slice(-10).map(([, , width]) => width),
+    rim: rects.slice(-10).map(({ width }) => width),
     spilled: rects.filter(
-      ([x = 0, , , height]) => x > 184 && x < 204 && height === 12
+      ({ bottom, left, top }) => left > 184 && left < 204 && bottom - top === 12
     ).length,
   };
 }
@@ -40,20 +24,20 @@ const dry = Array.from({ length: 10 }, () => 0);
 test('rain fills the rim of the box, typing tips it over the right edge, and sending empties it', () => {
   const performer = rain(new Date(2026, 3, 1), random('foo'));
 
-  run(performer, 600);
+  run(performer, 600, narrow);
 
   expect(drawn(performer).rim).toEqual(full);
 
   const before = drawn(performer).spilled;
 
   for (let key = 0; key < 3; key++) {
-    performer.cue('type', stage);
-    run(performer, 0.2);
+    performer.cue('type', narrow);
+    run(performer, 0.2, narrow);
   }
 
   expect(drawn(performer).spilled).toBe(before + 1);
 
-  performer.cue('send', stage);
+  performer.cue('send', narrow);
 
   expect(drawn(performer).rim).toEqual(dry);
 });

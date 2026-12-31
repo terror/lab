@@ -1,17 +1,13 @@
 import { confetti } from '@/lib/feel/confetti';
 import { setStorageUser } from '@/lib/storage';
-import { renderHookWithQuery, renderWithQuery } from '@/test/helpers';
+import { hide, renderHookWithQuery, renderWithQuery } from '@/test/helpers';
 import { StrictMode, act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { useMoment } from './moment';
 
 vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function ledger(area: Storage) {
   return JSON.parse(area.getItem('lab:foo:moments') ?? '{}') as Record<
@@ -126,7 +122,7 @@ test('asking again leaves a playing moment alone, whether the budget or a hidden
 
   await act(() => fizz.result.current.play());
 
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  hide(true);
 
   await act(() => hop.result.current.play());
 
@@ -213,56 +209,44 @@ test('a condition that holds at mount is no event, a state ends with its cue, an
   ]);
 });
 
-function hide() {
-  const visibility = vi
-    .spyOn(document, 'visibilityState', 'get')
-    .mockReturnValue('hidden');
-
-  return async (visible: boolean) => {
-    visibility.mockReturnValue(visible ? 'visible' : 'hidden');
-
-    await act(() => document.dispatchEvent(new Event('visibilitychange')));
-  };
-}
-
 type Waiting = {
   cue: { when: boolean };
   rerender: () => Promise<void>;
   unmount: () => Promise<void>;
 };
 
+async function seenAfter(
+  subject: string,
+  before: (waiting: Waiting) => Promise<void>
+) {
+  const cue = { when: false };
+
+  const { rerender, result, unmount } = await renderHookWithQuery(() =>
+    useMoment('plan.complete', { anchor, subject, ...cue })
+  );
+
+  cue.when = true;
+
+  await rerender();
+
+  const waiting = result.current.on;
+
+  await before({ cue, rerender, unmount });
+  act(() => hide(false));
+
+  const outcome = {
+    bursts: vi.mocked(confetti).mock.calls.length,
+    kept: Object.keys(ledger(window.localStorage)).toSorted(),
+    waiting,
+  };
+
+  act(() => hide(true));
+
+  return outcome;
+}
+
 test('a moment that waits for a hidden tab spends once it is seen, unless its reason goes first', async () => {
-  const show = hide();
-
-  async function seen(
-    subject: string,
-    before: (waiting: Waiting) => Promise<void>
-  ) {
-    const cue = { when: false };
-
-    const { rerender, result, unmount } = await renderHookWithQuery(() =>
-      useMoment('plan.complete', { anchor, subject, ...cue })
-    );
-
-    cue.when = true;
-
-    await rerender();
-
-    const waiting = result.current.on;
-
-    await before({ cue, rerender, unmount });
-    await show(true);
-
-    const outcome = {
-      bursts: vi.mocked(confetti).mock.calls.length,
-      kept: Object.keys(ledger(window.localStorage)).toSorted(),
-      waiting,
-    };
-
-    await show(false);
-
-    return outcome;
-  }
+  hide(true);
 
   const spent = {
     bursts: 1,
@@ -271,9 +255,9 @@ test('a moment that waits for a hidden tab spends once it is seen, unless its re
   };
 
   expect([
-    await seen('foo', async () => undefined),
-    await seen('bar', ({ unmount }) => unmount()),
-    await seen('baz', ({ cue, rerender }) => {
+    await seenAfter('foo', async () => undefined),
+    await seenAfter('bar', ({ unmount }) => unmount()),
+    await seenAfter('baz', ({ cue, rerender }) => {
       cue.when = false;
 
       return rerender();
@@ -282,7 +266,7 @@ test('a moment that waits for a hidden tab spends once it is seen, unless its re
 });
 
 test('a moment that doesn’t wait is skipped in a hidden tab and never plays for that cue', async () => {
-  const show = hide();
+  hide(true);
 
   let when = false;
 
@@ -296,7 +280,7 @@ test('a moment that doesn’t wait is skipped in a hidden tab and never plays fo
 
   const marks = [result.current.mark];
 
-  await show(true);
+  act(() => hide(false));
 
   marks.push(result.current.mark);
 

@@ -1,5 +1,5 @@
 import '@/index.css';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
@@ -13,10 +13,6 @@ const daily = Array.from({ length: 365 }, (_, index) => ({
 
 async function renderYear(width: string, days = daily) {
   vi.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), toFake: ['Date'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   return render(
     <div className={width}>

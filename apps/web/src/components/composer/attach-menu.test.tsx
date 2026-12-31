@@ -2,21 +2,13 @@ import '@/index.css';
 import type { Attachment } from '@/lib/data/attachments';
 import { composer, files } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { libraryItem } from '@/test/library';
+import { onPhone } from '@/test/media';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-const matchMedia = window.matchMedia.bind(window);
-
-const item = {
-  conversation: { id: 1, title: 'bar' },
-  createdAt: new Date(0).toISOString(),
-  id: 1,
-  kind: 'file',
-  name: 'foo',
-  size: 1,
-  upload: null,
-};
+const item = libraryItem();
 
 const replies: Record<string, unknown> = {
   '/api/capabilities': { ready: { images: false, web: false } },
@@ -47,14 +39,6 @@ function Drafting({ attached }: { attached?: Attachment[] }) {
     skill,
     starters: true,
   });
-}
-
-function onPhone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    matchMedia(
-      query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
-    )
-  );
 }
 
 test('on a phone the attach menu opens as a sheet', async () => {

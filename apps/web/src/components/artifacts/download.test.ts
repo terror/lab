@@ -1,25 +1,19 @@
+import { addFrame } from '@/test/frame';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { standalone, useDownloadApp } from './download';
 
 function posted(html: string) {
-  const frame = document.createElement('iframe');
+  const frame = addFrame(html);
 
-  onTestFinished(() => frame.remove());
-
-  const message = new Promise((resolve) => {
+  return new Promise((resolve) => {
     window.addEventListener('message', ({ data, source }) => {
       if (source === frame.contentWindow) {
         resolve(data);
       }
     });
   });
-
-  frame.srcdoc = html;
-  document.body.append(frame);
-
-  return message;
 }
 
 test('a downloaded app runs on its own', async () => {

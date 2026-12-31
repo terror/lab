@@ -1,6 +1,6 @@
 import '@/index.css';
 import { chatKeys } from '@/lib/data/conversations';
-import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
@@ -24,17 +24,13 @@ test('choosing an option answers the question once, even with a double click', a
 
   await expect.poll(() => screen.container.textContent).toBe('foobaz');
 
-  const [input, init] = fetch.mock.calls[0] ?? [];
-
-  expect({
-    body: typeof init?.body === 'string' && JSON.parse(init.body),
-    calls: fetch.mock.calls.length,
-    path: input && requestUrl(input).pathname,
-  }).toEqual({
-    body: { answer: 'baz', callId: 'qux' },
-    calls: 1,
-    path: '/api/conversations/7/answers',
-  });
+  expect(sent(fetch, 'POST')).toEqual([
+    [
+      'POST',
+      '/api/conversations/7/answers',
+      JSON.stringify({ answer: 'baz', callId: 'qux' }),
+    ],
+  ]);
 });
 
 async function sections(active: boolean) {

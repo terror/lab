@@ -1,3 +1,4 @@
+import { emitChat, replied, said } from '@/test/chat';
 import {
   FakeEventSource,
   drag,
@@ -13,35 +14,18 @@ import '@/index.css';
 
 import { Conversation } from './conversation';
 
-function message(id: number, role: 'assistant' | 'user', text: string) {
-  return {
-    conversationId: 1,
-    id,
-    kind: `pi.${role}`,
-    model: [{ content: [{ text, type: 'text' }], role, timestamp: 0 }],
-  };
-}
+const main = [said(1, 'foo'), replied(3, 'bar baz')];
 
-const main = [message(1, 'user', 'foo'), message(3, 'assistant', 'bar baz')];
-
-const aside = [
-  ...main,
-  message(5, 'user', '> baz\n\nqux'),
-  message(7, 'assistant', 'quux'),
-];
+const aside = [...main, said(5, '> baz\n\nqux'), replied(7, 'quux')];
 
 const origin = { after: 3, chat: { id: 1, title: 'foo' }, kind: 'side' };
 
-async function show(id: number, entries: unknown[]) {
+async function show(id: number, entries: object[]) {
   await expect
     .poll(() => String(FakeEventSource.current?.url))
     .toBe(`${window.location.origin}/api/conversations/${id}/events`);
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id },
-    docs: {},
-    entries,
-  });
+  emitChat(entries, { conversation: { id } });
 }
 
 function Chat({ id }: { id: number }) {
@@ -59,7 +43,7 @@ function Chat({ id }: { id: number }) {
   );
 }
 
-async function open(id: number, entries: unknown[], sides: object[] = []) {
+async function open(id: number, entries: object[], sides: object[] = []) {
   await page.viewport(1200, 800);
 
   vi.stubGlobal('EventSource', FakeEventSource);

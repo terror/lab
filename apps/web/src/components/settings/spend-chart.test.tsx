@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
@@ -12,10 +12,6 @@ const daily = [
 
 async function renderChart() {
   vi.useFakeTimers({ now: new Date('2026-06-01T12:00:00Z'), toFake: ['Date'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   return render(<SpendChart daily={daily} rise={false} />);
 }

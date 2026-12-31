@@ -472,10 +472,6 @@ function stageScene() {
 test('a scene dresses the flask, knows where the message box is, and hears typing and sending', async () => {
   vi.useFakeTimers({ now: new Date(2026, 6, 1), toFake: ['Date'] });
 
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
-
   const { cue, step } = stageScene();
 
   const { screen } = await renderHome({

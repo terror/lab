@@ -1,71 +1,51 @@
-import { FakeEventSource, renderWithRouter, stubChat } from '@/test/helpers';
+import {
+  called,
+  emitChat,
+  openChat,
+  replied,
+  returned,
+  answering,
+  said,
+} from '@/test/chat';
+import { stubChat } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
 
 import { Conversation } from './conversation';
 
-function entry(id: number, message: object) {
-  return { conversationId: 1, id, kind: 'pi.entry', model: [message] };
-}
-
-function call(id: string, name: string, args: object) {
-  return { arguments: args, id, name, type: 'toolCall' };
-}
-
-function emit(running: boolean, entries: unknown[]) {
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': running ? { run: {} } : {} },
-    entries,
-  });
-}
-
 const now = Date.now();
 
-const asked = entry(1, { content: 'foo', role: 'user', timestamp: now });
+const page = called('a', 'web_fetch', { url: 'https://foo.com' });
 
-const long = {
-  text: Array.from({ length: 60 }, () => 'bar').join('\n\n'),
-  type: 'text',
-};
+const asked = said(1, 'foo', {
+  model: [{ content: 'foo', role: 'user', timestamp: now }],
+});
+
+const read = returned(3, page, 'baz', { timestamp: now + 12_000 });
+
+const asking = replied(
+  4,
+  [called('b', 'ask_user', { options: ['qux'], question: 'Which one?' })],
+  { durationMs: 1, timestamp: now + 12_000 }
+);
 
 function reading(durationMs: number) {
-  return entry(2, {
-    content: [long, call('a', 'web_fetch', { url: 'https://foo.com' })],
+  const long = Array.from({ length: 60 }, () => 'bar').join('\n\n');
+
+  return replied(2, [{ text: long, type: 'text' }, page], {
     durationMs,
-    role: 'assistant',
     timestamp: now,
   });
 }
 
-const read = entry(3, {
-  content: [{ text: 'baz', type: 'text' }],
-  isError: false,
-  role: 'toolResult',
-  timestamp: now + 12_000,
-  toolCallId: 'a',
-  toolName: 'web_fetch',
-});
-
-const asking = entry(4, {
-  content: [
-    call('b', 'ask_user', { options: ['qux'], question: 'Which one?' }),
-  ],
-  durationMs: 1,
-  role: 'assistant',
-  timestamp: now + 12_000,
-});
-
 test('the run line docks on the composer when it is out of view or a question is, and the finished run hops where it is seen', async () => {
   stubChat({ running: true });
 
-  const { screen } = await renderWithRouter(() => (
+  const { screen } = await openChat(
     <div className='flex h-96 flex-col'>
       <Conversation id={1} />
     </div>
-  ));
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  );
 
   const tab = () =>
     screen.container.querySelector('[data-slot=run-tab]')?.textContent;
@@ -73,7 +53,7 @@ test('the run line docks on the composer when it is out of view or a question is
   const viewport = () =>
     screen.container.querySelector('[data-slot=message-scroller-viewport]');
 
-  emit(true, [asked, reading(1)]);
+  emitChat([asked, reading(1)], answering);
 
   await expect.element(screen.getByText('Reading a page')).toBeVisible();
 
@@ -85,7 +65,7 @@ test('the run line docks on the composer when it is out of view or a question is
 
   await expect.poll(tab).toBe(undefined);
 
-  emit(true, [asked, reading(1), read, asking]);
+  emitChat([asked, reading(1), read, asking], answering);
 
   await expect.poll(tab).toBe('Needs you·Which one?');
 
@@ -97,7 +77,7 @@ test('the run line docks on the composer when it is out of view or a question is
 
   await expect.poll(tab).toBe('Needs you·Which one?');
 
-  emit(false, [asked, reading(12_000), read]);
+  emitChat([asked, reading(12_000), read]);
 
   await expect
     .poll(() =>

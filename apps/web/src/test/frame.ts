@@ -15,11 +15,28 @@ import {
 } from '@lab/protocol/lengths';
 import { onTestFinished } from 'vitest';
 
-export async function openRunner() {
+export function addFrame(html: string, parent = document.body) {
   const frame = document.createElement('iframe');
 
   onTestFinished(() => frame.remove());
 
+  frame.srcdoc = html;
+  parent.append(frame);
+
+  return frame;
+}
+
+export async function openFrame(html: string, parent?: HTMLElement) {
+  const frame = addFrame(html, parent);
+
+  await new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  return frame;
+}
+
+export async function openRunner() {
   const run = callScript([runner], 'startRunner', {
     bridge: scriptElement(
       callScript(
@@ -38,15 +55,9 @@ export async function openRunner() {
     prefetch: '',
   });
 
-  frame.srcdoc = `<iframe id='a'></iframe><iframe id='b'></iframe>${scriptElement(run)}`;
-
-  const opened = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await opened;
+  const frame = await openFrame(
+    `<iframe id='a'></iframe><iframe id='b'></iframe>${scriptElement(run)}`
+  );
 
   return { frame, target: frame.contentDocument!.defaultView! };
 }
