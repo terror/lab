@@ -1,9 +1,8 @@
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { keepsApps, ofApp } from '../core/records';
+import { type AppPlace, keepsApps, ofApp } from '../core/records';
 import { findProject } from '../projects/service';
 import { readArtifact } from '../transcript/artifacts';
 
@@ -32,7 +31,7 @@ export async function listPins(ownerId: string) {
 
   const pins = await Promise.all(
     rows.map(async (row) => {
-      const artifact = await readArtifact(row.conversationId, row.artifactId);
+      const artifact = await readArtifact(row);
 
       return artifact
         ? [{ ...row, title: artifact.title, version: artifact.version }]
@@ -45,8 +44,7 @@ export async function listPins(ownerId: string) {
 
 export async function pinArtifact(
   ownerId: string,
-  conversationId: ConversationId,
-  artifactId: string,
+  place: AppPlace,
   projectId: number | null,
   version: number
 ) {
@@ -56,13 +54,7 @@ export async function pinArtifact(
 
   await db
     .insert(table)
-    .values({
-      artifactId,
-      conversationId,
-      ownerId,
-      projectId,
-      seenVersion: version,
-    })
+    .values({ ...place, ownerId, projectId, seenVersion: version })
     .onConflictDoUpdate({
       set: { projectId },
       target: [table.conversationId, table.artifactId],
@@ -71,20 +63,13 @@ export async function pinArtifact(
   return true;
 }
 
-export async function seeArtifact(
-  conversationId: ConversationId,
-  artifactId: string,
-  version: number
-) {
+export async function seeArtifact(place: AppPlace, version: number) {
   await db
     .update(table)
     .set({ seenVersion: version })
-    .where(ofApp(table, { artifactId, conversationId }));
+    .where(ofApp(table, place));
 }
 
-export async function unpinArtifact(
-  conversationId: ConversationId,
-  artifactId: string
-) {
-  await db.delete(table).where(ofApp(table, { artifactId, conversationId }));
+export async function unpinArtifact(place: AppPlace) {
+  await db.delete(table).where(ofApp(table, place));
 }

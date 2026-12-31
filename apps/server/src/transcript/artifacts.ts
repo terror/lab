@@ -1,12 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { ArtifactsDoc } from '@lab/harness';
 
 import { harness } from '../core/harness';
+import type { AppPlace } from '../core/records';
 
 export async function readArtifact(
-  conversationId: ConversationId,
-  artifactId: string,
+  { artifactId, conversationId }: AppPlace,
   context = BACKGROUND_CONTEXT
 ) {
   const doc = await harness().snapshot(ArtifactsDoc, conversationId, context);

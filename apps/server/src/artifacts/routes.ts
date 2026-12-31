@@ -265,15 +265,12 @@ const artifacts = new Hono()
 
     const { id: userId } = c.get('user');
 
-    const { id } = c.var.conversation;
-
-    const chat = await canOpen(userId, id);
+    const chat = await canOpen(userId, c.var.conversation.id);
 
     return c.json({
       chat,
       content,
-      guest:
-        !chat && (await isGuest(userId, id, c.req.valid('param').artifactId)),
+      guest: !chat && (await isGuest(userId, c.var.app)),
       kit,
       owned: c.var.ownerId === userId,
       title,
@@ -307,14 +304,8 @@ const artifacts = new Hono()
     artifact,
     async (c) =>
       c.json({
-        members: await appMembers(
-          c.var.conversation.id,
-          c.req.valid('param').artifactId
-        ),
-        people: await appPeople(
-          c.var.conversation.id,
-          c.req.valid('param').artifactId
-        ),
+        members: await appMembers(c.var.app),
+        people: await appPeople(c.var.app),
       })
   )
   .put(
@@ -326,8 +317,7 @@ const artifacts = new Hono()
     async (c) => {
       await setAppPeople(
         c.get('user').id,
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
+        c.var.app,
         c.req.valid('json').people
       );
 
@@ -345,8 +335,7 @@ const artifacts = new Hono()
       c.json({
         people: await shareAppWithNamed(
           c.get('user').id,
-          c.var.conversation.id,
-          c.req.valid('param').artifactId,
+          c.var.app,
           c.req.valid('json')
         ),
       })
@@ -358,11 +347,7 @@ const artifacts = new Hono()
     readableApp,
     artifact,
     async (c) => {
-      await addToHome(
-        c.get('user').id,
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      );
+      await addToHome(c.get('user').id, c.var.app);
 
       return c.body(null, 204);
     }
@@ -374,11 +359,7 @@ const artifacts = new Hono()
     readableApp,
     async (c) => {
       found(
-        await removeFromHome(
-          c.get('user').id,
-          c.var.conversation.id,
-          c.req.valid('param').artifactId
-        ),
+        await removeFromHome(c.get('user').id, c.var.app),
         'This app isn’t on your home screen'
       );
 
@@ -387,11 +368,7 @@ const artifacts = new Hono()
   )
   .post('/:artifactId/leave', appLeaving, appParams, readableApp, async (c) => {
     found(
-      await leaveApp(
-        c.get('user').id,
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      ),
+      await leaveApp(c.get('user').id, c.var.app),
       'You can only leave an app someone shared with you on its own'
     );
 
@@ -536,8 +513,7 @@ const artifacts = new Hono()
       found(
         await pinArtifact(
           c.get('user').id,
-          c.var.conversation.id,
-          c.req.valid('param').artifactId,
+          c.var.app,
           c.req.valid('json').projectId,
           c.var.artifact.version
         ),
@@ -553,11 +529,7 @@ const artifacts = new Hono()
     changeableApp,
     artifact,
     async (c) => {
-      await seeArtifact(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
-        c.var.artifact.version
-      );
+      await seeArtifact(c.var.app, c.var.artifact.version);
 
       return c.body(null, 204);
     }
@@ -568,10 +540,7 @@ const artifacts = new Hono()
     appParams,
     changeableApp,
     async (c) => {
-      await unpinArtifact(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      );
+      await unpinArtifact(c.var.app);
 
       return c.body(null, 204);
     }
@@ -579,12 +548,7 @@ const artifacts = new Hono()
   .post('/:artifactId/trial', appParams, readableChat, trying, (c) => {
     const { version, ...trial } = c.req.valid('json');
 
-    reportTrial(
-      c.var.conversation.id,
-      c.req.valid('param').artifactId,
-      version,
-      trial
-    );
+    reportTrial(c.var.app, version, trial);
 
     return c.body(null, 204);
   })

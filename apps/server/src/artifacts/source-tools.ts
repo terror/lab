@@ -56,7 +56,7 @@ export const sourceAdd = waitingTool({
   }),
   execute: ({ chat, id, minutes, name, url }, api, context) =>
     withOwnArtifact(api, context, { chat, id }, async (found) => {
-      const { id: conversationId, ownerId, title } = found;
+      const { ownerId, place, title } = found;
 
       const host = sourceHost(url);
 
@@ -78,10 +78,7 @@ export const sourceAdd = waitingTool({
         async () => {
           try {
             const value = await once(api, 'value', context, () =>
-              addSource(
-                { artifactId: id, conversationId },
-                { minutes, name, ownerId, url }
-              )
+              addSource(place, { minutes, name, ownerId, url })
             );
 
             return {
@@ -106,9 +103,9 @@ export const sourceRemove = labTool({
   parameters: obj({ chat: chatParameter, id: artifactId, name: sourceName }),
   execute: ({ chat, id, name }, api, context) =>
     withOwnArtifact(api, context, { chat, id }, async (found) => {
-      const { id: conversationId, title } = found;
+      const { place, title } = found;
 
-      if (!(await removeSource({ artifactId: id, conversationId }, name))) {
+      if (!(await removeSource(place, name))) {
         return failure(`"${title}" has no live source called "${name}".`);
       }
 

@@ -89,10 +89,10 @@ export const move = labTool({
   }),
   execute: ({ chat, id, project_id }, api, context) =>
     withOwnArtifact(api, context, { chat, id }, async (found) => {
-      const { artifact, ownerId, title } = found;
+      const { artifact, ownerId, place, title } = found;
 
       if (project_id === undefined) {
-        await unpinArtifact(found.id, id);
+        await unpinArtifact(place);
 
         return {
           details: { id, project: null, title },
@@ -104,13 +104,7 @@ export const move = labTool({
 
       if (
         !project ||
-        !(await pinArtifact(
-          ownerId,
-          found.id,
-          id,
-          project.id,
-          artifact.version
-        ))
+        !(await pinArtifact(ownerId, place, project.id, artifact.version))
       ) {
         return failure('No project has that id.');
       }
@@ -268,7 +262,7 @@ export const share = waitingTool({
   }),
   execute: ({ chat, id, people, shared }, api, context) =>
     withOwnArtifact(api, context, { chat, id }, async (found) => {
-      const { id: place, ownerId, title } = found;
+      const { ownerId, place, title } = found;
 
       const { people: picked, problem } = await namedPeople(ownerId, people);
 
@@ -289,7 +283,7 @@ export const share = waitingTool({
         }),
         'The user declined to change who it is shared with.',
         async () => {
-          const now = await shareApp(ownerId, place, id, { picked, shared });
+          const now = await shareApp(ownerId, place, { picked, shared });
 
           return {
             details: {

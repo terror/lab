@@ -127,8 +127,10 @@ test('a change to artifact state starts again from what someone else just saved'
 
   const people = { ownerId, userId: ownerId };
 
+  const place = { artifactId: 'bar', conversationId: id };
+
   const changes = ['bar', 'baz', 'qux'].map((item) =>
-    changeValue(people, id, 'bar', 'foo', (value) => ({
+    changeValue(people, place, 'foo', (value) => ({
       value: `${value ?? ''} ${item}`,
     }))
   );
