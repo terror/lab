@@ -168,7 +168,12 @@ export async function runNow(ownerId: string, id: number, key: string) {
 async function runDue(row: Row, now: Date) {
   const { nextRunAt: dueAt, ownerId } = row;
 
-  if (!dueAt || !(await policy(ownerId)).active) {
+  if (!dueAt) {
+    return;
+  }
+
+  if (!(await policy(ownerId)).active) {
+    await transitionTask(row, { kind: 'skip' }, now);
     return;
   }
 

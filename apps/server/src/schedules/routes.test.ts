@@ -232,7 +232,7 @@ test('tasks skip runs while their chat is in the trash', async () => {
   });
 });
 
-test('changing what a task does asks first, and removed users’ tasks stop', async () => {
+test('changing what a task does asks first, and the runs a removed user missed are skipped', async () => {
   const headers = await signIn();
 
   await ask(headers, 'approved');
@@ -255,11 +255,18 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   env.LAB_ALLOWED_EMAILS = [];
 
-  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  const now = new Date('2026-01-01T00:00:30Z');
+
+  await runDueTasks(now);
+
+  env.LAB_ALLOWED_EMAILS = ['*'];
+
+  await runDueTasks(now);
 
   const [stored] = await db
     .select({
       lastRunAt: schema.scheduledTask.lastRunAt,
+      nextRunAt: schema.scheduledTask.nextRunAt,
       prompt: schema.scheduledTask.prompt,
     })
     .from(schema.scheduledTask)
@@ -267,7 +274,11 @@ test('changing what a task does asks first, and removed users’ tasks stop', as
 
   expect({ declined, stored }).toEqual({
     declined: ['The user declined to change this task.'],
-    stored: { lastRunAt: null, prompt: 'bar' },
+    stored: {
+      lastRunAt: null,
+      nextRunAt: new Date('2026-01-01T09:00:00Z'),
+      prompt: 'bar',
+    },
   });
 });
 
