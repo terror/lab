@@ -40,6 +40,20 @@ export async function call<T extends ClientResponse<unknown>>(
   }
 }
 
+export async function loadFile(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+
+  if (!response.ok) {
+    throw new Error('Couldn’t load this file.', {
+      cause: new DetailedError(response.statusText, {
+        statusCode: response.status,
+      }),
+    });
+  }
+
+  return response;
+}
+
 export function fieldMessage(error: Error | null, statuses: readonly number[]) {
   const { cause } = error ?? {};
 

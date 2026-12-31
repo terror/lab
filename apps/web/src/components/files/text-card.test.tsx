@@ -22,3 +22,17 @@ test('a table opens from its card', async () => {
     )
   ).toEqual(['foo', 'bar', '1', '2']);
 });
+
+test('a file that others can’t read yet shows a moment later', async () => {
+  const responses = [new Response(null, { status: 404 })];
+
+  stubFetch(() => responses.pop() ?? new Response('foo'));
+
+  const { screen } = await renderWithQuery(
+    <TextCard name='bar.txt' uploadId='baz' />
+  );
+
+  await expect
+    .element(screen.getByText('foo'), { timeout: 5_000 })
+    .toBeVisible();
+});
