@@ -1,5 +1,6 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
+import { reloadWindow } from '@/lib/reload';
 import { composer, files, paste } from '@/test/composer';
 import {
   emulateTouch,
@@ -10,6 +11,12 @@ import {
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+
+vi.mock('@/components/composer/library-picker', () => {
+  throw new Error('foo');
+});
+
+vi.mock('@/lib/reload', () => ({ reloadWindow: vi.fn<() => void>() }));
 
 const matchMedia = window.matchMedia.bind(window);
 
@@ -363,4 +370,15 @@ test('enter leaves a draft alone while its blank is selected', async () => {
   await userEvent.keyboard('{Enter}');
 
   expect(onSubmit.mock.calls).toEqual([]);
+});
+
+test('adding from the library after Lab updates reloads the page', async () => {
+  stubFetch(() => Response.json({ items: [], models: [], next: null }));
+
+  const { screen } = await renderWithQuery(composer());
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen.getByRole('menuitem', { name: 'Add from library' }).click();
+
+  await expect.poll(() => vi.mocked(reloadWindow)).toHaveBeenCalledOnce();
 });
