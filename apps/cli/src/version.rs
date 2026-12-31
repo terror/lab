@@ -6,6 +6,13 @@ pub(crate) struct Version(String);
 impl Version {
   const LATEST: &str = "https://github.com/terror/lab/releases/latest";
 
+  pub(crate) fn is_older_than(&self, other: &Self) -> bool {
+    self
+      .numbers()
+      .zip(other.numbers())
+      .is_some_and(|(this, other)| this < other)
+  }
+
   pub(crate) fn latest() -> Result<Self> {
     let address = Command::new("curl")
       .args(["--fail", "--silent", "--show-error", "--location", "--head"])
@@ -19,6 +26,10 @@ impl Version {
       .context(error::VersionAddress { address: &address })?;
 
     Ok(version.parse()?)
+  }
+
+  fn numbers(&self) -> Option<Vec<u64>> {
+    self.0.split('.').map(|part| part.parse().ok()).collect()
   }
 }
 
@@ -79,5 +90,24 @@ mod tests {
     case("-foo");
     case("../foo");
     case("foo bar");
+  }
+
+  #[test]
+  fn is_older_than() {
+    #[track_caller]
+    fn case(this: &str, other: &str, expected: bool) {
+      assert_eq!(
+        this
+          .parse::<Version>()
+          .unwrap()
+          .is_older_than(&other.parse().unwrap()),
+        expected,
+      );
+    }
+
+    case("0.9.0", "0.10.0", true);
+    case("0.10.0", "0.10.0", false);
+    case("0.10.1", "0.10.0", false);
+    case("foo", "0.10.0", false);
   }
 }

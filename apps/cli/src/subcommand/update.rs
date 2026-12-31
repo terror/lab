@@ -58,9 +58,10 @@ impl Update {
       return self.resume(update, installation);
     }
 
+    let current = installation.settings.version()?;
     let version = self.version()?;
 
-    if version == installation.settings.version()? {
+    if version == current {
       if UnfinishedUpdate::exists(&installation) {
         return start::run(installation);
       }
@@ -72,11 +73,25 @@ impl Update {
 
     Self::download(&launcher, &version)?;
 
-    Err(
-      Command::new(launcher)
-        .args(["switch", version.as_ref()])
-        .replace()
-        .into(),
+    let mut switch = Command::new(launcher);
+
+    switch.args(["switch", version.as_ref()]);
+
+    if !version.is_older_than(&current) {
+      return Err(switch.replace().into());
+    }
+
+    drop(installation);
+
+    match switch.guard() {
+      Err(CommandError::Status { .. }) => process::exit(1),
+      result => result?,
+    }
+
+    println!(
+      "\
+Lab {version} may not work with what {current} changed in your chats and settings.
+Go back to the backup from just before you updated: find it with `./lab backups`, then run `./lab restore` with its name."
     )
   }
 
