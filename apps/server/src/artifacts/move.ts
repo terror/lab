@@ -60,21 +60,13 @@ async function moveRows(
     );
 }
 
-async function moveApp(
-  ownerId: string,
+async function keepApp(
   conversation: Conversation,
   artifactId: string,
   artifact: Artifact,
-  { branched }: { branched: boolean }
+  shared: boolean
 ) {
   const { id } = conversation;
-
-  const [chat] = await db
-    .select({ agent: chats.agent, sharedAt: chats.sharedAt })
-    .from(chats)
-    .where(eq(chats.id, id));
-
-  const shared = Boolean(chat?.sharedAt);
 
   const versions = await conversation.commit(
     (tx) => artifactVersions(tx, id, artifactId),
@@ -86,12 +78,31 @@ async function moveApp(
       ? { ...version, content: await withChatImages(version.content, id) }
       : version;
 
-  const to = await startAppChat(ownerId, artifactId, await safe(artifact), {
-    agent: chat?.agent ?? undefined,
+  return {
+    artifact: await safe(artifact),
+    artifactId,
+    versions: await Promise.all(versions.map(safe)),
+  };
+}
+
+async function moveApp(
+  ownerId: string,
+  conversation: Conversation,
+  { artifact, artifactId, versions }: Awaited<ReturnType<typeof keepApp>>,
+  {
+    agent,
+    branched,
+    shared,
+  }: { agent?: string; branched: boolean; shared: boolean }
+) {
+  const { id } = conversation;
+
+  const to = await startAppChat(ownerId, artifactId, artifact, {
+    agent,
     aside: true,
     at: versions.at(-1)?.at ?? Date.now(),
     chosen: await currentAgent(conversation),
-    earlier: await Promise.all(versions.slice(0, -1).map(safe)),
+    earlier: versions.slice(0, -1),
     outside: shared || (await readOutside(id, BACKGROUND_CONTEXT)),
     reply: 'Here it is. What would you like to change?',
     request: `Keep the app “${artifact.title}” from a chat I deleted.`,
@@ -143,19 +154,34 @@ async function moveApp(
 export async function moveApps(
   ownerId: string,
   conversation: Conversation,
-  options: { branched: boolean }
+  { branched }: { branched: boolean }
 ) {
-  const doc = await harness().snapshot(
-    ArtifactsDoc,
-    conversation.id,
-    BACKGROUND_CONTEXT
+  const { id } = conversation;
+
+  const doc = await harness().snapshot(ArtifactsDoc, id, BACKGROUND_CONTEXT);
+
+  const [chat] = await db
+    .select({ agent: chats.agent, sharedAt: chats.sharedAt })
+    .from(chats)
+    .where(eq(chats.id, id));
+
+  const shared = Boolean(chat?.sharedAt);
+
+  const kept = await Promise.all(
+    Array.from(await usedApps(id)).flatMap((artifactId) => {
+      const artifact = doc?.artifacts[artifactId];
+
+      return artifact
+        ? [keepApp(conversation, artifactId, artifact, shared)]
+        : [];
+    })
   );
 
-  for (const artifactId of await usedApps(conversation.id)) {
-    const artifact = doc?.artifacts[artifactId];
-
-    if (artifact) {
-      await moveApp(ownerId, conversation, artifactId, artifact, options);
-    }
+  for (const app of kept) {
+    await moveApp(ownerId, conversation, app, {
+      agent: chat?.agent ?? undefined,
+      branched,
+      shared,
+    });
   }
 }
