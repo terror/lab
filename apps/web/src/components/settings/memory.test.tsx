@@ -30,9 +30,7 @@ test('a memory is added from a dialog', async () => {
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
-  await expect
-    .element(screen.getByRole('form', { name: 'Add memory' }))
-    .not.toBeInTheDocument();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
   expect(sent(fetch, 'POST')).toEqual([
     ['POST', '/api/memory', JSON.stringify({ details: '', text: 'foo' })],
@@ -66,9 +64,7 @@ test('a memory is edited from a dialog', async () => {
 
   await expect.element(screen.getByText('baz')).toBeVisible();
 
-  await expect
-    .element(screen.getByRole('form', { name: 'Edit memory' }))
-    .not.toBeInTheDocument();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
   expect(sent(fetch, 'PATCH')).toEqual([
     [

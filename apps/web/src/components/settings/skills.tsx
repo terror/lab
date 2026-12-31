@@ -129,7 +129,6 @@ function SkillForm({
     <DialogForm
       action={editing.kind === 'edit' ? 'Save' : 'Create'}
       description='Lab reads a skill when a request matches when to use it.'
-      label='Skill'
       onCancel={onCancel}
       onSubmit={onSubmit}
       ready={complete && !save.isPending}

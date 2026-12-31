@@ -92,11 +92,7 @@ export const HomeApp = memo(function HomeApp({
         <LoadError onRetry={() => artifact.refetch()} subject='this app' />
       )}
       {!ready && !artifact.isLoadingError && (
-        <Sigil
-          kind='app'
-          seed={appSeed(conversationId, artifactId)}
-          size='lg'
-        />
+        <Sigil seed={appSeed(conversationId, artifactId)} size='lg' />
       )}
     </div>
   );

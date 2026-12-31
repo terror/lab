@@ -34,23 +34,12 @@ export const Default = meta.story({
 
 export const Invalid = meta.story({
   render: () => (
-    <Field data-invalid>
+    <Field>
       <FieldLabel>
         Email
         <Input aria-invalid defaultValue='foo' type='email' />
       </FieldLabel>
       <FieldError>Enter an email address</FieldError>
-    </Field>
-  ),
-});
-
-export const Disabled = meta.story({
-  render: () => (
-    <Field data-disabled>
-      <FieldLabel>
-        Email
-        <Input defaultValue='foo@bar.com' disabled type='email' />
-      </FieldLabel>
     </Field>
   ),
 });

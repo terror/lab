@@ -20,7 +20,7 @@ function Field({ className, ...props }: React.ComponentProps<'div'>) {
       role='group'
       data-slot='field'
       className={cn(
-        'group/field flex w-full flex-col gap-2 *:w-full data-[invalid=true]:text-destructive [&>.sr-only]:w-auto',
+        'flex w-full flex-col gap-2 *:w-full [&>.sr-only]:w-auto',
         className
       )}
       {...props}
@@ -35,10 +35,7 @@ function FieldLabel({
   return (
     <Label
       data-slot='field-label'
-      className={cn(
-        'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50',
-        className
-      )}
+      className={cn('flex w-fit gap-2 leading-snug', className)}
       {...props}
     />
   );
@@ -49,7 +46,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='field-label'
       className={cn(
-        'flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50',
+        'flex w-fit items-center gap-2 text-sm font-medium',
         className
       )}
       {...props}
@@ -62,7 +59,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot='field-description'
       className={cn(
-        'text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance',
+        'text-left text-sm leading-normal font-normal text-muted-foreground',
         'last:mt-0 nth-last-2:-mt-1',
         '[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
         className

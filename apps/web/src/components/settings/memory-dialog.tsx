@@ -152,7 +152,6 @@ function MemoryForm({
           ? `Lab keeps this in mind in every chat in ${project.name}.`
           : 'Lab keeps this in mind in every chat.'
       }
-      label={title}
       onCancel={onCancel}
       onSubmit={onSubmit}
       ready={Boolean(text.trim()) && !save.isPending}

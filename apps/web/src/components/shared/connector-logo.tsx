@@ -60,7 +60,7 @@ export function ConnectorLogo({
 
   return (
     <LogoTile className={className} logo={logo}>
-      <Sigil kind='connector' seed={`connector:${host}`} size='md' />
+      <Sigil seed={`connector:${host}`} size='md' />
     </LogoTile>
   );
 }

@@ -1,19 +1,15 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { Options } from '@/components/shared/options';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { IconButton } from '@/components/ui/icon-button';
 import {
   type Connector,
   deleteConnector,
   reconnectConnector,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
-import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 
 import { KeyDialog } from './connector-key';
@@ -34,37 +30,26 @@ export function ConnectorMenu({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <IconButton
-            label={`Options for ${connector.name}`}
-            size='icon-sm'
-            tip='Options'
-          >
-            <Ellipsis aria-hidden='true' />
-          </IconButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='end'>
-          <DropdownMenuItem
-            disabled={!connector.enabled}
-            onSelect={() => reconnect.mutate(connector.id)}
-          >
-            Reconnect
+      <Options name={connector.name}>
+        <DropdownMenuItem
+          disabled={!connector.enabled}
+          onSelect={() => reconnect.mutate(connector.id)}
+        >
+          Reconnect
+        </DropdownMenuItem>
+        {connector.hasKey && (
+          <DropdownMenuItem onSelect={() => setOpen('key')}>
+            Change API key
           </DropdownMenuItem>
-          {connector.hasKey && (
-            <DropdownMenuItem onSelect={() => setOpen('key')}>
-              Change API key
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => setOpen('delete')}
-            variant='destructive'
-          >
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => setOpen('delete')}
+          variant='destructive'
+        >
+          Delete
+        </DropdownMenuItem>
+      </Options>
       <ConfirmDialog
         action='Delete'
         description={`Lab will disconnect from ${connector.name} and forget its ${connector.hasKey ? 'API key' : 'sign-in'}. This can’t be undone.`}

@@ -13,7 +13,6 @@ export function DialogForm({
   cancel = 'Cancel',
   children,
   description,
-  label,
   onCancel,
   onSubmit,
   ready,
@@ -24,7 +23,6 @@ export function DialogForm({
   cancel?: string;
   children: ReactNode;
   description: string;
-  label?: string;
   onCancel: () => void;
   onSubmit: () => void;
   ready: boolean;
@@ -36,7 +34,7 @@ export function DialogForm({
   };
 
   return (
-    <form aria-label={label} className='flex flex-col gap-6' onSubmit={submit}>
+    <form className='flex flex-col gap-6' onSubmit={submit}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>

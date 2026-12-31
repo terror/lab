@@ -53,7 +53,6 @@ function RenameForm({
     <DialogForm
       action='Save'
       description='The new name shows everywhere the app does.'
-      label='App'
       onCancel={onClose}
       onSubmit={onSubmit}
       ready={Boolean(name.trim()) && !rename.isPending}
