@@ -715,7 +715,7 @@ test('a name that fits two people shares a chat with neither', async () => {
 
   const unclear = await change(given, true);
 
-  await rename(second, 'bar');
+  await rename(second, second.name);
 
   expect([
     unclear.includes('No one person here is called'),
