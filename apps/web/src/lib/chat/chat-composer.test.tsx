@@ -8,8 +8,8 @@ import { useChatComposer } from './chat-composer';
 
 const file = { name: 'foo', text: 'bar', type: 'file' as const };
 
-function open(id: number) {
-  return renderHookWithQuery(() => useChatComposer(id));
+function open(id: number, client = createQueryClient()) {
+  return renderHookWithQuery(() => useChatComposer(id), client);
 }
 
 async function kept(id: number) {
@@ -27,7 +27,9 @@ async function leaveSending(status: number) {
 
   stubFetch(async () => (await answer.promise).clone());
 
-  const { result, unmount } = await open(1);
+  const client = createQueryClient();
+
+  const { result, unmount } = await open(1, client);
 
   const { composer, send } = result.current;
 
@@ -45,7 +47,7 @@ async function leaveSending(status: number) {
 
   answer.resolve(Response.json({ error: 'foo' }, { status }));
 
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await expect.poll(() => client.isMutating()).toBe(0);
 
   return [...away, await kept(1)];
 }
