@@ -1,7 +1,7 @@
 import { schema } from '@lab/db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
-import { db } from '../src/core/db';
+import { type Transaction, db } from '../src/core/db';
 import { signIn } from './auth';
 import { call, raw } from './client';
 
@@ -44,6 +44,37 @@ export async function status(
   await response.body?.cancel();
 
   return response.status;
+}
+
+export async function blocked(
+  hold: (tx: Transaction) => Promise<unknown>,
+  requests: (() => ReturnType<typeof call>)[]
+) {
+  const waiting = sql`
+    not granted and pid in (
+      select pid from pg_locks
+      join pg_database on pg_database.oid = pg_locks.database
+      where datname = current_database()
+    )
+  `;
+
+  const { responses } = await db.transaction(async (tx) => {
+    await hold(tx);
+
+    const started: ReturnType<typeof call>[] = [];
+
+    for (const request of requests) {
+      started.push(request());
+
+      while ((await tx.$count(sql`pg_locks`, waiting)) < started.length) {
+        await Bun.sleep(5);
+      }
+    }
+
+    return { responses: started };
+  });
+
+  return (await Promise.all(responses)).map((response) => response.status);
 }
 
 export async function news({ headers }: Person) {

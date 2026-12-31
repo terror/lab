@@ -26,7 +26,14 @@ import {
   upload,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { type Person, news, person, say, status } from '../../test/people';
+import {
+  type Person,
+  blocked,
+  news,
+  person,
+  say,
+  status,
+} from '../../test/people';
 import { withChatImages } from '../artifacts/copy';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -942,6 +949,32 @@ test('a shared chat is unread until each person opens it', async () => {
     [true, true],
     [true, false],
   ]);
+});
+
+test('two changes at once to who has a chat both work', async () => {
+  const [owner, first, second, third] = await Promise.all([
+    person(),
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await share(owner, [first, second]);
+
+  const change = (people: Person[]) =>
+    call(owner.headers, 'PUT', `/conversations/${id}/people`, {
+      people: people.map((member) => member.id),
+    });
+
+  expect(
+    await blocked(
+      (tx) =>
+        tx
+          .insert(schema.conversationMember)
+          .values({ conversationId: id, userId: third.id }),
+      [() => change([third, first]), () => change([third, second])]
+    )
+  ).toEqual([204, 204]);
 });
 
 test('people can leave a shared chat, but its owner can’t', async () => {

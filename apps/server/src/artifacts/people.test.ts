@@ -1,8 +1,10 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
 import {
   artifactChat,
+  branch,
   call,
   chat,
   raw,
@@ -10,7 +12,7 @@ import {
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { type Person, person, status } from '../../test/people';
+import { type Person, blocked, person, status } from '../../test/people';
 
 function setPeople(owner: Person, app: string, people: Person[]) {
   return call(owner.headers, 'PUT', `${app}/people`, {
@@ -146,6 +148,50 @@ test('an app stops for people who leave it or are removed from it', async () => 
     opened: [404, 404],
     stream: { done: true, value: undefined },
   });
+});
+
+test('two changes at once to who has an app both work', async () => {
+  const [owner, first, second, third] = await Promise.all([
+    person(),
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await artifactChat(owner.headers);
+
+  await settle(id);
+
+  const app = `/conversations/${id}/artifacts/bar`;
+
+  await setPeople(owner, app, [first, second]);
+
+  expect(
+    await blocked(
+      (tx) =>
+        tx
+          .insert(schema.appMember)
+          .values({ artifactId: 'bar', conversationId: id, userId: third.id }),
+      [
+        () => setPeople(owner, app, [third, first]),
+        () => setPeople(owner, app, [third, second]),
+      ]
+    )
+  ).toEqual([204, 204]);
+});
+
+test('an app a fork started with can be shared from the fork', async () => {
+  const [owner, guest] = await Promise.all([person(), person()]);
+
+  const id = await artifactChat(owner.headers);
+
+  const fork = await branch(owner.headers, id, { kind: 'fork' });
+
+  const app = `/conversations/${fork}/artifacts/bar`;
+
+  await setPeople(owner, app, [guest]);
+
+  expect(await status(guest.headers, 'GET', app)).toBe(200);
 });
 
 test('people hear about saves only in the app shared with them', async () => {

@@ -11,7 +11,7 @@ import { writesApp } from '@lab/protocol/tools';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { db } from '../core/db';
+import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
 import { contains, keepsApps, notTrashed, purged } from '../core/records';
 import { storable } from '../core/text';
@@ -141,6 +141,19 @@ export const appTables = [
   schema.artifactPin,
   schema.artifactState,
 ];
+
+export async function usedApps(reader: Reader, id: ConversationId) {
+  const rows = await Promise.all(
+    [table, schema.appHome, schema.appMember, schema.artifactPin].map((held) =>
+      reader
+        .select({ artifactId: held.artifactId })
+        .from(held)
+        .where(eq(held.conversationId, id))
+    )
+  );
+
+  return new Set(rows.flat().map(({ artifactId }) => artifactId));
+}
 
 export async function deleteApp(
   conversation: Conversation,

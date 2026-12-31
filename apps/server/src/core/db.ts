@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { createDatabase, schema } from '@lab/db';
 import { eq } from 'drizzle-orm';
 
@@ -14,5 +15,13 @@ export async function lockOwner(tx: Transaction, ownerId: string) {
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(eq(schema.user.id, ownerId))
+    .for('no key update');
+}
+
+export async function lockChat(tx: Transaction, id: ConversationId) {
+  await tx
+    .select({ id: schema.conversation.id })
+    .from(schema.conversation)
+    .where(eq(schema.conversation.id, id))
     .for('no key update');
 }

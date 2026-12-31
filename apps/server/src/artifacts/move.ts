@@ -7,11 +7,11 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { readChat } from '../chats/actions';
 import { currentAgent } from '../chats/model';
-import { type Transaction, db } from '../core/db';
+import { type Transaction, db, lockChat } from '../core/db';
 import { harness } from '../core/harness';
 import { requireChat } from '../core/records';
 import { readOutside } from '../transcript/outside';
-import { appPipeline, appTables } from './apps';
+import { appPipeline, appTables, usedApps } from './apps';
 import { startAppChat, withChatImages } from './copy';
 
 const chats = schema.conversation;
@@ -19,22 +19,6 @@ const chats = schema.conversation;
 const followers = schema.conversationMember;
 
 const images = schema.libraryItem;
-
-async function usedApps(id: ConversationId) {
-  await appPipeline.flush();
-
-  const rows = await Promise.all(
-    [schema.app, schema.appHome, schema.appMember, schema.artifactPin].map(
-      (table) =>
-        db
-          .select({ artifactId: table.artifactId })
-          .from(table)
-          .where(eq(table.conversationId, id))
-    )
-  );
-
-  return new Set(rows.flat().map(({ artifactId }) => artifactId));
-}
 
 async function moveRows(
   tx: Transaction,
@@ -115,6 +99,8 @@ async function moveApp(
   );
 
   await db.transaction(async (tx) => {
+    await lockChat(tx, id);
+
     const people = shared
       ? await tx
           .select({ userId: followers.userId })
@@ -170,8 +156,10 @@ export async function moveApps(
 
   const shared = Boolean(chat?.sharedAt);
 
+  await appPipeline.flush();
+
   const kept = await Promise.all(
-    Array.from(await usedApps(id)).flatMap((artifactId) => {
+    Array.from(await usedApps(db, id)).flatMap((artifactId) => {
       const artifact = doc?.artifacts[artifactId];
 
       return artifact

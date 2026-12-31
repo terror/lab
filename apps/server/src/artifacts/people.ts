@@ -3,11 +3,12 @@ import { schema } from '@lab/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
-import { db } from '../core/db';
+import { db, lockChat } from '../core/db';
 import { contains, follows, keepsApps, notTrashed } from '../core/records';
+import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
 import { readArtifact } from '../transcript/artifacts';
-import { appPipeline, kept, listApps } from './apps';
+import { appPipeline, kept, listApps, usedApps } from './apps';
 import { addToHomes } from './home';
 
 const app = schema.app;
@@ -57,7 +58,18 @@ export async function setAppPeople(
 
   const removing = await unchosen(people);
 
+  await appPipeline.flush();
+
   const removed = await db.transaction(async (tx) => {
+    await lockChat(tx, id);
+
+    const live = await tx.$count(chats, and(eq(chats.id, id), notTrashed));
+
+    found(
+      live > 0 || (await usedApps(tx, id)).has(artifactId),
+      'App not found'
+    );
+
     const rows = await tx
       .delete(table)
       .where(and(sharing(id, artifactId), inArray(table.userId, removing)))
