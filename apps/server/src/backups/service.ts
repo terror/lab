@@ -182,6 +182,19 @@ async function isUnchanged(backup: string) {
   );
 }
 
+async function giveToOwner(folder: string) {
+  const { gid, uid } = await stat(folder);
+
+  const names = await listBackups(folder);
+
+  await run('Sharing the backups', [
+    'chown',
+    '-R',
+    `${uid}:${gid}`,
+    ...names.map((name) => join(folder, name)),
+  ]).catch(report);
+}
+
 export async function backUp(folder: string, now = new Date()) {
   const name = nameOf(now);
 
@@ -219,6 +232,8 @@ export async function backUp(folder: string, now = new Date()) {
 
     throw error;
   }
+
+  await giveToOwner(folder);
 
   return name;
 }
