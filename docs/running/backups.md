@@ -37,8 +37,16 @@ backup.
 
 Lab stops, goes back to that moment and starts again. It first backs up what you
 have now, so you can undo it. If the chats you have now are damaged, it puts
-their files aside in a folder whose name starts with `damaged`. Lab never
-deletes that folder, so delete it once you no longer need it.
+their files aside in a folder whose name starts with `damaged`.
+
+If a restore is cut off, Lab finishes it the next time it starts, and puts the
+chats it finds then in a folder that starts with `replaced`. Lab stays off until
+it can finish. If the disk is full, free up space, and Lab tries again within a
+minute. You can also restore another backup. If the backup is missing or
+damaged, Lab starts with what is there.
+
+Lab never deletes the `damaged` and `replaced` folders, so delete them once you
+no longer need them.
 
 A backup from a newer version may not work with an older one. If you go back to
 an older version, use a backup from before you updated.

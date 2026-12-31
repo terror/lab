@@ -1,15 +1,25 @@
 import { Database } from 'bun:sqlite';
 import { beforeEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readdir, stat, utimes } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rm,
+  stat,
+  utimes,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { db } from '../core/db';
 import { env } from '../env';
 import {
   backUp,
   backUpBeforeUpdate,
   backUpDaily,
+  finishRestore,
   listBackups,
   restore,
 } from './service';
@@ -35,6 +45,23 @@ function noon(day: number) {
 
 function named(day: number, hour: number) {
   return `2026-01-${String(day).padStart(2, '0')}T${hour}-00-00.000Z`;
+}
+
+async function psql(written: string, code = 0) {
+  const script = join(await mkdtemp(join(tmpdir(), 'lab-psql-')), 'comment.js');
+
+  await Bun.write(
+    script,
+    `await new Bun.SQL(${JSON.stringify(env.DATABASE_URL)}).unsafe(process.argv[2].slice('--command='.length));`
+  );
+
+  return `cat "\${4#--file=}" > "${written}"
+"${process.execPath}" "${script}" "$5"
+exit ${code}`;
+}
+
+async function mark(name: string) {
+  await db.$client.unsafe(`comment on schema public is '${name}'`);
 }
 
 async function keep(name: string) {
@@ -267,7 +294,7 @@ test('a restore keeps its copy of the database to itself', async () => {
   }).toEqual({ backups: [name, kept.name], left: false, mode: 'drwx------' });
 });
 
-test('a restore puts a backup in place and keeps what was there', async () => {
+test('a restore works even if the reply from Postgres is lost', async () => {
   const storage = join(folder, '..', 'lab.sqlite');
 
   const written = join(folder, '..', 'psql');
@@ -275,7 +302,7 @@ test('a restore puts a backup in place and keeps what was there', async () => {
   await stub({
     pg_dump: 'printf foo > "${2#--file=}"',
     pg_restore: 'cat "$3" > "${2#--file=}"',
-    psql: `cat "\${4#--file=}" > "${written}"`,
+    psql: await psql(written, 1),
   });
 
   env.LAB_STORAGE_PATH = storage;
@@ -300,6 +327,190 @@ test('a restore puts a backup in place and keeps what was there', async () => {
     restored: [{ name: 'foo' }],
     saved: [{ name: 'bar' }, { name: 'foo' }],
   });
+});
+
+test('a restore that was cut off is finished, keeping the chats written since', async () => {
+  const storage = join(folder, '..', 'lab.sqlite');
+
+  env.LAB_STORAGE_PATH = storage;
+
+  using database = new Database(storage);
+
+  database.run('create table foo (id)');
+  database.close();
+
+  const name = await backUp(folder, new Date(0));
+
+  await Bun.write(storage, 'bar');
+  await Bun.write(`${storage}-wal`, 'baz');
+  await Bun.write(`${storage}.restoring`, 'bob');
+  await mark(name);
+
+  const finished = await finishRestore(folder);
+
+  await Bun.write(`${storage}.restoring`, 'bob');
+
+  const again = await finishRestore(folder);
+
+  const aside = (await readdir(folder)).find((entry) =>
+    entry.startsWith('replaced-')
+  );
+
+  expect({
+    again,
+    aside: await Bun.file(join(folder, String(aside), 'lab.sqlite')).text(),
+    finished,
+    left: (await readdir(join(folder, '..'))).toSorted(),
+    restored: tables(storage),
+  }).toEqual({
+    again: undefined,
+    aside: 'bar',
+    finished: name,
+    left: ['foo', 'lab.sqlite'],
+    restored: [{ name: 'foo' }],
+  });
+});
+
+test.each([
+  ['missing', (backup: string) => rm(backup, { recursive: true })],
+  ['damaged', (backup: string) => Bun.write(join(backup, 'lab.dump'), 'foo')],
+  [
+    'damaged and from an older version',
+    async (backup: string) => {
+      await rm(join(backup, 'SHA256SUMS'));
+      await Bun.write(join(backup, 'lab.sqlite'), 'foo');
+    },
+  ],
+])('a restore isn’t finished if its backup is %s', async (_, harm) => {
+  const storage = join(folder, '..', 'lab.sqlite');
+
+  const name = await backUp(folder, new Date(0));
+
+  await harm(join(folder, name));
+  await Bun.write(storage, 'bar');
+  await mark(name);
+
+  env.LAB_STORAGE_PATH = storage;
+
+  const finished = await finishRestore(folder);
+
+  const [left] = await db.$client.unsafe(
+    "select obj_description('public'::regnamespace, 'pg_namespace') as name"
+  );
+
+  expect({
+    chats: await Bun.file(storage).text(),
+    finished,
+    left,
+  }).toEqual({ chats: 'bar', finished: undefined, left: { name: null } });
+});
+
+test('a restore that can’t be finished yet keeps the chats once', async () => {
+  const storage = join(folder, '..', 'lab.sqlite');
+
+  const name = await backUp(folder, new Date(0));
+
+  await Bun.write(storage, 'bar');
+  await mkdir(`${storage}-shm`);
+  await mark(name);
+
+  env.LAB_STORAGE_PATH = storage;
+
+  const failed = () => finishRestore(folder).then(Boolean, () => 'failed');
+
+  const tries = [await failed(), await failed()];
+
+  await rm(`${storage}-shm`, { recursive: true });
+
+  const finished = await finishRestore(folder);
+
+  const kept = (await readdir(folder)).toSorted();
+
+  expect({ finished, kept, tries }).toEqual({
+    finished: name,
+    kept: [name, expect.stringMatching(/^replaced-\S+Z$/)],
+    tries: ['failed', 'failed'],
+  });
+});
+
+test.each([
+  [
+    'pg_restore',
+    'Nothing was changed, because Postgres stopped during the restore',
+  ],
+  [
+    'psql',
+    'Postgres stopped before the restore was done. Lab finishes it when it starts',
+  ],
+])('a restore stops if Postgres does during %s', async (program, expected) => {
+  const script = join(folder, '..', 'stop.js');
+
+  await Bun.write(
+    script,
+    `await new Bun.SQL(${JSON.stringify(env.DATABASE_URL)}).unsafe("select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database())");`
+  );
+
+  const storage = join(folder, '..', 'lab.sqlite');
+
+  await stub({
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'exit 0',
+    psql: 'exit 0',
+    [program]: `"${process.execPath}" "${script}"`,
+  });
+
+  env.LAB_STORAGE_PATH = storage;
+
+  using database = new Database(storage);
+
+  database.run('create table foo (id)');
+
+  const name = await backUp(folder, new Date(0));
+
+  database.run('create table bar (id)');
+  database.close();
+
+  const message = await restore(folder, name).catch(
+    (error: Error) => error.message
+  );
+
+  expect({ message, tables: tables(storage) }).toEqual({
+    message: expected,
+    tables: [{ name: 'bar' }, { name: 'foo' }],
+  });
+});
+
+test('one restore runs at a time, and starting Lab waits for it', async () => {
+  await stub({
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'sleep 0.5; exit 1',
+  });
+
+  const name = await backUp(folder, new Date(0));
+
+  let running = true;
+
+  const first = restore(folder, name).catch(() => {
+    running = false;
+  });
+
+  await Bun.sleep(200);
+
+  const second = await restore(folder, name).catch(
+    (error: Error) => error.message
+  );
+
+  const during = running;
+
+  await finishRestore(folder);
+
+  expect({ after: running, during, second }).toEqual({
+    after: false,
+    during: true,
+    second: 'Another restore is still running',
+  });
+
+  await first;
 });
 
 test('a backup that changed since it was made isn’t restored', async () => {

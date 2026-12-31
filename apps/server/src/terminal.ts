@@ -1,7 +1,12 @@
 #!/usr/bin/env bun
 import { passwordLink, passwordsOn } from './account/passwords';
 import { terminalSession } from './account/terminal-session';
-import { backUp, backUpBeforeUpdate, restore } from './backups/service';
+import {
+  backUp,
+  backUpBeforeUpdate,
+  finishRestore,
+  restore,
+} from './backups/service';
 import { env } from './env';
 
 function backupFolder() {
@@ -12,15 +17,41 @@ function backupFolder() {
   return env.LAB_BACKUP_PATH;
 }
 
+function isRunning() {
+  return fetch(`http://127.0.0.1:${process.env.PORT ?? 3000}/api/health`).then(
+    ({ ok }) => ok,
+    () => false
+  );
+}
+
+async function finishInterrupted(folder: string) {
+  const name = await finishRestore(folder);
+
+  if (name) {
+    console.log(`Finished going back to ${name}, which had been cut off`);
+  }
+}
+
 async function backup(option?: string) {
   if (option !== '--before-update') {
-    console.log(`Saved the backup ${await backUp(backupFolder())}`);
+    const folder = backupFolder();
+
+    if (!(await isRunning())) {
+      await finishInterrupted(folder);
+    }
+
+    console.log(`Saved the backup ${await backUp(folder)}`);
 
     return;
   }
 
-  const saved =
-    env.LAB_BACKUP_PATH && (await backUpBeforeUpdate(env.LAB_BACKUP_PATH));
+  if (!env.LAB_BACKUP_PATH) {
+    return;
+  }
+
+  await finishInterrupted(env.LAB_BACKUP_PATH);
+
+  const saved = await backUpBeforeUpdate(env.LAB_BACKUP_PATH);
 
   if (saved) {
     console.log(`Saved the backup ${saved}`);
@@ -36,14 +67,7 @@ async function link() {
 }
 
 async function restoreBackup(name = '') {
-  const running = await fetch(
-    `http://127.0.0.1:${process.env.PORT ?? 3000}/api/health`
-  ).then(
-    ({ ok }) => ok,
-    () => false
-  );
-
-  if (running) {
+  if (await isRunning()) {
     throw new Error('Stop Lab before you restore a backup');
   }
 
