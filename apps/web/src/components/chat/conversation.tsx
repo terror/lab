@@ -15,7 +15,7 @@ import { useThread } from '@/components/chat/thread-state';
 import { useTranscript } from '@/components/chat/transcript-state';
 import { useVersions } from '@/components/chat/versions';
 import { type Voice, voicesOf } from '@/components/chat/voices';
-import { useRunTrace } from '@/components/chats/chat-trace';
+import { useTrace } from '@/components/chats/chat-trace';
 import { Composer } from '@/components/composer/composer';
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
@@ -173,7 +173,7 @@ function ConversationView({
 
   const reader = summary.data?.owned === false;
 
-  const trace = useRunTrace({ id, owned: summary.data?.owned === true });
+  const trace = useTrace({ id, owned: summary.data?.owned === true });
 
   const shared = Boolean(summary.data?.shared);
 

@@ -1,8 +1,6 @@
-import { useChatActions } from '@/components/chats/chat-actions';
 import { ChatMenuItems, dropdownParts } from '@/components/chats/chat-menu';
-import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
-import { useTraceMenu } from '@/components/chats/chat-trace';
-import { useSharedMenu } from '@/components/chats/shared-menu';
+import { useChatOptions } from '@/components/chats/chat-options';
+import { RenameInput } from '@/components/chats/chat-rename';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -91,76 +89,48 @@ function PeopleButton({
 
 function useChatHeader(id: number) {
   const summary = useConversationSummary(id);
-  const options = useRef<HTMLButtonElement>(null);
-  const renaming = useRenaming(options);
 
-  const projectId = summary.data?.projectId ?? null;
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const known = useChatTitle(id);
 
   const people = summary.data?.shared;
 
-  const actions = useChatActions({
-    id,
-    pinned: summary.data?.pinned ?? false,
-    projectId,
-    shared: Boolean(people),
-  });
+  const projectId = summary.data?.projectId ?? null;
 
-  const reader = summary.data?.owned === false;
-
-  const shared = useSharedMenu({
-    id,
-    owned: summary.data?.owned === true,
-    shared: Boolean(people),
-  });
-
-  const trace = useTraceMenu({ id, owned: !reader });
+  const options = useChatOptions(
+    {
+      id,
+      owned: summary.data?.owned,
+      pinned: summary.data?.pinned ?? false,
+      projectId,
+      shared: Boolean(people),
+    },
+    trigger,
+    { listed: false }
+  );
 
   return {
-    actions,
+    known,
     options,
     people,
     projectId,
-    renaming,
-    shared,
-    trace,
+    title: conversationTitle(known),
+    trigger,
     unavailable: summary.data === null,
   };
 }
 
-type Header = ReturnType<typeof useChatHeader>;
-
-function ChatRename({
-  className,
-  header: { actions, renaming },
-  title,
-}: {
-  className: string;
-  header: Header;
-  title: string;
-}) {
-  return (
-    <RenameInput
-      className={cn('h-8 bg-muted py-1 font-medium text-foreground', className)}
-      initial={title}
-      onCancel={renaming.stop}
-      onSubmit={(value) => {
-        renaming.stop();
-        actions.rename(value);
-      }}
-    />
-  );
-}
+const renameLook = 'h-8 bg-muted py-1 font-medium text-foreground';
 
 function ChatOptions({
   align,
-  header: { actions, options, renaming, shared, trace },
+  header: { options, title, trigger },
   size,
-  title,
 }: {
   align: 'end' | 'start';
-  header: Header;
+  header: ReturnType<typeof useChatHeader>;
   size: 'icon' | 'icon-sm';
-  title: string;
 }) {
   const finding = useRef(false);
 
@@ -170,7 +140,7 @@ function ChatOptions({
       event.preventDefault();
       sendCommand('find');
     } else {
-      renaming.onCloseAutoFocus(event);
+      options.onCloseAutoFocus(event);
     }
   };
 
@@ -179,7 +149,7 @@ function ChatOptions({
       <DropdownMenuTrigger asChild>
         <IconButton
           label={`Options for ${title}`}
-          ref={options}
+          ref={trigger}
           size={size}
           tip='Options'
         >
@@ -188,13 +158,10 @@ function ChatOptions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} onCloseAutoFocus={onCloseAutoFocus}>
         <ChatMenuItems
-          {...actions.menu}
-          {...shared.items}
-          {...trace.items}
+          {...options.items}
           onFind={() => {
             finding.current = true;
           }}
-          onRename={renaming.start}
           parts={dropdownParts}
         />
       </DropdownMenuContent>
@@ -205,28 +172,23 @@ function ChatOptions({
 export function MobileChatHeader({ id }: { id: number }) {
   const header = useChatHeader(id);
 
-  const known = useChatTitle(id);
-
-  const title = conversationTitle(known);
+  const { known, options, title, unavailable } = header;
 
   return (
     <>
-      {header.renaming.editing ? (
-        <ChatRename
-          className='min-w-0 flex-1 text-center'
-          header={header}
-          title={title}
+      {options.renaming ? (
+        <RenameInput
+          {...options.renaming}
+          className={cn(renameLook, 'min-w-0 flex-1 text-center')}
+          initial={title}
         />
       ) : (
         <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
           {known === undefined ? 'Lab' : title}
         </span>
       )}
-      {!header.unavailable && (
-        <ChatOptions align='end' header={header} size='icon' title={title} />
-      )}
-      {header.shared.dialogs}
-      {header.trace.sheet}
+      {!unavailable && <ChatOptions align='end' header={header} size='icon' />}
+      {options.dialogs}
     </>
   );
 }
@@ -234,17 +196,17 @@ export function MobileChatHeader({ id }: { id: number }) {
 export function ChatHeader({ id }: { id: number }) {
   const header = useChatHeader(id);
 
-  const { people, projectId, renaming, shared } = header;
-
-  const known = useChatTitle(id);
-
-  const title = conversationTitle(known);
+  const { known, options, people, projectId, title } = header;
 
   return (
     <header className='hidden h-12 shrink-0 items-center gap-1 px-3 md:flex'>
       {projectId !== null && <ProjectCrumb id={projectId} />}
-      {renaming.editing ? (
-        <ChatRename className='max-w-md' header={header} title={title} />
+      {options.renaming ? (
+        <RenameInput
+          {...options.renaming}
+          className={cn(renameLook, 'max-w-md')}
+          initial={title}
+        />
       ) : (
         <h1
           className={cn(
@@ -255,12 +217,11 @@ export function ChatHeader({ id }: { id: number }) {
           {known !== undefined && title}
         </h1>
       )}
-      <ChatOptions align='start' header={header} size='icon-sm' title={title} />
+      <ChatOptions align='start' header={header} size='icon-sm' />
       {people && (
-        <PeopleButton onClick={shared.onPeople} people={speakersIn(people)} />
+        <PeopleButton onClick={options.onPeople} people={speakersIn(people)} />
       )}
-      {shared.dialogs}
-      {header.trace.sheet}
+      {options.dialogs}
     </header>
   );
 }
