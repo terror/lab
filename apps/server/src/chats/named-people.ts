@@ -1,4 +1,5 @@
 import { arr, str } from '@lab/harness';
+import { HTTPException } from 'hono/http-exception';
 
 import { PEOPLE_LIMIT, workspacePeople } from './sharing';
 
@@ -15,7 +16,7 @@ export const peopleParameter = arr(
   { maxItems: PEOPLE_LIMIT, minItems: 1 }
 );
 
-const list = new Intl.ListFormat('en');
+export const list = new Intl.ListFormat('en');
 
 export const nameList = (people: readonly Person[]) =>
   list.format(people.map(({ name }) => name));
@@ -31,10 +32,7 @@ function findPerson(people: readonly Person[], name: string) {
   return others.length > 0 ? undefined : found;
 }
 
-export function pickPeople(
-  others: readonly Person[],
-  names: readonly string[]
-) {
+function pickPeople(others: readonly Person[], names: readonly string[]) {
   const chosen = names.map((name) => findPerson(others, name));
 
   const unknown = names
@@ -58,14 +56,41 @@ export async function namedPeople(ownerId: string, names: readonly string[]) {
     : pickPeople(others, names);
 }
 
-export function changedPeople<T extends Person>(
-  current: readonly T[],
-  picked: readonly T[],
-  shared: boolean
+export async function pickPerson(
+  ownerId: string,
+  name: string,
+  {
+    members,
+    shared,
+    thing,
+  }: {
+    members: () => Promise<readonly Person[]>;
+    shared: boolean;
+    thing: 'app' | 'chat';
+  }
 ) {
-  const kept = current.filter(
-    (person) => !picked.some(({ id }) => id === person.id)
-  );
+  if (shared) {
+    const { people, problem } = await namedPeople(ownerId, [name]);
 
-  return shared ? [...kept, ...picked] : kept;
+    if (!people) {
+      throw new HTTPException(400, { message: problem });
+    }
+
+    return people;
+  }
+
+  const current = await members();
+
+  const { people } = pickPeople(current, [name]);
+
+  if (!people) {
+    throw new HTTPException(404, {
+      message:
+        current.length > 0
+          ? `You share this ${thing} with ${nameList(current)}. None of them is the only one called “${name}”.`
+          : `You don’t share this ${thing} with anyone`,
+    });
+  }
+
+  return people;
 }

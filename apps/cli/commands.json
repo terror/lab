@@ -153,6 +153,68 @@
     "set": {}
   },
   {
+    "about": "Put an app in a project",
+    "asks": null,
+    "command": ["apps", "move"],
+    "method": "PUT",
+    "name": "app_move",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      },
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "projectId",
+        "kind": "integer",
+        "name": "project",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/pin",
+    "set": {}
+  },
+  {
+    "about": "See who you share an app with on its own",
+    "asks": null,
+    "command": ["apps", "people"],
+    "method": "GET",
+    "name": "app_people",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/people",
+    "set": {}
+  },
+  {
     "about": "Take an app off your home screen",
     "asks": null,
     "command": ["apps", "remove-home"],
@@ -213,6 +275,107 @@
     ],
     "path": "conversations/{id}/artifacts/{artifactId}",
     "set": {}
+  },
+  {
+    "about": "Share an app without its chat",
+    "asks": null,
+    "command": ["apps", "share"],
+    "method": "PATCH",
+    "name": "app_share",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      },
+      {
+        "about": "Their name, or first name if nobody else has it",
+        "default": null,
+        "field": "person",
+        "kind": "string",
+        "name": "person",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/people",
+    "set": {
+      "shared": true
+    }
+  },
+  {
+    "about": "Take an app out of its project",
+    "asks": null,
+    "command": ["apps", "take-out"],
+    "method": "DELETE",
+    "name": "app_take_out",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/pin",
+    "set": {}
+  },
+  {
+    "about": "Stop sharing an app with someone",
+    "asks": null,
+    "command": ["apps", "unshare"],
+    "method": "PATCH",
+    "name": "app_unshare",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      },
+      {
+        "about": "Their name, or first name if nobody else has it",
+        "default": null,
+        "field": "person",
+        "kind": "string",
+        "name": "person",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/people",
+    "set": {
+      "shared": false
+    }
   },
   {
     "about": "See earlier versions of an app",

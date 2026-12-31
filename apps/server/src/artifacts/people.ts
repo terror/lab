@@ -2,6 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import { type Person, pickPerson } from '../chats/named-people';
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db, lockChat } from '../core/db';
 import {
@@ -26,6 +27,15 @@ const table = schema.appMember;
 
 function sharing(id: ConversationId, artifactId: string) {
   return ofApp(table, { artifactId, conversationId: id });
+}
+
+export async function appMembers(id: ConversationId, artifactId: string) {
+  return db
+    .select({ id: schema.user.id, name: schema.user.name })
+    .from(table)
+    .innerJoin(schema.user, eq(schema.user.id, table.userId))
+    .where(sharing(id, artifactId))
+    .orderBy(schema.user.name, schema.user.id);
 }
 
 export async function appPeople(id: ConversationId, artifactId: string) {
@@ -55,16 +65,11 @@ export async function isGuest(
   );
 }
 
-export async function setAppPeople(
-  ownerId: string,
+async function changePeople(
   id: ConversationId,
   artifactId: string,
-  people: readonly string[]
+  { adding, removing }: Record<'adding' | 'removing', readonly string[]>
 ) {
-  await checkPeople(ownerId, people);
-
-  const removing = await unchosen(people);
-
   await appPipeline.flush();
 
   const removed = await db.transaction(async (tx) => {
@@ -79,14 +84,14 @@ export async function setAppPeople(
 
     const rows = await tx
       .delete(table)
-      .where(and(sharing(id, artifactId), inArray(table.userId, removing)))
+      .where(and(sharing(id, artifactId), inArray(table.userId, [...removing])))
       .returning({ userId: table.userId });
 
-    if (people.length > 0) {
+    if (adding.length > 0) {
       const added = await tx
         .insert(table)
         .values(
-          people.map((userId) => ({ artifactId, conversationId: id, userId }))
+          adding.map((userId) => ({ artifactId, conversationId: id, userId }))
         )
         .onConflictDoNothing()
         .returning({ userId: table.userId });
@@ -105,6 +110,55 @@ export async function setAppPeople(
   for (const { userId } of removed) {
     closeStreams(userId);
   }
+}
+
+export async function setAppPeople(
+  ownerId: string,
+  id: ConversationId,
+  artifactId: string,
+  people: readonly string[]
+) {
+  await checkPeople(ownerId, people);
+
+  await changePeople(id, artifactId, {
+    adding: people,
+    removing: await unchosen(people),
+  });
+}
+
+export async function shareApp(
+  ownerId: string,
+  id: ConversationId,
+  artifactId: string,
+  { picked, shared }: { picked: readonly Person[]; shared: boolean }
+) {
+  const people = picked.map((person) => person.id);
+
+  if (shared) {
+    await checkPeople(ownerId, people);
+  }
+
+  await changePeople(id, artifactId, {
+    adding: shared ? people : [],
+    removing: shared ? [] : people,
+  });
+
+  return (await appMembers(id, artifactId)).map(({ name }) => name);
+}
+
+export async function shareAppWithNamed(
+  ownerId: string,
+  id: ConversationId,
+  artifactId: string,
+  { person, shared }: { person: string; shared: boolean }
+) {
+  const picked = await pickPerson(ownerId, person, {
+    members: async () => appMembers(id, artifactId),
+    shared,
+    thing: 'app',
+  });
+
+  return shareApp(ownerId, id, artifactId, { picked, shared });
 }
 
 export async function leaveApp(

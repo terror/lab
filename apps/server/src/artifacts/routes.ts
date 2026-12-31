@@ -8,7 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { sharing } from '../chats/sharing';
+import { sharing, sharingChange } from '../chats/sharing';
 import { canOpen } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { commands } from '../http/command';
@@ -34,7 +34,14 @@ import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact } from './copy';
 import { addToHome, removeFromHome } from './home';
-import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
+import {
+  appMembers,
+  appPeople,
+  isGuest,
+  leaveApp,
+  setAppPeople,
+  shareAppWithNamed,
+} from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
 import { reportTrial } from './trial';
 import { restoreVersion, versionsOf } from './versions';
@@ -88,10 +95,77 @@ const trying = validator(
 
 const pinning = validator(
   'json',
-  z.object({ projectId: z.number().int().positive().nullable() })
+  z.object({
+    projectId: z
+      .number()
+      .int()
+      .positive()
+      .nullable()
+      .describe('Number of the project, from `lab projects`'),
+  })
 );
 
 const takes = { id: 'chat', artifactId: 'app' };
+
+const list = new Intl.ListFormat('en');
+
+const appPeopleList = commands(
+  'See who an app is shared with',
+  z.object({ members: z.array(z.object({ name: z.string() })) }),
+  {
+    about: 'See who you share an app with on its own',
+    name: 'app_people',
+    show: ({ members }, { artifactId }) =>
+      members.length > 0
+        ? members.map(({ name }) => name).join('\n')
+        : `You don’t share ${artifactId} with anyone on its own`,
+    takes,
+  }
+);
+
+const sharedNames = z.object({ people: z.array(z.string()) });
+
+function sharedWith(
+  { people }: z.infer<typeof sharedNames>,
+  { artifactId }: Record<string, string>
+) {
+  return people.length > 0
+    ? `You now share ${artifactId} with ${list.format(people)}`
+    : `You don’t share ${artifactId} with anyone on its own any more`;
+}
+
+const appSharing = commands(
+  'Share an app with one person, or stop',
+  sharedNames,
+  {
+    about: 'Share an app without its chat',
+    name: 'app_share',
+    set: { shared: true },
+    show: sharedWith,
+    takes: { ...takes, person: 'person' },
+  },
+  {
+    about: 'Stop sharing an app with someone',
+    name: 'app_unshare',
+    set: { shared: false },
+    show: sharedWith,
+    takes: { ...takes, person: 'person' },
+  }
+);
+
+const appMoving = commands('Put an app in a project', z.undefined(), {
+  about: 'Put an app in a project',
+  name: 'app_move',
+  show: (_, { artifactId }) => `Moved ${artifactId}`,
+  takes: { ...takes, projectId: 'project' },
+});
+
+const appTakingOut = commands('Take an app out of its project', z.undefined(), {
+  about: 'Take an app out of its project',
+  name: 'app_take_out',
+  show: (_, { artifactId }) => `${artifactId} isn’t in a project`,
+  takes,
+});
 
 const versionTakes = { ...takes, version: 'version' };
 
@@ -225,13 +299,23 @@ const artifacts = new Hono()
       return c.body(new Uint8Array(content), 200, fileHeaders(mimeType));
     }
   )
-  .get('/:artifactId/people', appParams, changeableApp, artifact, async (c) =>
-    c.json({
-      people: await appPeople(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      ),
-    })
+  .get(
+    '/:artifactId/people',
+    appPeopleList,
+    appParams,
+    changeableApp,
+    artifact,
+    async (c) =>
+      c.json({
+        members: await appMembers(
+          c.var.conversation.id,
+          c.req.valid('param').artifactId
+        ),
+        people: await appPeople(
+          c.var.conversation.id,
+          c.req.valid('param').artifactId
+        ),
+      })
   )
   .put(
     '/:artifactId/people',
@@ -249,6 +333,23 @@ const artifacts = new Hono()
 
       return c.body(null, 204);
     }
+  )
+  .patch(
+    '/:artifactId/people',
+    appSharing,
+    appParams,
+    changeableApp,
+    artifact,
+    sharingChange,
+    async (c) =>
+      c.json({
+        people: await shareAppWithNamed(
+          c.get('user').id,
+          c.var.conversation.id,
+          c.req.valid('param').artifactId,
+          c.req.valid('json')
+        ),
+      })
   )
   .put(
     '/:artifactId/home',
@@ -426,6 +527,7 @@ const artifacts = new Hono()
   )
   .put(
     '/:artifactId/pin',
+    appMoving,
     appParams,
     changeableApp,
     artifact,
@@ -460,11 +562,20 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete('/:artifactId/pin', appParams, changeableApp, async (c) => {
-    await unpinArtifact(c.var.conversation.id, c.req.valid('param').artifactId);
+  .delete(
+    '/:artifactId/pin',
+    appTakingOut,
+    appParams,
+    changeableApp,
+    async (c) => {
+      await unpinArtifact(
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      );
 
-    return c.body(null, 204);
-  })
+      return c.body(null, 204);
+    }
+  )
   .post('/:artifactId/trial', appParams, readableChat, trying, (c) => {
     const { version, ...trial } = c.req.valid('json');
 

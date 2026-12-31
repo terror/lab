@@ -81,8 +81,13 @@ Apps and files
   apps delete <CHAT> <APP>                           Delete an app
   apps go-back <CHAT> <APP> <VERSION>                Go back to an earlier version of an app
   apps leave <CHAT> <APP>                            Leave an app someone shared with you
+  apps move <CHAT> <APP> <PROJECT>                   Put an app in a project
+  apps people <CHAT> <APP>                           See who you share an app with on its own
   apps remove-home <CHAT> <APP>                      Take an app off your home screen
   apps rename <CHAT> <APP> <TITLE>                   Rename an app
+  apps share <CHAT> <APP> <PERSON>                   Share an app without its chat
+  apps take-out <CHAT> <APP>                         Take an app out of its project
+  apps unshare <CHAT> <APP> <PERSON>                 Stop sharing an app with someone
   apps versions <CHAT> <APP>                         See earlier versions of an app
   library                                            See the latest files and pictures in your chats
   library search <WORDS>...                          Find a file or picture by its name
