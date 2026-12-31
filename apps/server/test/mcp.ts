@@ -189,19 +189,33 @@ export function serveStalledMcp(stalled: () => void) {
 
 type Tokens = { access_token: string; refresh_token: string };
 
+type Issued = Tokens & { client: string | null };
+
 type Protection = {
+  clients: Map<string | null, string[]>;
+  codes: Map<string | null, string | null>;
   down: boolean;
-  issued: Tokens[];
+  issued: Issued[];
   refusing: boolean;
+  registered: () => string;
   revoked: boolean;
   slash: string;
 };
 
 async function protectedMcp(
   request: Request,
-  { down, issued, refusing, revoked, slash }: Protection
+  {
+    clients,
+    codes,
+    down,
+    issued,
+    refusing,
+    registered,
+    revoked,
+    slash,
+  }: Protection
 ) {
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname, searchParams } = new URL(request.url);
 
   const routes: Record<string, () => Promise<Response> | Response> = {
     '/.well-known/oauth-authorization-server': () =>
@@ -220,28 +234,58 @@ async function protectedMcp(
         resource: `${origin}/mcp`,
         scopes_supported: ['foo'],
       }),
-    '/register': async () =>
-      Response.json(
-        {
-          ...z.record(z.string(), z.unknown()).parse(await request.json()),
-          client_id: 'foo',
-        },
-        { status: 201 }
-      ),
+    '/authorize': () => {
+      const client = searchParams.get('client_id');
+
+      const redirect = searchParams.get('redirect_uri') ?? '';
+
+      if (!clients.get(client)?.includes(redirect)) {
+        return new Response('Unknown app', { status: 400 });
+      }
+
+      const code = crypto.randomUUID();
+
+      codes.set(code, client);
+
+      const back = new URL(redirect);
+
+      back.searchParams.set('code', code);
+      back.searchParams.set('state', searchParams.get('state') ?? '');
+
+      return Response.redirect(back.href);
+    },
+    '/register': async () => {
+      const client = z
+        .looseObject({ redirect_uris: z.array(z.string()) })
+        .parse(await request.json());
+
+      const id = registered();
+
+      clients.set(id, client.redirect_uris);
+
+      return Response.json({ ...client, client_id: id }, { status: 201 });
+    },
     '/token': async () => {
       if (down) {
         return new Response(null, { status: 503 });
       }
 
-      if (refusing) {
+      const body = new URLSearchParams(await request.text());
+
+      const client = body.get('client_id');
+
+      if (refusing || !clients.has(client)) {
         return Response.json({ error: 'invalid_client' }, { status: 400 });
       }
 
-      const refresh = new URLSearchParams(await request.text()).get(
-        'refresh_token'
-      );
+      const last = issued.at(-1);
 
-      if (refresh !== null && refresh !== issued.at(-1)?.refresh_token) {
+      const owner =
+        body.get('grant_type') === 'refresh_token'
+          ? body.get('refresh_token') === last?.refresh_token && last?.client
+          : codes.get(body.get('code'));
+
+      if (owner !== client) {
         return Response.json({ error: 'invalid_grant' }, { status: 400 });
       }
 
@@ -250,7 +294,7 @@ async function protectedMcp(
         refresh_token: `baz-${issued.length}`,
       };
 
-      issued.push(tokens);
+      issued.push({ ...tokens, client });
 
       return Response.json({ ...tokens, token_type: 'Bearer' });
     },
@@ -281,10 +325,21 @@ async function protectedMcp(
 }
 
 export function serveProtectedMcp(slash = '') {
+  let registrations = 0;
+
   const state: Protection = {
+    clients: new Map([
+      ['bar', ['http://localhost:3000/api/connectors/callback']],
+    ]),
+    codes: new Map(),
     down: false,
     issued: [],
     refusing: false,
+    registered: () => {
+      registrations += 1;
+
+      return `client-${registrations}`;
+    },
     revoked: false,
     slash,
   };
@@ -296,6 +351,9 @@ export function serveProtectedMcp(slash = '') {
       if (last) {
         last.access_token = '';
       }
+    },
+    forgetClients: () => {
+      state.clients.clear();
     },
     revoke: () => {
       state.revoked = true;

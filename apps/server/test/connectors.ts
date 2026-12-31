@@ -14,6 +14,14 @@ export function mcp() {
   return track(serveMcp()).url;
 }
 
+export async function approveConnector(asked: URL) {
+  const { headers } = await fetch(asked, { redirect: 'manual' });
+
+  const { pathname, search } = new URL(headers.get('location') ?? asked);
+
+  return `${pathname.replace('/api', '')}${search}`;
+}
+
 export async function clearConnectors() {
   const headers = await signInAdmin();
 
