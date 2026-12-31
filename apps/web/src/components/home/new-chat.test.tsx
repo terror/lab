@@ -5,6 +5,7 @@ import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
 import type { Performer } from '@/scenes/scene';
 import { sceneFor } from '@/scenes/scenes';
+import { connector } from '@/test/connectors';
 import {
   drag,
   emulateTouch,
@@ -13,7 +14,7 @@ import {
   stubFetch,
   stubRequestId,
 } from '@/test/helpers';
-import { defaultPreferences } from '@lab/protocol/preferences';
+import { type Welcome, defaultPreferences } from '@lab/protocol/preferences';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -73,18 +74,22 @@ async function renderHome({
   apps = [],
   capabilities = { tried: {} },
   chats = [],
+  connectors = [],
   people,
   start = () => Response.json({ id: 1 }, { status: 201 }),
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
+  welcome = 'none',
 }: {
   apps?: object[];
   capabilities?: object;
   chats?: object[];
+  connectors?: object[];
   people?: string[];
   start?: () => Response | Promise<Response>;
   unread?: () => Response | Promise<Response>;
   user?: string;
+  welcome?: Welcome;
 } = {}) {
   window.localStorage.setItem(
     'lab:foo:preferences',
@@ -93,13 +98,14 @@ async function renderHome({
 
   const responses: Record<string, unknown> = {
     '/api/capabilities': capabilities,
+    '/api/connectors': { connectors },
     '/api/conversations': { conversations: chats, next: null },
     '/api/conversations/home': { apps },
     '/api/conversations/people': {
       people: [{ id: 'bar', image: null, name: 'bar' }],
     },
     '/api/models': { default: null, models: [model] },
-    '/api/preferences': { preferences: defaultPreferences },
+    '/api/preferences': { preferences: { ...defaultPreferences, welcome } },
     '/api/profile': {},
   };
 
@@ -314,6 +320,22 @@ test('picking a sample writes it in the message box and the samples step aside',
   await message.clear();
 
   await expect.poll(away).toBe(0);
+});
+
+test('people who came through the welcome get its starters and a way to connect', async () => {
+  const { screen } = await renderHome({
+    capabilities: fresh,
+    connectors: [{ ...connector, state: { kind: 'unauthorized' } }],
+    welcome: 'seen',
+  });
+
+  await expect
+    .element(screen.getByRole('button', { name: /^Dinners for the week/ }))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByRole('link', { name: 'add a connector' }))
+    .toHaveAttribute('href', '/welcome?step=connect');
 });
 
 test('home is ready to type in', async () => {

@@ -15,33 +15,96 @@ import { pinsQueryOptions } from '@/lib/data/app-pins';
 import { artifactIdParam, artifactIds } from '@/lib/data/artifact-ids';
 import { useUser } from '@/lib/data/auth';
 import { loadProjectChats, loadSidebar } from '@/lib/data/chat-lists';
+import {
+  connectorServicesQueryOptions,
+  connectorsQueryOptions,
+} from '@/lib/data/connectors';
 import { openConversation } from '@/lib/data/conversation-stream';
 import { dictationQueryOptions } from '@/lib/data/dictation';
+import { useDraft } from '@/lib/data/drafts';
 import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
 import { loadOnce, readySoon } from '@/lib/data/ready';
 import { schedulesQueryOptions } from '@/lib/data/schedules';
 import { openSettings, settingsSearchSchema } from '@/lib/data/settings';
+import { startChatKey } from '@/lib/data/start-chat';
+import {
+  inviterQueryOptions,
+  leaveWelcome,
+  useWelcome,
+  useWelcomeSaved,
+  welcomeSearchSchema,
+  welcomeWaits,
+} from '@/lib/data/welcome';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { homeScreenHistory } from '@/lib/home-screen-history';
 import { lazyPage } from '@/lib/lazy-page';
+import { useIsMutating } from '@tanstack/react-query';
 import {
   Navigate,
   createRootRoute,
   createRoute,
   createRouter,
   notFound,
+  redirect,
   useLocation,
+  useNavigate,
 } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { z } from 'zod';
+
+const PREFERENCES_WAIT_MS = 3000;
+
+function WelcomeFirst({
+  children,
+  waiting,
+}: {
+  children: ReactNode;
+  waiting: boolean;
+}) {
+  const [draft] = useDraft('new');
+  const sending = useIsMutating({ mutationKey: startChatKey }) > 0;
+  const [started, setStarted] = useState(false);
+
+  if (!started && (sending || draft)) {
+    setStarted(true);
+  }
+
+  return waiting && !started ? <Navigate replace to='/welcome' /> : children;
+}
 
 function NewChatPage() {
   const { people } = newChatRoute.useSearch();
+  const user = useUser();
+  const waiting = useWelcome() === 'waiting';
 
-  return <NewChat key={people?.join()} people={people} user={useUser()} />;
+  useWelcomeSaved();
+
+  return (
+    <WelcomeFirst waiting={waiting && !people}>
+      <NewChat key={people?.join()} people={people} user={user} />
+    </WelcomeFirst>
+  );
+}
+
+function LeaveWelcome() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    void leaveWelcome(queryClient);
+    void navigate({ replace: true, to: '/' });
+  }, [navigate]);
+
+  return null;
 }
 
 function ConversationPage() {
@@ -125,6 +188,21 @@ const newChatSearchSchema = z.object({
 const newChatRoute = createRoute({
   component: NewChatPage,
   getParentRoute: () => chatRoute,
+  loader: async ({ location }) => {
+    const { people } = newChatSearchSchema.parse(location.search);
+
+    const { fetchFailureCount = 0 } =
+      queryClient.getQueryState(preferencesQueryOptions.queryKey) ?? {};
+
+    await readySoon(
+      [loadOnce(queryClient, preferencesQueryOptions)],
+      fetchFailureCount > 0 ? 0 : PREFERENCES_WAIT_MS
+    );
+
+    if (!people && welcomeWaits(queryClient)) {
+      throw redirect({ replace: true, to: '/welcome' });
+    }
+  },
   path: '/',
   validateSearch: (search) => newChatSearchSchema.parse(search),
 });
@@ -243,6 +321,20 @@ const settingsRoute = createRoute({
   loaderDeps: ({ search }) => ({ section: search.section }),
   loader: ({ deps }) => openSettings(queryClient, deps.section),
   path: '/settings',
+});
+
+const welcomeRoute = createRoute({
+  component: lazyPage(() => import('@/components/welcome/welcome'), 'Welcome'),
+  errorComponent: LeaveWelcome,
+  getParentRoute: () => rootRoute,
+  loader: () =>
+    readySoon([
+      loadOnce(queryClient, inviterQueryOptions),
+      loadOnce(queryClient, connectorsQueryOptions),
+      loadOnce(queryClient, connectorServicesQueryOptions),
+    ]),
+  path: '/welcome',
+  validateSearch: (search) => welcomeSearchSchema.parse(search),
 });
 
 const handoffSearchSchema = z.object({
@@ -375,6 +467,7 @@ const routeTree = rootRoute.addChildren([
   setPasswordRoute,
   settingsRoute,
   terminalRoute,
+  welcomeRoute,
 ]);
 
 export const router = createRouter({
@@ -384,6 +477,12 @@ export const router = createRouter({
   defaultViewTransition: pageTransition(),
   history: homeScreenHistory(),
   routeTree,
+});
+
+router.subscribe('onBeforeNavigate', ({ fromLocation, pathChanged }) => {
+  if (pathChanged && fromLocation?.pathname === welcomeRoute.to) {
+    void leaveWelcome(queryClient);
+  }
 });
 
 declare module '@tanstack/react-router' {

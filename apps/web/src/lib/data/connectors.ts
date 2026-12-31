@@ -59,12 +59,31 @@ export function changeConnectorKey({
   );
 }
 
-export function authorizeUrl(id: number) {
-  return `/api/connectors/${id}/authorize`;
+export function authorizeUrl(id: number, from?: 'welcome') {
+  const url = `/api/connectors/${id}/authorize`;
+
+  return from ? `${url}?from=${from}` : url;
 }
 
-export function openSignIn(id: number) {
-  window.location.assign(authorizeUrl(id));
+export function openSignIn(id: number, from?: 'welcome') {
+  window.location.assign(authorizeUrl(id, from));
+}
+
+const signInErrors = new Map([
+  [
+    'expired',
+    'Couldn’t sign in to the connector because the sign-in expired. Try again.',
+  ],
+  [
+    'unexpected',
+    'Couldn’t sign in to the connector because the answer came from an unexpected server. Try again.',
+  ],
+]);
+
+export function describeSignInError(error: string) {
+  return (
+    signInErrors.get(error) ?? 'Couldn’t sign in to the connector. Try again.'
+  );
 }
 
 export function setConnectorEnabled({

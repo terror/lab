@@ -22,6 +22,7 @@ import {
   type Preferences,
   type ShortcutCommand,
   THEMES,
+  WELCOMES,
 } from './preferences';
 
 export type AppEvents = {
@@ -204,6 +205,7 @@ export const preferencesSchema = z.object({
   scene: z.string().regex(/^[a-z][a-z-]{0,31}$/),
   shortcuts: shortcutsSchema,
   theme: z.enum(THEMES),
+  welcome: z.enum(WELCOMES),
 }) satisfies z.ZodType<Preferences>;
 
 export const thinkingLevelSchema = z.enum(MODEL_THINKING_LEVELS);

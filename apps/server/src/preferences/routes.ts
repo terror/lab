@@ -12,6 +12,7 @@ const change = validator(
   'json',
   preferencesSchema
     .omit({ hints: true })
+    .extend({ welcome: z.literal('seen') })
     .partial()
     .refine(
       (value) => Object.values(value).some((field) => field !== undefined),

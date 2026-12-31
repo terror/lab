@@ -15,7 +15,13 @@ const inks = {
   y: 'fill-spark-yellow',
 };
 
-function Frame({ className, rows }: { className: string; rows: string[] }) {
+function PictureFrame({
+  className,
+  rows,
+}: {
+  className?: string;
+  rows: string[];
+}) {
   return (
     <g className={className}>
       {Object.entries(inks).map(([ink, color]) => (
@@ -54,11 +60,11 @@ function SampleCard({
         shapeRendering='crispEdges'
         viewBox='0 0 28 20'
       >
-        <Frame
+        <PictureFrame
           className='group-hover/sample:invisible group-focus-visible/sample:invisible'
           rows={rest}
         />
-        <Frame
+        <PictureFrame
           className='invisible group-hover/sample:visible group-focus-visible/sample:visible'
           rows={lively}
         />
@@ -71,4 +77,4 @@ function SampleCard({
   );
 }
 
-export { SampleCard };
+export { PictureFrame, SampleCard };

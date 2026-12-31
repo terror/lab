@@ -11,7 +11,7 @@ import { rateLimit } from '../http/limits';
 import { BODY_BYTES, plainText, validator } from '../http/validator';
 import { leave } from './access';
 import { exportAccount } from './export';
-import { rename, setPicture } from './profile';
+import { inviter, rename, setPicture } from './profile';
 import { eraseSelf } from './removal';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
@@ -70,6 +70,9 @@ const profile = new Hono()
 
     return c.body(null, 204);
   })
+  .get('/inviter', async (c) =>
+    c.json({ inviter: await inviter(c.get('user').id) })
+  )
   .post('/leave', async (c) => {
     await leave(c.get('user').id);
 

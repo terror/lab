@@ -1,6 +1,10 @@
 import type { PictureName } from '@/components/ui/sample-pictures';
+import { connectorServices } from '@lab/protocol/connectors';
 
 import type { Ready } from './capabilities';
+import type { Connector } from './connectors';
+
+const PERSONAL = 2;
 
 export type Sample = {
   caption: string;
@@ -73,4 +77,80 @@ export function scheduledSamples({ images, web }: Ready): Sample[] {
       title: 'A postcard from somewhere',
     },
   ];
+}
+
+const personal = new Map<string, Sample>([
+  [
+    connectorServices.gmail.url,
+    {
+      caption: 'Uses your Gmail',
+      picture: 'postcard',
+      prompt:
+        'Which emails from this week still need a reply from me? Put the most urgent first.',
+      title: 'What needs a reply?',
+    },
+  ],
+  [
+    connectorServices.todoist.url,
+    {
+      caption: 'Uses your Todoist',
+      picture: 'scale',
+      prompt:
+        'Look through my Todoist tasks. What should I do today, what can wait, and what can I drop?',
+      title: 'Sort out my tasks',
+    },
+  ],
+  [
+    connectorServices.notion.url,
+    {
+      caption: 'Uses your Notion',
+      picture: 'poster',
+      prompt: 'Search my Notion pages for …',
+      title: 'Find it in my notes',
+    },
+  ],
+  [
+    connectorServices.github.url,
+    {
+      caption: 'Uses your GitHub',
+      picture: 'comet',
+      prompt: 'Which pull requests are waiting for my review?',
+      title: 'What’s waiting on me?',
+    },
+  ],
+]);
+
+const starters: Sample[] = [
+  {
+    caption: 'An answer you can change',
+    picture: 'dinner',
+    prompt:
+      'Plan five quick dinners for this week. Use up what we already have: …',
+    title: 'Dinners for the week',
+  },
+  {
+    caption: 'An app that remembers',
+    picture: 'monster',
+    prompt:
+      'Build a small app with a monster that eats finished chores. Start with three ordinary chores, let us add more and tick them off by name, and remember who fed it.',
+    title: 'A monster that eats chores',
+  },
+  {
+    caption: 'Checks daily, quiet until there is one',
+    picture: 'moon',
+    prompt:
+      'Every day at 6 PM, work out the phase of the moon. Only tell me when it is full tonight.',
+    title: 'Only wake me for a full moon',
+  },
+];
+
+export function welcomeSamples(
+  connectors: readonly Pick<Connector, 'state' | 'url'>[]
+): Sample[] {
+  const connected = connectors
+    .filter(({ state }) => state.kind === 'connected')
+    .flatMap(({ url }) => personal.get(url) ?? [])
+    .slice(0, PERSONAL);
+
+  return [...connected, ...starters.slice(connected.length)];
 }

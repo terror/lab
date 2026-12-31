@@ -14,12 +14,14 @@ import {
   useBlank,
   useSampleSupport,
 } from '@/lib/data/capabilities';
+import { connectorsQueryOptions } from '@/lib/data/connectors';
 import { useDraft } from '@/lib/data/drafts';
 import { useHomeApps } from '@/lib/data/home-apps';
 import { usePreference } from '@/lib/data/preferences';
-import { homeSamples } from '@/lib/data/samples';
+import { homeSamples, welcomeSamples } from '@/lib/data/samples';
 import { useWorkspacePeople } from '@/lib/data/sharing';
 import { startChatKey } from '@/lib/data/start-chat';
+import { useWelcome } from '@/lib/data/welcome';
 import { useMoment } from '@/lib/feel/moment';
 import { greetingFor } from '@/lib/feel/voice';
 import { focusBlank } from '@/lib/focus';
@@ -28,8 +30,8 @@ import { cn } from '@/lib/utils';
 import type { Scene } from '@/scenes/scene';
 import { SceneLayer } from '@/scenes/scene-layer';
 import { sceneFor } from '@/scenes/scenes';
-import { useIsMutating } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
+import { Link, useRouter } from '@tanstack/react-router';
 import {
   useCallback,
   useEffect,
@@ -74,6 +76,49 @@ function Backdrop({
   return <SceneLayer day={day} draft={draft} scene={scene} sending={sending} />;
 }
 
+function AddConnector() {
+  return (
+    <p className='pt-4 text-center text-xs/4.5 text-muted-foreground'>
+      To use your mail, tasks, or notes,{' '}
+      <Link
+        className='font-medium text-foreground underline underline-offset-3'
+        search={{ step: 'connect' }}
+        to='/welcome'
+      >
+        add a connector
+      </Link>
+      .
+    </p>
+  );
+}
+
+function useHomeSamples(enabled: boolean) {
+  const { data: support } = useSampleSupport(enabled);
+
+  const fresh = enabled && support?.fresh === true;
+
+  const welcomed = useWelcome() === 'seen';
+
+  const connectors = useQuery({
+    ...connectorsQueryOptions,
+    enabled: fresh && welcomed,
+  });
+
+  if (!fresh || (connectors.isLoading && connectors.failureCount === 0)) {
+    return undefined;
+  }
+
+  const added = connectors.data?.connectors;
+
+  return {
+    samples: welcomed
+      ? welcomeSamples(added ?? [])
+      : homeSamples(support.ready),
+    unconnected:
+      welcomed && added?.every(({ state }) => state.kind === 'unauthorized'),
+  };
+}
+
 export function NewChat({
   people,
   user,
@@ -96,18 +141,20 @@ export function NewChat({
   const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
-  const { data: support } = useSampleSupport(!people);
+  const offered = useHomeSamples(!people);
   const home = useHomeApps(!people);
   const apps = home.data?.apps ?? [];
   const board = apps.length > 0 && <HomeBoard apps={apps} leaving={starting} />;
 
-  const samples = !home.isPending && support?.fresh && (
+  const samples = !home.isPending && offered && (
     <Samples
       draft='new'
       leaving={starting}
       onPick={focusNewChat}
-      samples={homeSamples(support.ready)}
-    />
+      samples={offered.samples}
+    >
+      {offered.unconnected && <AddConnector />}
+    </Samples>
   );
 
   const touch = useMediaQuery('(pointer: coarse)');

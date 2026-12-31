@@ -45,6 +45,7 @@ import {
 } from '@lab/protocol/lengths';
 import type { FollowUp } from '@lab/protocol/preferences';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import {
   type ReactNode,
@@ -327,6 +328,25 @@ function Advanced() {
   );
 }
 
+function GettingStarted() {
+  return (
+    <section className='flex flex-col gap-2'>
+      <SectionHeading>Getting started</SectionHeading>
+      <ul className='flex flex-col gap-0.5'>
+        <SettingRow
+          control={
+            <Button asChild size='sm' variant='outline'>
+              <Link to='/welcome'>Open</Link>
+            </Button>
+          }
+          description='What Lab can do, and services you can connect.'
+          label='Welcome to Lab'
+        />
+      </ul>
+    </section>
+  );
+}
+
 export function YourData() {
   const admin = useAdmin();
   const queryClient = useQueryClient();
@@ -442,6 +462,7 @@ export function Profile() {
         {memory.data && <Instructions saved={memory.data.instructions} />}
       </div>
       <Advanced />
+      <GettingStarted />
       <YourData />
     </>
   );
