@@ -1,4 +1,5 @@
 import { AskCard } from '@/components/asks/needs-you';
+import { useKeepPlace } from '@/components/chat/keep-place';
 import { QueuedMessages } from '@/components/chat/queued-messages';
 import { RunHead } from '@/components/chat/run';
 import type { useThread } from '@/components/chat/thread-state';
@@ -42,6 +43,8 @@ export function ThreadMessages({
   viewport: RefObject<HTMLDivElement | null>;
 }) {
   const { anchor, id, transcript } = thread;
+
+  useKeepPlace(viewport);
 
   return (
     <MessageScroller className='flex-1'>
