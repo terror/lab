@@ -11,6 +11,7 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  readFile,
   realpath,
   writeFile,
 } from 'node:fs/promises';
@@ -319,6 +320,24 @@ test('scheduled tasks can be paused, resumed and run', async () => {
     paused: 'Paused foo\n',
     ran: 'Started foo\n',
     resumed: 'Resumed foo\n',
+  });
+});
+
+test('doctor checks what is turned on beside Lab', async () => {
+  const settings = await readFile(join(folder, '.env'), 'utf8');
+
+  await writeFile(
+    join(folder, '.env'),
+    `${settings}COMPOSE_PROFILES=searxng\n`
+  );
+
+  const { code, stdout } = await lab(['doctor']);
+
+  await writeFile(join(folder, '.env'), settings);
+
+  expect({ code, last: stdout.trimEnd().split('\n').at(-1) }).toEqual({
+    code: 1,
+    last: 'problem  SearXNG isn’t running. Run `./lab start` to start it, or `./lab searxng off` to do without it.',
   });
 });
 

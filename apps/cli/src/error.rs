@@ -99,6 +99,23 @@ pub(crate) enum Error {
     count: Count,
   },
   #[snafu(display(
+    "{profile} isn’t running. Run `./lab start` to start it, or `./lab {} off` to do without it.",
+    profile.command()
+  ))]
+  ProfileDown {
+    backtrace: Option<Backtrace>,
+    profile: Profile,
+  },
+  #[snafu(display(
+    "{profile} did not start. Run `./lab start` to try again, or `./lab {} off` to do without it.",
+    profile.command()
+  ))]
+  ProfileStart {
+    backtrace: Option<Backtrace>,
+    profile: Profile,
+    source: CommandError,
+  },
+  #[snafu(display(
     "There is no provider named {id}. Run `{Program} providers --all` to see them."
   ))]
   ProviderMissing {
@@ -211,8 +228,8 @@ pub(crate) enum Error {
 }
 
 impl Error {
-  pub(crate) fn report(&self) {
-    eprintln!("error: {}", Visible(&self.to_string()));
+  fn print(&self, kind: &str) {
+    eprintln!("{kind}: {}", Visible(&self.to_string()));
 
     for cause in self.iter_chain().skip(1) {
       eprintln!("  {}", Visible(&cause.to_string()));
@@ -223,6 +240,10 @@ impl Error {
     {
       eprintln!("{backtrace}");
     }
+  }
+
+  pub(crate) fn report(&self) {
+    self.print("error");
   }
 
   pub(crate) fn server(stderr: Vec<u8>) -> Self {
@@ -237,5 +258,9 @@ impl Error {
         .build()
       }
     }
+  }
+
+  pub(crate) fn warn(&self) {
+    self.print("warning");
   }
 }

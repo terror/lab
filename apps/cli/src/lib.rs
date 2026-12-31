@@ -88,7 +88,7 @@ use {
     string::FromUtf8Error,
     time::Duration,
   },
-  strum::IntoStaticStr,
+  strum::{EnumString, IntoStaticStr},
   unicode_width::UnicodeWidthStr,
   ureq::{
     Agent, Body, BodyReader, RequestBuilder,

@@ -46,6 +46,15 @@ impl Settings {
     self.require("LAB_ORIGIN")
   }
 
+  pub(crate) fn profiles(&self) -> Vec<Profile> {
+    self
+      .get(Self::PROFILES)
+      .unwrap_or_default()
+      .split(',')
+      .filter_map(|name| name.parse().ok())
+      .collect()
+  }
+
   pub(crate) fn remove(&mut self, name: &str) {
     self.lines.retain(|line| value(line, name).is_none());
   }
@@ -131,6 +140,21 @@ mod tests {
         .names()
         .collect::<Vec<&str>>(),
       ["BAR"],
+    );
+  }
+
+  #[test]
+  fn profiles() {
+    #[track_caller]
+    fn case(lines: &[&str], expected: &[Profile]) {
+      assert_eq!(settings(lines).profiles(), expected);
+    }
+
+    case(&[], &[]);
+    case(&["COMPOSE_PROFILES="], &[]);
+    case(
+      &["COMPOSE_PROFILES=speech,foo,searxng"],
+      &[Profile::Speech, Profile::Searxng],
     );
   }
 
