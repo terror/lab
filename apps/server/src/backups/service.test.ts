@@ -45,7 +45,7 @@ function tables(file: string) {
 beforeEach(async () => {
   folder = join(await mkdtemp(join(tmpdir(), 'lab-backups-')), 'foo');
 
-  await stub({ pg_dump: 'printf "$PGDATABASE" > "${2#--file=}"' });
+  await stub({ pg_dump: 'printf "$PGDATABASE $3" > "${2#--file=}"' });
 });
 
 test('a backup holds both databases and the version that wrote them', async () => {
@@ -59,7 +59,7 @@ test('a backup holds both databases and the version that wrote them', async () =
     tables: tables(join(folder, name, 'lab.sqlite')),
     version: await text('version'),
   }).toEqual({
-    dump: new URL(env.DATABASE_URL).pathname.slice(1),
+    dump: `${new URL(env.DATABASE_URL).pathname.slice(1)} --compress=zstd:3`,
     name: '2026-01-02T03-04-05.678Z',
     tables: tables(env.LAB_STORAGE_PATH),
     version: 'development',
@@ -186,6 +186,21 @@ test('a restore puts a backup in place and keeps what was there', async () => {
     postgres: 'foo',
     restored: [{ name: 'foo' }],
     saved: [{ name: 'bar' }, { name: 'foo' }],
+  });
+});
+
+test('a backup that changed since it was made isn’t restored', async () => {
+  const name = await backUp(folder, new Date(0));
+
+  await Bun.write(join(folder, name, 'lab.dump'), 'foo');
+
+  const message = await restore(folder, name).catch(
+    (error: Error) => error.message
+  );
+
+  expect({ kept: await readdir(folder), message }).toEqual({
+    kept: [name],
+    message: `The backup ${name} is damaged, so nothing was changed`,
   });
 });
 

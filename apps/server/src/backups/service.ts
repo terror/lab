@@ -21,6 +21,8 @@ const POLL_MS = 3_600_000;
 
 const PARTIAL = 'partial';
 
+const SUMS = 'SHA256SUMS';
+
 const COPY_SQLITE = `
   const { Database } = require('bun:sqlite');
   const [source, target] = process.argv.slice(1);
@@ -107,6 +109,34 @@ async function clearInterrupted(folder: string) {
   }
 }
 
+async function sumOf(path: string) {
+  const hasher = new Bun.CryptoHasher('sha256');
+
+  for await (const chunk of Bun.file(path).stream()) {
+    hasher.update(chunk);
+  }
+
+  return hasher.digest('hex');
+}
+
+async function sumsOf(backup: string) {
+  const lines = await Promise.all(
+    ['lab.dump', 'lab.sqlite'].map(
+      async (name) => `${await sumOf(join(backup, name))}  ${name}\n`
+    )
+  );
+
+  return lines.join('');
+}
+
+async function isUnchanged(backup: string) {
+  const sums = Bun.file(join(backup, SUMS));
+
+  return (
+    !(await sums.exists()) || (await sums.text()) === (await sumsOf(backup))
+  );
+}
+
 export async function backUp(folder: string, now = new Date()) {
   const name = nameOf(now);
 
@@ -118,7 +148,12 @@ export async function backUp(folder: string, now = new Date()) {
   try {
     await run(
       'The backup',
-      ['pg_dump', '--format=custom', `--file=${join(partial, 'lab.dump')}`],
+      [
+        'pg_dump',
+        '--format=custom',
+        `--file=${join(partial, 'lab.dump')}`,
+        '--compress=zstd:3',
+      ],
       connection()
     );
 
@@ -130,6 +165,7 @@ export async function backUp(folder: string, now = new Date()) {
       join(partial, 'lab.sqlite'),
     ]);
 
+    await Bun.write(join(partial, SUMS), await sumsOf(partial));
     await Bun.write(join(partial, 'version'), env.RAILWAY_GIT_COMMIT_SHA);
 
     await rename(partial, join(folder, name));
@@ -189,6 +225,10 @@ export async function restore(folder: string, name: string) {
 
   if (!(await listBackups(folder)).includes(name)) {
     throw new Error(`There is no backup named ${name}`);
+  }
+
+  if (!(await isUnchanged(source))) {
+    throw new Error(`The backup ${name} is damaged, so nothing was changed`);
   }
 
   const saved = await backUp(folder);
