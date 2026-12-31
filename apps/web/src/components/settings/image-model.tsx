@@ -1,13 +1,7 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import {
   imageModelsQueryOptions,
   useSetImageModel,
@@ -43,45 +37,41 @@ export function ImageModel() {
   return (
     <SettingRow
       control={
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              className='min-w-0 shrink font-normal'
-              type='button'
-              variant='quiet'
-            >
-              <span className='sr-only'>Image model: </span>
-              <span className='truncate text-foreground'>
-                {models.find(({ id }) => id === value)?.name ?? value}
-              </span>
-              <ChevronDown
-                aria-hidden='true'
-                className='max-sm:hidden'
-                data-icon='inline-end'
-              />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' sideOffset={8}>
-            <DropdownMenuRadioGroup
-              aria-label='Image model'
-              onValueChange={(id) => save.mutate(id)}
-              value={value}
-            >
-              {models.map(({ id, name, price }) => (
-                <DropdownMenuRadioItem key={id} value={id}>
-                  <span className='flex min-w-0 flex-col'>
-                    {name}
-                    {price !== undefined && (
-                      <span className='text-xs text-muted-foreground'>
-                        About {formatPrice(price)} an image
-                      </span>
-                    )}
+        <ChoiceMenu
+          label='Image model'
+          onChange={(id) => save.mutate(id)}
+          options={models.map(({ id, name, price }) => ({
+            label: (
+              <span className='flex min-w-0 flex-col'>
+                {name}
+                {price !== undefined && (
+                  <span className='text-xs text-muted-foreground'>
+                    About {formatPrice(price)} an image
                   </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                )}
+              </span>
+            ),
+            value: id,
+          }))}
+          sideOffset={8}
+          value={value}
+        >
+          <Button
+            className='min-w-0 shrink font-normal'
+            type='button'
+            variant='quiet'
+          >
+            <span className='sr-only'>Image model: </span>
+            <span className='truncate text-foreground'>
+              {models.find(({ id }) => id === value)?.name ?? value}
+            </span>
+            <ChevronDown
+              aria-hidden='true'
+              className='max-sm:hidden'
+              data-icon='inline-end'
+            />
+          </Button>
+        </ChoiceMenu>
       }
       description='For every image Lab creates or edits.'
       label='Image model'

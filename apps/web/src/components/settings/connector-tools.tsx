@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Button } from '@/components/ui/button';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { ListRow } from '@/components/ui/list-row';
 import { SearchField } from '@/components/ui/search-field';
 import {
@@ -8,6 +9,7 @@ import {
   describeChoices,
   differentFirst,
   searchTools,
+  toolChoices,
 } from '@/lib/data/connector-tools';
 import {
   type Connector,
@@ -21,8 +23,6 @@ import { cn } from '@/lib/utils';
 import type { ToolChoice } from '@lab/protocol/connectors';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-
-import { ChoiceMenu } from './choice-menu';
 
 const SHORT = 8;
 
@@ -75,6 +75,7 @@ function ToolRow({
         onChange={(choice) =>
           choose.mutate({ choices: { [tool.name]: choice }, id: connector.id })
         }
+        options={toolChoices}
         value={tool.choice}
         variant={tool.choice === 'allow' ? 'ghost' : 'quiet'}
       />
@@ -249,6 +250,8 @@ function ToolGroup({
           <ChoiceMenu
             label={label}
             onChange={(choice) => void change(choice).catch(() => undefined)}
+            options={toolChoices}
+            placeholder='Mixed'
             value={commonChoice(tools)}
             variant='outline'
           />

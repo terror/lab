@@ -1,11 +1,4 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { chatSorts } from '@/lib/data/chats';
 import { usePreference } from '@/lib/data/preferences';
 import { ArrowDownUp } from 'lucide-react';
@@ -16,33 +9,17 @@ export function SortMenu() {
   const [sort, setSort] = usePreference('chatSort');
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <HeaderButton className='ml-auto' label='Sort chats'>
-          <ArrowDownUp aria-hidden='true' className='size-3.5' />
-        </HeaderButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='min-w-44'>
-        <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          onValueChange={(value) => {
-            const choice = chatSorts.find(
-              (candidate) => candidate.value === value
-            );
-
-            if (choice) {
-              setSort(choice.value);
-            }
-          }}
-          value={sort}
-        >
-          {chatSorts.map(({ label, value }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ChoiceMenu
+      className='min-w-44'
+      heading='Sort by'
+      label='Sort chats'
+      onChange={setSort}
+      options={chatSorts}
+      value={sort}
+    >
+      <HeaderButton className='ml-auto' label='Sort chats'>
+        <ArrowDownUp aria-hidden='true' className='size-3.5' />
+      </HeaderButton>
+    </ChoiceMenu>
   );
 }

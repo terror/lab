@@ -1,12 +1,6 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page';
@@ -20,7 +14,6 @@ import { useTheme } from '@/lib/feel/theme';
 import { sceneOptions } from '@/scenes/scenes';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { fontSchema } from '@lab/protocol/schemas';
-import { ChevronDown } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
 const CUSTOM = 'custom';
@@ -187,30 +180,13 @@ function SceneSetting() {
   return (
     <SettingRow
       control={
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={`Home scene: ${chosen?.label}`}
-              size='sm'
-              variant='quiet'
-            >
-              {chosen?.label}
-              <ChevronDown aria-hidden='true' />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='min-w-44'>
-            <DropdownMenuRadioGroup
-              onValueChange={setScene}
-              value={chosen?.value}
-            >
-              {sceneOptions.map(({ label, value }) => (
-                <DropdownMenuRadioItem key={value} value={value}>
-                  {label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ChoiceMenu
+          className='min-w-44'
+          label='Home scene'
+          onChange={setScene}
+          options={sceneOptions}
+          value={chosen?.value}
+        />
       }
       label='Home scene'
     />

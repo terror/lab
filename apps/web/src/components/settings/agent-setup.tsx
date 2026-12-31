@@ -1,13 +1,7 @@
 import { CopyAction } from '@/components/shared/copy-action';
 import { LogoTile } from '@/components/shared/logo-tile';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { inDesktopApp } from '@/lib/native';
 import { usePersistentState } from '@/lib/storage';
 import amp from '@lobehub/icons-static-svg/icons/amp.svg';
@@ -107,21 +101,22 @@ const agentSchema = z.enum(
   Object.keys(setups) as [keyof typeof setups, ...(keyof typeof setups)[]]
 );
 
-const agents = agentSchema.options.map((id): Setup & { id: typeof id } => ({
-  ...setups[id],
-  id,
-}));
-
 function AgentName({ logo, name }: Pick<Setup, 'logo' | 'name'>) {
   return (
-    <>
+    <span className='flex items-center gap-2'>
       <LogoTile logo={logo} size='sm'>
         {name.charAt(0)}
       </LogoTile>
       {name}
-    </>
+    </span>
   );
 }
+
+const agents = agentSchema.options.map((id) => {
+  const { logo, name }: Setup = setups[id];
+
+  return { label: <AgentName logo={logo} name={name} />, value: id };
+});
 
 export function AgentSetup() {
   const [chosen, setChosen] = usePersistentState(
@@ -139,36 +134,24 @@ export function AgentSetup() {
   return (
     <div className='flex flex-col gap-2 rounded-card bg-muted p-3'>
       <div className='flex items-center justify-between gap-2'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={`Coding agent: ${name}`}
-              className='-ml-1.5 gap-2 px-1.5'
-              size='sm'
-              variant='ghost'
-            >
-              <AgentName logo={logo} name={name} />
-              <ChevronDown aria-hidden='true' />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='start' className='min-w-48'>
-            <DropdownMenuRadioGroup
-              aria-label='Coding agent'
-              onValueChange={(value) => setChosen(agentSchema.parse(value))}
-              value={chosen}
-            >
-              {agents.map((agent) => (
-                <DropdownMenuRadioItem
-                  key={agent.id}
-                  className='gap-2'
-                  value={agent.id}
-                >
-                  <AgentName logo={agent.logo} name={agent.name} />
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ChoiceMenu
+          align='start'
+          className='min-w-48'
+          label='Coding agent'
+          onChange={setChosen}
+          options={agents}
+          value={chosen}
+        >
+          <Button
+            aria-label={`Coding agent: ${name}`}
+            className='-ml-1.5 gap-2 px-1.5'
+            size='sm'
+            variant='ghost'
+          >
+            <AgentName logo={logo} name={name} />
+            <ChevronDown aria-hidden='true' />
+          </Button>
+        </ChoiceMenu>
         {opens && (
           <Button asChild size='sm' variant='outline'>
             <a href={link(address)}>Add to {name}</a>
