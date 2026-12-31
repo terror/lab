@@ -162,8 +162,8 @@ test('typing in a Word file saves it, also when leaving', async () => {
   });
 }, 90_000);
 
-test('a file someone else changed is not overwritten', async () => {
-  const { screen, state } = await openWord();
+test('a file someone else changed is not overwritten, also when you keep typing', async () => {
+  const { requests, screen, state } = await openWord();
 
   state.stale = true;
 
@@ -176,6 +176,8 @@ test('a file someone else changed is not overwritten', async () => {
     })
     .toBeVisible();
 
+  await userEvent.keyboard('baz');
+
   state.versions = [saved(2), ...state.versions];
 
   await screen.getByRole('button', { name: 'Open the latest' }).click();
@@ -183,6 +185,8 @@ test('a file someone else changed is not overwritten', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Version 2' }))
     .toBeVisible();
+
+  expect(requests).toHaveLength(1);
 }, 90_000);
 
 async function openExcel() {

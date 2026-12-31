@@ -225,7 +225,9 @@ function OpenDocument({
               queryKey: documentsKey(conversationId),
             });
           }}
-          onState={setState}
+          onState={(next) =>
+            setState((before) => (before === 'conflict' ? before : next))
+          }
           original={original}
           paused={past !== undefined || state === 'conflict'}
           readOnly={past !== undefined || !started}
