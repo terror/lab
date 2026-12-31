@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
@@ -12,7 +13,9 @@ import {
   idle,
   listed,
   saying,
+  settle,
 } from '../../test/client';
+import { script } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
@@ -210,6 +213,66 @@ test('a chat started twice with the same request is started once', async () => {
   await call(headers, 'DELETE', `/conversations/${first.body.id}`);
 
   expect((await start()).body.id).not.toBe(first.body.id);
+});
+
+test('commands pin, file, stop, retry and leave chats', async () => {
+  const headers = await signIn();
+
+  script(
+    fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' })
+  );
+
+  const id = await create(headers);
+
+  await settle(id);
+
+  const {
+    body: { project },
+  } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const say = saying(headers);
+
+  const path = `/conversations/${id}`;
+
+  const state = async () => {
+    const { body } = await call(headers, 'GET', path);
+
+    return [body.pinned, body.projectId];
+  };
+
+  script(fauxAssistantMessage('quux'));
+
+  const retried = await say('chat_retry', 'POST', `${path}/retry`, {});
+
+  await settle(id);
+
+  expect([
+    retried,
+    await say('chat_retry', 'POST', `${path}/retry`, {}),
+    await say('chat_pin', 'PATCH', path, { pinned: true }),
+    await say('chat_move', 'PATCH', path, { projectId: project.id }),
+    await state(),
+    await say('chat_unpin', 'PATCH', path, { pinned: false }),
+    await say('chat_take_out', 'PATCH', path, { projectId: null }),
+    await state(),
+    await say('chat_move', 'PATCH', path, { projectId: 999_999 }),
+    await say('chat_compact', 'POST', `${path}/compact`),
+    await say('chat_stop', 'POST', `${path}/abort`),
+    await say('chat_leave', 'POST', `${path}/leave`),
+  ]).toEqual([
+    `Trying again. Run \`lab chats read ${id}\` to see it.`,
+    '{"error":"The last answer didn’t fail"}',
+    `Pinned chat ${id}`,
+    `Moved chat ${id} into the project`,
+    [true, project.id],
+    `Unpinned chat ${id}`,
+    `Took chat ${id} out of its project`,
+    [false, null],
+    '{"error":"Project not found"}',
+    `Lab sums up chat ${id} if it’s long enough`,
+    `Stopped chat ${id}`,
+    '{"error":"You can’t leave your own chat"}',
+  ]);
 });
 
 test('commands list, find, rename and trash chats', async () => {

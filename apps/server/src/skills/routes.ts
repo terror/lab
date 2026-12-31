@@ -53,6 +53,29 @@ const skillCreation = commands('Create a skill', listed, {
   },
 });
 
+const skillChange = commands(
+  'Change a skill',
+  listed,
+  {
+    about: 'Change when Lab uses a skill',
+    name: 'skill_describe',
+    show: () => 'Changed the skill',
+    takes: { id: 'skill', description: 'description' },
+  },
+  {
+    about: 'Change what a skill says',
+    name: 'skill_edit',
+    show: () => 'Changed the skill',
+    takes: { id: 'skill', instructions: 'instructions' },
+  },
+  {
+    about: 'Rename a skill',
+    name: 'skill_rename',
+    show: () => 'Renamed the skill',
+    takes: { id: 'skill', name: 'name' },
+  }
+);
+
 const skillDeletion = commands('Delete a skill', listed, {
   about: 'Delete a skill',
   asks: 'This can’t be undone.',
@@ -71,7 +94,7 @@ const skills = new Hono()
 
     return c.json(await read(id), 201);
   })
-  .patch('/:id', keyParam, change, async (c) => {
+  .patch('/:id', skillChange, keyParam, change, async (c) => {
     const { id } = c.get('user');
 
     await skillUpdate.run(byPerson(id), {

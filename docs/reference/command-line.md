@@ -109,6 +109,14 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `chats delete CHAT`       | Move a chat to the trash                     |
 | `chats restore CHAT`      | Take a chat out of the Trash                 |
 | `chats purge CHAT`        | Delete a chat in the Trash forever           |
+| `chats pin CHAT`          | Pin a chat. `chats unpin` undoes it          |
+| `chats move CHAT PROJECT` | Move a chat into a project                   |
+| `chats take-out CHAT`     | Take a chat out of its project               |
+| `chats stop CHAT`         | Stop Lab while it answers                    |
+| `chats retry CHAT`        | Try again after an answer failed             |
+| `chats compact CHAT`      | Sum up a long chat, so Lab has less to read  |
+| `chats shared`            | See the chats you share with others          |
+| `chats leave CHAT`        | Leave a chat someone shared with you         |
 | `search WORDS`            | Search your chats                            |
 | `trash`                   | See what’s in your Trash                     |
 | `trash empty`             | Delete everything in it forever              |
@@ -138,6 +146,9 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `skills`                                      | See your skills                  |
 | `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                |
 | `skills delete SKILL`                         | Delete a skill                   |
+| `skills edit SKILL INSTRUCTIONS`              | Change what a skill says         |
+| `skills describe SKILL DESCRIPTION`           | Change when Lab uses a skill     |
+| `skills rename SKILL NAME`                    | Rename a skill                   |
 
 Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
@@ -152,6 +163,7 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 | `schedules resume TASK`              | Resume one                                |
 | `schedules rename TASK TITLE`        | Rename one                                |
 | `schedules delete TASK`              | Delete one. `--yes` to not be asked first |
+| `schedules runs TASK`                | See what one did lately                   |
 
 ## People
 
@@ -164,6 +176,7 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 | `people suspend EMAIL`      | Pause someone’s access                                                |
 | `people remove EMAIL`       | Remove someone, or cancel their invite. `--yes` to not be asked first |
 | `people restore EMAIL`      | Give someone their access back                                        |
+| `people purge EMAIL`        | Delete someone you removed now, with all their chats                  |
 
 ## Models
 

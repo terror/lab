@@ -13,6 +13,7 @@ import { chosenChange } from '../models/models';
 import { ASKER_GONE, chatPayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { markUnread } from './changes';
+import { answeredWell } from './ending';
 import { firstQueuedAuthor } from './messages';
 import { replacementModel } from './model';
 
@@ -37,10 +38,18 @@ export async function retryAnswer(
     ? await chosenChange(model)
     : ((await replacementModel(conversation.id)) ?? {});
 
+  const well = await answeredWell(conversation);
+
   try {
     await conversation.commit(async (tx) => {
       await configure(tx, conversation.id, change);
       await conversation.admit(tx, { type: 'continue' });
+
+      if (well) {
+        throw new HTTPException(409, {
+          message: 'The last answer didn’t fail',
+        });
+      }
     }, BACKGROUND_CONTEXT);
   } catch (error) {
     if (error instanceof ConversationBusy) {

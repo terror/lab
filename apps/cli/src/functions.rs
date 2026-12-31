@@ -1,17 +1,17 @@
 use super::*;
 
-pub(crate) fn confirm() -> Result {
-  print!("Type DELETE to go on: ")?;
+pub(crate) fn confirm(word: &str) -> Result {
+  print!("Type {word} to go on: ")?;
 
   let mut answer = String::new();
 
   File::open("/dev/tty")
     .and_then(|terminal| BufReader::new(terminal).read_line(&mut answer))
-    .context(error::DeleteAsk)?;
+    .context(error::ConfirmAsk)?;
 
   ensure! {
-    answer.trim_end() == "DELETE",
-    error::DeleteCanceled,
+    answer.trim_end() == word,
+    error::ConfirmCanceled,
   }
 
   Ok(())

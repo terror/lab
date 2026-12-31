@@ -1,6 +1,7 @@
 import { schema } from '@lab/db';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { and, eq, lte, sql } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 
 import { removeLink } from '../account/passwords';
 import { db } from '../core/db';
@@ -60,7 +61,22 @@ export function eraseSelf({ email, id }: { email: string; id: string }) {
 }
 
 export async function eraseNow(id: string) {
-  found(await erase(id, new Date()), 'Person not found');
+  if (await erase(id, new Date())) {
+    return;
+  }
+
+  const [person] = await db
+    .select({ email: schema.user.email })
+    .from(schema.user)
+    .where(eq(schema.user.id, id));
+
+  const { email } = found(person, 'Person not found');
+
+  if (isAdmin({ email })) {
+    throw new HTTPException(403, { message: 'The admin can’t be removed' });
+  }
+
+  throw new HTTPException(409, { message: 'Remove this person first' });
 }
 
 export async function eraseDue(now = new Date()) {

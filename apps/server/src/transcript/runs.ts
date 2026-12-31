@@ -294,7 +294,7 @@ type RunResult =
   | { status: 'running'; text: null }
   | { status: 'skipped'; text: string };
 
-function isEnding(reason: string | null): reason is RunEnding {
+export function isEnding(reason: string | null): reason is RunEnding {
   return reason !== null && Object.hasOwn(runEndingTitles, reason);
 }
 

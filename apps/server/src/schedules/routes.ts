@@ -1,5 +1,7 @@
 import { userDocs } from '@lab/harness';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
+import { cut } from '@lab/protocol/text';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -15,7 +17,7 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
-import { latestReports, listRuns } from '../transcript/runs';
+import { isEnding, latestReports, listRuns } from '../transcript/runs';
 import {
   MISSING,
   scheduleCreate,
@@ -145,6 +147,51 @@ const taskRun = commands('Run a scheduled task now', oneTask, {
   takes,
 });
 
+const RESULT_LENGTH = 100;
+
+const runWords = {
+  done: 'Done',
+  failed: 'Failed',
+  quiet: 'Nothing new',
+  running: 'Running',
+  skipped: 'Skipped',
+};
+
+const taskRuns = commands(
+  'See past runs of a scheduled task',
+  z.object({
+    lastRunAt: z.string().nullable(),
+    runs: z.array(
+      z.object({
+        startedAt: z.string(),
+        status: z.enum(['done', 'failed', 'quiet', 'running', 'skipped']),
+        text: z.string().nullable(),
+      })
+    ),
+    timezone: z.string(),
+  }),
+  {
+    about: 'See what a scheduled task did lately',
+    name: 'schedule_runs',
+    show: ({ lastRunAt, runs, timezone: timeZone }) =>
+      table(
+        ['When', 'Result', ''],
+        runs.map(({ startedAt, status, text }) => [
+          moment(startedAt, timeZone),
+          runWords[status],
+          cut(
+            status === 'failed' && isEnding(text)
+              ? runEndingTitles[text]
+              : (text ?? ''),
+            RESULT_LENGTH
+          ),
+        ]),
+        lastRunAt === null ? 'It hasn’t run yet' : 'Earlier runs weren’t kept'
+      ),
+    takes,
+  }
+);
+
 const taskDeletion = commands('Delete a scheduled task', z.undefined(), {
   about: 'Delete a scheduled task',
   asks: 'This can’t be undone. To stop it for a while, pause it instead.',
@@ -152,6 +199,16 @@ const taskDeletion = commands('Delete a scheduled task', z.undefined(), {
   show: () => 'Deleted the task',
   takes,
 });
+
+function moment(time: string, timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  })
+    .format(new Date(time))
+    .replace('\u202f', ' ');
+}
 
 function nextTime({
   enabled,
@@ -165,13 +222,7 @@ function nextTime({
     return enabled ? passed : 'Paused';
   }
 
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone,
-  })
-    .format(new Date(nextRunAt))
-    .replace('\u202f', ' ');
+  return moment(nextRunAt, timeZone);
 }
 
 const schedules = new Hono()
@@ -230,16 +281,18 @@ const schedules = new Hono()
       })
     )
   )
-  .get('/:id/runs', idParam, page, async (c) => {
+  .get('/:id/runs', taskRuns, idParam, page, async (c) => {
     const { id } = c.req.valid('param');
 
     await Promise.all([flushProjections(), flushHistory()]);
 
-    const task = await findTask(c.get('user').id, id);
+    const task = found(await findTask(c.get('user').id, id), MISSING);
 
-    return c.json(
-      await listRuns(found(task, MISSING).id, c.req.valid('query').before)
-    );
+    return c.json({
+      ...(await listRuns(task.id, c.req.valid('query').before)),
+      lastRunAt: task.lastRunAt,
+      timezone: task.timezone,
+    });
   })
   .post('/:id/run', taskRun, rateLimit('messages'), idParam, async (c) =>
     c.json(

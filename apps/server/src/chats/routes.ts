@@ -14,7 +14,7 @@ import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
-import { positiveId, validator } from '../http/validator';
+import { validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
 import { findProject, moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
@@ -22,6 +22,7 @@ import { ownedChat, readableChat } from '../transcript/gates';
 import { chatDelete, chatPin, chatRename } from './actions';
 import { running } from './activity';
 import { keepChat } from './changes';
+import { chatParam, chatTakes } from './chat-param';
 import { chatForks } from './forks';
 import {
   listActive,
@@ -82,7 +83,13 @@ const update = validator(
       aside: z.literal(false).optional(),
       computer: z.enum(computerPlaces).optional(),
       pinned: z.boolean().optional(),
-      projectId: z.number().int().positive().nullable().optional(),
+      projectId: z
+        .number()
+        .int()
+        .positive()
+        .nullable()
+        .optional()
+        .describe('Number of the project, from `lab projects`'),
       title: chatRename.input.shape.title.optional(),
     })
     .refine(
@@ -92,15 +99,6 @@ const update = validator(
       }
     )
 );
-
-const idParam = validator(
-  'param',
-  z.object({
-    id: positiveId.describe('Number of the chat, from `lab chats`'),
-  })
-);
-
-const takes = { id: 'chat' };
 
 const chatList = commands(
   'See your chats',
@@ -132,18 +130,84 @@ const chatList = commands(
   }
 );
 
-const chatChange = commands('Change a chat', z.undefined(), {
-  about: 'Rename a chat',
-  name: 'chat_rename',
-  show: (_, { id }) => `Renamed chat ${id}`,
-  takes: { ...takes, title: 'title' },
+const sharedList = commands(
+  'See the chats you share',
+  z.object({
+    chats: z.array(
+      z.object({
+        id: z.number(),
+        owned: z.boolean(),
+        title: z.string().nullable(),
+      })
+    ),
+  }),
+  {
+    about: 'See the chats you share with others',
+    name: 'chat_shared',
+    show: ({ chats }) =>
+      table(
+        ['Chat', 'Title', ''],
+        chats.map(({ id, owned, title }) => [
+          String(id),
+          conversationTitle(title),
+          owned ? 'Yours' : '',
+        ]),
+        'No shared chats yet'
+      ),
+  }
+);
+
+const chatChange = commands(
+  'Change a chat',
+  z.undefined(),
+  {
+    about: 'Move a chat into a project',
+    name: 'chat_move',
+    show: (_, { id }) => `Moved chat ${id} into the project`,
+    takes: { ...chatTakes, projectId: 'project' },
+  },
+  {
+    about: 'Pin a chat to the top of your list',
+    name: 'chat_pin',
+    set: { pinned: true },
+    show: (_, { id }) => `Pinned chat ${id}`,
+    takes: chatTakes,
+  },
+  {
+    about: 'Rename a chat',
+    name: 'chat_rename',
+    show: (_, { id }) => `Renamed chat ${id}`,
+    takes: { ...chatTakes, title: 'title' },
+  },
+  {
+    about: 'Take a chat out of its project',
+    name: 'chat_take_out',
+    set: { projectId: null },
+    show: (_, { id }) => `Took chat ${id} out of its project`,
+    takes: chatTakes,
+  },
+  {
+    about: 'Unpin a chat',
+    name: 'chat_unpin',
+    set: { pinned: false },
+    show: (_, { id }) => `Unpinned chat ${id}`,
+    takes: chatTakes,
+  }
+);
+
+const chatLeaving = commands('Leave a shared chat', z.undefined(), {
+  about: 'Leave a chat someone shared with you',
+  asks: 'You can’t open it again unless they share it with you again.',
+  name: 'chat_leave',
+  show: (_, { id }) => `Left chat ${id}`,
+  takes: chatTakes,
 });
 
 const chatDeletion = commands('Move a chat to the trash', z.undefined(), {
   about: 'Move a chat to the trash',
   name: 'chat_delete',
   show: (_, { id }) => `Moved chat ${id} to the trash`,
-  takes,
+  takes: chatTakes,
 });
 
 function stateOf({
@@ -182,7 +246,7 @@ const conversations = new Hono()
       people: people.filter(({ id }) => id !== c.get('user').id),
     });
   })
-  .get('/shared', async (c) =>
+  .get('/shared', sharedList, async (c) =>
     c.json({ chats: await listShared(c.get('user').id) })
   )
   .post('/', rateLimit('messages'), creation, async (c) => {
@@ -232,7 +296,7 @@ const conversations = new Hono()
 
     return c.json({ id }, 201);
   })
-  .get('/:id', idParam, readableChat, async (c) => {
+  .get('/:id', chatParam, readableChat, async (c) => {
     const { conversation, ownerId, shared } = c.var;
 
     const owned = ownerId === c.get('user').id;
@@ -261,7 +325,7 @@ const conversations = new Hono()
   })
   .route('/', transcript)
   .route('/', turns)
-  .put('/:id/people', idParam, ownedChat, sharing, async (c) => {
+  .put('/:id/people', chatParam, ownedChat, sharing, async (c) => {
     const { conversation, shared } = c.var;
 
     const { id } = c.get('user');
@@ -276,7 +340,7 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .post('/:id/leave', idParam, readableChat, async (c) => {
+  .post('/:id/leave', chatLeaving, chatParam, readableChat, async (c) => {
     found(
       (await leaveChat(c.get('user').id, c.var.conversation.id)) || undefined,
       'You can’t leave your own chat'
@@ -284,7 +348,7 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', chatChange, idParam, ownedChat, update, async (c) => {
+  .patch('/:id', chatChange, chatParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
     const by = byPerson(c.get('user').id);
@@ -316,7 +380,7 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .delete('/:id', chatDeletion, idParam, ownedChat, async (c) => {
+  .delete('/:id', chatDeletion, chatParam, ownedChat, async (c) => {
     await chatDelete.run(byPerson(c.get('user').id), {
       chat_id: c.var.conversation.id,
     });

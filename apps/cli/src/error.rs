@@ -51,12 +51,12 @@ pub(crate) enum Error {
     source: CommandError,
   },
   #[snafu(display("Could not ask you to confirm. Add `--yes` to go on without asking."))]
-  DeleteAsk {
+  ConfirmAsk {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
-  #[snafu(display("Nothing was deleted"))]
-  DeleteCanceled { backtrace: Option<Backtrace> },
+  #[snafu(display("Nothing was changed"))]
+  ConfirmCanceled { backtrace: Option<Backtrace> },
   #[snafu(display("The disk is full. Free up some space, then run `./lab restart`."))]
   DiskFull {
     backtrace: Option<Backtrace>,

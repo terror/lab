@@ -51,7 +51,9 @@ export function commands<Output extends z.ZodType>(
       return;
     }
 
-    const data = c.res.status === 204 ? undefined : await c.res.json();
+    const body = await c.res.text();
+
+    const data: unknown = body ? JSON.parse(body) : undefined;
 
     c.res = c.text(command.show(output.parse(data), c.req.param()), 200);
   };
