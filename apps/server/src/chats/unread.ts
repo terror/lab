@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
+  type SQL,
   and,
   between,
   desc,
@@ -19,7 +20,7 @@ import {
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { liveChatsOf, openChats } from '../core/records';
+import { listed, liveChatsOf, openChats } from '../core/records';
 import { plain } from '../core/text';
 import { flushHistory } from '../history/pipeline';
 import { messageData, recentMessages } from '../transcript/message-entry';
@@ -193,7 +194,7 @@ export async function listUnread(user: User) {
       )
     );
 
-  const [rows, runs] = await Promise.all([
+  const unread = (condition: SQL | undefined) =>
     db
       .select({
         finishedAt: table.lastMessageAt,
@@ -205,6 +206,7 @@ export async function listUnread(user: User) {
       .where(
         and(
           owned,
+          condition,
           isNull(table.agent),
           isNull(table.sharedAt),
           unreadColumn,
@@ -227,7 +229,11 @@ export async function listUnread(user: User) {
         )
       )
       .orderBy(desc(table.lastMessageAt), desc(table.id))
-      .limit(LIMIT),
+      .limit(LIMIT);
+
+  const [rows, asides, runs] = await Promise.all([
+    unread(listed),
+    unread(eq(table.aside, true)),
     db
       .select({
         agent: table.agent,
@@ -268,7 +274,7 @@ export async function listUnread(user: User) {
   const going = active.filter((chat) => !asks(chat) && chat.agent === null);
 
   const finished = [
-    ...rows.filter(({ id }) => !busy.has(id)),
+    ...[...rows, ...asides].filter(({ id }) => !busy.has(id)),
     ...news.answered,
   ];
 
@@ -314,25 +320,30 @@ export async function listUnread(user: User) {
 
   const started = new Map(starts.map(({ id, startedAt }) => [id, startedAt]));
 
+  const aside = new Set(asides.map(({ id }) => id));
+
+  const done = finished.map(({ finishedAt, id, projectId, title }, index) => {
+    const answer = answers.get(id);
+
+    const failure = failures[index] ?? null;
+
+    return {
+      failure,
+      finishedAt: (failure
+        ? finishedAt
+        : (answer?.createdAt ?? finishedAt)
+      ).toISOString(),
+      id,
+      preview: plain(answer?.preview ?? ''),
+      projectId,
+      scheduled: tasks.has(id),
+      title,
+    };
+  });
+
   return {
-    chats: finished.map(({ finishedAt, id, projectId, title }, index) => {
-      const answer = answers.get(id);
-
-      const failure = failures[index] ?? null;
-
-      return {
-        failure,
-        finishedAt: (failure
-          ? finishedAt
-          : (answer?.createdAt ?? finishedAt)
-        ).toISOString(),
-        id,
-        preview: plain(answer?.preview ?? ''),
-        projectId,
-        scheduled: tasks.has(id),
-        title,
-      };
-    }),
+    asides: done.filter(({ id }) => aside.has(id)),
+    chats: done.filter(({ id }) => !aside.has(id)),
     messages: news.messages,
     runs: going.map(({ id, projectId, title }, index) => ({
       id,

@@ -140,7 +140,9 @@ export function ChatNow({ id }: { id: number }) {
     return <RunRow run={run} />;
   }
 
-  const chat = data?.chats.find((unread) => unread.id === id);
+  const chat = [...(data?.asides ?? []), ...(data?.chats ?? [])].find(
+    (unread) => unread.id === id
+  );
 
   return chat && <UnreadRow chat={chat} />;
 }

@@ -5,14 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { artifactChat, branch, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import {
-  type Person,
-  blocked,
-  news,
-  person,
-  say,
-  status,
-} from '../../test/people';
+import { type Person, blocked, person, say, status } from '../../test/people';
 import { models } from '../models/models';
 
 async function library({ headers }: Person) {
@@ -271,7 +264,15 @@ test('an app moved out of a chat you read has nothing new', async () => {
 
   await settle();
 
-  expect(await news(owner)).toEqual({ chats: [], messages: [] });
+  const { body } = await call(owner.headers, 'GET', '/conversations/unread');
+
+  expect(body).toEqual({
+    asides: [],
+    chats: [],
+    messages: [],
+    runs: [],
+    waiting: [],
+  });
 });
 
 test('a chat with an app can be deleted forever with no provider', async () => {

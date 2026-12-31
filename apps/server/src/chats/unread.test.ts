@@ -5,11 +5,14 @@ import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import {
+  answer,
   call,
   create,
+  entries,
   listed,
   pretendRunning,
   settle,
+  untilAsked,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
@@ -70,6 +73,7 @@ test('unread conversations from the last day are listed with a preview', async (
   const { body } = await call(headers, 'GET', '/conversations/unread');
 
   expect(body).toEqual({
+    asides: [],
     chats: [
       {
         failure: null,
@@ -89,7 +93,7 @@ test('unread conversations from the last day are listed with a preview', async (
   await call(headers, 'POST', `/conversations/${id}/read`);
 
   expect(await call(headers, 'GET', '/conversations/unread')).toEqual({
-    body: { chats: [], messages: [], runs: [], waiting: [] },
+    body: { asides: [], chats: [], messages: [], runs: [], waiting: [] },
     status: 200,
   });
 });
@@ -117,6 +121,7 @@ test('running conversations are listed with their start and plan step instead of
   expect([typeof body.runs[0].startedAt, body]).toEqual([
     'string',
     {
+      asides: [],
       chats: [],
       messages: [],
       runs: [
@@ -129,6 +134,74 @@ test('running conversations are listed with their start and plan step instead of
           tool: null,
         },
       ],
+      waiting: [],
+    },
+  ]);
+});
+
+test('a side chat reaches you only while it waits for you', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const entryId = (await entries(headers, id)).at(-1)!.id;
+
+  await call(headers, 'POST', `/conversations/${id}/read`);
+
+  script(
+    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }, 'one'),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body: side } = await call(
+    headers,
+    'POST',
+    `/conversations/${id}/branches`,
+    { content: 'bar', entryId, kind: 'side' }
+  );
+
+  await untilAsked(headers, side.id, 'one');
+
+  const waiting = await call(headers, 'GET', '/conversations/unread');
+
+  await answer(headers, side.id, 'one', 'baz');
+  await settle(side.id);
+
+  const finished = await call(headers, 'GET', '/conversations/unread');
+
+  const chat = { id: side.id, projectId: null, title: 'foo' };
+
+  expect([waiting.body, finished.body]).toEqual([
+    {
+      asides: [],
+      chats: [],
+      messages: [],
+      runs: [],
+      waiting: [
+        {
+          ...chat,
+          ask: {
+            callId: 'one',
+            kind: 'question',
+            options: ['bar', 'baz'],
+            question: 'foo',
+          },
+        },
+      ],
+    },
+    {
+      asides: [
+        {
+          ...chat,
+          failure: null,
+          finishedAt: finished.body.asides[0]?.finishedAt,
+          preview: 'qux',
+          scheduled: false,
+        },
+      ],
+      chats: [],
+      messages: [],
+      runs: [],
       waiting: [],
     },
   ]);

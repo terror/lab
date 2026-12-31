@@ -523,6 +523,7 @@ test('an agent’s chat reaches you only for what you have to approve', async ()
 
   while ((await call(headers, 'POST', path, reply)).status !== 204) {
     expect((await call(headers, 'GET', '/conversations/unread')).body).toEqual({
+      asides: [],
       chats: [],
       messages: [],
       runs: [],
@@ -539,6 +540,7 @@ test('an agent’s chat reaches you only for what you have to approve', async ()
   await settle(id);
 
   expect(news).toEqual({
+    asides: [],
     chats: [],
     messages: [],
     runs: [],
