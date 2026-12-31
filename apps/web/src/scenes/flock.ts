@@ -1,5 +1,5 @@
 import { type Box, rangeOf, snap } from './pixels';
-import type { Stage } from './scene';
+import type { Cue, Stage } from './scene';
 
 const NEAR = 6;
 const HURRY = 3.5;
@@ -96,7 +96,33 @@ export function flock({ count, perchAt, random, speed }: Habits) {
     }
   }
 
+  function scatter(stage: Stage) {
+    for (const flyer of flyers) {
+      launch(flyer, stage);
+
+      flyer.hurry = HURRY;
+      flyer.toY = -60;
+    }
+  }
+
+  function startle(stage: Stage) {
+    const perched = flyers.filter((flyer) => flyer.perched);
+    const flyer = perched[Math.floor(random() * perched.length)];
+
+    if (flyer && rest <= 0) {
+      launch(flyer, stage);
+      rest = STARTLE_REST;
+    }
+  }
+
   return {
+    cue: (cue: Cue, stage: Stage) => {
+      if (cue === 'send') {
+        scatter(stage);
+      } else {
+        startle(stage);
+      }
+    },
     each: () =>
       flyers.map(({ beat, perched, x, y }) => ({
         beat,
@@ -104,23 +130,6 @@ export function flock({ count, perchAt, random, speed }: Habits) {
         x: perched ? Math.round(x) : snap(x),
         y: perched ? Math.round(y) : snap(y),
       })),
-    scatter: (stage: Stage) => {
-      for (const flyer of flyers) {
-        launch(flyer, stage);
-
-        flyer.hurry = HURRY;
-        flyer.toY = -60;
-      }
-    },
-    startle: (stage: Stage) => {
-      const perched = flyers.filter((flyer) => flyer.perched);
-      const flyer = perched[Math.floor(random() * perched.length)];
-
-      if (flyer && rest <= 0) {
-        launch(flyer, stage);
-        rest = STARTLE_REST;
-      }
-    },
     step: (seconds: number, stage: Stage) => {
       rest -= seconds;
 

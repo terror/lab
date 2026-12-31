@@ -1,13 +1,9 @@
 import type { EditorProps } from '@/components/documents/editor';
+import { autosave } from '@/components/documents/editor-setup';
 import { notifyError } from '@/lib/feel/notify';
 import { hasFixedRows } from '@/lib/office/losses';
-import { configureFontCdn } from '@betteroffice/fonts';
 import { type XlsxAsyncEditorApi, XlsxEditor } from '@betteroffice/xlsx-react';
 import { type SyntheticEvent, useImperativeHandle, useRef } from 'react';
-
-configureFontCdn({ baseUrl: false, remote: 'off' });
-
-const autosave = { idleMs: 2_000, maxMs: 30_000 };
 
 const structural = ['Columns', 'Rows']
   .flatMap((name) => [`delete${name}`, `insert${name}`])

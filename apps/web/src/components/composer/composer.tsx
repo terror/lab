@@ -37,7 +37,7 @@ import {
 } from '@/lib/data/models';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { focusBlank } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
@@ -135,7 +135,7 @@ export function Composer({
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const marks = useRef<HTMLDivElement>(null);
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
   const online = useOnline();
 
   useImperativeHandle<HTMLTextAreaElement | null, HTMLTextAreaElement | null>(

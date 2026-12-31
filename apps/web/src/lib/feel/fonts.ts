@@ -2,6 +2,8 @@ import { usePreference } from '@/lib/data/preferences';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { subscribeHidden } from './hidden';
+
 const PHONE_BODY = 17;
 
 function phoneScale() {
@@ -22,12 +24,6 @@ function phoneScale() {
   return size / PHONE_BODY;
 }
 
-function subscribeReturn(onChange: () => void) {
-  document.addEventListener('visibilitychange', onChange);
-
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
-
 export function rootSize(fontSize: number, scale: number) {
   const size = Math.min(
     Math.max(fontSize * scale, FONT_SIZE.min),
@@ -41,7 +37,7 @@ export function useFonts() {
   const [font] = usePreference('font');
   const [codeFont] = usePreference('codeFont');
   const [fontSize] = usePreference('fontSize');
-  const scale = useSyncExternalStore(subscribeReturn, phoneScale);
+  const scale = useSyncExternalStore(subscribeHidden, phoneScale);
 
   useEffect(() => {
     const root = document.documentElement;

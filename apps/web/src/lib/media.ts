@@ -16,3 +16,7 @@ export function useMediaQuery(query: string) {
 export function usePhone() {
   return useMediaQuery('(pointer: coarse) and (max-width: 767px)');
 }
+
+export function useTouch() {
+  return useMediaQuery('(pointer: coarse)');
+}

@@ -31,7 +31,7 @@ import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { useArrivals } from '@/lib/feel/glide';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { wantsAnswer } from '@lab/protocol/messages';
 import {
@@ -157,7 +157,7 @@ function ConversationView({
     find.row !== undefined || side !== undefined
   );
 
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   const { committed, rows, running } = transcript;
 
