@@ -1,6 +1,7 @@
 import {
   type ConversationId,
   type Tx,
+  defineEntry,
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
@@ -25,6 +26,8 @@ export const PlanDoc = conversationDoc<Plan>('lab.plan', () => ({
   callId: null,
   steps: [],
 }));
+
+const PlanEntry = defineEntry<Plan>('lab.plan-edit');
 
 function listing(steps: readonly PlanStep[]) {
   if (steps.length === 0) {
@@ -77,8 +80,12 @@ async function planBefore(
   for await (const items of pages((cursor) =>
     tx.scanEntries({ conversationId }, 100, cursor)
   )) {
-    const [latest] = items.flatMap(({ model }): Plan[] => {
-      const [message] = model ?? [];
+    const [latest] = items.flatMap((entry): Plan[] => {
+      if (PlanEntry.is(entry)) {
+        return [entry.data];
+      }
+
+      const [message] = entry.model ?? [];
 
       if (
         message?.role !== 'toolResult' ||
@@ -145,8 +152,15 @@ export async function editPlan(
     (await shownPlan(tx, conversationId)) ===
     prompt({ ...doc, author: 'agent', steps });
 
-  doc.author = undone ? 'agent' : 'user';
-  doc.steps = steps;
+  const edited: Plan = {
+    author: undone ? 'agent' : 'user',
+    callId: doc.callId,
+    steps,
+  };
+
+  Object.assign(doc, edited);
+
+  await tx.appendEntry(PlanEntry, conversationId, { data: edited });
 
   return 'saved';
 }

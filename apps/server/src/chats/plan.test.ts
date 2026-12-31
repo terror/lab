@@ -300,6 +300,36 @@ test('a retried reply starts from the plan it had before it', async () => {
   });
 });
 
+test('a fork keeps the plan the user edited before it', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall(
+      'plan_update',
+      { steps: [{ status: 'pending', text: 'foo' }] },
+      'bar'
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'PUT', `/conversations/${id}/plan`, {
+    base: [{ status: 'pending', text: 'foo' }],
+    steps: [{ status: 'done', text: 'qux' }],
+  });
+
+  const forked = await branch(headers, id, { kind: 'fork' });
+
+  expect(await harness().snapshot(PlanDoc, forked, BACKGROUND_CONTEXT)).toEqual(
+    {
+      author: 'user',
+      callId: 'bar',
+      steps: [{ status: 'done', text: 'qux' }],
+    }
+  );
+});
+
 function watches(results: { value: unknown }[]) {
   return Promise.all(
     results.map(({ value }) => value as Promise<WatchHandle<unknown>>)
