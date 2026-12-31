@@ -134,6 +134,10 @@ function OpenDocument({
   };
 
   const onSelect = async (number: number) => {
+    if (number === shown.version) {
+      return;
+    }
+
     const chosen = versions.find(({ version }) => version === number);
 
     if (!chosen || number === current.version) {

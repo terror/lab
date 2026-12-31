@@ -233,3 +233,22 @@ test('rows can’t be added to a workbook with a table', async () => {
 
   expect(requests).toEqual([]);
 }, 90_000);
+
+test('picking the version you are on keeps what isn’t saved yet', async () => {
+  const { requests, screen } = await openWord();
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  await userEvent.keyboard('baz');
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect
+    .poll(() => requests, { timeout: 10_000 })
+    .toEqual(['POST /api/conversations/1/documents', 'PUT /api/documents/bar']);
+}, 90_000);
