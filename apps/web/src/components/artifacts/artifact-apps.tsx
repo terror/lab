@@ -19,7 +19,7 @@ import {
   type PinnedApp,
   useMoveApp,
   usePin,
-  usePinUpdate,
+  usePinSeen,
 } from '@/lib/data/app-pins';
 import { useArtifactActivity } from '@/lib/data/artifact-calls';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -158,7 +158,7 @@ export function useAppStatus(conversationId: number, artifactId: string) {
 
 export function useSeenVersion(conversationId: number, artifactId: string) {
   const pin = usePin(conversationId, artifactId);
-  const { see } = usePinUpdate(conversationId, artifactId);
+  const { mutate } = usePinSeen(conversationId, artifactId);
   const [from, setFrom] = useState<number | null>();
 
   const seen = pin.data?.seenVersion;
@@ -170,8 +170,6 @@ export function useSeenVersion(conversationId: number, artifactId: string) {
 
   const behind =
     version !== undefined && seen !== undefined && (seen ?? 0) < version;
-
-  const { mutate } = see;
 
   useEffect(() => {
     if (behind) {

@@ -55,7 +55,7 @@ export function useRefreshMutation<
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
     set?: DataTag<QueryKey, NoInfer<R>, Error>;
-  }
+  } = {}
 ) {
   const queryClient = useQueryClient();
   const mounted = useMounted();
