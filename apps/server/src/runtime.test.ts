@@ -2,16 +2,16 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { delegate, openHarness, purgeConversations } from '@lab/harness';
+import { delegate, purgeConversations } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
-import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { signIn } from '../test/auth';
 import { chat, create, restart } from '../test/client';
+import { type Engine, newChat, openEngine, storePath } from '../test/engine';
 import { script, toolCall } from '../test/models';
 import { person } from '../test/people';
 import app from './app';
@@ -19,7 +19,6 @@ import * as secrets from './core/credentials';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { FIRST_WORKSPACE } from './core/workspaces';
-import { models } from './models/models';
 import {
   closeLabHarness,
   exitOnFailure,
@@ -52,11 +51,8 @@ function stored(path: string) {
   }
 }
 
-async function converse(opened: Awaited<ReturnType<typeof openHarness>>) {
-  const conversation = await opened.createConversation(
-    { ownership: { kind: 'ownerless' } },
-    BACKGROUND_CONTEXT
-  );
+async function converse(opened: Engine) {
+  const conversation = await newChat(opened);
 
   await conversation.submit(
     { content: 'foo', type: 'input', whenBusy: 'followUp' },
@@ -75,15 +71,9 @@ test('Lab doesn’t start while its keys can’t be read', async () => {
 });
 
 test('deleted conversations are purged from storage', async () => {
-  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+  const path = await storePath();
 
-  const first = await openHarness({
-    catalog: models,
-    hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
-    extensions: [],
-    path,
-  });
+  const first = await openEngine(path);
 
   const keep = await converse(first);
   const drop = await converse(first);
@@ -100,13 +90,7 @@ test('deleted conversations are purged from storage', async () => {
 
   expect(stored(path)).toEqual([[keep], [keep], [keep], [keep]]);
 
-  const second = await openHarness({
-    catalog: models,
-    hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
-    extensions: [],
-    path,
-  });
+  const second = await openEngine(path);
 
   expect([
     (await second.conversation(keep, BACKGROUND_CONTEXT))?.id,
@@ -117,19 +101,15 @@ test('deleted conversations are purged from storage', async () => {
 });
 
 test('subagents are purged with the chat that started them', async () => {
-  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+  const path = await storePath();
 
-  const opened = await openHarness({
-    catalog: models,
-    hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+  const opened = await openEngine(path, {
     extensions: [
       delegate(
         async () => {},
         async () => []
       ),
     ],
-    path,
   });
 
   script(
@@ -138,44 +118,20 @@ test('subagents are purged with the chat that started them', async () => {
     fauxAssistantMessage('qux')
   );
 
-  const conversation = await opened.createConversation(
-    {
-      agent: {
-        model: {
-          modelId: 'anthropic/claude-sonnet-5.5',
-          provider: 'vercel-ai-gateway',
-        },
-      },
-      ownership: { kind: 'ownerless' },
-    },
-    BACKGROUND_CONTEXT
-  );
-
-  await conversation.submit(
-    { content: 'foo', type: 'input' },
-    BACKGROUND_CONTEXT
-  );
-
-  await conversation.waitForIdle(BACKGROUND_CONTEXT);
+  const id = await converse(opened);
 
   await opened.close(BACKGROUND_CONTEXT);
 
-  expect([purgeConversations(path, [conversation.id]), stored(path)]).toEqual([
-    [conversation.id, expect.any(Number)],
+  expect([purgeConversations(path, [id]), stored(path)]).toEqual([
+    [id, expect.any(Number)],
     [[], [], [], []],
   ]);
 });
 
 test('fork parents and missing stores are handled by the purge', async () => {
-  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+  const path = await storePath();
 
-  const opened = await openHarness({
-    catalog: models,
-    hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
-    extensions: [],
-    path,
-  });
+  const opened = await openEngine(path);
 
   const root = await converse(opened);
 
