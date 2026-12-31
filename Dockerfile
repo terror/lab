@@ -10,6 +10,8 @@ RUN bun install --frozen-lockfile
 
 ARG RAILWAY_GIT_COMMIT_SHA
 ARG SENTRY_AUTH_TOKEN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
 
 RUN bun run build
 

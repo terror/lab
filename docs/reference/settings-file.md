@@ -24,6 +24,15 @@ change them, everyone is signed out and Lab can’t read the keys you saved.
 | `LAB_COMPUTER_USERS` | Who can use [Lab’s computer](../start/computer.md): `admin` or `everyone`                    |
 | `LAB_ALLOWED_EMAILS` | Emails that don’t need an invite, separated by commas. `*@example.com` allows a whole domain |
 
+## Error reports
+
+Lab sends no error reports unless you add these.
+
+| Setting          | What it does                                            |
+| ---------------- | ------------------------------------------------------- |
+| `SENTRY_DSN`     | Where errors on the server go, such as a Sentry project |
+| `SENTRY_WEB_DSN` | Where errors in the web app go                          |
+
 ## Services that need your own app
 
 These connect to accounts, so the service wants to know which app is asking.

@@ -34,7 +34,13 @@ function compress(): Plugin {
 }
 
 async function uploadSourceMaps(env: Record<string, string>) {
-  if (!env.SENTRY_AUTH_TOKEN) {
+  const {
+    SENTRY_AUTH_TOKEN: authToken,
+    SENTRY_ORG: org,
+    SENTRY_PROJECT: project,
+  } = env;
+
+  if (!authToken || !org || !project) {
     return [];
   }
 
@@ -43,9 +49,9 @@ async function uploadSourceMaps(env: Record<string, string>) {
   const { sentryVitePlugin } = await import('@sentry/bundler-plugins/vite');
 
   return sentryVitePlugin({
-    authToken: env.SENTRY_AUTH_TOKEN,
-    org: 'liam-scalzulli',
-    project: 'lab',
+    authToken,
+    org,
+    project,
     release: {
       create: false,
       finalize: false,

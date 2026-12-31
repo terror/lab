@@ -29,20 +29,14 @@ test('the changelog’s videos can load', () => {
   ]);
 });
 
-test('the page connects only to Lab, Sentry and the map’s host', async () => {
-  const source = await Bun.file(
-    new URL('../../../web/src/lib/sentry.ts', import.meta.url)
-  ).text();
+test('the page connects only to Lab, the map’s host and where errors go', () => {
+  const own = ["'self'", 'blob:', 'data:', 'https://tiles.openfreemap.org'];
 
-  const [, dsn = ''] = source.match(/'(https:\/\/[^']+)'/) ?? [];
-
-  expect(contentSecurityPolicy('').connectSrc).toEqual([
-    "'self'",
-    'blob:',
-    'data:',
-    new URL(dsn).origin,
-    'https://tiles.openfreemap.org',
-  ]);
+  expect(
+    [undefined, 'https://foo@bar.example/1'].map(
+      (dsn) => contentSecurityPolicy('', dsn).connectSrc
+    )
+  ).toEqual([own, [...own, 'https://bar.example']]);
 });
 
 test('responses carry security headers', async () => {

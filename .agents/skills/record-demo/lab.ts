@@ -91,6 +91,7 @@ export async function serve({ demo, port, repo, signedIn = false }) {
   });
 
   delete process.env.SENTRY_DSN;
+  delete process.env.SENTRY_WEB_DSN;
 
   const load = (name) => import(Bun.resolveSync(name, join(repo, 'apps/server')));
   const ai = await load('@earendil-works/pi-ai');

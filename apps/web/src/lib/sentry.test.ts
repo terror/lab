@@ -1,13 +1,11 @@
 import * as Sentry from '@sentry/react';
 import { expect, test, vi } from 'vitest';
 
-import { reportsFrom, sentryOptions } from './sentry';
+import { initSentry, sentryOptions } from './sentry';
 
-test('only the live site sends error reports', () => {
-  expect(
-    ['127.0.0.1', 'localhost', 'lab.scalzulli.com'].map(reportsFrom)
-  ).toEqual([false, false, true]);
-});
+function sentTo() {
+  return Sentry.getClient()?.getDsn()?.host;
+}
 
 test('error reports leave out addresses, queries, console output and labels', async () => {
   const sent = new Array<Record<string, unknown>>();
@@ -17,7 +15,6 @@ test('error reports leave out addresses, queries, console output and labels', as
   Sentry.init({
     ...sentryOptions,
     dsn: 'http://foo@127.0.0.1/1',
-    enabled: true,
     transport: (options) =>
       Sentry.createTransport(options, async ({ body }) => {
         const [, ...lines] = String(body).split('\n');
@@ -67,4 +64,24 @@ test('error reports leave out addresses, queries, console output and labels', as
       url: `${location.origin}${location.pathname}`,
     },
   ]);
+});
+
+test('error reports go only where the server says', async () => {
+  Sentry.getCurrentScope().setClient(undefined);
+
+  initSentry();
+
+  const before = sentTo();
+
+  const meta = document.createElement('meta');
+  meta.name = 'sentry-dsn';
+  meta.content = 'https://foo@bar.example/1';
+  document.head.append(meta);
+
+  initSentry();
+  meta.remove();
+
+  expect([before, sentTo()]).toEqual([undefined, 'bar.example']);
+
+  await Sentry.close();
 });

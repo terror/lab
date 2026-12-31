@@ -10,15 +10,15 @@ export function inlineScriptHashes(html: string) {
   );
 }
 
-export function contentSecurityPolicy(html: string) {
+export function contentSecurityPolicy(html: string, dsn?: string) {
   return {
     baseUri: ["'self'"],
     connectSrc: [
       "'self'",
       'blob:',
       'data:',
-      'https://o4512444599631872.ingest.us.sentry.io',
       'https://tiles.openfreemap.org',
+      ...(dsn ? [new URL(dsn).origin] : []),
     ],
     defaultSrc: ["'self'"],
     fontSrc: ["'self'", 'data:'],
