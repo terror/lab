@@ -110,7 +110,7 @@ function EditMessage({
     >
       <AutosizeTextarea
         aria-label='Message'
-        className='resize-none bg-transparent px-1 text-base leading-snug outline-none'
+        className='resize-none bg-transparent px-1 text-base leading-snug outline-none bidi-plaintext'
         data-keeps-escape
         maxRows={12}
         onChange={(event) => onChange(event.target.value)}
@@ -415,7 +415,7 @@ export function UserMessage({
                     </div>
                   )}
                   {text && (
-                    <div>
+                    <div className='bidi-plaintext'>
                       <MentionText
                         names={bubble.names}
                         shared={bubble.sender.kind === 'person'}

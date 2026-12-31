@@ -137,7 +137,7 @@ export function Markdown({
   };
 
   return (
-    <div className='contents' ref={prepared}>
+    <div className='contents' data-slot='markdown' ref={prepared}>
       <Suspense
         fallback={<div className='whitespace-pre-wrap'>{children}</div>}
       >

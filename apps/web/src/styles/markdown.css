@@ -1,3 +1,7 @@
+[data-slot='markdown'] :is(blockquote, h1, h2, h3, h4, h5, h6, li, p, td, th) {
+  unicode-bidi: plaintext;
+}
+
 [data-streamdown='code-block'] {
   content-visibility: visible !important;
   gap: 0;

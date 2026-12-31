@@ -344,7 +344,7 @@ export function Composer({
             {...mentions.textbox}
             aria-label='Message'
             className={cn(
-              'relative max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
+              'relative max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug bidi-plaintext placeholder:text-muted-foreground',
               tips && 'placeholder:text-transparent',
               menuRoom && 'outline-none'
             )}

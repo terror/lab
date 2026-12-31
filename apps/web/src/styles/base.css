@@ -1,3 +1,7 @@
+@utility bidi-plaintext {
+  unicode-bidi: plaintext;
+}
+
 @utility focus-ring-inset {
   outline-offset: -2px;
 }
