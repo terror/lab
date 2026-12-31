@@ -89,6 +89,28 @@ test('single line breaks are kept', async () => {
     .toBe('foo<br>\nbar');
 });
 
+test('each paragraph starts on the side its language does', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'foo\n\nمرحبا foo'}</Markdown>
+  );
+
+  const sides = () =>
+    [...screen.container.querySelectorAll('p')].map((paragraph) => {
+      const text = document.createRange();
+
+      text.selectNodeContents(paragraph);
+
+      return text.getBoundingClientRect().left ===
+        paragraph.getBoundingClientRect().left
+        ? 'left'
+        : 'right';
+    });
+
+  await expect.poll(sides).toEqual(['left', 'right']);
+});
+
 test('streamed words fade in', async () => {
   stubPreferences();
 
