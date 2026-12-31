@@ -1,4 +1,4 @@
-import { type Box, CELL, snap, topEdge } from '../pixels';
+import { type Box, CELL, fade, rangeOf, snap, topEdge } from '../pixels';
 import type { Performer, Stage } from '../scene';
 
 const AREA_PER_BEAD = 13_000;
@@ -17,6 +17,7 @@ type Runner = { pause: number; speed: number; x: number; y: number };
 type Smear = { age: number; x: number; y: number };
 
 export function rain(_day: Date, random = Math.random): Performer {
+  const between = rangeOf(random);
   const beads = new Array<Bead>();
   const rim = new Array<number>();
 
@@ -24,10 +25,6 @@ export function rain(_day: Date, random = Math.random): Performer {
   let smears = new Array<Smear>();
   let rest = 0;
   let brimming = 0;
-
-  function between(from: number, to: number) {
-    return from + random() * (to - from);
-  }
 
   function bead({ height, width }: Stage, size: number): Bead {
     return {
@@ -185,7 +182,7 @@ export function rain(_day: Date, random = Math.random): Performer {
       context.fillStyle = stage.ink('rain-shade');
 
       for (const { age, x, y } of smears) {
-        context.globalAlpha = Math.ceil(4 * (1 - age / SMEAR_LIFE)) / 4;
+        fade(context, 1 - age / SMEAR_LIFE);
         context.fillRect(x, y, CELL, CELL);
       }
 

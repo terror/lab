@@ -1,4 +1,4 @@
-import { type Box, CELL, snap, topEdge } from '../pixels';
+import { type Box, CELL, fade, rangeOf, snap, topEdge } from '../pixels';
 import type { Performer, Stage } from '../scene';
 import { drawBank, drawGround, groundDepth } from './bank';
 import { fitLedge, settle } from './ledge';
@@ -31,6 +31,7 @@ function isNewYear(day: Date) {
 }
 
 export function snow(day: Date, random = Math.random): Performer {
+  const between = rangeOf(random);
   const depth = groundDepth(day);
   const sparkle = isNewYear(day) ? 1 / 6 : 0;
   const flakes = new Array<Flake>();
@@ -38,10 +39,6 @@ export function snow(day: Date, random = Math.random): Performer {
 
   let crumbs = new Array<Crumb>();
   let rest = 0;
-
-  function between(from: number, to: number) {
-    return from + random() * (to - from);
-  }
 
   function flakeAt(y: number, { width }: Stage): Flake {
     const near = random() < 0.3;
@@ -183,7 +180,7 @@ export function snow(day: Date, random = Math.random): Performer {
       context.fillStyle = stage.ink('snow');
 
       for (const { age, x, y } of crumbs) {
-        context.globalAlpha = Math.ceil(4 * (1 - age / CRUMB_LIFE)) / 4;
+        fade(context, 1 - age / CRUMB_LIFE);
         context.fillRect(snap(x), snap(y), CELL, CELL);
       }
 

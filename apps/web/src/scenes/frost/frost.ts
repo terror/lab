@@ -1,4 +1,4 @@
-import { CELL, rangeOf, topEdge } from '../pixels';
+import { CELL, rangeOf, snap, topEdge } from '../pixels';
 import type { Performer, Stage } from '../scene';
 
 const PAGE_GAP = 130;
@@ -68,8 +68,8 @@ function fern(direction: number, length: number) {
 }
 
 function root({ along, side }: Fern, { height, width }: Stage) {
-  const x = Math.floor((along * width) / CELL) * CELL;
-  const y = Math.floor((along * height) / CELL) * CELL;
+  const x = snap(along * width);
+  const y = snap(along * height);
 
   return {
     bottom: { x, y: height - CELL },

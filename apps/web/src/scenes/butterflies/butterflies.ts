@@ -11,7 +11,7 @@ const WIDTH = 7;
 const WINGS = ['spark-coral', 'spark-blue', 'spark-yellow'];
 
 export function butterflies(_day: Date, random = Math.random): Performer {
-  const { each, scatter, startle, step } = flock({
+  const { cue, each, step } = flock({
     count: 7,
     perchAt: (box, along) => {
       const { count, left } = topEdge(box);
@@ -28,13 +28,7 @@ export function butterflies(_day: Date, random = Math.random): Performer {
   let time = 0;
 
   return {
-    cue: (cue, stage) => {
-      if (cue === 'send') {
-        scatter(stage);
-      } else {
-        startle(stage);
-      }
-    },
+    cue,
     draw: (context, stage) => {
       for (const [index, { beat, perched, x, y }] of each().entries()) {
         const flap = perched ? time / 2 + index / 3 : beat * 5;
