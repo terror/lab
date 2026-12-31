@@ -13,7 +13,7 @@ import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   answer as respond,
   answered,
@@ -42,7 +42,8 @@ import { env } from '../env';
 import { table } from '../http/table';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
-import { runDueTasks } from './scheduler';
+import { runRequest } from '../transcript/runs';
+import { runDueTasks, runNow, startScheduler } from './scheduler';
 import { createTask, updateTask } from './service';
 
 const task = {
@@ -1094,6 +1095,102 @@ test('a run that was still waiting before a crash is not skipped', async () => {
       text,
     ]),
   }).toEqual({ errors: [null, null], runs: [['done', 'bob']] });
+});
+
+test('only a run that was never sent before a crash is given up', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux'),
+    fauxAssistantMessage('foo'),
+    fauxAssistantMessage('foo')
+  );
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await untilAsked(headers, id, 'qux');
+
+  await fire(headers, id, 1);
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  await db.insert(schema.scheduledRun).values({
+    conversationId: id,
+    ownerId: await idOf(headers),
+    quiet: false,
+    reported: true,
+    requestId: crypto.randomUUID(),
+    startedAt: new Date(Date.now() - 1_000),
+    taskId,
+  });
+
+  await call(headers, 'PATCH', `/schedules/${taskId}`, { enabled: false });
+
+  await startScheduler()();
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  await respond(headers, id, 'qux', 'foo');
+
+  await settle(id);
+
+  expect(
+    runs.map(({ status, text }: { status: string; text: string | null }) => [
+      status,
+      text,
+    ])
+  ).toEqual([
+    ['skipped', 'Lab stopped before this run could start'],
+    ['running', null],
+  ]);
+});
+
+test('runs that are sent while Lab gives up on old ones still finish', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  const [{ id: taskId }] = (await call(headers, 'GET', '/schedules')).body
+    .tasks;
+
+  await call(headers, 'PATCH', `/schedules/${taskId}`, { enabled: false });
+
+  const ownerId = await idOf(headers);
+
+  const keys = ['foo', 'bar', 'baz', 'qux'];
+
+  await db.insert(schema.scheduledRun).values(
+    keys.map((key) => ({
+      conversationId: id,
+      ownerId,
+      quiet: false,
+      reported: true,
+      requestId: runRequest(taskId, key),
+      startedAt: new Date(Date.now() - 1_000),
+      taskId,
+    }))
+  );
+
+  script(...keys.map((key) => fauxAssistantMessage(key)));
+
+  const stop = startScheduler();
+
+  await Promise.all(keys.map((key) => runNow(ownerId, taskId, key)));
+  await stop();
+  await settle(id);
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${taskId}/runs`))
+    .body;
+
+  expect(runs.map(({ status }: { status: string }) => status)).toEqual(
+    keys.map(() => 'done')
+  );
 });
 
 async function loseChat(headers: Headers) {
