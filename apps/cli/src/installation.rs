@@ -6,6 +6,7 @@ pub(crate) struct Installation {
 }
 
 impl Installation {
+  const CLEAR_LINE: &str = "\u{1b}[2K";
   const COMPOSE_VARIABLES: [&str; 3] = ["COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME"];
   const HEALTH_TIMEOUT: Duration = Duration::from_secs(10);
   const PORT: &str = "3000";
@@ -191,6 +192,7 @@ impl Installation {
     Ok(
       log
         .lines()
+        .map(|line| line.trim_start_matches(Self::CLEAR_LINE))
         .rfind(|line| line.starts_with(Self::SETUP_LINK))
         .map(Into::into),
     )
