@@ -24,6 +24,10 @@ class FakeRecognition extends EventTarget {
   }
 
   abort() {
+    if (!this.listening) {
+      return;
+    }
+
     this.listening = false;
     this.emit('end');
   }
@@ -177,6 +181,25 @@ test('stopping before dictation starts keeps it from listening', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Dictate' }))
     .toHaveAttribute('aria-pressed', 'false');
+
+  expect(FakeRecognition.current?.listening).toBe(false);
+});
+
+test('leaving before dictation starts keeps it from listening', async () => {
+  const status = Promise.withResolvers<string>();
+
+  class LocalRecognition extends FakeRecognition {
+    static override available = () => status.promise;
+  }
+
+  const screen = await render(LocalRecognition);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.unmount();
+
+  status.resolve('available');
+
+  await new Promise((resolve) => setTimeout(resolve));
 
   expect(FakeRecognition.current?.listening).toBe(false);
 });

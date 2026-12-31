@@ -134,6 +134,16 @@ function OpenDocument({
   };
 
   const onSelect = async (number: number) => {
+    if (number === shown.version) {
+      return;
+    }
+
+    const kept = past ? base : await editing.current?.flush();
+
+    if (!kept) {
+      return;
+    }
+
     const chosen = versions.find(({ version }) => version === number);
 
     if (!chosen || number === current.version) {
@@ -141,12 +151,8 @@ function OpenDocument({
       return;
     }
 
-    const kept = past ? base : await editing.current?.flush();
-
-    if (kept) {
-      setOpened(kept);
-      setPast(chosen);
-    }
+    setOpened(kept);
+    setPast(chosen);
   };
 
   return (

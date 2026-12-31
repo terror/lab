@@ -6,6 +6,7 @@ import type {
   ToolExecutionResult,
 } from '@earendil-works/pi-durable';
 import type { FailureDetails } from '@lab/protocol/details';
+import { cut } from '@lab/protocol/text';
 
 import { templates } from '../prompts';
 
@@ -66,7 +67,7 @@ export function page(
   return {
     details: {
       end,
-      passage: passage.slice(0, PREVIEW_LENGTH),
+      passage: cut(passage, PREVIEW_LENGTH),
       start,
       total: content.length,
     },

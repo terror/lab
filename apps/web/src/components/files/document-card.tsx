@@ -73,7 +73,7 @@ export function DocumentCard({
       <button
         aria-label={`Open ${name}`}
         className={cn(
-          'group relative max-w-full overflow-hidden rounded-card bg-muted text-left',
+          'group relative max-w-full overflow-hidden rounded-card bg-muted text-left ring-1 ring-foreground/10',
           shapes[kind]
         )}
         onClick={() => setOpen(true)}

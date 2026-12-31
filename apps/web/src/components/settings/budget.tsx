@@ -1,8 +1,10 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Meter } from '@/components/ui/meter';
+import { fieldMessage } from '@/lib/data/client';
 import {
   type Budget,
   budgetLevel,
@@ -24,6 +26,8 @@ const messages = {
   near: 'You’ve used over 80% of your monthly budget.',
   over: 'You’ve passed your monthly budget.',
 };
+
+const limitStatuses = [400];
 
 const pouredKey = 'lab:poured';
 
@@ -95,7 +99,7 @@ function BudgetForm({ budget }: { budget: Budget }) {
 
   const [draft, setDraft] = useState<string>();
 
-  const save = useBudgetSave();
+  const save = useBudgetSave(limitStatuses);
   const remove = useRemoveBudget();
 
   const value = draft ?? saved?.toString() ?? '';
@@ -109,11 +113,12 @@ function BudgetForm({ budget }: { budget: Budget }) {
 
   const onRemove = (previous: number) => {
     setDraft(undefined);
+    save.reset();
     remove.mutate(previous);
   };
 
   return (
-    <form className='flex items-center gap-2' onSubmit={onSubmit}>
+    <form className='flex flex-wrap items-center gap-2' onSubmit={onSubmit}>
       <Input
         aria-label='Monthly budget in US dollars'
         className='w-32'
@@ -144,6 +149,9 @@ function BudgetForm({ budget }: { budget: Budget }) {
           Remove
         </Button>
       )}
+      <FieldError className='w-full'>
+        {fieldMessage(save.error, limitStatuses)}
+      </FieldError>
     </form>
   );
 }

@@ -26,6 +26,7 @@ import {
   PROJECT_INSTRUCTIONS_LENGTH,
   PROJECT_NAME_LENGTH,
 } from '@lab/protocol/lengths';
+import { cut } from '@lab/protocol/text';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -383,7 +384,7 @@ const projectFileAdd = waitingTool({
         action: `Add “${file.name}” to the “${target.name}” project`,
         summary: [
           file.text.length > SUMMARY_LENGTH
-            ? `${file.text.slice(0, SUMMARY_LENGTH)}…`
+            ? `${cut(file.text, SUMMARY_LENGTH)}…`
             : file.text,
         ],
       }),

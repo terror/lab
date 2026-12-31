@@ -3,6 +3,7 @@ import { PlanCard, PlanMark, PlanText } from '@/components/shared/plan-card';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { useToolConversation } from '@/lib/chat/tool-history';
+import { composing } from '@/lib/composing';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
 import { useMediaQuery } from '@/lib/media';
@@ -88,7 +89,7 @@ function StepText({
   }, [resumed]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 
@@ -106,6 +107,7 @@ function StepText({
     <input
       aria-label={label}
       className={cn(field, '-ml-1.5')}
+      data-keeps-escape
       defaultValue={draft}
       maxLength={STEP_LENGTH}
       onBlur={(event) => onDone(event.currentTarget.value.trim())}

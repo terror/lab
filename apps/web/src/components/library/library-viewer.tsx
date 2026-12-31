@@ -226,13 +226,27 @@ export function Viewer({
 
   const item = items[index];
 
+  const images = items.filter(({ kind }) => kind === 'image');
+
+  const reached = phone && images.at(-1)?.id === id ? items.length : undefined;
+
+  const loadMore = useEffectEvent(() => {
+    if (hasMore) {
+      void onLoadMore();
+    }
+  });
+
+  useEffect(() => {
+    if (reached !== undefined) {
+      loadMore();
+    }
+  }, [reached]);
+
   if (!item) {
     return null;
   }
 
   if (phone && item.kind === 'image') {
-    const images = items.filter(({ kind }) => kind === 'image');
-
     return (
       <PictureScreen
         initial={images.indexOf(item)}
@@ -242,10 +256,6 @@ export function Viewer({
 
           if (shown && shown.id !== id) {
             onOpen(shown.id);
-          }
-
-          if (hasMore && at === images.length - 1) {
-            void onLoadMore();
           }
         }}
         pictures={images.map((image) => ({

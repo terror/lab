@@ -41,6 +41,11 @@ function DialogOverlay({
   );
 }
 
+const LastShown = React.memo(
+  ({ children }: { children: React.ReactNode }) => children,
+  (_, { children }) => !children
+);
+
 function DialogContent({
   className,
   children,
@@ -53,6 +58,13 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  const empty = !children;
+  const [body, setBody] = React.useState({ empty, key: 0 });
+
+  if (empty !== body.empty) {
+    setBody({ empty, key: empty ? body.key : body.key + 1 });
+  }
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -62,11 +74,12 @@ function DialogContent({
           'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-dialog bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-base ease-out outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-closed:zoom-out-95',
           className
         )}
+        inert={empty}
         onInteractOutside={keepOpenForToasts(onInteractOutside)}
         {...useReturnFocus({ onBlur, onCloseAutoFocus, onOpenAutoFocus })}
         {...props}
       >
-        {children}
+        <LastShown key={body.key}>{children}</LastShown>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot='dialog-close' asChild>
             <Button
