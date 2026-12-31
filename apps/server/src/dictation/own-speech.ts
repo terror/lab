@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
-import { SILENCE } from './silence';
+import silence from './silence.webm' with { type: 'file' };
 
 const SPEECH = 'speech';
 
@@ -55,7 +55,7 @@ async function check(
 
   const response = await send(
     { address, key, model },
-    new Blob([SILENCE]),
+    Bun.file(new URL(silence, import.meta.url)),
     'audio/webm',
     CHECK_TIMEOUT
   ).catch(() => {
