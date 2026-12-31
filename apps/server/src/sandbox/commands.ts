@@ -77,7 +77,7 @@ export async function runCommand(
 ) {
   const { change } = where;
 
-  let started = Date.now();
+  let started: number;
 
   const computer = await computerFor({
     ...where,

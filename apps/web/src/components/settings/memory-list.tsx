@@ -22,7 +22,7 @@ export function rowAfter(element: HTMLElement) {
 
 export function MemoryRow({
   memory,
-  notes = [],
+  notes,
   onEdit,
 }: {
   memory: SavedMemory;
@@ -61,7 +61,7 @@ export function MemoryRow({
         <span className='flex min-w-0 flex-1 items-start gap-3'>
           <span className='flex min-w-0 flex-1 flex-col'>
             <span className='line-clamp-2 wrap-anywhere'>{text}</span>
-            {[...(stale ? ['May be out of date'] : []), ...notes].map(
+            {[...(stale ? ['May be out of date'] : []), ...(notes ?? [])].map(
               (note) => (
                 <span
                   key={note}

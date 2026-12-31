@@ -72,7 +72,7 @@ function EmptyState({
   className,
   description,
   pose,
-  glyph = <EmptyGlyph pose={pose} />,
+  glyph,
   title,
   ...props
 }: Omit<React.ComponentProps<'div'>, 'title'> & {
@@ -91,7 +91,9 @@ function EmptyState({
       )}
       {...props}
     >
-      <span className='text-muted-foreground'>{glyph}</span>
+      <span className='text-muted-foreground'>
+        {glyph ?? <EmptyGlyph pose={pose} />}
+      </span>
       <p className='mt-1 font-semibold'>{title}</p>
       <p className='max-w-xs text-balance text-muted-foreground'>
         {description}

@@ -17,7 +17,7 @@ function createSources(call, follow) {
 
       const current = turn;
 
-      let error = null;
+      let error;
       let wait = SOURCE_RETRY_MS;
 
       try {
