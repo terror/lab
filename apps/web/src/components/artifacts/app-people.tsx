@@ -56,7 +56,7 @@ function AppPeople({
 
 export function ShareApp({ app, onClose, open }: Closing & { app: AppPlace }) {
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={onClose} open={open}>
       <DialogContent className='sm:max-w-md'>
         <AppPeople
           artifactId={app.artifactId}
@@ -93,7 +93,7 @@ export function DeleteApp({
       action='Delete forever'
       description='Everything saved in it will be permanently deleted too, for everyone who uses it. This can’t be undone.'
       onConfirm={() => remove.mutate()}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={onClose}
       open={open}
       title={`Delete ${app.title} forever?`}
     />
@@ -114,7 +114,7 @@ export function LeaveApp({ app, onClose, open }: Closing & { app: AppPlace }) {
       action='Leave app'
       description='You won’t see it anymore. The person who shared it can add you back.'
       onConfirm={() => leave.mutate()}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={onClose}
       open={open}
       title='Leave this app?'
     />

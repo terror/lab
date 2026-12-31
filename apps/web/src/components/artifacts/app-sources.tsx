@@ -96,7 +96,7 @@ export function AppSources({
   open: boolean;
 }) {
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={onClose} open={open}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
           <DialogTitle>Live data</DialogTitle>

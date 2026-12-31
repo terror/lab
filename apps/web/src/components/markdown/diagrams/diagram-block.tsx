@@ -115,7 +115,7 @@ function FullScreen({
   onClose: () => void;
 }) {
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open>
+    <Dialog onOpenChange={onClose} open>
       <DialogContent
         className='flex flex-col gap-3'
         style={{ height: '90dvh', maxWidth: 'calc(100vw - 2rem)' }}

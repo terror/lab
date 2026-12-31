@@ -227,11 +227,7 @@ function OpenDocument({
         action='Leave'
         description='Your last changes to this file aren’t saved and will be lost.'
         onConfirm={() => leaving.proceed?.()}
-        onOpenChange={(next) => {
-          if (!next) {
-            leaving.reset?.();
-          }
-        }}
+        onOpenChange={() => leaving.reset?.()}
         open={leaving.status === 'blocked'}
         title='Leave without saving?'
       />
