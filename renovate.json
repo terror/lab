@@ -28,6 +28,19 @@
       "matchPackageNames": ["@earendil-works/**"]
     },
     {
+      "description": "Expo chooses these versions. Update them together with `bunx expo install --fix`.",
+      "enabled": false,
+      "matchFileNames": ["apps/mobile/package.json"],
+      "matchPackageNames": [
+        "@types/react",
+        "expo",
+        "expo-*",
+        "react",
+        "react-native",
+        "react-native-*"
+      ]
+    },
+    {
       "allowedVersions": "<18",
       "matchPackageNames": ["postgres"]
     },

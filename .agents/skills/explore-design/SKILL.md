@@ -60,5 +60,5 @@ differs from the canvas. Put the smallest useful version in the first pull reque
 - No focus ring after a click or a tap, though Tab still shows one. The chosen item in a
   menu has a check and no background.
 
-Settled, so don't propose them again: a native phone app, invites or notices sent by
-email, and copying characters someone else owns.
+Settled, so don't propose them again: invites or notices sent by email, and
+copying characters someone else owns.

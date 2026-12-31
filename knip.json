@@ -3,6 +3,9 @@
   "ignore": [".agents/skills/**"],
   "ignoreExportsUsedInFile": true,
   "workspaces": {
+    "apps/mobile": {
+      "entry": ["e2e/demo.ts"]
+    },
     "apps/server": {
       "ignore": ["src/**/*.d.*.ts"],
       "ignoreDependencies": ["@earendil-works/pi-codemode", "chart.js", "d3"]

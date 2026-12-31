@@ -12,6 +12,7 @@ follow the `start-work` skill in `.agents/skills`.
 | `apps/server`       | the API, the chat engine and the MCP server, in Hono             |
 | `apps/desktop`      | the desktop app, a native window around the web app, in Tauri    |
 | `apps/cli`          | the `lab` command, for hosting Lab and using it in a terminal    |
+| `apps/mobile`       | the iPhone app, a trial for now, in React Native with Expo       |
 | `apps/computer`     | the service that runs the agent's commands and holds its files   |
 | `packages/protocol` | types, limits and wording the server and the apps share          |
 | `packages/harness`  | the agent's prompts and extensions                               |

@@ -7,9 +7,11 @@
 .env
 .env.local
 .env.*.local
+.expo/
 .idea/
 .vscode/
 Thumbs.db
+apps/mobile/ios/
 dist/
 storybook-static/
 node_modules/

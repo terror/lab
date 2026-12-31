@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Lab",
+    "slug": "lab",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "platforms": ["ios"],
+    "scheme": "com.scalzulli.lab",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
+      "bundleIdentifier": "com.scalzulli.lab",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+        "NSLocalNetworkUsageDescription": "Lab connects to the computer your Lab runs on."
+      },
+      "supportsTablet": false
+    },
+    "plugins": ["expo-router", "expo-web-browser"]
+  }
+}

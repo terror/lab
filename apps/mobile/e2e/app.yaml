@@ -1,0 +1,5 @@
+appId: com.scalzulli.lab
+---
+- runFlow: trial.yaml
+- setDarkMode: enabled
+- runFlow: native.yaml
