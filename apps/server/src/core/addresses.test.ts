@@ -1,4 +1,5 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
+import * as dns from 'node:dns/promises';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 
 import {
@@ -105,6 +106,30 @@ test('guarded requests reach only addresses the check allows', async () => {
   } finally {
     await server.stop(true);
   }
+});
+
+async function useLookup(lookup: unknown) {
+  await mock.module('node:dns/promises', () => ({ ...dns, lookup }));
+}
+
+test('a request can be stopped while its address is looked up', async () => {
+  const { lookup } = dns;
+
+  onTestFinished(() => useLookup(lookup));
+
+  await useLookup(() => new Promise(() => undefined));
+
+  const controller = new AbortController();
+
+  const request = guardedFetch(
+    'http://foo',
+    { signal: controller.signal },
+    isPrivateAddress
+  );
+
+  controller.abort(new Error('bar'));
+
+  expect(await request.catch((error: Error) => error.message)).toBe('bar');
 });
 
 test('answers with an invalid status are refused', async () => {
