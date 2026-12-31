@@ -83,7 +83,7 @@ const catalog: { [Id in CapabilityId]: Capability & { id: Id } } = {
   },
 };
 
-const capabilitiesQueryOptions = queryOptions({
+export const capabilitiesQueryOptions = queryOptions({
   queryKey: ['capabilities'],
   staleTime: 60_000,
   queryFn: ({ signal }) =>
