@@ -1,4 +1,5 @@
-import { type Grab, SandboxFrame } from '@/components/artifacts/sandbox-frame';
+import type { Grab } from '@/components/artifacts/frame-port';
+import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Sigil } from '@/components/ui/sigil';
 import { useAppFrame } from '@/lib/data/app-frame';
@@ -73,12 +74,15 @@ export const HomeApp = memo(function HomeApp({
       {ready && (
         <div className='size-full animate-in duration-slow fade-in'>
           <SandboxFrame
-            {...frame}
             fill
+            html={frame.html}
             kit={app.kit}
-            onGrab={onGrab}
-            onHeight={onFit}
-            onSend={owned && chat ? onSend : undefined}
+            on={{
+              ...frame.on,
+              grab: onGrab,
+              height: onFit,
+              send: owned && chat ? onSend : undefined,
+            }}
             place={place}
             title={title}
           />

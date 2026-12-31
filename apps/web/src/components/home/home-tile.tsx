@@ -1,4 +1,4 @@
-import type { Grab } from '@/components/artifacts/sandbox-frame';
+import type { Grab } from '@/components/artifacts/frame-port';
 import { Sigil } from '@/components/ui/sigil';
 import { type HomeApp, homeKey } from '@/lib/data/home-apps';
 import { spring } from '@/lib/feel/motion';

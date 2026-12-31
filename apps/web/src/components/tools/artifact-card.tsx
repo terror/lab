@@ -374,15 +374,18 @@ function Preview({
           >
             {frame && (
               <SandboxFrame
-                {...frame}
                 arriving={arrival && develop}
                 from={arrival ? PREVIEW_HEIGHT : undefined}
                 glide={glide}
+                html={frame.html}
                 kit={artifact.kit}
-                onError={onError}
-                onHeld={onHeld}
-                onSend={onSend}
-                onSettled={onSettled}
+                on={{
+                  ...frame.on,
+                  error: onError,
+                  held: onHeld,
+                  send: onSend,
+                  settled: onSettled,
+                }}
                 place={place}
                 title={title}
               />

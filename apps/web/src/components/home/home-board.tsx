@@ -1,5 +1,5 @@
 import { keptHeights } from '@/components/artifacts/frame-height';
-import type { Grab } from '@/components/artifacts/sandbox-frame';
+import type { Grab } from '@/components/artifacts/frame-port';
 import { Button } from '@/components/ui/button';
 import { type HomeApp, homeKey, useArrangeHome } from '@/lib/data/home-apps';
 import { tick } from '@/lib/feel/tick';

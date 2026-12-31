@@ -35,7 +35,7 @@ export function AppTest({
 
   const steps = useMemo(() => stepsSchema.safeParse(test).data, [test]);
 
-  const onCall = useMemo(
+  const call = useMemo(
     () => testCalls(artifactCalls(conversationId, id)),
     [conversationId, id]
   );
@@ -55,19 +55,20 @@ export function AppTest({
         height={640}
         html={html}
         kit={kit}
-        onCall={onCall}
-        onError={(message) => errors.current.add(message)}
-        onTested={(problem) =>
-          void reportTrial(conversationId, id, {
-            blank: false,
-            errors: [...(problem ? [problem] : []), ...errors.current].slice(
-              0,
-              ERRORS
-            ),
-            tested: true,
-            version,
-          })
-        }
+        on={{
+          call,
+          error: (message) => errors.current.add(message),
+          tested: (problem) =>
+            void reportTrial(conversationId, id, {
+              blank: false,
+              errors: [...(problem ? [problem] : []), ...errors.current].slice(
+                0,
+                ERRORS
+              ),
+              tested: true,
+              version,
+            }),
+        }}
         test={steps}
         title={`${title} test`}
       />

@@ -13,10 +13,7 @@ import {
   useSeenVersion,
 } from '@/components/artifacts/artifact-apps';
 import { useDownloadApp } from '@/components/artifacts/download';
-import {
-  type AppPart,
-  SandboxFrame,
-} from '@/components/artifacts/sandbox-frame';
+import { SandboxFrame } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { VersionBar } from '@/components/shared/version-menu';
@@ -37,6 +34,7 @@ import {
 import { useConversationSummary } from '@/lib/data/conversations';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { cn } from '@/lib/utils';
+import type { AppPart } from '@lab/app-kit/messages';
 import { type TweakValues, readTweaks } from '@lab/app-kit/tweaks';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -453,15 +451,18 @@ export function AppView({
             )}
           >
             <SandboxFrame
-              {...frame}
               fill
+              html={frame.html}
               kit={kit}
-              onCall={old ? previewCalls(frame.onCall) : frame.onCall}
-              onError={onError}
-              onHeld={onHeld}
-              onPicked={onPicked}
-              onSend={old ? undefined : onSend}
-              onSettled={onSettled}
+              on={{
+                ...frame.on,
+                call: old ? previewCalls(frame.on.call) : frame.on.call,
+                error: onError,
+                held: onHeld,
+                picked: onPicked,
+                send: old ? undefined : onSend,
+                settled: onSettled,
+              }}
               past={old}
               picking={picking && pointable}
               title={title}

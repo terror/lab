@@ -1,20 +1,19 @@
 import { useDark } from '@/lib/feel/dark';
 import { spring } from '@/lib/feel/motion';
-import { pageZoom } from '@/lib/zoom';
 import type { TweakValues } from '@lab/app-kit/tweaks';
 import type { AppTestStep } from '@lab/protocol/app-test';
-import { assertNever } from '@lab/protocol/assert';
-import {
-  APP_ERROR_LENGTH,
-  APP_MESSAGE_LENGTH,
-  APP_PART_LENGTH,
-} from '@lab/protocol/lengths';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
 
 import { keepHeight, keptHeight } from './frame-height';
-import { type FrameView, frameTheme, framed } from './frame-theme';
+import {
+  type FrameHandlers,
+  type FramePort,
+  type View,
+  connectFrame,
+  renderMessage,
+} from './frame-port';
+import { frameTheme } from './frame-theme';
 
 export const MIN_HEIGHT = 48;
 
@@ -22,140 +21,16 @@ const MAX_HEIGHT = 10_000;
 
 const SETTLED_MS = 300;
 
-const partText = z.string().max(APP_PART_LENGTH);
-
-const partSchema = z.object({
-  html: partText,
-  label: partText,
-  path: partText,
-});
-
-export type AppPart = z.infer<typeof partSchema>;
-
-const messageSchema = z.discriminatedUnion('type', [
-  partSchema.extend({ type: z.literal('picked') }),
-  z.object({
-    free: z.boolean(),
-    left: z.number(),
-    phase: z.enum(['cancel', 'drop', 'move', 'start']),
-    top: z.number(),
-    touch: z.boolean(),
-    type: z.literal('grab'),
-    x: z.number(),
-    y: z.number(),
-  }),
-  z.object({ type: z.literal('ready') }),
-  z.object({ run: z.number(), type: z.literal('held') }),
-  z.object({ type: z.literal('shown') }),
-  z.object({ height: z.number(), type: z.literal('size') }),
-  z.object({
-    message: z.string().max(APP_ERROR_LENGTH),
-    run: z.number(),
-    type: z.literal('error'),
-  }),
-  z.object({
-    text: z.string().max(APP_MESSAGE_LENGTH),
-    type: z.literal('send'),
-  }),
-  z.object({
-    active: z.boolean(),
-    args: z.unknown(),
-    id: z.number(),
-    method: z.string().max(100),
-    type: z.literal('call'),
-  }),
-  z.object({
-    type: z.literal('open'),
-    url: z.string().max(APP_MESSAGE_LENGTH),
-  }),
-  z.object({
-    blank: z.boolean(),
-    run: z.number(),
-    type: z.literal('settled'),
-  }),
-  z.object({
-    problem: z.string().max(APP_ERROR_LENGTH),
-    type: z.literal('tested'),
-  }),
-  z.object({ type: z.literal('watch') }),
-]);
-
-type GrabMessage = Extract<z.infer<typeof messageSchema>, { type: 'grab' }>;
-
-type ToFrame =
-  | ReturnType<typeof renderMessage>
-  | (Awaited<ReturnType<typeof answer>> & { id: number; type: 'reply' })
-  | { dark: boolean; theme: string; type: 'theme' }
-  | { key?: string; type: 'saved' }
-  | { on: boolean; type: 'picking' }
-  | { steps: readonly AppTestStep[]; type: 'test' }
-  | { title: string; type: 'title' }
-  | { type: 'grabbable' };
-
-function tell(port: MessagePort | undefined, message: ToFrame) {
-  port?.postMessage(message);
-}
-
-export type Grab = Pick<GrabMessage, 'free' | 'phase' | 'touch'> & {
-  at: { x: number; y: number };
-};
-
 type Phase = 'arrived' | 'closed' | 'drawn' | 'sized' | 'waiting';
 
-const FRAME_SANDBOX = 'allow-scripts allow-forms';
-
-export type FrameCall = (
-  method: string,
-  args: unknown,
-  active: boolean
-) => Promise<unknown>;
-
-async function answer(
-  { active, args, method }: { active: boolean; args: unknown; method: string },
-  onCall?: FrameCall
-) {
-  try {
-    if (!onCall) {
-      throw new Error(`lab.${method} isn’t available here.`);
-    }
-
-    return { value: await onCall(method, args, active) };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
-  }
-}
-
-function openLink(url: string, html: string) {
-  const written = html.replaceAll('&amp;', '&');
-
-  const linked = ['"', "'"].some((quote) =>
-    written.includes(`href=${quote}${url}${quote}`)
-  );
-
-  if (linked && url.startsWith('https://')) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-}
-
-type View = FrameView & {
-  html: string;
-  past: boolean;
-  run: number;
-  scripts: boolean;
-  title: string;
+type Handlers = FrameHandlers & {
+  height?: (height: number) => void;
+  watch?: (onSaved: (key?: string) => void) => () => void;
 };
 
-function renderMessage({ html, past, run, scripts, title, ...view }: View) {
-  return {
-    dark: view.dark,
-    html: framed(html, view),
-    keep: !past,
-    run,
-    scripts,
-    title,
-    type: 'render' as const,
-  };
-}
+const unheard: Handlers = {};
+
+const FRAME_SANDBOX = 'allow-scripts allow-forms';
 
 export function SandboxFrame({
   arriving = false,
@@ -165,16 +40,7 @@ export function SandboxFrame({
   height: fixed,
   html,
   kit,
-  onCall,
-  onError,
-  onGrab,
-  onHeight,
-  onHeld,
-  onPicked,
-  onSend,
-  onSettled,
-  onTested,
-  onWatch,
+  on = unheard,
   past = false,
   picking = false,
   place,
@@ -191,16 +57,7 @@ export function SandboxFrame({
   height?: number;
   html: string;
   kit?: number;
-  onCall?: FrameCall;
-  onError?: (message: string) => void;
-  onGrab?: (grab: Grab) => void;
-  onHeight?: (height: number) => void;
-  onHeld?: () => void;
-  onPicked?: (part: AppPart) => void;
-  onSend?: (text: string) => void;
-  onSettled?: (blank: boolean) => void;
-  onTested?: (problem: string) => void;
-  onWatch?: (onSaved: (key?: string) => void) => () => void;
+  on?: Handlers;
   past?: boolean;
   picking?: boolean;
   place?: string;
@@ -214,7 +71,7 @@ export function SandboxFrame({
 
   const frame = useRef<HTMLIFrameElement>(null);
   const joined = useRef<Window>(undefined);
-  const port = useRef<MessagePort>(undefined);
+  const port = useRef<FramePort>(undefined);
   const latest = useRef<View>({
     dark,
     fill,
@@ -226,20 +83,8 @@ export function SandboxFrame({
     title,
     tweaks,
   });
-  const props = {
-    onCall,
-    onError,
-    onGrab,
-    onHeld,
-    onPicked,
-    onSend,
-    onSettled,
-    onTested,
-    picking,
-    test,
-  };
+  const props = { on, picking, test };
   const live = useRef(props);
-  const grabbed = useRef({ left: 0, top: 0, x: 0, y: 0 });
   const reported = useRef(false);
 
   const [kept] = useState(() => keptHeight(place));
@@ -249,6 +94,8 @@ export function SandboxFrame({
     from !== undefined || (place !== undefined && kept === undefined)
   );
   const [watching, setWatching] = useState(false);
+
+  const { height: onHeight, watch: onWatch } = on;
 
   const sized = phase === 'arrived' || phase === 'sized';
 
@@ -269,21 +116,21 @@ export function SandboxFrame({
       run: latest.current.run + 1,
       scripts,
     };
-    tell(port.current, renderMessage(latest.current));
+    port.current?.tell(renderMessage(latest.current));
   }, [fill, html, kit, past, scripts]);
 
   useEffect(() => {
-    tell(port.current, { on: picking, type: 'picking' });
+    port.current?.tell({ on: picking, type: 'picking' });
   }, [picking]);
 
   useEffect(() => {
     latest.current = { ...latest.current, title };
-    tell(port.current, { title, type: 'title' });
+    port.current?.tell({ title, type: 'title' });
   }, [title]);
 
   useEffect(() => {
     latest.current = { ...latest.current, dark, tweaks };
-    tell(port.current, {
+    port.current?.tell({
       dark,
       theme: frameTheme(latest.current.html, { dark, tweaks }),
       type: 'theme',
@@ -311,49 +158,16 @@ export function SandboxFrame({
   useEffect(
     () =>
       watching
-        ? onWatch?.((key) => tell(port.current, { key, type: 'saved' }))
+        ? onWatch?.((key) => port.current?.tell({ key, type: 'saved' }))
         : undefined,
     [onWatch, watching]
   );
 
   useEffect(() => () => port.current?.close(), []);
 
-  const relayGrab = ({
-    free,
-    left,
-    phase: step,
-    top,
-    touch,
-    x,
-    y,
-  }: GrabMessage) => {
-    if (step === 'start') {
-      const box = frame.current?.getBoundingClientRect();
-
-      grabbed.current = {
-        left: left + (box?.left ?? 0),
-        top: top + (box?.top ?? 0),
-        x,
-        y,
-      };
-    }
-
-    const start = grabbed.current;
-    const zoom = pageZoom(window);
-
-    live.current.onGrab?.({
-      at: {
-        x: start.left + (x - start.x) / zoom,
-        y: start.top + (y - start.y) / zoom,
-      },
-      free,
-      phase: step,
-      touch,
-    });
-  };
-
   const connect = () => {
-    const target = frame.current?.contentWindow;
+    const element = frame.current;
+    const target = element?.contentWindow;
 
     if (port.current) {
       port.current.close();
@@ -366,103 +180,20 @@ export function SandboxFrame({
       setPhase('waiting');
     }
 
-    if (!target) {
+    if (!element || !target) {
       return;
     }
 
-    const channel = new MessageChannel();
-
-    channel.port1.addEventListener('message', ({ data }) => {
-      const message = messageSchema.safeParse(data).data;
-
-      if (
-        !message ||
-        ('run' in message && message.run !== latest.current.run)
-      ) {
-        return;
-      }
-
-      switch (message.type) {
-        case 'call':
-          void answer(message, live.current.onCall).then((reply) =>
-            tell(channel.port1, {
-              ...reply,
-              id: message.id,
-              type: 'reply',
-            })
-          );
-          break;
-        case 'error':
-          live.current.onError?.(message.message);
-          break;
-        case 'grab':
-          relayGrab(message);
-          break;
-        case 'held':
-          live.current.onHeld?.();
-          break;
-        case 'open':
-          if (navigator.userActivation.isActive) {
-            openLink(message.url, latest.current.html);
-          }
-
-          break;
-        case 'picked':
-          live.current.onPicked?.(message);
-          break;
-        case 'ready':
-          tell(channel.port1, renderMessage(latest.current));
-          break;
-        case 'send':
-          if (navigator.userActivation.isActive) {
-            live.current.onSend?.(message.text);
-          }
-
-          break;
-        case 'settled':
-          live.current.onSettled?.(message.blank);
-
-          if (live.current.test) {
-            tell(channel.port1, {
-              steps: live.current.test,
-              type: 'test',
-            });
-          }
-
-          break;
-        case 'shown':
-          advance(['waiting'], 'drawn');
-
-          if (live.current.onGrab) {
-            tell(channel.port1, { type: 'grabbable' });
-          }
-
-          if (live.current.picking) {
-            tell(channel.port1, { on: true, type: 'picking' });
-          }
-
-          break;
-        case 'size':
-          advance(['drawn', 'waiting'], 'sized');
-          setHeight(Math.min(Math.max(message.height, MIN_HEIGHT), MAX_HEIGHT));
-          break;
-        case 'tested':
-          live.current.onTested?.(message.problem);
-          break;
-        case 'watch':
-          setWatching(true);
-          break;
-        default:
-          assertNever(message);
-      }
-    });
-
-    channel.port1.start();
-
     joined.current = target;
-    port.current = channel.port1;
-
-    target.postMessage({ type: 'lab:connect' }, '*', [channel.port2]);
+    port.current = connectFrame(element, target, {
+      current: () => ({ ...live.current, view: latest.current }),
+      onShown: () => advance(['waiting'], 'drawn'),
+      onSize: (next) => {
+        advance(['drawn', 'waiting'], 'sized');
+        setHeight(Math.min(Math.max(next, MIN_HEIGHT), MAX_HEIGHT));
+      },
+      onWatch: () => setWatching(true),
+    });
   };
 
   if (phase === 'closed') {

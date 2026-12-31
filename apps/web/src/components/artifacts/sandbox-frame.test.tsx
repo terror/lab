@@ -1,10 +1,10 @@
 import { setStorageUser } from '@/lib/storage';
+import { openRunner } from '@/test/frame';
 import { captureFrame } from '@/test/helpers';
 import bridge from '@lab/app-kit/bridge.js?raw';
 import grabber from '@lab/app-kit/grabber.js?raw';
 import lab from '@lab/app-kit/lab.js?raw';
 import picker from '@lab/app-kit/picker.js?raw';
-import runner from '@lab/app-kit/runner.js?raw';
 import sources from '@lab/app-kit/source.js?raw';
 import store from '@lab/app-kit/store.js?raw';
 import { callScript, scriptElement } from '@lab/app-kit/template';
@@ -142,12 +142,14 @@ test('calls from the frame get the handler’s answer or its error', async () =>
   await render(
     <SandboxFrame
       html='foo'
-      onCall={async (method, args, active) => {
-        if (method === 'bar' && active) {
-          return args;
-        }
+      on={{
+        call: async (method, args, active) => {
+          if (method === 'bar' && active) {
+            return args;
+          }
 
-        throw new Error('baz');
+          throw new Error('baz');
+        },
       }}
       title='qux'
     />
@@ -192,10 +194,12 @@ test('an app that watches its data hears about saves until it closes', async () 
   const screen = await render(
     <SandboxFrame
       html='foo'
-      onWatch={(onSaved) => {
-        onSaved('bar');
+      on={{
+        watch: (onSaved) => {
+          onSaved('bar');
 
-        return stop;
+          return stop;
+        },
       }}
       title='baz'
     />
@@ -343,37 +347,9 @@ test('an app says whether it drew anything', async () => {
 });
 
 async function connectRunner(port: MessagePort) {
-  const frame = document.createElement('iframe');
+  const { target } = await openRunner();
 
-  onTestFinished(() => frame.remove());
-
-  const run = callScript([runner], 'startRunner', {
-    bridge: scriptElement(
-      callScript([lab, sources, store, picker, bridge], 'startBridge', {
-        messageLength: 1,
-        settledMs: 0,
-      })
-    ),
-    errorLength: 100,
-    messageLength: 1,
-    prefetch: '',
-  });
-
-  frame.srcdoc = `<iframe id='a'></iframe><iframe id='b'></iframe>${scriptElement(run)}`;
-
-  const opened = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await opened;
-
-  frame.contentDocument?.defaultView?.postMessage(
-    { type: 'lab:connect' },
-    '*',
-    [port]
-  );
+  target.postMessage({ type: 'lab:connect' }, '*', [port]);
 }
 
 test('a version that breaks as it loads leaves the last one that worked in place', async () => {
@@ -430,8 +406,10 @@ test('an error from the version being replaced is not blamed on the new one', as
   const app = (html: string, version: number) => (
     <SandboxFrame
       html={html}
-      onError={() => heard.push(`error ${version}`)}
-      onSettled={() => heard.push(`settled ${version}`)}
+      on={{
+        error: () => heard.push(`error ${version}`),
+        settled: () => heard.push(`settled ${version}`),
+      }}
       title='foo'
     />
   );

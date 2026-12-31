@@ -24,7 +24,7 @@ function AppCover({
     chat ? undefined : artifactId
   );
 
-  const onCall = useMemo(
+  const call = useMemo(
     () => previewCalls(artifactCalls(conversationId, artifactId)),
     [artifactId, conversationId]
   );
@@ -45,7 +45,7 @@ function AppCover({
           fill
           html={html}
           kit={artifact.kit}
-          onCall={onCall}
+          on={{ call }}
           title={title}
         />
       </span>
