@@ -9,7 +9,10 @@ import { policy } from '../core/policy';
 
 const table = schema.usageEvent;
 
-export const spendSchema = z.number().positive().max(1_000_000);
+export const spendSchema = z
+  .number()
+  .positive()
+  .max(1_000_000, 'Enter an amount up to $1,000,000');
 
 const thisMonth = gte(table.createdAt, sql`date_trunc('month', now())`);
 

@@ -5,7 +5,7 @@ import {
 import { ListStatus } from '@/components/shared/load-error';
 import { ProviderLogo } from '@/components/shared/provider-logo';
 import { Button } from '@/components/ui/button';
-import { FieldDescription } from '@/components/ui/field';
+import { FieldDescription, FieldError } from '@/components/ui/field';
 import { type Provider, providersQueryOptions } from '@/lib/data/providers';
 import { LOCAL } from '@lab/protocol/local';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -64,7 +64,7 @@ function ProviderForm({ provider }: { provider: Provider }) {
 
   const { queryKey } = providersQueryOptions;
 
-  const { change, connect, ready, values } = useProviderForm(provider, {
+  const { change, connect, error, ready, values } = useProviderForm(provider, {
     onSaved: (id) =>
       queryClient.setQueryData(queryKey, (current) =>
         current?.map((one) =>
@@ -107,6 +107,7 @@ function ProviderForm({ provider }: { provider: Provider }) {
           Save
         </Button>
       </div>
+      <FieldError>{error}</FieldError>
     </form>
   );
 }

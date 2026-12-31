@@ -60,8 +60,15 @@ test('a provider is picked by searching for it, and keeps its key when saving fa
   await screen.getByLabelText('Access token').fill('bar');
   await screen.getByRole('button', { name: 'Add', exact: true }).click();
 
-  await expect.element(screen.getByText('qux')).toBeVisible();
+  await expect
+    .element(screen.getByRole('dialog').getByRole('alert'))
+    .toHaveTextContent('qux');
   await expect.element(screen.getByLabelText('API key')).toHaveValue('bar');
+
+  await screen.getByRole('button', { name: 'Change' }).click();
+  await screen.getByRole('option', { name: 'Baz' }).click();
+
+  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
 });
 
 test('a provider saved after its dialog closed leaves the next one open', async () => {

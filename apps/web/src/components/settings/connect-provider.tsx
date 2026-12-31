@@ -13,11 +13,13 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { fieldMessage } from '@/lib/data/client';
 import {
   type Provider,
   connectProvider,
@@ -25,6 +27,8 @@ import {
 } from '@/lib/data/providers';
 import { withinSentence } from '@/lib/format';
 import { useState } from 'react';
+
+const fieldStatuses = [400];
 
 function kindGroups(providers: readonly Provider[]) {
   return [
@@ -78,10 +82,12 @@ export function ProviderField({
 }
 
 function ProviderFields({
+  error,
   onChange,
   provider,
   values,
 }: {
+  error: string | undefined;
   onChange: (id: string, value: string) => void;
   provider: Provider;
   values: Record<string, string>;
@@ -97,6 +103,7 @@ function ProviderFields({
           values={values}
         />
       ))}
+      <FieldError>{error}</FieldError>
       <FieldDescription>
         {provider.about ?? 'Stored encrypted and only used by this server.'}
       </FieldDescription>
@@ -107,11 +114,13 @@ function ProviderFields({
 function ProviderPicker({
   editing,
   onChange,
+  pending,
   provider,
   providers,
 }: {
   editing: boolean;
   onChange: (id: string | undefined) => void;
+  pending: boolean;
   provider: Provider | undefined;
   providers: Provider[];
 }) {
@@ -126,6 +135,7 @@ function ProviderPicker({
           </span>
           {!editing && (
             <Button
+              disabled={pending}
               onClick={() => onChange(undefined)}
               size='sm'
               type='button'
@@ -199,13 +209,17 @@ export function useProviderForm(
     });
 
     onSaved?.(id);
-  });
+  }, fieldStatuses);
 
   return {
     change: (id: string, value: string) =>
       setChanged((current) => ({ ...current, [id]: value })),
-    clear: () => setChanged({}),
+    clear: () => {
+      setChanged({});
+      connect.reset();
+    },
     connect,
+    error: fieldMessage(connect.error, fieldStatuses),
     ready:
       provider !== undefined &&
       !provider.fields.some(
@@ -229,7 +243,8 @@ export function ConnectDialog({
 
   const provider = providers.find(({ id }) => id === selected);
 
-  const { change, clear, connect, ready, values } = useProviderForm(provider);
+  const { change, clear, connect, error, ready, values } =
+    useProviderForm(provider);
 
   const onSubmit = () => {
     if (provider) {
@@ -255,11 +270,13 @@ export function ConnectDialog({
                 setSelected(id);
                 clear();
               }}
+              pending={connect.isPending}
               provider={provider}
               providers={providers}
             />
             {provider && (
               <ProviderFields
+                error={error}
                 onChange={change}
                 provider={provider}
                 values={values}
