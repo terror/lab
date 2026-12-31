@@ -140,14 +140,15 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
 ## Scheduled tasks
 
-| Command                       | What it does                              |
-| ----------------------------- | ----------------------------------------- |
-| `schedules`                   | See your scheduled tasks                  |
-| `schedules run TASK`          | Run one now                               |
-| `schedules pause TASK`        | Pause one                                 |
-| `schedules resume TASK`       | Resume one                                |
-| `schedules rename TASK TITLE` | Rename one                                |
-| `schedules delete TASK`       | Delete one. `--yes` to not be asked first |
+| Command                              | What it does                              |
+| ------------------------------------ | ----------------------------------------- |
+| `schedules`                          | See your scheduled tasks                  |
+| `schedules create TITLE WHEN PROMPT` | Schedule something for Lab to do          |
+| `schedules run TASK`                 | Run one now                               |
+| `schedules pause TASK`               | Pause one                                 |
+| `schedules resume TASK`              | Resume one                                |
+| `schedules rename TASK TITLE`        | Rename one                                |
+| `schedules delete TASK`              | Delete one. `--yes` to not be asked first |
 
 ## People
 
