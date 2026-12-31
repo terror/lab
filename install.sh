@@ -9,6 +9,13 @@ fail() {
   exit 1
 }
 
+quote() {
+  case $1 in
+    *[!A-Za-z0-9_./-]*) printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")" ;;
+    *) printf %s "$1" ;;
+  esac
+}
+
 secret() {
   od -A n -t x1 -N 32 /dev/urandom | tr -d ' \n'
 }
@@ -51,7 +58,7 @@ connect() {
     exec "$folder/lab" sign-in "$1" < /dev/tty
   fi
 
-  echo "Run \`$folder/lab sign-in $1\` to sign in."
+  echo "Run \`$(quote "$folder")/lab sign-in $1\` to sign in."
   exit
 }
 
@@ -60,6 +67,7 @@ main() {
 
   directory=${LAB_DIRECTORY:-$HOME/lab}
   port=${LAB_PORT:-3000}
+  quoted=$(quote "$directory")
 
   command -v docker > /dev/null ||
     fail 'Lab needs Docker. Install it from https://docs.docker.com/get-docker'
@@ -77,19 +85,56 @@ main() {
   fi
 
   if [ -e "$directory/.env" ]; then
-    if "$directory/lab" start --help > /dev/null 2>&1; then
-      fail "Lab is already in $directory. Run \`$directory/lab start\` to start it, or \`$directory/lab update\` to update it."
+    works=false
+    ! "$directory/lab" start --help > /dev/null 2>&1 || works=true
+
+    new=true
+    ! docker volume inspect lab-server_postgres > /dev/null 2>&1 || new=false
+
+    moved=$new
+    [ ! -e "$directory/.moved" ] || moved=true
+
+    if $works && ! $moved; then
+      fail "Lab is already in $directory. Run \`$quoted/lab start\` to start it, or \`$quoted/lab update\` to update it."
     fi
 
     cd "$directory"
     version=$(sed -n 's/^LAB_VERSION=//p' .env)
-    download lab
-    chmod +x lab
-    exec ./lab start
+
+    [ -e compose.yaml ] || download compose.yaml
+
+    if ! $works; then
+      download lab
+      chmod +x lab
+    fi
+
+    $moved || exec ./lab start
+
+    ! $new || ./lab backups | grep '^[0-9]' | tail -n 1 > .moved
+
+    backup=$(cat .moved)
+
+    [ -z "$backup" ] || echo "Your chats are in the backup $backup"
+
+    echo "Starting Lab $version with the settings in $directory"
+
+    ./lab start || fail "Lab did not start. Fix what is above, then run this again to get your chats back."
+
+    rm .moved
+
+    [ -z "$backup" ] ||
+      echo "To get your chats back, run \`$quoted/lab restore $backup\`."
+
+    exit
   fi
 
   [ -z "$(ls -A "$directory/backups" 2> /dev/null)" ] ||
-    fail "$directory/.env is missing. It holds Lab's settings and secrets, so put it back from a copy, such as the one you keep with your backups."
+    fail "$directory/.env is missing. It holds Lab's settings and secrets, so put it back from a copy, such as the one you keep with your backups.
+Without a copy, you can still get your chats and files back:
+  1. Move $directory/backups somewhere else and run this again.
+  2. Copy your backups into the new $directory/backups.
+  3. Run \`$quoted/lab restore\` with the name of the newest one.
+Then sign in, add your keys and connect your accounts again."
 
   other=$(
     docker ps --all --filter label=com.docker.compose.project=lab-server \
@@ -165,7 +210,7 @@ EOF
 
   ./lab start
 
-  echo "Run \`$directory/lab\` to see how to update it, back it up and more."
+  echo "Run \`$quoted/lab\` to see how to update it, back it up and more."
 }
 
 main "$@"

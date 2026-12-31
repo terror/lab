@@ -13,7 +13,7 @@ export TARGET
 
 bin/build-cli
 
-LAB_DIRECTORY=$(mktemp -d)/lab
+LAB_DIRECTORY="$(mktemp -d)/my lab"
 
 export LAB_ADMIN_EMAIL=foo@example.com
 export LAB_DIRECTORY
@@ -181,6 +181,22 @@ grep "^LAB_VERSION=next$" .env
 test -z "$(docker image ls --quiet "$LAB_IMAGE:$version")"
 docker tag "$LAB_IMAGE:next" "$LAB_IMAGE:$version"
 docker tag "$LAB_IMAGE:next-computer" "$LAB_IMAGE:$version-computer"
+
+docker compose --profile "*" down --volumes
+rm compose.yaml
+newest=$(./lab backups | tail -n 1)
+perl -pi -e 's/^LAB_VERSION=.*/LAB_VERSION=broken/' .env
+
+if sh "$OLDPWD/install.sh"; then
+  exit 1
+fi
+
+VERSION=$version perl -pi -e 's/^LAB_VERSION=.*/LAB_VERSION=$ENV{VERSION}/' .env
+sh "$OLDPWD/install.sh" | tee "$LAB_DIRECTORY.log"
+grep "/lab restore $newest\`.$" "$LAB_DIRECTORY.log"
+eval "$(grep "^To get your chats back" "$LAB_DIRECTORY.log" | cut -d '`' -f 2)"
+./lab restore "$backup"
+test "$(query 'select value from foo')" = bar
 
 ./lab uninstall --yes | grep "Lab is gone"
 test -z "$(docker volume ls --quiet --filter label=com.docker.compose.project=lab-server)"
