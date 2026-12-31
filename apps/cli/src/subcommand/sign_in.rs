@@ -13,7 +13,7 @@ impl SignIn {
       error::SignInHere,
     }
 
-    let previous = Account::load()?;
+    let previous = Account::load().ok().flatten();
 
     let origin = self
       .address
