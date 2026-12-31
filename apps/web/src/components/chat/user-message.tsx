@@ -175,7 +175,11 @@ export function VersionSwitcher({ chats, index }: Versions) {
   );
 }
 
-function AttachedFile({ name, uploadId }: BubbleFile) {
+function AttachedFile({
+  name,
+  sent,
+  uploadId,
+}: BubbleFile & { sent: boolean }) {
   if (!uploadId) {
     return <FileChip name={name} />;
   }
@@ -183,7 +187,9 @@ function AttachedFile({ name, uploadId }: BubbleFile) {
   const kind = documentKindOf(name);
 
   if (kind) {
-    return <DocumentCard kind={kind} name={name} uploadId={uploadId} />;
+    return (
+      <DocumentCard kind={kind} name={name} sent={sent} uploadId={uploadId} />
+    );
   }
 
   return <FileChip href={uploadUrl(uploadId)} name={name} />;
@@ -365,7 +371,11 @@ export function UserMessage({
         {bubble.files.length > 0 && (
           <div className={attached}>
             {bubble.files.map((file, index) => (
-              <AttachedFile key={index} {...file} />
+              <AttachedFile
+                key={index}
+                {...file}
+                sent={entryId !== undefined}
+              />
             ))}
           </div>
         )}

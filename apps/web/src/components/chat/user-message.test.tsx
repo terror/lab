@@ -1,6 +1,12 @@
 import '@/index.css';
 import type { UserBubble } from '@/lib/chat/bubbles';
-import { emulateTouch, renderWithQuery } from '@/test/helpers';
+import { ToolConversation } from '@/lib/chat/tool-history';
+import {
+  emulateTouch,
+  renderWithQuery,
+  renderWithRouter,
+  stubFetch,
+} from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -42,6 +48,37 @@ test('a queued message says so after its text and can be cancelled', async () =>
     cancels: onCancel.mock.calls.length,
     text: screen.container.textContent,
   }).toEqual({ cancels: 1, text: 'barQueued' });
+});
+
+test('a document can be edited once its message is sent', async () => {
+  stubFetch(() => Response.json({ documents: [] }));
+
+  const file = { name: 'foo.docx', uploadId: 'bar' };
+
+  const { screen } = await renderWithRouter(() => (
+    <ToolConversation value={1}>
+      <QueuedMessage bubble={{ ...bubble, files: [file] }} />
+      <UserMessage
+        bubble={{ ...bubble, files: [{ ...file, name: 'baz.docx' }] }}
+        entryId={2}
+      />
+    </ToolConversation>
+  ));
+
+  const edit = screen.getByRole('link', { name: 'Edit' });
+
+  await screen.getByRole('button', { name: 'Open foo.docx' }).click();
+
+  await expect
+    .element(
+      screen.getByText('You can edit this file once Lab gets to the message.')
+    )
+    .toBeVisible();
+  await expect.element(edit).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await screen.getByRole('button', { name: 'Open baz.docx' }).click();
+  await expect.element(edit).toBeVisible();
 });
 
 test('what a message points at is marked, and Lab only in a shared chat', async () => {

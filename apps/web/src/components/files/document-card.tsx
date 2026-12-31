@@ -48,13 +48,45 @@ const shapes: Record<DocumentKind, string> = {
   xlsx: 'h-44 w-64',
 };
 
+function EditDocument({
+  conversationId,
+  sent,
+  uploadId,
+}: {
+  conversationId: number;
+  sent: boolean;
+  uploadId: string;
+}) {
+  if (!sent) {
+    return (
+      <p className='mr-auto self-center text-muted-foreground'>
+        You can edit this file once Lab gets to the message.
+      </p>
+    );
+  }
+
+  return (
+    <Button asChild variant='outline'>
+      <Link
+        params={{ conversationId, uploadId }}
+        to='/documents/$conversationId/$uploadId'
+      >
+        <Pencil aria-hidden='true' />
+        Edit
+      </Link>
+    </Button>
+  );
+}
+
 export function DocumentCard({
   kind,
   name,
+  sent = true,
   uploadId,
 }: {
   kind: DocumentKind;
   name: string;
+  sent?: boolean;
   uploadId: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -95,15 +127,11 @@ export function DocumentCard({
         action={
           kind !== 'pdf' &&
           conversationId !== undefined && (
-            <Button asChild variant='outline'>
-              <Link
-                params={{ conversationId, uploadId }}
-                to='/documents/$conversationId/$uploadId'
-              >
-                <Pencil aria-hidden='true' />
-                Edit
-              </Link>
-            </Button>
+            <EditDocument
+              conversationId={conversationId}
+              sent={sent}
+              uploadId={uploadId}
+            />
           )
         }
         name={name}
