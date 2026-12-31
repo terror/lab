@@ -46,12 +46,10 @@ test('inviting someone lists them and offers a link to copy', async () => {
   await expect.element(screen.getByText('Link copied.')).toBeVisible();
   await expect.element(screen.getByText('Invited Jan 2')).toBeVisible();
 
-  const [, init] = fetch.mock.calls.at(-1) ?? [];
-
-  expect([
-    copy.mock.calls,
-    typeof init?.body === 'string' && JSON.parse(init.body),
-  ]).toEqual([[[window.location.origin]], { email: 'foo@bar.com' }]);
+  expect([copy.mock.calls, sent(fetch, 'POST')]).toEqual([
+    [[window.location.origin]],
+    [['POST', '/api/people/invites', JSON.stringify({ email: 'foo@bar.com' })]],
+  ]);
 });
 
 test('a canceled invite comes back with Undo, even after leaving the page', async () => {

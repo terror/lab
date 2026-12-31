@@ -34,12 +34,9 @@ test('a memory is added from a dialog', async () => {
     .element(screen.getByRole('form', { name: 'Add memory' }))
     .not.toBeInTheDocument();
 
-  const [, init] = fetch.mock.calls.at(-1) ?? [];
-
-  expect(typeof init?.body === 'string' && JSON.parse(init.body)).toEqual({
-    details: '',
-    text: 'foo',
-  });
+  expect(sent(fetch, 'POST')).toEqual([
+    ['POST', '/api/memory', JSON.stringify({ details: '', text: 'foo' })],
+  ]);
 });
 
 test('a memory is edited from a dialog', async () => {

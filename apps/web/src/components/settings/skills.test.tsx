@@ -1,5 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, requestUrl, sent, stubFetch } from '@/test/helpers';
+import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -30,14 +30,22 @@ test('a new skill is created in a dialog', async () => {
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
-  const [, init] = fetch.mock.calls.at(-1) ?? [];
-
   expect({
-    body: typeof init?.body === 'string' && JSON.parse(init.body),
     form: screen.getByRole('form', { name: 'Skill' }).query(),
+    sent: sent(fetch, 'POST'),
   }).toEqual({
-    body: { description: 'bar', instructions: 'baz', name: 'foo' },
     form: null,
+    sent: [
+      [
+        'POST',
+        '/api/skills',
+        JSON.stringify({
+          description: 'bar',
+          instructions: 'baz',
+          name: 'foo',
+        }),
+      ],
+    ],
   });
 });
 
@@ -105,17 +113,9 @@ test('a skill is edited in a dialog', async () => {
     .element(screen.getByRole('form', { name: 'Skill' }))
     .not.toBeInTheDocument();
 
-  const [input, init] = fetch.mock.calls.at(-1) ?? [];
-
-  expect({
-    body: typeof init?.body === 'string' && JSON.parse(init.body),
-    method: init?.method,
-    path: input && requestUrl(input).pathname,
-  }).toEqual({
-    body: { name: 'quux' },
-    method: 'PATCH',
-    path: '/api/skills/qux',
-  });
+  expect(sent(fetch, 'PATCH')).toEqual([
+    ['PATCH', '/api/skills/qux', JSON.stringify({ name: 'quux' })],
+  ]);
 });
 
 test('a deleted skill comes back with Undo, even after leaving the page', async () => {
