@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, eq, inArray, max } from 'drizzle-orm';
+import { type SQL, and, eq, inArray, max } from 'drizzle-orm';
 
 import type { Reader, Transaction } from '../core/db';
 import { purged } from '../core/records';
@@ -68,6 +68,37 @@ const cleared = {
   ]: (typeof schema)[Name];
 };
 
+async function removeFiles(tx: Transaction, id: ConversationId, only?: SQL) {
+  const { document, documentVersion, libraryItem } = schema;
+
+  const items = await tx
+    .delete(libraryItem)
+    .where(and(eq(libraryItem.conversationId, id), only))
+    .returning({
+      entryId: libraryItem.entryId,
+      uploadId: libraryItem.uploadId,
+    });
+
+  const edited = tx
+    .select({ id: document.id })
+    .from(document)
+    .where(
+      inArray(
+        document.entryId,
+        items.map(({ entryId }) => entryId)
+      )
+    );
+
+  const versions = await tx
+    .delete(documentVersion)
+    .where(inArray(documentVersion.documentId, edited))
+    .returning({ uploadId: documentVersion.uploadId });
+
+  await tx.delete(document).where(inArray(document.id, edited));
+
+  return [...items, ...versions].flatMap(({ uploadId }) => uploadId ?? []);
+}
+
 async function clearBranched(tx: Transaction, id: ConversationId) {
   await tx
     .update(table)
@@ -93,12 +124,7 @@ async function clearBranched(tx: Transaction, id: ConversationId) {
     .delete(messageText)
     .where(and(eq(messageText.conversationId, id), unshown(messageText)));
 
-  const dropped = await tx
-    .delete(libraryItem)
-    .where(and(eq(libraryItem.conversationId, id), unshown(libraryItem)))
-    .returning({ uploadId: libraryItem.uploadId });
-
-  return dropped.flatMap(({ uploadId }) => uploadId ?? []);
+  return removeFiles(tx, id, unshown(libraryItem));
 }
 
 export async function removeChat(
@@ -109,14 +135,7 @@ export async function removeChat(
     return clearBranched(tx, id);
   }
 
-  const { libraryItem } = trimmed;
-
-  const items = await tx
-    .select({ uploadId: libraryItem.uploadId })
-    .from(libraryItem)
-    .where(eq(libraryItem.conversationId, id));
-
-  const attached = items.flatMap(({ uploadId }) => uploadId ?? []);
+  const attached = await removeFiles(tx, id);
 
   const [row] = await tx
     .delete(table)
