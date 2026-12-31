@@ -6,7 +6,8 @@ import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db } from '../core/db';
 import { contains, follows, keepsApps, notTrashed } from '../core/records';
 import { closeStreams } from '../http/user-streams';
-import { appPipeline, kept, listApps, readArtifact } from './apps';
+import { readArtifact } from '../transcript/artifacts';
+import { appPipeline, kept, listApps } from './apps';
 import { addToHome } from './home';
 
 const app = schema.app;

@@ -12,15 +12,10 @@ import { workspaceOf } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { chosenChange } from '../models/models';
+import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import {
-  ownedChat,
-  readChat,
-  readableChat,
-  requestTitle,
-  startOnce,
-} from './actions';
+import { readChat, requestTitle, startOnce } from './actions';
 import { answerAsks } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {

@@ -3,8 +3,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { failure, int, opt } from '@lab/harness';
 
 import { toConversationId } from '../core/ids';
+import { readArtifact } from '../transcript/artifacts';
 import { requirePayer } from '../transcript/payer';
-import { readArtifact } from './apps';
 import { appChat } from './reach';
 
 export const chatParameter = opt(

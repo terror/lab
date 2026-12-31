@@ -11,7 +11,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { type Transaction, db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { canOpenApp } from '../core/records';
-import { readArtifact } from './apps';
+import { readArtifact } from '../transcript/artifacts';
 
 const PHONE_GAP = 16;
 

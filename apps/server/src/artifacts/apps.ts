@@ -5,12 +5,7 @@ import type {
   EntryRecord,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import {
-  AppDeletionEntry,
-  AppEntry,
-  ArtifactsDoc,
-  deleteArtifact,
-} from '@lab/harness';
+import { AppDeletionEntry, AppEntry, deleteArtifact } from '@lab/harness';
 import { readDetails } from '@lab/protocol/details';
 import { writesApp } from '@lab/protocol/tools';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
@@ -135,16 +130,6 @@ async function lastChange(id: ConversationId, artifactId: string) {
   }
 
   return undefined;
-}
-
-export async function readArtifact(
-  conversationId: ConversationId,
-  artifactId: string,
-  context = BACKGROUND_CONTEXT
-) {
-  const doc = await harness().snapshot(ArtifactsDoc, conversationId, context);
-
-  return doc?.artifacts[artifactId];
 }
 
 export const kept = isNull(table.deletedAt);

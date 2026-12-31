@@ -1,91 +1,41 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation } from '@earendil-works/pi-durable';
 import { setTweaks } from '@lab/app-kit/tweaks';
-import { type Artifact, changeArtifact } from '@lab/harness';
-import {
-  ARTIFACT_ID_CHARACTERS,
-  ARTIFACT_ID_LENGTH,
-  ARTIFACT_TITLE_LENGTH,
-} from '@lab/protocol/details';
-import {
-  APP_ERROR_LENGTH,
-  SOURCE_NAME_LENGTH,
-  STORE_KEY_LENGTH,
-  STORE_VALUE_LENGTH,
-} from '@lab/protocol/lengths';
+import { changeArtifact } from '@lab/harness';
+import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
+import { APP_ERROR_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
-import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { sharing } from '../chats/sharing';
+import { db } from '../core/db';
+import { canOpen } from '../core/records';
+import { fileHeaders } from '../files/headers';
+import { found } from '../http/found';
+import { rateLimit } from '../http/limits';
+import { appId, appParams, positiveId, validator } from '../http/validator';
 import {
+  artifact,
   changeableApp,
   ownedChat,
   readableApp,
   readableChat,
-} from '../chats/actions';
-import { sharing } from '../chats/sharing';
-import { db } from '../core/db';
-import { canOpen } from '../core/records';
-import { report } from '../core/report';
-import { fileHeaders } from '../files/headers';
-import { found } from '../http/found';
-import { rateLimit } from '../http/limits';
-import { idParam, positiveId, validator } from '../http/validator';
+} from '../transcript/gates';
 import { checkSpend } from '../usage/spend';
-import { deleteApp, readArtifact } from './apps';
+import { deleteApp } from './apps';
 import { ASK_PROMPT_LENGTH, askModel } from './ask';
 import { appImage, copyArtifact } from './copy';
-import { holidaysQuery, readHolidays } from './holidays';
 import { addToHome, removeFromHome } from './home';
 import { appPeople, isGuest, leaveApp, setAppPeople } from './people';
 import { pinArtifact, seeArtifact, unpinArtifact } from './pins';
-import { ratesQuery, readRates } from './rates';
-import { streamSaves } from './saves';
-import { listSources, readSource, removeSource } from './sources';
-import { deleteValue, readValue, saveValue } from './state';
 import { reportTrial } from './trial';
 import { restoreVersion, versionsOf } from './versions';
-import { readWeather, weatherQuery } from './weather';
-
-const artifactIds = new RegExp(
-  `^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`
-);
-
-async function live<T>(reading: Promise<T>, subject: string) {
-  try {
-    return await reading;
-  } catch (error) {
-    report(error);
-
-    throw new HTTPException(502, {
-      message: `The ${subject} couldn’t be loaded.`,
-    });
-  }
-}
-
-const artifactParams = validator(
-  'param',
-  z.object({
-    artifactId: z.string().regex(artifactIds),
-    id: positiveId,
-  })
-);
-
-const sourceParams = validator(
-  'param',
-  z.object({
-    artifactId: z.string().regex(artifactIds),
-    id: positiveId,
-    name: z.string().min(1).max(SOURCE_NAME_LENGTH),
-  })
-);
 
 const versionParams = validator(
   'param',
   z.object({
-    artifactId: z.string().regex(artifactIds),
+    artifactId: appId,
     id: positiveId,
     version: positiveId,
   })
@@ -94,7 +44,7 @@ const versionParams = validator(
 const imageParams = validator(
   'param',
   z.object({
-    artifactId: z.string().regex(artifactIds),
+    artifactId: appId,
     id: positiveId,
     image: positiveId,
   })
@@ -105,24 +55,6 @@ const changing = validator(
   z.object({
     title: z.string().trim().min(1).max(ARTIFACT_TITLE_LENGTH).optional(),
     tweaks: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
-  })
-);
-
-const stateKey = validator(
-  'query',
-  z.object({ key: z.string().min(1).max(STORE_KEY_LENGTH) })
-);
-
-const stateValue = validator(
-  'json',
-  z.object({ value: z.string().max(STORE_VALUE_LENGTH) })
-);
-
-const stateSwap = validator(
-  'json',
-  z.object({
-    base: z.string().max(STORE_VALUE_LENGTH).nullable(),
-    value: z.string().max(STORE_VALUE_LENGTH),
   })
 );
 
@@ -148,22 +80,9 @@ const pinning = validator(
   z.object({ projectId: z.number().int().positive().nullable() })
 );
 
-const artifact = defineMiddleware<{
-  Variables: { artifact: Artifact; conversation: Conversation };
-}>(async (c, next) => {
-  const read = await readArtifact(
-    c.var.conversation.id,
-    c.req.param('artifactId') ?? ''
-  );
-
-  c.set('artifact', found(read, 'App not found'));
-
-  await next();
-});
-
 const artifacts = new Hono()
   .use(requireUser)
-  .get('/:artifactId', artifactParams, readableApp, artifact, async (c) => {
+  .get('/:artifactId', appParams, readableApp, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 
     const { id: userId } = c.get('user');
@@ -202,22 +121,17 @@ const artifacts = new Hono()
       return c.body(new Uint8Array(content), 200, fileHeaders(mimeType));
     }
   )
-  .get(
-    '/:artifactId/people',
-    artifactParams,
-    changeableApp,
-    artifact,
-    async (c) =>
-      c.json({
-        people: await appPeople(
-          c.var.conversation.id,
-          c.req.valid('param').artifactId
-        ),
-      })
+  .get('/:artifactId/people', appParams, changeableApp, artifact, async (c) =>
+    c.json({
+      people: await appPeople(
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      ),
+    })
   )
   .put(
     '/:artifactId/people',
-    artifactParams,
+    appParams,
     changeableApp,
     artifact,
     sharing,
@@ -232,23 +146,17 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .put(
-    '/:artifactId/home',
-    artifactParams,
-    readableApp,
-    artifact,
-    async (c) => {
-      await addToHome(
-        db,
-        [c.get('user').id],
-        c.var.conversation.id,
-        c.req.valid('param').artifactId
-      );
+  .put('/:artifactId/home', appParams, readableApp, artifact, async (c) => {
+    await addToHome(
+      db,
+      [c.get('user').id],
+      c.var.conversation.id,
+      c.req.valid('param').artifactId
+    );
 
-      return c.body(null, 204);
-    }
-  )
-  .delete('/:artifactId/home', artifactParams, readableApp, async (c) => {
+    return c.body(null, 204);
+  })
+  .delete('/:artifactId/home', appParams, readableApp, async (c) => {
     await removeFromHome(
       c.get('user').id,
       c.var.conversation.id,
@@ -257,7 +165,7 @@ const artifacts = new Hono()
 
     return c.body(null, 204);
   })
-  .post('/:artifactId/leave', artifactParams, readableApp, async (c) => {
+  .post('/:artifactId/leave', appParams, readableApp, async (c) => {
     await leaveApp(
       c.get('user').id,
       c.var.conversation.id,
@@ -268,7 +176,7 @@ const artifacts = new Hono()
   })
   .patch(
     '/:artifactId',
-    artifactParams,
+    appParams,
     changeableApp,
     artifact,
     changing,
@@ -303,21 +211,15 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete(
-    '/:artifactId',
-    artifactParams,
-    changeableApp,
-    artifact,
-    async (c) => {
-      await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
+  .delete('/:artifactId', appParams, changeableApp, artifact, async (c) => {
+    await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
 
-      return c.body(null, 204);
-    }
-  )
+    return c.body(null, 204);
+  })
   .post(
     '/:artifactId/copy',
     rateLimit('messages'),
-    artifactParams,
+    appParams,
     readableApp,
     artifact,
     async (c) => {
@@ -335,7 +237,7 @@ const artifacts = new Hono()
   )
   .get(
     '/:artifactId/versions',
-    artifactParams,
+    appParams,
     readableChat,
     artifact,
     async (c) => {
@@ -391,7 +293,7 @@ const artifacts = new Hono()
   )
   .put(
     '/:artifactId/pin',
-    artifactParams,
+    appParams,
     changeableApp,
     artifact,
     pinning,
@@ -412,7 +314,7 @@ const artifacts = new Hono()
   )
   .post(
     '/:artifactId/pin/seen',
-    artifactParams,
+    appParams,
     changeableApp,
     artifact,
     async (c) => {
@@ -425,81 +327,12 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete('/:artifactId/pin', artifactParams, changeableApp, async (c) => {
+  .delete('/:artifactId/pin', appParams, changeableApp, async (c) => {
     await unpinArtifact(c.var.conversation.id, c.req.valid('param').artifactId);
 
     return c.body(null, 204);
   })
-  .get(
-    '/:artifactId/state',
-    artifactParams,
-    readableApp,
-    artifact,
-    stateKey,
-    async (c) => {
-      const { artifactId } = c.req.valid('param');
-
-      return c.json({
-        value: await readValue(
-          c.var.conversation.id,
-          artifactId,
-          c.req.valid('query').key
-        ),
-      });
-    }
-  )
-  .put(
-    '/:artifactId/state',
-    artifactParams,
-    readableApp,
-    artifact,
-    stateKey,
-    stateValue,
-    async (c) => {
-      await saveValue(
-        { ownerId: c.var.ownerId, userId: c.get('user').id },
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
-        { key: c.req.valid('query').key, value: c.req.valid('json').value }
-      );
-
-      return c.body(null, 204);
-    }
-  )
-  .patch(
-    '/:artifactId/state',
-    artifactParams,
-    readableApp,
-    artifact,
-    stateKey,
-    stateSwap,
-    async (c) =>
-      c.json(
-        await saveValue(
-          { ownerId: c.var.ownerId, userId: c.get('user').id },
-          c.var.conversation.id,
-          c.req.valid('param').artifactId,
-          { ...c.req.valid('json'), key: c.req.valid('query').key }
-        )
-      )
-  )
-  .delete(
-    '/:artifactId/state',
-    artifactParams,
-    readableApp,
-    artifact,
-    stateKey,
-    async (c) => {
-      await deleteValue(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
-        c.req.valid('query').key
-      );
-
-      return c.body(null, 204);
-    }
-  )
-  .post('/:artifactId/trial', artifactParams, readableChat, trying, (c) => {
+  .post('/:artifactId/trial', appParams, readableChat, trying, (c) => {
     const { version, ...trial } = c.req.valid('json');
 
     reportTrial(
@@ -511,82 +344,10 @@ const artifacts = new Hono()
 
     return c.body(null, 204);
   })
-  .get(
-    '/:artifactId/weather',
-    rateLimit('live'),
-    artifactParams,
-    readableApp,
-    validator('query', weatherQuery),
-    async (c) =>
-      c.json(await live(readWeather(c.req.valid('query')), 'forecast'))
-  )
-  .get(
-    '/:artifactId/rates',
-    rateLimit('live'),
-    artifactParams,
-    readableApp,
-    validator('query', ratesQuery),
-    async (c) =>
-      c.json(await live(readRates(c.req.valid('query')), 'exchange rates'))
-  )
-  .get(
-    '/:artifactId/holidays',
-    rateLimit('live'),
-    artifactParams,
-    readableApp,
-    validator('query', holidaysQuery),
-    async (c) =>
-      c.json(await live(readHolidays(c.req.valid('query')), 'holidays'))
-  )
-  .get('/:artifactId/sources', artifactParams, changeableApp, async (c) =>
-    c.json({
-      sources: await listSources({
-        artifactId: c.req.valid('param').artifactId,
-        conversationId: c.var.conversation.id,
-      }),
-    })
-  )
-  .delete(
-    '/:artifactId/sources/:name',
-    sourceParams,
-    changeableApp,
-    async (c) => {
-      const { artifactId, name } = c.req.valid('param');
-
-      found(
-        await removeSource(
-          { artifactId, conversationId: c.var.conversation.id },
-          name
-        ),
-        'Live data not found'
-      );
-
-      return c.body(null, 204);
-    }
-  )
-  .get(
-    '/:artifactId/sources/:name',
-    rateLimit('live'),
-    sourceParams,
-    readableApp,
-    async (c) => {
-      const { artifactId, name } = c.req.valid('param');
-
-      return c.json(
-        found(
-          await readSource(
-            { artifactId, conversationId: c.var.conversation.id },
-            name
-          ),
-          `This app has no live source called “${name}” yet.`
-        )
-      );
-    }
-  )
   .post(
     '/:artifactId/ask',
     rateLimit('asks'),
-    artifactParams,
+    appParams,
     changeableApp,
     artifact,
     asking,
@@ -604,12 +365,6 @@ const artifacts = new Hono()
         ),
       });
     }
-  );
-
-export const appEvents = new Hono()
-  .use(requireUser)
-  .get('/', idParam, readableApp, (c) =>
-    streamSaves(c, c.var.conversation.id, c.get('user').id)
   );
 
 export default artifacts;

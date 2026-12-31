@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { askFirst } from './account/agent-sign-in';
 import { auth, requireUser } from './account/auth';
 import { passwordsOn } from './account/passwords';
-import artifacts, { appEvents } from './artifacts/routes';
+import appData, { appEvents } from './app-data/routes';
+import artifacts from './artifacts/routes';
 import capabilities from './capabilities/routes';
 import changelog from './changelog';
 import conversations from './chats/routes';
@@ -159,6 +160,7 @@ const api = new Hono()
   )
   .route('/connectors', connectors)
   .route('/conversations/:id/app-events', appEvents)
+  .route('/conversations/:id/artifacts', appData)
   .route('/conversations/:id/artifacts', artifacts)
   .route('/conversations/:id/documents', chatDocumentRoutes)
   .route('/conversations', conversations)

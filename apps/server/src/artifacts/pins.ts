@@ -5,7 +5,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '../core/db';
 import { keepsApps, requireChat } from '../core/records';
 import { findProject } from '../projects/service';
-import { readArtifact } from './apps';
+import { readArtifact } from '../transcript/artifacts';
 
 const table = schema.artifactPin;
 
