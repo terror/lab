@@ -1,14 +1,17 @@
 import { ErrorMessage } from '@/components/shared/error-message';
-import { authClient } from '@/lib/data/auth';
+import { authClient, refreshSession } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { signInQueryOptions } from '@/lib/data/sign-in';
 import { inDesktopApp, onNative } from '@/lib/desktop/native';
+import { inPanel } from '@/lib/extension/panel';
 import { SIGN_IN_REFUSALS } from '@lab/protocol/sign-in';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { PasswordSignIn } from './password-sign-in';
 import { BrowserPage, preloadSignInPage, SignInPage } from './sign-in-page';
+
+const SESSION_CHECK_MS = 2000;
 
 const refusals = new Map(Object.entries(SIGN_IN_REFUSALS));
 
@@ -80,10 +83,41 @@ function DesktopSignIn({ passwords }: { passwords: boolean }) {
   );
 }
 
+function PanelSignIn() {
+  const [asked, setAsked] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(refreshSession, SESSION_CHECK_MS);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <BrowserPage
+      action='Continue in a new tab'
+      busy={false}
+      onSignIn={() => {
+        window.open('/', '_blank');
+        setAsked(true);
+      }}
+    >
+      {asked && (
+        <output className='text-sm text-muted-foreground'>
+          Finish signing in from the new tab.
+        </output>
+      )}
+    </BrowserPage>
+  );
+}
+
 export function SignIn() {
   const methods = useQuery(signInQueryOptions);
 
   useEffect(preloadSignInPage, []);
+
+  if (inPanel()) {
+    return <PanelSignIn />;
+  }
 
   if (methods.isPending) {
     return null;

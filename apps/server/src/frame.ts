@@ -1,5 +1,6 @@
 import { framePage, framePolicy } from '@lab/app-kit/frame';
 import { chartTheme, iconScript } from '@lab/app-kit/scripts';
+import { EXTENSION_ANCESTORS } from '@lab/protocol/extension';
 import { Hono } from 'hono';
 import { fileURLToPath } from 'node:url';
 
@@ -47,7 +48,7 @@ const frame = new Hono()
     return c.html(framePage, 200, {
       'cache-control': 'no-store',
       'connection-allowlist': `("${origin}/frame/vendor/*")`,
-      'content-security-policy': framePolicy(origin),
+      'content-security-policy': framePolicy(origin, EXTENSION_ANCESTORS),
       'permissions-policy':
         'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), clipboard-read=(), clipboard-write=()',
       'referrer-policy': 'no-referrer',

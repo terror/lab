@@ -1,10 +1,13 @@
 import { Toaster } from '@/components/ui/sonner';
-import { authClient } from '@/lib/data/auth';
+import { authClient, refreshSession } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
+import { inPanel } from '@/lib/extension/panel';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { SignIn } from './sign-in';
+
+vi.mock('@/lib/extension/panel', () => ({ inPanel: vi.fn(() => false) }));
 
 function App() {
   const session = authClient.useSession();
@@ -113,4 +116,30 @@ test('the desktop app signs in with what the browser hands back', async () => {
       sent: [{ token: 'foo', verifier }],
     }
   );
+});
+
+test('the browser’s side panel signs in with a tab', async () => {
+  vi.mocked(inPanel).mockReturnValue(true);
+
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
+
+  stubFetch(() =>
+    Response.json(
+      open.mock.calls.length > 0
+        ? { session: { id: 'bar' }, user: { name: 'baz' } }
+        : null
+    )
+  );
+
+  refreshSession();
+
+  const { screen } = await renderWithRouter(App);
+
+  await screen.getByRole('button', { name: 'Continue in a new tab' }).click();
+
+  await expect
+    .element(screen.getByText('baz'), { timeout: 5000 })
+    .toBeVisible();
+
+  expect(open.mock.calls).toEqual([['/', '_blank']]);
 });
