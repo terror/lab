@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
+import { artifactApi } from './artifact-api';
 import { appSeed } from './artifact-ids';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
@@ -100,13 +101,11 @@ export function useAppOnHome(conversationId: number, artifactId: string) {
 }
 
 export function useHomeUpdate(conversationId: number, artifactId: string) {
-  const param = { artifactId, id: String(conversationId) };
-
-  const { home } = client.conversations[':id'].artifacts[':artifactId'];
+  const { param, route } = artifactApi(conversationId, artifactId);
 
   return useRefreshMutation(
     (added: boolean) =>
-      call(added ? home.$put({ param }) : home.$delete({ param })),
+      call(added ? route.home.$put({ param }) : route.home.$delete({ param })),
     { invalidate: [homeAppsQueryOptions.queryKey] }
   );
 }

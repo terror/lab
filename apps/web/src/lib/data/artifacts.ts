@@ -1,7 +1,8 @@
 import type { TweakValues } from '@lab/app-kit/tweaks';
 import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 
-import { call, callIfFound, client } from './client';
+import { artifactApi } from './artifact-api';
+import { call, callIfFound } from './client';
 import { chatKeys } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
@@ -17,13 +18,11 @@ export function useArtifact(
     queryFn:
       conversationId === undefined || artifactId === undefined
         ? skipToken
-        : ({ signal }) =>
-            callIfFound(
-              client.conversations[':id'].artifacts[':artifactId'].$get(
-                { param: { artifactId, id: String(conversationId) } },
-                { init: { signal } }
-              )
-            ),
+        : ({ signal }) => {
+            const { param, route } = artifactApi(conversationId, artifactId);
+
+            return callIfFound(route.$get({ param }, { init: { signal } }));
+          },
     refetchInterval: ({ state }) =>
       state.data?.chat === false ? CHATLESS_APP_MS : false,
     retry: false,
@@ -51,11 +50,10 @@ export async function reportTrial(
     version: number;
   }
 ) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   await call(
-    client.conversations[':id'].artifacts[':artifactId'].trial.$post({
-      json: { ...json, errors: [...json.errors] },
-      param: { artifactId, id: String(conversationId) },
-    })
+    route.trial.$post({ json: { ...json, errors: [...json.errors] }, param })
   ).catch(() => undefined);
 }
 
@@ -66,23 +64,29 @@ function artifactKey(
   return [...chatKeys.artifacts, conversationId, artifactId];
 }
 
+function useArtifactMutation<T = void, R = unknown>(
+  mutationFn: (value: T) => Promise<R>,
+  onSuccess?: () => Promise<void>
+) {
+  return useRefreshMutation(mutationFn, {
+    invalidate: [chatKeys.all, libraryQueryKey],
+    onSuccess,
+  });
+}
+
 export function useArtifactVersions(
   conversationId: number,
   artifactId: string,
   enabled: boolean
 ) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useQuery({
     enabled,
     queryKey: [...artifactKey(conversationId, artifactId), 'versions'],
     queryFn: async ({ signal }) =>
-      (
-        await call(
-          client.conversations[':id'].artifacts[':artifactId'].versions.$get(
-            { param: { artifactId, id: String(conversationId) } },
-            { init: { signal } }
-          )
-        )
-      ).versions,
+      (await call(route.versions.$get({ param }, { init: { signal } })))
+        .versions,
   });
 }
 
@@ -91,6 +95,8 @@ export function useArtifactVersion(
   artifactId: string,
   version: number | undefined
 ) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useQuery({
     queryKey: [...artifactKey(conversationId, artifactId), 'versions', version],
     queryFn:
@@ -98,16 +104,8 @@ export function useArtifactVersion(
         ? skipToken
         : ({ signal }) =>
             call(
-              client.conversations[':id'].artifacts[':artifactId'].versions[
-                ':version'
-              ].$get(
-                {
-                  param: {
-                    artifactId,
-                    id: String(conversationId),
-                    version: String(version),
-                  },
-                },
+              route.versions[':version'].$get(
+                { param: { ...param, version: String(version) } },
                 { init: { signal } }
               )
             ),
@@ -116,111 +114,75 @@ export function useArtifactVersion(
 }
 
 export function useRestoreVersion(conversationId: number, artifactId: string) {
-  return useRefreshMutation(
-    (version: number) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].versions[
-          ':version'
-        ].restore.$post({
-          param: {
-            artifactId,
-            id: String(conversationId),
-            version: String(version),
-          },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey] }
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation((version: number) =>
+    call(
+      route.versions[':version'].restore.$post({
+        param: { ...param, version: String(version) },
+      })
+    )
   );
 }
 
 export function useRenameArtifact(conversationId: number, artifactId: string) {
-  return useRefreshMutation(
-    (title: string) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].$patch({
-          json: { title },
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey] }
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation((title: string) =>
+    call(route.$patch({ json: { title }, param }))
   );
 }
 
 export function useSaveTweaks(conversationId: number, artifactId: string) {
-  return useRefreshMutation(
-    (tweaks: TweakValues) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].$patch({
-          json: { tweaks },
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey] }
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation((tweaks: TweakValues) =>
+    call(route.$patch({ json: { tweaks }, param }))
   );
 }
 
 export function useCopyArtifact(conversationId: number, artifactId: string) {
-  return useRefreshMutation(
-    () =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].copy.$post({
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey] }
-  );
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation(() => call(route.copy.$post({ param })));
 }
 
 export function useAppPeople(conversationId: number, artifactId: string) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useQuery({
     gcTime: 0,
     queryKey: [...artifactKey(conversationId, artifactId), 'people'],
     queryFn: ({ signal }) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].people.$get(
-          { param: { artifactId, id: String(conversationId) } },
-          { init: { signal } }
-        )
-      ),
+      call(route.people.$get({ param }, { init: { signal } })),
   });
 }
 
 export function useAppPeopleUpdate(conversationId: number, artifactId: string) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useRefreshMutation(
-    (people: string[]) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].people.$put({
-          json: { people },
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
+    (people: string[]) => call(route.people.$put({ json: { people }, param })),
     { invalidate: [artifactKey(conversationId, artifactId)] }
   );
 }
 
 export function useAppSources(conversationId: number, artifactId: string) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useQuery({
     queryKey: [...artifactKey(conversationId, artifactId), 'sources'],
     queryFn: async ({ signal }) =>
-      (
-        await call(
-          client.conversations[':id'].artifacts[':artifactId'].sources.$get(
-            { param: { artifactId, id: String(conversationId) } },
-            { init: { signal } }
-          )
-        )
-      ).sources,
+      (await call(route.sources.$get({ param }, { init: { signal } }))).sources,
   });
 }
 
 export function useRemoveAppSource(conversationId: number, artifactId: string) {
+  const { param, route } = artifactApi(conversationId, artifactId);
+
   return useRefreshMutation(
     (name: string) =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].sources[
-          ':name'
-        ].$delete({ param: { artifactId, id: String(conversationId), name } })
-      ),
+      call(route.sources[':name'].$delete({ param: { ...param, name } })),
     { invalidate: [[...artifactKey(conversationId, artifactId), 'sources']] }
   );
 }
@@ -230,15 +192,9 @@ export function useDeleteApp(
   artifactId: string,
   onSuccess: () => Promise<void>
 ) {
-  return useRefreshMutation(
-    () =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].$delete({
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey], onSuccess }
-  );
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation(() => call(route.$delete({ param })), onSuccess);
 }
 
 export function useLeaveApp(
@@ -246,13 +202,10 @@ export function useLeaveApp(
   artifactId: string,
   onSuccess: () => Promise<void>
 ) {
-  return useRefreshMutation(
-    () =>
-      call(
-        client.conversations[':id'].artifacts[':artifactId'].leave.$post({
-          param: { artifactId, id: String(conversationId) },
-        })
-      ),
-    { invalidate: [chatKeys.all, libraryQueryKey], onSuccess }
+  const { param, route } = artifactApi(conversationId, artifactId);
+
+  return useArtifactMutation(
+    () => call(route.leave.$post({ param })),
+    onSuccess
   );
 }

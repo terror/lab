@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
+import { artifactApi } from './artifact-api';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
@@ -36,30 +37,29 @@ export function usePin(conversationId: number, artifactId: string) {
 }
 
 export function usePinUpdate(conversationId: number, artifactId: string) {
-  const param = { artifactId, id: String(conversationId) };
-
-  const { pin } = client.conversations[':id'].artifacts[':artifactId'];
+  const { param, route } = artifactApi(conversationId, artifactId);
 
   const options = { invalidate: [pinsQueryOptions.queryKey] };
 
   return {
-    see: useRefreshMutation(() => call(pin.seen.$post({ param })), options),
+    see: useRefreshMutation(
+      () => call(route.pin.seen.$post({ param })),
+      options
+    ),
   };
 }
 
 export function useMoveApp(conversationId: number, artifactId: string) {
-  const param = { artifactId, id: String(conversationId) };
-
-  const { pin } = client.conversations[':id'].artifacts[':artifactId'];
+  const { param, route } = artifactApi(conversationId, artifactId);
 
   const move = useRefreshMutation(
     async ({ to }: { from: number | null; to: number | null }) => {
       if (to === null) {
-        await call(pin.$delete({ param }));
+        await call(route.pin.$delete({ param }));
         return;
       }
 
-      await call(pin.$put({ json: { projectId: to }, param }));
+      await call(route.pin.$put({ json: { projectId: to }, param }));
     },
     {
       invalidate: [pinsQueryOptions.queryKey],
