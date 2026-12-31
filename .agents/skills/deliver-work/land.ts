@@ -154,7 +154,7 @@ async function inspect(number) {
 async function merge(number, { sha, title }) {
   const { code, errors } = await run(
     'gh', 'pr', 'merge', String(number), '--repo', REPO, '--squash',
-    '--match-head-commit', sha
+    '--match-head-commit', sha, '--subject', `${title} (#${number})`
   );
 
   const pull = await api(`repos/${REPO}/pulls/${number}`);
