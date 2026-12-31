@@ -8,13 +8,21 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { QuestionsDoc, userDocs } from '@lab/harness';
-import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
+import { userDocs } from '@lab/harness';
+import {
+  afterEach,
+  expect,
+  onTestFinished,
+  setSystemTime,
+  spyOn,
+  test,
+} from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { signIn } from '../../test/auth';
 import {
+  answer,
   answered,
   call,
   chat,
@@ -23,6 +31,7 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
@@ -49,13 +58,17 @@ const task = {
   title: 'foo',
 };
 
-async function ask(headers: Headers, answer: string, quiet = false) {
+afterEach(async () => {
+  await db.update(schema.scheduledTask).set({ nextRunAt: null });
+});
+
+async function ask(headers: Headers, decision: string, quiet = false) {
   script(
     toolCall('schedule_create', { ...task, quiet }, 'foo'),
     fauxAssistantMessage('baz')
   );
 
-  const id = await answered(headers, [['foo', answer]]);
+  const id = await answered(headers, [['foo', decision]]);
 
   return { id, outputs: await toolOutputs(headers, id) };
 }
@@ -731,12 +744,6 @@ test('a task that can’t be scheduled does not hold up the others', async () =>
     workspaceId: FIRST_WORKSPACE,
   });
 
-  onTestFinished(async () => {
-    await db
-      .delete(schema.scheduledTask)
-      .where(eq(schema.scheduledTask.cron, 'foo'));
-  });
-
   await fire(headers, id, 1);
 
   const [stored] = await db
@@ -885,16 +892,6 @@ test('a run that was sent before a crash is not sent again', async () => {
   ]);
 });
 
-async function question(id: ConversationId) {
-  const asked = async () =>
-    (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
-      ?.qux;
-
-  while (!(await asked())) {
-    await Bun.sleep(10);
-  }
-}
-
 async function fire(headers: Headers, id: ConversationId, day: number) {
   await db
     .update(schema.scheduledTask)
@@ -921,14 +918,11 @@ test('runs do not pile up behind a question', async () => {
     content: 'baz',
   });
 
-  await question(id);
+  await untilAsked(headers, id, 'qux');
 
   const errors = [await fire(headers, id, 1), await fire(headers, id, 2)];
 
-  await call(headers, 'POST', `/conversations/${id}/answers`, {
-    answer: 'foo',
-    callId: 'qux',
-  });
+  await answer(headers, id, 'qux', 'foo');
 
   await settle(id);
 
@@ -953,14 +947,11 @@ test('a run that was still waiting before a crash is not skipped', async () => {
     content: 'baz',
   });
 
-  await question(id);
+  await untilAsked(headers, id, 'qux');
 
   const errors = [await fire(headers, id, 1), await fire(headers, id, 1)];
 
-  await call(headers, 'POST', `/conversations/${id}/answers`, {
-    answer: 'foo',
-    callId: 'qux',
-  });
+  await answer(headers, id, 'qux', 'foo');
 
   await settle(id);
 
@@ -1046,7 +1037,7 @@ test('stopping an answer does not hand back a scheduled prompt', async () => {
     content: 'baz',
   });
 
-  await question(id);
+  await untilAsked(headers, id, 'qux');
 
   await fire(headers, id, 1);
 
@@ -1070,14 +1061,11 @@ test('a run left behind by a failed answer does not hold up the next', async () 
     content: 'baz',
   });
 
-  await question(id);
+  await untilAsked(headers, id, 'qux');
 
   const first = await fire(headers, id, 1);
 
-  await call(headers, 'POST', `/conversations/${id}/answers`, {
-    answer: 'foo',
-    callId: 'qux',
-  });
+  await answer(headers, id, 'qux', 'foo');
 
   await settle(id);
 
@@ -1102,9 +1090,7 @@ test('Lab lists past runs, with answers only when it can look at other chats', a
 
   script(fauxAssistantMessage('foo'));
 
-  await call(headers, 'POST', `/schedules/${id}/run`, {
-    requestId: crypto.randomUUID(),
-  });
+  await call(headers, 'POST', `/schedules/${id}/run`);
 
   await settle();
 
@@ -1143,14 +1129,14 @@ test('Lab runs a task now only once you approve', async () => {
 
   const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
 
-  const start = async (answer: string, ...replies: FauxResponseStep[]) => {
+  const start = async (decision: string, ...replies: FauxResponseStep[]) => {
     script(
       toolCall('schedule_run', { id: created.id }, 'qux'),
       fauxAssistantMessage('baz'),
       ...replies
     );
 
-    const asked = await answered(headers, [['qux', answer]]);
+    const asked = await answered(headers, [['qux', decision]]);
 
     const { runs } = (
       await call(headers, 'GET', `/schedules/${created.id}/runs`)
@@ -1511,72 +1497,66 @@ test('a task runs on its own computer, not its chat’s', async () => {
 test('Lab is told when each message was sent, without changing what it was told before', async () => {
   const heard: Message[][] = [];
 
-  function hear(at: string, answer: AssistantMessage) {
+  function hear(at: string, reply: AssistantMessage) {
     return ({ messages }: { messages: Message[] }) => {
       heard.push(messages.filter(({ role }) => role === 'user'));
       setSystemTime(new Date(at));
 
-      return answer;
+      return reply;
     };
   }
 
-  try {
-    setSystemTime(new Date('2030-01-01T12:00:00Z'));
+  setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
-    const headers = await signIn();
+  const headers = await signIn();
 
-    await call(headers, 'PUT', '/schedules/timezone', {
-      timezone: 'Pacific/Kiritimati',
-    });
+  await call(headers, 'PUT', '/schedules/timezone', {
+    timezone: 'Pacific/Kiritimati',
+  });
 
-    script(
-      hear('2030-01-01T12:05:00Z', toolCall('schedule_list', {})),
-      hear('2030-01-01T12:10:00Z', fauxAssistantMessage('foo')),
-      hear('2030-01-01T12:15:00Z', fauxAssistantMessage('bar'))
-    );
+  script(
+    hear('2030-01-01T12:05:00Z', toolCall('schedule_list', {})),
+    hear('2030-01-01T12:10:00Z', fauxAssistantMessage('foo')),
+    hear('2030-01-01T12:15:00Z', fauxAssistantMessage('bar'))
+  );
 
-    prompts.length = 0;
+  prompts.length = 0;
 
-    const id = await chat(headers, { content: 'foo' });
+  const id = await chat(headers, { content: 'foo' });
 
-    await call(headers, 'POST', `/conversations/${id}/messages`, {
-      attachments: [
-        {
-          data: 'Zm9v',
-          mimeType: 'image/png',
-          name: 'foo.png',
-          type: 'image',
-        },
-      ],
-      content: 'bar',
-    });
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    attachments: [
+      {
+        data: 'Zm9v',
+        mimeType: 'image/png',
+        name: 'foo.png',
+        type: 'image',
+      },
+    ],
+    content: 'bar',
+  });
 
-    await settle(id);
+  await settle(id);
 
-    const first = '<sent>Wednesday, January 2, 2030 at 2:00 AM</sent>\nfoo';
+  const first = '<sent>Wednesday, January 2, 2030 at 2:00 AM</sent>\nfoo';
 
-    expect(
-      heard.map((messages) => messages.map(({ content }) => content))
-    ).toEqual([
-      [first],
-      [first],
+  expect(
+    heard.map((messages) => messages.map(({ content }) => content))
+  ).toEqual([
+    [first],
+    [first],
+    [
+      first,
       [
-        first,
-        [
-          {
-            text: '<sent>Wednesday, January 2, 2030 at 2:10 AM</sent>',
-            type: 'text',
-          },
-          { text: 'bar', type: 'text' },
-          { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
-        ],
+        {
+          text: '<sent>Wednesday, January 2, 2030 at 2:10 AM</sent>',
+          type: 'text',
+        },
+        { text: 'bar', type: 'text' },
+        { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
       ],
-    ]);
+    ],
+  ]);
 
-    expect(new Set(prompts.map((prompt) => JSON.stringify(prompt))).size).toBe(
-      1
-    );
-  } finally {
-    setSystemTime();
-  }
+  expect(new Set(prompts.map((prompt) => JSON.stringify(prompt))).size).toBe(1);
 });
