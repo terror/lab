@@ -5,11 +5,17 @@ import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, create, failTitle, idle, listed, raw } from '../../test/client';
+import {
+  call,
+  create,
+  failTitle,
+  idle,
+  listed,
+  saying,
+} from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { COMMAND_HEADER } from '../http/command';
 import { table } from '../http/table';
 
 test('conversations require a session', async () => {
@@ -213,20 +219,7 @@ test('commands list, find, rename and trash chats', async () => {
 
   await idle(toConversationId(id));
 
-  const say = async (
-    name: string,
-    method: string,
-    path: string,
-    body?: object
-  ) => {
-    const asking = new Headers(headers);
-
-    asking.set(COMMAND_HEADER, name);
-
-    const response = await raw(asking, path, method, body);
-
-    return response.text();
-  };
+  const say = saying(headers);
 
   const path = `/conversations/${id}`;
 

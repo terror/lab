@@ -9,10 +9,12 @@ import {
   call,
   create,
   ran,
+  saying,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { table } from '../http/table';
 import { skills } from './tools';
 
 function fields({ description, instructions, name }: Skill) {
@@ -208,4 +210,32 @@ test('saved skills are listed in the prompt', async () => {
   ).toEqual(
     'Skills are reusable instructions the user has saved. When a request matches a skill, read it with skill_read and follow its instructions. Create, update, or delete skills with skill_create, skill_update, and skill_delete when the user asks.\nSaved skills, with their ids:\n- [bar] baz: foo'
   );
+});
+
+test('commands say what happened to skills', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const created = await say('skill_create', 'POST', '/skills', {
+    description: 'bar',
+    instructions: 'baz',
+    name: 'foo',
+  });
+
+  const { body } = await call(headers, 'GET', '/skills');
+
+  const { id } = body.skills[0];
+
+  expect([
+    created,
+    await say('skill_list', 'GET', '/skills'),
+    await say('skill_delete', 'DELETE', `/skills/${id}`),
+    await say('skill_list', 'GET', '/skills'),
+  ]).toEqual([
+    'Created the skill',
+    table(['Skill', 'Name', 'When Lab uses it'], [[id, 'foo', 'bar']], ''),
+    'Deleted the skill',
+    'No skills yet',
+  ]);
 });

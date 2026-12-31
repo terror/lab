@@ -12,6 +12,7 @@ import {
   call,
   chat,
   create,
+  saying,
   settle,
   toolDetails,
   toolOutputs,
@@ -20,6 +21,7 @@ import { serveMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
+import { table } from '../http/table';
 import { memory } from './tools';
 
 const DECLINED = 'The user declined to save this memory.';
@@ -595,5 +597,33 @@ test('instructions and memories are added to the prompt', async () => {
     undefined,
     undefined,
     "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others. When one has details that would help, read them with memory_read:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02, has details)",
+  ]);
+});
+
+test('commands say what happened to memories', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const added = await say('memory_add', 'POST', '/memory', { text: 'foo' });
+
+  const { body } = await call(headers, 'GET', '/memory');
+
+  const { id } = body.memories[0];
+
+  const path = `/memory/${id}`;
+
+  expect([
+    added,
+    await say('memory_edit', 'PATCH', path, { text: 'bar' }),
+    await say('memory_list', 'GET', '/memory'),
+    await say('memory_forget', 'DELETE', path),
+    await say('memory_list', 'GET', '/memory'),
+  ]).toEqual([
+    'Remembered it',
+    'Changed the memory',
+    table(['Memory', 'Project', 'What it says'], [[id, '', 'bar']], ''),
+    'Forgot it',
+    'Lab doesn’t remember anything yet',
   ]);
 });
