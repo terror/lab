@@ -1,4 +1,5 @@
 import '@/index.css';
+import { chatKeys } from '@/lib/data/conversations';
 import {
   FakeEventSource,
   renderWithRouter,
@@ -112,7 +113,7 @@ test('a message that got no answer can be retried', async () => {
 test('retrying refreshes the chat lists', async () => {
   const { client, screen } = await openChat([user]);
 
-  const list = ['conversations', 'foo'];
+  const list = [...chatKeys.lists, 'foo'];
 
   const stale = () => client.getQueryState(list)?.isInvalidated;
 

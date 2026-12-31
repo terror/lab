@@ -8,7 +8,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { appSeed } from './artifact-ids';
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
 
 export type HomeApp = InferResponseType<
@@ -26,7 +26,7 @@ type Arrangement = {
 };
 
 const homeAppsQueryOptions = queryOptions({
-  queryKey: [...conversationsQueryKey, 'home'],
+  queryKey: [...chatKeys.lists, 'home'],
   queryFn: ({ signal }) =>
     call(client.conversations.home.$get(undefined, { init: { signal } })),
 });

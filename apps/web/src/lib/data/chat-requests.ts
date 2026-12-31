@@ -3,7 +3,7 @@ import type { PlanStep } from '@lab/protocol/plan';
 
 import type { Attachment } from './attachments';
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import type { ModelChoice } from './models';
 import { useRefreshMutation } from './mutations';
 
@@ -17,7 +17,7 @@ export function useAnswer<T extends string>(id: number, callId: string) {
         })
       );
     },
-    { invalidate: [conversationsQueryKey] }
+    { invalidate: [chatKeys.all] }
   );
 }
 
@@ -36,7 +36,7 @@ export function useDecisions(id: number) {
         })
       );
     },
-    { invalidate: [conversationsQueryKey] }
+    { invalidate: [chatKeys.all] }
   );
 }
 

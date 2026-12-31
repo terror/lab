@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
 import { movedToast } from './projects';
 
@@ -12,7 +12,7 @@ export type PinnedApp = InferResponseType<
 >['pins'][number];
 
 export const pinsQueryOptions = queryOptions({
-  queryKey: [...conversationsQueryKey, 'pins'],
+  queryKey: [...chatKeys.lists, 'pins'],
   queryFn: ({ signal }) =>
     call(client.conversations.pins.$get(undefined, { init: { signal } })),
 });

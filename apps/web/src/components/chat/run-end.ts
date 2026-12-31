@@ -1,6 +1,7 @@
 import { refreshAgentWrites } from '@/lib/data/agent-writes';
 import { readConversation } from '@/lib/data/chat-requests';
-import { refreshChatLists } from '@/lib/data/conversations';
+import { chatKeys } from '@/lib/data/conversations';
+import { invalidateAll } from '@/lib/data/mutations';
 import { assertNever } from '@lab/protocol/assert';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -32,7 +33,13 @@ export function useRunEnd(
     mutationFn: (_read: { ended: boolean; said: string | undefined }) =>
       readConversation(id),
     onSettled: (_data, _error, { ended }) =>
-      ended ? refreshAgentWrites(queryClient) : refreshChatLists(queryClient),
+      ended
+        ? refreshAgentWrites(queryClient)
+        : invalidateAll(queryClient, [
+            chatKeys.lists,
+            chatKeys.artifacts,
+            chatKeys.documents,
+          ]),
   });
 
   useEffect(() => {

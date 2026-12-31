@@ -2,7 +2,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, callIfFound, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { useRefreshMutation } from './mutations';
 import { uploadUrl } from './uploads';
 
@@ -20,7 +20,7 @@ export type SavedVersion = Pick<
 >;
 
 export function documentsKey(conversationId: number | undefined) {
-  return [...conversationsQueryKey, conversationId, 'documents'];
+  return [...chatKeys.documents, conversationId];
 }
 
 export function useEditedDocument(

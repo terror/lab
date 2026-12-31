@@ -10,10 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ListRow } from '@/components/ui/list-row';
-import {
-  conversationsQueryKey,
-  useConversationSummary,
-} from '@/lib/data/conversations';
+import { chatKeys, useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';
 import {
   type ChatPerson,
@@ -233,7 +230,7 @@ export function LeaveChat({
         await navigate({ to: '/' });
       }
 
-      await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
   });
 

@@ -2,7 +2,7 @@ import '@/index.css';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
-import { conversationsQueryKey } from '@/lib/data/conversations';
+import { chatKeys } from '@/lib/data/conversations';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import {
   listedChat,
@@ -294,7 +294,7 @@ type Landing = 'leaves' | 'moves' | 'stays';
 
 function Pinning({ landing }: { landing: Landing }) {
   const { data } = useQuery({
-    queryKey: [...conversationsQueryKey, 'foo'],
+    queryKey: [...chatKeys.lists, 'foo'],
     queryFn: async () => pinned,
   });
 

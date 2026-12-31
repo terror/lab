@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { renameKey } from './chat-title';
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { invalidateAll } from './mutations';
 import { movedToast, projectsQueryOptions } from './projects';
 
@@ -33,7 +33,7 @@ export function usePinChat(
   const pin = useMutation({
     mutationFn: (next: boolean) => updateConversation(id, { pinned: next }),
     onSettled: async () => {
-      await invalidateAll(queryClient, [conversationsQueryKey]);
+      await invalidateAll(queryClient, [chatKeys.all]);
       onListed();
     },
     scope: { id: `chat:${id}` },
@@ -51,7 +51,7 @@ export function useChatComputer(id: number, computer: ComputerPlace) {
   const change = useMutation({
     mutationFn: (next: ComputerPlace) =>
       updateConversation(id, { computer: next }),
-    onSettled: () => invalidateAll(queryClient, [conversationsQueryKey]),
+    onSettled: () => invalidateAll(queryClient, [chatKeys.all]),
     scope: { id: `composer:${id}` },
   });
 
@@ -67,7 +67,7 @@ export function useRenameChat(id: number) {
   return useMutation({
     mutationKey: renameKey(id),
     mutationFn: (title: string) => updateConversation(id, { title }),
-    onSettled: () => invalidateAll(queryClient, [conversationsQueryKey]),
+    onSettled: () => invalidateAll(queryClient, [chatKeys.all]),
     scope: { id: `chat:${id}` },
   });
 }
@@ -79,7 +79,7 @@ export function useMoveChat(id: number, onListed: () => void) {
     mutationFn: ({ to }: { from: number | null; to: number | null }) =>
       updateConversation(id, { projectId: to }),
     onSettled: async () => {
-      await invalidateAll(queryClient, [conversationsQueryKey]);
+      await invalidateAll(queryClient, [chatKeys.all]);
       onListed();
       await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
     },
@@ -105,7 +105,7 @@ export function useKeepChat(id: number) {
         await navigate({ params: { id }, to: '/c/$id' });
       }
 
-      await invalidateAll(queryClient, [conversationsQueryKey]);
+      await invalidateAll(queryClient, [chatKeys.all]);
     },
   });
 }

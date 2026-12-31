@@ -8,7 +8,7 @@ import { type Attachment, settleAttachments } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { openConversation } from './conversation-stream';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { settleDraft } from './drafts';
 import type { ModelChoice } from './models';
 import { settleSkill } from './skills';
@@ -77,7 +77,7 @@ export function useBranch(id: number) {
         );
       }
 
-      await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
   });
 }
@@ -127,7 +127,7 @@ export function useStartSide(id: number) {
       settleAttachments(`side:${after}`, attachments);
       settleSkill(`side:${after}`, skill);
 
-      return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      return queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
   });
 }

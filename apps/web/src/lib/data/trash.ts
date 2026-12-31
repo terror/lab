@@ -12,7 +12,7 @@ import type { InferResponseType } from 'hono/client';
 import { Folder, type LucideIcon, MessageSquare } from 'lucide-react';
 
 import { call, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { clearDraft } from './drafts';
 import { libraryQueryKey } from './library';
 import { invalidateAll, useRefreshMutation } from './mutations';
@@ -100,7 +100,7 @@ export async function emptyTrash() {
 
 const trashedQueryKeys = [
   trashQueryKey,
-  conversationsQueryKey,
+  chatKeys.all,
   libraryQueryKey,
   projectsQueryOptions.queryKey,
   schedulesQueryOptions.queryKey,
