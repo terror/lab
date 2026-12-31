@@ -186,8 +186,8 @@ bun .agents/skills/deliver-work/land.ts NUMBER...
 ```
 
 It waits for the checks, merges the commit they ran on, and ends once that commit
-is live. It stops on a failed check, which GitHub itself doesn't do for an admin,
-and on a conflict, an unsigned commit, a `hint:` line or a missing changelog entry.
+is live. It stops on a failed check, a conflict, an unsigned commit, a `hint:` line
+or a missing changelog entry.
 It can take over ten minutes, so let it run in the background, once per pull
 request, and read how it ended before you say the change is live.
 
