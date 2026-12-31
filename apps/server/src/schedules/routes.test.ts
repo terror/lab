@@ -663,6 +663,42 @@ test('a run that hits a passing problem is tried again', async () => {
   });
 });
 
+test('a due task paused behind another does not run', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved');
+
+  await ask(headers, 'approved');
+
+  const ownerId = (await conversationOwner(id)) ?? '';
+
+  const owned = eq(schema.scheduledTask.ownerId, ownerId);
+
+  const due = await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: new Date('2026-01-01T00:00:00Z') })
+    .where(owned)
+    .returning();
+
+  spyOn(harness(), 'conversation').mockImplementationOnce(async () => {
+    for (const row of due) {
+      await updateTask(ownerId, row.id, { enabled: false });
+    }
+
+    throw new Error('foo');
+  });
+
+  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  await settle();
+
+  const runs = await db
+    .select({ status: schema.scheduledRun.status })
+    .from(schema.scheduledRun)
+    .where(eq(schema.scheduledRun.ownerId, ownerId));
+
+  expect(runs).toEqual([{ status: 'skipped' }]);
+});
+
 test('a task that can’t be scheduled does not hold up the others', async () => {
   const headers = await signIn();
 

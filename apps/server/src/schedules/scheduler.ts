@@ -20,7 +20,7 @@ const table = schema.scheduledTask;
 
 type Row = typeof table.$inferSelect;
 
-type Run = { due?: boolean; key?: number | string };
+type Run = { dueAt?: Date; key?: string };
 
 const POLL_MS = 30_000;
 
@@ -106,7 +106,7 @@ function reasonFor(error: unknown) {
 
 export function runTask(
   { id }: Pick<Row, 'id'>,
-  { due = false, key = crypto.randomUUID() }: Run = {}
+  { dueAt, key = crypto.randomUUID() }: Run = {}
 ) {
   return inOrder(`task ${id}`, async () => {
     const [row] = await db.select().from(table).where(eq(table.id, id));
@@ -115,7 +115,13 @@ export function runTask(
       return;
     }
 
-    const requestId = runRequest(id, key);
+    if (dueAt && row.nextRunAt?.getTime() !== dueAt.getTime()) {
+      return;
+    }
+
+    const due = dueAt !== undefined;
+
+    const requestId = runRequest(id, dueAt?.getTime() ?? key);
 
     const run = await startRun(row, { due, requestId });
 
@@ -164,7 +170,7 @@ async function runDue(row: Row, now: Date) {
     transitionTask(row, { dueAt, kind: 'ran', lastError }, now);
 
   try {
-    await runTask(row, { due: true, key: dueAt.getTime() });
+    await runTask(row, { dueAt });
   } catch (error) {
     if (!(error instanceof HTTPException)) {
       report(error);
