@@ -212,10 +212,10 @@ pub(crate) enum Error {
 
 impl Error {
   pub(crate) fn report(&self) {
-    eprintln!("error: {self}");
+    eprintln!("error: {}", Visible(&self.to_string()));
 
     for cause in self.iter_chain().skip(1) {
-      eprintln!("  {cause}");
+      eprintln!("  {}", Visible(&cause.to_string()));
     }
 
     if let Some(backtrace) = ErrorCompat::backtrace(self)

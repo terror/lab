@@ -1,6 +1,23 @@
 use super::*;
 
 #[test]
+fn control_characters_are_escaped() {
+  Test::new()
+    .answer(
+      "docker compose logs",
+      "printf 'Open this link to set up Lab: foo\\033]0;bar\\007\\n'",
+    )
+    .args(["start"])
+    .stdout(
+      "\
+Lab is running at http://localhost:3000
+Open this link to set up Lab: foo\\u{1b}]0;bar\\u{7}
+",
+    )
+    .success();
+}
+
+#[test]
 fn failure() {
   Test::new()
     .answer("docker compose up", "exit 1")

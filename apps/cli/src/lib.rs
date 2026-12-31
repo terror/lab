@@ -55,6 +55,7 @@ use {
     usage_row::UsageRow,
     version::Version,
     version_error::VersionError,
+    visible::Visible,
   },
   base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _},
   camino::{Utf8Path, Utf8PathBuf},
@@ -155,6 +156,7 @@ mod usage;
 mod usage_row;
 mod version;
 mod version_error;
+mod visible;
 
 type Result<T = (), E = Error> = std::result::Result<T, E>;
 
