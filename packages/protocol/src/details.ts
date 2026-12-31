@@ -519,11 +519,6 @@ export function isToolName(name: string): name is ToolName {
 
 export const toolNames = Object.keys(validators).filter(isToolName);
 
-export const appWriters: ReadonlySet<string> = new Set<ToolName>([
-  'artifact_create',
-  'artifact_update',
-]);
-
 function read<T>({ check }: Validator<T>, value: unknown) {
   return check(value) ? value : undefined;
 }
@@ -560,22 +555,4 @@ const failed = details({ error: toolError });
 
 export function readError(value: unknown) {
   return read(failed, value)?.error;
-}
-
-const questions: ReadonlySet<string> = new Set<ToolName>([
-  'ask_user',
-  'location_ask',
-]);
-
-export function asksQuestion(name: string) {
-  return questions.has(name);
-}
-
-export function awaitsUser(name: string, value: unknown) {
-  const request = readApproval(value);
-
-  return (
-    asksQuestion(name) ||
-    (request !== undefined && request.decision === undefined)
-  );
 }

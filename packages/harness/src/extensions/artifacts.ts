@@ -27,9 +27,9 @@ import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
   ARTIFACT_TITLE_LENGTH,
-  appWriters,
   readDetails,
 } from '@lab/protocol/details';
+import { writesApp } from '@lab/protocol/tools';
 
 import { pages } from '../pages';
 import { templates } from '../prompts';
@@ -90,7 +90,7 @@ function rewoundResult(
   { artifacts, created }: Rewind,
   message: ToolResultMessage
 ): Rewind {
-  if (!appWriters.has(message.toolName)) {
+  if (!writesApp(message.toolName)) {
     return { artifacts, created };
   }
 

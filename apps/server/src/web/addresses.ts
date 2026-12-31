@@ -6,7 +6,7 @@ import type {
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 import { conversationDoc, pages } from '@lab/harness';
-import type { ToolName } from '@lab/protocol/details';
+import { findsLinks } from '@lab/protocol/tools';
 
 import { harness } from '../core/harness';
 import { inScript, starters } from '../transcript/attended';
@@ -22,12 +22,6 @@ const BEFORE = /(?<![\w.-])(?:www\.)?/;
 const AFTER = /(?=\/?[!'*,.:;?_~]*(?:$|[\s"#()<>[\\\]^`{|}]|[^\x21-\x7e]))/;
 
 const HOST = /^([^#/?]*@)?([^#/?]*)/;
-
-const sources: ReadonlySet<string> = new Set<ToolName>([
-  'place_search',
-  'web_fetch',
-  'web_search',
-]);
 
 const FoundDoc = conversationDoc<{ urls: string[] }>('lab.found', () => ({
   urls: [],
@@ -94,7 +88,7 @@ function texts(entry: EntryRecord) {
   const message = messageData(entry);
 
   const results = (entry.model ?? []).flatMap((item) =>
-    item.role === 'toolResult' && !item.isError && sources.has(item.toolName)
+    item.role === 'toolResult' && !item.isError && findsLinks(item.toolName)
       ? [contentText(item.content, '\n')]
       : []
   );

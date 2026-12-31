@@ -11,7 +11,8 @@ import {
   ArtifactsDoc,
   deleteArtifact,
 } from '@lab/harness';
-import { appWriters, readDetails } from '@lab/protocol/details';
+import { readDetails } from '@lab/protocol/details';
+import { writesApp } from '@lab/protocol/tools';
 import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -52,7 +53,7 @@ function made(entry: EntryRecord) {
 
   const message = entry.model?.[0];
 
-  if (message?.role !== 'toolResult' || !appWriters.has(message.toolName)) {
+  if (message?.role !== 'toolResult' || !writesApp(message.toolName)) {
     return undefined;
   }
 

@@ -5,12 +5,8 @@ import type { Span } from '@/lib/chat/rows';
 import type { Backoff } from '@/lib/chat/run-phase';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import {
-  type ToolName,
-  asksQuestion,
-  isToolName,
-  readArgs,
-} from '@lab/protocol/details';
+import { type ToolName, isToolName, readArgs } from '@lab/protocol/details';
+import { asksQuestion } from '@lab/protocol/tools';
 
 export function countdown({ at }: Backoff, now: number) {
   const seconds = Math.ceil((at - now) / 1_000);

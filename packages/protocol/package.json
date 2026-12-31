@@ -24,7 +24,8 @@
     "./plan": "./src/plan.ts",
     "./preferences": "./src/preferences.ts",
     "./schedules": "./src/schedules.ts",
-    "./schemas": "./src/schemas.ts"
+    "./schemas": "./src/schemas.ts",
+    "./tools": "./src/tools.ts"
   },
   "scripts": {
     "check": "tsc --noEmit",

@@ -1,7 +1,8 @@
 import type { Shown } from '@/components/artifacts/app-view';
 import type { ToolRecord } from '@/lib/chat/tool-history';
 import { plural } from '@/lib/format';
-import { appWriters, readArgs, readDetails } from '@lab/protocol/details';
+import { readArgs, readDetails } from '@lab/protocol/details';
+import { writesApp } from '@lab/protocol/tools';
 import {
   Copy,
   Folder,
@@ -42,7 +43,7 @@ export function madeApp(
 ) {
   const record = history.findLast(
     ({ args, details, name }) =>
-      appWriters.has(name) &&
+      writesApp(name) &&
       text(readArgs('artifact_update', args).id) === id &&
       readDetails('artifact_update', details) !== undefined
   );
@@ -62,8 +63,7 @@ function latestVersion(history: readonly ToolRecord[], id: string) {
     ...history
       .filter(
         ({ args, name }) =>
-          appWriters.has(name) &&
-          text(readArgs('artifact_update', args).id) === id
+          writesApp(name) && text(readArgs('artifact_update', args).id) === id
       )
       .map(
         ({ details }) => readDetails('artifact_update', details)?.version ?? 0

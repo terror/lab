@@ -1,9 +1,9 @@
 import {
   type ScriptApproval,
-  awaitsUser,
   readApproval,
   readDetails,
 } from '@lab/protocol/details';
+import { awaitsUser } from '@lab/protocol/tools';
 
 export function approvalsOf(
   { callId, name }: { callId: string; name: string },

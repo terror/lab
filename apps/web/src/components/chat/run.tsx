@@ -44,7 +44,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { awaitsUser } from '@lab/protocol/details';
+import { awaitsUser } from '@lab/protocol/tools';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,
