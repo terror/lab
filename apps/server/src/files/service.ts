@@ -2,9 +2,8 @@ import { schema } from '@lab/db';
 import { and, eq, exists, or, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { openDocument } from '../documents/service';
 import { found } from '../http/found';
-import { openItem } from '../transcript/lineage';
+import { openDocument, openItem } from '../transcript/lineage';
 
 const table = schema.upload;
 

@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, asc, desc, eq, exists, gt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
@@ -9,7 +9,12 @@ import { officeTypes } from '../files/previews';
 import { addUpload, pruneUploads } from '../files/storage';
 import { found } from '../http/found';
 import { flushLibrary } from '../library/items';
-import { lineage, openItem, within } from '../transcript/lineage';
+import {
+  documentItem,
+  lineage,
+  openDocument,
+  within,
+} from '../transcript/lineage';
 
 const VERSIONS_KEPT = 50;
 
@@ -18,11 +23,6 @@ const table = schema.document;
 const item = schema.libraryItem;
 
 const version = schema.documentVersion;
-
-const original = and(
-  eq(item.entryId, table.entryId),
-  eq(item.position, table.position)
-);
 
 const newest = sql`${version.number} = (
   select max(latest.number)
@@ -42,18 +42,6 @@ const fromChat = {
 };
 
 type Edit = { content: Uint8Array; session: string };
-
-export function openDocument(userId: string) {
-  return or(
-    eq(table.ownerId, userId),
-    exists(
-      db
-        .select({ id: item.id })
-        .from(item)
-        .where(and(original, openItem(userId)))
-    )
-  );
-}
 
 export async function canOpenDocument(userId: string, id: string) {
   return (
@@ -77,7 +65,7 @@ export async function chatDocuments(conversationId: ConversationId) {
       version: version.number,
     })
     .from(table)
-    .innerJoin(item, original)
+    .innerJoin(item, documentItem)
     .innerJoin(version, and(eq(version.documentId, table.id), newest))
     .where(within(await lineage(conversationId), item))
     .orderBy(asc(item.entryId), asc(item.position));
