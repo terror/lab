@@ -5,16 +5,13 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
-import {
-  emptyTrash,
-  listTrash,
-  purgeFromTrash,
-  restoreFromTrash,
-} from './service';
+import { trashRestore } from './actions';
+import { emptyTrash, listTrash, purgeFromTrash } from './service';
 
 const params = validator(
   'param',
@@ -122,12 +119,7 @@ const trash = new Hono()
     })
   )
   .post('/:kind/:id/restore', restoration, params, async (c) => {
-    const { id, kind } = c.req.valid('param');
-
-    found(
-      await restoreFromTrash(kind, c.get('user').id, id),
-      'Not in the Trash'
-    );
+    await trashRestore.run(byPerson(c.get('user').id), c.req.valid('param'));
 
     return c.body(null, 204);
   })

@@ -1,45 +1,22 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 import {
   failure,
-  labTool,
-  readTool,
-  listing,
   requestApproval,
   text,
-  int,
   obj,
   once,
-  oneOf,
   waitingTool,
   whenApproved,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
-import {
-  APPROVED,
-  type Approval,
-  type TrashEntry,
-  type TrashKind,
-  trashKinds,
-} from '@lab/protocol/details';
+import { type TrashEntry, type TrashKind } from '@lab/protocol/details';
 
+import { agentTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
-import { dayFormat, userTimezone } from '../core/timezone';
-import {
-  listTrash,
-  purgeAll,
-  purgeFromTrash,
-  restoreFromTrash,
-} from './service';
-
-const kind = oneOf(trashKinds, {
-  description: 'Whether the item is a chat or a project.',
-});
-
-const trashId = int({ description: 'The id from trash_list.', minimum: 1 });
+import { requireTrashed, trashList, trashPurge, trashRestore } from './actions';
+import { listTrash, purgeAll } from './service';
 
 const names = new Intl.ListFormat('en');
-
-type Purged = { approval: Approval; item: TrashEntry };
 
 const purges: Record<TrashKind, string> = {
   conversation: 'The chat will be permanently deleted.',
@@ -47,94 +24,28 @@ const purges: Record<TrashKind, string> = {
     'The project and its chats, files, and memories will be permanently deleted.',
 };
 
-function purgedResult(purged: Purged) {
-  return {
-    details: purged,
-    output: text(`Permanently deleted ${purged.item.kind} ${purged.item.id}.`),
-  };
-}
-
-const trashList = readTool({
-  name: 'trash_list',
-  parameters: obj({}),
-  execute: async (_args, api, context) => {
-    const items = await listTrash(await requireOwner(api.conversationId));
-
-    const day = dayFormat(await userTimezone(api.conversationId, api, context));
+const purging = agentTool(trashPurge, {
+  before: async ({ ownerId }, input) => {
+    const item = await requireTrashed(ownerId, input);
 
     return {
-      details: { count: items.length, items },
-      output: listing(items, {
-        empty: 'The Trash is empty.',
-        line: (item) =>
-          `[${item.kind} ${item.id}] ${conversationTitle(item.title)} (deleted ${day.format(new Date(item.deletedAt))})`,
-      }),
+      approval: {
+        request: {
+          action: `Delete “${conversationTitle(item.title)}” forever`,
+          summary: [purges[item.kind]],
+        },
+        when: 'always',
+      },
+      done: { item },
     };
   },
+  declined: 'The user declined to delete it.',
 });
 
-const trashRestore = labTool({
-  name: 'trash_restore',
-  callers: ['model', 'tools'],
-  parameters: obj({ id: trashId, kind }),
-  execute: async (args, api) => {
-    const ownerId = await requireOwner(api.conversationId);
-
-    const item = (await listTrash(ownerId)).find(
-      (entry) => entry.kind === args.kind && entry.id === args.id
-    );
-
-    return item && (await restoreFromTrash(args.kind, ownerId, args.id))
-      ? {
-          details: { item },
-          output: text(`Restored ${args.kind} ${args.id}.`),
-        }
-      : failure('Nothing in the Trash has that id.');
-  },
-});
-
-const trashPurge = waitingTool({
-  name: 'trash_purge',
-  parameters: obj({ id: trashId, kind }),
-  execute: async (args, api, context) => {
-    const purged = await api.memo<Purged>('purged', context);
-
-    if (purged) {
-      return purgedResult(purged);
-    }
-
-    const ownerId = await requireOwner(api.conversationId);
-
-    const item = (await listTrash(ownerId)).find(
-      (entry) => entry.kind === args.kind && entry.id === args.id
-    );
-
-    if (!item) {
-      return failure('Nothing in the Trash has that id.');
-    }
-
-    const approval = await requestApproval(api, context, {
-      action: `Delete “${conversationTitle(item.title)}” forever`,
-      summary: [purges[args.kind]],
-    });
-
-    if (approval.decision !== APPROVED) {
-      return {
-        details: { approval, item },
-        output: text('The user declined to delete it.'),
-      };
-    }
-
-    const purge = await purgeFromTrash(args.kind, ownerId, args.id);
-
-    if (purge.status !== 'purged') {
-      return failure('Nothing in the Trash has that id.');
-    }
-
-    return purgedResult(
-      await api.memo<Purged>('purged', { approval, item }, context)
-    );
-  },
+const restoring = agentTool(trashRestore, {
+  before: async ({ ownerId }, input) => ({
+    done: { item: await requireTrashed(ownerId, input) },
+  }),
 });
 
 const NAMED_ITEMS = 10;
@@ -205,5 +116,5 @@ const trashEmpty = waitingTool({
 
 export const trash = defineExtension({
   name: 'lab.trash',
-  tools: [trashEmpty, trashList, trashPurge, trashRestore],
+  tools: [trashEmpty, agentTool(trashList), purging, restoring],
 });

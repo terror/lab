@@ -37,8 +37,6 @@ test('deleting a project forever asks with everything that goes with it', async 
 
   const asked = await answered(headers, [['bar', 'denied']]);
 
-  const [item] = (await call(headers, 'GET', '/trash')).body.items;
-
   expect(await toolDetails(headers, asked)).toEqual([
     {
       approval: {
@@ -48,7 +46,6 @@ test('deleting a project forever asks with everything that goes with it', async 
           'The project and its chats, files, and memories will be permanently deleted.',
         ],
       },
-      item,
     },
   ]);
 });
@@ -81,41 +78,64 @@ test('trash dates are shown in the user’s timezone', async () => {
   ).toEqual([`[conversation ${target}] foo (deleted 2026-01-01)`]);
 });
 
-test('a purge that finished before a restart reports it again', async () => {
-  const approval = {
-    action: 'Delete “foo” forever',
-    decision: 'approved',
-    summary: ['The chat will be permanently deleted.'],
-  };
+test.each([
+  ['deleted', 'Permanently deleted'],
+  ['restored', 'Not in the Trash'],
+])(
+  'after a restart, the agent knows whether a chat was %s',
+  async (happened, said) => {
+    const headers = await signIn();
 
-  const item = {
-    deletedAt: '2026-01-01T00:00:00.000Z',
-    id: 1,
-    kind: 'conversation' as const,
-    title: 'foo',
-  };
+    const id = await create(headers);
 
-  const purge = extensions
-    .flatMap((extension) => extension.tools ?? [])
-    .find((tool) => tool.name === 'trash_purge');
+    await call(headers, 'DELETE', `/conversations/${id}`);
 
-  const api = {
-    conversationId: await create(await signIn()),
-    memo: async (name: string) =>
-      name === 'purged' ? { approval, item } : undefined,
-  } as unknown as ToolExecutionApi;
+    const [item] = (await call(headers, 'GET', '/trash')).body.items;
 
-  expect(
-    await purge?.execute(
-      { id: 1, kind: 'conversation' },
-      api,
-      BACKGROUND_CONTEXT
-    )
-  ).toEqual({
-    details: { approval, item },
-    output: [{ text: 'Permanently deleted conversation 1.', type: 'text' }],
-  });
-});
+    const path = `/trash/conversation/${id}`;
+
+    await (happened === 'deleted'
+      ? call(headers, 'DELETE', path)
+      : call(headers, 'POST', `${path}/restore`));
+
+    const purge = extensions
+      .flatMap((extension) => extension.tools ?? [])
+      .find((tool) => tool.name === 'trash_purge');
+
+    const api = {
+      callId: 'foo',
+      commit: async () => undefined,
+      conversationId: await create(headers),
+      details: async () => undefined,
+      memo: async (name: string, ...given: unknown[]) =>
+        given.length === 1
+          ? name === 'before'
+            ? {
+                approval: {
+                  request: { action: 'bar', summary: [] },
+                  when: 'always',
+                },
+                done: { item },
+              }
+            : undefined
+          : given[0],
+      watchDoc: async () => ({
+        stop: async () => undefined,
+        value: { answers: { foo: 'approved' } },
+      }),
+    } as unknown as ToolExecutionApi;
+
+    expect(
+      await purge?.execute(
+        { id, kind: 'conversation' },
+        api,
+        BACKGROUND_CONTEXT
+      )
+    ).toMatchObject({
+      output: [{ text: expect.stringMatching(new RegExp(`^${said}`)) }],
+    });
+  }
+);
 
 function emptyTrash() {
   script(toolCall('trash_empty', {}, 'qux'), fauxAssistantMessage('bar'));
