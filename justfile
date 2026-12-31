@@ -52,6 +52,11 @@ lint:
 migrate:
   bun run db:migrate
 
+[group: 'mobile']
+[working-directory: 'apps/mobile']
+mobile:
+  bun run ios --device
+
 [group: 'setup']
 services:
   docker compose up --no-recreate --wait -d postgres

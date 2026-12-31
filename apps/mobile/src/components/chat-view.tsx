@@ -1,0 +1,257 @@
+import { useChat } from '@/lib/chat';
+import { chatQueryOptions, useSend, useStop } from '@/lib/chats';
+import { useColors } from '@/lib/colors';
+import { openLink } from '@/lib/open-link';
+import type { Row } from '@/lib/transcript';
+import {
+  KeyboardAwareLegendList,
+  useKeyboardScrollToEnd,
+} from '@legendapp/list/keyboard';
+import type { LegendListRef } from '@legendapp/list/react-native';
+import { useQuery } from '@tanstack/react-query';
+import { useIsPreview } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Composer } from './composer';
+import { Loading, Notice } from './notice';
+import { ScrollToEnd } from './scroll-to-end';
+import { TranscriptRow } from './transcript-row';
+
+// The message box with one line in it, without the space below it. The list
+// needs it from the start to open at its end.
+const COMPOSER_HEIGHT = 64;
+
+const styles = StyleSheet.create({
+  composer: { bottom: 0, left: 0, position: 'absolute', right: 0 },
+  fill: { flex: 1 },
+  // Leaves room for the button, so that it doesn’t move the message box.
+  scroll: { height: 48 },
+  progress: { fontSize: 15, paddingHorizontal: 20, paddingVertical: 8 },
+});
+
+function Progress({
+  chat: { activity, link, reconnect, rows, status },
+  id,
+}: {
+  chat: ReturnType<typeof useChat>;
+  id: number;
+}) {
+  const colors = useColors();
+
+  const style = [styles.progress, { color: colors.mutedForeground }];
+
+  if (link === 'down') {
+    return <Text style={style}>Reconnecting…</Text>;
+  }
+
+  if (link === 'refused') {
+    return (
+      <Pressable accessibilityRole='button' onPress={reconnect}>
+        <Text style={[styles.progress, { color: colors.link }]}>
+          This chat stopped updating. Try again.
+        </Text>
+      </Pressable>
+    );
+  }
+
+  if (activity === 'asking') {
+    return (
+      <Pressable
+        accessibilityRole='link'
+        onPress={() => void openLink(`/c/${id}`)}
+      >
+        <Text style={[styles.progress, { color: colors.link }]}>
+          Lab needs your answer. Open this chat in your browser to give it.
+        </Text>
+      </Pressable>
+    );
+  }
+
+  const last = rows.at(-1);
+
+  const answering = last?.kind === 'answer' && last.streaming;
+
+  return activity === 'running' && !answering ? (
+    <Text style={style}>{status ?? 'Thinking'}…</Text>
+  ) : null;
+}
+
+function lastMessage(rows: readonly Row[]) {
+  return rows.findLast((row) => row.kind === 'message' && !row.queued)?.key;
+}
+
+export function ChatView({ id }: { id: number }) {
+  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const chat = useChat(id);
+  const { data: summary } = useQuery(chatQueryOptions(id));
+  const send = useSend(id);
+  const stop = useStop(id);
+  const peeking = useIsPreview();
+  const colors = useColors();
+  const extraHeight = useSharedValue(0);
+  const composerHeight = peeking ? 0 : COMPOSER_HEIGHT + insets.bottom;
+  const contentInset = useMemo(
+    () => ({ bottom: composerHeight }),
+    [composerHeight]
+  );
+  const list = useRef<LegendListRef>(null);
+
+  const [anchor, setAnchor] = useState<string>();
+
+  const { freeze, scrollMessageToEnd } = useKeyboardScrollToEnd({
+    listRef: list,
+  });
+
+  const { fillGap, link, loadEarlier, ready, reconnect, rows } = chat;
+
+  const { mutate: onEarlier } = loadEarlier;
+
+  const { mutate: onGap } = fillGap;
+
+  const loading = loadEarlier.isPending || fillGap.isPending;
+
+  const newest = lastMessage(rows);
+
+  const sentAfter = useRef<{ key: string | undefined }>(undefined);
+
+  useEffect(() => {
+    if (sentAfter.current && sentAfter.current.key !== newest) {
+      sentAfter.current = undefined;
+      setAnchor(newest);
+    }
+  }, [newest]);
+
+  const scrolledTo = useRef<string>(undefined);
+
+  const showAnchor = useCallback(() => {
+    if (scrolledTo.current !== anchor) {
+      scrolledTo.current = anchor;
+      void scrollMessageToEnd({ animated: true, closeKeyboard: false });
+    }
+  }, [anchor, scrollMessageToEnd]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Row }) => (
+      <TranscriptRow
+        loading={loading}
+        onEarlier={onEarlier}
+        onGap={onGap}
+        row={item}
+      />
+    ),
+    [loading, onEarlier, onGap]
+  );
+
+  if (!ready) {
+    return link === 'refused' ? (
+      <Notice
+        action={{ label: 'Retry', onPress: reconnect }}
+        text='Couldn’t load this chat.'
+      />
+    ) : (
+      <Loading />
+    );
+  }
+
+  const anchorIndex = rows.findIndex(({ key }) => key === anchor);
+
+  const error = send.error ?? stop.error ?? loadEarlier.error ?? fillGap.error;
+
+  return (
+    <View style={styles.fill}>
+      <KeyboardAwareLegendList
+        ref={list}
+        anchoredEndSpace={
+          anchorIndex === -1
+            ? undefined
+            : {
+                anchorIndex,
+                anchorOffset: headerHeight,
+                onReady: showAnchor,
+              }
+        }
+        contentInsetAdjustmentBehavior='never'
+        contentInset={contentInset}
+        contentInsetEndAdjustment={extraHeight}
+        data={rows}
+        estimatedItemSize={120}
+        freeze={freeze}
+        getItemType={({ kind }) => kind}
+        initialScrollAtEnd
+        keyboardDismissMode='interactive'
+        keyboardLiftBehavior='whenAtEnd'
+        keyboardOffset={insets.bottom}
+        keyExtractor={({ key }) => key}
+        ListFooterComponent={<Progress chat={chat} id={id} />}
+        ListHeaderComponent={
+          <View style={{ height: peeking ? 16 : headerHeight }} />
+        }
+        maintainScrollAtEnd
+        maintainVisibleContentPosition
+        renderItem={renderItem}
+        scrollIndicatorInsets={{ top: headerHeight }}
+      />
+      {!peeking && (
+        <KeyboardStickyView
+          pointerEvents='box-none'
+          offset={{ closed: 0, opened: insets.bottom }}
+          style={styles.composer}
+        >
+          <View pointerEvents='box-none' style={styles.scroll}>
+            <ScrollToEnd
+              list={list}
+              onPress={() => void list.current?.scrollToEnd({ animated: true })}
+            />
+          </View>
+          <View
+            onLayout={({ nativeEvent: { layout } }) =>
+              extraHeight.set(Math.max(0, layout.height - composerHeight))
+            }
+            style={{
+              experimental_backgroundImage: `linear-gradient(to bottom, ${colors.background}00, ${colors.background} 70%)`,
+              paddingBottom: insets.bottom + 8,
+            }}
+          >
+            <Composer
+              autoFocus={false}
+              draftKey={id}
+              error={error?.message}
+              onSend={(content) => {
+                sentAfter.current = { key: newest };
+                stop.reset();
+                loadEarlier.reset();
+                fillGap.reset();
+
+                if (chat.running) {
+                  void scrollMessageToEnd({
+                    animated: true,
+                    closeKeyboard: false,
+                  });
+                }
+
+                send.mutate(content, {
+                  onError: () => {
+                    sentAfter.current = undefined;
+                  },
+                });
+              }}
+              onStop={() => stop.mutate()}
+              placeholder={
+                summary?.shared ? 'Write a message, or ask @Lab…' : undefined
+              }
+              running={chat.running}
+              sending={send.isPending}
+              stopping={stop.isPending}
+            />
+          </View>
+        </KeyboardStickyView>
+      )}
+    </View>
+  );
+}

@@ -1,0 +1,199 @@
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import { Alert } from 'react-native';
+
+import { call, client } from './client';
+import { type DraftKey, returnToDraft } from './drafts';
+import { onServerChange } from './server';
+
+export const chatKeys = { list: ['chats'], search: ['search'] };
+
+export const chatsQueryOptions = infiniteQueryOptions({
+  queryFn: ({ pageParam, signal }) =>
+    call(
+      client().conversations.$get(
+        { query: { cursor: pageParam, filter: 'all', sort: 'activity' } },
+        { init: { signal } }
+      )
+    ),
+  initialPageParam: undefined as string | undefined,
+  getNextPageParam: ({ next }) => next ?? undefined,
+  queryKey: chatKeys.list,
+});
+
+export const pinnedQueryOptions = queryOptions({
+  queryFn: ({ signal }) =>
+    call(
+      client().conversations.$get(
+        { query: { filter: 'pinned', limit: '100', sort: 'activity' } },
+        { init: { signal } }
+      )
+    ),
+  queryKey: [...chatKeys.list, 'pinned'],
+  select: ({ conversations }) => conversations,
+});
+
+export const sharedQueryOptions = queryOptions({
+  queryFn: ({ signal }) =>
+    call(
+      client().conversations.shared.$get(
+        { query: { limit: '100' } },
+        { init: { signal } }
+      )
+    ),
+  queryKey: [...chatKeys.list, 'shared'],
+  select: ({ chats }) => chats,
+});
+
+export function chatQueryOptions(id: number) {
+  return queryOptions({
+    queryFn: ({ signal }) =>
+      call(
+        client().conversations[':id'].$get(
+          { param: { id: String(id) } },
+          { init: { signal } }
+        )
+      ),
+    queryKey: [...chatKeys.list, id],
+    refetchInterval: ({ state }) => (state.data?.running ? 2000 : false),
+  });
+}
+
+const preferencesQueryOptions = queryOptions({
+  queryFn: ({ signal }) =>
+    call(client().preferences.$get(undefined, { init: { signal } })),
+  queryKey: ['preferences'],
+});
+
+type Unsent = { content: string; requestId: string };
+
+const unsent = new Map<DraftKey, Unsent>();
+
+onServerChange(() => unsent.clear());
+
+function unsentRequest(key: DraftKey, content: string) {
+  const last = unsent.get(key);
+
+  if (last?.content === content) {
+    return last.requestId;
+  }
+
+  const requestId = randomUUID();
+
+  unsent.set(key, { content, requestId });
+
+  return requestId;
+}
+
+async function send(key: DraftKey, content: string, steer: boolean) {
+  const json = {
+    attachments: [],
+    content,
+    requestId: unsentRequest(key, content),
+  };
+
+  if (key === 'new') {
+    const { id } = await call(client().conversations.$post({ json }));
+
+    return id;
+  }
+
+  await call(
+    client().conversations[':id'].messages.$post({
+      json: { ...json, steer },
+      param: { id: String(key) },
+    })
+  );
+
+  return key;
+}
+
+export function useSend(key: DraftKey) {
+  const queryClient = useQueryClient();
+
+  const { data } = useQuery(preferencesQueryOptions);
+
+  const steer = data?.preferences.followUp !== 'queue';
+
+  return useMutation({
+    mutationFn: (content: string) => send(key, content, steer),
+    onError: (_error, content) => returnToDraft(key, [content]),
+    onSuccess: () => {
+      unsent.delete(key);
+
+      void queryClient.invalidateQueries({ queryKey: chatKeys.list });
+    },
+  });
+}
+
+export function useStop(id: number) {
+  return useMutation({
+    mutationFn: async () => {
+      const { withdrawn } = await call(
+        client().conversations[':id'].abort.$post({
+          param: { id: String(id) },
+        })
+      );
+
+      return withdrawn;
+    },
+    onSuccess: (withdrawn) => {
+      unsent.delete(id);
+
+      returnToDraft(
+        id,
+        withdrawn.map(({ content }) => content)
+      );
+    },
+  });
+}
+
+export function useChatSearch(query: string) {
+  return useQuery({
+    enabled: query !== '',
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) =>
+      call(client().search.$get({ query: { q: query } }, { init: { signal } })),
+    queryKey: [...chatKeys.search, query],
+    select: ({ chats }) => chats,
+  });
+}
+
+type ChatChange = { pinned: boolean } | { title: string };
+
+export function useChangeChat(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (change: ChatChange | 'delete') => {
+      const param = { id: String(id) };
+
+      const chat = client().conversations[':id'];
+
+      await call(
+        change === 'delete'
+          ? chat.$delete({ param })
+          : chat.$patch({ json: change, param })
+      );
+    },
+    onError: ({ message }) => Alert.alert(message),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: chatKeys.list }),
+        queryClient.invalidateQueries({ queryKey: chatKeys.search }),
+      ]),
+  });
+}
+
+export async function markRead(id: number) {
+  await call(
+    client().conversations[':id'].read.$post({ param: { id: String(id) } })
+  );
+}

@@ -205,6 +205,12 @@
       }
     },
     {
+      "files": ["apps/mobile/src/**"],
+      "rules": {
+        "jsx-a11y/no-autofocus": "off"
+      }
+    },
+    {
       "files": ["apps/web/src/components/ui/**"],
       "rules": {
         "eslint/no-restricted-imports": [

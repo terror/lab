@@ -1,0 +1,129 @@
+import {
+  CompactionEntry,
+  type EntryRecord,
+  type InboxState,
+  type LiveState,
+  type TranscriptItem,
+} from '@earendil-works/pi-durable';
+import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
+import { expect, test } from 'bun:test';
+
+import { liveRows, savedRows } from './transcript';
+
+type Part = { name?: string; text?: string; type: string };
+
+const text = (words: string) => ({ text: words, type: 'text' });
+
+const toolCall = { name: 'foo', type: 'toolCall' };
+
+function entry(id: number, kind: string, data: unknown, model?: unknown) {
+  return {
+    entry: { data, id, kind, model: model ? [model] : [] },
+    kind: 'entry',
+  } as unknown as TranscriptItem & { entry: EntryRecord };
+}
+
+const asked = (id: number, words: string) =>
+  entry(id, MESSAGE_KIND, { files: [], text: words }, { role: 'user' });
+
+const answered = (id: number, ...content: Part[]) =>
+  entry(id, 'pi.assistant', {}, { content, role: 'assistant' });
+
+const live = (state: unknown) => state as LiveState;
+
+const show = (items: TranscriptItem[], state?: LiveState, inbox?: InboxState) =>
+  liveRows(savedRows(items), state, inbox);
+
+test('tool calls in a row become one line', () => {
+  const rows = show([
+    asked(1, 'foo'),
+    answered(2, text('bar'), toolCall, toolCall),
+    entry(3, 'pi.toolResult', {}, { content: [], role: 'toolResult' }),
+    answered(4, toolCall),
+    answered(5, text('baz')),
+  ]);
+
+  expect(rows).toMatchObject([
+    { kind: 'message', text: 'foo' },
+    { kind: 'answer', text: 'bar' },
+    { count: 3, kind: 'steps' },
+    { kind: 'answer', text: 'baz' },
+  ]);
+});
+
+test('an answer keeps its row when it is saved, and when earlier ones load', () => {
+  const writing = live({ generation: { message: { content: [text('bar')] } } });
+
+  const [, streaming] = show([asked(1, 'foo')], writing);
+  const [, saved] = show([asked(1, 'foo'), answered(2, text('bar'))]);
+
+  expect(streaming).toMatchObject({ streaming: true, text: 'bar' });
+  expect(saved).toEqual({ ...streaming, streaming: false } as typeof saved);
+
+  const later = [answered(8, text('foo')), answered(9, text('bar'))];
+
+  expect(show([asked(1, 'foo'), ...later]).at(-1)?.key).toBe(
+    show(later).at(-1)?.key
+  );
+});
+
+test('only the last answer of a finished turn can be copied', () => {
+  const items = [
+    asked(1, 'foo'),
+    answered(2, text('bar'), toolCall),
+    answered(3, text('baz')),
+    asked(4, 'bob'),
+    answered(5, text('foo')),
+  ];
+
+  const done = (state?: LiveState) =>
+    show(items, state).flatMap((row) =>
+      row.kind === 'answer' ? [row.done] : []
+    );
+
+  expect(done()).toEqual([false, true, true]);
+  expect(done(live({ run: {} }))).toEqual([false, true, false]);
+});
+
+test('an answer keeps its buttons when Lab summarizes right after it', () => {
+  const rows = show([
+    asked(1, 'foo'),
+    answered(2, text('bar')),
+    entry(3, CompactionEntry.kind, {}),
+  ]);
+
+  expect(rows).toMatchObject([
+    { kind: 'message' },
+    { done: true, kind: 'answer' },
+    { kind: 'notice' },
+  ]);
+});
+
+test('what Lab tells itself to continue stays out of the chat', () => {
+  expect(
+    show([
+      entry(1, 'pi.user', undefined, {
+        content: CONTINUE_PROMPT,
+        role: 'user',
+      }),
+    ])
+  ).toEqual([]);
+});
+
+test('waiting messages and a failed answer come last', () => {
+  const inbox = {
+    items: [{ content: [text('bar')], id: 7, mode: 'steer' }],
+  } as unknown as InboxState;
+
+  expect(
+    show(
+      [asked(1, 'foo')],
+      live({ runFailure: { reason: 'model_error' } }),
+      inbox
+    )
+  ).toMatchObject([
+    { queued: false, text: 'foo' },
+    { kind: 'notice' },
+    { queued: true, text: 'bar' },
+  ]);
+});

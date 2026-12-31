@@ -1,0 +1,48 @@
+appId: com.scalzulli.lab
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Three days in Lisbon.*
+    timeout: 30000
+- takeScreenshot: 20-dark-chats
+- longPressOn: Fix the price total.*
+- waitForAnimationToEnd
+- takeScreenshot: 21-menu
+- tapOn: Pin
+- extendedWaitUntil:
+    visible: Pinned
+    timeout: 10000
+- takeScreenshot: 21b-pinned
+# Peeking at a chat doesn’t read it.
+- assertVisible: Fix the price total, Unread
+- tapOn: Account
+- waitForAnimationToEnd
+- takeScreenshot: 21c-account
+- tapOn:
+    point: 50%,60%
+- tapOn: Search
+- inputText: Lisbon
+- waitForAnimationToEnd
+- takeScreenshot: 22-search
+- waitForAnimationToEnd
+- tapOn:
+    text: Three days in Lisbon.*
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: Message.*
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 23-dark-chat
+- tapOn:
+    text: Copy
+    index: 0
+- takeScreenshot: 24-copied
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: 25-scroll-button
+- tapOn: Scroll to the latest message
+- waitForAnimationToEnd
+- takeScreenshot: 26-latest

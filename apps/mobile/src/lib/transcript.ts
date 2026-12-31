@@ -1,0 +1,220 @@
+import {
+  CompactionEntry,
+  type EntryRecord,
+  type InboxState,
+  type LiveState,
+  type TranscriptItem,
+} from '@earendil-works/pi-durable';
+import { runEndingTitles } from '@lab/protocol/alerts';
+import { assertNever } from '@lab/protocol/assert';
+import { failureEnding } from '@lab/protocol/failure';
+import { type MessageData, parseMessage } from '@lab/protocol/messages';
+import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
+
+export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
+
+export type Row =
+  | {
+      done: boolean;
+      key: string;
+      kind: 'answer';
+      streaming: boolean;
+      text: string;
+    }
+  | { key: string; kind: 'earlier' }
+  | { gap: Gap; key: string; kind: 'gap' }
+  | { key: string; kind: 'notice'; text: string }
+  | {
+      files: string[];
+      images: number;
+      key: string;
+      kind: 'message';
+      name?: string;
+      queued: boolean;
+      text: string;
+    }
+  | { count: number; key: string; kind: 'steps' };
+
+type Content = string | readonly { text?: string; type: string }[] | undefined;
+
+const messageKinds = new Set([MESSAGE_KIND, 'pi.user']);
+
+function contentText(content: Content) {
+  if (typeof content === 'string') {
+    return content;
+  }
+
+  return (content ?? [])
+    .map((part) => (part.type === 'text' ? (part.text ?? '') : ''))
+    .join('');
+}
+
+function senderName({ agent, author, scheduled }: MessageData) {
+  return scheduled ? 'Scheduled task' : (agent ?? author?.name);
+}
+
+function messageRow(
+  data: unknown,
+  content: Content,
+  place: { key: string; queued: boolean }
+): Row[] {
+  const message = parseMessage(data);
+
+  const files = (message?.files ?? [])
+    .filter(({ type }) => type === 'file')
+    .map(({ name }) => name);
+
+  const images = Array.isArray(content)
+    ? content.filter(({ type }) => type === 'image').length
+    : 0;
+
+  const text = message?.text ?? contentText(content);
+
+  if (!text && files.length === 0 && images === 0) {
+    return [];
+  }
+
+  return [
+    {
+      ...place,
+      files,
+      images,
+      kind: 'message',
+      name: message && senderName(message),
+      text,
+    },
+  ];
+}
+
+class Rows {
+  #last = 0;
+  readonly rows: Row[] = [];
+
+  constructor(from?: Rows) {
+    if (from) {
+      this.#last = from.#last;
+      this.rows = [...from.rows];
+    }
+  }
+
+  answer(parts: Exclude<Content, string>, streaming: boolean) {
+    const last = parts?.at(-1);
+
+    for (const [index, part] of (parts ?? []).entries()) {
+      const key = `after-${this.#last}-${index}`;
+
+      if (part.type === 'text' && part.text?.trim()) {
+        this.rows.push({
+          done: false,
+          key,
+          kind: 'answer',
+          streaming: streaming && part === last,
+          text: part.text,
+        });
+      } else if (part.type === 'toolCall') {
+        this.#step(key);
+      }
+    }
+  }
+
+  entry(entry: EntryRecord) {
+    const key = `entry-${entry.id}`;
+    const message = entry.model?.[0];
+
+    if (message?.role === 'assistant') {
+      this.answer(message.content, false);
+    } else if (entry.kind === CompactionEntry.kind) {
+      this.finish();
+      this.rows.push({
+        key,
+        kind: 'notice',
+        text: 'Earlier messages were summarized',
+      });
+    } else if (
+      messageKinds.has(entry.kind) &&
+      message?.content !== CONTINUE_PROMPT
+    ) {
+      this.finish();
+
+      this.rows.push(
+        ...messageRow(entry.data, message?.content, { key, queued: false })
+      );
+    }
+
+    this.#last = entry.id;
+  }
+
+  finish() {
+    const last = this.rows.at(-1);
+
+    if (last?.kind === 'answer') {
+      this.rows[this.rows.length - 1] = { ...last, done: true };
+    }
+  }
+
+  #step(key: string) {
+    const last = this.rows.at(-1);
+
+    if (last?.kind === 'steps') {
+      this.rows[this.rows.length - 1] = { ...last, count: last.count + 1 };
+    } else {
+      this.rows.push({ count: 1, key, kind: 'steps' });
+    }
+  }
+}
+
+export function savedRows(items: readonly TranscriptItem[]) {
+  const saved = new Rows();
+
+  for (const item of items) {
+    switch (item.kind) {
+      case 'earlier':
+        saved.rows.push({ key: 'earlier', kind: 'earlier' });
+        break;
+      case 'entry':
+        saved.entry(item.entry);
+        break;
+      case 'gap':
+        saved.rows.push({ gap: item, key: `gap-${item.after}`, kind: 'gap' });
+        break;
+      default:
+        assertNever(item);
+    }
+  }
+
+  return saved;
+}
+
+export function liveRows(
+  saved: Rows,
+  live: LiveState | undefined,
+  inbox: InboxState | undefined
+): Row[] {
+  const all = new Rows(saved);
+
+  all.answer(live?.generation?.message?.content, true);
+
+  if (!live?.run) {
+    all.finish();
+  }
+
+  if (live?.runFailure) {
+    all.rows.push({
+      key: 'failure',
+      kind: 'notice',
+      text: runEndingTitles[failureEnding(live.runFailure)],
+    });
+  }
+
+  for (const item of inbox?.items ?? []) {
+    const place = { key: `queued-${item.id}`, queued: true };
+
+    if (item.mode !== 'write') {
+      all.rows.push(...messageRow(item.entry?.data, item.content, place));
+    } else if (item.entry.kind === MESSAGE_KIND) {
+      all.rows.push(...messageRow(item.entry.data, undefined, place));
+    }
+  }
+
+  return all.rows;
+}

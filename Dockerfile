@@ -6,7 +6,7 @@ COPY . .
 
 FROM source AS build
 
-RUN bun install --frozen-lockfile
+RUN bun install --frozen-lockfile --filter '!@lab/mobile'
 
 ARG RAILWAY_GIT_COMMIT_SHA
 ARG SENTRY_AUTH_TOKEN

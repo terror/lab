@@ -1,0 +1,13 @@
+{
+  "extends": ["expo/tsconfig.base", "../../tsconfig.json"],
+  "compilerOptions": {
+    "customConditions": ["react-native"],
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["bun"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["e2e", "src"]
+}
