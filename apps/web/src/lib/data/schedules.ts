@@ -1,3 +1,4 @@
+import { subscribeHidden } from '@/lib/feel/hidden';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -46,11 +47,12 @@ export function taskRunsQueryOptions(id: number) {
 }
 
 function subscribeReturn(listener: () => void) {
-  document.addEventListener('visibilitychange', listener);
+  const stop = subscribeHidden(listener);
+
   window.addEventListener('focus', listener);
 
   return () => {
-    document.removeEventListener('visibilitychange', listener);
+    stop();
     window.removeEventListener('focus', listener);
   };
 }
