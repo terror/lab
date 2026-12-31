@@ -258,7 +258,7 @@ test('providers ask for what they need and the default model can change', async 
 
   const models = await output(['models']);
 
-  await saveWorkspace({ defaultModel: null });
+  await saveWorkspace(1, { defaultModel: null });
 
   expect({
     connected,

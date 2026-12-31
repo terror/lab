@@ -10,8 +10,6 @@ import {
 } from './exa';
 import type { SearchOptions } from './types';
 
-export const EXA_FREE = 'exa-free';
-
 const FREE_URL = 'https://mcp.exa.ai/mcp?tools=web_search_advanced_exa';
 
 const REFUSED: Partial<Record<number, string>> = {

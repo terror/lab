@@ -8,6 +8,7 @@ import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
+import { workspaceOf } from '../core/workspaces';
 import { chosenChange } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
@@ -34,7 +35,7 @@ export async function retryAnswer(
   await checkSpend(userId);
 
   const change = model
-    ? await chosenChange(model)
+    ? await chosenChange(await workspaceOf(conversation.id), model)
     : ((await replacementModel(conversation.id)) ?? {});
 
   try {

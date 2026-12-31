@@ -4,7 +4,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
 import { standing } from '../core/standing';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 
 export async function roster(...order: AnyPgColumn[]) {
   const users = await db
@@ -20,7 +20,7 @@ export async function roster(...order: AnyPgColumn[]) {
     .leftJoin(
       schema.workspaceMember,
       and(
-        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
       )
     )

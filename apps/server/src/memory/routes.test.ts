@@ -495,11 +495,7 @@ test('a project memory is only used in its project and goes with it', async () =
   await call(headers, 'DELETE', `/projects/${project.id}`);
   await call(headers, 'DELETE', `/trash/project/${project.id}`);
 
-  const { body } = await call(headers, 'POST', '/conversations', {
-    content: 'foo',
-  });
-
-  const ownerId = await conversationOwner(body.id);
+  const ownerId = await conversationOwner(await create(headers));
 
   expect({
     kept: (

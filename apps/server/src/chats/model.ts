@@ -8,6 +8,7 @@ import { leavesServer } from '@lab/protocol/local';
 import { HTTPException } from 'hono/http-exception';
 
 import { harness } from '../core/harness';
+import { workspaceOf } from '../core/workspaces';
 import {
   defaultLevel,
   defaultModel,
@@ -25,7 +26,12 @@ async function chatModel(id: ConversationId) {
 
   const { modelId, provider } = agent.model;
 
-  return { kept: await usableModel({ id: modelId, provider }), provider };
+  const kept = await usableModel(await workspaceOf(id), {
+    id: modelId,
+    provider,
+  });
+
+  return { kept, provider };
 }
 
 export async function currentAgent(source: Conversation) {
@@ -50,7 +56,7 @@ export async function answeringModel(id: ConversationId) {
     return kept;
   }
 
-  const chosen = await defaultModel();
+  const chosen = await defaultModel(await workspaceOf(id));
 
   return chosen && leavesServer(provider, chosen.model.provider)
     ? undefined
@@ -64,7 +70,9 @@ export async function replacementModel(id: ConversationId) {
     return undefined;
   }
 
-  const { model, thinkingLevel } = await requireDefaultModel();
+  const { model, thinkingLevel } = await requireDefaultModel(
+    await workspaceOf(id)
+  );
 
   if (leavesServer(provider, model.provider)) {
     throw new HTTPException(409, {

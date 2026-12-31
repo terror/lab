@@ -8,7 +8,7 @@ import { plain } from '../chats/message-search';
 import { answeringModel } from '../chats/model';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { models } from '../models/models';
+import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 
@@ -30,6 +30,8 @@ async function sumUp(id: ConversationId, reply: string, userId: string) {
   await checkSpend(userId);
 
   const model = await answeringModel(id);
+
+  const models = await modelsFor(id);
 
   const answer = await completeHelper(
     models,

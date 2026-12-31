@@ -10,6 +10,7 @@ import { requireOwner } from '../core/records';
 import { report } from '../core/report';
 import { checkKey, within } from '../core/requests';
 import { queryRows } from '../core/rows';
+import { workspaceOf } from '../core/workspaces';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
 import { readLibrary } from '../library/service';
@@ -193,18 +194,18 @@ export async function saveImage(
   };
 }
 
-export async function imagesAvailable() {
-  return (await apiKey(PROVIDER)) !== undefined;
+export async function imagesAvailable(workspaceId: number) {
+  return (await apiKey(workspaceId, PROVIDER)) !== undefined;
 }
 
-async function imageModel() {
-  const saved = await workspaceSettings();
+async function imageModel(workspaceId: number) {
+  const saved = await workspaceSettings(workspaceId);
 
   return saved?.imageModel ?? env.LAB_IMAGE_MODEL;
 }
 
-async function offeredModels() {
-  if (!(await imagesAvailable())) {
+async function offeredModels(workspaceId: number) {
+  if (!(await imagesAvailable(workspaceId))) {
     return [];
   }
 
@@ -225,14 +226,17 @@ async function offeredModels() {
     .map(({ id, name, price }) => ({ id, name, price }));
 }
 
-export async function imageModelChoices() {
-  const [chosen, models] = await Promise.all([imageModel(), offeredModels()]);
+export async function imageModelChoices(workspaceId: number) {
+  const [chosen, models] = await Promise.all([
+    imageModel(workspaceId),
+    offeredModels(workspaceId),
+  ]);
 
   return { chosen, models };
 }
 
-export async function setImageModel(id: string) {
-  const models = await offeredModels();
+export async function setImageModel(workspaceId: number, id: string) {
+  const models = await offeredModels(workspaceId);
 
   if (!models.some((model) => model.id === id)) {
     throw new HTTPException(400, {
@@ -240,7 +244,7 @@ export async function setImageModel(id: string) {
     });
   }
 
-  await saveWorkspace({ imageModel: id });
+  await saveWorkspace(workspaceId, { imageModel: id });
 }
 
 export async function generateImage(
@@ -248,7 +252,9 @@ export async function generateImage(
   { images, name, prompt }: { images: number[]; name: string; prompt: string },
   signal: AbortSignal | undefined
 ) {
-  const key = await apiKey(PROVIDER);
+  const workspaceId = await workspaceOf(conversationId);
+
+  const key = await apiKey(workspaceId, PROVIDER);
 
   if (!key) {
     throw new Error(NOT_CONFIGURED);
@@ -263,7 +269,7 @@ export async function generateImage(
     images.map((id) => source(conversationId, id))
   );
 
-  const model = await imageModel();
+  const model = await imageModel(workspaceId);
 
   const { choices, usage } = await complete(
     key,

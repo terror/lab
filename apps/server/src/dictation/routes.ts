@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
 import { dictationStatus, transcribe } from './service';
@@ -25,13 +26,15 @@ const recording = validator(
 
 const dictation = new Hono()
   .use(requireUser)
-  .get('/', async (c) => c.json(await dictationStatus()))
+  .get('/', async (c) => c.json(await dictationStatus(LEGACY_PATH_WORKSPACE)))
   .post('/', rateLimit('dictation'), recording, async (c) => {
     const { id } = c.get('user');
 
     const { audio, type } = c.req.valid('form');
 
-    return c.json({ text: await transcribe(id, audio, type) });
+    return c.json({
+      text: await transcribe(LEGACY_PATH_WORKSPACE, id, audio, type),
+    });
   });
 
 export default dictation;

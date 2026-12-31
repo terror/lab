@@ -17,6 +17,7 @@ import {
 } from '@lab/harness';
 
 import { isShared, requireChat, requireOwner } from '../core/records';
+import { workspaceOf } from '../core/workspaces';
 import { flushLibrary } from '../library/items';
 import { chatImages } from '../library/service';
 import { preparePicture } from '../sandbox/pictures';
@@ -142,7 +143,7 @@ export const images = defineExtension({
   name: 'lab.images',
   sections: [
     section('images', async ({ conversationId }) =>
-      (await imagesAvailable())
+      (await imagesAvailable(await workspaceOf(conversationId)))
         ? templates.images(await sources(conversationId))
         : templates.missing({
             ability: 'create or edit images',

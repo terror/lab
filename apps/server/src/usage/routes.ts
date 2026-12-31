@@ -9,7 +9,7 @@ import { policy } from '../core/policy';
 import { openChats } from '../core/records';
 import { queryRows } from '../core/rows';
 import { ownerTimezone } from '../core/timezone';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
 import { modelMaker, plainName } from '../models/maker';
 import { models as catalog } from '../models/models';
@@ -53,7 +53,7 @@ const budgetBody = validator(
 function ownBudget(ownerId: string) {
   return and(
     eq(schema.spendBudget.ownerId, ownerId),
-    eq(schema.spendBudget.workspaceId, FIRST_WORKSPACE)
+    eq(schema.spendBudget.workspaceId, LEGACY_PATH_WORKSPACE)
   );
 }
 
@@ -92,7 +92,7 @@ const usage = new Hono()
         .values({
           monthlyLimit: limit,
           ownerId: user.id,
-          workspaceId: FIRST_WORKSPACE,
+          workspaceId: LEGACY_PATH_WORKSPACE,
         })
         .onConflictDoNothing();
 

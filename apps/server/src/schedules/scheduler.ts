@@ -79,7 +79,7 @@ async function sendRun(
 
   const id = await startOnce(row.ownerId, requestId, async () =>
     createChat(row.ownerId, {
-      change: await chosenChange(),
+      change: await chosenChange(row.workspaceId),
       draft,
       title: row.title,
       workspaceId: row.workspaceId,

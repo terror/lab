@@ -3,7 +3,8 @@ import type { ConversationView } from '@earendil-works/pi-durable';
 import { helperModels } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
-import { toConversationId } from '../core/ids';
+import { signIn } from '../../test/auth';
+import { create } from '../../test/client';
 import { models } from '../models/models';
 import { subscribeStatus } from './status';
 
@@ -27,10 +28,12 @@ function view(thinking: string) {
 }
 
 test('thinking is summarized once for every tab watching a chat', async () => {
+  const id = await create(await signIn());
+
   const sent: string[] = [];
 
   const subscribe = (tab: string) =>
-    subscribeStatus(toConversationId(1), async (status) => {
+    subscribeStatus(id, async (status) => {
       sent.push(`${tab}: ${status}`);
     });
 

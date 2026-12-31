@@ -4,11 +4,12 @@ import { PrivateAddressError } from '../core/addresses';
 import { apiKey } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { within } from '../core/requests';
+import { EXA_FREE, SEARXNG } from '../core/server-only';
+import { workspaceOf } from '../core/workspaces';
 import { EXA, NOT_CONFIGURED, readWithExa, searchExa } from './exa';
-import { EXA_FREE, searchExaFree } from './exa-free';
+import { searchExaFree } from './exa-free';
 import { readPage } from './page-reader';
 import {
-  SEARXNG,
   SEARXNG_EXAMPLE,
   checkSearxng,
   searchSearxng,
@@ -19,7 +20,7 @@ import type { PageOptions, SearchOptions, WebPage, WebResult } from './types';
 type SearchProvider = {
   about?: string;
   check?: (address: string) => Promise<string>;
-  connection: () => Promise<string | undefined>;
+  connection: (workspaceId: number) => Promise<string | undefined>;
   fields: Field[];
   id: string;
   name: string;
@@ -42,7 +43,7 @@ export const searchProviders: readonly SearchProvider[] = [
       searchSearxng(address, options, signal),
   },
   {
-    connection: () => apiKey(EXA),
+    connection: (workspaceId) => apiKey(workspaceId, EXA),
     fields: [keyField],
     id: EXA,
     name: 'Exa',
@@ -51,7 +52,7 @@ export const searchProviders: readonly SearchProvider[] = [
   {
     about:
       'Free, with a limit on searches each day. Exa sees what Lab searches for.',
-    connection: () => apiKey(EXA_FREE),
+    connection: (workspaceId) => apiKey(workspaceId, EXA_FREE),
     fields: [],
     id: EXA_FREE,
     name: 'Exa without a key',
@@ -63,9 +64,9 @@ const DIRECT_TIMEOUT = 8_000;
 
 const THIN_PAGE = 500;
 
-async function connected() {
+async function connected(workspaceId: number) {
   for (const { connection, search } of searchProviders) {
-    const found = await connection();
+    const found = await connection(workspaceId);
 
     if (found) {
       return { connection: found, search };
@@ -75,8 +76,8 @@ async function connected() {
   return undefined;
 }
 
-export async function searchAvailable() {
-  return (await connected()) !== undefined;
+export async function searchAvailable(workspaceId: number) {
+  return (await connected(workspaceId)) !== undefined;
 }
 
 export async function fetchPage(
@@ -84,7 +85,7 @@ export async function fetchPage(
   options: PageOptions,
   signal: AbortSignal | undefined
 ): Promise<WebPage> {
-  if (!(await apiKey(EXA))) {
+  if (!(await apiKey(await workspaceOf(conversationId), EXA))) {
     return readPage(options, signal);
   }
 
@@ -114,7 +115,7 @@ export async function searchWeb(
   options: SearchOptions,
   signal: AbortSignal | undefined
 ) {
-  const provider = await connected();
+  const provider = await connected(await workspaceOf(conversationId));
 
   if (!provider) {
     throw new Error(NOT_CONFIGURED);

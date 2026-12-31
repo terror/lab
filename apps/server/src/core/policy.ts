@@ -5,7 +5,7 @@ import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { type Reader, db } from './db';
 import { isAdmin, standing } from './standing';
-import { FIRST_WORKSPACE } from './workspaces';
+import { LEGACY_PATH_WORKSPACE } from './workspaces';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
@@ -26,7 +26,7 @@ export async function policy(ownerId: string, reader: Reader = db) {
     .leftJoin(
       schema.workspaceMember,
       and(
-        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
       )
     )

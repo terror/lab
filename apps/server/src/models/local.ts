@@ -19,7 +19,6 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
 import { within } from '../core/requests';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 
 export const LOCAL_EXAMPLE = 'http://localhost:11434';
@@ -39,8 +38,6 @@ const MIN_CONTEXT = 32_000;
 const MAX_OUTPUT = 32_768;
 
 const table = schema.providerCredential;
-
-const here = eq(table.workspaceId, FIRST_WORKSPACE);
 
 type LocalModel = Model<'openai-completions'>;
 
@@ -561,27 +558,26 @@ export function localProvider(refresh: Refresh) {
   });
 }
 
-export const savedModels: ModelsStore = {
-  delete: async (providerId) => {
-    await db
-      .update(table)
-      .set({ models: null })
-      .where(and(here, eq(table.providerId, providerId)));
-  },
-  read: async (providerId) => {
-    const [row] = await db
-      .select({ models: table.models })
-      .from(table)
-      .where(and(here, eq(table.providerId, providerId)));
+export function savedModels(workspaceId: number): ModelsStore {
+  const saved = (providerId: string) =>
+    and(eq(table.workspaceId, workspaceId), eq(table.providerId, providerId));
 
-    const models = readModels(row?.models);
+  return {
+    delete: async (providerId) => {
+      await db.update(table).set({ models: null }).where(saved(providerId));
+    },
+    read: async (providerId) => {
+      const [row] = await db
+        .select({ models: table.models })
+        .from(table)
+        .where(saved(providerId));
 
-    return models && { models };
-  },
-  write: async (providerId, { models }) => {
-    await db
-      .update(table)
-      .set({ models })
-      .where(and(here, eq(table.providerId, providerId)));
-  },
-};
+      const models = readModels(row?.models);
+
+      return models && { models };
+    },
+    write: async (providerId, { models }) => {
+      await db.update(table).set({ models }).where(saved(providerId));
+    },
+  };
+}

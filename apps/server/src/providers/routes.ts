@@ -8,6 +8,7 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { speechProviders } from '../dictation/own-speech';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
@@ -17,7 +18,6 @@ import { keyProviders, refreshLocal } from '../models/models';
 import { tryLocal } from '../models/try-local';
 import { placeProviders } from '../places/service';
 import { sandboxProviders } from '../sandbox/active-provider';
-import { refreshTools } from '../services';
 import { searchProviders } from '../web/service';
 
 const connection = validator(
@@ -113,7 +113,9 @@ const providers = new Hono()
   .use(requireAdmin)
   .get('/', async (c) => {
     const stored = new Set(
-      (await credentials.list()).map(({ providerId }) => providerId)
+      (await credentials(LEGACY_PATH_WORKSPACE).list()).map(
+        ({ providerId }) => providerId
+      )
     );
 
     const entries = await Promise.all(
@@ -163,7 +165,7 @@ const providers = new Hono()
       env.address = await check(env.address ?? '', apiKey ?? NO_KEY, env);
     }
 
-    await credentials.modify(id, async () => ({
+    await credentials(LEGACY_PATH_WORKSPACE).modify(id, async () => ({
       key: apiKey ?? NO_KEY,
       type: 'api_key',
       ...(Object.keys(env).length > 0 && { env }),
@@ -172,8 +174,6 @@ const providers = new Hono()
     if (id === LOCAL) {
       await refreshLocal();
     }
-
-    await refreshTools();
 
     return c.body(null, 204);
   })
@@ -191,9 +191,7 @@ const providers = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = provider(c.req.valid('param').id);
 
-    await credentials.delete(id);
-
-    await refreshTools();
+    await credentials(LEGACY_PATH_WORKSPACE).delete(id);
 
     return c.body(null, 204);
   });

@@ -16,6 +16,7 @@ import {
   templates,
 } from '@lab/harness';
 
+import { workspaceOf } from '../core/workspaces';
 import { domain, mayOpen, rememberFound } from './addresses';
 import { fetchPage, searchAvailable, searchWeb } from './service';
 import type { WebImage, WebResult } from './types';
@@ -186,8 +187,10 @@ const webFetch = readTool({
 export const web = defineExtension({
   name: 'lab.web',
   sections: [
-    section('web', async () =>
-      (await searchAvailable()) ? templates.web : templates.webPages
+    section('web', async ({ conversationId }) =>
+      (await searchAvailable(await workspaceOf(conversationId)))
+        ? templates.web
+        : templates.webPages
     ),
   ],
   tools: [webFetch, webSearch],

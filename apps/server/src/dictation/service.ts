@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { apiKey } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { charge } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 import { ownSpeech, transcribeHere } from './own-speech';
@@ -27,10 +26,13 @@ const resultSchema = z.object({
   text: z.string(),
 });
 
-export async function dictationStatus() {
-  const own = (await ownSpeech()) !== undefined;
+export async function dictationStatus(workspaceId: number) {
+  const own = (await ownSpeech(workspaceId)) !== undefined;
 
-  return { available: own || (await apiKey(PROVIDER)) !== undefined, own };
+  return {
+    available: own || (await apiKey(workspaceId, PROVIDER)) !== undefined,
+    own,
+  };
 }
 
 async function request(key: string, audio: File, mediaType: string) {
@@ -59,7 +61,11 @@ async function request(key: string, audio: File, mediaType: string) {
   return resultSchema.parse(await response.json());
 }
 
-async function recordDictation(ownerId: string, seconds: number) {
+async function recordDictation(
+  workspaceId: number,
+  ownerId: string,
+  seconds: number
+) {
   await db.insert(schema.usageEvent).values({
     ...charge({
       cost: Math.ceil(seconds) * DOLLARS_PER_SECOND,
@@ -68,16 +74,17 @@ async function recordDictation(ownerId: string, seconds: number) {
       provider: PROVIDER,
     }),
     ownerId,
-    workspaceId: FIRST_WORKSPACE,
+    workspaceId,
   });
 }
 
 async function transcribeHosted(
+  workspaceId: number,
   ownerId: string,
   audio: File,
   mediaType: string
 ) {
-  const key = await apiKey(PROVIDER);
+  const key = await apiKey(workspaceId, PROVIDER);
 
   if (key === undefined) {
     throw new HTTPException(409, {
@@ -91,6 +98,7 @@ async function transcribeHosted(
   const { durationInSeconds, text } = await request(key, audio, mediaType);
 
   await recordDictation(
+    workspaceId,
     ownerId,
     durationInSeconds ?? audio.size / BYTES_PER_SECOND
   ).catch(report);
@@ -99,16 +107,17 @@ async function transcribeHosted(
 }
 
 export async function transcribe(
+  workspaceId: number,
   ownerId: string,
   audio: File,
   mediaType: string
 ) {
-  const speech = await ownSpeech();
+  const speech = await ownSpeech(workspaceId);
 
   try {
     const text = speech
       ? await transcribeHere(speech, audio, mediaType)
-      : await transcribeHosted(ownerId, audio, mediaType);
+      : await transcribeHosted(workspaceId, ownerId, audio, mediaType);
 
     return text.trim();
   } catch (error) {

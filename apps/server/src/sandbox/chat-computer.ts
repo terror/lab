@@ -3,6 +3,7 @@ import type { ComputerPlace } from '@lab/protocol/details';
 import { posix } from 'node:path';
 
 import { requireChat } from '../core/records';
+import { FIRST_WORKSPACE, workspaceOf } from '../core/workspaces';
 import { requireProvider, providerFor } from './active-provider';
 import { type MacChange, macOf, macTools } from './mac';
 import type { SandboxComputer, SandboxProvider } from './provider';
@@ -30,10 +31,14 @@ export type Where = {
   place: ComputerPlace;
 };
 
-export async function computersOf(ownerId: string) {
+async function macFor(workspaceId: number, ownerId: string) {
+  return workspaceId === FIRST_WORKSPACE ? macOf(ownerId) : undefined;
+}
+
+export async function computersOf(workspaceId: number, ownerId: string) {
   const [mac, provider] = await Promise.all([
-    macOf(ownerId),
-    providerFor(ownerId),
+    macFor(workspaceId, ownerId),
+    providerFor(workspaceId, ownerId),
   ]);
 
   return {
@@ -43,7 +48,11 @@ export async function computersOf(ownerId: string) {
   };
 }
 
-export async function requireMac(ownerId: string) {
+export async function requireMac(workspaceId: number, ownerId: string) {
+  if (workspaceId !== FIRST_WORKSPACE) {
+    throw new Error("Chats in this workspace can't use the user's Mac.");
+  }
+
   const mac = await macOf(ownerId);
 
   if (!mac) {
@@ -65,7 +74,7 @@ export async function computerFor({
   const computer = computerOf(ownerId);
 
   if (place === 'mac') {
-    const mac = await requireMac(ownerId);
+    const mac = await requireMac(await workspaceOf(id), ownerId);
 
     const tools = macTools(ownerId, mac, change);
 
@@ -78,7 +87,7 @@ export async function computerFor({
     };
   }
 
-  const provider = await requireProvider(ownerId);
+  const provider = await requireProvider(await workspaceOf(id), ownerId);
 
   await provider.network(computer);
 

@@ -6,14 +6,14 @@ import { db } from '../core/db';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
 import { every } from '../core/turns';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { found } from '../http/found';
 import { deleteAccount } from './deletion';
 
 const table = schema.workspaceMember;
 
-const here = eq(table.workspaceId, FIRST_WORKSPACE);
+const here = eq(table.workspaceId, LEGACY_PATH_WORKSPACE);
 
 const DAY_MS = 86_400_000;
 
@@ -53,7 +53,7 @@ export function eraseSelf({ email, id }: { email: string; id: string }) {
       await tx.insert(table).values({
         email: address,
         removedAt: new Date(),
-        workspaceId: FIRST_WORKSPACE,
+        workspaceId: LEGACY_PATH_WORKSPACE,
       });
     }
   });

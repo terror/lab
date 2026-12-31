@@ -8,7 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import {
   BODY_BYTES,
@@ -71,7 +71,7 @@ const projects = new Hono()
     const ownerId = c.get('user').id;
 
     const project = await createProject(
-      { ownerId, workspaceId: FIRST_WORKSPACE },
+      { ownerId, workspaceId: LEGACY_PATH_WORKSPACE },
       c.req.valid('json').name
     );
 

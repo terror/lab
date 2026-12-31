@@ -7,7 +7,7 @@ import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
@@ -30,7 +30,7 @@ export async function listPeople() {
       .from(table)
       .where(
         and(
-          eq(table.workspaceId, FIRST_WORKSPACE),
+          eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
           eq(table.allowedByServer, false)
         )
       )
@@ -94,7 +94,7 @@ export async function invite(invitedBy: string, email: string) {
 
   const added = await db
     .insert(table)
-    .values({ email, invitedBy, workspaceId: FIRST_WORKSPACE })
+    .values({ email, invitedBy, workspaceId: LEGACY_PATH_WORKSPACE })
     .onConflictDoNothing()
     .returning({ id: table.id });
 
@@ -112,7 +112,7 @@ export async function invite(invitedBy: string, email: string) {
     })
     .where(
       and(
-        eq(table.workspaceId, FIRST_WORKSPACE),
+        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(table.email, email),
         or(isNotNull(table.removedAt), eq(table.allowedByServer, true))
       )
@@ -146,7 +146,7 @@ export async function cancelInvite(id: number) {
     .where(
       and(
         eq(table.id, id),
-        eq(table.workspaceId, FIRST_WORKSPACE),
+        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
         notExists(
           db
             .select({ id: schema.user.id })

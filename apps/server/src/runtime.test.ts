@@ -14,6 +14,7 @@ import { signIn } from '../test/auth';
 import { create } from '../test/client';
 import { script, toolCall } from '../test/models';
 import app from './app';
+import * as secrets from './core/credentials';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { FIRST_WORKSPACE } from './core/workspaces';
@@ -22,6 +23,7 @@ import {
   closeLabHarness,
   exitOnFailure,
   listen,
+  openLabHarness,
   purgeDeleted,
   shutDown,
 } from './runtime';
@@ -65,11 +67,19 @@ async function converse(opened: Awaited<ReturnType<typeof openHarness>>) {
   return conversation.id;
 }
 
+test('Lab doesn’t start while its keys can’t be read', async () => {
+  spyOn(secrets, 'apiKey').mockRejectedValue(new Error('foo'));
+
+  expect(await openLabHarness().catch(String)).toBe('Error: foo');
+});
+
 test('deleted conversations are purged from storage', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const first = await openHarness({
-    models,
+    catalog: models,
+    hiddenTools: async () => new Set(),
+    modelsFor: async () => models,
     extensions: [],
     path,
   });
@@ -90,7 +100,9 @@ test('deleted conversations are purged from storage', async () => {
   expect(stored(path)).toEqual([[keep], [keep], [keep], [keep]]);
 
   const second = await openHarness({
-    models,
+    catalog: models,
+    hiddenTools: async () => new Set(),
+    modelsFor: async () => models,
     extensions: [],
     path,
   });
@@ -107,7 +119,9 @@ test('subagents are purged with the chat that started them', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    models,
+    catalog: models,
+    hiddenTools: async () => new Set(),
+    modelsFor: async () => models,
     extensions: [
       delegate(
         async () => {},
@@ -155,7 +169,9 @@ test('fork parents and missing stores are handled by the purge', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    models,
+    catalog: models,
+    hiddenTools: async () => new Set(),
+    modelsFor: async () => models,
     extensions: [],
     path,
   });

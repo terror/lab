@@ -10,7 +10,7 @@ import { HTTPException } from 'hono/http-exception';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { type Identity, isAdmin, standing } from '../core/standing';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
@@ -23,7 +23,7 @@ export async function access(user: Identity) {
     .from(schema.workspaceMember)
     .where(
       and(
-        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(schema.workspaceMember.email, user.email?.toLowerCase() ?? '')
       )
     );

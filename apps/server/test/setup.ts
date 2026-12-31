@@ -41,12 +41,6 @@ afterAll(async () => {
   await admin.close();
 });
 
-afterEach(() => {
-  mock.restore();
-  setSystemTime();
-  Object.assign(env, initial);
-});
-
 url.pathname = `/${database}`;
 
 const models = [
@@ -98,14 +92,6 @@ const faux = fauxProvider({
 
 const { clearScript, respond } = await import('./models');
 
-afterEach(() => {
-  const unused = clearScript();
-
-  if (unused > 0) {
-    throw new Error(`Unused scripted model replies: ${unused}`);
-  }
-});
-
 faux.setResponses(Array.from({ length: 10_000 }, () => respond));
 
 const server = await import('../src/models/models');
@@ -123,3 +109,19 @@ startPipelines();
 const { harness } = await import('../src/core/harness');
 
 harness().resume();
+
+const { settle } = await import('./client');
+
+afterEach(async () => {
+  await settle();
+
+  mock.restore();
+  setSystemTime();
+  Object.assign(env, initial);
+
+  const unused = clearScript();
+
+  if (unused > 0) {
+    throw new Error(`Unused scripted model replies: ${unused}`);
+  }
+});

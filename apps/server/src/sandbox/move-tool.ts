@@ -21,6 +21,7 @@ import { posix } from 'node:path';
 
 import { requireChat } from '../core/records';
 import { report } from '../core/report';
+import { workspaceOf } from '../core/workspaces';
 import { requireProvider } from './active-provider';
 import {
   type Computer,
@@ -149,12 +150,12 @@ export const computerMove = waitingTool({
       }
 
       if (to === 'cloud' || files.length > 0) {
-        await requireProvider(ownerId);
+        await requireProvider(await workspaceOf(id), ownerId);
       }
 
       const mac =
         to === 'mac' || files.length > 0
-          ? await requireMac(ownerId)
+          ? await requireMac(await workspaceOf(id), ownerId)
           : undefined;
 
       if (mac) {

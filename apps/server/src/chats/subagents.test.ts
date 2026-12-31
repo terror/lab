@@ -493,7 +493,9 @@ test('subagents finish their work after a restart', async () => {
       delegate(admit, async () => grants),
       spend(async () => false),
     ],
-    models,
+    catalog: models,
+    hiddenTools: async () => new Set<string>(),
+    modelsFor: async () => models,
     path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
   };
 

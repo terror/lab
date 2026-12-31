@@ -11,12 +11,11 @@ import { z } from 'zod';
 
 import { env } from '../env';
 import { db } from './db';
+import { mayConnect } from './server-only';
 import { inOrder } from './turns';
 import { FIRST_WORKSPACE } from './workspaces';
 
 const table = schema.providerCredential;
-
-const here = eq(table.workspaceId, FIRST_WORKSPACE);
 
 export function deriveKey(secret: string) {
   return createHash('sha256').update(`${secret}:provider-credentials`).digest();
@@ -42,7 +41,10 @@ export function keyring(secrets: Secrets) {
 
 const { current, keys } = keyring(env);
 
-type Binding = `connector:${number}` | `provider:${string}`;
+type Binding =
+  | `connector:${number}`
+  | `provider:${string}`
+  | `workspace:${number}:provider:${string}`;
 
 const VERSION = 'v2:';
 
@@ -116,26 +118,42 @@ function resealed(sealed: string, binding: Binding) {
   return opened?.stale ? seal(opened.value, current, binding) : undefined;
 }
 
+function bindingOf(workspaceId: number, providerId: string): Binding {
+  return workspaceId === FIRST_WORKSPACE
+    ? `provider:${providerId}`
+    : `workspace:${workspaceId}:provider:${providerId}`;
+}
+
+function mayOpen(workspaceId: number, sealed: string) {
+  return workspaceId === FIRST_WORKSPACE || sealed.startsWith(VERSION);
+}
+
+function rowOf(workspaceId: number, providerId: string) {
+  return and(
+    eq(table.workspaceId, workspaceId),
+    eq(table.providerId, providerId)
+  );
+}
+
 export async function resealSecrets() {
   const auth = schema.connectorAuth;
 
   const [providers, connectors] = await Promise.all([
-    db
-      .select({ id: table.providerId, sealed: table.credential })
-      .from(table)
-      .where(here),
+    db.select().from(table),
     db.select({ id: auth.connectorId, sealed: auth.state }).from(auth),
   ]);
 
-  for (const { id, sealed } of providers) {
-    const credential = resealed(sealed, `provider:${id}`);
+  for (const { credential: sealed, providerId, workspaceId } of providers) {
+    const credential = mayOpen(workspaceId, sealed)
+      ? resealed(sealed, bindingOf(workspaceId, providerId))
+      : undefined;
 
     if (credential) {
       await db
         .update(table)
         .set({ credential })
         .where(
-          and(here, eq(table.providerId, id), eq(table.credential, sealed))
+          and(rowOf(workspaceId, providerId), eq(table.credential, sealed))
         );
     }
   }
@@ -158,8 +176,10 @@ const credentialSchema = z.object({
   type: z.literal('api_key'),
 });
 
-function unseal(providerId: string, sealed: string) {
-  const opened = unsealWith(sealed, `provider:${providerId}`, keys);
+function unseal(workspaceId: number, providerId: string, sealed: string) {
+  const opened = mayOpen(workspaceId, sealed)
+    ? unsealWith(sealed, bindingOf(workspaceId, providerId), keys)
+    : undefined;
 
   if (!opened) {
     console.error(`Unable to decrypt the ${providerId} credential`);
@@ -176,78 +196,110 @@ function unseal(providerId: string, sealed: string) {
   return data;
 }
 
+async function stored(workspaceId: number, providerId: string) {
+  try {
+    const [row] = await db
+      .select({ credential: table.credential })
+      .from(table)
+      .where(rowOf(workspaceId, providerId));
+
+    return row;
+  } catch (error) {
+    throw new Error(
+      'Database connection lost while looking up this workspace’s keys.',
+      { cause: error }
+    );
+  }
+}
+
 const cache = new Map<string, Credential | undefined>();
 
-function inTurn<T>(providerId: string, task: () => Promise<T>) {
-  return inOrder(`credential ${providerId}`, task);
-}
+export function credentials(workspaceId: number): CredentialStore {
+  const idOf = (providerId: string) =>
+    JSON.stringify([workspaceId, providerId]);
 
-async function load(providerId: string) {
-  if (cache.has(providerId)) {
-    return cache.get(providerId);
-  }
+  const inTurn = <T>(providerId: string, task: () => Promise<T>) =>
+    inOrder(`credential ${idOf(providerId)}`, task);
 
-  const [row] = await db
-    .select({ credential: table.credential })
-    .from(table)
-    .where(and(here, eq(table.providerId, providerId)));
+  const load = async (providerId: string) => {
+    const id = idOf(providerId);
 
-  const credential = row && unseal(providerId, row.credential);
+    if (cache.has(id)) {
+      return cache.get(id);
+    }
 
-  cache.set(providerId, credential);
+    const row = await stored(workspaceId, providerId);
 
-  return credential;
-}
+    const credential = row && unseal(workspaceId, providerId, row.credential);
 
-async function read(providerId: string) {
-  return cache.has(providerId)
-    ? cache.get(providerId)
-    : inTurn(providerId, () => load(providerId));
-}
+    cache.set(id, credential);
 
-export const credentials: CredentialStore = {
-  read,
-  list: async () => {
-    const rows = await db.select().from(table).where(here);
+    return credential;
+  };
 
-    return rows.flatMap(({ credential, providerId }) => {
-      const type = unseal(providerId, credential)?.type;
-
-      return type ? [{ providerId, type }] : [];
-    });
-  },
-  modify: (providerId, change) =>
-    inTurn(providerId, async () => {
-      const next = await change(await load(providerId));
-
-      if (next === undefined) {
-        return load(providerId);
+  return {
+    read: async (providerId) => {
+      if (!mayConnect(workspaceId, providerId)) {
+        return undefined;
       }
 
-      const credential = seal(next, current, `provider:${providerId}`);
+      const id = idOf(providerId);
 
-      await db
-        .insert(table)
-        .values({ credential, providerId, workspaceId: FIRST_WORKSPACE })
-        .onConflictDoUpdate({
-          set: { credential },
-          target: [table.workspaceId, table.providerId],
-        });
+      return cache.has(id)
+        ? cache.get(id)
+        : inTurn(providerId, () => load(providerId));
+    },
+    list: async () => {
+      const rows = await db
+        .select()
+        .from(table)
+        .where(eq(table.workspaceId, workspaceId));
 
-      cache.set(providerId, next);
+      return rows.flatMap(({ credential, providerId }) => {
+        const type = mayConnect(workspaceId, providerId)
+          ? unseal(workspaceId, providerId, credential)?.type
+          : undefined;
 
-      return next;
-    }),
-  delete: (providerId) =>
-    inTurn(providerId, async () => {
-      await db.delete(table).where(and(here, eq(table.providerId, providerId)));
+        return type ? [{ providerId, type }] : [];
+      });
+    },
+    modify: (providerId, change) =>
+      inTurn(providerId, async () => {
+        if (!mayConnect(workspaceId, providerId)) {
+          throw new Error('Only the first workspace can use this provider.');
+        }
 
-      cache.set(providerId, undefined);
-    }),
-};
+        const next = await change(await load(providerId));
 
-export async function apiKey(providerId: string) {
-  const credential = await credentials.read(providerId);
+        if (next === undefined) {
+          return load(providerId);
+        }
+
+        const credential = sealSecret(next, bindingOf(workspaceId, providerId));
+
+        await db
+          .insert(table)
+          .values({ credential, providerId, workspaceId })
+          .onConflictDoUpdate({
+            set: { credential },
+            target: [table.workspaceId, table.providerId],
+          });
+
+        cache.set(idOf(providerId), next);
+
+        return next;
+      }),
+    delete: (providerId) =>
+      inTurn(providerId, async () => {
+        await db.delete(table).where(rowOf(workspaceId, providerId));
+
+        cache.set(idOf(providerId), undefined);
+      }),
+  };
+}
+
+export async function apiKey(workspaceId: number, providerId: string) {
+  const credential = await credentials(workspaceId).read(providerId);
 
   return credential?.type === 'api_key' ? credential.key : undefined;
 }

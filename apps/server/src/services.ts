@@ -1,15 +1,14 @@
-import type { Extension } from '@earendil-works/pi-durable';
-import { installExtension } from '@lab/harness';
+import type { HiddenTools } from '@lab/harness';
 import type { ToolName } from '@lab/protocol/details';
 
-import { registry } from './core/registry';
-import { extensions } from './extensions';
+import { report } from './core/report';
+import { FIRST_WORKSPACE, workspaceOf } from './core/workspaces';
 import { imagesAvailable } from './images/service';
 import { placesAvailable } from './places/service';
 import { searchAvailable } from './web/service';
 
 type Service = {
-  available: () => Promise<boolean>;
+  available: (workspaceId: number) => Promise<boolean>;
   tools: readonly ToolName[];
 };
 
@@ -22,37 +21,30 @@ const services: readonly Service[] = [
   { available: searchAvailable, tools: ['web_search'] },
 ];
 
-const names = new Set<string>(services.flatMap(({ tools }) => tools));
-
-const dependent = new Set(
-  extensions
-    .filter((extension) => extension.tools?.some(({ name }) => names.has(name)))
-    .map(({ name }) => name)
-);
-
-export async function readyExtensions(): Promise<Extension[]> {
-  const missing = await Promise.all(
+async function unavailable(workspaceId: number) {
+  const hidden = await Promise.all(
     services.map(async ({ available, tools }) =>
-      (await available()) ? [] : tools
+      (await available(workspaceId)) ? [] : tools
     )
   );
 
-  const hidden = new Set<string>(missing.flat());
-
-  return extensions.map((extension) =>
-    dependent.has(extension.name)
-      ? {
-          ...extension,
-          tools: extension.tools?.filter(({ name }) => !hidden.has(name)),
-        }
-      : extension
-  );
+  return new Set<string>(hidden.flat());
 }
 
-export async function refreshTools() {
-  const ready = await readyExtensions();
+export async function readServiceKeys() {
+  await unavailable(FIRST_WORKSPACE);
+}
 
-  for (const extension of ready.filter(({ name }) => dependent.has(name))) {
-    installExtension(registry, extension);
+export const hiddenTools: HiddenTools = async (conversationId, whenUnsure) => {
+  try {
+    return await unavailable(await workspaceOf(conversationId));
+  } catch (error) {
+    if (whenUnsure === 'throw') {
+      throw error;
+    }
+
+    report(error);
+
+    return new Set();
   }
-}
+};

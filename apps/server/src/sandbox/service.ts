@@ -2,6 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { type NetworkMode, networkOf, userDocs } from '@lab/harness';
 
 import { readUserDoc } from '../core/user-docs';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import {
   activeProvider,
   providerFor,
@@ -25,23 +26,27 @@ export function computerOf(ownerId: string): SandboxComputer {
 }
 
 export async function inspectComputer(ownerId: string) {
-  const provider = await providerFor(ownerId);
+  const provider = await providerFor(FIRST_WORKSPACE, ownerId);
 
   return provider?.inspect(computerName(ownerId));
 }
 
 export async function applyComputerNetwork(ownerId: string) {
-  const provider = await providerFor(ownerId);
+  const provider = await providerFor(FIRST_WORKSPACE, ownerId);
 
   await provider?.network(computerOf(ownerId));
 }
 
 export async function stopComputer(ownerId: string) {
-  await (await requireProvider(ownerId)).stop(computerName(ownerId));
+  await (
+    await requireProvider(FIRST_WORKSPACE, ownerId)
+  ).stop(computerName(ownerId));
 }
 
 export async function resetComputer(ownerId: string) {
-  await (await requireProvider(ownerId)).destroy(computerName(ownerId));
+  await (
+    await requireProvider(FIRST_WORKSPACE, ownerId)
+  ).destroy(computerName(ownerId));
 }
 
 export async function destroyComputer(ownerId: string) {

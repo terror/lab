@@ -10,7 +10,7 @@ import {
   notTrashed,
   withAsides,
 } from '../core/records';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 
 const PROJECT_LIMIT = 100;
@@ -62,7 +62,7 @@ export async function findProject(
 
 export async function newChatWorkspace(ownerId: string, projectId?: number) {
   if (projectId === undefined) {
-    return FIRST_WORKSPACE;
+    return LEGACY_PATH_WORKSPACE;
   }
 
   const [project] = await db

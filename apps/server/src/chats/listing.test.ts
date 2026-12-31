@@ -76,6 +76,8 @@ test('conversations can be listed by creation', async () => {
     content: 'bar',
   });
 
+  await idle(first);
+
   const page = await call(
     headers,
     'GET',

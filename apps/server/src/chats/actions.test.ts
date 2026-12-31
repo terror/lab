@@ -258,7 +258,7 @@ async function agentChat(
 ) {
   const { body } = await call(headers, 'GET', '/auth/get-session');
 
-  const { model } = await requireDefaultModel();
+  const { model } = await requireDefaultModel(1);
 
   return createChat(body.user.id, {
     change: modelChange(model),

@@ -1,9 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import type {
-  Conversation,
-  ConversationId,
-  EntryId,
+import {
+  type Conversation,
+  type ConversationId,
+  type EntryId,
+  GenerationTask,
+  ToolTask,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import type { ToolName } from '@lab/protocol/details';
@@ -16,6 +18,7 @@ import { toConversationId } from '../src/core/ids';
 import { conversationOwner } from '../src/core/records';
 import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { extensions } from '../src/extensions';
+import { models, workspaceModels } from '../src/models/models';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
@@ -91,10 +94,31 @@ export async function answer(
   });
 }
 
-export async function settle(id?: ConversationId) {
-  if (id !== undefined) {
-    await idle(id);
+async function answering() {
+  const { tasks } = await harness().inspect(BACKGROUND_CONTEXT);
+
+  const chatsWith = (kind: string) =>
+    new Set(
+      tasks.flatMap(({ record }) =>
+        record.kind === kind ? [record.conversationId] : []
+      )
+    );
+
+  return (
+    chatsWith(GenerationTask.definition.name).difference(
+      chatsWith(ToolTask.definition.name)
+    ).size > 0
+  );
+}
+
+async function allIdle() {
+  while (await answering()) {
+    await Bun.sleep(5);
   }
+}
+
+export async function settle(id?: ConversationId) {
+  await (id === undefined ? allIdle() : idle(id));
 
   await flushAll();
 }
@@ -225,6 +249,12 @@ export async function anotherWorkspace() {
     .insert(schema.workspace)
     .values({ id, name: 'foo' })
     .onConflictDoNothing();
+
+  for (const provider of models.getProviders()) {
+    if (provider.id === 'vercel-ai-gateway') {
+      workspaceModels(id).setProvider(provider);
+    }
+  }
 
   return id;
 }
