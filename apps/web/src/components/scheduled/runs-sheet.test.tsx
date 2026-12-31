@@ -2,6 +2,7 @@ import { useDraft } from '@/lib/data/drafts';
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { dayTime } from '@/lib/time';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { scheduledTask } from '@/test/schedules';
 import { expect, test } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
@@ -11,25 +12,11 @@ const startedAt = new Date().toISOString();
 
 const at = `Today ${dayTime(startedAt).time}`;
 
-const task: ScheduledTask = {
+const task = scheduledTask({
   conversationId: 7,
-  cron: '0 * * * *',
-  description: 'bar',
-  enabled: true,
-  failure: null,
-  id: 1,
-  lastError: null,
   lastRunAt: startedAt,
-  latestEntryId: null,
-  nextRunAt: null,
-  prompt: 'baz',
   quiet: true,
-  running: false,
-  timezone: 'UTC',
-  title: 'foo',
-  trashedChatId: null,
-  unread: false,
-};
+});
 
 function ran(id: number) {
   return {

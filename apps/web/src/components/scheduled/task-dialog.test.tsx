@@ -1,27 +1,12 @@
 import type { ScheduledTask } from '@/lib/data/schedules';
 import '@/index.css';
 import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { scheduledTask } from '@/test/schedules';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { TaskDialog } from './task-dialog';
 
-const task: ScheduledTask = {
-  conversationId: null,
-  cron: '0 9 * * *',
-  description: 'bar',
-  enabled: true,
-  failure: null,
-  id: 1,
-  lastRunAt: null,
-  latestEntryId: null,
-  nextRunAt: null,
-  prompt: 'baz',
-  running: false,
-  timezone: 'Asia/Tokyo',
-  title: 'foo',
-  trashedChatId: null,
-  unread: false,
-};
+const task = scheduledTask({ timezone: 'Asia/Tokyo' });
 
 async function open(shown: Partial<ScheduledTask> = {}) {
   const options = Intl.DateTimeFormat().resolvedOptions();

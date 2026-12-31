@@ -1,28 +1,18 @@
 import { scheduledSamples } from '@/lib/data/samples';
 import '@/index.css';
-import { renderWithRouter, sentPaths, stubFetch } from '@/test/helpers';
+import type { ScheduledTask } from '@/lib/data/schedules';
+import { renderWithRouter, sentPaths } from '@/test/helpers';
+import { scheduledTask, stubSchedules } from '@/test/schedules';
 import { expect, test, vi } from 'vitest';
 
 import { Scheduled } from './scheduled';
 
-function stubNoTasks(capabilities: () => Response) {
-  stubFetch(({ pathname }) => {
-    if (pathname === '/api/capabilities') {
-      return capabilities();
-    }
-
-    return Response.json(
-      pathname === '/api/schedules'
-        ? { tasks: [] }
-        : { default: null, models: [] }
-    );
-  });
-}
-
 test('picking a sample writes it in the message box', async () => {
   const ready = { images: true, web: true };
 
-  stubNoTasks(() => Response.json({ fresh: false, ready, tried: {} }));
+  stubSchedules([], {
+    '/api/capabilities': { fresh: false, ready, tried: {} },
+  });
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -35,7 +25,9 @@ test('picking a sample writes it in the message box', async () => {
 });
 
 test('without samples the empty page says what to do', async () => {
-  stubNoTasks(() => new Response(null, { status: 400 }));
+  stubSchedules([], {
+    '/api/capabilities': new Response(null, { status: 400 }),
+  });
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -47,26 +39,7 @@ test('without samples the empty page says what to do', async () => {
 });
 
 test('deleting a scheduled task asks first', async () => {
-  const fetch = stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            {
-              conversationId: null,
-              cron: '0 9 * * 1',
-              description: 'bar',
-              enabled: true,
-              id: 7,
-              lastRunAt: null,
-              nextRunAt: null,
-              prompt: 'baz',
-              timezone: 'UTC',
-              title: 'foo',
-            },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  const fetch = stubSchedules([scheduledTask({ id: 7 })]);
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -83,24 +56,7 @@ test('deleting a scheduled task asks first', async () => {
 });
 
 test('a task can be edited from its options', async () => {
-  stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            {
-              conversationId: null,
-              cron: '0 9 * * *',
-              description: 'bar',
-              enabled: true,
-              id: 7,
-              prompt: 'baz',
-              timezone: 'UTC',
-              title: 'foo',
-            },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  stubSchedules([scheduledTask()]);
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -111,31 +67,30 @@ test('a task can be edited from its options', async () => {
 });
 
 test('tasks that need a look come first and paused ones last', async () => {
-  const task = {
+  const later = scheduledTask({
     conversationId: 7,
-    description: '',
-    enabled: true,
     lastRunAt: '2026-01-01T00:00:00Z',
     nextRunAt: '2100-01-02T00:00:00Z',
-  };
+    title: 'later',
+  });
 
-  stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            { ...task, enabled: false, id: 1, title: 'paused' },
-            { ...task, id: 2, title: 'later' },
-            {
-              ...task,
-              id: 3,
-              nextRunAt: '2100-01-01T00:00:00Z',
-              title: 'sooner',
-            },
-            { ...task, id: 4, latestEntryId: 9, title: 'unread', unread: true },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  stubSchedules([
+    { ...later, enabled: false, id: 2, title: 'paused' },
+    later,
+    {
+      ...later,
+      id: 3,
+      nextRunAt: '2100-01-01T00:00:00Z',
+      title: 'sooner',
+    },
+    {
+      ...later,
+      id: 4,
+      latestEntryId: 9 as ScheduledTask['latestEntryId'],
+      title: 'unread',
+      unread: true,
+    },
+  ]);
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -158,36 +113,18 @@ test('tasks that need a look come first and paused ones last', async () => {
 });
 
 test('a running task shows the working mark and an unread one its dot', async () => {
-  const task = {
-    description: 'bar',
-    enabled: true,
-    lastRunAt: null,
-    nextRunAt: null,
-  };
-
-  const responses: Record<string, unknown> = {
-    '/api/conversations/unread': {
-      chats: [],
-      runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
-      waiting: [],
-    },
-    '/api/schedules': {
-      tasks: [
-        { ...task, conversationId: 7, id: 1, running: true, title: 'foo' },
-        {
-          ...task,
-          conversationId: 8,
-          id: 2,
-          latestEntryId: null,
-          title: 'baz',
-          unread: true,
-        },
-      ],
-    },
-  };
-
-  stubFetch(({ pathname }) =>
-    Response.json(responses[pathname] ?? { default: null, models: [] })
+  stubSchedules(
+    [
+      scheduledTask({ conversationId: 7, running: true }),
+      scheduledTask({ conversationId: 8, id: 2, title: 'baz', unread: true }),
+    ],
+    {
+      '/api/conversations/unread': {
+        chats: [],
+        runs: [{ id: 9, startedAt: null, step: null, title: null, tool: null }],
+        waiting: [],
+      },
+    }
   );
 
   const { screen } = await renderWithRouter(Scheduled);
@@ -202,24 +139,14 @@ test('a running task shows the working mark and an unread one its dot', async ()
 });
 
 test('a task that missed or failed a run says why', async () => {
-  const task = {
-    description: 'bar',
-    enabled: true,
+  const task = scheduledTask({
     lastRunAt: new Date(Date.now() - 7_200_000).toISOString(),
-    nextRunAt: null,
-    title: 'foo',
-  };
+  });
 
-  stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            { ...task, conversationId: 7, id: 1, lastError: 'baz' },
-            { ...task, conversationId: 8, failure: 'model_error', id: 2 },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  stubSchedules([
+    { ...task, conversationId: 7, lastError: 'baz' },
+    { ...task, conversationId: 8, failure: 'model_error', id: 2 },
+  ]);
 
   const { screen } = await renderWithRouter(Scheduled);
 
@@ -240,62 +167,26 @@ test('next runs stay current while the page is open', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
 
-  stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            {
-              conversationId: null,
-              description: 'bar',
-              enabled: true,
-              id: 1,
-              nextRunAt: '2026-01-01T00:03:00.000Z',
-              title: 'foo',
-            },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  stubSchedules([scheduledTask({ nextRunAt: '2026-01-01T00:03:00.000Z' })]);
 
-  try {
-    const { screen } = await renderWithRouter(Scheduled);
+  const { screen } = await renderWithRouter(Scheduled);
 
-    await expect
-      .element(screen.getByText('bar · Next run in 3 minutes'))
-      .toBeVisible();
+  await expect
+    .element(screen.getByText('bar · Next run in 3 minutes'))
+    .toBeVisible();
 
-    vi.advanceTimersByTime(120_000);
+  vi.advanceTimersByTime(120_000);
 
-    await expect
-      .element(screen.getByText('bar · Next run in 1 minute'))
-      .toBeVisible();
-  } finally {
-    vi.useRealTimers();
-  }
+  await expect
+    .element(screen.getByText('bar · Next run in 1 minute'))
+    .toBeVisible();
 });
 
 async function runTask(leave: boolean) {
-  const started = Promise.withResolvers<Response>();
+  const started = Promise.withResolvers<object>();
 
-  stubFetch(({ pathname }, init) => {
-    if (init?.method === 'POST') {
-      return started.promise;
-    }
-
-    return pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            {
-              conversationId: 7,
-              description: 'bar',
-              enabled: true,
-              id: 1,
-              nextRunAt: null,
-              title: 'foo',
-            },
-          ],
-        })
-      : Response.json({ default: null, models: [] });
+  stubSchedules([scheduledTask({ conversationId: 7 })], {
+    '/api/schedules/1/run': started.promise,
   });
 
   const { client, router, screen } = await renderWithRouter(Scheduled, {
@@ -310,7 +201,7 @@ async function runTask(leave: boolean) {
     await router.navigate({ to: '/library' });
   }
 
-  started.resolve(Response.json({ task: { conversationId: 7 } }));
+  started.resolve({ task: { conversationId: 7 } });
 
   await expect.poll(() => client.isMutating()).toBe(0);
   await screen.unmount();
@@ -326,25 +217,11 @@ test('a task you ran opens its chat only if you stay on the page', async () => {
 });
 
 test('a schedule too long for one line is not cut', async () => {
-  stubFetch(({ pathname }) =>
-    pathname === '/api/schedules'
-      ? Response.json({
-          tasks: [
-            {
-              conversationId: null,
-              description: 'foo '.repeat(30).trim(),
-              enabled: true,
-              id: 1,
-              title: 'bar',
-            },
-          ],
-        })
-      : Response.json({ default: null, models: [] })
-  );
+  stubSchedules([scheduledTask({ description: 'foo '.repeat(30).trim() })]);
 
   const { screen } = await renderWithRouter(Scheduled);
 
-  const schedule = screen.getByText(/^foo/);
+  const schedule = screen.getByText(/^foo foo/);
 
   await expect.element(schedule).toBeVisible();
 
