@@ -1,4 +1,5 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type { ComputerPlace } from '@lab/protocol/details';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -38,7 +39,7 @@ export const conversation = pgTable(
     openedInId: integer('opened_in_id').$type<ConversationId>(),
     sharedAt: timestamp('shared_at'),
     agent: text('agent'),
-    computer: text('computer', { enum: ['cloud', 'mac'] }),
+    computer: text('computer').$type<ComputerPlace>(),
     requestId: text('request_id'),
   },
   (table) => [

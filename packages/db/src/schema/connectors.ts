@@ -1,3 +1,4 @@
+import type { SavedToolChoice } from '@lab/protocol/connectors';
 import {
   boolean,
   index,
@@ -23,7 +24,7 @@ export const connector = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     trustReadOnly: boolean('trust_read_only').notNull().default(false),
     toolChoices: jsonb('tool_choices')
-      .$type<Record<string, 'allow' | 'allowReads' | 'ask' | 'off'>>()
+      .$type<Record<string, SavedToolChoice>>()
       .notNull()
       .default({}),
     createdAt: timestamp('created_at').notNull().defaultNow(),

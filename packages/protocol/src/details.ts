@@ -36,6 +36,8 @@ export type ComputerPlace = (typeof computerPlaces)[number];
 
 export const libraryKinds = ['file', 'image'] as const;
 
+export type LibraryKind = (typeof libraryKinds)[number];
+
 export const runStatuses = [
   'done',
   'failed',
@@ -43,6 +45,8 @@ export const runStatuses = [
   'running',
   'skipped',
 ] as const;
+
+export type RunStatus = (typeof runStatuses)[number];
 
 export const travelModes = ['bicycle', 'drive', 'walk'] as const;
 

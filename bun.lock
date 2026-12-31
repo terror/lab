@@ -153,6 +153,7 @@
       },
       "devDependencies": {
         "@earendil-works/pi-durable": "1.12.0",
+        "@lab/protocol": "workspace:*",
         "@types/bun": "^1.5.0",
         "drizzle-kit": "0.31.11",
       },
