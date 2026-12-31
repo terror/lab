@@ -31,6 +31,6 @@ test('a pdf that fails to load can be tried again', async () => {
   await screen.getByRole('button', { name: 'Retry' }).click();
 
   await expect
-    .poll(() => screen.container.querySelectorAll('canvas').length)
-    .toBe(1);
+    .element(screen.getByRole('img', { name: 'Page 1' }))
+    .toBeVisible();
 });

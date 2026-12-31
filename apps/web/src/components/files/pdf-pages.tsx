@@ -86,7 +86,9 @@ export function PdfPages({ url }: { url: string }) {
       ) {
         const canvas = window.document.createElement('canvas');
 
+        canvas.ariaLabel = `Page ${number}`;
         canvas.className = 'w-full rounded-md bg-white shadow-sm';
+        canvas.role = 'img';
 
         await renderPage(document, number, canvas, width);
 
