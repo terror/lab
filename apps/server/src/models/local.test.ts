@@ -526,6 +526,57 @@ test('a chat is answered when Ollama can’t say how a model it loaded fits', as
   ]);
 });
 
+test('Ollama keeps a model for an hour unless it already keeps it longer', async () => {
+  const headers = await signInAdmin();
+
+  async function check(minutes: number, expected: unknown) {
+    const kept: unknown[] = [];
+
+    const answers: Answers = {
+      ...ollama(65_536),
+      '/api/ps': {
+        models: [
+          {
+            context_length: 65_536,
+            expires_at: new Date(Date.now() + minutes * 60_000),
+            name: 'foo',
+          },
+        ],
+      },
+    };
+
+    const server = Bun.serve({
+      fetch: async (request) => {
+        const { pathname } = new URL(request.url);
+
+        if (pathname !== '/v1/chat/completions') {
+          return Response.json(answers[pathname] ?? {});
+        }
+
+        kept.push(((await request.json()) as Answers)['keep_alive']);
+
+        return new Response(null, { status: 400 });
+      },
+      hostname: '127.0.0.1',
+      port: 0,
+    });
+
+    onTestFinished(() => server.stop(true));
+
+    await connect(headers, server.url.origin);
+
+    await chat(headers, {
+      content: 'bar',
+      model: { id: 'foo', provider: 'local' },
+    });
+
+    expect(new Set(kept)).toEqual(new Set([expected]));
+  }
+
+  await check(5, 3_600);
+  await check(120, undefined);
+});
+
 test('a chat leaves its local model only for one you choose', async () => {
   const headers = await signInAdmin();
 
