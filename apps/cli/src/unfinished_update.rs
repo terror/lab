@@ -63,8 +63,7 @@ impl UnfinishedUpdate {
     match Self::prepare(&installation, previous, version) {
       Err(err) => {
         Self::clean(&installation)?;
-        installation.start()?;
-        Err(err)
+        err.after(installation.start())
       }
       Ok(update) => update.advance(installation),
     }
@@ -129,10 +128,7 @@ impl UnfinishedUpdate {
 
     if !self.started {
       return match Self::prepare(&installation, self.previous.clone(), self.version.clone()) {
-        Err(err) => {
-          self.undo(&mut installation)?;
-          Err(err)
-        }
+        Err(err) => err.after(self.undo(&mut installation)),
         Ok(update) => update.advance(installation),
       };
     }

@@ -305,6 +305,16 @@ pub(crate) enum Error {
 }
 
 impl Error {
+  pub(crate) fn after<T>(self, recovery: Result) -> Result<T> {
+    match recovery {
+      Err(err) => {
+        self.report();
+        Err(err)
+      }
+      Ok(()) => Err(self),
+    }
+  }
+
   pub(crate) fn explain(self) -> Self {
     if !Installation::exists() {
       return self;
