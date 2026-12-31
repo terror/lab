@@ -123,7 +123,7 @@ test('someone added to a shared chat can write in it but not manage it', async (
       .getByRole('menuitem')
       .elements()
       .map(({ textContent }) => textContent)
-  ).toEqual(['People', 'Leave chat']);
+  ).toEqual(['Find in this chat', 'People', 'Leave chat']);
 
   await screen.getByRole('menuitem', { name: 'Leave chat' }).click();
   await screen.getByRole('button', { name: 'Leave chat' }).click();

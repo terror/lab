@@ -18,6 +18,7 @@ import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';
 import { useProject } from '@/lib/data/projects';
+import { sendCommand } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
@@ -161,6 +162,18 @@ function ChatOptions({
   size: 'icon' | 'icon-sm';
   title: string;
 }) {
+  const finding = useRef(false);
+
+  const onCloseAutoFocus = (event: Event) => {
+    if (finding.current) {
+      finding.current = false;
+      event.preventDefault();
+      sendCommand('find');
+    } else {
+      renaming.onCloseAutoFocus(event);
+    }
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -173,14 +186,14 @@ function ChatOptions({
           <Ellipsis aria-hidden='true' />
         </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align={align}
-        onCloseAutoFocus={renaming.onCloseAutoFocus}
-      >
+      <DropdownMenuContent align={align} onCloseAutoFocus={onCloseAutoFocus}>
         <ChatMenuItems
           {...actions.menu}
           {...shared.items}
           {...trace.items}
+          onFind={() => {
+            finding.current = true;
+          }}
           onRename={renaming.start}
           parts={dropdownParts}
         />

@@ -1,6 +1,6 @@
 import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '@/index.css';
 
 import { Conversation } from './conversation';
@@ -31,7 +31,14 @@ async function open(arrival?: Arrival) {
       );
     }
 
-    return Response.json({ forks: [], id: 1, models: [], projectId: null });
+    return Response.json({
+      forks: [],
+      id: 1,
+      models: [],
+      people: [],
+      projectId: null,
+      projects: [],
+    });
   });
 
   const { screen } = await renderWithRouter(() => (
@@ -127,4 +134,17 @@ test('the find shortcut opens an empty bar that starts at the newest match', asy
   await field.fill('bar');
 
   await expect.element(screen.getByText('No matches')).toBeVisible();
+});
+
+test('the chat’s menu opens the find bar', async () => {
+  await page.viewport(1200, 800);
+
+  const screen = await open();
+
+  await screen.getByRole('button', { name: /^Options for/ }).click();
+  await screen.getByRole('menuitem', { name: 'Find in this chat' }).click();
+
+  await expect
+    .element(screen.getByPlaceholder('Find in this chat…'))
+    .toHaveFocus();
 });

@@ -102,6 +102,10 @@ export function inHomeScreenApp() {
   return navigator.standalone === true && navigator.maxTouchPoints > 0;
 }
 
+export function sendCommand(command: DesktopCommand) {
+  window.dispatchEvent(new CustomEvent('lab:command', { detail: command }));
+}
+
 export function onNative<T extends keyof NativeEvents>(
   type: T,
   listener: (detail: NativeEvents[T]['detail']) => void
