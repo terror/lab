@@ -9,6 +9,7 @@ import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
 import { found } from '../http/found';
+import { skipMissedRuns } from '../schedules/service';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
@@ -94,6 +95,12 @@ export async function invite(invitedBy: string, email: string) {
     .where(and(sameAddress(email), eq(schema.user.emailVerified, true)))
     .orderBy(desc(eq(schema.user.email, email)))
     .limit(1);
+
+  const [account] = await verified;
+
+  if (account) {
+    await skipMissedRuns(account.id);
+  }
 
   const userId = sql`(${verified})`;
 
