@@ -37,7 +37,10 @@ export function settlesRun({ requestId, status }: SubmissionRecord) {
   );
 }
 
-function submissionOf(conversationId: ConversationId, requestId: string) {
+export function submissionOf(
+  conversationId: ConversationId,
+  requestId: string
+) {
   return harness().commit(
     (tx) => tx.submissionByRequest(conversationId, requestId),
     BACKGROUND_CONTEXT

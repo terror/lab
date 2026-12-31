@@ -32,7 +32,7 @@ import {
 } from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
-import { keepChat, requestTitle, startChat } from './actions';
+import { keepChat, markStarted, requestTitle, startChat } from './actions';
 import { running } from './activity';
 import {
   checkAttachments,
@@ -121,14 +121,17 @@ export const branchSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+type BranchRequest = z.infer<typeof branchSchema> & { requestId?: string };
+
 async function resend(
   source: Conversation,
   entry: EntryRecord,
-  content: string
+  { content, requestId }: { content: string; requestId?: string }
 ) {
   const draft = {
     attachments: entryAttachments(entry),
     content,
+    requestId,
     writer: { kind: 'owner' as const },
   };
 
@@ -143,7 +146,7 @@ async function resend(
 async function regenerate(
   ownerId: string,
   source: Conversation,
-  model: z.infer<typeof modelSchema> | undefined
+  { model, requestId }: Extract<BranchRequest, { kind: 'retry' }>
 ) {
   return {
     change: model && (await chosenChange(await workspaceOf(source.id), model)),
@@ -151,7 +154,10 @@ async function regenerate(
       await checkSpend(ownerId);
       await settleModel(conversation);
 
-      await conversation.submit({ type: 'continue' }, BACKGROUND_CONTEXT);
+      await conversation.submit(
+        { requestId, type: 'continue' },
+        BACKGROUND_CONTEXT
+      );
     },
   };
 }
@@ -194,12 +200,14 @@ async function startBranch(
     aside = false,
     projectId,
     relation,
+    requestId,
     start,
   }: {
     agent: AgentChange | undefined;
     aside?: boolean;
     projectId: number | undefined;
     relation: Descendant;
+    requestId?: string;
     start: (conversation: Conversation) => Promise<unknown>;
   }
 ) {
@@ -222,6 +230,7 @@ async function startBranch(
       openedInId: aside ? source.id : undefined,
       projectId,
       relation,
+      requestId,
       title: aside ? undefined : (title?.title ?? undefined),
       workspaceId,
     },
@@ -265,7 +274,8 @@ async function startSide(
     content,
     entryId,
     model,
-  }: Extract<z.infer<typeof branchSchema>, { kind: 'side' }>
+    requestId,
+  }: Extract<BranchRequest, { kind: 'side' }>
 ) {
   const { entry } = await branchPoint(source, entryId, 'assistant');
 
@@ -287,6 +297,7 @@ async function startSide(
       parentEntryId: entryId,
       parentId: entry.conversationId,
     },
+    requestId,
     start: async (conversation) => {
       await conversation.commit(async (tx) => {
         const doc = await tx.doc(TitleDoc, conversation.id);
@@ -299,6 +310,7 @@ async function startSide(
       await submitMessage(conversation, {
         attachments,
         content,
+        requestId,
         writer: { kind: 'owner' },
       });
 
@@ -311,16 +323,22 @@ async function forkFrom(
   ownerId: string,
   source: Conversation,
   projectId: number | undefined,
-  { conversationId, id }: EntryRecord
+  { conversationId, id }: EntryRecord,
+  requestId?: string
 ) {
   return startBranch(ownerId, source, {
     agent: await currentAgent(source),
     projectId,
     relation: { kind: 'fork', parentEntryId: id, parentId: conversationId },
-    start: (conversation) =>
-      conversation.commit(async (tx) => {
+    start: async (conversation) => {
+      await conversation.commit(async (tx) => {
         (await tx.doc(TitleDoc, conversation.id)).after = id;
-      }, BACKGROUND_CONTEXT),
+      }, BACKGROUND_CONTEXT);
+
+      if (requestId !== undefined) {
+        await markStarted(conversation.id, requestId);
+      }
+    },
   });
 }
 
@@ -344,14 +362,15 @@ export async function branchChat(
   ownerId: string,
   source: Conversation,
   projectId: number | undefined,
-  request: z.infer<typeof branchSchema>
+  request: BranchRequest
 ) {
   if (request.kind === 'fork') {
     return forkFrom(
       ownerId,
       source,
       projectId,
-      await forkPoint(source, request.entryId)
+      await forkPoint(source, request.entryId),
+      request.requestId
     );
   }
 
@@ -367,8 +386,8 @@ export async function branchChat(
 
   const { change, start } =
     request.kind === 'edit'
-      ? await resend(source, entry, request.content)
-      : await regenerate(ownerId, source, request.model);
+      ? await resend(source, entry, request)
+      : await regenerate(ownerId, source, request);
 
   await keepChat(source.id);
 
@@ -376,6 +395,7 @@ export async function branchChat(
     agent: change,
     projectId,
     relation,
+    requestId: request.requestId,
     start,
   });
 }

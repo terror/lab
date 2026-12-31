@@ -147,6 +147,7 @@ const conversations = new Hono()
         draft: {
           attachments,
           content: text,
+          requestId,
           writer: people
             ? { id: user.id, kind: 'person', name: user.name }
             : { kind: 'owner' },

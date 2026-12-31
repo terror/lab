@@ -2,7 +2,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
+import { ArtifactsDoc } from '@lab/harness';
+import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -20,10 +21,13 @@ import {
   forks,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
+import { branchChat, branchSchema } from './branches';
 
 function messages(items: readonly Item[]) {
   return items.flatMap(({ conversationId, data, kind, model }) =>
@@ -546,4 +550,122 @@ test('a branch asked for twice with the same request is made once', async () => 
   const first = await branch(headers, id, request);
 
   expect(await branch(headers, id, request)).toBe(first);
+});
+
+test('a branch cut off once its message is sent isn’t made again', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const id = await create(headers);
+
+  const items = await entries(headers, id);
+
+  const answered = items.at(-1)!.id;
+
+  const asked = items.find(({ kind }) => kind === 'lab.message')!.id;
+
+  const source = await harness().conversation(
+    toConversationId(id),
+    BACKGROUND_CONTEXT
+  );
+
+  const again = async (body: object) => {
+    const request = branchSchema.parse(body);
+
+    const requestId = crypto.randomUUID();
+
+    const first = await branchChat(ownerId, source!, undefined, {
+      ...request,
+      requestId,
+    });
+
+    return (await branch(headers, id, { ...body, requestId })) === first;
+  };
+
+  expect([
+    await again({ kind: 'fork' }),
+    await again({ content: 'foo', entryId: asked, kind: 'edit' }),
+    await again({ entryId: answered, kind: 'retry' }),
+    await again({ content: 'foo', entryId: answered, kind: 'side' }),
+  ]).toEqual([true, true, true, true]);
+});
+
+function savedIn(id: number) {
+  return `/conversations/${id}/artifacts/bar/state?key=foo`;
+}
+
+test('a branch cut off before its last step is made again', async () => {
+  const { headers, id: ownerId } = await person();
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Bar' }),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await call(headers, 'PUT', savedIn(id), { value: '1' });
+
+  const again = async (from: number, body: object) => {
+    const source = await harness().conversation(
+      toConversationId(from),
+      BACKGROUND_CONTEXT
+    );
+
+    const request = {
+      ...branchSchema.parse(body),
+      requestId: crypto.randomUUID(),
+    };
+
+    const { promise: cut, resolve } = Promise.withResolvers<void>();
+
+    const read = harness().snapshot.bind(harness());
+
+    const hang = (doc: unknown, key: never, context: never) => {
+      if (doc !== ArtifactsDoc || key === from) {
+        return read(doc as never, key, context);
+      }
+
+      resolve();
+
+      return new Promise(() => undefined);
+    };
+
+    const snapshot = spyOn(harness(), 'snapshot').mockImplementation(
+      hang as typeof read
+    );
+
+    void branchChat(ownerId, source!, undefined, request);
+
+    await cut;
+
+    snapshot.mockRestore();
+
+    return branch(headers, from, { ...body, requestId: request.requestId });
+  };
+
+  const fork = await again(id, { kind: 'fork' });
+
+  await call(headers, 'POST', `/conversations/${fork}/messages`, {
+    content: 'bar',
+  });
+
+  await idle(fork);
+
+  const [asked] = (await entries(headers, fork)).filter(
+    ({ conversationId, kind }) =>
+      conversationId === fork && kind === 'lab.message'
+  );
+
+  const edited = await again(fork, {
+    content: 'qux',
+    entryId: asked!.id,
+    kind: 'edit',
+  });
+
+  expect({
+    edited: messages(await entries(headers, edited)).map(
+      ([, , content]) => content
+    ),
+    saved: (await call(headers, 'GET', savedIn(fork))).body,
+  }).toEqual({ edited: ['foo', 'qux'], saved: { value: '1' } });
 });
