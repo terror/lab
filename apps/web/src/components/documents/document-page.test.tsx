@@ -123,7 +123,14 @@ test('typing in a Word file saves it, also when leaving', async () => {
     .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
     .toBeVisible();
 
-  await userEvent.keyboard('baz');
+  const clipboardData = new DataTransfer();
+
+  clipboardData.setData('text/plain', 'baz');
+
+  document.activeElement?.dispatchEvent(
+    new ClipboardEvent('paste', { bubbles: true, clipboardData })
+  );
+
   await router.navigate({ to: '/' });
 
   expect({ path: router.state.location.pathname, requests }).toEqual({

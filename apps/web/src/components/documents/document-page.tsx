@@ -101,7 +101,7 @@ function OpenDocument({
   const leaving = useBlocker({
     enableBeforeUnload: () => !settled(state),
     shouldBlockFn: async () =>
-      !settled(state) && !(await editing.current?.flush()),
+      !(editing.current ? await editing.current.flush() : settled(state)),
     withResolver: true,
   });
 
