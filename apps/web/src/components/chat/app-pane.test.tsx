@@ -61,6 +61,19 @@ const changed = [
   { ...result('artifact_update', 'b', 2), id: 4 },
 ];
 
+const answered = {
+  conversationId: 1,
+  id: 3,
+  kind: 'pi.assistant',
+  model: [
+    {
+      content: [{ text: 'quux', type: 'text' }],
+      role: 'assistant',
+      timestamp: 0,
+    },
+  ],
+};
+
 function emit(entries: unknown[]) {
   FakeEventSource.current?.emit('value', {
     conversation: { id: 1 },
@@ -95,6 +108,14 @@ function Covered() {
       onAgent={setAgent}
       onApp={() => undefined}
     />
+  );
+}
+
+function SideChat() {
+  const [app, setApp] = useState<string>();
+
+  return (
+    <Conversation app={app} id={1} onApp={setApp} onSide={() => undefined} />
   );
 }
 
@@ -225,4 +246,25 @@ test('a subagent covers the open app, which is still there when it closes', asyn
   await expect.element(app).toBeVisible();
 
   expect(frame()).toBe(before);
+});
+
+test('an app opens over a side chat that hasn’t started', async () => {
+  const screen = await open(1500, SideChat);
+
+  emit([...created, answered]);
+
+  await screen.getByRole('button', { name: 'More' }).last().click();
+  await screen.getByRole('menuitem', { name: 'Side chat' }).click();
+
+  const side = screen.getByRole('region', { name: 'Side chat' });
+
+  await expect.element(side).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Open beside' }).click();
+
+  await expect
+    .element(screen.getByRole('region', { name: 'App' }))
+    .toBeVisible();
+
+  await expect.element(side).not.toBeInTheDocument();
 });

@@ -148,6 +148,7 @@ function placeSides(
 }
 
 export function useSidePane({
+  app,
   beside,
   id,
   model,
@@ -156,6 +157,7 @@ export function useSidePane({
   side,
   transcript: { keyed, last, live },
 }: {
+  app: string | undefined;
   beside: boolean | undefined;
   id: number;
   model: ModelChoice | undefined;
@@ -171,12 +173,12 @@ export function useSidePane({
     quotes: string[];
   }>();
 
-  const [from, setFrom] = useState(side);
+  const [from, setFrom] = useState({ app, side });
 
-  if (side !== from) {
-    setFrom(side);
+  if (app !== from.app || side !== from.side) {
+    setFrom({ app, side });
 
-    if (side !== undefined) {
+    if (side !== undefined || (app !== undefined && app !== from.app)) {
       setFresh(undefined);
     }
   }
