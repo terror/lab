@@ -1,4 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import {
   beforeAll,
   beforeEach,
@@ -6,6 +7,7 @@ import {
   setDefaultTimeout,
   test,
 } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import {
   chmod,
   copyFile,
@@ -18,7 +20,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { signIn, signInAdmin } from '../test/auth';
+import { idOf, signIn, signInAdmin } from '../test/auth';
 import { answered, call, chat, send, settle } from '../test/client';
 import { script, toolCall } from '../test/models';
 import { db } from './core/db';
@@ -132,7 +134,10 @@ async function problem(...argv: string[]) {
 }
 
 async function sessions() {
-  return (await call(admin, 'GET', '/auth/list-sessions')).body.length;
+  return db.$count(
+    schema.session,
+    eq(schema.session.userId, await idOf(admin))
+  );
 }
 
 function cells(text: string) {
