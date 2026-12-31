@@ -9,8 +9,9 @@ description: Record a polished demo video of Lab for a pull request description,
 database, a signed-in demo admin and a scripted model, then drives a headless
 browser through a script and records it. Nothing appears on screen, and it cleans up
 after itself. It needs `ffmpeg`, the local Postgres from `just services`, and
-Playwright's browser (`bunx playwright install chromium-headless-shell` in
-`apps/web`).
+Playwright's browser. Every worktree shares it, so keep the versions others use:
+`PLAYWRIGHT_SKIP_BROWSER_GC=1 bunx playwright install chromium-headless-shell` in
+`apps/web`.
 
 ```sh
 bun .agents/skills/record-demo/record.ts demo.ts after.mp4
@@ -97,6 +98,16 @@ shuts down. `process.env.DATABASE_URL` is the demo's own database, for checking
 rows. Run the script on `origin/master` with `--repo` too, to see it fail without a
 fix.
 
+To look around by hand, or with a browser or a phone, keep a demo Lab running:
+
+```sh
+bun .agents/skills/record-demo/serve.ts demo.ts --port 4917
+```
+
+It runs `setup`, prints its address and signs everyone in as the demo admin.
+`/__lab/offline`, `/__lab/online` and `/__lab/restart` do what the actions do. Stop
+it with Ctrl-C or `kill`, so it drops its database.
+
 ## Make it good
 
 - Show one change in 5 to 10 seconds, starting just before it.
@@ -106,6 +117,10 @@ fix.
   appearing and the next step.
 - If the bug needs bad timing, make it with `context.route`, `offline` or
   `wait`, and record the before first to prove it shows the bug.
+- Record one video at a time. Two builds in one checkout stop each other, and
+  several demos at once use up Postgres's connections.
+- The recorder turns page transitions off, so look at those in a browser or on a
+  phone instead.
 - Look at the contact sheet written beside the video (`after.png`) and fix what
   is wrong before attaching it.
 

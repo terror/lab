@@ -1,0 +1,20 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1; classes = {}; objectVersion = 77;
+	objects = {
+		AA0000000000000000000001 = {isa = PBXProject; buildConfigurationList = AA0000000000000000000002; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = AA0000000000000000000003; productRefGroup = AA0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AA0000000000000000000005); };
+		AA0000000000000000000003 = {isa = PBXGroup; children = (AA0000000000000000000006, AA0000000000000000000004); sourceTree = "<group>"; };
+		AA0000000000000000000004 = {isa = PBXGroup; children = (AA0000000000000000000007); name = Products; sourceTree = "<group>"; };
+		AA0000000000000000000006 = {isa = PBXFileSystemSynchronizedRootGroup; path = Driver; sourceTree = "<group>"; };
+		AA0000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Driver.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = AA0000000000000000000008; buildPhases = (AA0000000000000000000009, AA000000000000000000000A, AA000000000000000000000B); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AA0000000000000000000006); name = Driver; productName = Driver; productReference = AA0000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing"; };
+		AA0000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA000000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA000000000000000000000B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AA000000000000000000000C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		AA0000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (AA000000000000000000000D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		AA000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+		AA000000000000000000000D = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = Driver; PRODUCT_BUNDLE_IDENTIFIER = com.scalzulli.lab.driver; GENERATE_INFOPLIST_FILE = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; }; name = Debug; };
+	};
+	rootObject = AA0000000000000000000001;
+}
