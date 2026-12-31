@@ -12,7 +12,6 @@ test('the catalog takes what was tried from the server and the palette from the 
     Response.json({
       tried: {
         apps: true,
-        branches: false,
         helpers: true,
         images: false,
         plan: false,
@@ -41,7 +40,6 @@ test('the catalog takes what was tried from the server and the palette from the 
       ['images', false],
       ['helpers', true],
       ['plan', false],
-      ['branches', false],
       ['palette', true],
     ]);
 });

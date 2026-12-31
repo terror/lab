@@ -39,12 +39,10 @@ export async function setBudget(ownerId: string, limit: number | null) {
   await db
     .insert(schema.spendBudget)
     .values({ monthlyLimit: limit, ownerId })
-    .onConflictDoNothing();
-
-  await db
-    .update(schema.spendBudget)
-    .set({ monthlyLimit: limit })
-    .where(eq(schema.spendBudget.ownerId, ownerId));
+    .onConflictDoUpdate({
+      set: { monthlyLimit: limit },
+      target: schema.spendBudget.ownerId,
+    });
 }
 
 export function recentlyUsedModels() {

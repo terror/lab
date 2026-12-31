@@ -48,28 +48,15 @@ export function workerSlots(limit: number) {
 }
 
 export class DeadlineSandbox extends CodemodeSandbox {
-  readonly #maxTimeoutMs: number;
   readonly #timeoutMs: number;
 
-  constructor(
-    options: CodemodeSandboxOptions & {
-      maxTimeoutMs: number;
-      timeoutMs: number;
-    }
-  ) {
+  constructor(options: CodemodeSandboxOptions & { timeoutMs: number }) {
     super(options);
-    this.#maxTimeoutMs = options.maxTimeoutMs;
-    this.#timeoutMs = options.timeoutMs;
+    this.#timeoutMs = Math.min(options.timeoutMs, MAX_TIMEOUT_MS);
   }
 
   override start(code: string, options: CodemodeRunOptions) {
-    return super.start(code, {
-      ...options,
-      timeoutMs: Math.min(
-        options.timeoutMs ?? this.#timeoutMs,
-        this.#maxTimeoutMs
-      ),
-    });
+    return super.start(code, { ...options, timeoutMs: this.#timeoutMs });
   }
 }
 
@@ -80,7 +67,6 @@ function scriptTool(timeoutMs: number) {
     models: false,
     sandbox: new DeadlineSandbox({
       acquireWorker,
-      maxTimeoutMs: MAX_TIMEOUT_MS,
       memoryLimitBytes: MEMORY_LIMIT_BYTES,
       timeoutMs,
     }),

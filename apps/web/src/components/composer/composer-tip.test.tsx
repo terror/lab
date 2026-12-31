@@ -45,7 +45,6 @@ async function idle(hints: string[]) {
       return Response.json({
         tried: {
           apps: true,
-          branches: false,
           helpers: false,
           images: false,
           plan: false,

@@ -1,34 +1,35 @@
-import { expect, test } from 'bun:test';
+import { CodemodeSandbox } from '@earendil-works/pi-codemode';
+import { expect, spyOn, test } from 'bun:test';
 
 import { DeadlineSandbox, workerSlots } from './codemode';
 
-test('scripts stop at the default deadline, and never after the longest one', async () => {
-  const sandbox = new DeadlineSandbox({ maxTimeoutMs: 200, timeoutMs: 100 });
+const options = { onCall: () => undefined, seed: 0, startedAt: 0 };
 
-  async function timeout(requested: number | undefined, actual: number) {
-    const { result } = sandbox.start('while (true) {}', {
-      onCall: () => undefined,
-      seed: 0,
-      startedAt: 0,
-      timeoutMs: requested,
-    });
+test('scripts stop at their deadline', async () => {
+  const sandbox = new DeadlineSandbox({ timeoutMs: 100 });
 
-    expect(await result).toEqual({
-      calls: [],
-      error: {
-        kind: 'timeout',
-        message: `Execution timed out after ${actual} ms`,
-      },
-      ok: false,
-      output: [],
-    });
-  }
-
-  await timeout(undefined, 100);
-  await timeout(150, 150);
-  await timeout(60_000, 200);
+  expect(await sandbox.start('while (true) {}', options).result).toEqual({
+    calls: [],
+    error: { kind: 'timeout', message: 'Execution timed out after 100 ms' },
+    ok: false,
+    output: [],
+  });
 
   await sandbox.close();
+});
+
+test('no script gets more than fifteen minutes', () => {
+  const start = spyOn(CodemodeSandbox.prototype, 'start').mockReturnValue(
+    {} as ReturnType<CodemodeSandbox['start']>
+  );
+
+  new DeadlineSandbox({ timeoutMs: 3_600_000 }).start('foo', options);
+
+  expect(start.mock.calls).toEqual([
+    ['foo', { ...options, timeoutMs: 900_000 }],
+  ]);
+
+  start.mockRestore();
 });
 
 test('scripts past the limit are refused until a running one exits', async () => {
@@ -36,16 +37,13 @@ test('scripts past the limit are refused until a running one exits', async () =>
 
   const sandbox = new DeadlineSandbox({
     acquireWorker: workerSlots(1),
-    maxTimeoutMs: 200,
     onWorkerStarted: (exited) => {
       exits.push(exited);
     },
     timeoutMs: 200,
   });
 
-  const start = (code: string) =>
-    sandbox.start(code, { onCall: () => undefined, seed: 0, startedAt: 0 })
-      .result;
+  const start = (code: string) => sandbox.start(code, options).result;
 
   const running = start('while (true) {}');
 

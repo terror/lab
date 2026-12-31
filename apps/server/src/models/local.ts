@@ -480,30 +480,19 @@ function streams(refresh: Refresh): ProviderStreams {
 
   const fetch = serverFetch as typeof globalThis.fetch;
 
-  return {
-    stream: (model, context, options) =>
-      lazyStream(
-        model,
-        async () =>
-          api.stream(await fitted(model, refresh, options), context, {
-            ...options,
-            fetch,
-          }),
-        undefined,
-        options?.signal
-      ),
-    streamSimple: (model, context, options) =>
-      lazyStream(
-        model,
-        async () =>
-          api.streamSimple(await fitted(model, refresh, options), context, {
-            ...options,
-            fetch,
-          }),
-        undefined,
-        options?.signal
-      ),
-  };
+  const stream: ProviderStreams['streamSimple'] = (model, context, options) =>
+    lazyStream(
+      model,
+      async () =>
+        api.streamSimple(await fitted(model, refresh, options), context, {
+          ...options,
+          fetch,
+        }),
+      undefined,
+      options?.signal
+    );
+
+  return { stream, streamSimple: stream };
 }
 
 export async function nearbyServer(ports = USUAL_PORTS) {

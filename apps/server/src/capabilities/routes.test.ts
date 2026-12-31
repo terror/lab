@@ -44,7 +44,6 @@ test('a capability counts as tried once a chat has used it', async () => {
       ready: { images: false, web: false },
       tried: {
         apps: true,
-        branches: true,
         helpers: false,
         images: false,
         plan: true,
@@ -56,7 +55,6 @@ test('a capability counts as tried once a chat has used it', async () => {
       ready: { images: false, web: false },
       tried: {
         apps: false,
-        branches: false,
         helpers: false,
         images: false,
         plan: false,
