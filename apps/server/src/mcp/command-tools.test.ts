@@ -25,7 +25,7 @@ function named(text: string) {
 }
 
 test('every command is one an agent may run, has a tool, or says why not', async () => {
-  const use = await agent(await signIn(), { control: true });
+  const use = await agent(await signIn());
 
   const { commands } = await offeredCommands();
 
@@ -104,10 +104,10 @@ test('every command is one an agent may run, has a tool, or says why not', async
   });
 });
 
-test('an agent with full control runs commands as its person', async () => {
+test('an agent runs commands as its person', async () => {
   const headers = await signIn();
 
-  const run = await agent(headers, { control: true });
+  const run = await agent(headers);
 
   const answers = [
     await run('command_run', {
@@ -166,7 +166,7 @@ test('an agent with full control runs commands as its person', async () => {
 test('commands take values however an agent writes them', async () => {
   const headers = await signIn();
 
-  const run = await agent(headers, { control: true });
+  const run = await agent(headers);
 
   const apps = async (app: number | string) =>
     run('command_run', {
@@ -217,7 +217,7 @@ test('commands take values however an agent writes them', async () => {
 });
 
 test('an agent reads the instructions it can change', async () => {
-  const run = await agent(await signIn(), { control: true });
+  const run = await agent(await signIn());
 
   const before = await run('memory_list');
 
@@ -233,7 +233,7 @@ test('an agent reads the instructions it can change', async () => {
 });
 
 test('commands name the tools and commands an agent has', async () => {
-  const run = await agent(await signIn(), { control: true });
+  const run = await agent(await signIn());
 
   const { text } = await run('command_list');
 
@@ -263,7 +263,7 @@ test('an agent retries an answer that failed', async () => {
 
   script(fauxAssistantMessage('bar'));
 
-  const run = await agent(headers, { control: true });
+  const run = await agent(headers);
 
   const retried = await run('command_run', {
     command: 'chat_retry',
@@ -293,7 +293,7 @@ test('an agent can’t use commands in shared chats', async () => {
   const answers = [];
 
   for (const { headers } of [owner, member]) {
-    const run = await agent(headers, { control: true });
+    const run = await agent(headers);
 
     for (const command of ['chat_compact', 'chat_retry', 'chat_stop']) {
       answers.push(await run('command_run', { command, values: { chat: id } }));
@@ -306,23 +306,6 @@ test('an agent can’t use commands in shared chats', async () => {
   expect(new Set(answers.map(({ text }) => text))).toEqual(
     new Set(['Chat not found'])
   );
-});
-
-test('commands need full control', async () => {
-  const use = await agent(await signIn(), { changes: true });
-
-  const refused = {
-    isError: true,
-    text: expect.stringMatching(/^This agent doesn’t have full control of Lab/),
-  };
-
-  expect([
-    await use('command_list'),
-    await use('command_run', {
-      command: 'setting_theme',
-      values: { theme: 'dark' },
-    }),
-  ]).toEqual([refused, refused]);
 });
 
 test('only Lab itself can act for someone without their sign-in', async () => {

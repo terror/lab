@@ -110,16 +110,8 @@ export async function connect(
   return fresh;
 }
 
-export async function agent(
-  headers: Headers,
-  { changes = false, control = false } = {}
-) {
-  const { open, saved } = await connect(headers);
-
-  await call(headers, 'PUT', `/mcp/agents/${saved.client?.client_id}`, {
-    changes: changes || control,
-    control,
-  });
+export async function agent(headers: Headers) {
+  const { open } = await connect(headers);
 
   const { client, connected } = open();
 

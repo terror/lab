@@ -1,6 +1,6 @@
 import { schema } from '@lab/db';
 import { cut } from '@lab/protocol/text';
-import { and, desc, eq, gt, isNull, max, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, max } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
@@ -20,9 +20,7 @@ const NAME_LENGTH = 100;
 export async function listAgents(userId: string) {
   return db
     .select({
-      changes: consent.changes,
       connectedAt: consent.createdAt,
-      control: consent.control,
       id: consent.clientId,
       name: client.name,
       usedAt: max(access.createdAt),
@@ -41,28 +39,9 @@ export async function listAgents(userId: string) {
     .orderBy(desc(consent.createdAt), consent.id);
 }
 
-export async function allowAgent(
-  userId: string,
-  id: string,
-  { changes, control }: { changes?: boolean; control?: boolean }
-) {
-  const rows = await db
-    .update(consent)
-    .set({
-      changes,
-      control: sql`${changes ?? consent.changes} and ${control ?? sql`(${consent.changes} and ${consent.control})`}`,
-    })
-    .where(and(eq(consent.clientId, id), eq(consent.userId, userId)))
-    .returning({ id: consent.id });
-
-  return rows.length > 0;
-}
-
 async function tokenCaller(token: string): Promise<Caller | undefined> {
   const [row] = await db
     .select({
-      changes: consent.changes,
-      control: consent.control,
       name: client.name,
       user: schema.user,
     })
@@ -83,14 +62,11 @@ async function tokenCaller(token: string): Promise<Caller | undefined> {
         isNull(access.revoked)
       )
     )
-    .orderBy(consent.changes, consent.control)
     .limit(1);
 
   return (
     row && {
       agent: cut(row.name?.trim() ?? '', NAME_LENGTH) || 'A coding agent',
-      changes: row.changes,
-      control: row.changes && row.control,
       user: row.user,
     }
   );
