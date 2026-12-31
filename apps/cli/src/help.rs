@@ -21,7 +21,7 @@ impl Help {
     ("Add to it", &["computer", "dictation", "searxng"]),
     ("Chats", &["ask", "chats", "search", "trash"]),
     ("Projects", &["projects"]),
-    ("Apps and files", &["apps", "library"]),
+    ("Apps and files", &["apps", "documents", "library"]),
     ("What Lab knows", &["memory", "skills", "connectors"]),
     ("Scheduled tasks", &["schedules"]),
     ("People", &["people"]),

@@ -4,9 +4,11 @@ import { expect, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
+import { agent } from '../../test/agent';
 import { idOf, signIn } from '../../test/auth';
-import { branch, call, chat, raw, upload } from '../../test/client';
+import { branch, call, chat, raw, saying, upload } from '../../test/client';
 import { workbook } from '../../test/office';
+import { person } from '../../test/people';
 import app from '../app';
 import { db } from '../core/db';
 
@@ -147,7 +149,15 @@ test('each editing session saves one version, and a stale save is refused', asyn
   ]);
 
   expect((await call(headers, 'GET', path)).body).toEqual({
-    documents: [{ id: created.id, original: uploadId, uploadId, version: 5 }],
+    documents: [
+      {
+        id: created.id,
+        name: 'foo.xlsx',
+        original: uploadId,
+        uploadId,
+        version: 5,
+      },
+    ],
   });
 
   expect((await file()).id).toBe(created.id);
@@ -350,5 +360,98 @@ test('only Office files can be edited', async () => {
   ).toEqual({
     body: { error: 'Only Word, Excel and PowerPoint files can be edited.' },
     status: 400,
+  });
+});
+
+test('commands show the versions of a document and go back to one', async () => {
+  const headers = await signIn();
+
+  const { path, uploadId } = await attach(headers);
+
+  const say = saying(headers);
+
+  const list = async () => say('document_list', 'GET', path);
+
+  const empty = await list();
+
+  const { body: created } = await send(headers, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  const document = `/documents/${created.id}`;
+
+  const numbers = async () =>
+    (await say('document_versions', 'GET', document))
+      .split('\n')
+      .slice(1)
+      .map((line) => line.split(' ')[0]);
+
+  const goBack = async (version: number, by = say) =>
+    by('document_go_back', 'POST', `${document}/restore`, { version });
+
+  expect([
+    empty,
+    (await list()).split('\n')[1]?.split(/ {2,}/),
+    await numbers(),
+    await goBack(1),
+    await numbers(),
+    await goBack(9),
+    await goBack(1, saying(await signIn())),
+  ]).toEqual([
+    'No documents were edited in this chat',
+    [created.id, 'foo.xlsx', '2'],
+    ['2', '1'],
+    'Brought it back as version 3',
+    ['3', '2', '1'],
+    expect.stringMatching(/^{"error":/),
+    '{"error":"Document not found"}',
+  ]);
+});
+
+test('an agent can’t use documents of shared chats', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id, path, uploadId } = await attach(owner.headers);
+
+  const { body: created } = await send(owner.headers, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  const document = created.id;
+
+  const [mine, theirs] = await Promise.all([
+    agent(owner.headers),
+    agent(member.headers),
+  ]);
+
+  const seen = async (run: typeof mine) =>
+    (
+      await run('command_run', {
+        command: 'document_versions',
+        values: { document },
+      })
+    ).text;
+
+  const alone = [await seen(mine), await seen(theirs)];
+
+  await call(owner.headers, 'PUT', `/conversations/${id}/people`, {
+    people: [member.id],
+  });
+
+  const back = await mine('command_run', {
+    command: 'document_go_back',
+    values: { document, version: 1 },
+  });
+
+  expect({
+    alone,
+    back: back.text,
+    shared: [await seen(mine), await seen(theirs)],
+  }).toEqual({
+    alone: [expect.stringMatching(/^Version/), 'Document not found'],
+    back: 'Document not found',
+    shared: ['Document not found', 'Document not found'],
   });
 });

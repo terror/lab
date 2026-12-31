@@ -404,13 +404,17 @@ test('commands say what happened to projects', async () => {
 
   const path = `/projects/${id}`;
 
-  await call(headers, 'POST', `${path}/files`, { name: 'qux', text: 'foo' });
+  const added = await say('project_add_file', 'POST', `${path}/files`, {
+    name: 'qux',
+    text: 'foo',
+  });
 
   const { body } = await call(headers, 'GET', `${path}/files`);
 
   const file = body.files[0].id;
 
   expect([
+    added,
     created,
     await say('project_rename', 'PATCH', path, { name: 'bar' }),
     await say('project_instruct', 'PATCH', path, { instructions: 'baz' }),
@@ -421,6 +425,7 @@ test('commands say what happened to projects', async () => {
     await say('project_delete', 'DELETE', path),
     await say('project_list', 'GET', '/projects'),
   ]).toEqual([
+    'Added the file',
     `Created project ${id}, foo`,
     `Renamed project ${id} to bar`,
     'Saved the instructions of bar',

@@ -29,6 +29,7 @@ import {
   holdTool,
   listed,
   pendingToolCall,
+  saying,
   settle,
   spent,
   toolOutputs,
@@ -36,6 +37,7 @@ import {
 } from '../../test/client';
 import { newChat, openEngine, storePath, toolResults } from '../../test/engine';
 import { script, toolCall } from '../../test/models';
+import { person } from '../../test/people';
 import { startServer } from '../../test/serve';
 import { env } from '../env';
 import { chatState } from './activity';
@@ -622,4 +624,80 @@ test('a connector call cut off by a restart runs again only when it just reads',
     unsure,
     unsure,
   ]);
+});
+
+test('commands show what Lab asks and answer it', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await pendingToolCall(headers, body.id);
+
+  const path = `/conversations/${body.id}/answers`;
+
+  const say = saying(headers);
+
+  const asked = await say('chat_question', 'GET', path);
+
+  const stranger = await saying(await signIn())('chat_answer', 'PATCH', path, {
+    answer: 'bar',
+  });
+
+  const sent = await say('chat_answer', 'PATCH', path, { answer: 'baz' });
+
+  await settle(body.id);
+
+  expect({
+    after: await say('chat_question', 'GET', path),
+    asked,
+    late: await say('chat_answer', 'PATCH', path, { answer: 'bar' }),
+    outputs: await toolOutputs(headers, body.id),
+    sent,
+    stranger,
+  }).toEqual({
+    after: `Lab isn’t asking anything in chat ${body.id}`,
+    asked: 'foo\n- bar\n- baz',
+    late: '{"error":"Lab isn’t asking anything in this chat"}',
+    outputs: [expect.stringContaining('baz')],
+    sent: `Answered in chat ${body.id}`,
+    stranger: '{"error":"Conversation not found"}',
+  });
+});
+
+test('commands leave questions in shared chats to the app', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  script(
+    toolCall('ask_user', { options: ['bar', 'baz'], question: 'foo' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(owner.headers, 'POST', '/conversations', {
+    content: '@Lab foo',
+    people: [member.id],
+  });
+
+  const callId = await pendingToolCall(owner.headers, body.id);
+
+  const refused = await saying(owner.headers)(
+    'chat_answer',
+    'PATCH',
+    `/conversations/${body.id}/answers`,
+    { answer: 'bar' }
+  );
+
+  await answer(owner.headers, body.id, callId, 'baz');
+
+  await settle(body.id);
+
+  expect(refused).toBe(
+    '{"error":"Others can answer in this chat too, so open it in Lab"}'
+  );
 });

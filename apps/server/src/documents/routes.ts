@@ -4,9 +4,12 @@ import { defineMiddleware } from 'hono/handler';
 import { z } from 'zod';
 
 import { type User, requireUser } from '../account/auth';
+import { chatParam, chatTakes } from '../chats/chat-param';
 import { isZip } from '../files/previews';
+import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
+import { table } from '../http/table';
 import {
   BODY_BYTES,
   idParam,
@@ -60,7 +63,80 @@ const fileParam = validator(
   z.object({ id: positiveId, uploadId: z.uuid() })
 );
 
-const restoring = validator('json', z.object({ version: positiveId }));
+const restoring = validator(
+  'json',
+  z.object({
+    version: positiveId.describe(
+      'Number of the version, from `lab documents versions`'
+    ),
+  })
+);
+
+const documentParam = validator(
+  'param',
+  z.object({
+    id: z.uuid().describe('Code of the document, from `lab documents`'),
+  })
+);
+
+const documentList = commands(
+  'See the documents edited in a chat',
+  z.object({
+    documents: z.array(
+      z.object({ id: z.string(), name: z.string(), version: z.number() })
+    ),
+  }),
+  {
+    about: 'See the documents edited in a chat',
+    name: 'document_list',
+    show: ({ documents: rows }) =>
+      table(
+        ['Document', 'Name', 'Version'],
+        rows.map(({ id, name, version }) => [id, name, String(version)]),
+        'No documents were edited in this chat'
+      ),
+    takes: chatTakes,
+  }
+);
+
+const versionList = commands(
+  'See earlier versions of a document',
+  z.object({
+    versions: z.array(
+      z.object({
+        author: z.object({ name: z.string() }).nullable(),
+        savedAt: z.string(),
+        version: z.number(),
+      })
+    ),
+  }),
+  {
+    about: 'See earlier versions of a document',
+    name: 'document_versions',
+    show: ({ versions }) =>
+      table(
+        ['Version', 'Saved', 'By'],
+        versions.map(({ author, savedAt, version }) => [
+          String(version),
+          `${savedAt.slice(0, 16).replace('T', ' ')} UTC`,
+          author?.name ?? '',
+        ]),
+        'No versions yet'
+      ),
+    takes: { id: 'document' },
+  }
+);
+
+const versionRestoring = commands(
+  'Go back to an earlier version of a document',
+  z.object({ version: z.number() }),
+  {
+    about: 'Go back to an earlier version of a document',
+    name: 'document_go_back',
+    show: ({ version }) => `Brought it back as version ${version}`,
+    takes: { id: 'document', version: 'version' },
+  }
+);
 
 const openable = defineMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {
@@ -79,7 +155,7 @@ async function edited<T extends { content: File }>({ content, ...rest }: T) {
 
 export const chatDocumentRoutes = new Hono()
   .use(requireUser)
-  .get('/', idParam, readableChat, async (c) =>
+  .get('/', documentList, chatParam, readableChat, async (c) =>
     c.json({ documents: await chatDocuments(c.var.conversation.id) })
   )
   .get('/:uploadId', fileParam, readableChat, async (c) =>
@@ -109,7 +185,7 @@ export const chatDocumentRoutes = new Hono()
 
 const documents = new Hono()
   .use(requireUser)
-  .get('/:id', uuidParam, openable, async (c) =>
+  .get('/:id', versionList, documentParam, openable, async (c) =>
     c.json(await readDocument(c.req.valid('param').id))
   )
   .put('/:id', rateLimit('documents'), uuidParam, openable, saving, async (c) =>
@@ -123,8 +199,9 @@ const documents = new Hono()
   )
   .post(
     '/:id/restore',
+    versionRestoring,
     rateLimit('documents'),
-    uuidParam,
+    documentParam,
     openable,
     restoring,
     async (c) =>

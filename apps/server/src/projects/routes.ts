@@ -41,12 +41,14 @@ const adding = validator(
   z.object({
     name: plainText
       .transform((value) => oneLine(value).trim())
-      .pipe(z.string().min(1).max(ATTACHMENT_NAME_LENGTH)),
+      .pipe(z.string().min(1).max(ATTACHMENT_NAME_LENGTH))
+      .describe('What the file is called'),
     text: z
       .string()
       .min(1)
       .max(MAX_ATTACHMENT_TEXT)
-      .refine((value) => !value.includes('\0'), 'Files must be text'),
+      .refine((value) => !value.includes('\0'), 'Files must be text')
+      .describe('What is in the file'),
     uploadId: z.uuid().optional(),
   }),
   BYTES_PER_CHAR * MAX_ATTACHMENT_TEXT + BODY_BYTES
@@ -139,6 +141,13 @@ const projectFiles = commands(
   }
 );
 
+const fileAdding = commands('Add a file to a project', z.unknown(), {
+  about: 'Add a file with some text to a project',
+  name: 'project_add_file',
+  show: () => 'Added the file',
+  takes: { ...takes, name: 'name', text: 'text' },
+});
+
 const fileDeletion = commands('Delete a file from a project', z.undefined(), {
   about: 'Delete a file from a project',
   asks: 'This can’t be undone.',
@@ -181,7 +190,7 @@ const projects = new Hono()
 
     return c.json({ files });
   })
-  .post('/:id/files', idParam, adding, async (c) => {
+  .post('/:id/files', fileAdding, idParam, adding, async (c) => {
     const file = found(
       await addFile(
         c.get('user').id,

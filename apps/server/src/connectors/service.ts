@@ -244,14 +244,29 @@ export const toolChange = z.object({
   trustReadOnly: z.boolean().optional(),
 });
 
-function savedChoices(id: number, choices: Record<string, ToolChoice>) {
+function connectedTools(id: number) {
   const state = connectorState(id);
 
-  const tools = new Map(
-    state.kind === 'connected'
-      ? state.tools.map(({ name, readOnly }) => [name, readOnly])
-      : []
-  );
+  if (state.kind !== 'connected') {
+    throw new HTTPException(409, { message: 'This connector isn’t connected' });
+  }
+
+  return state.tools;
+}
+
+export async function listTools(ownerId: string, id: number) {
+  await existing(ownerId, id);
+
+  return connectedTools(id);
+}
+
+function savedChoices(id: number, choices: Record<string, ToolChoice>) {
+  const tools =
+    Object.keys(choices).length > 0
+      ? new Map(
+          connectedTools(id).map(({ name, readOnly }) => [name, readOnly])
+        )
+      : new Map<string, boolean>();
 
   return Object.fromEntries(
     Object.entries(choices).map(([name, choice]): [string, SavedToolChoice] => {

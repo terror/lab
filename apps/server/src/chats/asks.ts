@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, TaskId } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  ConversationId,
+  TaskId,
+} from '@earendil-works/pi-durable';
 import { ANSWER_KEY, AnswerSignal, QuestionsDoc } from '@lab/harness';
 import type { LiveCall } from '@lab/protocol/activity';
 import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
@@ -51,6 +55,12 @@ export function wanted(calls: readonly LiveCall[]) {
   );
 
   return { ...first, ...(others.length > 0 && { others }) };
+}
+
+export async function asksIn(id: ConversationId) {
+  const { unanswered } = await chatState(id);
+
+  return unanswered.flatMap((call) => ask(call) ?? []);
 }
 
 function settle(

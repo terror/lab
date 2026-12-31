@@ -40,6 +40,23 @@ async function read(ownerId: string) {
   };
 }
 
+async function changeMerges(
+  ownerId: string,
+  change: (doc: MemoryState) => void
+) {
+  const changed = await changeUserDoc(userDocs.memory, ownerId, (doc) => {
+    const merged = listMerges(doc).length > 0;
+
+    if (merged) {
+      change(doc);
+    }
+
+    return merged;
+  });
+
+  found(changed || undefined, 'Lab hasn’t merged any memories');
+}
+
 const settings = validator(
   'json',
   z.object({
@@ -109,13 +126,14 @@ const words = {
 
 const everything = remembered.extend({
   instructions: z.string(),
+  merges: z.array(z.object({ from: z.array(z.string()), text: z.string() })),
   referenceChats: z.boolean(),
 });
 
 const memoryList = commands('See what Lab remembers', everything, {
   about: 'See what Lab remembers about you',
   name: 'memory_list',
-  show: ({ instructions, memories, referenceChats }) =>
+  show: ({ instructions, memories, merges, referenceChats }) =>
     [
       table(
         ['Memory', 'Project', 'What it says'],
@@ -126,6 +144,16 @@ const memoryList = commands('See what Lab remembers', everything, {
         ]),
         'Lab doesn’t remember anything yet'
       ),
+      ...(merges.length > 0
+        ? [
+            [
+              'Lab merged some memories. Use `lab memory keep-merged` or `lab memory undo-merged`:',
+              ...merges.map(
+                ({ from, text }) => `${from.join(' + ')} → ${text}`
+              ),
+            ].join('\n'),
+          ]
+        : []),
       referenceChats ? words.uses : words.ignores,
       ...(instructions ? [`Your instructions:\n${instructions}`] : []),
     ].join('\n\n'),
@@ -151,6 +179,18 @@ const memoryDeletion = commands('Forget a memory', remembered, {
   name: 'memory_forget',
   show: () => 'Forgot it',
   takes: { id: 'memory' },
+});
+
+const mergesKeeping = commands('Keep merged memories', z.unknown(), {
+  about: 'Keep the memories Lab merged',
+  name: 'memory_keep_merged',
+  show: () => 'Kept the merged memories',
+});
+
+const mergesUndoing = commands('Undo merged memories', z.unknown(), {
+  about: 'Bring back the memories Lab merged',
+  name: 'memory_undo_merged',
+  show: () => 'Brought back the memories from before Lab merged them',
 });
 
 const memorySettings = commands(
@@ -238,15 +278,13 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id));
   })
-  .post('/merges/undo', async (c) => {
-    await changeUserDoc(userDocs.memory, c.get('user').id, (doc) =>
-      undoMerges(doc, Date.now())
-    );
+  .post('/merges/undo', mergesUndoing, async (c) => {
+    await changeMerges(c.get('user').id, (doc) => undoMerges(doc, Date.now()));
 
     return c.json(await read(c.get('user').id));
   })
-  .delete('/merges', async (c) => {
-    await changeUserDoc(userDocs.memory, c.get('user').id, keepMerges);
+  .delete('/merges', mergesKeeping, async (c) => {
+    await changeMerges(c.get('user').id, keepMerges);
 
     return c.json(await read(c.get('user').id));
   })

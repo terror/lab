@@ -1,6 +1,6 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
@@ -48,6 +48,20 @@ export async function canOpenDocument(userId: string, id: string) {
   );
 }
 
+export async function isInSharedChat(id: string) {
+  const chat = schema.conversation;
+
+  const rows = await db
+    .select({ id: item.id })
+    .from(table)
+    .innerJoin(item, documentItem)
+    .innerJoin(chat, eq(chat.id, item.conversationId))
+    .where(and(eq(table.id, id), isNotNull(chat.sharedAt)))
+    .limit(1);
+
+  return rows.length > 0;
+}
+
 function stale() {
   return new HTTPException(409, {
     message:
@@ -59,6 +73,7 @@ export async function chatDocuments(conversationId: ConversationId) {
   return db
     .select({
       id: table.id,
+      name: table.name,
       original: item.uploadId,
       uploadId: version.uploadId,
       version: version.number,
