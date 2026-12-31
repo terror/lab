@@ -94,7 +94,7 @@ export function ProjectDialog({
   onCreated?: (project: Project) => void;
 }) {
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={!!editing}>
+    <Dialog onOpenChange={onClose} open={!!editing}>
       <DialogContent className='sm:max-w-md'>
         {editing && (
           <ProjectForm

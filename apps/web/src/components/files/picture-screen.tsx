@@ -180,7 +180,7 @@ export function PictureScreen(props: Shown) {
   const returnFocus = useReturnFocus({});
 
   return (
-    <Dialog.Root onOpenChange={(open) => !open && props.onClose()} open>
+    <Dialog.Root onOpenChange={props.onClose} open>
       <Dialog.Portal>
         <Dialog.Content
           className='dark fixed inset-0 z-50 animate-in overflow-hidden text-foreground duration-base ease-out fade-in-0 outline-none zoom-in-95'

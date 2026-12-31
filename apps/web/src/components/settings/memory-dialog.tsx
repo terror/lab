@@ -199,7 +199,7 @@ export function MemoryDialog({
   const landing = useRef<HTMLElement>(null);
 
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={!!editing}>
+    <Dialog onOpenChange={onClose} open={!!editing}>
       <DialogContent
         className='sm:max-w-md'
         onCloseAutoFocus={(event) => {

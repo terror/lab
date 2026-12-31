@@ -286,14 +286,7 @@ export function Viewer({
   })();
 
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
-      open
-    >
+    <Dialog onOpenChange={onClose} open>
       <DialogContent className='sm:max-w-3xl' ref={viewer}>
         <ArrowKeys next={next} previous={previous} viewer={viewer} />
         <DialogHeader>

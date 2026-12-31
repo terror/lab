@@ -186,10 +186,7 @@ export function AppMenu({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog
-        onOpenChange={(next) => !next && close()}
-        open={open === 'rename'}
-      >
+      <Dialog onOpenChange={close} open={open === 'rename'}>
         <DialogContent className='sm:max-w-md'>
           {open === 'rename' && <RenameForm app={app} onClose={close} />}
         </DialogContent>

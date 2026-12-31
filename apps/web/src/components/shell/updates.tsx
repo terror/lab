@@ -31,14 +31,7 @@ export function Changelog({
   const done = useRef<HTMLButtonElement>(null);
 
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
-      open
-    >
+    <Dialog onOpenChange={onClose} open>
       <DialogContent
         className='flex max-h-11/12 flex-col sm:max-w-lg'
         onOpenAutoFocus={(event) => {

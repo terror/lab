@@ -58,7 +58,7 @@ export function NewSharedChat({
   const continued = useRef(false);
 
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={onClose} open={open}>
       <DialogContent
         className='sm:max-w-md'
         onCloseAutoFocus={(event) => {
@@ -182,7 +182,7 @@ export function ChatPeople({
   open: boolean;
 }) {
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={onClose} open={open}>
       <DialogContent className='sm:max-w-md'>
         <SharedPeople id={id} onClose={onClose} />
       </DialogContent>
@@ -200,7 +200,7 @@ export function ShareChat({
   open: boolean;
 }) {
   return (
-    <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
+    <Dialog onOpenChange={onClose} open={open}>
       <DialogContent className='sm:max-w-md'>
         <UpdatePeople id={id} initial={[]} kind='share' onClose={onClose} />
       </DialogContent>
@@ -239,7 +239,7 @@ export function LeaveChat({
       action='Leave chat'
       description='You won’t see it anymore. The person who started it can add you back.'
       onConfirm={() => leave.mutate()}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={onClose}
       open={open}
       title='Leave this chat?'
     />

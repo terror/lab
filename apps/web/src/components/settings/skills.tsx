@@ -58,7 +58,7 @@ function SkillDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={!!editing}>
+    <Dialog onOpenChange={onClose} open={!!editing}>
       <DialogContent className='sm:max-w-lg'>
         {editing && (
           <SkillForm
