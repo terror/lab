@@ -244,6 +244,42 @@ async function taskStyles(words: boolean) {
   return { appearance, backgroundColor, bullet };
 }
 
+test('code and table buttons have room for a finger on a touch screen', async () => {
+  await emulateTouch();
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {'```js\nfoo\n```\n\n| bar |\n| --- |\n| baz |'}
+    </Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('button')].map((button) => {
+        const { height, width } = getComputedStyle(button, '::after');
+
+        return [parseFloat(height), parseFloat(width)].map(Math.round);
+      })
+    )
+    .toEqual(Array.from({ length: 5 }, () => [44, 44]));
+
+  const centers = [...screen.container.querySelectorAll('button')].map(
+    (button) => {
+      const { left, width } = button.getBoundingClientRect();
+
+      return left + width / 2;
+    }
+  );
+
+  const [download = 0, copyCode = 0, copyTable = 0, save = 0, full = 0] =
+    centers;
+
+  expect([copyCode - download, save - copyTable, full - save]).toEqual([
+    44, 44, 44,
+  ]);
+});
+
 test('a task list shows Lab’s checkboxes in place of bullets', async () => {
   const shown = {
     appearance: 'none',

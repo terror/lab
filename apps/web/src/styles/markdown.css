@@ -78,6 +78,21 @@
   }
 }
 
+@media (pointer: coarse) {
+  :is(
+    [data-streamdown='code-block-actions'] > button,
+    [data-streamdown='table-wrapper'] > div:first-child > button,
+    [data-streamdown='table-wrapper'] > div:first-child > div > button
+  ) {
+    @apply hit-area relative inline-flex size-8 items-center justify-center;
+  }
+
+  [data-streamdown='code-block-actions'],
+  [data-streamdown='table-wrapper'] > div:first-child:not(:last-child) {
+    gap: 0.75rem;
+  }
+}
+
 [data-streamdown='table-wrapper'] > div:last-child {
   border: 0;
   border-radius: 0.75rem;
