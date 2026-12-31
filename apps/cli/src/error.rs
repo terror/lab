@@ -7,7 +7,9 @@ pub(crate) enum Error {
     "Lab isn’t in this folder. To use one on another computer, run `lab sign-in https://lab.example.com` with its address."
   ))]
   AccountMissing { backtrace: Option<Backtrace> },
-  #[snafu(display("Could not read `{path}`"))]
+  #[snafu(display(
+    "Could not read `{path}`. Run `lab sign-in` with your Lab’s address to sign in again."
+  ))]
   AccountRead {
     backtrace: Option<Backtrace>,
     path: Utf8PathBuf,
