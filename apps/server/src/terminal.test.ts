@@ -16,7 +16,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { signIn, signInAdmin } from '../test/auth';
 import { answered, call, chat, send, settle } from '../test/client';
@@ -578,5 +578,26 @@ test('another computer can sign in, use Lab and sign out', async () => {
         'error: This works only in the folder Lab is in, on the computer that runs it\n',
       stdout: '',
     },
+  });
+});
+
+test('signing in again replaces a damaged account', async () => {
+  const account = join(folder, '.config/lab/account.json');
+
+  await mkdir(dirname(account), { recursive: true });
+  await writeFile(account, '');
+
+  const damaged = await away('chats');
+
+  const signedIn = await away('sign-in', server);
+
+  expect({
+    damaged: damaged.stderr.split('\n')[0],
+    signedIn: signedIn.stdout.split('Code: ')[1],
+    signedOut: await away('sign-out'),
+  }).toEqual({
+    damaged: `error: Could not read \`${account}\`. Run \`lab sign-in\` with your Lab’s address to sign in again.`,
+    signedIn: `Signed in to ${server} as foo@example.com\n`,
+    signedOut: { stderr: '', stdout: `Signed out of ${server}\n` },
   });
 });
