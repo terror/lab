@@ -116,6 +116,7 @@ export function useChatComposer(
     composer: {
       attachments,
       draft,
+      draftId: id,
       inputRef,
       onAttachmentsChange: setAttachments,
       onDraftChange: setDraft,

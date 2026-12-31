@@ -56,6 +56,7 @@ export function SideStart({
         <Composer
           attachments={attachments}
           draft={draft}
+          draftId={`side:${after}`}
           inputRef={inputRef}
           model={chosen ?? model}
           onAttachmentsChange={setAttachments}

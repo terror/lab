@@ -30,6 +30,7 @@ import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
 import { composing } from '@/lib/composing';
 import type { Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';
+import type { DraftId } from '@/lib/data/drafts';
 import {
   type ModelChoice,
   useAnsweringModel,
@@ -84,6 +85,7 @@ export function Composer({
   commandContext = noCommandContext,
   computer,
   draft,
+  draftId,
   inputRef,
   model: chosen,
   onAttachmentsChange,
@@ -110,6 +112,7 @@ export function Composer({
   commandContext?: CommandContext;
   computer?: ComponentProps<typeof ComputerPicker>;
   draft: string;
+  draftId: DraftId;
   inputRef?: Ref<HTMLTextAreaElement>;
   model: ModelChoice | undefined;
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
@@ -167,6 +170,7 @@ export function Composer({
 
   const intake = useAttachmentIntake({
     attachments,
+    draftId,
     model,
     onAttachmentsChange: changeFiles,
   });

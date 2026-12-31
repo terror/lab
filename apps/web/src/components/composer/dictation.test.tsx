@@ -70,6 +70,7 @@ function Harness({
       <Composer
         attachments={[]}
         draft={draft}
+        draftId='new'
         model={undefined}
         onAttachmentsChange={() => undefined}
         onDraftChange={setDraft}
