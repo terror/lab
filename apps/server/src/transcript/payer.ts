@@ -11,6 +11,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { policy } from '../core/policy';
 import { type Place, isShared, requireChat } from '../core/records';
 import type { Payer } from '../core/standing';
 import { entryPages } from './entries';
@@ -46,16 +47,7 @@ async function askerOf({ id, ownerId }: Chat, at?: EntryId) {
 
   const asker = conversation && (await latestAsker(conversation, at));
 
-  if (asker?.kind !== 'person') {
-    return ownerId;
-  }
-
-  const [user] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.id, asker.id));
-
-  return user?.id;
+  return asker?.kind === 'person' ? asker.id : ownerId;
 }
 
 export async function chatPayer(
@@ -64,18 +56,33 @@ export async function chatPayer(
 ): Promise<Payer | undefined> {
   const userId = await askerOf(chat, at);
 
-  return userId === undefined
-    ? undefined
-    : { userId, workspaceId: chat.workspaceId };
+  const payer = { userId, workspaceId: chat.workspaceId };
+
+  if (userId === chat.ownerId) {
+    return payer;
+  }
+
+  const [user] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+
+  return user && payer;
+}
+
+async function answererOf(chat: Chat) {
+  const asker = await askerOf(chat);
+
+  return asker === chat.ownerId || (await policy(asker)).active
+    ? asker
+    : chat.ownerId;
 }
 
 export async function askedBy(userId: string, chats: readonly Chat[]) {
-  const askers = await Promise.all(
-    chats.map(async (chat) => (await askerOf(chat)) ?? chat.ownerId)
-  );
+  const answerers = await Promise.all(chats.map(answererOf));
 
   return new Set(
-    chats.filter((_, index) => askers[index] === userId).map(({ id }) => id)
+    chats.filter((_, index) => answerers[index] === userId).map(({ id }) => id)
   );
 }
 

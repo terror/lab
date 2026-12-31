@@ -1,11 +1,24 @@
-import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import {
+  type AssistantMessage,
+  fauxAssistantMessage,
+  fauxToolCall,
+} from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
-import { call, chat, dictate, entries, settle, spent } from '../../test/client';
-import { script, toolCall } from '../../test/models';
+import {
+  call,
+  chat,
+  create,
+  dictate,
+  entries,
+  failTool,
+  settle,
+  spent,
+} from '../../test/client';
+import { prompts, script, toolCall } from '../../test/models';
 import {
   type Person,
   join,
@@ -13,6 +26,7 @@ import {
   say,
   secondWorkspaceOf,
 } from '../../test/people';
+import { chatState } from '../chats/activity';
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import * as reports from '../core/report';
@@ -246,6 +260,50 @@ test('a run stops when its asker has no seat in the workspace of the chat', asyn
     .where(eq(schema.workspaceMember.email, `${owner.id}@bar.test`));
 
   expect([await blocked(first), await blocked(second)]).toEqual([false, true]);
+});
+
+test('a run stops at the limit when its tools fail', async () => {
+  const owner = await person();
+
+  failTool('web_fetch');
+
+  const failing = fauxToolCall('web_fetch', { url: 'foo' });
+
+  async function stops(
+    calls: ReturnType<typeof fauxToolCall>[],
+    ...earlier: AssistantMessage[]
+  ) {
+    env.LAB_MONTHLY_LIMIT = undefined;
+
+    const id = await create(owner.headers);
+
+    await spent(id);
+
+    const before = prompts.length;
+
+    script(...earlier, () => {
+      env.LAB_MONTHLY_LIMIT = 1;
+
+      return fauxAssistantMessage(calls, { stopReason: 'toolUse' });
+    });
+
+    await say(owner, id, 'foo');
+    await settle(id);
+
+    const { activity } = await chatState(id);
+
+    expect({ activity, turns: prompts.length - before }).toEqual({
+      activity: 'idle',
+      turns: earlier.length + 1,
+    });
+  }
+
+  await stops([failing]);
+  await stops([failing, fauxToolCall('library_search', {})]);
+  await stops(
+    [failing],
+    toolCall('delegate', { tasks: [{ prompt: 'foo', title: 'bar' }] })
+  );
 });
 
 test('a run carries on when its spending can’t be read', async () => {

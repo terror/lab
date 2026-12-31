@@ -3,16 +3,19 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
+import { signInAdmin } from '../../test/auth';
 import {
   answer,
   call,
   chat,
+  create,
   pendingToolCall,
   settle,
+  spent,
   toolOutputs,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { person, say } from '../../test/people';
+import { type Person, person, say } from '../../test/people';
 import { chatState } from '../chats/activity';
 import { db } from '../core/db';
 import { blocked } from '../extensions';
@@ -90,10 +93,16 @@ test('nobody pays for what a deleted person asked', async () => {
   });
 });
 
-test('the owner answers what Lab asked a person who deleted their account', async () => {
+async function answersAfter(
+  leave: (member: Person) => Promise<unknown>,
+  asked: (member: Person) => string[]
+) {
   const [owner, member] = await Promise.all([person(), person()]);
 
-  const id = await chat(owner.headers, { content: 'foo', people: [member.id] });
+  const id = await chat(owner.headers, {
+    content: 'foo',
+    people: [member.id],
+  });
 
   script(toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }));
 
@@ -101,7 +110,7 @@ test('the owner answers what Lab asked a person who deleted their account', asyn
 
   const callId = await pendingToolCall(owner.headers, id);
 
-  await call(member.headers, 'DELETE', '/profile');
+  await leave(member);
 
   const { status } = await answer(owner.headers, id, callId, 'bar');
 
@@ -109,22 +118,46 @@ test('the owner answers what Lab asked a person who deleted their account', asyn
 
   const state = await chatState(id);
 
-  const unpaid = await payers(id);
+  const before = await payers(id);
 
   await say(owner, id, '@Lab foo');
   await settle(id);
 
   expect({
     activity: state.activity,
+    before,
     outputs: await toolOutputs(owner.headers, id),
     paid: await payers(id),
     status,
-    unpaid,
   }).toEqual({
     activity: 'idle',
+    before: asked(member),
     outputs: [`The user answered: ${owner.name}: bar`],
-    paid: [owner.id],
+    paid: [...asked(member), owner.id],
     status: 204,
-    unpaid: [],
   });
+}
+
+test('the owner answers what Lab asked a person who no longer uses it', async () => {
+  const admin = await signInAdmin();
+
+  await answersAfter(
+    ({ headers }) => call(headers, 'DELETE', '/profile'),
+    () => []
+  );
+  await answersAfter(
+    ({ id }) => call(admin, 'PATCH', `/people/${id}`, { suspended: true }),
+    ({ id }) => [id]
+  );
+  await answersAfter(
+    ({ id }) => call(admin, 'PATCH', `/people/${id}`, { removed: true }),
+    ({ id }) => [id]
+  );
+  await answersAfter(
+    async ({ headers, id }) => {
+      await spent(await create(headers), 25);
+      await call(admin, 'PATCH', `/people/${id}`, { suspended: true });
+    },
+    ({ id }) => [id]
+  );
 });

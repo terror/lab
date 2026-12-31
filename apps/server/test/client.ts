@@ -323,9 +323,7 @@ export async function pretendRunning(id: ConversationId) {
   });
 }
 
-export function holdTool(name: ToolName) {
-  const released = Promise.withResolvers<void>();
-
+function agentTool(name: ToolName) {
   const tool = extensions
     .flatMap(({ tools = [] }) => tools)
     .find((registered) => registered.name === name);
@@ -333,6 +331,18 @@ export function holdTool(name: ToolName) {
   if (!tool) {
     throw new Error(`No tool ${name}`);
   }
+
+  return tool;
+}
+
+export function failTool(name: ToolName) {
+  spyOn(agentTool(name), 'execute').mockRejectedValue(new Error('foo'));
+}
+
+export function holdTool(name: ToolName) {
+  const released = Promise.withResolvers<void>();
+
+  const tool = agentTool(name);
 
   const execute = tool.execute.bind(tool);
 

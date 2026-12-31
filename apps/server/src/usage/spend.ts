@@ -56,6 +56,14 @@ const dollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
 });
 
+async function checkLimit(payer: Payer, limit: number | undefined) {
+  if (limit !== undefined && (await monthSpend(payer)) >= limit) {
+    throw new HTTPException(402, {
+      message: `You’ve used this month’s ${dollars.format(limit)} limit. Ask the admin to raise it.`,
+    });
+  }
+}
+
 export async function checkSpend(payer: Payer) {
   const { active, limit } = await allowance(payer);
 
@@ -63,9 +71,13 @@ export async function checkSpend(payer: Payer) {
     throw new HTTPException(403, { message: 'This account can’t use Lab' });
   }
 
-  if (limit !== undefined && (await monthSpend(payer)) >= limit) {
-    throw new HTTPException(402, {
-      message: `You’ve used this month’s ${dollars.format(limit)} limit. Ask the admin to raise it.`,
-    });
+  await checkLimit(payer, limit);
+}
+
+export async function checkAnswer(asker: Payer) {
+  const { active, limit } = await allowance(asker);
+
+  if (active) {
+    await checkLimit(asker, limit);
   }
 }

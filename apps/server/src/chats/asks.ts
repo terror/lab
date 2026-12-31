@@ -7,7 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { requireChat } from '../core/records';
 import { chatPayer } from '../transcript/payer';
-import { checkSpend } from '../usage/spend';
+import { checkAnswer } from '../usage/spend';
 import { chatState } from './activity';
 
 const STALE_ANSWER = 'This is no longer waiting for an answer.';
@@ -112,7 +112,7 @@ export async function answerAsks(
     const payer = await chatPayer(await requireChat(conversation.id));
 
     if (payer) {
-      await checkSpend(payer);
+      await checkAnswer(payer);
     }
   }
 
