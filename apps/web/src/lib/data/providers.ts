@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
+import { capabilitiesQueryOptions } from './capabilities';
 import { call, client } from './client';
 import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
@@ -45,6 +46,7 @@ export function useProviderUpdate<T = void, F extends string = never>(
       providersQueryOptions.queryKey,
       modelsQueryOptions.queryKey,
       dictationQueryOptions.queryKey,
+      capabilitiesQueryOptions.queryKey,
     ],
     networkMode: 'always',
   });
