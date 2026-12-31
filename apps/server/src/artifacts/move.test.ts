@@ -65,6 +65,60 @@ test('an app keeps its pictures when its project is deleted forever', async () =
   );
 });
 
+test('every app of a shared chat keeps its picture when the chat is deleted forever', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const from = await chat(owner.headers, {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+    ],
+    content: 'foo',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+    people: [member.id],
+  });
+
+  await settle();
+
+  const [{ id: image }] = (await call(owner.headers, 'GET', '/library')).body
+    .items;
+
+  const content = `lab-image:${image}`;
+
+  script(
+    toolCall('artifact_create', { content, id: 'bar', title: 'Bar' }),
+    toolCall('artifact_create', { content, id: 'baz', title: 'Baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  await say(owner, from, '@Lab foo');
+  await settle(from);
+
+  await call(owner.headers, 'DELETE', `/conversations/${from}`);
+  await call(owner.headers, 'DELETE', `/trash/conversation/${from}`);
+
+  await settle();
+
+  const { body } = await call(owner.headers, 'GET', '/library/apps');
+
+  const contents = await Promise.all(
+    body.apps.map(
+      async ({
+        artifactId,
+        conversationId,
+      }: {
+        artifactId: string;
+        conversationId: number;
+      }) => {
+        const app = `/conversations/${conversationId}/artifacts/${artifactId}`;
+
+        return (await call(owner.headers, 'GET', app)).body.content;
+      }
+    )
+  );
+
+  expect(contents).toEqual([content, content]);
+});
+
 test('an app moves out of its chat when the chat is deleted forever', async () => {
   const [owner, guest, follower] = await Promise.all([
     person(),
