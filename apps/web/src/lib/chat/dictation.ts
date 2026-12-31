@@ -25,11 +25,22 @@ type Recognition = {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
+  processLocally?: boolean;
   start: () => void;
   stop: () => void;
 };
 
-type RecognitionConstructor = new () => Recognition;
+type RecognitionOptions = {
+  langs: string[];
+  processLocally: boolean;
+  quality: 'dictation';
+};
+
+type RecognitionConstructor = {
+  available?: (options: RecognitionOptions) => Promise<string>;
+  install?: (options: RecognitionOptions) => Promise<boolean>;
+  new (): Recognition;
+};
 
 declare global {
   interface Window {
@@ -42,6 +53,26 @@ const quiet = new Set<string>(['aborted', 'no-speech']);
 
 function recognizer() {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
+}
+
+async function onDevice(Recognizer: RecognitionConstructor) {
+  const options: RecognitionOptions = {
+    langs: [navigator.language],
+    processLocally: true,
+    quality: 'dictation',
+  };
+
+  try {
+    if ((await Recognizer.available?.(options)) === 'available') {
+      return true;
+    }
+
+    Recognizer.install?.(options).catch(() => undefined);
+  } catch {
+    return false;
+  }
+
+  return false;
 }
 
 function transcript(results: SpeechRecognitionResultList) {
@@ -117,7 +148,23 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
 
     recognition.current = current;
     setState({ kind: 'listening' });
-    current.start();
+
+    if (!Recognizer.available) {
+      current.start();
+
+      return;
+    }
+
+    const begin = async () => {
+      const local = await onDevice(Recognizer);
+
+      if (live()) {
+        current.processLocally = local;
+        current.start();
+      }
+    };
+
+    void begin();
   };
 
   const stop = () => recognition.current?.stop();
