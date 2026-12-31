@@ -113,6 +113,24 @@ export async function skipRun(id: number, reason: string) {
     .where(eq(table.id, id));
 }
 
+export function openRuns(before: Date) {
+  return db
+    .select({ id: table.id, taskId: table.taskId })
+    .from(table)
+    .where(and(eq(table.status, 'running'), lt(table.startedAt, before)));
+}
+
+export async function giveUpUnsent(id: number) {
+  const [run] = await db
+    .select()
+    .from(table)
+    .where(and(eq(table.id, id), eq(table.status, 'running')));
+
+  if (run && !(await wasSent(run))) {
+    await skipRun(id, 'Lab stopped before this run could start');
+  }
+}
+
 export async function moveRun(
   tx: Pick<Transaction, 'update'>,
   id: number,

@@ -16,7 +16,9 @@ import { every, inOrder } from '../core/turns';
 import { chosenChange } from '../models/models';
 import {
   firstTry,
+  giveUpUnsent,
   moveRun,
+  openRuns,
   runRequest,
   skipRun,
   startRun,
@@ -112,11 +114,15 @@ function reasonFor(error: unknown) {
     : 'Something went wrong';
 }
 
+function inTurn<T>(id: number | null, run: () => Promise<T>) {
+  return inOrder(`task ${id}`, run);
+}
+
 export function runTask(
   { id }: Pick<Row, 'id'>,
   { dueAt, key = crypto.randomUUID() }: Run = {}
 ) {
-  return inOrder(`task ${id}`, async () => {
+  return inTurn(id, async () => {
     const [row] = await db.select().from(table).where(eq(table.id, id));
 
     if (!row) {
@@ -215,6 +221,21 @@ export async function runDueTasks(now = new Date()) {
   }
 }
 
+async function giveUpOld(before: Date) {
+  for (const { id, taskId } of await openRuns(before)) {
+    await inTurn(taskId, () => giveUpUnsent(id)).catch(report);
+  }
+}
+
 export function startScheduler() {
-  return every(POLL_MS, runDueTasks, { immediately: true });
+  const cleared = giveUpOld(new Date()).catch(report);
+
+  return every(
+    POLL_MS,
+    async () => {
+      await cleared;
+      await runDueTasks();
+    },
+    { immediately: true }
+  );
 }
