@@ -15,6 +15,7 @@ import {
   appId,
   appParams,
   idParam,
+  plainText,
   positiveId,
   validator,
 } from '../http/validator';
@@ -43,25 +44,25 @@ const sourceParams = validator(
   z.object({
     artifactId: appId,
     id: positiveId,
-    name: z.string().min(1).max(SOURCE_NAME_LENGTH),
+    name: plainText.min(1).max(SOURCE_NAME_LENGTH),
   })
 );
 
 const stateKey = validator(
   'query',
-  z.object({ key: z.string().min(1).max(STORE_KEY_LENGTH) })
+  z.object({ key: plainText.min(1).max(STORE_KEY_LENGTH) })
 );
 
 const stateValue = validator(
   'json',
-  z.object({ value: z.string().max(STORE_VALUE_LENGTH) })
+  z.object({ value: plainText.max(STORE_VALUE_LENGTH) })
 );
 
 const stateSwap = validator(
   'json',
   z.object({
-    base: z.string().max(STORE_VALUE_LENGTH).nullable(),
-    value: z.string().max(STORE_VALUE_LENGTH),
+    base: plainText.max(STORE_VALUE_LENGTH).nullable(),
+    value: plainText.max(STORE_VALUE_LENGTH),
   })
 );
 

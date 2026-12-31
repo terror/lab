@@ -292,3 +292,27 @@ test('a retried reply keeps the data its artifacts saved', async () => {
     kept: { body: { value: 'x'.repeat(300) }, status: 200 },
   });
 });
+
+test('names, keys and values with null characters are refused', async () => {
+  const headers = await signIn();
+
+  const app = `/conversations/${await artifactChat(headers)}/artifacts/bar`;
+
+  const nul = '%00';
+
+  expect([
+    await call(headers, 'GET', `${app}/sources/foo${nul}`),
+    await call(headers, 'DELETE', `${app}/sources/foo${nul}`),
+    await call(headers, 'GET', `${app}/state?key=foo${nul}`),
+    await call(headers, 'PUT', `${app}/state?key=foo`, { value: 'bar\0' }),
+    await call(headers, 'PATCH', `${app}/state?key=foo`, {
+      base: null,
+      value: 'bar\0',
+    }),
+  ]).toEqual(
+    Array.from({ length: 5 }, () => ({
+      body: { error: 'Text can’t have null characters' },
+      status: 400,
+    }))
+  );
+});
