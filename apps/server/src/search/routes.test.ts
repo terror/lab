@@ -4,10 +4,16 @@ import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { idOf, signIn } from '../../test/auth';
-import { call, chat, create, entries, settle } from '../../test/client';
+import {
+  call,
+  chat,
+  create,
+  entries,
+  saveTask,
+  settle,
+} from '../../test/client';
 import { db } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
   const headers = await signIn();
@@ -33,14 +39,9 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     .set({ aside: true, projectId: body.project.id, sharedAt: new Date() })
     .where(eq(schema.conversation.id, toConversationId(mentioned)));
 
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 8 * * 5',
+  await saveTask(await idOf(headers), {
     description: 'Fridays',
-    ownerId: await idOf(headers),
-    prompt: 'foo',
-    timezone: 'UTC',
     title: 'Lisbon weather',
-    workspaceId: FIRST_WORKSPACE,
   });
 
   await settle();
@@ -321,15 +322,7 @@ test('searching for a symbol finds only what has it', async () => {
 
   await call(headers, 'POST', '/projects', { name: 'foo' });
 
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 8 * * 5',
-    description: 'foo',
-    ownerId: await idOf(headers),
-    prompt: 'foo',
-    timezone: 'UTC',
-    title: 'foo',
-    workspaceId: FIRST_WORKSPACE,
-  });
+  await saveTask(await idOf(headers));
 
   const id = await chat(headers, { content: 'foo' });
 

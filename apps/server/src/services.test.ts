@@ -20,6 +20,7 @@ import {
   call,
   chat,
   connectProvider,
+  saveTask,
   settle,
   toolOutputs,
 } from '../test/client';
@@ -169,23 +170,14 @@ test('chats are offered and told about the tools their own workspace has keys fo
       projectId: project!.id,
     });
 
-    const [task] = await db
-      .insert(schema.scheduledTask)
-      .values({
-        cron: '0 9 * * *',
-        description: 'foo',
-        nextRunAt: new Date(),
-        ownerId: owner.id,
-        prompt: 'foo',
-        timezone: 'UTC',
-        title: 'foo',
-        workspaceId: workspace,
-      })
-      .returning();
+    const task = await saveTask(owner.id, {
+      nextRunAt: new Date(),
+      workspaceId: workspace,
+    });
 
     script(looks());
 
-    await runTask(task!);
+    await runTask(task);
     await settle();
 
     script(looks());

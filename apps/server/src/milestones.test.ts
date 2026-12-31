@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { idOf, signIn } from '../test/auth';
-import { call, create } from '../test/client';
+import { call, create, saveTask } from '../test/client';
 import { db } from './core/db';
 import { toConversationId, toEntryId } from './core/ids';
 import { FIRST_WORKSPACE } from './core/workspaces';
@@ -72,22 +72,8 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
 
   const past = await latest();
 
-  const tasks = await db
-    .insert(schema.scheduledTask)
-    .values(
-      ['foo', 'bar'].map((title) => ({
-        cron: '0 9 * * *',
-        description: 'foo',
-        ownerId,
-        prompt: 'foo',
-        timezone: 'UTC',
-        title,
-        workspaceId: FIRST_WORKSPACE,
-      }))
-    )
-    .returning({ id: schema.scheduledTask.id });
-
-  const [foo = 0, bar = 0] = tasks.map((task) => task.id);
+  const { id: foo } = await saveTask(ownerId);
+  const { id: bar } = await saveTask(ownerId);
 
   const runs = [
     await run(100, null),

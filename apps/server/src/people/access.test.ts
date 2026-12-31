@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { idOf, signIn, signInAdmin } from '../../test/auth';
-import { call, chat, raw, settle, spent } from '../../test/client';
+import { call, chat, raw, saveTask, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/access';
 import { connectorState } from '../connectors/connections';
@@ -50,16 +50,7 @@ test('suspending someone locks them out and stops their work until restored', as
     })
     .returning({ id: schema.connector.id });
 
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 9 * * *',
-    description: 'foo',
-    nextRunAt: new Date('2026-01-01T09:00:00Z'),
-    ownerId,
-    prompt: 'bar',
-    timezone: 'UTC',
-    title: 'baz',
-    workspaceId: FIRST_WORKSPACE,
-  });
+  await saveTask(ownerId, { nextRunAt: new Date('2026-01-01T09:00:00Z') });
 
   const stream = await raw(headers, `/conversations/${created.body.id}/events`);
 

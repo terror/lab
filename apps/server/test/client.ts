@@ -270,6 +270,27 @@ export async function spent(id: ConversationId, cost = 2) {
   });
 }
 
+export async function saveTask(
+  ownerId: string,
+  values: Partial<typeof schema.scheduledTask.$inferInsert> = {}
+) {
+  const [task] = await db
+    .insert(schema.scheduledTask)
+    .values({
+      cron: '0 9 * * *',
+      description: 'foo',
+      ownerId,
+      prompt: 'foo',
+      timezone: 'UTC',
+      title: 'foo',
+      workspaceId: FIRST_WORKSPACE,
+      ...values,
+    })
+    .returning();
+
+  return task!;
+}
+
 export async function anotherWorkspace() {
   const id = FIRST_WORKSPACE + 1;
 

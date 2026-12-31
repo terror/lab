@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
-import { anotherWorkspace, call, create } from '../../test/client';
+import { anotherWorkspace, call, create, saveTask } from '../../test/client';
 import { type Person, join, person } from '../../test/people';
 import { db } from '../core/db';
 import { workspaceSettings } from '../models/models';
@@ -20,20 +20,9 @@ async function owned({ headers, id: ownerId }: Person, workspaceId: number) {
     .values({ name: 'foo', ownerId, workspaceId })
     .returning({ id: schema.project.id });
 
-  const [task] = await db
-    .insert(schema.scheduledTask)
-    .values({
-      cron: '0 9 * * *',
-      description: 'foo',
-      ownerId,
-      prompt: 'foo',
-      timezone: 'UTC',
-      title: 'foo',
-      workspaceId,
-    })
-    .returning({ id: schema.scheduledTask.id });
+  const task = await saveTask(ownerId, { workspaceId });
 
-  return { chat: chat!.id, project: project!.id, task: task!.id };
+  return { chat: chat!.id, project: project!.id, task: task.id };
 }
 
 function found({ headers }: Person, items: Record<string, number>) {

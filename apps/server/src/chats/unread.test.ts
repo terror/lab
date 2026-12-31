@@ -11,12 +11,12 @@ import {
   entries,
   listed,
   pretendRunning,
+  saveTask,
   settle,
   untilAsked,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('read conversations are not unread', async () => {
   const headers = await signIn();
@@ -56,18 +56,7 @@ test('unread conversations from the last day are listed with a preview', async (
     .set({ createdAt: new Date(0) })
     .where(eq(schema.messageText.conversationId, old));
 
-  const ownerId = await idOf(headers);
-
-  await db.insert(schema.scheduledTask).values({
-    conversationId: id,
-    cron: '0 9 * * *',
-    description: 'foo',
-    ownerId,
-    prompt: 'foo',
-    timezone: 'UTC',
-    title: 'foo',
-    workspaceId: FIRST_WORKSPACE,
-  });
+  await saveTask(await idOf(headers), { conversationId: id });
 
   const { body } = await call(headers, 'GET', '/conversations/unread');
 

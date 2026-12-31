@@ -21,6 +21,7 @@ import {
   chat,
   entries,
   pretendRunning,
+  saveTask,
   settle,
   toolDetails,
   toolOutputs,
@@ -35,7 +36,6 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { readUserDoc } from '../core/user-docs';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
@@ -405,18 +405,10 @@ test('you can change a task yourself, and its description follows', async () => 
 test('a task with no runs left can be paused but not resumed', async () => {
   const headers = await signIn();
 
-  const [finished] = await db
-    .insert(schema.scheduledTask)
-    .values({
-      ...task,
-      cron: '0 0 31 2 *',
-      ownerId: await idOf(headers),
-      workspaceId: FIRST_WORKSPACE,
-    })
-    .returning({ id: schema.scheduledTask.id });
+  const { id } = await saveTask(await idOf(headers), { cron: '0 0 31 2 *' });
 
   const change = (enabled: boolean) =>
-    call(headers, 'PATCH', `/schedules/${finished?.id}`, { enabled });
+    call(headers, 'PATCH', `/schedules/${id}`, { enabled });
 
   const paused = await change(false);
 
@@ -739,12 +731,9 @@ test('a task that can’t be scheduled does not hold up the others', async () =>
 
   const { id } = await ask(headers, 'approved');
 
-  await db.insert(schema.scheduledTask).values({
-    ...task,
+  await saveTask(await idOf(headers), {
     cron: 'foo',
     nextRunAt: new Date('2025-12-31T00:00:00Z'),
-    ownerId: await idOf(headers),
-    workspaceId: FIRST_WORKSPACE,
   });
 
   await fire(headers, id, 1);

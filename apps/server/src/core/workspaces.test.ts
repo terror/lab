@@ -26,6 +26,7 @@ import {
   idle,
   resetWorkspace,
   restart,
+  saveTask,
   settle,
   toolOutputs,
   until,
@@ -772,26 +773,17 @@ test('runs and copies start with the default model of their workspace', async ()
     `/conversations/${id}/artifacts/bar/copy`
   );
 
-  const [task] = await db
-    .insert(schema.scheduledTask)
-    .values({
-      cron: '0 9 * * *',
-      description: 'foo',
-      nextRunAt: new Date(),
-      ownerId: owner.id,
-      prompt: 'foo',
-      timezone: 'UTC',
-      title: 'foo',
-      workspaceId: 2,
-    })
-    .returning();
+  const task = await saveTask(owner.id, {
+    nextRunAt: new Date(),
+    workspaceId: 2,
+  });
 
-  await runTask(task!);
+  await runTask(task);
 
   const [ran] = await db
     .select({ id: schema.scheduledTask.conversationId })
     .from(schema.scheduledTask)
-    .where(eq(schema.scheduledTask.id, task!.id));
+    .where(eq(schema.scheduledTask.id, task.id));
 
   await settle(ran!.id!);
 
