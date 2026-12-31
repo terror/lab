@@ -2,7 +2,6 @@ import { SettingRow } from '@/components/settings/setting-row';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Keys } from '@/components/ui/kbd';
-import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { usePreference } from '@/lib/data/preferences';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
@@ -14,6 +13,8 @@ import {
   type ShortcutCommand,
 } from '@lab/protocol/preferences';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 type Shortcut = { keys: string[]; label: string };
 
@@ -139,9 +140,9 @@ export function Shortcuts() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Get around Lab from the keyboard. Click an outlined shortcut to change it.'
-        title='Shortcuts'
+        section='shortcuts'
       />
       <Section
         actions={

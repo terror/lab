@@ -1,5 +1,4 @@
 import { SettingRow } from '@/components/settings/setting-row';
-import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import { inDesktopApp, onNative } from '@/lib/desktop/native';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
@@ -7,6 +6,8 @@ import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/home-screen';
 import { startPush, stopPush, usesPush } from '@/lib/push';
 import { useEffect, useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 function blocked() {
   if (inDesktopApp()) {
@@ -83,9 +84,9 @@ export function Notifications() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Know when to come back to a chat.'
-        title='Notifications'
+        section='notifications'
       />
       <ul className='flex flex-col gap-0.5'>
         <SettingRow

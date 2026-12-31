@@ -8,13 +8,18 @@ const inks = {
   a: 'fill-outfit-amber',
   b: 'fill-outfit-blue',
   c: 'fill-spark-coral',
+  f: 'fill-muted',
   g: 'fill-outfit-green',
+  h: 'fill-background',
   i: 'fill-outfit-ice',
   k: 'fill-outfit-dark',
+  m: 'fill-muted-foreground/30',
   n: 'fill-outfit-brown',
+  o: 'fill-muted-foreground',
   p: 'fill-outfit-purple',
   r: 'fill-outfit-red',
   s: 'fill-spark-blue',
+  v: 'fill-spark-blue-wash',
   w: 'fill-outfit-trim',
   y: 'fill-spark-yellow',
 };
@@ -32,7 +37,7 @@ type Piece = {
     | 'stroll'
     | 'sway';
   origin?: 'bottom' | 'left' | 'right' | 'top';
-  part: 'blue' | 'coral' | 'yellow';
+  part?: 'blue' | 'coral' | 'yellow';
   react?: 'grow' | 'lift' | 'show';
   rows: string[];
   x: number;
@@ -159,7 +164,7 @@ function Outfit({ look, pace }: { look: Look; pace: number }) {
     <g ref={root} data-lively={pace > 1 || undefined} data-outfit={look.name}>
       {look.pieces.map(
         ({ delay = 0, motion, origin, part, react, rows, x, y }) => (
-          <g key={`${x} ${y}`} data-part={part}>
+          <g key={`${x} ${y} ${rows.join(' ')}`} data-part={part}>
             <g data-react={react} style={{ transformOrigin: origin }}>
               <g
                 data-motion={motion}
@@ -184,4 +189,13 @@ function Outfit({ look, pace }: { look: Look; pace: number }) {
   );
 }
 
-export { type Look, lookOf, Outfit, type OutfitName, outfitNames };
+export {
+  CELL,
+  inks,
+  type Look,
+  lookOf,
+  Outfit,
+  type OutfitName,
+  outfitNames,
+  type Piece,
+};

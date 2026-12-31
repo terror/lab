@@ -3,7 +3,6 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { CompactLoadError, ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -23,6 +22,8 @@ import { homePath, shortDate } from '@/lib/format';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useId, useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 const states: Record<CloudComputer['state'], string> = {
   aborted: 'Stopped',
@@ -325,9 +326,9 @@ export function Computer() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Where Lab runs code and works with files. Nobody else can open yours.'
-        title='Computer'
+        section='computer'
       />
       <ListStatus query={status} subject='the computer' />
       {status.data && <Details status={status.data} />}

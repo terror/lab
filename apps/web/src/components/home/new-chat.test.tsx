@@ -6,6 +6,7 @@ import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
 import type { Performer } from '@/scenes/scene';
 import { sceneFor } from '@/scenes/scenes';
+import { trimmings } from '@/scenes/snow/trimmings';
 import { connector } from '@/test/connectors';
 import {
   drag,
@@ -464,6 +465,7 @@ function stageScene() {
     load: async () => () => performer,
     outfit: { name: 'bar', pieces: [] },
     season: { from: 101, to: 1231 },
+    trimmings,
   });
 
   return performer;

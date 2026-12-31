@@ -1,5 +1,7 @@
 import type { Look } from '@/components/ui/outfit';
 
+import type { Trimmings } from './trimmings';
+
 export type Cue = 'send' | 'type';
 
 export type Stage = {
@@ -20,4 +22,5 @@ export type Scene = {
   load: () => Promise<(day: Date) => Performer>;
   outfit: Look;
   season: { from: number; to: number };
+  trimmings: Trimmings;
 };

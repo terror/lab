@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 
 import type { Performer, Scene } from './scene';
 import { SceneLayer } from './scene-layer';
+import { trimmings } from './snow/trimmings';
 
 const day = new Date(2026, 0, 1);
 
@@ -14,6 +15,7 @@ function sceneOf(load: Scene['load']): Scene {
     load,
     outfit: { name: 'bar', pieces: [] },
     season: { from: 101, to: 1231 },
+    trimmings,
   };
 }
 

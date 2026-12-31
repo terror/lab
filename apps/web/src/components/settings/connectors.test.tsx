@@ -7,11 +7,13 @@ import { userEvent } from 'vitest/browser';
 import { Connectors } from './connectors';
 
 test('a connecting connector updates on its own', async () => {
-  stubFetch(() =>
-    Response.json({ connectors: [connector] })
-  ).mockResolvedValueOnce(
+  const states = [{ ...connector, state: { kind: 'connecting' } }];
+
+  stubFetch(({ pathname }) =>
     Response.json({
-      connectors: [{ ...connector, state: { kind: 'connecting' } }],
+      connectors: [
+        (pathname === '/api/connectors' && states.shift()) || connector,
+      ],
     })
   );
 

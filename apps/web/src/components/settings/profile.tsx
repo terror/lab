@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,6 +55,8 @@ import {
   useState,
 } from 'react';
 import { z } from 'zod';
+
+import { SettingsHeader } from './settings-header';
 
 const draftSchema = z.string().optional();
 
@@ -475,9 +476,9 @@ export function Profile() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Your picture, name, instructions, and data.'
-        title='Profile'
+        section='profile'
       />
       <div className='flex flex-col gap-5'>
         <Picture />

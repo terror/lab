@@ -2,7 +2,6 @@ import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page';
 import {
   connectorsQueryOptions,
   describeSignInError,
@@ -14,6 +13,7 @@ import { useState } from 'react';
 
 import { AddConnector, picking } from './add-connector';
 import { ConnectorRow } from './connector-row';
+import { SettingsHeader } from './settings-header';
 
 export function Connectors() {
   const connectors = useQuery(connectorsQueryOptions);
@@ -30,7 +30,7 @@ export function Connectors() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         actions={
           <Button onClick={() => onOpenChange(true)} size='sm'>
             <Plus aria-hidden='true' />
@@ -38,7 +38,7 @@ export function Connectors() {
           </Button>
         }
         description='Tools from other services.'
-        title='Connectors'
+        section='connectors'
       />
       <ListStatus query={connectors} subject='connectors' />
       {connectors.data?.connectors.length === 0 && (

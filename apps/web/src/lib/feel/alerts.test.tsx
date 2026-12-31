@@ -1,5 +1,8 @@
 import { Notifications } from '@/components/settings/notifications';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
+import { createQueryClient } from '@/lib/data/query-client';
 import { hide, renderWithRouter, stubFetch } from '@/test/helpers';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
 
 import { Alerts } from './alerts';
@@ -50,12 +53,19 @@ test('turning notifications on tells you about chats while Lab is in the backgro
 
   const fetch = stubFetch(() => Response.json(unread));
 
-  const { router, screen } = await renderWithRouter(() => (
-    <>
-      <Notifications />
-      <Alerts />
-    </>
-  ));
+  const client = createQueryClient();
+
+  client.setQueryData(preferencesQueryOptions.queryKey, defaultPreferences);
+
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <>
+        <Notifications />
+        <Alerts />
+      </>
+    ),
+    { client }
+  );
 
   await screen.getByRole('switch').click();
 

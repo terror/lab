@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/list-row';
-import { PageHeader } from '@/components/ui/page';
 import { Textarea } from '@/components/ui/textarea';
 import { useOneAtATime } from '@/lib/data/mutations';
 import {
@@ -35,6 +34,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
+
+import { SettingsHeader } from './settings-header';
 
 const draftSchema = z
   .object({
@@ -236,7 +237,7 @@ export function Skills() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         actions={
           <Button onClick={() => setEditing({ kind: 'new' })} size='sm'>
             <Plus aria-hidden='true' />
@@ -244,7 +245,7 @@ export function Skills() {
           </Button>
         }
         description='Reusable instructions for Lab.'
-        title='Skills'
+        section='skills'
       />
       <ListStatus query={skills} subject='skills' />
       {skills.data?.skills.length === 0 && (

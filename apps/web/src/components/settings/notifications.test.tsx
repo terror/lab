@@ -1,6 +1,7 @@
 import { installDesktopNotifications } from '@/lib/desktop/notifications';
+import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
 
 import { Notifications } from './notifications';
 
@@ -11,7 +12,9 @@ test('allowing notifications in System Settings turns the switch back on', async
 
   await installDesktopNotifications(vi.fn());
 
-  const screen = await render(<Notifications />);
+  stubFetch(() => Response.json({ preferences: defaultPreferences }));
+
+  const { screen } = await renderWithQuery(<Notifications />);
 
   const control = screen.getByRole('switch');
 

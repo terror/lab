@@ -6,7 +6,6 @@ import {
 import { SettingRow } from '@/components/settings/setting-row';
 import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import {
   memoryQueryOptions,
@@ -16,6 +15,8 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 export function Memory() {
   const memory = useQuery(memoryQueryOptions);
@@ -36,10 +37,10 @@ export function Memory() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         actions={add}
         description='What Lab remembers across chats.'
-        title='Memory'
+        section='memory'
       />
       <ListStatus query={memory} subject='memory' />
       {memory.data && (

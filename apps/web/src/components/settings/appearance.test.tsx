@@ -62,19 +62,37 @@ test('fonts and their size save to the account', async () => {
     ]);
 });
 
-test('the home scene saves to the account', async () => {
-  const fetch = stubFetch(() =>
-    Response.json({ preferences: defaultPreferences })
-  );
+test('the home scene saves to the account and dresses the window', async () => {
+  let preferences = defaultPreferences;
+
+  const fetch = stubFetch((_url, init) => {
+    if (init?.method === 'PATCH' && typeof init.body === 'string') {
+      preferences = { ...preferences, ...JSON.parse(init.body) };
+    }
+
+    return Response.json({ preferences });
+  });
 
   const { screen } = await renderWithQuery(<Appearance />);
 
   await screen.getByRole('button', { name: 'Home scene: Automatic' }).click();
+  await page.getByRole('menuitemradio', { name: 'Snow' }).click();
+
+  await expect
+    .poll(() => screen.container.querySelector('[data-outfit=snow]'))
+    .not.toBeNull();
+
+  await screen.getByRole('button', { name: 'Home scene: Snow' }).click();
   await page.getByRole('menuitemradio', { name: 'None' }).click();
+
+  await expect
+    .poll(() => screen.container.querySelector('[data-outfit=plain]'))
+    .not.toBeNull();
 
   await expect
     .poll(() => sent(fetch, 'PATCH'))
     .toEqual([
+      ['PATCH', '/api/preferences', JSON.stringify({ scene: 'snow' })],
       ['PATCH', '/api/preferences', JSON.stringify({ scene: 'none' })],
     ]);
 });

@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
-import { PageHeader } from '@/components/ui/page';
 import {
   type Provider,
   providersQueryOptions,
@@ -21,6 +20,7 @@ import { useState } from 'react';
 
 import { ConnectDialog } from './connect-provider';
 import { LocalModels } from './local-models';
+import { SettingsHeader } from './settings-header';
 
 const list = new Intl.ListFormat('en');
 
@@ -109,7 +109,7 @@ export function Providers() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         actions={
           <Button onClick={() => open()} size='sm'>
             <Plus aria-hidden='true' />
@@ -117,7 +117,7 @@ export function Providers() {
           </Button>
         }
         description='Model, search, and computer services.'
-        title='Providers'
+        section='providers'
       />
       <ListStatus query={providers} subject='providers' />
       {providers.isSuccess && connected.length === 0 && (

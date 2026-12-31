@@ -3,9 +3,10 @@ import { AllowedModels } from '@/components/settings/allowed-models';
 import { ImageModel } from '@/components/settings/image-model';
 import { People } from '@/components/settings/people';
 import { SettingRow } from '@/components/settings/setting-row';
-import { PageHeader } from '@/components/ui/page';
 import { modelsQueryOptions, useSetDefaultModel } from '@/lib/data/models';
 import { useQuery } from '@tanstack/react-query';
+
+import { SettingsHeader } from './settings-header';
 
 export function Workspace() {
   const models = useQuery(modelsQueryOptions);
@@ -13,9 +14,9 @@ export function Workspace() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Who can use Lab, what they’ve spent this month, and the models they can use. Everyone’s chats stay private.'
-        title='Workspace'
+        section='workspace'
       />
       <ul className='flex flex-col gap-0.5'>
         <SettingRow

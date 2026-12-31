@@ -1,7 +1,9 @@
 import { Notifications } from '@/components/settings/notifications';
-import { stubFetch } from '@/test/helpers';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
+import { createQueryClient } from '@/lib/data/query-client';
+import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
-import { render } from 'vitest-browser-react';
 
 test('a phone is subscribed while notifications are on', async () => {
   const unsubscribe = vi.fn().mockRejectedValueOnce(new Error('foo'));
@@ -31,7 +33,11 @@ test('a phone is subscribed while notifications are on', async () => {
       : Response.json({ key: 'qux' })
   );
 
-  const screen = await render(<Notifications />);
+  const client = createQueryClient();
+
+  client.setQueryData(preferencesQueryOptions.queryKey, defaultPreferences);
+
+  const { screen } = await renderWithQuery(<Notifications />, client);
 
   const control = screen.getByRole('switch');
 

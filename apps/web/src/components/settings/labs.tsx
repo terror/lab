@@ -1,8 +1,9 @@
 import { SettingRow } from '@/components/settings/setting-row';
-import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
 import { flagDetails, useFlag } from '@/lib/data/flags';
 import { FLAGS, type Flag } from '@lab/protocol/preferences';
+
+import { SettingsHeader } from './settings-header';
 
 function FlagSetting({ flag }: { flag: Flag }) {
   const [on, setOn] = useFlag(flag);
@@ -22,9 +23,9 @@ function FlagSetting({ flag }: { flag: Flag }) {
 export function Labs() {
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Try features that aren’t finished yet.'
-        title='Labs'
+        section='labs'
       />
       <ul className='flex flex-col gap-0.5'>
         {FLAGS.map((flag) => (

@@ -6,7 +6,6 @@ import { Dissolve } from '@/components/ui/dissolve';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
-import { PageHeader } from '@/components/ui/page';
 import {
   type TrashItem,
   emptyTrash,
@@ -28,6 +27,8 @@ import {
   usePresenceData,
 } from 'motion/react';
 import { useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 const MotionListRow = m.create(ListRow);
 
@@ -146,7 +147,7 @@ export function Trash() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         actions={
           count > 0 && (
             <Button
@@ -160,7 +161,8 @@ export function Trash() {
           )
         }
         description='Deleted chats and projects.'
-        title='Trash'
+        empty={trash.isSuccess && count === 0}
+        section='trash'
       />
       <ListStatus query={trash} subject='the Trash' />
       {trash.isSuccess && count === 0 && !listed && (

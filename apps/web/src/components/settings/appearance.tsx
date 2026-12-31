@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
@@ -15,6 +14,8 @@ import { sceneOptions } from '@/scenes/scenes';
 import { FONT_SIZE } from '@lab/protocol/preferences';
 import { fontSchema } from '@lab/protocol/schemas';
 import { type SubmitEvent, useState } from 'react';
+
+import { SettingsHeader } from './settings-header';
 
 const CUSTOM = 'custom';
 
@@ -199,9 +200,9 @@ export function Appearance() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Theme, fonts, and code blocks.'
-        title='Appearance'
+        section='appearance'
       />
       <ul className='flex flex-col gap-0.5'>
         <SettingRow

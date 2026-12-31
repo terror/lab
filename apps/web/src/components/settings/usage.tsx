@@ -2,7 +2,6 @@ import { BudgetPanel } from '@/components/settings/budget';
 import { LoadError } from '@/components/shared/load-error';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page';
 import { Pills } from '@/components/ui/pills';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -15,6 +14,7 @@ import type { Format } from '@number-flow/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { SettingsHeader } from './settings-header';
 import { SpendChart } from './spend-chart';
 import { Chats, Models } from './usage-breakdown';
 import { YearChart } from './year-chart';
@@ -93,9 +93,9 @@ export function UsagePanel() {
 
   return (
     <>
-      <PageHeader
+      <SettingsHeader
         description='Estimated costs and token usage.'
-        title='Usage'
+        section='usage'
       />
       <PastYear />
       <BudgetPanel />
