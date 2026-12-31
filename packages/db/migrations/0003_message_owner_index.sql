@@ -1,0 +1,1 @@
+CREATE INDEX "message_text_ownerId_createdAt_idx" ON "message_text" USING btree ("owner_id","created_at");
