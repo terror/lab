@@ -66,9 +66,11 @@ test('every command is one an agent may run, has a tool, or says why not', async
       'app_go_back',
       'app_leave',
       'app_list',
+      'app_move',
+      'app_people',
       'app_remove_home',
       'app_rename',
-
+      'app_take_out',
       'app_versions',
       'chat_compact',
       'chat_retry',
@@ -84,7 +86,6 @@ test('every command is one an agent may run, has a tool, or says why not', async
       'memory_clear_instructions',
       'memory_ignore_chats',
       'memory_instruct',
-
       'setting_code_font',
       'setting_computer',
       'setting_follow_up',

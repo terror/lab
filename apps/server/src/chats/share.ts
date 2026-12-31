@@ -15,7 +15,7 @@ import { db } from '../core/db';
 import { isShared } from '../core/records';
 import { HANDOFF_KIND } from '../transcript/message-entry';
 import { keepChat } from './changes';
-import { type Person, nameList, namedPeople, pickPeople } from './named-people';
+import { type Person, pickPerson } from './named-people';
 import {
   addPeople,
   addToChat,
@@ -129,30 +129,11 @@ export async function shareWithNamed(
   conversation: Conversation,
   { person, shared }: { person: string; shared: boolean }
 ) {
-  const { id } = conversation;
-
-  if (!shared) {
-    const members = await chatMembers(id);
-
-    const { people: picked } = pickPeople(members, [person]);
-
-    if (!picked) {
-      throw new HTTPException(404, {
-        message:
-          members.length > 0
-            ? `You share this chat with ${nameList(members)}. None of them is the only one called “${person}”.`
-            : 'You don’t share this chat with anyone',
-      });
-    }
-
-    return shareWith(ownerId, conversation, { picked, shared });
-  }
-
-  const { people: picked, problem } = await namedPeople(ownerId, [person]);
-
-  if (!picked) {
-    throw new HTTPException(400, { message: problem });
-  }
+  const picked = await pickPerson(ownerId, person, {
+    members: async () => chatMembers(conversation.id),
+    shared,
+    thing: 'chat',
+  });
 
   return shareWith(ownerId, conversation, { picked, shared });
 }

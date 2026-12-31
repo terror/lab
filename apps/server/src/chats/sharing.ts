@@ -18,6 +18,19 @@ export const peopleSchema = z
 
 export const sharing = validator('json', z.object({ people: peopleSchema }));
 
+export const sharingChange = validator(
+  'json',
+  z.object({
+    person: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .describe('Their name, or first name if nobody else has it'),
+    shared: z.boolean(),
+  })
+);
+
 const table = schema.conversationMember;
 
 export const sharedExtensions = [

@@ -2,12 +2,14 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
+import { signInAdmin } from '../../test/auth';
 import {
   artifactChat,
   branch,
   call,
   chat,
   raw,
+  saying,
   settle,
   toolOutputs,
 } from '../../test/client';
@@ -297,4 +299,106 @@ test('an app shows people only the pictures it uses', async () => {
     await status(guest.headers, 'GET', `${app}/images/${unused}`),
     await status(guest.headers, 'GET', `/library/${used}`),
   ]).toEqual([200, 404, 404]);
+});
+
+test('commands share an app without its chat', async () => {
+  const [owner, guest, other] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await artifactChat(owner.headers);
+
+  const app = `/conversations/${id}/artifacts/bar`;
+
+  const change = (by: Person, { name }: { name: string }, shared: boolean) =>
+    saying(by.headers)(
+      shared ? 'app_share' : 'app_unshare',
+      'PATCH',
+      `${app}/people`,
+      { person: name, shared }
+    );
+
+  const people = () =>
+    saying(owner.headers)('app_people', 'GET', `${app}/people`);
+
+  const opens = async () => status(guest.headers, 'GET', app);
+
+  const reach = async () => [
+    await opens(),
+    await status(guest.headers, 'GET', `/conversations/${id}/view`),
+  ];
+
+  const nobody = 'You don’t share bar with anyone on its own';
+
+  expect([
+    await people(),
+    await change(owner, guest, false),
+    await change(guest, other, true),
+    await change(owner, { name: 'nobody at all' }, true),
+    await change(owner, guest, true),
+    await reach(),
+    await change(guest, other, true),
+    await people(),
+    await change(owner, other, false),
+    await change(owner, guest, false),
+    await reach(),
+  ]).toEqual([
+    nobody,
+    '{"error":"You don’t share this app with anyone"}',
+    '{"error":"Conversation not found"}',
+    expect.stringMatching(
+      /^\{"error":"No one person here is called \\"nobody at all\\"/
+    ),
+    `You now share bar with ${guest.name}`,
+    [200, 404],
+    '{"error":"Conversation not found"}',
+    guest.name,
+    `{"error":"You share this app with ${guest.name}. None of them is the only one called “${other.name}”."}`,
+    `${nobody} any more`,
+    [404, 404],
+  ]);
+});
+
+test('commands still show a paused person who has an app', async () => {
+  const [owner, guest] = await Promise.all([person(), person()]);
+
+  const id = await artifactChat(owner.headers);
+
+  const path = `/conversations/${id}/artifacts/bar/people`;
+
+  const say = saying(owner.headers);
+
+  await say('app_share', 'PATCH', path, { person: guest.name, shared: true });
+
+  await call(await signInAdmin(), 'PATCH', `/people/${guest.id}`, {
+    suspended: true,
+  });
+
+  expect(await say('app_people', 'GET', path)).toBe(guest.name);
+});
+
+test('sharing an app with two people at once keeps both', async () => {
+  const [owner, first, second] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await artifactChat(owner.headers);
+
+  const path = `/conversations/${id}/artifacts/bar/people`;
+
+  await Promise.all(
+    [first, second].map(({ name }) =>
+      call(owner.headers, 'PATCH', path, { person: name, shared: true })
+    )
+  );
+
+  const { body } = await call(owner.headers, 'GET', path);
+
+  expect(body.people.map((each: { id: string }) => each.id).toSorted()).toEqual(
+    [first.id, second.id].toSorted()
+  );
 });

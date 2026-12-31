@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { artifactChat, call, settle } from '../../test/client';
+import { artifactChat, call, saying, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 
 test('artifacts pin to the sidebar or a project and hide with their project', async () => {
@@ -158,4 +158,33 @@ test('a pin remembers the version last opened until it is seen again', async () 
     seen: { body: null, status: 204 },
     updated: [[1, 2]],
   });
+});
+
+test('commands move an app into a project and out of it', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const say = saying(headers);
+
+  const path = `/conversations/${id}/artifacts/bar/pin`;
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const pinned = async () =>
+    (await call(headers, 'GET', '/conversations/pins')).body.pins.length;
+
+  expect([
+    await say('app_move', 'PUT', path, { projectId: 2_000_000_000 }),
+    await say('app_move', 'PUT', path, { projectId: body.project.id }),
+    await pinned(),
+    await say('app_take_out', 'DELETE', path),
+    await pinned(),
+  ]).toEqual([
+    '{"error":"Project not found"}',
+    'Moved bar',
+    1,
+    'bar isn’t in a project',
+    0,
+  ]);
 });

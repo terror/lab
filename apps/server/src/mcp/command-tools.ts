@@ -57,7 +57,12 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
     'usage_remove_budget',
     'usage_set_budget',
   ],
-  'Only people decide who reads a chat': ['chat_share', 'chat_unshare'],
+  'Only people decide who reads a chat or uses an app': [
+    'app_share',
+    'app_unshare',
+    'chat_share',
+    'chat_unshare',
+  ],
   'An agent would write the prompt, so its runs need the limits of the chats agents start':
     ['schedule_create'],
   'A copy would show what is in a shared chat, or look like one of the person’s own':

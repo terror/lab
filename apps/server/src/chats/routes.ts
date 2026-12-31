@@ -47,6 +47,7 @@ import {
   setPeople,
   sharing,
   workspacePeople,
+  sharingChange,
 } from './sharing';
 import { chatSides } from './sides';
 import { createChat, startOnce } from './start';
@@ -77,19 +78,6 @@ const creation = validator(
 const listQuery = validator('query', listSchema);
 
 const sharedQuery = validator('query', sharedSchema);
-
-const sharingChange = validator(
-  'json',
-  z.object({
-    person: z
-      .string()
-      .trim()
-      .min(1)
-      .max(200)
-      .describe('Their name, or first name if nobody else has it'),
-    shared: z.boolean(),
-  })
-);
 
 const update = validator(
   'json',

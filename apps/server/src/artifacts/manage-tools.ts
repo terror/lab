@@ -20,7 +20,7 @@ import {
 import { ARTIFACT_TITLE_LENGTH } from '@lab/protocol/details';
 
 import {
-  changedPeople,
+  list,
   nameList,
   namedPeople,
   peopleParameter,
@@ -39,7 +39,7 @@ import {
   withArtifact,
   withOwnArtifact,
 } from './find-app';
-import { appPeople, setAppPeople } from './people';
+import { shareApp } from './people';
 import { pinArtifact, unpinArtifact } from './pins';
 import { restoreVersion, versionsOf } from './versions';
 
@@ -289,22 +289,15 @@ export const share = waitingTool({
         }),
         'The user declined to change who it is shared with.',
         async () => {
-          const now = changedPeople(await appPeople(place, id), picked, shared);
-
-          await setAppPeople(
-            ownerId,
-            place,
-            id,
-            now.map((person) => person.id)
-          );
+          const now = await shareApp(ownerId, place, id, { picked, shared });
 
           return {
             details: {
-              app: { id, people: now.map(({ name }) => name), title },
+              app: { id, people: now, title },
             },
             output: text(
               now.length > 0
-                ? `"${title}" (${id}) is shared with ${nameList(now)}.`
+                ? `"${title}" (${id}) is shared with ${list.format(now)}.`
                 : `"${title}" (${id}) is not shared with anyone.`
             ),
           };

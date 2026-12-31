@@ -152,6 +152,9 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `apps versions CHAT APP`        | See its earlier versions                                |
 | `apps go-back CHAT APP VERSION` | Go back to an earlier version                           |
 | `apps copy CHAT APP`            | Copy one into a new chat of yours                       |
+| `apps people CHAT APP`          | See who you share one with, without its chat            |
+| `apps share CHAT APP PERSON`    | Share one without its chat. `unshare` stops             |
+| `apps move CHAT APP PROJECT`    | Put one in a project. `take-out` takes it out           |
 | `apps leave CHAT APP`           | Leave one someone shared with you                       |
 | `apps delete CHAT APP`          | Delete one, with everything saved in it                 |
 | `library`                       | See the latest files and pictures in your chats         |
