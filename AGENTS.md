@@ -11,10 +11,13 @@ follow the `start-work` skill in `.agents/skills`.
 | `apps/web`          | the web app, in React. On a phone it is added to the home screen |
 | `apps/server`       | the API, the chat engine and the MCP server, in Hono             |
 | `apps/desktop`      | the desktop app, a native window around the web app, in Tauri    |
+| `apps/cli`          | the `lab` command, for hosting Lab and using it in a terminal    |
+| `apps/computer`     | the service that runs the agent's commands and holds its files   |
 | `packages/protocol` | types, limits and wording the server and the apps share          |
 | `packages/harness`  | the agent's prompts and extensions                               |
 | `packages/app-kit`  | what apps made in Lab run on                                     |
 | `packages/db`       | the Postgres schema and migrations                               |
+| `docs`              | the guides for people who host Lab themselves                    |
 
 Chats live in two places. Their messages are in a SQLite file that pi durable
 owns, and everything lists and search need is in Postgres. The pipelines in
@@ -66,6 +69,8 @@ Most missed steps fail to compile. The ones below that don't are marked.
 - A failed action shows a toast. A mistake in a field, or something that didn't
   load, shows in place, with Retry when trying again can help.
 - Use the wording and components of the nearest similar screen.
+- What a person can do in Lab, the agent should be able to do too, with a tool
+  and a decision on whether it asks first.
 - Everyone a chat is shared with sees all of it, including what Lab looked up.
 - Side chats and trashed chats stay out of lists and counts.
 - Old chats keep the tool results they were saved with, so a new field in

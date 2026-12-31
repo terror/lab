@@ -37,6 +37,7 @@ ones nobody can see. Passing tests show that the parts work, not that Lab does.
 | Change | Verify |
 | --- | --- |
 | Server or web | Run a `record-demo` script that throws when a result is wrong, even if you don't need the video |
+| Phone layout, gestures or the keyboard | Use it on a simulated iPhone with `test-on-phone` |
 | Database schema | Migrate a local database that already has data in it |
 | CLI or desktop app | Build it and use it with a local Lab |
 | Build, CI, script or skill | Run it, or follow it, as its next user will |
@@ -50,15 +51,19 @@ change touches:
 | A new screen or panel | Its loading, empty, full and failed states, and every list and count of chats |
 | Something you turn on and off | On, off and on again |
 | Something that moves | Normal speed, and letting go or leaving halfway |
+| A button or request | Twice in a row, stopped halfway, and two people at once on a slow connection |
+| Something Lab depends on | Losing it halfway, and whether Lab recovers once it is back |
+| Chats | Every kind: shared, forked, side, scheduled and trashed |
 | Shared chats | The owner, a reader, someone removed and a stranger |
 | Deploys, reloads or pages loaded on demand | A window left open across a restart, and two tabs |
 | A provider, connector or other service | One real request, with a renewed sign-in if it has one |
 | A tool or prompt | A real model asked in plain words, not only scripted replies |
 | Files, streams or the runtime | The Bun version in the `Dockerfile` |
+| `apps/cli`, `deploy` or `install.sh` | A clean Linux container, starting from the published instructions |
 
 Use demo data and a local Lab, never production. If you change anything after
 verifying, verify it again. If part of it can't be verified, such as something
-that needs a real phone or account, say which part and leave the pull request
+that needs a real microphone or account, say which part and leave the pull request
 open.
 
 ## Title
@@ -159,7 +164,11 @@ https://github.com/user-attachments/assets/ID
 - Read the pull request once as a reviewer: the title, the description, the
   video, then the diff. Every removed line should be one you meant to remove.
 - Check that `git diff --stat origin/master...HEAD` lists only your files,
-  especially after a squash or a rebase.
+  especially after a squash or a rebase, and account for every test that is gone.
+  A bad rebase has quietly undone someone else's change.
+- Run a new test ten times before you push it. Most failed CI runs were tests that
+  only sometimes pass. Wait for what you expect instead of for a time, and fix a
+  flaky test you come across in its own pull request.
 - Fix what fails in CI. Before you call a test flaky, run it alone on the branch
   and on `origin/master`, and look for the cause; several of them were real bugs.
   CI that never starts usually means a conflict.
