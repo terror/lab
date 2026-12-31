@@ -55,8 +55,10 @@ test('trying a local model says whether it works with Lab', async () => {
     });
   }
 
+  const disconnect = () => call(headers, 'DELETE', '/providers/local');
+
   onTestFinished(async () => {
-    await call(headers, 'DELETE', '/providers/local');
+    await disconnect();
   });
 
   const attempt = () =>
@@ -84,14 +86,24 @@ test('trying a local model says whether it works with Lab', async () => {
     return answer(calls, 1);
   });
 
+  const slow = await tryLocal('foo', 50);
+
+  const missing = await call(headers, 'POST', '/providers/local/try', {
+    id: 'bar',
+  });
+
+  await disconnect();
+
   expect({
+    disconnected: await attempt(),
     failed: failed.body,
-    missing: await call(headers, 'POST', '/providers/local/try', { id: 'bar' }),
+    missing,
     ready: ready.body,
-    slow: await tryLocal('foo', 50),
+    slow,
     small: small.body,
     toolless: toolless.body,
   }).toEqual({
+    disconnected: missing,
     failed: { kind: 'failed', message: '400 bar', verdict: '400 bar' },
     missing: { body: { error: 'Model not found' }, status: 404 },
     ready: {
