@@ -344,11 +344,11 @@ test('a restart forgets who the server no longer allows, and moves the admin', a
 
   expect({ after: await members(), before }).toEqual({
     after: [
-      { allowedByServer: false, email: 'garply@enrolled.com', role: 'admin' },
+      { allowedByServer: true, email: 'garply@enrolled.com', role: 'admin' },
     ],
     before: [
       { allowedByServer: true, email: 'foo@example.com', role: 'admin' },
-      { allowedByServer: false, email: 'garply@enrolled.com', role: 'member' },
+      { allowedByServer: true, email: 'garply@enrolled.com', role: 'member' },
       { allowedByServer: true, email: 'plugh@enrolled.com', role: 'member' },
     ],
   });
@@ -486,29 +486,151 @@ test('someone the server stops allowing is out until they are invited', async ()
   });
 });
 
-test('changing someone the server allows keeps them in when it stops', async () => {
+test('changing someone the server allows does not invite them', async () => {
+  env.LAB_ALLOWED_EMAILS = ['*@listed.com'];
+
   const admin = await signInAdmin();
 
-  const change = async (email: string, body: object, undo?: object) => {
-    const id = await join(email);
+  const emails = [
+    'foo@invited.com',
+    'bar@listed.com',
+    'baz@listed.com',
+    'qux@listed.com',
+    'corge@listed.com',
+    'fred@listed.com',
+  ];
 
-    await enrolEveryone();
-    await call(admin, 'PATCH', `/people/${id}`, body);
+  for (const email of emails) {
+    await signIn({ email, emailVerified: true });
+  }
 
-    if (undo) {
-      await call(admin, 'PATCH', `/people/${id}`, undo);
+  await call(admin, 'POST', '/people/invites', { email: 'foo@invited.com' });
+
+  const users = await db
+    .select({ email: schema.user.email, id: schema.user.id })
+    .from(schema.user);
+
+  const ids = new Map(users.map(({ email, id }) => [email, id]));
+
+  const change = async (email: string, ...changes: object[]) => {
+    const statuses = new Array<number>();
+
+    for (const body of changes) {
+      const path = `/people/${ids.get(email)}`;
+
+      statuses.push((await call(admin, 'PATCH', path, body)).status);
     }
+
+    return statuses;
   };
 
-  await change('baz@enrolled.com', { limit: 5 });
-  await change('corge@enrolled.com', { suspended: true }, { suspended: false });
+  const standings = () =>
+    Promise.all(
+      emails.map(async (email) => [
+        email,
+        await access({ email, emailVerified: true }),
+      ])
+    ).then(Object.fromEntries);
+
+  const pause = [{ suspended: true }, { suspended: false }];
+
+  await change('foo@invited.com', { limit: 5 }, ...pause);
+  await change('bar@listed.com', { limit: 5 });
+  await change('baz@listed.com', ...pause);
+  await change('qux@listed.com', { removed: true }, { removed: false });
+  await change('corge@listed.com', { suspended: true });
+  await change('fred@listed.com', { removed: true });
 
   env.LAB_ALLOWED_EMAILS = [];
 
-  expect([
-    await access({ email: 'baz@enrolled.com', emailVerified: true }),
-    await access({ email: 'corge@enrolled.com', emailVerified: true }),
-  ]).toEqual(['active', 'active']);
+  await enrolEveryone();
+
+  const refused = await change(
+    'baz@listed.com',
+    { limit: 5 },
+    { suspended: true },
+    { removed: true }
+  );
+
+  const stopped = await standings();
+
+  await change('bar@listed.com', { suspended: false }, { removed: false });
+  await change('corge@listed.com', { suspended: false });
+  await change('fred@listed.com', { removed: false });
+
+  const restored = await standings();
+
+  env.LAB_ALLOWED_EMAILS = ['*@listed.com'];
+
+  await enrolEveryone();
+
+  expect({
+    refused,
+    restored,
+    rows: (await others()).map(({ allowedByServer, email, limit }) => [
+      email,
+      allowedByServer,
+      limit,
+    ]),
+    stopped,
+  }).toEqual({
+    refused: [404, 404, 404],
+    restored: {
+      'bar@listed.com': 'uninvited',
+      'baz@listed.com': 'uninvited',
+      'corge@listed.com': 'active',
+      'foo@invited.com': 'active',
+      'fred@listed.com': 'active',
+      'qux@listed.com': 'uninvited',
+    },
+    rows: [
+      ['bar@listed.com', true, 5],
+      ['baz@listed.com', true, null],
+      ['corge@listed.com', false, null],
+      ['foo@invited.com', false, 5],
+      ['fred@listed.com', false, null],
+      ['qux@listed.com', true, null],
+    ],
+    stopped: {
+      'bar@listed.com': 'uninvited',
+      'baz@listed.com': 'uninvited',
+      'corge@listed.com': 'suspended',
+      'foo@invited.com': 'active',
+      'fred@listed.com': 'removed',
+      'qux@listed.com': 'uninvited',
+    },
+  });
+});
+
+test('deleting an account the server allows does not invite it', async () => {
+  const email = 'fred@enrolled.com';
+
+  await eraseSelf({ email, id: await join(email) });
+
+  expect(
+    (await rows()).map(({ allowedByServer, removed }) => ({
+      allowedByServer,
+      removed: removed !== null,
+    }))
+  ).toEqual([{ allowedByServer: true, removed: true }]);
+});
+
+test('an account that is not verified does not take a seat from one that is', async () => {
+  env.LAB_ALLOWED_EMAILS = ['*@twins.com'];
+
+  const userId = await join('foo@twins.com');
+
+  const id = await join('bar@twins.com', false);
+
+  await db
+    .update(schema.user)
+    .set({ email: 'Foo@twins.com' })
+    .where(eq(schema.user.id, id));
+
+  await enrolEveryone();
+  await enrolEveryone();
+
+  expect((await others()).map((row) => row.userId)).toEqual([userId]);
 });
 
 test('being in another workspace does not count here', async () => {

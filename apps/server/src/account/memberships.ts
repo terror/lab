@@ -1,8 +1,9 @@
 import { schema } from '@lab/db';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
 import { report } from '../core/report';
+import { standing } from '../core/standing';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { invited, roster } from './roster';
@@ -42,16 +43,12 @@ async function link(tx: Transaction, person: Person, change?: Change) {
     .where(and(here, eq(table.email, email)));
 }
 
-export async function saveMember(
-  person: Person,
-  added: Change,
-  change?: Change
-) {
+export async function saveMember(person: Person, change?: Change) {
   await db.transaction(async (tx) => {
     await tx
       .insert(table)
       .values({
-        ...added,
+        allowedByServer: true,
         email: person.email.toLowerCase(),
         workspaceId: LEGACY_PATH_WORKSPACE,
       })
@@ -73,7 +70,7 @@ async function resetAdmins() {
 }
 
 export async function enrol(person: Person) {
-  await saveMember(person, { allowedByServer: true });
+  await saveMember(person);
   await resetAdmins();
 }
 
@@ -81,11 +78,22 @@ type Standing = Awaited<ReturnType<typeof invited>>[number];
 
 async function settle({ access, email, id, member }: Standing) {
   if (access === 'active') {
-    await saveMember({ email, id }, { allowedByServer: true });
-  } else if (access === 'uninvited' && member?.allowedByServer) {
+    await saveMember({ email, id });
+  } else if (
+    member?.monthlyLimit === null &&
+    standing({ email, emailVerified: true }, member) === 'uninvited'
+  ) {
     await db
       .delete(table)
-      .where(and(eq(table.id, member.id), eq(table.allowedByServer, true)));
+      .where(
+        and(
+          eq(table.id, member.id),
+          eq(table.allowedByServer, true),
+          isNull(table.monthlyLimit),
+          isNull(table.removedAt),
+          isNull(table.suspendedAt)
+        )
+      );
   } else {
     await db.transaction((tx) => link(tx, { email, id }));
   }
