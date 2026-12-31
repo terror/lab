@@ -46,15 +46,14 @@
 
 [data-markdown='ul'] {
   list-style: disc;
-  padding-inline-start: 1.5rem;
 }
 
 [data-markdown='ol'] {
   list-style: decimal;
-  padding-inline-start: 1.5rem;
 }
 
 [data-markdown='li'] {
+  margin-inline-start: 1.5rem;
   padding-block: 0.25rem;
 }
 
