@@ -1,11 +1,7 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 
 import { idOf, signIn } from '../../test/auth';
 import { call } from '../../test/client';
-
-afterEach(() => {
-  setSystemTime();
-});
 
 test('people are online while they use Lab, away while it’s only open, and offline after', async () => {
   const [me, other] = await Promise.all([signIn(), signIn()]);

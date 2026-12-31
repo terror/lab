@@ -3,7 +3,7 @@ import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { ArtifactsDoc } from '@lab/harness';
-import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { idOf, signIn } from '../../test/auth';
@@ -189,10 +189,6 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
 });
 
 test('an edited message is resent with its attachments in a branch', async () => {
-  onTestFinished(() => {
-    setSystemTime();
-  });
-
   setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
   const headers = await signIn();

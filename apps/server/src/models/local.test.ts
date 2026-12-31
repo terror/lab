@@ -658,10 +658,6 @@ test('a server on the usual ports of this computer is found', async () => {
 
   Object.assign(env, { LAB_LOCALHOST: '127.0.0.1' });
 
-  onTestFinished(() => {
-    Object.assign(env, { LAB_LOCALHOST: undefined });
-  });
-
   expect({
     inside: await nearbyServer([Number(other), Number(port)]),
     outside,

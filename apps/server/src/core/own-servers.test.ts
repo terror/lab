@@ -1,13 +1,9 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { env } from '../env';
 import { serverAddress } from './own-servers';
 
 test('localhost means the computer Lab’s container runs on', () => {
-  onTestFinished(() => {
-    Object.assign(env, { LAB_LOCALHOST: undefined });
-  });
-
   const outside = serverAddress('localhost:1234/v1/', 'bar');
 
   Object.assign(env, { LAB_LOCALHOST: 'foo' });

@@ -72,11 +72,7 @@ Object.assign(process.env, {
 
 const { env } = await import('../src/env');
 
-const initial = {
-  LAB_MONTHLY_LIMIT: undefined,
-  LAB_STORAGE_LIMIT: undefined,
-  ...env,
-};
+const initial = { ...env };
 
 const { applyMigrations, createDatabase } = await import('@lab/db');
 
@@ -126,6 +122,13 @@ afterEach(async () => {
   mock.restore();
   setSystemTime();
   useSandboxProvider(undefined);
+
+  for (const key of Object.keys(env)) {
+    if (!(key in initial)) {
+      Reflect.deleteProperty(env, key);
+    }
+  }
+
   Object.assign(env, initial);
 
   patience.ms = waits.patience;
