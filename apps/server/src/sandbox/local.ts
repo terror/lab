@@ -1,10 +1,10 @@
 import { templates } from '@lab/harness';
 import { z } from 'zod';
 
-import { harnessClosed } from '../core/harness';
 import { report } from '../core/report';
 import type { Gateway } from './gateway';
 import type { SandboxProvider } from './provider';
+import { stoppable } from './stoppable';
 
 const HERE = 'localhost,127.0.0.1,::1';
 
@@ -214,48 +214,20 @@ export function local({
         return id;
       };
 
-      const finish = async () => {
-        const refused = await end();
+      const path = (async () =>
+        `${computer.name}/commands/${running?.id ?? (await start())}`)();
 
-        if (refused.length > 0 && (await computer.networkMode()) === 'ask') {
-          onOutput(refusal(refused));
-        }
-      };
+      return stoppable(signal, {
+        follow: async (connection) => follow(await path, onOutput, connection),
+        kill: async () => ask('DELETE', await path),
+        release: async () => {
+          const refused = await end();
 
-      const connection = new AbortController();
-
-      try {
-        const path = `${computer.name}/commands/${running?.id ?? (await start())}`;
-
-        const stop = async () => {
-          if (!(await harnessClosed())) {
-            await ask('DELETE', path).catch(report);
+          if (refused.length > 0 && (await computer.networkMode()) === 'ask') {
+            onOutput(refusal(refused));
           }
-
-          connection.abort(signal?.reason);
-        };
-
-        if (signal?.aborted) {
-          await stop();
-        }
-
-        signal?.addEventListener('abort', () => void stop(), {
-          once: true,
-          signal: connection.signal,
-        });
-
-        const result = await follow(path, onOutput, connection.signal);
-
-        signal?.throwIfAborted();
-
-        return result;
-      } finally {
-        connection.abort();
-
-        if (!(signal?.aborted && (await harnessClosed()))) {
-          await finish();
-        }
-      }
+        },
+      });
     },
     stop: async (computer) => {
       await ask('POST', `${computer}/stop`);
