@@ -708,7 +708,18 @@ test('a task that could not start says why until it next runs', async () => {
 
   const provider = await miss(null);
 
-  spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
+  const conversation = spyOn(harness(), 'conversation');
+
+  conversation.mockRejectedValueOnce(new Error('foo'));
+
+  const waiting = await miss(id);
+
+  await db
+    .update(schema.scheduledRun)
+    .set({ startedAt: new Date(Date.now() - 5 * 60_000) })
+    .where(eq(schema.scheduledRun.taskId, created.id));
+
+  conversation.mockRejectedValueOnce(new Error('foo'));
 
   const unexpected = await miss(id);
 
@@ -718,15 +729,18 @@ test('a task that could not start says why until it next runs', async () => {
 
   await settle(id);
 
-  expect({ before, provider, ran, unexpected }).toEqual({
+  const provided = 'Add a provider in settings to start chatting';
+
+  expect({ before, provider, ran, unexpected, waiting }).toEqual({
     before: null,
-    provider: 'Add a provider in settings to start chatting',
+    provider: provided,
     ran: null,
     unexpected: 'Something went wrong',
+    waiting: provided,
   });
 });
 
-test('a run that hits a passing problem is tried again', async () => {
+test('a run that hits a passing problem is tried again, however late it starts', async () => {
   const headers = await signIn();
 
   const { id } = await ask(headers, 'approved');
@@ -738,8 +752,8 @@ test('a run that hits a passing problem is tried again', async () => {
 
   spyOn(harness(), 'conversation').mockRejectedValueOnce(new Error('foo'));
 
-  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
-  await runDueTasks(new Date('2026-01-01T00:01:00Z'));
+  await runDueTasks(new Date('2026-01-01T00:10:00Z'));
+  await runDueTasks(new Date('2026-01-01T00:10:30Z'));
   await settle(id);
 
   const [{ id: taskId, lastError, lastRunAt }] = (
@@ -755,7 +769,7 @@ test('a run that hits a passing problem is tried again', async () => {
     runs: runs.map(({ status }: { status: string }) => status),
   }).toEqual({
     lastError: null,
-    lastRunAt: '2026-01-01T00:01:00.000Z',
+    lastRunAt: '2026-01-01T00:10:30.000Z',
     runs: ['done'],
   });
 });
