@@ -1,25 +1,26 @@
 import type { Row } from '@/lib/chat/rows';
 import type { SpeakerOf } from '@/lib/chat/speakers';
+import type { Sender } from '@lab/protocol/messages';
 import { expect, test } from 'vitest';
 
 import { voicesOf } from './voices';
 
-const foo = { id: 'foo', image: null, name: 'foo' };
+const speakerOf: SpeakerOf = (sender) =>
+  sender.kind === 'person'
+    ? { id: sender.id, image: null, name: sender.name }
+    : undefined;
 
-const speakerOf: SpeakerOf = (author) => author;
+function person(name: string, asked: boolean): Sender {
+  return { asked, id: name, kind: 'person', name };
+}
 
-function said(
-  sent: number,
-  bubble: { asked?: boolean; author?: typeof foo },
-  task?: number
-): Row {
+function said(sent: number, sender: Sender): Row {
   return {
-    bubble: { files: [], id: 'bar', images: [], text: 'bar', ...bubble },
+    bubble: { files: [], id: 'bar', images: [], sender, text: 'bar' },
     entryId: sent,
     key: `${sent}`,
     kind: 'user',
     sent,
-    task,
   };
 }
 
@@ -29,15 +30,15 @@ function answer(key: string): Row {
 
 test('messages close together group by who wrote them, and answers name who asked', () => {
   const rows = [
-    said(0, { asked: true, author: foo }),
-    said(299_999, { asked: false, author: foo }),
-    said(599_999, { asked: false, author: foo }),
-    said(600_000, { asked: false }),
+    said(0, person('foo', true)),
+    said(299_999, person('foo', false)),
+    said(599_999, person('foo', false)),
+    said(600_000, person('baz', false)),
     answer('baz'),
     answer('qux'),
-    said(600_001, { asked: true }),
+    said(600_001, { kind: 'owner' }),
     answer('bob'),
-    said(600_002, {}, 1),
+    said(600_002, { kind: 'schedule', run: 1, task: 1 }),
     answer('bill'),
   ];
 
@@ -48,7 +49,7 @@ test('messages close together group by who wrote them, and answers name who aske
     { place: 'next' },
     { place: 'first' },
     { place: 'first' },
-    { asker: foo },
+    { asker: { id: 'foo', image: null, name: 'foo' } },
     undefined,
     { place: 'first' },
     { asker: 'me' },

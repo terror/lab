@@ -1,6 +1,6 @@
 import { QueuedMessage, UserMessage } from '@/components/chat/user-message';
 import { queuedMessages } from '@/lib/chat/bubbles';
-import { type SpeakerOf, bubbleSpeaker } from '@/lib/chat/speakers';
+import { type SpeakerOf, senderSpeaker } from '@/lib/chat/speakers';
 import { cancelSubmission } from '@/lib/data/chat-requests';
 import type { InboxState } from '@earendil-works/pi-durable';
 import { useMutation } from '@tanstack/react-query';
@@ -48,7 +48,7 @@ export function QueuedMessages({
   return messages.map((message) => {
     const { bubble, mode, submission } = message;
 
-    const speaker = speakerOf(bubble.author);
+    const speaker = speakerOf(bubble.sender);
 
     if (mode === 'write') {
       return <UserMessage key={bubble.id} bubble={bubble} speaker={speaker} />;
@@ -57,7 +57,7 @@ export function QueuedMessages({
     const props = {
       bubble,
       next: message === first,
-      speaker: bubbleSpeaker(bubble, speakerOf),
+      speaker: senderSpeaker(bubble.sender, speakerOf),
       stalled,
       steering: mode === 'steer',
     };

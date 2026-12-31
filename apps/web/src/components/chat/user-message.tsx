@@ -404,7 +404,7 @@ export function UserMessage({
                     <div>
                       <MentionText
                         names={bubble.names}
-                        shared={bubble.author !== undefined}
+                        shared={bubble.sender.kind === 'person'}
                         text={text}
                       />
                     </div>
@@ -472,7 +472,8 @@ export function QueuedMessage({
   stalled?: boolean;
   steering?: boolean;
 }) {
-  const upcoming = next && !stalled && !steering && bubble.author !== undefined;
+  const upcoming =
+    next && !stalled && !steering && bubble.sender.kind === 'person';
 
   const waiting = waitingLabel(stalled, steering);
 

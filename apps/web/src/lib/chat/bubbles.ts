@@ -1,7 +1,7 @@
 import { imageSource } from '@/lib/data/attachment-images';
 import { client } from '@/lib/data/client';
-import type { ChatPerson } from '@/lib/data/sharing';
 import type { EntryRecord, InboxState } from '@earendil-works/pi-durable';
+import { type Sender, parseMessage, senderOf } from '@lab/protocol/messages';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
@@ -10,13 +10,11 @@ import { contentText } from './parts';
 export type BubbleFile = { name: string; uploadId?: string };
 
 export type UserBubble = {
-  agent?: string;
-  asked?: boolean;
-  author?: ChatPerson;
   files: BubbleFile[];
   id: string;
   images: string[];
   names?: string[];
+  sender: Sender;
   text: string;
 };
 
@@ -24,27 +22,6 @@ const imagePartSchema = z.object({
   data: z.string(),
   mimeType: z.string(),
   type: z.literal('image'),
-});
-
-const messageDataSchema = z.object({
-  agent: z.string().optional(),
-  asked: z.boolean().optional(),
-  author: z.object({ id: z.string(), name: z.string() }).optional(),
-  files: z
-    .array(
-      z.object({
-        name: z.string(),
-        type: z.enum(['file', 'image']),
-        uploadId: z.string().optional(),
-      })
-    )
-    .optional(),
-  pointers: z
-    .array(z.object({ name: z.string() }))
-    .optional()
-    .catch(undefined),
-  scheduled: z.object({ task: z.number() }).optional().catch(undefined),
-  text: z.string().optional(),
 });
 
 const modelSchema = z.array(z.object({ content: z.unknown() }));
@@ -85,22 +62,20 @@ function messageBubble(
   content: Parameters<typeof contentText>[0],
   images: string[]
 ) {
-  const message = messageDataSchema.safeParse(data).data;
+  const message = parseMessage(data);
 
   const files = (message?.files ?? [])
     .filter(({ type }) => type === 'file')
     .map(({ name, uploadId }) => ({ name, uploadId }));
 
   return {
-    agent: message?.agent,
-    asked: message?.asked,
-    author: message?.author && { ...message.author, image: null },
     files,
     id,
     images,
     names: [...(message?.files ?? []), ...(message?.pointers ?? [])].map(
       ({ name }) => name
     ),
+    sender: senderOf(message ?? {}),
     text: message?.text ?? contentText(content),
   };
 }
@@ -114,10 +89,6 @@ export function entryBubble(chatId: number, id: string, entry: EntryRecord) {
     content,
     messageImages(chatId, content, entry)
   );
-}
-
-export function scheduledTask(data: unknown) {
-  return messageDataSchema.safeParse(data).data?.scheduled?.task;
 }
 
 export function queuedMessages(inbox: InboxState | undefined) {

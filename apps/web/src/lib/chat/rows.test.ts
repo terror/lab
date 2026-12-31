@@ -31,6 +31,7 @@ test('an image from an earlier version loads through the open chat', () => {
           `${window.location.origin}/api/conversations/2/entries/3/images/0`,
         ],
         names: [],
+        sender: { kind: 'owner' },
         text: 'foo',
       },
       entryId: 3,

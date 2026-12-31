@@ -1,16 +1,26 @@
 import '@/index.css';
+import type { UserBubble } from '@/lib/chat/bubbles';
 import { emulateTouch, renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { QueuedMessage, UserMessage } from './user-message';
 
-const bubble = { files: [], id: 'foo', images: [], text: 'bar' };
+const bubble: UserBubble = {
+  files: [],
+  id: 'foo',
+  images: [],
+  sender: { kind: 'owner' },
+  text: 'bar',
+};
 
 test('a message steering the answer says so', async () => {
   const { screen } = await renderWithQuery(
     <QueuedMessage
-      bubble={{ ...bubble, author: { id: 'foo', image: null, name: 'foo' } }}
+      bubble={{
+        ...bubble,
+        sender: { asked: true, id: 'foo', kind: 'person', name: 'foo' },
+      }}
       next
       steering
     />

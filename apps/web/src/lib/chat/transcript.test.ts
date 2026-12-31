@@ -1,3 +1,4 @@
+import type { Sender } from '@lab/protocol/messages';
 import { expect, test } from 'vitest';
 
 import type { Part } from './parts';
@@ -24,7 +25,13 @@ function reply(key: string, text: string, took = span): Row {
 
 function user(key: string): Row {
   return {
-    bubble: { files: [], id: key, images: [], text: 'foo' },
+    bubble: {
+      files: [],
+      id: key,
+      images: [],
+      sender: { kind: 'owner' },
+      text: 'foo',
+    },
     entryId: 1,
     key,
     kind: 'user',
@@ -66,14 +73,13 @@ test('consecutive replies merge into one row per turn', () => {
   ]);
 });
 
-function asked(key: string, entryId: number, task?: number): Row {
+function asked(key: string, entryId: number, sender: Sender): Row {
   return {
-    bubble: { files: [], id: key, images: [], text: 'foo' },
+    bubble: { files: [], id: key, images: [], sender, text: 'foo' },
     entryId,
     key,
     kind: 'user',
     sent: entryId,
-    task,
   };
 }
 
@@ -89,14 +95,16 @@ function checked(id: string): Row {
 }
 
 test('scheduled checks that found nothing fold into one line', () => {
+  const schedule: Sender = { kind: 'schedule', run: 1, task: 9 };
+
   const rows = [
-    asked('a', 1, 9),
+    asked('a', 1, schedule),
     checked('b'),
-    asked('c', 2, 9),
+    asked('c', 2, schedule),
     checked('d'),
-    asked('e', 3, 9),
+    asked('e', 3, schedule),
     checked('refused'),
-    asked('f', 4),
+    asked('f', 4, { kind: 'owner' }),
     checked('g'),
   ];
 

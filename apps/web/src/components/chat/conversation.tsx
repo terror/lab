@@ -25,7 +25,7 @@ import { OpenSubagent } from '@/components/tools/delegate';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
 import { ReadOnly } from '@/lib/chat/read-only';
 import type { Row } from '@/lib/chat/rows';
-import { bubbleSpeaker, useOthers } from '@/lib/chat/speakers';
+import { senderSpeaker, useOthers } from '@/lib/chat/speakers';
 import { answerEnd } from '@/lib/chat/transcript';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
@@ -33,6 +33,7 @@ import { useConversationSummary } from '@/lib/data/conversations';
 import { useArrivals } from '@/lib/feel/glide';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
+import { wantsAnswer } from '@lab/protocol/messages';
 import {
   type ReactNode,
   useCallback,
@@ -209,10 +210,10 @@ function ConversationView({
   );
 
   const ask = committed.findLast(
-    (row) => row.kind === 'user' && row.bubble.asked !== false
+    (row) => row.kind === 'user' && wantsAnswer(row.bubble.sender)
   );
 
-  const asker = ask?.kind === 'user' ? !speakerOf(ask.bubble.author) : !reader;
+  const asker = ask?.kind === 'user' ? !speakerOf(ask.bubble.sender) : !reader;
 
   const arrived = useArrivals(
     rows.map(({ key }) => key),
@@ -299,7 +300,7 @@ function ConversationView({
                     extras={(row) => ({
                       ...voices.get(row),
                       onAsk:
-                        row.kind === 'user' && row.bubble.asked === false
+                        row.kind === 'user' && !wantsAnswer(row.bubble.sender)
                           ? thread.ask
                           : undefined,
                       onBranch,
@@ -310,7 +311,7 @@ function ConversationView({
                       sides: sidePane.placed.get(row),
                       speaker:
                         row.kind === 'user'
-                          ? bubbleSpeaker(row.bubble, speakerOf)
+                          ? senderSpeaker(row.bubble.sender, speakerOf)
                           : undefined,
                       versions: versions.get(row),
                     })}

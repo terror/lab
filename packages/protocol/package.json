@@ -20,6 +20,7 @@
     "./local": "./src/local.ts",
     "./mac": "./src/mac.ts",
     "./mentions": "./src/mentions.ts",
+    "./messages": "./src/messages.ts",
     "./plan": "./src/plan.ts",
     "./preferences": "./src/preferences.ts",
     "./schedules": "./src/schedules.ts",

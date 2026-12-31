@@ -8,15 +8,12 @@ import {
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
+import type { Sender } from '@lab/protocol/messages';
 
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { entryPages } from '../transcript/entries';
-import {
-  HANDOFF_KIND,
-  type Sender,
-  messageData,
-} from '../transcript/message-entry';
+import { HANDOFF_KIND, messageData } from '../transcript/message-entry';
 
 const PAGE = 100;
 

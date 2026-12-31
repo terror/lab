@@ -60,7 +60,13 @@ test('a turn’s steps say where the model thought, where it kept Lab waiting, a
 test('a run is timed from when it was seen starting, or else from its record, less time spent asking', () => {
   const rows: Row[] = [
     {
-      bubble: { files: [], id: 'a', images: [], text: 'foo' },
+      bubble: {
+        files: [],
+        id: 'a',
+        images: [],
+        sender: { kind: 'owner' },
+        text: 'foo',
+      },
       entryId: 1,
       key: 'a',
       kind: 'user',

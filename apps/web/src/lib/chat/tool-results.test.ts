@@ -53,7 +53,13 @@ test('tool history lists every call with its result details', () => {
     toolHistory(
       [
         {
-          bubble: { files: [], id: 'a', images: [], text: 'foo' },
+          bubble: {
+            files: [],
+            id: 'a',
+            images: [],
+            sender: { kind: 'owner' },
+            text: 'foo',
+          },
           entryId: 1,
           key: 'a',
           kind: 'user',
