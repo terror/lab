@@ -11,6 +11,7 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  readFile,
   realpath,
   writeFile,
 } from 'node:fs/promises';
@@ -20,6 +21,7 @@ import { join } from 'node:path';
 import { signIn, signInAdmin } from '../test/auth';
 import { answered, call, chat, send, settle } from '../test/client';
 import { script, toolCall } from '../test/models';
+import { db } from './core/db';
 import { env } from './env';
 import { saveWorkspace } from './models/models';
 
@@ -72,7 +74,13 @@ exec bun '${join(import.meta.dir, 'terminal.ts')}' "$@"
 `
   );
 
+  await writeFile(
+    join(folder, 'bin/pg_dump'),
+    '#!/bin/sh\nprintf foo > "${2#--file=}"\n'
+  );
+
   await chmod(join(folder, 'bin/docker'), 0o755);
+  await chmod(join(folder, 'bin/pg_dump'), 0o755);
 
   return () => listener.stop(true);
 }, BUILD_MS);
@@ -350,6 +358,107 @@ test('status, usage and doctor read what the server sends', async () => {
     ],
     stderr: expect.stringMatching(/^error: Found \d problems?\n$/),
     usage: ['Model', 'Answers', 'Tokens in', 'Tokens out', 'Cost'],
+  });
+});
+
+async function internal(
+  storage: string,
+  backups: string | undefined,
+  ...argv: string[]
+) {
+  const child = Bun.spawn(
+    [process.execPath, join(import.meta.dir, 'terminal.ts'), ...argv],
+    {
+      env: {
+        ...process.env,
+        LAB_BACKUP_PATH: backups,
+        LAB_STORAGE_PATH: storage,
+        PATH: `${join(folder, 'bin')}:${process.env.PATH}`,
+        PORT: '1',
+      },
+      stderr: 'pipe',
+      stdout: 'pipe',
+    }
+  );
+
+  const [code, stderr, stdout] = await Promise.all([
+    child.exited,
+    new Response(child.stderr).text(),
+    new Response(child.stdout).text(),
+  ]);
+
+  return { code, stderr, stdout };
+}
+
+test('Lab starts without a folder for its chats', async () => {
+  const storage = join(folder, 'foo', 'lab.sqlite');
+
+  const nothing = { code: 0, stderr: '', stdout: '' };
+
+  expect([
+    await internal(storage, undefined, 'backup', '--before-update'),
+    await internal(storage, join(folder, 'bar'), 'backup', '--before-update'),
+  ]).toEqual([nothing, nothing]);
+});
+
+test.each(['', '--before-update'])(
+  'a restore that was cut off is finished first by backup %s',
+  async (option) => {
+    const kept = await mkdtemp(join(folder, 'baz-'));
+
+    const storage = join(kept, 'lab.sqlite');
+
+    const backups = join(kept, 'backups');
+
+    const saved = await internal(storage, backups, 'backup');
+
+    const [name = ''] = /\S+Z/.exec(saved.stdout) ?? [];
+
+    await writeFile(storage, 'foo');
+    await db.$client.unsafe(`comment on schema public is '${name}'`);
+
+    const { stdout } = await internal(storage, backups, 'backup', option);
+
+    expect({
+      line: stdout.split('\n')[0],
+      whole: (await readFile(storage, 'latin1')).startsWith('SQLite format 3'),
+    }).toEqual({
+      line: `Finished going back to ${name}, which had been cut off`,
+      whole: true,
+    });
+  }
+);
+
+test('Lab doesn’t start while a restore can’t be finished', async () => {
+  const kept = await mkdtemp(join(folder, 'bob-'));
+
+  const storage = join(kept, 'lab.sqlite');
+
+  const backups = join(kept, 'backups');
+
+  const { stdout } = await internal(storage, backups, 'backup');
+
+  const [name = ''] = /\S+Z/.exec(stdout) ?? [];
+
+  await mkdir(`${storage}-shm`);
+  await db.$client.unsafe(`comment on schema public is '${name}'`);
+
+  const { code, stderr } = await internal(
+    storage,
+    backups,
+    'backup',
+    '--before-update'
+  );
+
+  await db.$client`comment on schema public is null`;
+
+  expect({ code, stderr }).toEqual({
+    code: 1,
+    stderr: expect.stringMatching(
+      new RegExp(
+        `^error: Could not finish going back to ${name}: .+\\. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`./lab restore\`\n$`
+      )
+    ),
   });
 });
 

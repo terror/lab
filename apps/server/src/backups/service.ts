@@ -3,14 +3,16 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  open,
   readdir,
   rename,
   rm,
   stat,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { db } from '../core/db';
 import { report } from '../core/report';
 import { every } from '../core/turns';
 import { env } from '../env';
@@ -20,6 +22,8 @@ const DAY_MS = 86_400_000;
 const KEPT_DAYS = 14;
 
 const POLL_MS = 3_600_000;
+
+const DAMAGED = 65;
 
 const PARTIAL = 'partial';
 
@@ -31,7 +35,9 @@ const FILES = ['lab.dump', 'lab.sqlite', 'version'];
 
 const NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
 
-const DAMAGED = 'damaged-';
+const ASIDE = /^(damaged|replaced)-/;
+
+const RESTORE_LOCK = 5_224_737;
 
 const COPY_SQLITE = `
   const { Database } = require('bun:sqlite');
@@ -47,9 +53,9 @@ const CHECK_SQLITE = `
     const [[answer]] = chats.query('pragma integrity_check(1)').values();
 
     if (answer !== 'ok') throw new Error(answer);
-  } catch ({ message }) {
+  } catch ({ code, message }) {
     console.error(message);
-    process.exit(1);
+    process.exit(/^SQLITE_(CANTOPEN|FULL|IOERR|NOMEM)/.test(code) ? 1 : ${DAMAGED});
   }
 `;
 
@@ -57,6 +63,11 @@ const READING = 'Nothing was changed, because reading the backup';
 
 const EMPTY_POSTGRES =
   'drop schema if exists drizzle cascade; drop schema public cascade; create schema public';
+
+const NOTICE_DEAD_CONNECTIONS =
+  'set tcp_keepalives_idle = 10; set tcp_keepalives_interval = 5; set tcp_keepalives_count = 3';
+
+class DamagedError extends Error {}
 
 function nameOf(date: Date) {
   return date.toISOString().replaceAll(':', '-');
@@ -83,7 +94,9 @@ async function run(
   ]);
 
   if (code !== 0) {
-    throw new Error(`${what} failed: ${message.trim()}`);
+    const failure = `${what} failed: ${message.trim()}`;
+
+    throw code === DAMAGED ? new DamagedError(failure) : new Error(failure);
   }
 }
 
@@ -209,7 +222,7 @@ async function giveToOwner(folder: string) {
   const entries = await readdir(folder);
 
   const names = entries
-    .filter((name) => NAME.test(name.replace(DAMAGED, '')))
+    .filter((name) => NAME.test(name.replace(ASIDE, '')))
     .toSorted();
 
   await run('Sharing the backups', [
@@ -234,7 +247,7 @@ function copyChats(target: string) {
   ]);
 }
 
-async function copyDamagedChats(target: string) {
+async function copyRawChats(target: string) {
   for (const suffix of ['', '-wal']) {
     const source = `${env.LAB_STORAGE_PATH}${suffix}`;
 
@@ -244,10 +257,10 @@ async function copyDamagedChats(target: string) {
   }
 }
 
-async function save(
+async function add(
   folder: string,
   name: string,
-  copy: (target: string) => Promise<void>
+  fill: (partial: string) => Promise<void>
 ) {
   await mkdir(folder, { recursive: true });
   await clearInterrupted(folder);
@@ -255,21 +268,7 @@ async function save(
   const partial = await mkdtemp(join(folder, `${PARTIAL}-`));
 
   try {
-    await run(
-      'The backup',
-      [
-        'pg_dump',
-        '--format=custom',
-        `--file=${join(partial, 'lab.dump')}`,
-        '--compress=zstd:3',
-      ],
-      connection()
-    );
-
-    await copy(join(partial, 'lab.sqlite'));
-    await Bun.write(join(partial, SUMS), await sumsOf(partial));
-    await Bun.write(join(partial, 'version'), env.RAILWAY_GIT_COMMIT_SHA);
-
+    await fill(partial);
     await rename(partial, join(folder, name));
   } catch (error) {
     await rm(partial, { force: true, recursive: true });
@@ -280,6 +279,30 @@ async function save(
   await giveToOwner(folder);
 
   return name;
+}
+
+function save(
+  folder: string,
+  name: string,
+  copy: (target: string) => Promise<void>
+) {
+  return add(folder, name, async (partial) => {
+    await run(
+      'The backup',
+      [
+        'pg_dump',
+        '--format=custom',
+        `--file=${join(partial, 'lab.dump')}`,
+        '--compress=zstd:3',
+        '--no-comments',
+      ],
+      connection()
+    );
+
+    await copy(join(partial, 'lab.sqlite'));
+    await Bun.write(join(partial, SUMS), await sumsOf(partial));
+    await Bun.write(join(partial, 'version'), env.RAILWAY_GIT_COMMIT_SHA);
+  });
 }
 
 export function backUp(folder: string, now = new Date()) {
@@ -295,7 +318,7 @@ async function setAside(folder: string) {
     ));
 
   const name = damaged
-    ? await save(folder, `${DAMAGED}${nameOf(new Date())}`, copyDamagedChats)
+    ? await save(folder, `damaged-${nameOf(new Date())}`, copyRawChats)
     : await backUp(folder);
 
   return { damaged, name };
@@ -345,6 +368,239 @@ export async function backUpDaily(folder: string, now = new Date()) {
   await prune(folder, now, KEPT_DAYS);
 }
 
+type StayAlone = (message: string) => Promise<void>;
+
+async function oneAtATime<T>(
+  wait: boolean,
+  work: (stayAlone: StayAlone) => Promise<T>
+) {
+  const held = await db.$client.reserve();
+
+  const release = async () => {
+    await held`select pg_advisory_unlock_all()`;
+    await held.release();
+  };
+
+  try {
+    await held.unsafe(NOTICE_DEAD_CONNECTIONS);
+
+    const [lock] = await held<{ free: boolean }[]>`
+      select pg_try_advisory_lock(${RESTORE_LOCK}) as free
+    `;
+
+    if (!lock?.free) {
+      if (!wait) {
+        throw new Error('Another restore is still running');
+      }
+
+      console.log('Waiting for a restore that is still running');
+
+      await held`select pg_advisory_lock(${RESTORE_LOCK})`;
+    }
+
+    return await work(async (message) => {
+      await held`select`.catch(() => {
+        throw new Error(message);
+      });
+    });
+  } finally {
+    await release().catch(report);
+  }
+}
+
+async function flush(path: string) {
+  const opened = await open(path);
+
+  try {
+    await opened.sync();
+  } finally {
+    await opened.close();
+  }
+}
+
+function incoming() {
+  return `${env.LAB_STORAGE_PATH}.restoring`;
+}
+
+async function copyIn(what: string, source: string) {
+  const saved = join(source, 'lab.sqlite');
+
+  await mkdir(dirname(incoming()), { recursive: true });
+
+  try {
+    await copyFile(saved, incoming());
+
+    if ((await sumOf(saved)) !== (await sumOf(incoming()))) {
+      throw new Error(`${what} failed: the copy is damaged`);
+    }
+
+    await check(what, incoming());
+    await flush(incoming());
+  } catch (error) {
+    await rm(incoming(), { force: true });
+
+    throw error;
+  }
+}
+
+async function swapIn() {
+  for (const suffix of ['-shm', '-wal']) {
+    await rm(`${env.LAB_STORAGE_PATH}${suffix}`, { force: true });
+  }
+
+  await rename(incoming(), env.LAB_STORAGE_PATH);
+  await flush(dirname(env.LAB_STORAGE_PATH));
+  await settle();
+}
+
+async function settle() {
+  await db.$client`comment on schema public is null`;
+}
+
+async function unfinished() {
+  const [row] = await db.$client<{ name: string | null }[]>`
+    select obj_description(to_regnamespace('public'), 'pg_namespace') as name
+  `;
+
+  return row?.name && NAME.test(row.name) ? row.name : undefined;
+}
+
+async function rawSums(chats: string) {
+  const sums = await Promise.all(
+    ['', '-wal'].map(async (suffix) =>
+      existsSync(`${chats}${suffix}`) ? sumOf(`${chats}${suffix}`) : ''
+    )
+  );
+
+  return sums.join(' ');
+}
+
+async function keepReplaced(folder: string) {
+  if (!existsSync(env.LAB_STORAGE_PATH)) {
+    return;
+  }
+
+  const replaced = (await readdir(folder))
+    .filter((name) => name.startsWith('replaced-'))
+    .map((name) => join(folder, name, 'lab.sqlite'));
+
+  const kept = await Promise.all([incoming(), ...replaced].map(rawSums));
+
+  if (!kept.includes(await rawSums(env.LAB_STORAGE_PATH))) {
+    await add(folder, `replaced-${nameOf(new Date())}`, (partial) =>
+      copyRawChats(join(partial, 'lab.sqlite'))
+    );
+  }
+}
+
+async function finishFrom(
+  folder: string,
+  source: string,
+  stayAlone: StayAlone
+) {
+  if ((await sizesOf(source)).includes(0) || !(await isUnchanged(source))) {
+    throw new DamagedError('The backup is damaged');
+  }
+
+  await copyIn('Reading the backup', source);
+  await keepReplaced(folder);
+  await stayAlone('Postgres stopped');
+  await swapIn();
+}
+
+async function finish(folder: string, stayAlone: StayAlone) {
+  const name = await unfinished();
+
+  if (!name) {
+    await rm(incoming(), { force: true });
+
+    return undefined;
+  }
+
+  try {
+    await finishFrom(folder, join(folder, name), stayAlone);
+
+    return name;
+  } catch (error) {
+    if (error instanceof DamagedError) {
+      await stayAlone('Postgres stopped');
+      await settle();
+
+      console.error(
+        `Could not finish going back to ${name}, because that backup is missing or damaged. Lab keeps the chats it has`
+      );
+
+      return undefined;
+    }
+
+    const reason = error instanceof Error ? error.message : String(error);
+
+    throw new Error(
+      `Could not finish going back to ${name}: ${reason}. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`./lab restore\``,
+      { cause: error }
+    );
+  }
+}
+
+export function finishRestore(folder: string) {
+  return oneAtATime(true, (stayAlone) => finish(folder, stayAlone));
+}
+
+async function replace(folder: string, name: string, stayAlone: StayAlone) {
+  const source = join(folder, name);
+
+  const workspace = await mkdtemp(join(tmpdir(), 'lab-restore-'));
+
+  const script = join(workspace, 'lab.sql');
+
+  try {
+    await copyIn(READING, source);
+
+    await run(READING, [
+      'pg_restore',
+      '--no-owner',
+      `--file=${script}`,
+      join(source, 'lab.dump'),
+    ]);
+
+    const saved = await setAside(folder);
+
+    await stayAlone(
+      'Nothing was changed, because Postgres stopped during the restore'
+    );
+
+    const failure = await run(
+      'The restore',
+      [
+        'psql',
+        '--single-transaction',
+        '--set=ON_ERROR_STOP=1',
+        `--command=${NOTICE_DEAD_CONNECTIONS}; ${EMPTY_POSTGRES}`,
+        `--file=${script}`,
+        `--command=comment on schema public is '${name}'`,
+      ],
+      connection()
+    ).then(
+      () => undefined,
+      (error: Error) => error
+    );
+
+    if (failure && (await unfinished()) !== name) {
+      throw failure;
+    }
+
+    await stayAlone(
+      'Postgres stopped before the restore was done. Lab finishes it when it starts'
+    );
+
+    await swapIn();
+
+    return saved;
+  } finally {
+    await rm(workspace, { force: true, recursive: true });
+  }
+}
+
 export async function restore(folder: string, name: string) {
   const source = join(folder, name);
 
@@ -360,48 +616,13 @@ export async function restore(folder: string, name: string) {
     throw new Error(`The backup ${name} is damaged, so nothing was changed`);
   }
 
-  const workspace = await mkdtemp(join(tmpdir(), 'lab-restore-'));
+  return oneAtATime(false, async (stayAlone) => {
+    await finish(folder, stayAlone).catch(({ message }: Error) => {
+      console.error(message);
+    });
 
-  const script = join(workspace, 'lab.sql');
-
-  const incoming = `${env.LAB_STORAGE_PATH}.restoring`;
-
-  try {
-    await copyFile(join(source, 'lab.sqlite'), incoming);
-    await check(READING, incoming);
-
-    await run(READING, [
-      'pg_restore',
-      '--no-owner',
-      `--file=${script}`,
-      join(source, 'lab.dump'),
-    ]);
-
-    const saved = await setAside(folder);
-
-    await run(
-      'The restore',
-      [
-        'psql',
-        '--single-transaction',
-        '--set=ON_ERROR_STOP=1',
-        `--command=${EMPTY_POSTGRES}`,
-        `--file=${script}`,
-      ],
-      connection()
-    );
-
-    for (const suffix of ['-shm', '-wal']) {
-      await rm(`${env.LAB_STORAGE_PATH}${suffix}`, { force: true });
-    }
-
-    await rename(incoming, env.LAB_STORAGE_PATH);
-
-    return saved;
-  } finally {
-    await rm(incoming, { force: true });
-    await rm(workspace, { force: true, recursive: true });
-  }
+    return replace(folder, name, stayAlone);
+  });
 }
 
 export function startBackups() {
