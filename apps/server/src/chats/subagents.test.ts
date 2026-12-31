@@ -6,7 +6,7 @@ import {
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { delegate, openHarness, spend } from '@lab/harness';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { and, count, eq } from 'drizzle-orm';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -113,10 +113,6 @@ function subagents(owner: Harness, id: ConversationId) {
     BACKGROUND_CONTEXT
   );
 }
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('delegated tasks run in parallel with narrow tools and report back', async () => {
   const headers = await signIn();

@@ -32,6 +32,44 @@ test('reading a file stops at the limit', async () => {
   });
 });
 
+const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+function fakeSandbox(methods: object, properties: PropertyDescriptorMap = {}) {
+  const sandbox: Sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    update: async () => undefined,
+    ...methods,
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { value: new Date(Date.now() + 600_000) },
+    keepLastSnapshots: { value: { count: 1 } },
+    ...properties,
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  return sandbox;
+}
+
+function run(
+  name: string,
+  command: string,
+  options: { signal?: AbortSignal; sites?: string[] } = {}
+) {
+  return provider.run(
+    { name, networkMode: async () => 'ask' },
+    {
+      command,
+      cwd: 'bar',
+      onOutput: () => {},
+      signal: undefined,
+      timeoutMs: 1_000,
+      ...options,
+    }
+  );
+}
+
 async function useVercel() {
   await credentials(1).modify('vercel-sandbox', async () => ({
     env: { projectId: 'foo', teamId: 'bar' },
@@ -58,12 +96,10 @@ test('a computer is created once, and turning its internet off meanwhile is not 
 
   const state = { exists: false };
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+  const sandbox = fakeSandbox({
     update: updated,
     writeFiles: async () => undefined,
   });
-
-  Object.defineProperty(sandbox, 'keepLastSnapshots', { value: { count: 1 } });
 
   spyOn(Sandbox, 'get').mockRejectedValue(
     new APIError(new Response(null, { status: 404 }))
@@ -117,20 +153,14 @@ test('a computer is created once, and turning its internet off meanwhile is not 
 test('a computer is opened and updated with the internet access saved at that moment', async () => {
   const [created, updated] = [mock(), mock()];
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+  const sandbox = fakeSandbox({
     update: updated,
     writeFiles: async () => undefined,
   });
 
-  Object.defineProperty(sandbox, 'keepLastSnapshots', { value: { count: 1 } });
-
   const saved: { mode: NetworkMode } = { mode: 'none' };
 
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
   const computer = { name: 'qux', networkMode: async () => saved.mode };
-
-  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
 
   spyOn(Sandbox, 'getOrCreate').mockImplementation(async (params) => {
     created(params?.networkPolicy);
@@ -161,7 +191,7 @@ test('a computer only downloads, and reaches an approved site while its command 
 
   const ran = mock();
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+  fakeSandbox({
     runCommand: async ({ cmd }: { cmd: string }) => {
       ran(cmd, policies.length);
 
@@ -172,26 +202,7 @@ test('a computer only downloads, and reaches an approved site while its command 
     },
   });
 
-  Object.defineProperties(sandbox, {
-    expiresAt: { value: new Date(Date.now() + 600_000) },
-    keepLastSnapshots: { value: { count: 1 } },
-  });
-
-  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
-
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
-  await provider.run(
-    { name: 'grault', networkMode: async () => 'ask' },
-    {
-      command: 'foo',
-      cwd: 'bar',
-      onOutput: () => {},
-      signal: undefined,
-      sites: ['api.github.com', 'foo.com'],
-      timeoutMs: 1_000,
-    }
-  );
+  await run('grault', 'foo', { sites: ['api.github.com', 'foo.com'] });
 
   const rules = [
     {
@@ -238,7 +249,7 @@ test('connections to an approved site are cut only once no command is running', 
     Promise.withResolvers<void>(),
   ];
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+  fakeSandbox({
     runCommand: async ({ args, cmd }: { args: string[]; cmd: string }) => {
       if (args.at(-1)?.endsWith('\nfoo')) {
         started.resolve();
@@ -250,36 +261,13 @@ test('connections to an approved site are cut only once no command is running', 
 
       return { exitCode: 0 };
     },
-    update: async () => undefined,
   });
 
-  Object.defineProperties(sandbox, {
-    expiresAt: { value: new Date(Date.now() + 600_000) },
-    keepLastSnapshots: { value: { count: 1 } },
-  });
-
-  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
-
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
-  const run = (command: string, sites: string[]) =>
-    provider.run(
-      { name: 'garply', networkMode: async () => 'ask' },
-      {
-        command,
-        cwd: 'bar',
-        onOutput: () => {},
-        signal: undefined,
-        sites,
-        timeoutMs: 1_000,
-      }
-    );
-
-  const downloading = run('foo', []);
+  const downloading = run('garply', 'foo');
 
   await started.promise;
 
-  await run('bar', ['foo.com']);
+  await run('garply', 'bar', { sites: ['foo.com'] });
 
   finished.resolve();
 
@@ -289,42 +277,28 @@ test('connections to an approved site are cut only once no command is running', 
 });
 
 test('a stopped computer started to delete files stops again once, unless something uses it', async () => {
-  const { ms } = settling;
-
   settling.ms = 50;
-
-  onTestFinished(() => {
-    settling.ms = ms;
-  });
 
   const calls: string[] = [];
 
   const state = { status: 'stopped' };
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
-    runCommand: async (command: string, args: string[]) => {
-      state.status = 'running';
-      calls.push([command, ...args].join(' '));
+  fakeSandbox(
+    {
+      runCommand: async (command: string, args: string[]) => {
+        state.status = 'running';
+        calls.push([command, ...args].join(' '));
+      },
+      stop: async () => {
+        state.status = 'stopped';
+        calls.push('stop');
+      },
+      writeFiles: async () => {
+        calls.push('write');
+      },
     },
-    stop: async () => {
-      state.status = 'stopped';
-      calls.push('stop');
-    },
-    update: async () => undefined,
-    writeFiles: async () => {
-      calls.push('write');
-    },
-  });
-
-  Object.defineProperties(sandbox, {
-    keepLastSnapshots: { value: { count: 1 } },
-    status: { get: () => state.status },
-  });
-
-  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
-  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
-
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+    { status: { get: () => state.status } }
+  );
 
   const computer = { name: 'corge', networkMode: async () => 'any' as const };
 
@@ -357,7 +331,7 @@ test.skipIf(!Bun.which('timeout'))(
 
     const commands: unknown[] = [];
 
-    const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    fakeSandbox({
       runCommand: async ({
         args,
         cmd,
@@ -389,16 +363,7 @@ test.skipIf(!Bun.which('timeout'))(
           exitCode: await Promise.race([child.exited, stopped.promise]),
         };
       },
-      update: async () => undefined,
     });
-
-    Object.defineProperties(sandbox, {
-      expiresAt: { value: new Date(Date.now() + 600_000) },
-      keepLastSnapshots: { value: { count: 1 } },
-    });
-
-    spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
-    spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
 
     const command = 'true &\ntouch foo && (sleep 1; touch bar) | cat';
 
@@ -445,7 +410,7 @@ test('a command carries on while Lab restarts', async () => {
 
   const commands: string[] = [];
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
+  fakeSandbox({
     getCommand: async (id: string) => ({
       logs: async function* () {
         yield { data: `${id} bar`, stream: 'stdout' };
@@ -473,16 +438,7 @@ test('a command carries on while Lab restarts', async () => {
 
       return stopped.promise;
     },
-    update: async () => undefined,
   });
-
-  Object.defineProperties(sandbox, {
-    expiresAt: { value: new Date(Date.now() + 600_000) },
-    keepLastSnapshots: { value: { count: 1 } },
-  });
-
-  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
-  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
 
   script(
     toolCall('sandbox_exec', { command: 'baz' }),
@@ -515,20 +471,18 @@ test('a computer outlives a long command, keeps one saved copy, and leaves none 
 
   const [extended, updated, deleted] = [mock(), mock(), mock()];
 
-  const sandbox = Object.assign(Object.create(Sandbox.prototype), {
-    delete: deleted,
-    extendTimeout: extended,
-    runCommand: async () => ({ exitCode: 0 }),
-    update: updated,
-  });
-
-  Object.defineProperties(sandbox, {
-    expiresAt: { get: () => new Date(Date.now() + 300_000) },
-    keepLastSnapshots: { value: undefined },
-  });
-
-  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
-  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+  fakeSandbox(
+    {
+      delete: deleted,
+      extendTimeout: extended,
+      runCommand: async () => ({ exitCode: 0 }),
+      update: updated,
+    },
+    {
+      expiresAt: { get: () => new Date(Date.now() + 300_000) },
+      keepLastSnapshots: { value: undefined },
+    }
+  );
 
   script(
     toolCall('sandbox_exec', { command: 'foo' }),

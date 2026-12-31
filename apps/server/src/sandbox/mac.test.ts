@@ -111,8 +111,6 @@ test('each chat works on its own computer', async () => {
 
   await share(headers);
 
-  onTestFinished(() => useSandboxProvider(undefined));
-
   useSandboxProvider({
     ...memoryProvider(),
     run: async (_computer, { onOutput }) => {
@@ -314,12 +312,6 @@ test('a Mac that is away or goes away is reported', async () => {
   const headers = await signIn();
 
   await share(headers);
-
-  const wait = patience.ms;
-
-  onTestFinished(() => {
-    patience.ms = wait;
-  });
 
   patience.ms = 0;
 

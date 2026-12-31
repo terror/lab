@@ -112,12 +112,24 @@ harness().resume();
 
 const { settle } = await import('./client');
 
+const { useSandboxProvider } = await import('../src/sandbox/active-provider');
+
+const { patience } = await import('../src/sandbox/mac');
+
+const { settling } = await import('../src/sandbox/vercel');
+
+const waits = { patience: patience.ms, settling: settling.ms };
+
 afterEach(async () => {
   await settle();
 
   mock.restore();
   setSystemTime();
+  useSandboxProvider(undefined);
   Object.assign(env, initial);
+
+  patience.ms = waits.patience;
+  settling.ms = waits.settling;
 
   const unused = clearScript();
 

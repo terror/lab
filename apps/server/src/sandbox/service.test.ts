@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat } from '../../test/client';
@@ -10,10 +10,6 @@ import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { env } from '../env';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('the computer can be stopped, reset, and cleaned up from the trash', async () => {
   const headers = await signIn();

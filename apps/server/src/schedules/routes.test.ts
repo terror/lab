@@ -1476,8 +1476,6 @@ test('a task runs on its own computer, not its chat’s', async () => {
 
   useSandboxProvider(memoryProvider());
 
-  onTestFinished(() => useSandboxProvider(undefined));
-
   script(
     toolCall('schedule_create', { ...task, computer: 'mac' }, 'foo'),
     fauxAssistantMessage('baz')

@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -10,10 +10,6 @@ import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { db } from '../core/db';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('files move between the computer and the library', async () => {
   const headers = await signIn();

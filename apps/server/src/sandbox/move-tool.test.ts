@@ -1,7 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { readDetails } from '@lab/protocol/details';
 import type { MacRequest } from '@lab/protocol/mac';
-import { afterEach, expect, onTestFinished, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -20,10 +20,6 @@ import app from '../app';
 import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 function useCloud() {
   const provider = memoryProvider();
@@ -113,12 +109,6 @@ test('a chat stays where it is unless the move can happen', async () => {
   await share(headers);
 
   useCloud();
-
-  const wait = patience.ms;
-
-  onTestFinished(() => {
-    patience.ms = wait;
-  });
 
   patience.ms = 0;
 

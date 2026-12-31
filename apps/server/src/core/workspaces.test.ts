@@ -554,8 +554,6 @@ test('computers work only in the first workspace', async () => {
 
   useSandboxProvider(memoryProvider());
 
-  onTestFinished(() => useSandboxProvider(undefined));
-
   await share(owner.headers);
 
   prompts.length = 0;

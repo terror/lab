@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { eq, inArray, sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -23,10 +23,6 @@ import { FIRST_WORKSPACE } from '../core/workspaces';
 import { historyPipeline } from '../history/pipeline';
 import { libraryPipeline } from '../library/items';
 import { useSandboxProvider } from '../sandbox/active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('deleted conversations go to the trash until purged', async () => {
   const headers = await signIn();
