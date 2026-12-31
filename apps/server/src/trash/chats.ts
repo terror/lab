@@ -5,7 +5,7 @@ import { and, desc, eq, isNotNull, not, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { moveApps } from '../artifacts/move';
-import { type Reader, db } from '../core/db';
+import { type Reader, type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { liveChatsOf, purged, withAsides } from '../core/records';
@@ -57,6 +57,52 @@ function trashedWith(ownerId: string, id: ConversationId, deletedAt: Date) {
   );
 }
 
+type ChatTable = {
+  [Name in keyof typeof schema]: (typeof schema)[Name] extends {
+    conversationId: unknown;
+  }
+    ? Name
+    : never;
+}[keyof typeof schema];
+
+type Kept =
+  | 'app'
+  | 'appHome'
+  | 'appMember'
+  | 'artifactPin'
+  | 'backfillCheckpoint'
+  | 'conversationMember'
+  | 'libraryItem'
+  | 'messageText'
+  | 'usageEvent';
+
+const detached = { scheduledTask: schema.scheduledTask };
+
+const cleared = {
+  appSource: schema.appSource,
+  artifactState: schema.artifactState,
+  scheduledRun: schema.scheduledRun,
+} satisfies {
+  [
+    Name in Exclude<ChatTable, Kept | keyof typeof detached>
+  ]: (typeof schema)[Name];
+};
+
+async function clearBranched(tx: Transaction, id: ConversationId) {
+  await tx.update(table).set({ projectId: null }).where(eq(table.id, id));
+
+  for (const held of Object.values(detached)) {
+    await tx
+      .update(held)
+      .set({ conversationId: null })
+      .where(eq(held.conversationId, id));
+  }
+
+  for (const held of Object.values(cleared)) {
+    await tx.delete(held).where(eq(held.conversationId, id));
+  }
+}
+
 export async function purgeChat(ownerId: string, id: ConversationId) {
   const deleted = and(eq(table.id, id), isNotNull(table.deletedAt));
 
@@ -91,24 +137,7 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
       .onConflictDoNothing();
 
     if (await branched(tx, id)) {
-      await tx.update(table).set({ projectId: null }).where(eq(table.id, id));
-
-      await tx
-        .delete(schema.artifactState)
-        .where(eq(schema.artifactState.conversationId, id));
-
-      await tx
-        .delete(schema.appSource)
-        .where(eq(schema.appSource.conversationId, id));
-
-      await tx
-        .update(schema.scheduledTask)
-        .set({ conversationId: null })
-        .where(eq(schema.scheduledTask.conversationId, id));
-
-      await tx
-        .delete(schema.scheduledRun)
-        .where(eq(schema.scheduledRun.conversationId, id));
+      await clearBranched(tx, id);
 
       return { parent: undefined, released: [] };
     }
