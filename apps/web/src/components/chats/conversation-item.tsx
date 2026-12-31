@@ -5,7 +5,7 @@ import {
   dropdownParts,
 } from '@/components/chats/chat-menu';
 import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
-import { useTraceMenu } from '@/components/chats/chat-trace';
+import { useTrace } from '@/components/chats/chat-trace';
 import { useSharedMenu } from '@/components/chats/shared-menu';
 import { ArrivingWords } from '@/components/ui/arriving-words';
 import {
@@ -72,7 +72,7 @@ export const ConversationItem = memo(function ConversationItem({
   const renaming = useRenaming(options);
   const actions = useChatActions(conversation, options);
   const shared = useSharedMenu(conversation);
-  const trace = useTraceMenu(conversation);
+  const trace = useTrace(conversation);
 
   const { activity } = conversation;
 
@@ -143,8 +143,8 @@ export const ConversationItem = memo(function ConversationItem({
                   <ChatMenuItems
                     {...actions.menu}
                     {...shared.items}
-                    {...trace.items}
                     onRename={renaming.start}
+                    onTrace={trace.onView && (() => trace.onView())}
                     parts={dropdownParts}
                   />
                 </DropdownMenuContent>
@@ -177,8 +177,8 @@ export const ConversationItem = memo(function ConversationItem({
           <ChatMenuItems
             {...actions.menu}
             {...shared.items}
-            {...trace.items}
             onRename={renaming.start}
+            onTrace={trace.onView && (() => trace.onView())}
             parts={contextParts}
           />
         </ContextMenuContent>

@@ -1,7 +1,7 @@
 import { useChatActions } from '@/components/chats/chat-actions';
 import { ChatMenuItems, dropdownParts } from '@/components/chats/chat-menu';
 import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
-import { useTraceMenu } from '@/components/chats/chat-trace';
+import { useTrace } from '@/components/chats/chat-trace';
 import { useSharedMenu } from '@/components/chats/shared-menu';
 import { ProjectFlask } from '@/components/projects/project-flask';
 import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
@@ -113,7 +113,7 @@ function useChatHeader(id: number) {
     shared: Boolean(people),
   });
 
-  const trace = useTraceMenu({ id, owned: !reader });
+  const trace = useTrace({ id, owned: !reader });
 
   return {
     actions,
@@ -190,11 +190,11 @@ function ChatOptions({
         <ChatMenuItems
           {...actions.menu}
           {...shared.items}
-          {...trace.items}
           onFind={() => {
             finding.current = true;
           }}
           onRename={renaming.start}
+          onTrace={trace.onView && (() => trace.onView())}
           parts={dropdownParts}
         />
       </DropdownMenuContent>
