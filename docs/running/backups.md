@@ -45,5 +45,6 @@ an older version, use a backup from before you updated.
 
 1. Make a backup with `./lab backup`, then stop Lab with `./lab stop`.
 2. Copy the whole `lab` folder to the new computer.
-3. There, run `./lab start`, then `./lab restore` with the name of the backup.
+3. There, run the [installer](../start/install.md). It keeps your settings and
+   starts Lab. Then run `./lab restore` with the name of the backup.
 4. If the address is different, set it with `./lab address`.

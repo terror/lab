@@ -13,12 +13,14 @@ secret() {
   od -A n -t x1 -N 32 /dev/urandom | tr -d ' \n'
 }
 
+download() {
+  curl --fail --silent --show-error --location --output "$1" \
+    "${LAB_SOURCE:-https://raw.githubusercontent.com/$REPOSITORY/$version}/deploy/$1"
+}
+
 main() {
   directory=${LAB_DIRECTORY:-$HOME/lab}
   port=${LAB_PORT:-3000}
-
-  [ ! -e "$directory/.env" ] ||
-    fail "Lab is already in $directory. Run \`$directory/lab start\` to start it, or \`$directory/lab update\` to update it."
 
   command -v docker > /dev/null ||
     fail 'Lab needs Docker. Install it from https://docs.docker.com/get-docker'
@@ -27,6 +29,18 @@ main() {
     fail 'Lab needs Docker Compose. Install it from https://docs.docker.com/compose/install'
 
   docker info > /dev/null 2>&1 || fail 'Docker is not running. Start it and try again.'
+
+  if [ -e "$directory/.env" ]; then
+    if "$directory/lab" start --help > /dev/null 2>&1; then
+      fail "Lab is already in $directory. Run \`$directory/lab start\` to start it, or \`$directory/lab update\` to update it."
+    fi
+
+    cd "$directory"
+    version=$(sed -n 's/^LAB_VERSION=//p' .env)
+    download lab
+    chmod +x lab
+    exec ./lab start
+  fi
 
   other=$(
     docker ps --all --filter label=com.docker.compose.project=lab-server \
@@ -74,16 +88,11 @@ main() {
 
   [ -n "$version" ] || fail 'Could not find the latest version of Lab.'
 
-  source=${LAB_SOURCE:-https://raw.githubusercontent.com/$REPOSITORY/$version}
-
   mkdir -p "$directory/backups"
   cd "$directory"
 
-  for name in compose.yaml lab; do
-    curl --fail --silent --show-error --location --output "$name" \
-      "$source/deploy/$name"
-  done
-
+  download compose.yaml
+  download lab
   chmod +x lab
 
   (

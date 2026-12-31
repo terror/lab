@@ -2,10 +2,22 @@
 
 set -euxo pipefail
 
+case $(uname -sm) in
+  'Darwin arm64') TARGET=aarch64-apple-darwin ;;
+  'Darwin x86_64') TARGET=x86_64-apple-darwin ;;
+  'Linux aarch64') TARGET=aarch64-unknown-linux-musl ;;
+  *) TARGET=x86_64-unknown-linux-musl ;;
+esac
+
+export TARGET
+
+bin/build-launcher
+
 LAB_DIRECTORY=$(mktemp -d)/lab
 
 export LAB_ADMIN_EMAIL=foo@example.com
 export LAB_DIRECTORY
+export LAB_RELEASE=file://$PWD/dist
 export LAB_SOURCE=file://$PWD
 
 sh install.sh | tee "$LAB_DIRECTORY.log"
@@ -95,6 +107,15 @@ fi
 
 ./lab address | grep "http://localhost:"
 ./lab stop --help | grep "Usage"
+./lab status
+
+if sh "$OLDPWD/install.sh"; then
+  exit 1
+fi
+
+./lab stop
+echo foo > lab
+sh "$OLDPWD/install.sh"
 ./lab status
 
 ./lab stop
