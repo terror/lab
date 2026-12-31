@@ -32,6 +32,7 @@ import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
+import { onceAt } from '@lab/protocol/schedules';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -290,17 +291,19 @@ export function RunsSheet({
           )}
         </div>
       </div>
-      <section>
-        <SectionHeading>Tell me</SectionHeading>
-        <Pills
-          label='Tell me'
-          onValueChange={(value) =>
-            tell.mutate({ id: task.id, quiet: value === 'changes' })
-          }
-          options={tellOptions}
-          value={quiet ? 'changes' : 'every'}
-        />
-      </section>
+      {!onceAt(task.cron) && (
+        <section>
+          <SectionHeading>Tell me</SectionHeading>
+          <Pills
+            label='Tell me'
+            onValueChange={(value) =>
+              tell.mutate({ id: task.id, quiet: value === 'changes' })
+            }
+            options={tellOptions}
+            value={quiet ? 'changes' : 'every'}
+          />
+        </section>
+      )}
       <section>
         <SectionHeading>Runs</SectionHeading>
         {trashedChatId === null ? (

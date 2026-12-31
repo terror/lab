@@ -6,6 +6,7 @@ import {
   SCHEDULE_TITLE_LENGTH,
   TIMEZONE_LENGTH,
 } from '@lab/protocol/lengths';
+import { onceAt } from '@lab/protocol/schedules';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -34,14 +35,14 @@ export const scheduleFields = z.object({
     .string()
     .max(SCHEDULE_CRON_LENGTH)
     .describe(
-      'A five-field cron expression (minute hour day month weekday) for when the task runs.'
+      'When the task runs, in its timezone: a five-field cron expression (minute hour day month weekday) to repeat, or a date and time like 2027-01-31T09:00 to run once. Use a date for anything that happens once, such as a reminder on Friday.'
     ),
   description: plainText
     .trim()
     .min(1)
     .max(100)
     .describe(
-      'A short human description of the schedule, like "Every weekday at 9am".'
+      'A short human description of the schedule, like "Every weekday at 9am" or "Once on Friday, January 1 at 3pm".'
     ),
   prompt: plainText
     .trim()
@@ -76,9 +77,10 @@ export async function requireTask(ownerId: string, taskId: number) {
 }
 
 export function line(task: ScheduledTask) {
-  const state = task.enabled
-    ? `next run ${task.nextRunAt ?? 'not scheduled'}`
-    : 'paused';
+  const waits =
+    onceAt(task.cron) && task.lastRunAt ? 'already ran' : 'not scheduled';
+
+  const state = task.enabled ? `next run ${task.nextRunAt ?? waits}` : 'paused';
 
   const facts = [
     task.cron,

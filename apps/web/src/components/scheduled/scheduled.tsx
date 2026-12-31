@@ -39,14 +39,14 @@ import { type Ref, useRef, useState } from 'react';
 
 import { RunsSheet } from './runs-sheet';
 import { TaskDialog } from './task-dialog';
-import { taskSchedule } from './task-words';
+import { isDone, taskSchedule } from './task-words';
 
 function rank(task: ScheduledTask) {
-  if (!task.enabled) {
-    return 2;
+  if (task.enabled && (problem(task) || task.unread)) {
+    return 0;
   }
 
-  return problem(task) || task.unread ? 0 : 1;
+  return !task.enabled || isDone(task) ? 2 : 1;
 }
 
 function nextRun({ nextRunAt }: ScheduledTask) {
@@ -201,13 +201,15 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
         <DropdownMenuItem onSelect={() => run.mutate(task.id)}>
           Run now
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() =>
-            toggle.mutate({ enabled: !task.enabled, id: task.id })
-          }
-        >
-          {task.enabled ? 'Pause' : 'Resume'}
-        </DropdownMenuItem>
+        {!isDone(task) && (
+          <DropdownMenuItem
+            onSelect={() =>
+              toggle.mutate({ enabled: !task.enabled, id: task.id })
+            }
+          >
+            {task.enabled ? 'Pause' : 'Resume'}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => setOpen('delete')}
@@ -218,7 +220,11 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
       </Options>
       <ConfirmDialog
         action='Delete'
-        description='This can’t be undone. To stop it for a while, pause it instead.'
+        description={
+          isDone(task)
+            ? 'This can’t be undone.'
+            : 'This can’t be undone. To stop it for a while, pause it instead.'
+        }
         onConfirm={() => remove.mutate(task.id)}
         onOpenChange={onClose}
         open={open === 'delete'}

@@ -429,6 +429,99 @@ test('a schedule has five fields', async () => {
   ]);
 });
 
+test('a one-time task runs once, even behind a waiting question', async () => {
+  const headers = await signIn();
+
+  const once = { ...task, cron: '2126-01-31T09:00', timezone: 'Asia/Tokyo' };
+
+  script(
+    toolCall('schedule_create', { ...once, cron: '2020-01-31T09:00' }),
+    toolCall('schedule_create', { ...once, cron: '2126-01-31T09:00Z' }),
+    toolCall('schedule_create', once, 'foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await answered(headers, [['foo', 'approved']]);
+
+  const [past, offset] = await toolOutputs(headers, id);
+
+  const listed = async () => {
+    const [{ description, enabled, lastError, nextRunAt }] = (
+      await call(headers, 'GET', '/schedules')
+    ).body.tasks;
+
+    return { description, enabled, lastError, nextRunAt };
+  };
+
+  const before = await listed();
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux')
+  );
+
+  for (const content of ['quux', 'corge']) {
+    await call(headers, 'POST', `/conversations/${id}/messages`, { content });
+  }
+
+  await db
+    .update(schema.scheduledTask)
+    .set({
+      cron: '2001-01-01T09:00',
+      nextRunAt: new Date('2001-01-01T00:00:00Z'),
+    })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  await runDueTasks(new Date('2001-01-01T00:00:10Z'));
+  await runDueTasks(new Date('2001-01-02T00:00:00Z'));
+
+  const description =
+    'Once on Thursday, January 31, 2126 at 9:00 AM, Tokyo time';
+
+  const runs = await db.$count(
+    schema.scheduledRun,
+    eq(schema.scheduledRun.conversationId, id)
+  );
+
+  const shown = async () => {
+    const text = await saying(headers)('schedule_list', 'GET', '/schedules');
+
+    return text.trimEnd().split(/\s+/).at(-1);
+  };
+
+  const after = await listed();
+
+  const ran = await shown();
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ lastRunAt: null })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  expect({
+    after,
+    before,
+    missed: await shown(),
+    offset,
+    past,
+    ran,
+    runs,
+  }).toEqual({
+    after: { description, enabled: true, lastError: null, nextRunAt: null },
+    before: {
+      description,
+      enabled: true,
+      lastError: null,
+      nextRunAt: '2126-01-31T00:00:00.000Z',
+    },
+    missed: 'Missed',
+    offset:
+      'Invalid schedule: write a one-time run as 2027-01-31T09:00, without an offset.',
+    past: 'Pick a time that hasn’t passed yet',
+    ran: 'Done',
+    runs: 1,
+  });
+});
+
 test('only retiming a due task moves its run', async () => {
   const headers = await signIn();
 

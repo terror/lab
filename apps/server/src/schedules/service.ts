@@ -3,7 +3,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
-import { scheduleWords } from '@lab/protocol/schedules';
+import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
 
@@ -65,9 +65,19 @@ export function cronError(cron: string, timezone: string) {
     return `Unknown timezone: ${timezone}`;
   }
 
+  const once = onceAt(cron);
+
+  if (!once && /^\s*\d{4}-/.test(cron)) {
+    return 'Invalid schedule: write a one-time run as 2027-01-31T09:00, without an offset.';
+  }
+
   try {
-    return new Cron(cron, { mode: '5-part', paused: true, timezone }).nextRun()
-      ? undefined
+    if (new Cron(cron, { mode: '5-part', paused: true, timezone }).nextRun()) {
+      return undefined;
+    }
+
+    return once
+      ? 'Pick a time that hasn’t passed yet'
       : 'Invalid schedule: it never runs.';
   } catch (error) {
     return `Invalid schedule: ${error instanceof Error ? error.message : String(error)}`;

@@ -46,6 +46,43 @@ test('without samples the empty page says what to do', async () => {
     .toBeVisible();
 });
 
+test('a task that ran once is done and can’t be paused', async () => {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/schedules'
+      ? Response.json({
+          tasks: [
+            {
+              conversationId: null,
+              cron: '2020-01-31T09:00',
+              description: 'bar',
+              enabled: true,
+              id: 7,
+              lastRunAt: '2020-01-31T09:00:00.000Z',
+              nextRunAt: null,
+              prompt: 'baz',
+              timezone: 'UTC',
+              title: 'foo',
+            },
+          ],
+        })
+      : Response.json({ default: null, models: [] })
+  );
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await expect.element(screen.getByText('bar\u00a0· Done')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Run now' }))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Pause' }))
+    .not.toBeInTheDocument();
+});
+
 test('deleting a scheduled task asks first', async () => {
   const fetch = stubFetch(({ pathname }) =>
     pathname === '/api/schedules'

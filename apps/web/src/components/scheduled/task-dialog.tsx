@@ -29,7 +29,7 @@ import { z } from 'zod';
 
 import { SchedulePicker } from './schedule-picker';
 import { tellOptions } from './task-words';
-import { cronOf, timingOf, timingSchema } from './timing';
+import { cronOf, hasPassed, timingOf, timingSchema } from './timing';
 
 const fieldsSchema = z.object({
   computer: z.enum(computerPlaces),
@@ -99,7 +99,11 @@ function TaskForm({
 
   const edit = (change: Partial<Fields>) => setValue({ ...fields, ...change });
 
+  const passed =
+    changesTo(saved, fields).cron !== undefined && hasPassed(timing, timezone);
+
   const complete =
+    !passed &&
     title.trim() &&
     prompt.trim() &&
     (timing.kind === 'custom' || cronOf(timing));
@@ -156,6 +160,7 @@ function TaskForm({
           onChange={(next) => edit({ timing: next })}
           onZoneChange={(next) => edit({ timezone: next })}
           original={saved.timing.kind}
+          passed={passed}
           timing={timing}
           timezone={timezone}
         />
@@ -175,15 +180,17 @@ function TaskForm({
             )}
           </Field>
         )}
-        <Field>
-          <FieldTitle>Tell me</FieldTitle>
-          <Pills
-            label='Tell me'
-            onValueChange={(next) => edit({ quiet: next === 'changes' })}
-            options={tellOptions}
-            value={quiet ? 'changes' : 'every'}
-          />
-        </Field>
+        {timing.kind !== 'once' && (
+          <Field>
+            <FieldTitle>Tell me</FieldTitle>
+            <Pills
+              label='Tell me'
+              onValueChange={(next) => edit({ quiet: next === 'changes' })}
+              options={tellOptions}
+              value={quiet ? 'changes' : 'every'}
+            />
+          </Field>
+        )}
       </FieldGroup>
     </DialogForm>
   );

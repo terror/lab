@@ -23,7 +23,7 @@ import {
   templates,
 } from '@lab/harness';
 import type { ComputerPlace } from '@lab/protocol/details';
-import { scheduleWords } from '@lab/protocol/schedules';
+import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { cut } from '@lab/protocol/text';
 import { HTTPException } from 'hono/http-exception';
@@ -72,12 +72,19 @@ const scheduleCreate = waitingTool({
       return failure(invalid);
     }
 
+    const words = scheduleWords(args.cron, zone);
+
+    const task = {
+      ...args,
+      description: (onceAt(args.cron) && words) ?? args.description,
+      timezone: zone,
+    };
+
     return whenApproved(
       requestApproval(api, context, {
         action: `Schedule “${args.title}”`,
         summary: [
-          scheduleWords(args.cron, zone) ??
-            `${args.description} (${args.cron}, ${zone})`,
+          words ?? `${args.description} (${args.cron}, ${zone})`,
           ...(args.quiet ? [quietWords] : []),
           ...(args.computer === 'mac' ? [computerWords.mac] : []),
           args.prompt,
@@ -85,13 +92,13 @@ const scheduleCreate = waitingTool({
       }),
       'The user declined to schedule this task.',
       async () => {
-        const task = await once(api, 'task', context, () =>
-          createTask(api.conversationId, { ...args, timezone: zone })
+        const created = await once(api, 'task', context, () =>
+          createTask(api.conversationId, task)
         );
 
         return {
-          details: { task },
-          output: text(`Scheduled ${line(task)}.`),
+          details: { task: created },
+          output: text(`Scheduled ${line(created)}.`),
         };
       }
     );
