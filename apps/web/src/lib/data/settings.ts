@@ -101,6 +101,10 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'export data',
     'delete account',
     'coding agents',
+    'getting started',
+    'onboarding',
+    'set up lab',
+    'welcome',
   ],
   providers: [
     'api keys',
@@ -141,6 +145,7 @@ const preferenceWords: Record<
   scene: { section: 'appearance', words: ['home scene'] },
   shortcuts: { section: 'shortcuts', words: ['keyboard', 'hotkeys'] },
   theme: { section: 'appearance', words: ['dark mode', 'light mode', 'theme'] },
+  welcome: null,
 };
 
 const adminSections: SettingsSection[] = ['providers', 'workspace'];

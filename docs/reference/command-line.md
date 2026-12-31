@@ -97,22 +97,25 @@ End with `-` to add what you pipe in:
 cat notes.txt | ./lab ask "Summarize this" -
 ```
 
-| Command             | What it does                                 |
-| ------------------- | -------------------------------------------- |
-| `ask MESSAGE`       | Ask Lab something. `--model` picks the model |
-| `chats`             | See your latest chats. `--limit 50` for more |
-| `chats read CHAT`   | Read a chat                                  |
-| `chats delete CHAT` | Move a chat to the trash                     |
-| `search WORDS`      | Search your chats                            |
+| Command                   | What it does                                 |
+| ------------------------- | -------------------------------------------- |
+| `ask MESSAGE`             | Ask Lab something. `--model` picks the model |
+| `chats`                   | See your latest chats. `--limit 50` for more |
+| `chats read CHAT`         | Read a chat                                  |
+| `chats rename CHAT TITLE` | Rename a chat                                |
+| `chats delete CHAT`       | Move a chat to the trash                     |
+| `search WORDS`            | Search your chats                            |
 
 ## Scheduled tasks
 
-| Command                 | What it does             |
-| ----------------------- | ------------------------ |
-| `schedules`             | See your scheduled tasks |
-| `schedules run TASK`    | Run one now              |
-| `schedules pause TASK`  | Pause one                |
-| `schedules resume TASK` | Resume one               |
+| Command                       | What it does                              |
+| ----------------------------- | ----------------------------------------- |
+| `schedules`                   | See your scheduled tasks                  |
+| `schedules run TASK`          | Run one now                               |
+| `schedules pause TASK`        | Pause one                                 |
+| `schedules resume TASK`       | Resume one                                |
+| `schedules rename TASK TITLE` | Rename one                                |
+| `schedules delete TASK`       | Delete one. `--yes` to not be asked first |
 
 ## People
 

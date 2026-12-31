@@ -1,5 +1,22 @@
 use super::*;
 
+pub(crate) fn confirm() -> Result {
+  print!("Type DELETE to go on: ")?;
+
+  let mut answer = String::new();
+
+  File::open("/dev/tty")
+    .and_then(|terminal| BufReader::new(terminal).read_line(&mut answer))
+    .context(error::DeleteAsk)?;
+
+  ensure! {
+    answer.trim_end() == "DELETE",
+    error::DeleteCanceled,
+  }
+
+  Ok(())
+}
+
 pub(crate) fn random() -> Result<[u8; 32]> {
   let path = Utf8Path::new("/dev/urandom");
 

@@ -39,11 +39,14 @@ Chats
   chats                            See your latest chats
   chats delete <CHAT>              Move a chat to the trash
   chats read <CHAT>                Read a chat
+  chats rename <CHAT> <TITLE>      Rename a chat
   search <WORDS>...                Search your chats
 
 Scheduled tasks
   schedules                        See your scheduled tasks
+  schedules delete <TASK>          Delete a scheduled task
   schedules pause <TASK>           Pause a scheduled task
+  schedules rename <TASK> <TITLE>  Rename a scheduled task
   schedules resume <TASK>          Resume a paused task
   schedules run <TASK>             Run a scheduled task now
 

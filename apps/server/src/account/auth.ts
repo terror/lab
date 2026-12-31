@@ -1,14 +1,17 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { schema } from '@lab/db';
+import { userDocs } from '@lab/harness';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { type Identity, isAdmin } from '../core/standing';
+import { changeUserDoc } from '../core/user-docs';
 import { env } from '../env';
 import { access, accountAccess, refusals, unfinished } from './access';
 import { agentApproval, agentSignIn } from './agent-sign-in';
@@ -56,6 +59,30 @@ async function admit(userId: string) {
   return current;
 }
 
+const GREET_WAIT_MS = 3000;
+
+async function isFirst(userId: string) {
+  const others = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(ne(schema.user.id, userId))
+    .limit(1);
+
+  return others.length === 0;
+}
+
+async function greet(user: { email: string; id: string }) {
+  const admin = isAdmin(user);
+
+  if (admin && !(await isFirst(user.id))) {
+    return;
+  }
+
+  await changeUserDoc(userDocs.preferences, user.id, (doc) => {
+    doc.welcome = admin ? 'setup' : 'waiting';
+  });
+}
+
 export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
   advanced: { ipAddress: { ipAddressHeaders: [env.LAB_ADDRESS_HEADER] } },
@@ -73,6 +100,16 @@ export const auth = betterAuth({
               message: refusals[current].errorDescription,
             });
           }
+        },
+      },
+    },
+    user: {
+      create: {
+        after: async (user) => {
+          await Promise.race([
+            greet(user).catch(report),
+            Bun.sleep(GREET_WAIT_MS),
+          ]);
         },
       },
     },

@@ -38,6 +38,8 @@ export function useProviderUpdate<T = void>(
   mutationFn: (value: T) => Promise<void>
 ) {
   return useRefreshMutation(mutationFn, {
+    gcTime: 0,
+    networkMode: 'always',
     onSuccess: (_, queryClient) =>
       invalidateAll(queryClient, [
         providersQueryOptions.queryKey,

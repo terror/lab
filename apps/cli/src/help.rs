@@ -58,17 +58,21 @@ impl Help {
       .get_about()
       .map_or_else(String::new, ToString::to_string);
 
+    let mut subcommands = command.get_subcommands().collect::<Vec<&clap::Command>>();
+
+    subcommands.sort_by_key(|command| command.get_name());
+
     iter::once((signature, about))
       .chain(
-        command
-          .get_subcommands()
+        subcommands
+          .into_iter()
           .flat_map(|command| Self::lines(command, &format!("{path} "))),
       )
       .collect()
   }
 
   pub(crate) fn new() -> Self {
-    Self(Arguments::command())
+    Self(Operations::load().extend(Arguments::command()))
   }
 }
 
@@ -131,13 +135,16 @@ mod tests {
 
     grouped.sort_unstable();
 
-    assert_eq!(
-      Arguments::command()
-        .get_subcommands()
-        .filter(|command| !command.is_hide_set())
-        .map(clap::Command::get_name)
-        .collect::<Vec<&str>>(),
-      grouped,
-    );
+    let command = Operations::load().extend(Arguments::command());
+
+    let mut names = command
+      .get_subcommands()
+      .filter(|command| !command.is_hide_set())
+      .map(clap::Command::get_name)
+      .collect::<Vec<&str>>();
+
+    names.sort_unstable();
+
+    assert_eq!(names, grouped);
   }
 }

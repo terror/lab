@@ -322,6 +322,11 @@ export const moments = {
     tier: 'run',
     use: 'You pick a theme that changes the page, so pixels pour down it and clear to show the new one.',
   },
+  'welcome.pour': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'Each step of the welcome pours another color into Lab’s mark.',
+  },
 } as const satisfies Record<`${string}.${string}`, Moment>;
 
 export type MomentId = keyof typeof moments;

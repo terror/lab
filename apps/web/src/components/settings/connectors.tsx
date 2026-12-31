@@ -3,7 +3,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page';
-import { connectorsQueryOptions } from '@/lib/data/connectors';
+import {
+  connectorsQueryOptions,
+  describeSignInError,
+} from '@/lib/data/connectors';
 import { useAddressError } from '@/lib/location';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -11,23 +14,6 @@ import { useState } from 'react';
 
 import { AddConnector, picking } from './add-connector';
 import { ConnectorRow } from './connector-row';
-
-const signInErrors = new Map([
-  [
-    'expired',
-    'Couldn’t sign in to the connector because the sign-in expired. Try again.',
-  ],
-  [
-    'unexpected',
-    'Couldn’t sign in to the connector because the answer came from an unexpected server. Try again.',
-  ],
-]);
-
-function describeSignInError(error: string) {
-  return (
-    signInErrors.get(error) ?? 'Couldn’t sign in to the connector. Try again.'
-  );
-}
 
 export function Connectors() {
   const connectors = useQuery(connectorsQueryOptions);

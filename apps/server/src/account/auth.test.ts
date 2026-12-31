@@ -1,12 +1,15 @@
 import { schema } from '@lab/db';
+import { userDocs } from '@lab/harness';
 import { symmetricDecrypt } from 'better-auth/crypto';
-import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { expect, mock, spyOn, test } from 'bun:test';
+import { eq, ne } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { call, create, raw } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
+import * as docs from '../core/user-docs';
+import { readUserDoc } from '../core/user-docs';
 import { env } from '../env';
 import { access } from './access';
 import { auth, sealOAuthTokens } from './auth';
@@ -192,4 +195,75 @@ test('one person signing in too often does not hold up anyone else', async () =>
   } finally {
     rateLimit.enabled = false;
   }
+});
+
+test('people who just joined wait for their welcome, but the admin doesn’t', async () => {
+  env.LAB_ADMIN_EMAIL = 'admin@welcome.com';
+
+  const { internalAdapter } = await auth.$context;
+
+  const welcome = async (email: string) => {
+    const { user } = await internalAdapter.createOAuthUser(
+      { email, emailVerified: true, name: 'foo' },
+      { accountId: email, providerId: 'google' }
+    );
+
+    return (await readUserDoc(userDocs.preferences, user.id))?.welcome;
+  };
+
+  expect([
+    await welcome('foo@welcome.com'),
+    await welcome('Admin@welcome.com'),
+  ]).toEqual(['waiting', undefined]);
+});
+
+test('someone whose welcome can’t be saved still joins', async () => {
+  spyOn(docs, 'changeUserDoc').mockRejectedValue(new Error('foo'));
+
+  const logged = spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const { internalAdapter } = await auth.$context;
+
+  const join = async (accountId: string) => {
+    const { user } = await internalAdapter.createOAuthUser(
+      { email: `${accountId}@welcome.com`, emailVerified: true, name: 'foo' },
+      { accountId, providerId: 'google' }
+    );
+
+    return user.name;
+  };
+
+  const failed = await join('bar');
+
+  spyOn(docs, 'changeUserDoc').mockReturnValue(new Promise(() => undefined));
+  spyOn(Bun, 'sleep').mockResolvedValue(undefined);
+
+  expect({
+    failed,
+    logged: logged.mock.calls,
+    stuck: await join('baz'),
+  }).toEqual({ failed: 'foo', logged: [[new Error('foo')]], stuck: 'foo' });
+});
+
+test('only an admin whose account is the first one sets up Lab', async () => {
+  env.LAB_ADMIN_EMAIL = 'first@welcome.com';
+
+  const { internalAdapter } = await auth.$context;
+
+  const where = mock(() => ({ limit: async () => [] }));
+
+  spyOn(db, 'select').mockReturnValueOnce({
+    from: () => ({ where }),
+  } as unknown as ReturnType<typeof db.select>);
+
+  const { user } = await internalAdapter.createOAuthUser(
+    { email: env.LAB_ADMIN_EMAIL, emailVerified: true, name: 'foo' },
+    { accountId: 'setup', providerId: 'google' }
+  );
+
+  expect(where).toHaveBeenCalledWith(ne(schema.user.id, user.id));
+
+  expect((await readUserDoc(userDocs.preferences, user.id))?.welcome).toBe(
+    'setup'
+  );
 });

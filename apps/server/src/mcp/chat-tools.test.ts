@@ -1,11 +1,12 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
 import { call, chat, holdTool, settle, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import { chatState } from '../chats/activity';
 import { toConversationId } from '../core/ids';
 
 type Run = Awaited<ReturnType<typeof agent>>;
@@ -141,6 +142,55 @@ test('an agent’s chat can’t touch your memories or other chats, even from a 
     ],
     status: 200,
   });
+});
+
+function isTrash({ name }: { name: string }) {
+  return name === 'trash_list';
+}
+
+test('waiting for a long answer says how far Lab is', async () => {
+  const run = await agent(await signIn(), { changes: true });
+
+  const release = holdTool('trash_list');
+
+  const steps = [
+    { status: 'done', text: 'bar' },
+    { status: 'active', text: 'baz' },
+    { status: 'pending', text: 'qux' },
+  ];
+
+  script(
+    toolCall('plan_update', { steps }),
+    toolCall('trash_list', {}),
+    fauxAssistantMessage('quux')
+  );
+
+  const { id } = await start(run);
+
+  while (!(await chatState(id)).calls.some(isTrash)) {
+    await Bun.sleep(20);
+  }
+
+  const now = Date.now();
+
+  const sleep = spyOn(Bun, 'sleep').mockImplementation(async () => {
+    setSystemTime(new Date(now + 60_000));
+  });
+
+  const early = await run('chat_wait', { chat: id });
+
+  setSystemTime();
+  sleep.mockRestore();
+  release();
+
+  const late = await run('chat_wait', { chat: id });
+
+  expect([early.text, late.text]).toEqual([
+    expect.stringMatching(
+      /^Lab is still working, 6\d seconds after the last message\.\nStep 2 of 3: baz\nRunning now: trash_list\nCall chat_wait again, or chat_stop to stop it\.$/
+    ),
+    'quux',
+  ]);
 });
 
 test('an agent answers questions but not approvals', async () => {

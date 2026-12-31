@@ -385,7 +385,7 @@ test('a chat can be deleted forever while its messages are saved', async () => {
     await tx.insert(schema.messageText).values({
       conversationId: id,
       createdAt: new Date(),
-      entryId: toEntryId(1_000_000),
+      entryId: toEntryId(2_000_000),
       ownerId,
       role: 'user',
       text: 'bar',

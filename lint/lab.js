@@ -58,6 +58,7 @@ const layers = {
     'components/library',
     'components/chats',
     'components/settings',
+    'components/welcome',
     'components/projects',
     'components/scheduled',
     'components/chat',

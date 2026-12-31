@@ -294,6 +294,24 @@ test('nothing is left of the last person when they sign out while the session lo
   ]).toEqual([[], [], [], []]);
 });
 
+test('an answer being kept while someone signs out is removed', async () => {
+  const { readable, writable } = new TransformStream();
+
+  vi.spyOn(window, 'fetch')
+    .mockResolvedValueOnce(new Response(readable))
+    .mockResolvedValueOnce(new Response());
+
+  await send('/api/models');
+  await pause();
+  await send('/api/auth/sign-out', { method: 'POST' });
+  await pause();
+
+  await writable.close();
+  await pause();
+
+  expect(await keptPaths()).toEqual([]);
+});
+
 test('a page and an asset that arrive while something is cleared are kept', async () => {
   const fetch = vi.spyOn(window, 'fetch');
 

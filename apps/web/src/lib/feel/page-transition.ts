@@ -29,7 +29,7 @@ export function transitionTypes(
 
   const paths = [fromLocation.pathname, toLocation.pathname];
 
-  if (paths.includes('/settings')) {
+  if (paths.includes('/settings') || paths.includes('/welcome')) {
     return [covered ? 'cover' : 'screen'];
   }
 
