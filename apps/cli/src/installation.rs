@@ -333,8 +333,10 @@ impl Installation {
 
     println!("Lab is running at {}", self.settings.origin()?)?;
 
-    if let Some(link) = self.setup_link()? {
-      println!("{link}")?;
+    match self.setup_link() {
+      Err(err) => err.warn(),
+      Ok(None) => {}
+      Ok(Some(link)) => println!("{link}")?,
     }
 
     Ok(())

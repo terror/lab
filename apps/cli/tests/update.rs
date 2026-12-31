@@ -420,3 +420,31 @@ bar
   assert!(!test.directory().join("compose.yaml.old").exists());
   assert!(!test.directory().join("lab.old").exists());
 }
+
+#[test]
+fn success_survives_what_comes_after() {
+  let test = Test::new()
+    .answer("curl", DOWNLOAD)
+    .answer("docker compose --file compose.yaml.new --progress", SAVED)
+    .answer(
+      "docker compose logs --no-log-prefix --since",
+      "grep -q LAB_VERSION=foo .env || exit 1",
+    )
+    .answer(
+      "docker compose --profile computer config --images",
+      "exit 1",
+    )
+    .args(["update", "bar"])
+    .settings(UPDATED)
+    .stderr("warning: `docker compose logs --no-log-prefix --since  lab` failed: exit status: 1\n")
+    .stdout(
+      "\
+Updating Lab from foo to bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+Lab is running at http://localhost:3000
+",
+    )
+    .success();
+
+  assert!(!test.directory().join("update.json").exists());
+}
