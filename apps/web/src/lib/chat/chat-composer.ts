@@ -6,7 +6,7 @@ import {
   useUnsentAttachments,
 } from '@/lib/data/attachments';
 import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
-import { conversationsQueryKey } from '@/lib/data/conversations';
+import { refreshChatLists, refreshSummary } from '@/lib/data/conversations';
 import { settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { usePreference } from '@/lib/data/preferences';
 import { settleSkill, useUnsentSkill } from '@/lib/data/skills';
@@ -60,7 +60,8 @@ export function useChatComposer(
         current.filter((quote) => !sent.quotes.includes(quote))
       );
 
-      void queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+      void refreshChatLists(queryClient);
+      void refreshSummary(queryClient, id);
     },
     scope: { id: `composer:${id}` },
   });

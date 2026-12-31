@@ -16,10 +16,7 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
 import { useSampleSupport } from '@/lib/data/capabilities';
-import {
-  conversationsQueryKey,
-  useUnreadChats,
-} from '@/lib/data/conversations';
+import { chatKeys, useUnreadChats } from '@/lib/data/conversations';
 import { scheduledSamples } from '@/lib/data/samples';
 import {
   type ScheduledTask,
@@ -153,7 +150,7 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   const queryClient = useQueryClient();
 
   const run = useScheduleAction(runTask, async ({ task: ran }) => {
-    await queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
+    await queryClient.invalidateQueries({ queryKey: chatKeys.all });
 
     if (ran.conversationId !== null && currentPath() === '/scheduled') {
       await navigate({ params: { id: ran.conversationId }, to: '/c/$id' });

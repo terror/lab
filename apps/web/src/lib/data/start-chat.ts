@@ -6,7 +6,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { Attachment } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
-import { conversationsQueryKey, refreshChatLists } from './conversations';
+import { refreshChatLists } from './conversations';
 import type { DraftId } from './drafts';
 import type { ModelChoice } from './models';
 
@@ -45,9 +45,9 @@ async function createConversation(
   return id;
 }
 
-export const startChatKey = [...conversationsQueryKey, 'start'];
+export const startChatKey = ['start-chat'];
 
-const backgroundChatKey = [...conversationsQueryKey, 'background'];
+const backgroundChatKey = ['start-background-chat'];
 
 export function useStartChat({
   background = false,

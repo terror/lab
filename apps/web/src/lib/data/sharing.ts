@@ -8,7 +8,7 @@ import {
   markActive,
 } from './chats';
 import { call, client } from './client';
-import { conversationsQueryKey, useActiveChats } from './conversations';
+import { chatKeys, useActiveChats } from './conversations';
 import { useRefreshMutation } from './mutations';
 
 export type ChatPerson = InferResponseType<
@@ -28,7 +28,7 @@ export function useWorkspacePeople() {
 }
 
 export const sharedChatsQueryOptions = queryOptions({
-  queryKey: [...conversationsQueryKey, 'shared'],
+  queryKey: [...chatKeys.lists, 'shared'],
   queryFn: ({ signal }) =>
     call(client.conversations.shared.$get(undefined, { init: { signal } })),
 });
@@ -65,7 +65,7 @@ export function useChatPeopleUpdate(id: number) {
           param: { id: String(id) },
         })
       ),
-    { invalidate: [conversationsQueryKey] }
+    { invalidate: [chatKeys.all] }
   );
 }
 

@@ -1,3 +1,4 @@
+import { chatKeys } from '@/lib/data/conversations';
 import { createQueryClient } from '@/lib/data/query-client';
 import { renderHookWithQuery, sent, stubFetch } from '@/test/helpers';
 import { type FollowUp, defaultPreferences } from '@lab/protocol/preferences';
@@ -155,4 +156,33 @@ test('messages steer or queue as set in settings', async () => {
     [true],
     [false],
   ]);
+});
+
+test('sending refreshes the lists and its own chat, not apps and documents', async () => {
+  stubFetch(() => Response.json({}));
+
+  const client = createQueryClient();
+
+  const { result } = await renderHookWithQuery(
+    () => useChatComposer(5),
+    client
+  );
+
+  const keys = [
+    [...chatKeys.lists, 'foo'],
+    chatKeys.summary(5),
+    chatKeys.summary(6),
+    [...chatKeys.artifacts, 5, 'foo'],
+    [...chatKeys.documents, 5],
+  ];
+
+  for (const key of keys) {
+    client.setQueryData(key, 'bar');
+  }
+
+  result.current.send({ attachments: [], content: 'foo', quotes: [] });
+
+  await expect
+    .poll(() => keys.map((key) => client.getQueryState(key)?.isInvalidated))
+    .toEqual([true, true, false, false, false]);
 });

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { connectorsQueryOptions } from './connectors';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { libraryQueryKey } from './library';
 import { memoryQueryOptions } from './memory';
 import { invalidateAll } from './mutations';
@@ -14,7 +14,7 @@ import { trashQueryKey } from './trash';
 import { usageQueryKey } from './usage';
 
 const agentWritable = [
-  conversationsQueryKey,
+  chatKeys.all,
   trashQueryKey,
   connectorsQueryOptions.queryKey,
   memoryQueryOptions.queryKey,

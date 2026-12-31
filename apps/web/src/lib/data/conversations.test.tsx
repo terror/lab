@@ -7,7 +7,7 @@ import {
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
-import { useConversations } from './conversations';
+import { chatKeys, useConversations } from './conversations';
 import { loadedItems } from './paged-list';
 
 test('a list loads again only when a chat starts, gets a title or ends', async () => {
@@ -49,7 +49,7 @@ test('a list loads again only when a chat starts, gets a title or ends', async (
   ) => {
     Object.assign(state, { active, activity });
 
-    await client.refetchQueries({ queryKey: ['conversations', 'active'] });
+    await client.refetchQueries({ queryKey: [...chatKeys.lists, 'active'] });
 
     await expect.poll(row).toEqual(expected);
   };

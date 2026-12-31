@@ -1,4 +1,5 @@
 import '@/index.css';
+import { chatKeys } from '@/lib/data/conversations';
 import { renderWithQuery, requestUrl, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
@@ -90,7 +91,7 @@ test('answering refreshes which chats need you', async () => {
 
   const client = new QueryClient();
 
-  client.setQueryData(['conversations', 'unread'], { foo: 'bar' });
+  client.setQueryData([...chatKeys.lists, 'unread'], { foo: 'bar' });
 
   const { screen } = await renderWithQuery(
     <QuestionCard
@@ -108,7 +109,7 @@ test('answering refreshes which chats need you', async () => {
 
   await expect
     .poll(
-      () => client.getQueryState(['conversations', 'unread'])?.isInvalidated
+      () => client.getQueryState([...chatKeys.lists, 'unread'])?.isInvalidated
     )
     .toBe(true);
 });

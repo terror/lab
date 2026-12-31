@@ -2,7 +2,7 @@ import type { TweakValues } from '@lab/app-kit/tweaks';
 import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 
 import { call, callIfFound, client } from './client';
-import { conversationsQueryKey } from './conversations';
+import { chatKeys } from './conversations';
 import { libraryQueryKey } from './library';
 import { useRefreshMutation } from './mutations';
 
@@ -63,7 +63,7 @@ function artifactKey(
   conversationId: number | undefined,
   artifactId: string | undefined
 ) {
-  return [...conversationsQueryKey, conversationId, 'artifacts', artifactId];
+  return [...chatKeys.artifacts, conversationId, artifactId];
 }
 
 export function useArtifactVersions(
@@ -129,7 +129,7 @@ export function useRestoreVersion(conversationId: number, artifactId: string) {
           },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+    { invalidate: [chatKeys.all, libraryQueryKey] }
   );
 }
 
@@ -142,7 +142,7 @@ export function useRenameArtifact(conversationId: number, artifactId: string) {
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+    { invalidate: [chatKeys.all, libraryQueryKey] }
   );
 }
 
@@ -155,7 +155,7 @@ export function useSaveTweaks(conversationId: number, artifactId: string) {
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+    { invalidate: [chatKeys.all, libraryQueryKey] }
   );
 }
 
@@ -167,7 +167,7 @@ export function useCopyArtifact(conversationId: number, artifactId: string) {
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey] }
+    { invalidate: [chatKeys.all, libraryQueryKey] }
   );
 }
 
@@ -237,7 +237,7 @@ export function useDeleteApp(
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey], onSuccess }
+    { invalidate: [chatKeys.all, libraryQueryKey], onSuccess }
   );
 }
 
@@ -253,6 +253,6 @@ export function useLeaveApp(
           param: { artifactId, id: String(conversationId) },
         })
       ),
-    { invalidate: [conversationsQueryKey, libraryQueryKey], onSuccess }
+    { invalidate: [chatKeys.all, libraryQueryKey], onSuccess }
   );
 }

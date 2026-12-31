@@ -26,23 +26,24 @@ import { usePreference } from './preferences';
 
 export type ConversationSort = z.infer<typeof sortSchema>;
 
-export const conversationsQueryKey = ['conversations'];
+const chats = ['conversations'];
 
-const summaryKey = 'summary';
+export const chatKeys = {
+  all: chats,
+  artifacts: [...chats, 'artifacts'],
+  documents: [...chats, 'documents'],
+  lists: [...chats, 'lists'],
+  summary: (id: number | undefined) => [...chats, 'summary', id],
+};
 
 export const OPENING_FRESH_MS = 5_000;
 
 export function refreshChatLists(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({
-    predicate: ({ queryKey }) => queryKey[1] !== summaryKey,
-    queryKey: conversationsQueryKey,
-  });
+  return queryClient.invalidateQueries({ queryKey: chatKeys.lists });
 }
 
 export function refreshSummary(queryClient: QueryClient, id: number) {
-  return queryClient.invalidateQueries({
-    queryKey: [...conversationsQueryKey, summaryKey, id],
-  });
+  return queryClient.invalidateQueries({ queryKey: chatKeys.summary(id) });
 }
 
 export type ChatScope =
@@ -68,7 +69,7 @@ export function conversationsQueryOptions(
   sort: ConversationSort
 ) {
   return infiniteQueryOptions({
-    queryKey: [...conversationsQueryKey, scope, sort],
+    queryKey: [...chatKeys.lists, scope, sort],
     queryFn: ({ pageParam, signal }) =>
       call(
         client.conversations.$get(
@@ -79,7 +80,7 @@ export function conversationsQueryOptions(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: ({ next }) => next ?? undefined,
     placeholderData: (previous, query) =>
-      query && hashKey([query.queryKey[1]]) === hashKey([scope])
+      query && hashKey([query.queryKey[2]]) === hashKey([scope])
         ? previous
         : undefined,
     select: ({ pages }) => pages.flatMap(({ conversations }) => conversations),
@@ -98,7 +99,7 @@ function loadSummary(id: number, signal: AbortSignal) {
 
 export function conversationSummaryQueryOptions(id: number | undefined) {
   return queryOptions({
-    queryKey: [...conversationsQueryKey, summaryKey, id],
+    queryKey: chatKeys.summary(id),
     queryFn:
       id === undefined ? skipToken : ({ signal }) => loadSummary(id, signal),
     refetchInterval: ({ state }) => (state.data?.running ? 2_000 : false),
@@ -112,7 +113,7 @@ export function useConversationSummary(id: number | undefined) {
 }
 
 export const unreadChatsQueryOptions = queryOptions({
-  queryKey: [...conversationsQueryKey, 'unread'],
+  queryKey: [...chatKeys.lists, 'unread'],
   queryFn: ({ signal }) =>
     call(client.conversations.unread.$get(undefined, { init: { signal } })),
   refetchInterval: ({ state }) =>
@@ -137,7 +138,7 @@ export function useUnreadChats() {
 }
 
 const activeChatsQueryOptions = queryOptions({
-  queryKey: [...conversationsQueryKey, 'active'],
+  queryKey: [...chatKeys.lists, 'active'],
   queryFn: ({ signal }) =>
     call(client.conversations.active.$get(undefined, { init: { signal } })),
   refetchInterval: ({ state }) =>

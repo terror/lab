@@ -6,7 +6,7 @@ import {
 
 import {
   type ListedChat,
-  conversationsQueryKey,
+  chatKeys,
   pinned,
   recent,
   useConversationSummary,
@@ -39,7 +39,7 @@ export function useChatTitle(id: number | undefined) {
   return [recent, pinned]
     .flatMap((scope) =>
       queryClient.getQueriesData<InfiniteData<{ conversations: ListedChat[] }>>(
-        { queryKey: [...conversationsQueryKey, scope] }
+        { queryKey: [...chatKeys.lists, scope] }
       )
     )
     .flatMap(([, data]) => data?.pages ?? [])
