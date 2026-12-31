@@ -37,6 +37,8 @@ export function SwipeBack({
       page.style.transform = `translateX(${by * 100}%)`;
     };
 
+    let slide: Animation | undefined;
+
     const stop = watchSwipe(page, {
       direction: 'right',
       onEnd: (completed) => {
@@ -44,7 +46,7 @@ export function SwipeBack({
 
         move(completed ? 1 : 0);
 
-        const slide = page.animate(
+        slide = page.animate(
           { transform: [from, page.style.transform] },
           SLIDE
         );
@@ -65,6 +67,7 @@ export function SwipeBack({
 
     return () => {
       stop();
+      slide?.cancel();
       page.style.removeProperty('transform');
       setPulled(undefined);
     };
