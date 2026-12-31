@@ -23,15 +23,15 @@ export function useAppFrame({
     chatless ? artifactId : undefined
   );
 
-  const onCall = useMemo(
+  const call = useMemo(
     () => artifactCalls(conversationId, artifactId, reader),
     [artifactId, conversationId, reader]
   );
 
-  const onWatch = useCallback(
+  const watch = useCallback(
     (onSaved: OnSaved) => followSaves(conversationId, artifactId, onSaved),
     [artifactId, conversationId]
   );
 
-  return html === undefined ? undefined : { html, onCall, onWatch };
+  return html === undefined ? undefined : { html, on: { call, watch } };
 }

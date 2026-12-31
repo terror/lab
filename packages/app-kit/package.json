@@ -11,6 +11,7 @@
     "./kit": "./src/kit.ts",
     "./kit.css": "./src/kit.css",
     "./lab.js": "./src/lab.js",
+    "./messages": "./src/messages.ts",
     "./picker.js": "./src/frame/picker.js",
     "./runner.js": "./src/frame/runner.js",
     "./tester.js": "./src/frame/tester.js",
