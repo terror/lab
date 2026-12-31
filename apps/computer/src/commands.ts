@@ -83,8 +83,10 @@ export function openCommands(processes: Processes) {
 
   return {
     end: (home: Home) => {
-      for (const { home: owner, pid } of commands.values()) {
-        if (owner.path === home.path) {
+      for (const { exitCode, home: owner, pid } of commands.values()) {
+        const running = exitCode === undefined || !processes.separate;
+
+        if (running && owner.path === home.path) {
           stop(pid);
         }
       }
