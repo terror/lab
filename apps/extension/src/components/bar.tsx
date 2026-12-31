@@ -1,6 +1,6 @@
 import { useAdding } from '@/lib/adding';
 import type { PanelFiles } from '@lab/protocol/extension';
-import { FilePlus, SquareArrowOutUpRight } from 'lucide-react';
+import { Camera, FilePlus, SquareArrowOutUpRight } from 'lucide-react';
 import { browser } from 'wxt/browser';
 
 import { Button } from './ui/button';
@@ -12,15 +12,29 @@ export function Bar({
   address: string;
   onAdd: ((added: PanelFiles) => void) | undefined;
 }) {
-  const { addPage, problem, reading } = useAdding(address, onAdd);
+  const { addPage, addScreenshot, problem, reading } = useAdding(
+    address,
+    onAdd
+  );
 
   return (
     <header>
-      <div className='flex items-center justify-between px-2 pt-2'>
+      <div className='flex items-center px-2 pt-2'>
         <Button disabled={!onAdd || reading} onClick={addPage} variant='quiet'>
           <FilePlus aria-hidden='true' />
           {reading ? 'Reading…' : 'Add this page'}
         </Button>
+        <Button
+          aria-label='Add a screenshot'
+          disabled={!onAdd || reading}
+          onClick={addScreenshot}
+          size='icon'
+          title='Add a screenshot'
+          variant='quiet'
+        >
+          <Camera aria-hidden='true' />
+        </Button>
+        <span className='flex-1' />
         <Button
           aria-label='Open in a tab'
           onClick={() => void browser.tabs.create({ url: address })}

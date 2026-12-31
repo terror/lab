@@ -207,16 +207,42 @@ export async function allowPages() {
   }
 }
 
-export async function readOpenPage(allowed: boolean) {
+async function openTab(allowed: boolean) {
   if (!allowed) {
     await allowPages();
   }
 
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
 
-  if (!tab) {
+  if (!tab?.url || !/^https?:/.test(tab.url)) {
     throw new Error(UNREADABLE);
   }
 
-  return readTab(tab);
+  return { ...tab, url: tab.url };
+}
+
+export async function readOpenPage(allowed: boolean) {
+  return readTab(await openTab(allowed));
+}
+
+export async function takeScreenshot(allowed: boolean): Promise<PanelFiles> {
+  const { title, url, windowId } = await openTab(allowed);
+
+  const taken = await browser.tabs
+    .captureVisibleTab(windowId, { format: 'png' })
+    .catch(() => undefined);
+
+  if (!taken) {
+    throw new Error('Couldn’t take a screenshot. Try again.');
+  }
+
+  const image = await fetch(taken).then((response) => response.blob());
+
+  const file = new File(
+    [image],
+    fileName(`Screenshot of ${title || new URL(url).hostname}`, url, 'png'),
+    { type: 'image/png' }
+  );
+
+  return { files: [file], source: url };
 }

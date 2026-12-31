@@ -3,7 +3,13 @@ import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 
 import { useReadsPages } from './access';
 import { type Capture, onCapture } from './capture';
-import { Blocked, allowPages, readOpenPage, readsPages } from './page';
+import {
+  Blocked,
+  allowPages,
+  readOpenPage,
+  readsPages,
+  takeScreenshot,
+} from './page';
 import { readCapture } from './read-capture';
 
 type Problem = { address: string; allow?: () => void; text: string };
@@ -57,6 +63,7 @@ export function useAdding(
 
   return {
     addPage: () => add(readOpenPage(allowed)),
+    addScreenshot: () => add(takeScreenshot(allowed)),
     problem: problem?.address === address ? problem : undefined,
     reading,
   };
