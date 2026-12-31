@@ -1,5 +1,7 @@
 use {super::*, pretty_assertions::assert_eq};
 
+static PROGRAMS: Mutex<()> = Mutex::new(());
+
 const SETTINGS: &str = "LAB_ORIGIN=http://localhost:3000\nLAB_PORT=1\nLAB_VERSION=foo\n";
 
 pub(crate) struct Test {
@@ -54,6 +56,8 @@ impl Test {
 
     let path = self.directory().join("bin").join(name);
 
+    let _guard = PROGRAMS.lock().unwrap();
+
     fs::write(
       &path,
       format!(
@@ -72,9 +76,14 @@ impl Test {
 
     fs::create_dir(directory.join("backups")).unwrap();
     fs::create_dir(directory.join("bin")).unwrap();
-    fs::copy(env!("CARGO_BIN_EXE_lab"), directory.join("lab")).unwrap();
     fs::write(directory.join(".env"), SETTINGS).unwrap();
     fs::write(directory.join("compose.yaml"), "foo").unwrap();
+
+    {
+      let _guard = PROGRAMS.lock().unwrap();
+
+      fs::copy(env!("CARGO_BIN_EXE_lab"), directory.join("lab")).unwrap();
+    }
 
     Self {
       answers: Vec::new(),
@@ -105,7 +114,9 @@ impl Test {
     self.install("curl");
     self.install("docker");
 
-    let output = Command::new(self.directory().join("lab"))
+    let mut command = Command::new(self.directory().join("lab"));
+
+    command
       .args(&self.arguments)
       .current_dir("/")
       .env_clear()
@@ -114,8 +125,17 @@ impl Test {
         "PATH",
         format!("{}:/bin:/usr/bin", self.directory().join("bin").display()),
       )
-      .output()
-      .unwrap();
+      .stderr(Stdio::piped())
+      .stdin(Stdio::null())
+      .stdout(Stdio::piped());
+
+    let child = {
+      let _guard = PROGRAMS.lock().unwrap();
+
+      command.spawn().unwrap()
+    };
+
+    let output = child.wait_with_output().unwrap();
 
     assert_eq!(str::from_utf8(&output.stderr).unwrap(), self.stderr);
     assert_eq!(str::from_utf8(&output.stdout).unwrap(), self.stdout);
