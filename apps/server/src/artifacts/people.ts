@@ -105,11 +105,14 @@ export async function leaveApp(
   id: ConversationId,
   artifactId: string
 ) {
-  await db
+  const [left] = await db
     .delete(table)
-    .where(and(sharing(id, artifactId), eq(table.userId, userId)));
+    .where(and(sharing(id, artifactId), eq(table.userId, userId)))
+    .returning({ id: table.artifactId });
 
   closeStreams(userId);
+
+  return left;
 }
 
 async function followedApps(userId: string, terms: readonly string[]) {

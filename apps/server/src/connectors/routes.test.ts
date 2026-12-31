@@ -12,6 +12,7 @@ import {
   chat,
   ran,
   raw,
+  saying,
   settle,
   toolDetails,
   toolOutputs,
@@ -24,6 +25,7 @@ import { chatState } from '../chats/activity';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import { env } from '../env';
+import { table } from '../http/table';
 import { type ConnectorState, retryConnectors } from './connections';
 
 afterEach(clearConnectors);
@@ -108,6 +110,79 @@ test('connectors can be turned off, renamed only to unique names, and deleted', 
       ({ name }: { name: string }) => name
     )
   ).toEqual(['Bar']);
+});
+
+test('commands add, rename, turn off and delete connectors', async () => {
+  const headers = await signInAdmin();
+
+  const say = saying(headers);
+
+  const list = async () => say('connector_list', 'GET', '/connectors');
+
+  const empty = await list();
+
+  const added = await say('connector_add', 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const { body } = await call(headers, 'GET', '/connectors');
+
+  const id = String(body.connectors[0].id);
+
+  const path = `/connectors/${id}`;
+
+  const shown = (name: string, state: string) =>
+    table(['Connector', 'Name', 'State'], [[id, name, state]], '');
+
+  expect([
+    empty,
+    added,
+    await say('connector_rename', 'PATCH', path, { name: 'Bar' }),
+    await say('connector_turn_off', 'PATCH', path, { enabled: false }),
+    await say('connector_turn_on', 'PATCH', path, { enabled: true }),
+    await say('connector_reconnect', 'POST', `${path}/reconnect`),
+    await say('connector_delete', 'DELETE', path),
+    await say('connector_delete', 'DELETE', path),
+  ]).toEqual([
+    'No connectors yet',
+    shown('Foo', 'Connected, 2 tools'),
+    shown('Bar', 'Connected, 2 tools'),
+    shown('Bar', 'Off'),
+    shown('Bar', 'Connected, 2 tools'),
+    shown('Bar', 'Connected, 2 tools'),
+    'No connectors yet',
+    '{"error":"Connector not found"}',
+  ]);
+});
+
+test('commands say what a connector needs', async () => {
+  const headers = await signInAdmin();
+
+  const say = saying(headers);
+
+  const keyed = track(serveKeyedMcp('bar'));
+
+  const protectedMcp = track(serveProtectedMcp());
+
+  await call(headers, 'POST', '/connectors', {
+    apiKey: 'wrong',
+    name: 'Foo',
+    url: keyed.url,
+  });
+
+  const shown = await say('connector_add', 'POST', '/connectors', {
+    name: 'Bar',
+    url: protectedMcp.url,
+  });
+
+  expect(
+    shown?.split('\n').map((line: string) => line.split(/ {2,}/).slice(1))
+  ).toEqual([
+    ['Name', 'State'],
+    ['Foo', 'This API key doesn’t work. Change it in Settings'],
+    ['Bar', 'Sign in to it in Settings'],
+  ]);
 });
 
 test('a connector needs a full URL', async () => {

@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { words } from '../core/text';
+import { commands } from '../http/command';
+import { table } from '../http/table';
 import { positiveId, searchText, validator } from '../http/validator';
 import { arrangeHome, homeApps } from './home';
 import { openApps } from './people';
@@ -52,9 +54,38 @@ export const homeScreen = new Hono()
     return c.body(null, 204);
   });
 
+const appList = commands(
+  'See your apps',
+  z.object({
+    apps: z.array(
+      z.object({
+        artifactId: z.string(),
+        conversationId: z.number(),
+        from: z.string().nullable(),
+        title: z.string(),
+      })
+    ),
+  }),
+  {
+    about: 'See the apps you can open',
+    name: 'app_list',
+    show: ({ apps }) =>
+      table(
+        ['Chat', 'App', 'Title', ''],
+        apps.map(({ artifactId, conversationId, from, title }) => [
+          String(conversationId),
+          artifactId,
+          title,
+          from === null ? '' : `From ${from}`,
+        ]),
+        'No apps yet'
+      ),
+  }
+);
+
 export const libraryApps = new Hono()
   .use(requireUser)
-  .get('/', listing, async (c) => {
+  .get('/', appList, listing, async (c) => {
     const { search } = c.req.valid('query');
 
     return c.json({

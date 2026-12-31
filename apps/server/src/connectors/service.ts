@@ -40,11 +40,17 @@ export const connectorKeyField = z
 
 export const connectorFields = z.object({
   apiKey: connectorKeyField.optional(),
-  name: plainText.trim().min(1).max(CONNECTOR_NAME_LENGTH),
-  url: z.url({
-    error: 'Enter a full URL, like https://example.com/mcp',
-    protocol: /^https?$/,
-  }),
+  name: plainText
+    .trim()
+    .min(1)
+    .max(CONNECTOR_NAME_LENGTH)
+    .describe('What to call the connector'),
+  url: z
+    .url({
+      error: 'Enter a full URL, like https://example.com/mcp',
+      protocol: /^https?$/,
+    })
+    .describe('Address of its MCP server'),
 });
 
 export async function listConnectors(ownerId: string) {

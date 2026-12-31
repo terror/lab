@@ -3,7 +3,7 @@ use super::*;
 pub(crate) struct Help(clap::Command);
 
 impl Help {
-  const GROUPS: [(&str, &[&str]); 11] = [
+  const GROUPS: [(&str, &[&str]); 12] = [
     (
       "Run Lab",
       &[
@@ -21,7 +21,8 @@ impl Help {
     ("Add to it", &["computer", "dictation", "searxng"]),
     ("Chats", &["ask", "chats", "search", "trash"]),
     ("Projects", &["projects"]),
-    ("What Lab knows", &["memory", "skills"]),
+    ("Apps and files", &["apps", "library"]),
+    ("What Lab knows", &["memory", "skills", "connectors"]),
     ("Scheduled tasks", &["schedules"]),
     ("People", &["people"]),
     ("Models", &["models", "providers"]),

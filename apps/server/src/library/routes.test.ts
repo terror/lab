@@ -4,9 +4,18 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { branch, call, chat, entries, raw, upload } from '../../test/client';
+import {
+  branch,
+  call,
+  chat,
+  entries,
+  raw,
+  saying,
+  upload,
+} from '../../test/client';
 import { png } from '../../test/computer';
 import { db } from '../core/db';
+import { table } from '../http/table';
 import { libraryPipeline } from './items';
 
 type Item = Record<string, unknown> & { id: number; name: string };
@@ -110,6 +119,43 @@ test('attachments are collected into the library', async () => {
     disposition: "attachment; filename*=UTF-8''foo.png",
     type: 'image/png',
   });
+});
+
+test('commands list the library and search it', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const empty = await say('library_list', 'GET', '/library?limit=20');
+
+  const id = await chat(headers, {
+    attachments: [
+      { name: 'bar.txt', text: 'bar', type: 'file' },
+      { name: 'baz.md', text: 'baz', type: 'file' },
+    ],
+    content: 'foo',
+  });
+
+  const shown = (...names: string[]) =>
+    table(
+      ['Chat', 'Name'],
+      names.map((name) => [String(id), name]),
+      ''
+    );
+
+  expect([
+    empty,
+    await say('library_list', 'GET', '/library?limit=20'),
+    await say('library_list', 'GET', '/library?limit=1'),
+    await say('library_search', 'GET', '/library?limit=20&search=baz'),
+    await say('library_search', 'GET', '/library?limit=20&search=qux'),
+  ]).toEqual([
+    'Nothing in your library yet',
+    shown('bar.txt', 'baz.md'),
+    `${shown('bar.txt')}\n\nThere are more. Add \`--limit 100\`, or search for a name.`,
+    shown('baz.md'),
+    'Nothing found',
+  ]);
 });
 
 test('text extracted from a document downloads as a text file', async () => {
