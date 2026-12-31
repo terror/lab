@@ -7,7 +7,14 @@ import * as React from 'react';
 import { flushSync } from 'react-dom';
 
 import { useReturnFocus } from './return-focus';
-import { type Side, pull, release, sizeOf, watchSwipeAway } from './swipe-away';
+import {
+  type Side,
+  pull,
+  release,
+  reset,
+  sizeOf,
+  watchSwipeAway,
+} from './swipe-away';
 import { keepOpenForToasts } from './toast-clicks';
 
 const SheetContext = React.createContext<
@@ -31,6 +38,7 @@ function useSheet() {
 
 function Sheet({
   onOpenChange,
+  open,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const content = React.useRef<HTMLDivElement>(null);
@@ -41,11 +49,18 @@ function Sheet({
     [onOpenChange]
   );
 
+  React.useLayoutEffect(() => {
+    if (open) {
+      reset({ content, overlay });
+    }
+  }, [open]);
+
   return (
     <SheetContext value={sheet}>
       <SheetPrimitive.Root
         data-slot='sheet'
         onOpenChange={onOpenChange}
+        open={open}
         {...props}
       />
     </SheetContext>
