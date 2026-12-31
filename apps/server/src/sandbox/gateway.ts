@@ -12,6 +12,8 @@ const HEAD_BYTES = 64_000;
 
 const HEAD_MS = 30_000;
 
+const CONNECT_MS = 30_000;
+
 const downloads = [
   'codeload.github.com',
   'files.pythonhosted.org',
@@ -192,18 +194,31 @@ async function levelFor(
   }
 }
 
-async function dial({ host, port, tls }: Site) {
-  const address = await resolveAddress(host, isPrivateAddress);
-
+export function open(
+  address: string,
+  { host, port, tls }: Site,
+  timeoutMs = CONNECT_MS
+) {
   const { promise, reject, resolve } = Promise.withResolvers<Socket>();
 
   const socket: Socket = tls
     ? secure({ host: address, port, servername: host }, () => resolve(socket))
     : connect({ host: address, port }, () => resolve(socket));
 
-  socket.once('error', () => reject(new Error(`Couldn’t reach ${host}.`)));
+  const fail = () => {
+    reject(new Error(`Couldn’t reach ${host}.`));
+    socket.destroy();
+  };
 
-  return promise;
+  const timer = setTimeout(fail, timeoutMs);
+
+  socket.once('error', fail);
+
+  return promise.finally(() => clearTimeout(timer));
+}
+
+async function dial(site: Site) {
+  return open(await resolveAddress(site.host, isPrivateAddress), site);
 }
 
 export function openGateway(secret: string, reach = dial) {
