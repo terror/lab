@@ -80,3 +80,18 @@ test('the budget flask reads what share of the budget is spent', async () => {
   await expect.element(meter).toHaveAttribute('aria-valuenow', '80');
   await expect.element(meter).toHaveAttribute('data-tone', 'near');
 });
+
+test('a budget that is too high says so under the field', async () => {
+  stubFetch((_, init) =>
+    init?.method === 'PUT'
+      ? Response.json({ error: 'foo' }, { status: 400 })
+      : Response.json({ limit: null, spent: 0 })
+  );
+
+  const { screen } = await renderWithQuery(<BudgetPanel />);
+
+  await screen.getByRole('spinbutton').fill('1000001');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect.element(screen.getByRole('alert')).toHaveTextContent('foo');
+});

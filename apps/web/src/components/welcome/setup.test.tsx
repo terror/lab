@@ -73,3 +73,21 @@ test('a provider connects in place, also when the list can’t be loaded again',
 
   await expect.poll(() => client.getMutationCache().getAll()).toEqual([]);
 });
+
+test('a key that isn’t accepted says why beside it', async () => {
+  stubFetch((_, init) =>
+    init?.method === 'PUT'
+      ? Response.json({ error: 'foo' }, { status: 400 })
+      : Response.json({
+          providers: [{ ...provider, id: 'anthropic', name: 'Anthropic' }],
+        })
+  );
+
+  const { screen } = await renderWithQuery(<EditedSetup />);
+
+  await screen.getByRole('button', { name: 'Connect Anthropic' }).click();
+  await screen.getByLabelText('API key').fill('bar');
+  await screen.getByRole('button', { name: 'Save' }).click();
+
+  await expect.element(screen.getByRole('alert')).toHaveTextContent('foo');
+});

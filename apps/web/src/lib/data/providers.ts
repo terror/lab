@@ -35,11 +35,13 @@ export async function removeProviderKey(id: string) {
 }
 
 export function useProviderUpdate<T = void>(
-  mutationFn: (value: T) => Promise<void>
+  mutationFn: (value: T) => Promise<void>,
+  fieldStatuses?: readonly number[]
 ) {
   return useRefreshMutation(mutationFn, {
     gcTime: 0,
     networkMode: 'always',
+    fieldStatuses,
     onSuccess: (_, queryClient) =>
       invalidateAll(queryClient, [
         providersQueryOptions.queryKey,
