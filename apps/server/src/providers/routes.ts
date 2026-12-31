@@ -8,6 +8,7 @@ import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
+import { speechProviders } from '../dictation/own-speech';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
 import { keyParam, validator } from '../http/validator';
@@ -30,7 +31,11 @@ const connection = validator(
 
 type Entry = {
   about?: string;
-  check?: (address: string, key: string) => Promise<string>;
+  check?: (
+    address: string,
+    key: string,
+    settings: Record<string, string>
+  ) => Promise<string>;
   fields: Field[];
   id: string;
   name: string;
@@ -63,6 +68,11 @@ const providerKinds = [
     label: 'Maps',
     providers: (): Entry[] =>
       placeProviders.map(({ id, name }) => ({ fields: [keyField], id, name })),
+  },
+  {
+    id: 'dictation',
+    label: 'Dictation',
+    providers: (): Entry[] => speechProviders,
   },
   {
     id: 'computer',
@@ -150,7 +160,7 @@ const providers = new Hono()
     );
 
     if (check) {
-      env.address = await check(env.address ?? '', apiKey ?? NO_KEY);
+      env.address = await check(env.address ?? '', apiKey ?? NO_KEY, env);
     }
 
     await credentials.modify(id, async () => ({

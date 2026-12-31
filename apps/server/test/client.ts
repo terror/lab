@@ -216,6 +216,21 @@ export async function spent(id: ConversationId, cost = 2) {
   });
 }
 
+export async function dictate(headers: Headers, type: string) {
+  const form = new FormData();
+
+  form.set('audio', new File(['foo'], 'foo'));
+  form.set('type', type);
+
+  const response = await app.request('/api/dictation', {
+    body: form,
+    headers,
+    method: 'POST',
+  });
+
+  return [response.status, await response.json()];
+}
+
 export async function connectProvider(headers: Headers, id: string) {
   await call(headers, 'PUT', `/providers/${id}`, {
     apiKey: 'qux',

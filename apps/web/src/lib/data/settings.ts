@@ -104,6 +104,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
   ],
   providers: [
     'api keys',
+    'dictation',
     'exa',
     'local models',
     'models',

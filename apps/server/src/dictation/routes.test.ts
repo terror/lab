@@ -1,24 +1,8 @@
 import { expect, spyOn, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, connectProvider } from '../../test/client';
-import app from '../app';
+import { call, connectProvider, dictate } from '../../test/client';
 import { env } from '../env';
-
-async function dictate(headers: Headers, type: string) {
-  const form = new FormData();
-
-  form.set('audio', new File(['foo'], 'foo'));
-  form.set('type', type);
-
-  const response = await app.request('/api/dictation', {
-    body: form,
-    headers,
-    method: 'POST',
-  });
-
-  return [response.status, await response.json()];
-}
 
 test('recordings are written down through the gateway', async () => {
   const headers = await signIn();
@@ -56,16 +40,16 @@ test('recordings are written down through the gateway', async () => {
     missing,
   }).toEqual({
     body: JSON.stringify({ audio: 'Zm9v', mediaType: 'audio/mp4' }),
-    connected: [{ available: true }, [200, { text: 'bar' }], 400],
+    connected: [{ available: true, own: false }, [200, { text: 'bar' }], 400],
     failed: [502, { error: 'Couldn’t write down what you said. Try again.' }],
     key: 'Bearer qux',
     missing: [
-      { available: false },
+      { available: false, own: false },
       [
         409,
         {
           error:
-            'Dictation needs a Vercel AI Gateway key. The admin can add one in Settings → Providers.',
+            'Dictation needs a speech server or a Vercel AI Gateway key. The admin can add one in Settings → Providers.',
         },
       ],
     ],

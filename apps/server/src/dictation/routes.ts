@@ -5,8 +5,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
-import { checkSpend } from '../usage/spend';
-import { canTranscribe, transcribe } from './service';
+import { dictationStatus, transcribe } from './service';
 
 const recording = validator(
   'form',
@@ -26,11 +25,9 @@ const recording = validator(
 
 const dictation = new Hono()
   .use(requireUser)
-  .get('/', async (c) => c.json({ available: await canTranscribe() }))
+  .get('/', async (c) => c.json(await dictationStatus()))
   .post('/', rateLimit('dictation'), recording, async (c) => {
     const { id } = c.get('user');
-
-    await checkSpend(id);
 
     const { audio, type } = c.req.valid('form');
 

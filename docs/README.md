@@ -19,6 +19,8 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   files, next to Lab or in the cloud.
 - [Search the web](start/search.md): Use Exa, with or without a key, or run your
   own search with SearXNG.
+- [Dictate messages](start/dictation.md): Where your voice goes, and how to keep
+  it at home.
 
 ## Look after it
 

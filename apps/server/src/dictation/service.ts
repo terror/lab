@@ -6,6 +6,8 @@ import { apiKey } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { charge } from '../usage/helpers';
+import { checkSpend } from '../usage/spend';
+import { ownSpeech, transcribeHere } from './own-speech';
 
 const URL = 'https://ai-gateway.vercel.sh/v4/ai/transcription-model';
 
@@ -24,8 +26,10 @@ const resultSchema = z.object({
   text: z.string(),
 });
 
-export async function canTranscribe() {
-  return (await apiKey(PROVIDER)) !== undefined;
+export async function dictationStatus() {
+  const own = (await ownSpeech()) !== undefined;
+
+  return { available: own || (await apiKey(PROVIDER)) !== undefined, own };
 }
 
 async function request(key: string, audio: File, mediaType: string) {
@@ -66,7 +70,7 @@ async function recordDictation(ownerId: string, seconds: number) {
   });
 }
 
-export async function transcribe(
+async function transcribeHosted(
   ownerId: string,
   audio: File,
   mediaType: string
@@ -76,20 +80,40 @@ export async function transcribe(
   if (key === undefined) {
     throw new HTTPException(409, {
       message:
-        'Dictation needs a Vercel AI Gateway key. The admin can add one in Settings → Providers.',
+        'Dictation needs a speech server or a Vercel AI Gateway key. The admin can add one in Settings → Providers.',
     });
   }
 
-  try {
-    const { durationInSeconds, text } = await request(key, audio, mediaType);
+  await checkSpend(ownerId);
 
-    await recordDictation(
-      ownerId,
-      durationInSeconds ?? audio.size / BYTES_PER_SECOND
-    ).catch(report);
+  const { durationInSeconds, text } = await request(key, audio, mediaType);
+
+  await recordDictation(
+    ownerId,
+    durationInSeconds ?? audio.size / BYTES_PER_SECOND
+  ).catch(report);
+
+  return text;
+}
+
+export async function transcribe(
+  ownerId: string,
+  audio: File,
+  mediaType: string
+) {
+  const speech = await ownSpeech();
+
+  try {
+    const text = speech
+      ? await transcribeHere(speech, audio, mediaType)
+      : await transcribeHosted(ownerId, audio, mediaType);
 
     return text.trim();
   } catch (error) {
+    if (error instanceof HTTPException) {
+      throw error;
+    }
+
     report(error);
 
     throw new HTTPException(502, {
