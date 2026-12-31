@@ -12,6 +12,7 @@ import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
+import { letBackIn } from './access';
 import { deletionDate } from './removal';
 
 const table = schema.workspaceMember;
@@ -81,27 +82,17 @@ export async function listPeople() {
   };
 }
 
-export async function invite(invitedBy: string, email: string) {
-  const { people, removed } = await listPeople();
-
-  if (people.some((person) => person.email.toLowerCase() === email)) {
-    throw new HTTPException(409, { message: 'They already use Lab' });
-  }
-
-  if (removed.some((person) => person.email.toLowerCase() === email)) {
-    throw new HTTPException(409, {
-      message: 'They were removed. Restore their access instead.',
-    });
-  }
-
-  const verified = db
+function accountWith(email: string) {
+  return db
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(and(eq(accountAddress, email), eq(schema.user.emailVerified, true)))
     .orderBy(desc(eq(schema.user.email, email)))
     .limit(1);
+}
 
-  const userId = sql`(${verified})`;
+async function saveInvite(invitedBy: string, email: string) {
+  const userId = sql`(${accountWith(email)})`;
 
   const added = await db
     .insert(table)
@@ -134,6 +125,26 @@ export async function invite(invitedBy: string, email: string) {
   if (!member) {
     throw new HTTPException(409, { message: 'They’re already invited' });
   }
+}
+
+export async function invite(invitedBy: string, email: string) {
+  const { people, removed } = await listPeople();
+
+  if (people.some((person) => person.email.toLowerCase() === email)) {
+    throw new HTTPException(409, { message: 'They already use Lab' });
+  }
+
+  if (removed.some((person) => person.email.toLowerCase() === email)) {
+    throw new HTTPException(409, {
+      message: 'They were removed. Restore their access instead.',
+    });
+  }
+
+  const [account] = await accountWith(email);
+
+  const save = () => saveInvite(invitedBy, email);
+
+  await (account ? letBackIn(account.id, save) : save());
 }
 
 export function signInLink(email: string) {

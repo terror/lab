@@ -134,28 +134,34 @@ export function leave(id: string) {
   return lockOut(id, 'The admin can’t leave Lab', { removedAt: new Date() });
 }
 
+export async function letBackIn(id: string, change: () => Promise<unknown>) {
+  await skipMissedRuns(id);
+
+  await change();
+
+  void refreshConnectors(id).catch(report);
+}
+
 export async function restore(
   id: string,
   change: { removedAt: null } | { suspendedAt: null }
 ) {
   const email = await member(id, 'The admin always has access');
 
-  await skipMissedRuns(id);
-
   const listed = emailAllowed(email, env.LAB_ALLOWED_EMAILS);
 
   const ended = 'removedAt' in change ? table.removedAt : table.suspendedAt;
 
-  await db
-    .update(table)
-    .set(listed ? change : { ...change, allowedByServer: false })
-    .where(
-      and(
-        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
-        eq(table.email, email),
-        isNotNull(ended)
+  await letBackIn(id, () =>
+    db
+      .update(table)
+      .set(listed ? change : { ...change, allowedByServer: false })
+      .where(
+        and(
+          eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
+          eq(table.email, email),
+          isNotNull(ended)
+        )
       )
-    );
-
-  void refreshConnectors(id).catch(report);
+  );
 }
