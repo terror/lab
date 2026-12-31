@@ -25,6 +25,7 @@ import { useDraft } from '@/lib/data/drafts';
 import { librarySearchSchema, openLibrary } from '@/lib/data/library';
 import { modelsQueryOptions } from '@/lib/data/models';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
+import { profileQueryOptions } from '@/lib/data/profile';
 import { projectsQueryOptions } from '@/lib/data/projects';
 import { queryClient } from '@/lib/data/query-client';
 import { loadOnce, readySoon } from '@/lib/data/ready';
@@ -34,10 +35,11 @@ import { startChatKey } from '@/lib/data/start-chat';
 import {
   inviterQueryOptions,
   leaveWelcome,
+  unseenWelcome,
   useWelcome,
   useWelcomeSaved,
   welcomeSearchSchema,
-  welcomeWaits,
+  welcomeStart,
 } from '@/lib/data/welcome';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { homeScreenHistory } from '@/lib/home-screen-history';
@@ -66,10 +68,10 @@ const PREFERENCES_WAIT_MS = 3000;
 
 function WelcomeFirst({
   children,
-  waiting,
+  start,
 }: {
   children: ReactNode;
-  waiting: boolean;
+  start: ReturnType<typeof welcomeStart> | undefined;
 }) {
   const [draft] = useDraft('new');
   const sending = useIsMutating({ mutationKey: startChatKey }) > 0;
@@ -79,18 +81,27 @@ function WelcomeFirst({
     setStarted(true);
   }
 
-  return waiting && !started ? <Navigate replace to='/welcome' /> : children;
+  return start && !started ? (
+    <Navigate replace search={start} to='/welcome' />
+  ) : (
+    children
+  );
 }
 
 function NewChatPage() {
   const { people } = newChatRoute.useSearch();
   const user = useUser();
-  const waiting = useWelcome() === 'waiting';
+  const welcome = useWelcome();
+
+  const waiting = welcome === 'setup' || welcome === 'waiting';
+
+  const start =
+    waiting && !people ? welcomeStart(welcome === 'setup') : undefined;
 
   useWelcomeSaved();
 
   return (
-    <WelcomeFirst waiting={waiting && !people}>
+    <WelcomeFirst start={start}>
       <NewChat key={people?.join()} people={people} user={user} />
     </WelcomeFirst>
   );
@@ -196,8 +207,14 @@ const newChatRoute = createRoute({
       PREFERENCES_WAIT_MS
     );
 
-    if (!people && welcomeWaits(queryClient)) {
-      throw redirect({ replace: true, to: '/welcome' });
+    const welcome = people ? undefined : unseenWelcome(queryClient);
+
+    if (welcome) {
+      throw redirect({
+        replace: true,
+        search: welcomeStart(welcome === 'setup'),
+        to: '/welcome',
+      });
     }
   },
   path: '/',
@@ -329,6 +346,7 @@ const welcomeRoute = createRoute({
       loadOnce(queryClient, inviterQueryOptions),
       loadOnce(queryClient, connectorsQueryOptions),
       loadOnce(queryClient, connectorServicesQueryOptions),
+      loadOnce(queryClient, profileQueryOptions),
     ]),
   path: '/welcome',
   validateSearch: (search) => welcomeSearchSchema.parse(search),

@@ -103,6 +103,7 @@ const settingsWords: Record<SettingsSection, string[]> = {
     'coding agents',
     'getting started',
     'onboarding',
+    'set up lab',
     'welcome',
   ],
   providers: [

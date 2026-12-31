@@ -143,10 +143,14 @@ async function renderSignedIn(
           models: [],
           next: null,
           projects: [],
+          providers: [],
           runs: [],
           waiting: [],
         });
   });
+
+  queryClient.clear();
+  router.history.replace('/');
 
   return { fetch, screen: await renderApp() };
 }
@@ -208,6 +212,24 @@ test('a new person sees the welcome at home until they leave it', async () => {
   const saved = ['PATCH', '/api/preferences', '{"welcome":"seen"}'];
 
   await expect.poll(() => sent(fetch, 'PATCH')).toEqual([saved, saved]);
+
+  expect(router.state.location.pathname).toBe('/');
+});
+
+test('a new admin sets up Lab before the welcome', async () => {
+  const { screen } = await renderSignedIn('setup');
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Set up Lab' }))
+    .toHaveFocus();
+
+  await screen.getByRole('button', { name: 'Skip' }).click();
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Welcome to Lab' }))
+    .toHaveFocus();
+
+  await router.navigate({ to: '/', viewTransition: false });
 
   expect(router.state.location.pathname).toBe('/');
 });

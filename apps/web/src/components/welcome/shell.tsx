@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { SparkPanel } from '@/components/ui/spark-panel';
 import { type MarkShape, StepMark } from '@/components/ui/step-mark';
 import { cn } from '@/lib/utils';
+import type { LucideIcon } from 'lucide-react';
 import {
   type ComponentProps,
   type ReactNode,
@@ -125,10 +126,33 @@ export function PanelCard({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-export function Continue({ onClick }: { onClick: () => void }) {
+export function Continue({
+  children = 'Continue',
+  ...props
+}: Pick<ComponentProps<typeof Button>, 'children' | 'disabled' | 'onClick'>) {
   return (
-    <Button className='h-12 px-5.5 max-lg:flex-1 lg:h-11' onClick={onClick}>
-      Continue
+    <Button className='h-12 px-5.5 max-lg:flex-1 lg:h-11' {...props}>
+      {children}
     </Button>
+  );
+}
+
+export function Facts({
+  facts,
+}: {
+  facts: readonly { icon: LucideIcon; text: string; title: string }[];
+}) {
+  return (
+    <ul className='mt-0.5 flex flex-col gap-3.5 lg:mt-2 lg:gap-4.5'>
+      {facts.map(({ icon: Icon, text, title }) => (
+        <li key={title} className='flex gap-3.5'>
+          <Icon aria-hidden='true' className='mt-px size-5 shrink-0' />
+          <div className='flex flex-col gap-0.5'>
+            <span className='text-sm font-medium'>{title}</span>
+            <span className='text-sm text-muted-foreground'>{text}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

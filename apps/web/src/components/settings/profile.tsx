@@ -36,6 +36,7 @@ import {
   useAdmin,
   useProfileUpdate,
 } from '@/lib/data/profile';
+import { welcomeStart } from '@/lib/data/welcome';
 import { useFormDraft } from '@/lib/form-draft';
 import { cn } from '@/lib/utils';
 import {
@@ -329,6 +330,8 @@ function Advanced() {
 }
 
 function GettingStarted() {
+  const admin = useAdmin();
+
   return (
     <section className='flex flex-col gap-2'>
       <SectionHeading>Getting started</SectionHeading>
@@ -336,12 +339,39 @@ function GettingStarted() {
         <SettingRow
           control={
             <Button asChild size='sm' variant='outline'>
-              <Link to='/welcome'>Open</Link>
+              <Link
+                aria-label='Open Welcome to Lab'
+                search={welcomeStart(admin)}
+                to='/welcome'
+              >
+                Open
+              </Link>
             </Button>
           }
-          description='What Lab can do, and services you can connect.'
+          description={
+            admin
+              ? 'Model providers, what Lab can do, and services you can connect.'
+              : 'What Lab can do, and services you can connect.'
+          }
           label='Welcome to Lab'
         />
+        {admin && (
+          <SettingRow
+            control={
+              <Button asChild size='sm' variant='outline'>
+                <Link
+                  aria-label='Open Invite your household'
+                  search={{ step: 'invite' }}
+                  to='/welcome'
+                >
+                  Open
+                </Link>
+              </Button>
+            }
+            description='Add people, and copy a link for each.'
+            label='Invite your household'
+          />
+        )}
       </ul>
     </section>
   );

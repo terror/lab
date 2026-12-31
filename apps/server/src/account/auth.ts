@@ -4,7 +4,7 @@ import { userDocs } from '@lab/harness';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
@@ -67,12 +67,26 @@ async function admit(userId: string) {
 
 const GREET_WAIT_MS = 3000;
 
+async function isFirst(userId: string) {
+  const others = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(ne(schema.user.id, userId))
+    .limit(1);
+
+  return others.length === 0;
+}
+
 async function greet(user: { email: string; id: string }) {
-  if (!isAdmin(user)) {
-    await changeUserDoc(userDocs.preferences, user.id, (doc) => {
-      doc.welcome = 'waiting';
-    });
+  const admin = isAdmin(user);
+
+  if (admin && !(await isFirst(user.id))) {
+    return;
   }
+
+  await changeUserDoc(userDocs.preferences, user.id, (doc) => {
+    doc.welcome = admin ? 'setup' : 'waiting';
+  });
 }
 
 export const auth = betterAuth({

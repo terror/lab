@@ -1,9 +1,13 @@
 import { Button } from '@/components/ui/button';
+import type { MarkShape } from '@/components/ui/step-mark';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { describeSignInError } from '@/lib/data/connectors';
+import { profileQueryOptions } from '@/lib/data/profile';
+import { providersQueryOptions } from '@/lib/data/providers';
 import {
   inviterQueryOptions,
   leaveWelcome,
+  useWelcome,
   useWelcomedElsewhere,
   welcomeSearchSchema,
 } from '@/lib/data/welcome';
@@ -14,11 +18,13 @@ import { firstName } from '@lab/protocol/mentions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { Hand, Lock, Undo2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { Example, type ExampleId, examples } from './examples';
+import { Invite } from './invite';
 import { Services } from './services';
-import { Continue, Shell, Step } from './shell';
+import { Setup } from './setup';
+import { Continue, Facts, Shell, Step } from './shell';
 
 function Inviter() {
   const { data } = useQuery(inviterQueryOptions);
@@ -135,31 +141,52 @@ function Connect({
       panelFirst
       title='Connect what you use'
     >
-      <ul className='mt-0.5 flex flex-col gap-3.5 lg:mt-2 lg:gap-4.5'>
-        {facts.map(({ icon: Icon, text, title }) => (
-          <li key={title} className='flex gap-3.5'>
-            <Icon aria-hidden='true' className='mt-px size-5 shrink-0' />
-            <div className='flex flex-col gap-0.5'>
-              <span className='text-sm font-medium'>{title}</span>
-              <span className='text-sm text-muted-foreground'>{text}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Facts facts={facts} />
     </Step>
   );
 }
+
+type Shown = 'connect' | 'invite' | 'setup' | 'tour';
+
+function useShown(): Shown {
+  const { step = 'tour' } = welcomeSearchSchema.parse(
+    useSearch({ strict: false })
+  );
+
+  const { data } = useQuery(profileQueryOptions);
+  const starting = useWelcome() === 'setup';
+
+  const admin = data?.admin ?? starting;
+
+  return admin || step === 'connect' ? step : 'tour';
+}
+
+const marks: Record<Shown, { filled: readonly MarkShape[]; label: string }> = {
+  connect: { filled: ['blue', 'yellow'], label: 'step 2 of 2' },
+  invite: { filled: ['blue', 'yellow', 'coral'], label: 'invite people' },
+  setup: { filled: ['blue'], label: 'setup' },
+  tour: { filled: ['blue'], label: 'step 1 of 2' },
+};
 
 export function Welcome() {
   useDocumentTitle('Welcome');
   useAddressError(describeSignInError);
 
-  const { step } = welcomeSearchSchema.parse(useSearch({ strict: false }));
+  const shown = useShown();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const elsewhere = useWelcomedElsewhere();
+  const [editing, setEditing] = useState<string>();
 
-  const connecting = step === 'connect';
+  const providers = useQuery({
+    ...providersQueryOptions,
+    enabled: shown === 'setup',
+  });
+
+  const ready =
+    providers.data?.some(
+      ({ configured, kind }) => configured && kind === 'model'
+    ) === true;
 
   useEffect(() => {
     const leave = () => void leaveWelcome(queryClient);
@@ -171,29 +198,38 @@ export function Welcome() {
 
   const goHome = () => void navigate({ replace: true, to: '/' });
 
-  const goTo = (next: typeof step) =>
-    void navigate({ search: { step: next }, to: '/welcome' });
+  const goTo = (step?: 'connect') => {
+    void leaveWelcome(queryClient);
+    void navigate({ search: { step }, to: '/welcome' });
+  };
 
-  if (elsewhere) {
+  if (elsewhere && !(shown === 'setup' && editing)) {
     return <Navigate replace to='/' />;
   }
 
+  const steps: Record<Shown, ReactNode> = {
+    connect: <Connect onBack={() => goTo()} onContinue={goHome} />,
+    invite: <Invite onContinue={goHome} />,
+    setup: (
+      <Setup
+        editing={editing}
+        onContinue={() => goTo()}
+        onEdit={setEditing}
+        ready={ready}
+      />
+    ),
+    tour: <Tour onContinue={() => goTo('connect')} />,
+  };
+
+  const { filled, label } = marks[shown];
+
   return (
     <Shell
-      filled={connecting ? ['blue', 'yellow'] : ['blue']}
-      label={connecting ? 'step 2 of 2' : 'step 1 of 2'}
-      onSkip={goHome}
+      filled={shown === 'setup' && !ready ? [] : filled}
+      label={label}
+      onSkip={shown === 'setup' ? () => goTo() : goHome}
     >
-      {connecting ? (
-        <Connect onBack={() => goTo(undefined)} onContinue={goHome} />
-      ) : (
-        <Tour
-          onContinue={() => {
-            void leaveWelcome(queryClient);
-            goTo('connect');
-          }}
-        />
-      )}
+      {steps[shown]}
     </Shell>
   );
 }
