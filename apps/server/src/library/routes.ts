@@ -7,7 +7,6 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { openApps } from '../artifacts/people';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, isShared, notTrashed } from '../core/records';
@@ -62,13 +61,6 @@ const listing = validator(
       .optional(),
     kind: z.enum(libraryKinds).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
-    search: searchText.optional(),
-  })
-);
-
-const appListing = validator(
-  'query',
-  z.object({
     search: searchText.optional(),
   })
 );
@@ -180,16 +172,6 @@ const library = new Hono()
         };
       }),
       next: last && rows.length > limit ? cursorFor(last) : null,
-    });
-  })
-  .get('/apps', appListing, async (c) => {
-    const { search } = c.req.valid('query');
-
-    return c.json({
-      apps: await openApps(
-        c.get('user').id,
-        search === undefined ? [] : words(search)
-      ),
     });
   })
   .get('/:id/original', idParam, async (c) => {
