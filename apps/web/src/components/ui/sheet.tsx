@@ -126,7 +126,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot='sheet-overlay'
       className={cn(
-        'fixed inset-0 z-50 bg-black/10 transition-opacity duration-base ease-out supports-backdrop-filter:backdrop-blur-xs motion-reduce:transition-none data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-closed:animate-out data-closed:ease-in data-closed:fade-out-0',
+        'fixed inset-0 z-50 bg-black/10 transition-opacity duration-base ease-out motion-reduce:transition-none pointer-coarse:bg-black/20 pointer-fine:supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-closed:animate-out data-closed:ease-in data-closed:fade-out-0',
         className
       )}
       {...props}
