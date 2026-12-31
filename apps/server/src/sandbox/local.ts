@@ -244,7 +244,11 @@ export function local({
           signal: connection.signal,
         });
 
-        return await follow(path, onOutput, connection.signal);
+        const result = await follow(path, onOutput, connection.signal);
+
+        signal?.throwIfAborted();
+
+        return result;
       } finally {
         connection.abort();
 
