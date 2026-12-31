@@ -1,11 +1,13 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Play, X } from 'lucide-react';
 import { useState } from 'react';
 
 export function Recording({ title, url }: { title: string; url: string }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   if (!open) {
     return (
@@ -34,11 +36,15 @@ export function Recording({ title, url }: { title: string; url: string }) {
         <video
           aria-label={title}
           autoPlay
-          className='aspect-video w-full rounded-card bg-muted object-contain'
+          className={cn(
+            'rounded-card',
+            loaded ? 'max-h-160 max-w-full' : 'aspect-video w-full bg-muted'
+          )}
           controls
           loop
           muted
           onError={() => setFailed(true)}
+          onLoadedMetadata={() => setLoaded(true)}
           playsInline
           src={url}
         />
@@ -47,6 +53,7 @@ export function Recording({ title, url }: { title: string; url: string }) {
         onClick={() => {
           setOpen(false);
           setFailed(false);
+          setLoaded(false);
         }}
         size='sm'
         variant='secondary'

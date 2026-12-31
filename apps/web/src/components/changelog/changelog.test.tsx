@@ -16,9 +16,9 @@ const changes: Change[] = [
   { date: '2026-12-01', description: 'Baz.', number: 1, title: 'Baz' },
 ];
 
-async function open() {
+async function open(shown = changes) {
   const { screen } = await renderWithRouter(() => (
-    <Changelog changes={changes} />
+    <Changelog changes={shown} />
   ));
 
   const flasks = () =>
@@ -74,4 +74,45 @@ test('a video that doesn’t load can be retried', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Watch: Foo' }))
     .toBeVisible();
+});
+
+async function tallVideo() {
+  const canvas = document.createElement('canvas');
+
+  canvas.width = 100;
+  canvas.height = 200;
+
+  const context = canvas.getContext('2d');
+  const recorder = new MediaRecorder(canvas.captureStream());
+
+  const recorded = new Promise<Blob>((resolve) => {
+    recorder.addEventListener('dataavailable', ({ data }) => resolve(data));
+  });
+
+  recorder.start();
+  context?.fillRect(0, 0, 100, 200);
+  setTimeout(() => recorder.stop(), 200);
+
+  return URL.createObjectURL(await recorded);
+}
+
+test('a video keeps its own shape', async () => {
+  const video = await tallVideo();
+
+  const { screen } = await open([
+    { date: '2026-12-01', description: 'Foo.', number: 1, title: 'Foo', video },
+  ]);
+
+  await screen.getByRole('button', { name: 'Watch: Foo' }).click();
+
+  await expect
+    .poll(() => {
+      const { height, width } = screen
+        .getByLabelText('Foo', { exact: true })
+        .element()
+        .getBoundingClientRect();
+
+      return width / height;
+    })
+    .toBeCloseTo(0.5);
 });
