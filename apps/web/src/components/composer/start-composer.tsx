@@ -35,6 +35,8 @@ export function StartComposer({
 
   const [place, setPlace] = useState<ComputerPlace>();
 
+  const own = people === undefined && prompt === undefined;
+
   const target = { computer: place, draft: draftKey, people, projectId };
 
   const start = useStartChat(target);
@@ -60,9 +62,7 @@ export function StartComposer({
     <Composer
       attachments={attachments}
       computer={
-        people === undefined && prompt === undefined
-          ? { onChange: setPlace, value: place ?? 'cloud' }
-          : undefined
+        own ? { onChange: setPlace, value: place ?? 'cloud' } : undefined
       }
       draft={draft}
       inputRef={inputRef}
@@ -77,6 +77,7 @@ export function StartComposer({
       people={mentionable}
       placeholder={placeholder}
       shared={people !== undefined}
+      starters={own}
       submitting={start.isPending || behind.isPending}
     />
   );

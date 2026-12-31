@@ -1,45 +1,183 @@
 import '@/index.css';
+import type { Attachment } from '@/lib/data/attachments';
 import { composer, files } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 const matchMedia = window.matchMedia.bind(window);
 
-test('on a phone the attach menu opens as a sheet', async () => {
-  stubFetch(() => Response.json({ default: null, models: [] }));
+const item = {
+  conversation: { id: 1, title: 'bar' },
+  createdAt: new Date(0).toISOString(),
+  id: 1,
+  kind: 'file',
+  name: 'foo',
+  size: 1,
+  upload: null,
+};
 
+const replies: Record<string, unknown> = {
+  '/api/capabilities': { ready: { images: false, web: false } },
+  '/api/library': { items: [item], next: null },
+  '/api/models': { default: null, models: [] },
+};
+
+function stubMenu() {
+  stubFetch(({ pathname }) =>
+    pathname === '/api/library/1'
+      ? new Response('baz')
+      : Response.json(replies[pathname] ?? {})
+  );
+}
+
+function Drafting() {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [draft, setDraft] = useState('');
+
+  return composer({
+    attachments,
+    draft,
+    onAttachmentsChange: setAttachments,
+    onDraftChange: setDraft,
+    starters: true,
+  });
+}
+
+function onPhone() {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
     matchMedia(
       query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
     )
   );
+}
 
-  const { screen } = await renderWithQuery(composer());
+test('on a phone the attach menu opens as a sheet', async () => {
+  stubMenu();
+  onPhone();
 
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
 
   const sheet = screen.getByRole('dialog', { name: 'Add to your message' });
 
-  await expect.element(sheet).toBeVisible();
-
-  expect(
-    [...sheet.element().querySelectorAll('button')].map(
-      (button) => button.textContent
+  await expect
+    .poll(() =>
+      [...sheet.element().querySelectorAll('button')].map(
+        (button) => button.ariaLabel ?? button.textContent
+      )
     )
-  ).toEqual(['Add photos and files', 'Add from library']);
+    .toEqual([
+      'Done',
+      'Camera',
+      'Photos',
+      'Files',
+      'foo',
+      'Add from library',
+      'Make an app that remembers',
+      'Run something every morning',
+      'Compare options side by side',
+      'Plan something with a checklist',
+    ]);
+
+  await sheet.getByRole('button', { name: 'foo' }).click();
+
+  await expect
+    .element(sheet.getByRole('button', { name: 'foo' }))
+    .toHaveAttribute('aria-pressed', 'true');
+
+  const input = document.querySelector('input[type=file]');
+
+  const picked: unknown[] = [];
+
+  input?.addEventListener('click', (event) => {
+    event.preventDefault();
+    picked.push([input.getAttribute('accept'), input.getAttribute('capture')]);
+  });
+
+  for (const name of ['Camera', 'Photos', 'Files']) {
+    await sheet.getByRole('button', { name }).click();
+    await expect.element(sheet).not.toBeInTheDocument();
+    await screen.getByRole('button', { name: 'Add to your message' }).click();
+  }
+
+  expect(picked).toEqual([
+    ['image/*', 'environment'],
+    ['image/*', null],
+    ['', null],
+  ]);
+});
+
+test('recent files you tick attach and detach once the menu closes', async () => {
+  stubMenu();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  const menu = screen.getByRole('button', { name: 'Add to your message' });
+  const recent = screen.getByRole('menuitemcheckbox', { name: 'foo' });
+  const attached = screen.getByRole('button', { name: 'Remove foo' });
+
+  await menu.click();
+  await recent.click();
+  await expect.element(recent).toBeChecked();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(attached).toBeVisible();
+
+  await menu.click();
+  await expect.element(recent).toBeChecked();
+  await recent.click();
+  await expect.element(recent).not.toBeChecked();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(attached).not.toBeInTheDocument();
+});
+
+test('the arrow keys step over the recent files', async () => {
+  stubMenu();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+
+  const recent = screen.getByRole('menuitemcheckbox', { name: 'foo' });
+
+  await recent.hover();
+  await userEvent.keyboard('{ArrowUp}');
+
+  await expect
+    .element(
+      screen.getByRole('menuitem', { name: 'Plan something with a checklist' })
+    )
+    .toHaveFocus();
+
+  await recent.hover();
+  await userEvent.keyboard('{ArrowDown}');
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Add photos and files' }))
+    .toHaveFocus();
+});
+
+test('a starter fills the message and selects its blank', async () => {
+  stubMenu();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen
+    .getByRole('menuitem', { name: 'Run something every morning' })
+    .click();
+
+  const message = screen.getByLabelText('Message');
+
+  await expect.element(message).toHaveFocus();
+  await expect.element(message).toHaveValue('Every weekday at 8am, …');
+
+  expect(window.getSelection()?.toString()).toBe('…');
 });
 
 test('adding from the library closes it while the file is still being read', async () => {
-  const item = {
-    conversation: { id: 1, title: 'bar' },
-    createdAt: new Date(0).toISOString(),
-    id: 1,
-    kind: 'file',
-    name: 'foo',
-    size: 1,
-    upload: null,
-  };
-
   stubFetch(({ pathname }) =>
     pathname === '/api/library/1'
       ? new Promise<Response>(() => undefined)
@@ -48,7 +186,7 @@ test('adding from the library closes it while the file is still being read', asy
 
   const { screen } = await renderWithQuery(composer());
 
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
   await screen.getByRole('menuitem', { name: 'Add from library' }).click();
   await screen.getByRole('button', { name: 'foo' }).click();
   await screen.getByRole('button', { name: 'Add 1' }).click();
@@ -58,7 +196,7 @@ test('adding from the library closes it while the file is still being read', asy
 });
 
 test('a message with no room for more files can still start in the background', async () => {
-  stubFetch(() => Response.json({ default: null, models: [] }));
+  stubMenu();
 
   const onBackground = vi.fn();
 
@@ -66,7 +204,7 @@ test('a message with no room for more files can still start in the background', 
     composer({ attachments: [...files, ...files.slice(0, 1)], onBackground })
   );
 
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
   await screen.getByRole('menuitem', { name: /^Start in background/ }).click();
 
   expect(onBackground.mock.calls).toEqual([['']]);

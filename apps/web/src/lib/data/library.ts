@@ -117,6 +117,16 @@ export function openLibrary(queryClient: QueryClient) {
   ]);
 }
 
+const RECENT = 5;
+
+export function useRecentLibrary() {
+  const { data = [], isPending } = useInfiniteQuery(
+    libraryQueryOptions(undefined, undefined)
+  );
+
+  return { items: data.slice(0, RECENT), loading: isPending };
+}
+
 const SEARCH_DELAY_MS = 200;
 
 function useDebounced(value: string) {

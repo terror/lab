@@ -19,6 +19,8 @@ import { writeDraft } from './drafts';
 import { useHint, useLedger } from './hints';
 import { useShortcutKeys } from './shortcuts';
 
+const STARTERS = 4;
+
 const TIPS = 3;
 
 type Capabilities = InferResponseType<typeof client.capabilities.$get, 200>;
@@ -90,6 +92,22 @@ const capabilitiesQueryOptions = queryOptions({
 
 export function useSampleSupport(enabled: boolean) {
   return useQuery({ ...capabilitiesQueryOptions, enabled });
+}
+
+export function useStarters() {
+  const { data } = useSampleSupport(true);
+
+  if (!data) {
+    return [];
+  }
+
+  return Object.values(catalog)
+    .flatMap(({ icon, id, label, prompt }: Capability) =>
+      prompt === undefined || (id === 'images' && !data.ready.images)
+        ? []
+        : [{ icon, label, prompt }]
+    )
+    .slice(0, STARTERS);
 }
 
 export function useCapabilities(enabled = true) {

@@ -28,9 +28,11 @@ async function renderWorkspace(style?: CSSProperties) {
     return Response.json({
       chats: [],
       conversations: [],
+      items: [],
       models: [],
       next: null,
       projects: [],
+      ready: { images: false, web: false },
       runs: [],
       waiting: [],
     });
@@ -126,7 +128,7 @@ test('the workspace stays in view behind an open menu', async () => {
 
   const main = screen.getByRole('main').element();
 
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
 
   await expect.element(screen.getByRole('menu')).toBeVisible();
 

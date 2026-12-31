@@ -79,7 +79,7 @@ test('a draft can be sent during a run, and the run stopped', async () => {
     sent: onSubmit.mock.calls,
     stops: onStop.mock.calls.length,
   }).toEqual({
-    buttons: ['Add photos and files', 'Stop', 'Send'],
+    buttons: ['Add to your message', 'Stop', 'Send'],
     sent: [['foo']],
     stops: 1,
   });

@@ -28,7 +28,7 @@ function stubStart(
   return stubFetch(({ pathname }, init) =>
     pathname === '/api/conversations' && init?.method === 'POST'
       ? start()
-      : Response.json({ default: null, models: [] })
+      : Response.json({ default: null, items: [], models: [], next: null })
   );
 }
 
@@ -132,7 +132,7 @@ test('option-enter or the menu starts a chat in the background and stays on the 
   await expect.element(message).toHaveValue('');
 
   await message.fill('bar');
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
   await screen.getByRole('menuitem', { name: /^Start in background/ }).click();
 
   await expect.element(message).toHaveValue('');
@@ -157,7 +157,7 @@ test('on a phone the attach sheet starts a chat in the background', async () => 
   const message = screen.getByLabelText('Message');
 
   await message.fill('foo');
-  await screen.getByRole('button', { name: 'Add photos and files' }).click();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
   await screen.getByRole('button', { name: 'Start in background' }).click();
 
   await expect.element(message).toHaveValue('');

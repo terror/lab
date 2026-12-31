@@ -38,6 +38,7 @@ import type { Attachment } from '@/lib/data/attachments';
 import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
 import { usePreference } from '@/lib/data/preferences';
 import { notify, notifyError } from '@/lib/feel/notify';
+import { focusBlank } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
@@ -46,6 +47,7 @@ import type { FollowUp } from '@lab/protocol/preferences';
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useRef,
   useState,
   type ComponentProps,
@@ -55,6 +57,7 @@ import {
   type SetStateAction,
   type SubmitEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 const noQuotes: string[] = [];
 
@@ -105,6 +108,7 @@ export function Composer({
   placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
   running,
+  starters = false,
   submitting,
   tips,
 }: {
@@ -127,15 +131,23 @@ export function Composer({
   quotes?: string[];
   running?: boolean;
   shared?: boolean;
+  starters?: boolean;
   submitting?: boolean;
   tips?: boolean;
 }) {
   const answeringModel = useAnsweringModel(chosen);
   const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   const marks = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const online = useOnline();
+
+  useImperativeHandle<HTMLTextAreaElement | null, HTMLTextAreaElement | null>(
+    inputRef,
+    () => field.current,
+    []
+  );
 
   const { model } = answeringModel;
 
@@ -289,6 +301,11 @@ export function Composer({
     }
   };
 
+  const onStarter = (prompt: string) => {
+    flushSync(() => onDraftChange(prompt));
+    focusBlank(field.current);
+  };
+
   const onFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     send('submit');
@@ -343,7 +360,7 @@ export function Composer({
             }}
             onSelect={({ currentTarget }) => mentions.onCaret(currentTarget)}
             placeholder={placeholder}
-            ref={inputRef}
+            ref={field}
             value={draft}
           />
           {tips && draft === '' && <Placeholder text={tip ?? placeholder} />}
@@ -357,6 +374,9 @@ export function Composer({
               }
             }
             intake={intake}
+            onStarter={
+              starters && !answering && content === '' ? onStarter : undefined
+            }
           />
           {computer && <ComputerPicker {...computer} />}
           {shared && !answering && (
