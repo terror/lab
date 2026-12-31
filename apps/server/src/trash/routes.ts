@@ -9,6 +9,7 @@ import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
+import { MISSING } from './actions';
 import {
   emptyTrash,
   listTrash,
@@ -124,10 +125,7 @@ const trash = new Hono()
   .post('/:kind/:id/restore', restoration, params, async (c) => {
     const { id, kind } = c.req.valid('param');
 
-    found(
-      await restoreFromTrash(kind, c.get('user').id, id),
-      'Not in the Trash'
-    );
+    found(await restoreFromTrash(kind, c.get('user').id, id), MISSING);
 
     return c.body(null, 204);
   })
@@ -136,10 +134,7 @@ const trash = new Hono()
 
     const purge = await purgeFromTrash(kind, c.get('user').id, id);
 
-    const chats = found(
-      purge.status === 'purged' && purge.chats,
-      'Not in the Trash'
-    );
+    const chats = found(purge.status === 'purged' && purge.chats, MISSING);
 
     return c.json({ chats });
   })

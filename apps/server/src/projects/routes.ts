@@ -1,13 +1,9 @@
-import {
-  PROJECT_INSTRUCTIONS_LENGTH,
-  PROJECT_NAME_LENGTH,
-} from '@lab/protocol/lengths';
 import { MAX_ATTACHMENT_TEXT } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
@@ -17,20 +13,14 @@ import {
   positiveId,
   validator,
 } from '../http/validator';
-import { addFile, ownedFiles, removeFile } from './files';
-import { listOverviews } from './overview';
 import {
-  createProject,
-  projectLimitMessage,
-  trashProject,
-  updateProject,
-} from './service';
-
-const name = plainText
-  .trim()
-  .min(1)
-  .max(PROJECT_NAME_LENGTH)
-  .describe('What to call it');
+  projectCreate,
+  projectDelete,
+  projectFileDelete,
+  projectUpdate,
+} from './actions';
+import { addFile, ownedFiles } from './files';
+import { listOverviews } from './overview';
 
 const projectId = positiveId.describe(
   'Number of the project, from `lab projects`'
@@ -38,23 +28,9 @@ const projectId = positiveId.describe(
 
 const idParam = validator('param', z.object({ id: projectId }));
 
-const naming = validator('json', z.object({ name }));
+const naming = validator('json', projectCreate.input);
 
-const change = validator(
-  'json',
-  z
-    .object({
-      instructions: plainText
-        .max(PROJECT_INSTRUCTIONS_LENGTH)
-        .optional()
-        .describe('What Lab should know in its chats'),
-      name: name.optional(),
-    })
-    .refine(
-      (value) => value.instructions !== undefined || value.name !== undefined,
-      'Nothing to change'
-    )
-);
+const change = validator('json', projectUpdate.input.omit({ id: true }));
 
 const BYTES_PER_CHAR = 6;
 
@@ -181,30 +157,20 @@ const projects = new Hono()
   .get('/', projectList, async (c) =>
     c.json({ projects: await listOverviews(c.get('user').id) })
   )
-  .post('/', projectCreation, naming, async (c) => {
-    const project = await createProject(
-      c.get('user').id,
-      c.req.valid('json').name
-    );
-
-    if (!project) {
-      throw new HTTPException(400, { message: projectLimitMessage });
-    }
-
-    return c.json({ project }, 201);
-  })
-  .patch('/:id', projectChange, idParam, change, async (c) => {
-    const project = found(
-      await updateProject(
-        c.get('user').id,
-        c.req.valid('param').id,
-        c.req.valid('json')
-      ),
-      'Project not found'
-    );
-
-    return c.json({ project });
-  })
+  .post('/', projectCreation, naming, async (c) =>
+    c.json(
+      await projectCreate.run(byPerson(c.get('user').id), c.req.valid('json')),
+      201
+    )
+  )
+  .patch('/:id', projectChange, idParam, change, async (c) =>
+    c.json(
+      await projectUpdate.run(byPerson(c.get('user').id), {
+        ...c.req.valid('json'),
+        ...c.req.valid('param'),
+      })
+    )
+  )
   .get('/:id/files', projectFiles, idParam, async (c) => {
     const files = found(
       await ownedFiles(c.get('user').id, c.req.valid('param').id),
@@ -228,15 +194,15 @@ const projects = new Hono()
   .delete('/:id/files/:fileId', fileDeletion, fileParam, async (c) => {
     const { fileId, id } = c.req.valid('param');
 
-    found(await removeFile(c.get('user').id, id, fileId), 'File not found');
+    await projectFileDelete.run(byPerson(c.get('user').id), {
+      id: fileId,
+      project_id: id,
+    });
 
     return c.body(null, 204);
   })
   .delete('/:id', projectDeletion, idParam, async (c) => {
-    found(
-      await trashProject(c.get('user').id, c.req.valid('param').id),
-      'Project not found'
-    );
+    await projectDelete.run(byPerson(c.get('user').id), c.req.valid('param'));
 
     return c.body(null, 204);
   });

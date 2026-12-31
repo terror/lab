@@ -30,8 +30,8 @@ import {
 } from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
-import { keepChat } from './actions';
 import { running } from './activity';
+import { keepChat } from './changes';
 import {
   checkAttachments,
   draftSchema,

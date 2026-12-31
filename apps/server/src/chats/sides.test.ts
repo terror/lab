@@ -37,6 +37,20 @@ async function summary(headers: Headers, id: number) {
   return (await call(headers, 'GET', `/conversations/${id}`)).body;
 }
 
+test('a side chat can be restored without the chat it came from', async () => {
+  const { headers, id, side } = await started();
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  const path = `/trash/conversation/${side}/restore`;
+
+  expect([
+    (await call(headers, 'POST', path)).status,
+    (await call(headers, 'GET', `/conversations/${side}`)).status,
+    (await call(headers, 'GET', `/conversations/${id}`)).status,
+  ]).toEqual([204, 200, 404]);
+});
+
 test('a side chat knows the chat up to an answer and is listed once it is kept', async () => {
   const { after, headers, id, items, side } = await started();
 

@@ -12,7 +12,7 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { type SQL, and, eq, inArray } from 'drizzle-orm';
 
 import { copySources } from '../app-data/sources';
-import { readChat } from '../chats/actions';
+import { readChat } from '../chats/changes';
 import { startChat } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';

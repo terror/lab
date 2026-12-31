@@ -16,6 +16,7 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { serveMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
@@ -160,7 +161,7 @@ test('the agent remembers, updates, and forgets facts', async () => {
         error: {
           issues: [],
           kind: 'failed',
-          message: 'No memory has the id bar.',
+          message: 'Memory not found',
         },
       },
       { id, text: 'qux' },
@@ -461,18 +462,18 @@ test('a project memory is only used in its project and goes with it', async () =
   ).body;
 
   script(
-    toolCall('remember', { project: true, text: 'bar' }),
+    toolCall('remember', { project_id: project.id, text: 'bar' }),
     fauxAssistantMessage('foo')
   );
 
   await chat(headers, { content: 'foo', projectId: project.id });
 
   script(
-    toolCall('remember', { project: true, text: 'baz' }),
+    toolCall('remember', { project_id: project.id + 1000, text: 'baz' }),
     fauxAssistantMessage('foo')
   );
 
-  const loose = await chat(headers, { content: 'foo' });
+  const unknown = await chat(headers, { content: 'foo' });
 
   prompts.length = 0;
 
@@ -507,7 +508,6 @@ test('a project memory is only used in its project and goes with it', async () =
         BACKGROUND_CONTEXT
       )
     )?.memories,
-    loose: await toolOutputs(headers, loose),
     missing: await call(headers, 'POST', '/memory', {
       projectId: project.id,
       text: 'foo',
@@ -520,15 +520,49 @@ test('a project memory is only used in its project and goes with it', async () =
     restored,
     saved,
     trashed,
+    unknown: await toolOutputs(headers, unknown),
   }).toEqual({
     kept: [],
-    loose: ['This chat is not in a project.'],
     missing: { body: { error: 'Project not found' }, status: 404 },
     prompts: [true, undefined],
     restored: [['bar', { id: project.id, name: 'foo' }]],
     saved: [['bar', { id: project.id, name: 'foo' }]],
     trashed: [],
+    unknown: ['Project not found'],
   });
+});
+
+test('a memory stays in the project you approved it for', async () => {
+  const headers = await signIn();
+
+  const [first, second] = [
+    (await call(headers, 'POST', '/projects', { name: 'foo' })).body.project.id,
+    (await call(headers, 'POST', '/projects', { name: 'bar' })).body.project.id,
+  ];
+
+  script(
+    toolCall('remember', { project_id: first, text: 'baz' }, 'qux'),
+    fauxAssistantMessage('foo')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    attachments: [{ name: 'foo', text: 'bar', type: 'file' }],
+    content: 'foo',
+    projectId: first,
+  });
+
+  await untilAsked(headers, body.id, 'qux');
+  await call(headers, 'PATCH', `/conversations/${body.id}`, {
+    projectId: second,
+  });
+  await answer(headers, body.id, 'qux', 'approved');
+  await settle(body.id);
+
+  const { memories } = (await call(headers, 'GET', '/memory')).body;
+
+  expect(memories.map(({ project }: { project: unknown }) => project)).toEqual([
+    { id: first, name: 'foo' },
+  ]);
 });
 
 test('the agent saves, reads, and clears the details of a memory', async () => {
@@ -558,8 +592,8 @@ test('the agent saves, reads, and clears the details of a memory', async () => {
     'foo\n\nbar',
     `Updated [${id}]: foo\n\nYour fact list now shows this version.`,
     'foo\n\nThis memory has no details.',
-    'No memory has the id bar.',
-    'Pass a text or details to change.',
+    'Memory not found',
+    'Pass a text or details to change',
   ]);
 });
 

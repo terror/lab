@@ -3,14 +3,10 @@ import {
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import {
   failure,
-  labTool,
   readTool,
-  listing,
   once,
-  requestApproval,
   text,
   int,
   obj,
@@ -21,239 +17,81 @@ import {
   whenApproved,
   templates,
 } from '@lab/harness';
-import {
-  FILE_READ_LENGTH,
-  PROJECT_INSTRUCTIONS_LENGTH,
-  PROJECT_NAME_LENGTH,
-} from '@lab/protocol/lengths';
+import { FILE_READ_LENGTH } from '@lab/protocol/lengths';
 import { cut } from '@lab/protocol/text';
-import { eq } from 'drizzle-orm';
 
-import { db } from '../core/db';
-import { toConversationId } from '../core/ids';
+import { agentTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
-import { addFile, listFiles, ownedFiles, readFile, removeFile } from './files';
 import {
-  type Project,
-  createProject,
-  findProject,
-  listProjects,
-  moveChat,
-  projectOf,
-  trashProject,
-  updateProject,
-} from './service';
-
-async function trash(conversationId: ConversationId, id: number) {
-  const ownerId = await requireOwner(conversationId);
-
-  const project = await findProject(ownerId, id);
-
-  const chats =
-    project && (await trashProject(ownerId, id, { running: conversationId }));
-
-  return chats && { chats: chats.length, project };
-}
-
-async function move(
-  conversationId: ConversationId,
-  chatId: ConversationId,
-  projectId: number | null
-) {
-  const ownerId = await requireOwner(conversationId);
-
-  if (!(await moveChat(ownerId, chatId, projectId))) {
-    return undefined;
-  }
-
-  const [chat] = await db
-    .select({ id: schema.conversation.id, title: schema.conversation.title })
-    .from(schema.conversation)
-    .where(eq(schema.conversation.id, chatId));
-
-  const project =
-    projectId === null
-      ? null
-      : ((await findProject(ownerId, projectId)) ?? null);
-
-  return chat && { chat, project };
-}
-
-function line({ id, name: projectName }: Project) {
-  return `[${id}] ${projectName}`;
-}
-
-const name = str({
-  description: 'The project name.',
-  maxLength: PROJECT_NAME_LENGTH,
-  minLength: 1,
-});
+  FILE_MISSING,
+  MISSING,
+  projectCreate,
+  projectDelete,
+  projectFileDelete,
+  projectFileList,
+  projectList,
+  projectUpdate,
+  requireFile,
+  requireProject,
+} from './actions';
+import { addFile, listFiles, readFile } from './files';
+import { findProject, projectOf } from './service';
 
 const projectId = int({ description: 'The project id.', minimum: 1 });
 
-const missing = 'No project has that id.';
-
-function updated(changed: Project | undefined) {
-  return changed
-    ? {
-        details: { project: changed },
-        output: text(`Updated the project ${line(changed)}.`),
-      }
-    : failure(missing);
-}
-
-const projectList = readTool({
-  name: 'project_list',
-  parameters: obj({}),
-  execute: async (_args, api) => {
-    const projects = await listProjects(await requireOwner(api.conversationId));
-
-    return {
-      details: { count: projects.length, projects },
-      output: listing(projects, {
-        empty: 'The user has no projects.',
-        line,
-      }),
-    };
-  },
-});
-
-const projectCreate = waitingTool({
-  name: 'project_create',
-  trims: ['name'],
-  parameters: obj({ name }),
-  execute: async (args, api, context) =>
-    whenApproved(
-      approve(api, context, {
-        action: 'Create a project',
-        summary: [args.name],
-      }),
-      'The user declined to create this project.',
-      async () => {
-        const created =
-          (await api.memo<Project>('project', context)) ??
-          (await createProject(
-            await requireOwner(api.conversationId),
-            args.name
-          ));
-
-        if (!created) {
-          return failure('The user has too many projects to create another.');
-        }
-
-        await api.memo('project', created, context);
-
-        return {
-          details: { project: created },
-          output: text(`Created the new project ${line(created)}.`),
-        };
-      }
-    ),
-});
-
-const projectUpdate = waitingTool({
-  name: 'project_update',
-  trims: ['name'],
-  parameters: obj({
-    id: projectId,
-    instructions: opt(
-      str({
-        description:
-          'The full new instructions. Pass an empty string to clear them.',
-        maxLength: PROJECT_INSTRUCTIONS_LENGTH,
-      })
-    ),
-    name: opt(name),
+const creating = agentTool(projectCreate, {
+  before: async (_by, { name }) => ({
+    approval: {
+      request: { action: 'Create a project', summary: [name] },
+      when: 'outside',
+    },
   }),
-  execute: async ({ id, ...change }, api, context) => {
-    if (change.instructions === undefined && change.name === undefined) {
-      return failure('Pass a name or instructions to change.');
-    }
-
-    const ownerId = await requireOwner(api.conversationId);
-
-    const current = await findProject(ownerId, id);
-
-    if (!current) {
-      return failure(missing);
-    }
-
-    if (change.instructions === undefined) {
-      return whenApproved(
-        approve(api, context, {
-          action: `Rename the “${current.name}” project`,
-          summary: [`Name: ${change.name}`],
-        }),
-        'The user declined to rename this project.',
-        async () => updated(await updateProject(ownerId, id, change))
-      );
-    }
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Change the instructions of the “${current.name}” project`,
-        summary: [
-          change.instructions || 'No instructions.',
-          change.name === undefined ? '' : `Name: ${change.name}`,
-        ].filter(Boolean),
-      }),
-      'The user declined to change the project’s instructions.',
-      async () => updated(await updateProject(ownerId, id, change))
-    );
-  },
+  declined: 'The user declined to create this project.',
 });
 
-const projectDelete = labTool({
-  name: 'project_delete',
-  callers: ['model', 'tools'],
-  parameters: obj({ id: projectId }),
-  execute: async (args, api) => {
-    const trashed = await trash(api.conversationId, args.id);
+const changing = agentTool(projectUpdate, {
+  before: async ({ ownerId }, { id, instructions, name }) => {
+    if (instructions === undefined && name === undefined) {
+      return {};
+    }
 
-    return trashed
-      ? {
-          details: trashed,
-          output: text(`Moved project ${args.id} and its chats to the Trash.`),
-        }
-      : failure(missing);
-  },
-});
+    const project = await requireProject(ownerId, id);
 
-const chatMove = labTool({
-  name: 'chat_move',
-  callers: ['model', 'tools'],
-  parameters: obj({
-    chat_id: opt(
-      int({
-        description: 'The chat to move. Defaults to this chat.',
-        minimum: 1,
-      })
-    ),
-    project_id: opt(projectId),
-  }),
-  execute: async (args, api) => {
-    const chat = toConversationId(args.chat_id ?? api.conversationId);
-
-    const target = args.project_id ?? null;
-
-    const moved = await move(api.conversationId, chat, target);
-
-    if (!moved) {
-      return failure('No chat or project has that id.');
+    if (instructions === undefined) {
+      return {
+        approval: {
+          request: {
+            action: `Rename the “${project.name}” project`,
+            summary: [`Name: ${name}`],
+          },
+          when: 'outside',
+        },
+      };
     }
 
     return {
-      details: moved,
-      output: text(
-        target === null
-          ? `Moved chat ${chat} out of its project.`
-          : `Moved chat ${chat} into project ${target}.`
-      ),
+      approval: {
+        request: {
+          action: `Change the instructions of the “${project.name}” project`,
+          summary: [
+            instructions || 'No instructions.',
+            name === undefined ? '' : `Name: ${name}`,
+          ].filter(Boolean),
+        },
+        when: 'always',
+      },
     };
   },
+  declined: 'The user declined to change this project.',
+});
+
+const deleting = agentTool(projectDelete, {
+  before: async ({ ownerId }, { id }) => ({
+    done: { project: await requireProject(ownerId, id) },
+  }),
 });
 
 const projectFileRead = readTool({
@@ -293,32 +131,6 @@ const FILE_NAME_LENGTH = 200;
 const SUMMARY_LENGTH = 500;
 
 type FileSource = { library_id?: number; name?: string; text?: string };
-
-const projectFileList = readTool({
-  name: 'project_file_list',
-  parameters: obj({ project_id: projectId }),
-  execute: async ({ project_id }, api) => {
-    const files = await ownedFiles(
-      await requireOwner(api.conversationId),
-      project_id
-    );
-
-    if (!files) {
-      return failure(missing);
-    }
-
-    return {
-      details: {
-        count: files.length,
-        files: files.map(({ id, name: file }) => ({ id, name: file })),
-      },
-      output: listing(files, {
-        empty: 'The project has no files.',
-        line: ({ id, name: file, size }) => `[${id}] ${file} (${size} bytes)`,
-      }),
-    };
-  },
-});
 
 async function newFile(
   conversationId: ConversationId,
@@ -370,7 +182,7 @@ const projectFileAdd = waitingTool({
     const target = await findProject(ownerId, project_id);
 
     if (!target) {
-      return failure(missing);
+      return failure(MISSING);
     }
 
     const file = await newFile(api.conversationId, source);
@@ -399,7 +211,7 @@ const projectFileAdd = waitingTool({
           );
 
           if (!added) {
-            return failure(missing);
+            return failure(MISSING);
           }
 
           const { id, name: saved } = added;
@@ -416,51 +228,25 @@ const projectFileAdd = waitingTool({
   },
 });
 
-const projectFileDelete = waitingTool({
-  name: 'project_file_delete',
-  parameters: obj({
-    id: int({ description: 'The file id.', minimum: 1 }),
-    project_id: projectId,
-  }),
-  execute: async ({ id, project_id }, api, context) => {
-    const ownerId = await requireOwner(api.conversationId);
+const deletingFile = agentTool(projectFileDelete, {
+  before: async ({ ownerId }, { id, project_id }) => {
+    const done = await requireFile(ownerId, project_id, id);
 
-    const target = await findProject(ownerId, project_id);
-
-    if (!target) {
-      return failure(missing);
-    }
-
-    const file = await once(api, 'file', context, async () => {
-      const found = (await listFiles(project_id)).find(
-        (entry) => entry.id === id
-      );
-
-      return found ? { id, name: found.name } : null;
-    });
-
-    if (!file) {
-      return failure(`No file in this project has the id ${id}.`);
-    }
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Delete “${file.name}” from the “${target.name}” project`,
-        summary: [
-          'Chats in the project can’t read it any more. This can’t be undone.',
-        ],
-      }),
-      'The user declined to delete this file.',
-      async () => {
-        await removeFile(ownerId, project_id, id);
-
-        return {
-          details: { file, project: target },
-          output: text(`Deleted [${id}] ${file.name} from "${target.name}".`),
-        };
-      }
-    );
+    return {
+      approval: {
+        request: {
+          action: `Delete “${done.file.name}” from the “${done.project.name}” project`,
+          summary: [
+            'Chats in the project can’t read it any more. This can’t be undone.',
+          ],
+        },
+        when: 'always',
+      },
+      done,
+    };
   },
+  declined: 'The user declined to delete this file.',
+  gone: FILE_MISSING,
 });
 
 export const project = defineExtension({
@@ -477,14 +263,13 @@ export const project = defineExtension({
     }),
   ],
   tools: [
-    chatMove,
-    projectCreate,
-    projectDelete,
+    creating,
+    deleting,
     projectFileAdd,
-    projectFileDelete,
-    projectFileList,
+    deletingFile,
+    agentTool(projectFileList),
     projectFileRead,
-    projectList,
-    projectUpdate,
+    agentTool(projectList),
+    changing,
   ],
 });

@@ -4,7 +4,7 @@ import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
 import { and, eq } from 'drizzle-orm';
 
-import { readChat } from '../chats/actions';
+import { readChat } from '../chats/changes';
 import { currentAgent } from '../chats/model';
 import { type Transaction, db, lockChat } from '../core/db';
 import { harness } from '../core/harness';

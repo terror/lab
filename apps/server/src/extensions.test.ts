@@ -303,7 +303,7 @@ test('failed tool calls carry a structured error', async () => {
       error: {
         issues: [],
         kind: 'failed',
-        message: 'No memory has the id bar.',
+        message: 'Memory not found',
       },
     },
   ]);

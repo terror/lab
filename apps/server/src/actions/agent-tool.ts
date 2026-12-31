@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { approve } from '../transcript/outside';
-import type { Action, ActionName } from './action';
+import type { Action, ActionName, By } from './action';
 
 const approvals = { always: requestApproval, outside: approve };
 
@@ -26,8 +26,12 @@ type Before<Name extends ActionName> = {
 };
 
 type Options<Name extends ActionName, Input extends z.ZodObject> = {
-  before: (ownerId: string, input: z.output<Input>) => Promise<Before<Name>>;
+  before: (
+    by: Omit<By, 'key'>,
+    input: z.output<Input>
+  ) => Promise<Before<Name>>;
   declined?: string;
+  gone?: string;
 };
 
 export function toolInput<Input extends z.ZodObject>(input: Input) {
@@ -43,8 +47,28 @@ export function toolInput<Input extends z.ZodObject>(input: Input) {
   return unsafe<z.input<Input>>({ ...schema, additionalProperties: false });
 }
 
-function missing(error: unknown) {
-  return error instanceof HTTPException && error.status === 404;
+function trimmed(input: z.ZodObject, args: object) {
+  const fields: Record<string, z.ZodType> = input.shape;
+
+  return Object.fromEntries(
+    Object.entries(args).map(([name, value]) => {
+      if (typeof value !== 'string') {
+        return [name, value];
+      }
+
+      const field = fields[name]?.safeParse(value);
+
+      return [name, field?.success ? field.data : value.trim()];
+    })
+  );
+}
+
+function missing(error: unknown, gone?: string) {
+  return (
+    error instanceof HTTPException &&
+    error.status === 404 &&
+    (gone === undefined || error.message === gone)
+  );
 }
 
 async function prepared<Name extends ActionName>(
@@ -58,14 +82,12 @@ async function prepared<Name extends ActionName>(
     return saved;
   }
 
-  const fresh = await before();
-
-  return fresh.done ? api.memo('before', fresh, context) : fresh;
+  return api.memo('before', await before(), context);
 }
 
 export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
   action: Action<Name, Input>,
-  { before, declined }: Partial<Options<Name, Input>> = {}
+  { before, declined, gone }: Partial<Options<Name, Input>> = {}
 ) {
   const { input, name, run, say } = action;
 
@@ -73,20 +95,27 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
     callers: declined ? ['model'] : ['model', 'tools'],
     name,
     parameters: toolInput(input),
+    prepareArguments: (args) =>
+      typeof args === 'object' && args !== null ? trimmed(input, args) : args,
     execute: async (args, api, context) => {
-      const parsed = input.safeParse(args);
+      const checked = input.strict().safeParse(args);
 
-      if (!parsed.success) {
+      if (!checked.success) {
         return failure(
-          parsed.error.issues.map(({ message }) => message).join('\n')
+          checked.error.issues.map(({ message }) => message).join('\n')
         );
       }
 
+      const given = input.parse(args);
+
       try {
-        const ownerId = await requireOwner(api.conversationId);
+        const asking = {
+          chatId: api.conversationId,
+          ownerId: await requireOwner(api.conversationId),
+        };
 
         const { approval, done } = before
-          ? await prepared(api, context, () => before(ownerId, parsed.data))
+          ? await prepared(api, context, () => before(asking, given))
           : {};
 
         return await whenApproved(
@@ -99,14 +128,14 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
               crypto.randomUUID()
             );
 
-            const by = { chatId: api.conversationId, key, ownerId };
+            const by = { ...asking, key };
 
             try {
               const { details } = await once(api, 'result', context, () =>
-                run(by, parsed.data).then(
+                run(by, given).then(
                   (result) => ({ details: result }),
                   (error: unknown) => {
-                    if (done && missing(error)) {
+                    if (done && missing(error, gone)) {
                       return { details: done };
                     }
 
@@ -115,7 +144,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
                 )
               );
 
-              return { details, output: text(say(details)) };
+              return { details, output: text(await say(details, by)) };
             } catch (error) {
               return refused(error);
             }
