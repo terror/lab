@@ -1,6 +1,7 @@
 import { fetchedPaths, renderWithRouter, stubFetch } from '@/test/helpers';
 import { libraryItem } from '@/test/library';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { Library } from './library';
 
@@ -122,4 +123,48 @@ test('the filter, search and open file are kept in the address', async () => {
   expect(
     fetchedPaths(fetch).filter((path) => path.startsWith('/api/library?'))
   ).toEqual(['/api/library?kind=file&search=bar']);
+});
+
+test('going back closes an open file, and closing it leaves nothing to go back to', async () => {
+  stubFetch(({ pathname }) =>
+    /^\/api\/library\/\d/.test(pathname)
+      ? new Response('baz')
+      : Response.json({
+          apps: [],
+          items: [
+            libraryItem({ id: 2, name: 'bar' }),
+            libraryItem({ name: 'qux' }),
+          ],
+          next: null,
+        })
+  );
+
+  const { router, screen } = await renderWithRouter(Library, { path: '/foo' });
+
+  await router.navigate({ to: '/library' });
+
+  const file = screen.getByRole('button', { name: 'bar' });
+  const dialog = screen.getByRole('dialog', { name: 'bar' });
+
+  await file.click();
+  await expect.element(dialog).toBeVisible();
+  await userEvent.keyboard('{ArrowRight}');
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'qux' }))
+    .toBeVisible();
+
+  router.history.back();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  expect(router.state.location.href).toBe('/library');
+
+  await file.click();
+  await expect.element(dialog).toBeVisible();
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  router.history.back();
+
+  await expect.poll(() => router.state.location.href).toBe('/foo');
 });

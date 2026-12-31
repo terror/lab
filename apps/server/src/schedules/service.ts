@@ -13,7 +13,7 @@ import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { notTrashed, requireOwner } from '../core/records';
+import { notTrashed } from '../core/records';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
@@ -316,19 +316,19 @@ export async function deleteTask(ownerId: string, id: number) {
 }
 
 export async function createTask(
-  conversationId: ConversationId,
+  { chatId, ownerId }: { chatId?: ConversationId; ownerId: string },
   input: ScheduleInput
 ) {
-  const ownerId = await requireOwner(conversationId);
-
   const [row] = await db.transaction(async (tx) => {
-    await keepChat(conversationId, tx);
+    if (chatId !== undefined) {
+      await keepChat(chatId, tx);
+    }
 
     return tx
       .insert(table)
       .values({
         ...input,
-        conversationId,
+        conversationId: chatId,
         nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
         ownerId,
       })

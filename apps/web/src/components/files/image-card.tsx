@@ -11,10 +11,11 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMoment } from '@/lib/feel/moment';
+import { useCloseOnBack } from '@/lib/location';
 import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { type Picture, PictureScreen } from './picture-screen';
 
@@ -22,6 +23,12 @@ const box =
   'relative block max-w-full self-start overflow-hidden rounded-card ring-1 ring-foreground/10';
 
 type Source = { frame: string; src?: string } | { frame?: string; src: string };
+
+function PhonePictures(props: ComponentProps<typeof PictureScreen>) {
+  useCloseOnBack(props.onClose);
+
+  return <PictureScreen {...props} />;
+}
 
 export function ImageCard({
   className,
@@ -84,7 +91,7 @@ export function ImageCard({
         />
       </DialogTrigger>
       {open && phone && (
-        <PictureScreen
+        <PhonePictures
           initial={index}
           onClose={() => setOpen(false)}
           pictures={pictures ?? [{ name, src }]}

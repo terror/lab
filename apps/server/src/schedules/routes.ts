@@ -18,6 +18,7 @@ import { positiveId, validator } from '../http/validator';
 import { latestReports, listRuns } from '../transcript/runs';
 import {
   MISSING,
+  scheduleCreate,
   scheduleDelete,
   scheduleRun,
   scheduleUpdate,
@@ -33,6 +34,18 @@ import {
 const change = validator(
   'json',
   scheduleUpdate.input.omit({ description: true, id: true })
+);
+
+const { cron, prompt } = scheduleCreate.input.shape;
+
+const creation = validator(
+  'json',
+  scheduleCreate.input.extend({
+    cron: cron.describe(
+      'When to do it: a date and time like 2027-01-31T09:00, or a cron expression like "0 9 * * *" to repeat it'
+    ),
+    prompt: prompt.describe('What to ask Lab each time'),
+  })
 );
 
 const page = validator(
@@ -91,6 +104,14 @@ const taskList = commands(
       ),
   }
 );
+
+const taskCreation = commands('Schedule a task', oneTask, {
+  about: 'Schedule something for Lab to do',
+  name: 'schedule_create',
+  show: ({ task }) =>
+    `Scheduled ${task.title} as task ${task.id}. Next run: ${nextTime(task)}`,
+  takes: { title: 'title', cron: 'when', prompt: 'prompt' },
+});
 
 const taskChange = commands(
   'Change a scheduled task',
@@ -188,6 +209,12 @@ const schedules = new Hono()
       ),
     });
   })
+  .post('/', taskCreation, creation, async (c) =>
+    c.json(
+      await scheduleCreate.run(byPerson(c.get('user').id), c.req.valid('json')),
+      201
+    )
+  )
   .put('/timezone', timezone, async (c) => {
     await changeUserDoc(userDocs.profile, c.get('user').id, (doc) => {
       doc.timezone = c.req.valid('json').timezone;

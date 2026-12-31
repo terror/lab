@@ -211,6 +211,11 @@ test('turning full control on or off leaves permission to make changes alone', a
 test('an agent is offered everything the app and Lab share', async () => {
   const shared = new Array<string>();
 
+  const withheld = {
+    schedule_create:
+      'An agent would write the prompt, so its runs need the limits of the chats agents start',
+  };
+
   for (const path of new Glob('*/actions.ts').scanSync(
     join(import.meta.dir, '..')
   )) {
@@ -235,7 +240,9 @@ test('an agent is offered everything the app and Lab share', async () => {
   const { tools } = await client.listTools();
 
   expect(shared.length).toBeGreaterThan(20);
-  expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining(shared));
+  expect(tools.map(({ name }) => name)).toEqual(
+    expect.arrayContaining(shared.filter((name) => !(name in withheld)))
+  );
 });
 
 test('an agent with full control manages chats, projects, memories, skills and the Trash', async () => {

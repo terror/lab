@@ -68,6 +68,7 @@ What Lab knows
 
 Scheduled tasks
   schedules                                          See your scheduled tasks
+  schedules create <TITLE> <WHEN> <PROMPT>           Schedule something for Lab to do
   schedules delete <TASK>                            Delete a scheduled task
   schedules pause <TASK>                             Pause a scheduled task
   schedules rename <TASK> <TITLE>                    Rename a scheduled task

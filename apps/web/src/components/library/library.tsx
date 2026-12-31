@@ -18,11 +18,13 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade } from '@/lib/feel/motion';
 import { period } from '@/lib/time';
 import {
+  useLocation,
   useNavigate,
+  useRouter,
   useSearch as useLocationSearch,
 } from '@tanstack/react-router';
 import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { z } from 'zod';
 
 import { useArrivals } from './library-arrivals';
@@ -73,22 +75,44 @@ export function Library() {
   } = librarySearchSchema.parse(useLocationSearch({ strict: false }));
 
   const navigate = useNavigate();
+  const { history } = useRouter();
 
+  const location = useLocation();
   const [stepped, setStepped] = useState(false);
+  const closing = useRef<typeof location>(undefined);
 
-  const visitWith = (change: z.output<typeof librarySearchSchema>) =>
+  const visitWith = (
+    change: z.output<typeof librarySearchSchema>,
+    opening = false
+  ) =>
     void navigate({
-      replace: true,
+      replace: !opening,
       search: (current) => ({ ...current, ...change }),
+      state: opening ? { covered: true } : true,
       to: '/library',
     });
 
   const setFilter = (next: Filter) =>
     visitWith({ filter: next === 'all' ? undefined : next });
 
-  const setOpen = (item: number | undefined) => {
+  const openFile = (item: number) => {
     setStepped(false);
-    visitWith({ item });
+    visitWith({ item }, true);
+  };
+
+  const closeFile = () => {
+    if (closing.current === location) {
+      return;
+    }
+
+    closing.current = location;
+    setStepped(false);
+
+    if (location.state.covered) {
+      history.back();
+    } else {
+      visitWith({ item: undefined });
+    }
   };
 
   const grows = useMoment('places.grow').on;
@@ -221,7 +245,7 @@ export function Library() {
                   enter={enter}
                   glide={glide}
                   items={group}
-                  onOpen={setOpen}
+                  onOpen={openFile}
                   shared={grows && !stepped}
                   title={title}
                 />
@@ -242,7 +266,7 @@ export function Library() {
               hasMore={next.status !== 'none'}
               id={open}
               items={items}
-              onClose={() => setOpen(undefined)}
+              onClose={closeFile}
               onLoadMore={async () =>
                 next.status === 'none' ? items : next.load()
               }
@@ -254,6 +278,7 @@ export function Library() {
                     ...current,
                     item: current.item === open ? id : current.item,
                   }),
+                  state: true,
                   to: '/library',
                 });
               }}

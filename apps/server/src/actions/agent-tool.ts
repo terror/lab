@@ -1,4 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
+import type { JsonValue } from '@earendil-works/chord/json';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import {
   actionTool,
@@ -23,6 +24,7 @@ const approvals = { always: requestApproval, outside: approve };
 type Before<Name extends ActionName> = {
   approval?: { request: ApprovalRequest; when: keyof typeof approvals };
   done?: ToolDetails<Name>;
+  given?: JsonValue;
 };
 
 type Options<Name extends ActionName, Input extends z.ZodObject> = {
@@ -109,7 +111,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
         );
       }
 
-      const given = input.parse(args);
+      const parsed = input.parse(args);
 
       try {
         const asking = {
@@ -117,8 +119,8 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
           ownerId: await requireOwner(api.conversationId),
         };
 
-        const { approval, done } = before
-          ? await prepared(api, context, () => before(asking, given))
+        const { approval, done, given } = before
+          ? await prepared(api, context, () => before(asking, parsed))
           : {};
 
         return await whenApproved(
@@ -135,7 +137,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
 
             try {
               const { details } = await once(api, 'result', context, () =>
-                run(by, given).then(
+                run(by, given === undefined ? parsed : input.parse(given)).then(
                   (result) => ({ details: result }),
                   (error: unknown) => {
                     if (done && missing(error, gone)) {
