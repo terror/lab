@@ -1,16 +1,6 @@
-import { AttachMenu } from '@/components/composer/attach-menu';
-import {
-  attachmentLimitMessage,
-  useAttachmentIntake,
-} from '@/components/composer/attachment-intake';
+import { useAttachmentIntake } from '@/components/composer/attachment-intake';
 import { AttachmentPreviews } from '@/components/composer/attachment-previews';
 import { typeInto, useCaret } from '@/components/composer/caret';
-import {
-  AskLabButton,
-  DictateButton,
-  DraftAction,
-  SendOrStop,
-} from '@/components/composer/composer-buttons';
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ComposerSkill } from '@/components/composer/composer-skill';
@@ -18,45 +8,39 @@ import {
   Placeholder,
   useComposerTip,
 } from '@/components/composer/composer-tip';
-import { ComputerPicker } from '@/components/composer/computer-picker';
+import { ComposerToolbar } from '@/components/composer/composer-toolbar';
+import type { ComputerPicker } from '@/components/composer/computer-picker';
 import { DraftMarks } from '@/components/composer/draft-marks';
+import { draftPointers } from '@/components/composer/draft-pointers';
 import {
   MentionMenu,
   useMentionMenu,
 } from '@/components/composer/mention-menu';
-import { ModelPicker } from '@/components/composer/model-picker';
 import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
 import { SlashMenu, useSlashMenu } from '@/components/composer/slash-menu';
+import { useDelivery } from '@/components/composer/use-delivery';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import {
   type Command,
   type CommandContext,
   commandsFor,
 } from '@/lib/chat/commands';
-import { useDictation } from '@/lib/chat/dictation';
-import { type Delivery, pendingDelivery } from '@/lib/chat/dictation-state';
 import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
-import type { AttachedFile, Attachment } from '@/lib/data/attachments';
+import type { Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';
 import {
   type ModelChoice,
   useAnsweringModel,
   useModelName,
 } from '@/lib/data/models';
-import { usePreference } from '@/lib/data/preferences';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { focusBlank } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
-import { POINTER_LIMIT } from '@lab/protocol/lengths';
-import { asksLab, named, toggleLab } from '@lab/protocol/mentions';
-import type { FollowUp } from '@lab/protocol/preferences';
-import { type Pointer, splitAttachments } from '@lab/protocol/schemas';
+import { asksLab, toggleLab } from '@lab/protocol/mentions';
 import {
-  useEffect,
-  useEffectEvent,
   useImperativeHandle,
   useRef,
   useState,
@@ -77,22 +61,9 @@ const ignoreQuotes = () => undefined;
 
 const noCommandContext: CommandContext = {};
 
-const deferred = {
-  answer: { hint: 'Answer Lab’s question', label: 'Answer' },
-  queue: { hint: 'Send after this answer', label: 'Send' },
-  say: { hint: 'Send to everyone here', label: 'Send' },
-  steer: { hint: 'Steer the current answer', label: 'Send' },
-};
+type ModelMenu = { by: 'button' | 'command'; open: boolean };
 
 const sharedPlaceholder = 'Write a message…';
-
-function deferral(answering: boolean, asking: boolean, followUp: FollowUp) {
-  if (answering) {
-    return deferred.answer;
-  }
-
-  return asking ? deferred[followUp] : deferred.say;
-}
 
 async function runCommand(command: Command) {
   try {
@@ -127,11 +98,11 @@ export function Composer({
   othersHere = shared,
   placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
-  running,
+  running = false,
   skill,
   starters = false,
-  submitting,
-  tips,
+  submitting = false,
+  tips = false,
 }: {
   answering?: boolean;
   attachments: Attachment[];
@@ -160,7 +131,6 @@ export function Composer({
   tips?: boolean;
 }) {
   const answeringModel = useAnsweringModel(chosen);
-  const [followUp] = usePreference('followUp');
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const marks = useRef<HTMLDivElement>(null);
@@ -173,8 +143,10 @@ export function Composer({
     []
   );
 
-  const [pickingModel, setPickingModel] = useState(false);
-  const [modelByCommand, setModelByCommand] = useState(false);
+  const [modelMenu, setModelMenu] = useState<ModelMenu>({
+    by: 'button',
+    open: false,
+  });
 
   const { model } = answeringModel;
 
@@ -184,64 +156,13 @@ export function Composer({
 
   const content = draft.trim();
 
-  const { files: attachments, pointers } = splitAttachments(attached);
-
-  const changeFiles = (change: SetStateAction<AttachedFile[]>) =>
-    onAttachmentsChange((current) => {
-      const { files, pointers: kept } = splitAttachments(current);
-
-      return [
-        ...(typeof change === 'function' ? change(files) : change),
-        ...kept,
-      ];
-    });
-
-  const changeDraft = (text: string) => {
-    onDraftChange(text);
-
-    if (named(text, pointers).length < pointers.length) {
-      onAttachmentsChange((current) => {
-        const { files, pointers: given } = splitAttachments(current);
-
-        return [...files, ...named(text, given)];
-      });
-    }
-  };
-
-  const dictation = useDictation(onDraftChange);
-
-  const empty =
-    !content &&
-    attachments.length === 0 &&
-    skill === undefined &&
-    !dictation.holding;
-
-  const { listening } = dictation;
-
-  const writing = dictation.state.kind === 'writing';
-
-  const written = dictation.state.kind === 'written';
-
-  const watching = tips === true && focused && !touch;
-
-  const tip = useComposerTip(
-    watching,
-    draft === '' &&
-      attachments.length === 0 &&
-      running !== true &&
-      submitting !== true &&
-      !listening
-  );
-
-  const drafting = running === true && !empty;
-
-  const asking = !shared || asksLab(content);
-
-  const { hint, label } = deferral(answering, asking, followUp);
-
-  const stoppable = running === true && onStop !== undefined;
-
-  const deferring = stoppable && !empty;
+  const {
+    changeDraft,
+    changeFiles,
+    files: attachments,
+    point,
+    pointers,
+  } = draftPointers({ attached, onAttachmentsChange, onDraftChange });
 
   const intake = useAttachmentIntake({
     attachments,
@@ -251,58 +172,29 @@ export function Composer({
 
   useDroppedFiles((files) => void intake.addFiles(files));
 
-  const waiting = submitting === true || intake.waiting;
-
-  const unready = empty || waiting;
-
-  const pending = pendingDelivery(dictation.state);
-
-  const delivering = pending !== undefined;
-
-  const blocked = unready || delivering;
-
-  const senders = {
-    background: onBackground,
-    submit: onSubmit,
-  };
-
-  const deliver = (delivery: Delivery) => {
-    if (unready) {
-      return;
-    }
-
-    if (intake.room < 0) {
-      notifyError(attachmentLimitMessage);
-      return;
-    }
-
-    dictation.cancel();
-    senders[delivery]?.(content);
-  };
-
-  const send = (delivery: Delivery) => {
-    if (blocked) {
-      return;
-    }
-
-    if (dictation.holding) {
-      dictation.stop(delivery);
-      return;
-    }
-
-    deliver(delivery);
-  };
-
-  const settle = useEffectEvent((delivery: Delivery) => {
-    dictation.cancel();
-    deliver(delivery);
+  const delivery = useDelivery({
+    blank: !content && attachments.length === 0 && skill === undefined,
+    intake,
+    onDraftChange,
+    senders: {
+      background: onBackground && (() => onBackground(content)),
+      submit: () => onSubmit(content),
+    },
+    submitting,
   });
 
-  useEffect(() => {
-    if (pending && written && !waiting) {
-      settle(pending);
-    }
-  }, [pending, waiting, written]);
+  const { blocked, dictation, send } = delivery;
+
+  const watching = tips && focused && !touch;
+
+  const tip = useComposerTip(
+    watching,
+    draft === '' &&
+      attachments.length === 0 &&
+      !running &&
+      !submitting &&
+      !dictation.listening
+  );
 
   const onStarter = (prompt: string) => {
     flushSync(() => onDraftChange(prompt));
@@ -314,10 +206,7 @@ export function Composer({
     field.current?.focus();
   };
 
-  const changeModel = () => {
-    setModelByCommand(true);
-    setPickingModel(true);
-  };
+  const changeModel = () => setModelMenu({ by: 'command', open: true });
 
   const { caret, onCaret, onLeave } = useCaret(draft);
 
@@ -350,24 +239,6 @@ export function Composer({
     mentionable
   );
 
-  const onPointer = (pointer: Pointer) => {
-    const same = pointers.some(
-      ({ id, kind, name }) =>
-        id === pointer.id && kind === pointer.kind && name === pointer.name
-    );
-
-    if (same) {
-      return;
-    }
-
-    if (pointers.length >= POINTER_LIMIT) {
-      notifyError(`You can point at up to ${POINTER_LIMIT} things.`);
-      return;
-    }
-
-    onAttachmentsChange((current) => [...current, pointer]);
-  };
-
   const mentions = useMentionMenu({
     caret,
     chatId: commandContext.conversationId,
@@ -378,7 +249,7 @@ export function Composer({
         void intake.addItems([item]);
       }
     },
-    onPointer,
+    onPointer: point,
     people: mentionable,
     shared: othersHere,
   });
@@ -399,10 +270,6 @@ export function Composer({
 
     typeInto(box, `${gap}${key}`, at, at);
   };
-
-  const onMention = () => openWith('@');
-
-  const onSlash = () => openWith('/');
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (slash.onKeyDown(event) || mentions.onKeyDown(event)) {
@@ -488,7 +355,7 @@ export function Composer({
               onLeave();
             }}
             onChange={(event) => {
-              if (listening) {
+              if (dictation.listening) {
                 dictation.onType();
               }
 
@@ -510,68 +377,44 @@ export function Composer({
           />
           {tips && draft === '' && <Placeholder text={tip ?? placeholder} />}
         </div>
-        <div className='flex items-center gap-2 px-3 pb-3 pointer-coarse:gap-3'>
-          <AttachMenu
-            blank={content === ''}
-            background={
-              onBackground && {
-                disabled: blocked,
-                run: () => send('background'),
-              }
+        <ComposerToolbar
+          answering={answering}
+          asking={!shared || asksLab(content)}
+          attach={{
+            background: onBackground && {
+              disabled: blocked,
+              run: () => send('background'),
+            },
+            blank: content === '',
+            intake,
+            onMention: () => openWith('@'),
+            onSlash:
+              content === '' || skilled ? () => openWith('/') : undefined,
+            onStarter:
+              starters && !answering && content === '' ? onStarter : undefined,
+          }}
+          computer={computer}
+          delivery={delivery}
+          model={
+            onModelChange && {
+              onChange: onModelChange,
+              onCloseAutoFocus: (event) => {
+                if (modelMenu.by === 'command') {
+                  event.preventDefault();
+                  field.current?.focus();
+                }
+              },
+              onOpenChange: (open) =>
+                setModelMenu(({ by }) => ({ by: open ? 'button' : by, open })),
+              open: modelMenu.open,
+              value: model,
             }
-            intake={intake}
-            onMention={onMention}
-            onSlash={content === '' || skilled ? onSlash : undefined}
-            onStarter={
-              starters && !answering && content === '' ? onStarter : undefined
-            }
-          />
-          {computer && <ComputerPicker {...computer} />}
-          {shared && !answering && (
-            <AskLabButton
-              asking={asking}
-              onToggle={() => onDraftChange(toggleLab)}
-            />
-          )}
-          <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
-            {!drafting && onModelChange && (
-              <ModelPicker
-                onChange={onModelChange}
-                onCloseAutoFocus={(event) => {
-                  if (modelByCommand) {
-                    event.preventDefault();
-                    field.current?.focus();
-                  }
-                }}
-                onOpenChange={(open) => {
-                  setModelByCommand((current) => current && !open);
-                  setPickingModel(open);
-                }}
-                open={pickingModel}
-                value={model}
-              />
-            )}
-            {dictation.supported && (!drafting || listening || writing) && (
-              <DictateButton
-                listening={listening}
-                onClick={listening ? () => dictation.stop() : dictation.start}
-                writing={writing}
-              />
-            )}
-            <SendOrStop
-              aside={deferring}
-              disabled={blocked}
-              onStop={onStop}
-              sending={submitting === true || delivering}
-              stopping={stoppable}
-            />
-            {deferring && (
-              <DraftAction disabled={blocked} hint={hint} type='submit'>
-                {label}
-              </DraftAction>
-            )}
-          </div>
-        </div>
+          }
+          onStop={onStop}
+          onToggleLab={() => onDraftChange(toggleLab)}
+          running={running}
+          shared={shared}
+        />
       </div>
       {submitting && !online && (
         <output className='mt-2 block px-4 text-sm text-muted-foreground'>
