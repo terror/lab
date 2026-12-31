@@ -175,3 +175,39 @@ test('only the admin manages Lab', async () => {
     403, 403, 403, 403, 403, 403,
   ]);
 });
+
+test('inviting someone back skips the scheduled runs they missed', async () => {
+  const admin = await signInAdmin();
+
+  const email = 'corge@bar.com';
+
+  await signIn({ email, emailVerified: true });
+
+  const [user] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, email));
+
+  const ownerId = user?.id ?? '';
+
+  await db.insert(schema.scheduledTask).values({
+    cron: '0 9 * * *',
+    description: 'foo',
+    nextRunAt: new Date('2026-01-01T09:00:00Z'),
+    ownerId,
+    prompt: 'bar',
+    timezone: 'UTC',
+    title: 'baz',
+  });
+
+  const { status } = await call(admin, 'POST', '/people/invites', {
+    email,
+  });
+
+  const [task] = await db
+    .select({ nextRunAt: schema.scheduledTask.nextRunAt })
+    .from(schema.scheduledTask)
+    .where(eq(schema.scheduledTask.ownerId, ownerId));
+
+  expect([status, Number(task?.nextRunAt) > Date.now()]).toEqual([201, true]);
+});
