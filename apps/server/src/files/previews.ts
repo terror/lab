@@ -10,6 +10,8 @@ const THUMBNAIL_SIDE = 512;
 
 const TIMEOUT = 20_000;
 
+const RETRY_MS = 10 * 60_000;
+
 const table = schema.upload;
 
 export const officeTypes: readonly string[] = [
@@ -22,15 +24,32 @@ const script = import.meta.path.endsWith('.ts')
   ? join(import.meta.dir, 'office-page.ts')
   : join(import.meta.dir, 'files/office-page.js');
 
+type Signal = Bun.Subprocess['signalCode'];
+
 const ZIP_SIGNATURE = 'PK\u0003\u0004';
 
 const inTurn = takeTurns(1);
+
+const failures = new Map<string, { at: number; signal: Signal }>();
 
 export async function isZip(file: File) {
   return (await file.slice(0, 4).text()) === ZIP_SIGNATURE;
 }
 
-async function draw(content: Uint8Array, type: string, page: number) {
+function missed(signal: Signal) {
+  if (signal) {
+    throw new Error(`Drawing a page ended with ${signal}`);
+  }
+
+  return undefined;
+}
+
+async function draw(
+  key: string,
+  content: Uint8Array,
+  type: string,
+  page: number
+) {
   return inTurn(async () => {
     const child = Bun.spawn([process.execPath, script, type, String(page)], {
       env: {},
@@ -45,15 +64,25 @@ async function draw(content: Uint8Array, type: string, page: number) {
 
     const code = await child.exited;
 
-    if (child.signalCode) {
-      throw new Error(`Drawing a page ended with ${child.signalCode}`);
+    if (code === 0) {
+      return picture;
     }
 
-    return code === 0 ? picture : undefined;
+    failures.set(key, { at: Date.now(), signal: child.signalCode });
+
+    return missed(child.signalCode);
   });
 }
 
 export async function uploadPage(id: string, page: number) {
+  const key = `${id}/${page}`;
+
+  const failure = failures.get(key);
+
+  if (failure && Date.now() - failure.at < RETRY_MS) {
+    return missed(failure.signal);
+  }
+
   const [upload] = await db
     .select({ content: table.content, mimeType: table.mimeType })
     .from(table)
@@ -63,7 +92,7 @@ export async function uploadPage(id: string, page: number) {
     return undefined;
   }
 
-  return draw(upload.content, upload.mimeType, page);
+  return draw(key, upload.content, upload.mimeType, page);
 }
 
 export async function uploadThumbnail(id: string) {

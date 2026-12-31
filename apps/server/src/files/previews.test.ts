@@ -1,11 +1,12 @@
 import { schema } from '@lab/db';
 import { documentTypes } from '@lab/protocol/schemas';
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { raw, upload } from '../../test/client';
 import { workbook } from '../../test/office';
+import { status } from '../../test/people';
 import { db } from '../core/db';
 
 async function stored(headers: Headers, content: Uint8Array<ArrayBuffer>) {
@@ -48,4 +49,48 @@ test('Office files are drawn one page at a time', async () => {
     .where(eq(schema.upload.id, id));
 
   expect(row?.thumbnail).not.toBeNull();
+});
+
+test('a page that can’t be drawn is tried only once', async () => {
+  const headers = await signIn();
+
+  const id = await stored(headers, workbook.slice(0, 100));
+
+  const spawn = spyOn(Bun, 'spawn');
+
+  const statuses = [
+    await status(headers, 'GET', `/uploads/${id}/thumbnail`),
+    await status(headers, 'GET', `/uploads/${id}/pages/1`),
+  ];
+
+  expect({ statuses, tries: spawn.mock.calls.length }).toEqual({
+    statuses: [404, 404],
+    tries: 1,
+  });
+});
+
+test('a page that takes too long is tried again later', async () => {
+  const headers = await signIn();
+
+  const id = await stored(headers, workbook);
+
+  const spawn = spyOn(Bun, 'spawn').mockImplementationOnce((() => ({
+    exited: Promise.resolve(137),
+    signalCode: 'SIGKILL',
+    stdout: null,
+  })) as never);
+
+  const statuses = [
+    await status(headers, 'GET', `/uploads/${id}/pages/1`),
+    await status(headers, 'GET', `/uploads/${id}/pages/1`),
+  ];
+
+  setSystemTime(Date.now() + 11 * 60_000);
+
+  statuses.push(await status(headers, 'GET', `/uploads/${id}/pages/1`));
+
+  expect({ statuses, tries: spawn.mock.calls.length }).toEqual({
+    statuses: [500, 500, 200],
+    tries: 2,
+  });
 });
