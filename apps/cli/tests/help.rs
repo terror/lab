@@ -77,10 +77,13 @@ Projects
 Apps and files
   apps                                               See the apps you can open
   apps add-home <CHAT> <APP>                         Add an app to your home screen
+  apps copy <CHAT> <APP>                             Copy an app into a new chat of yours
   apps delete <CHAT> <APP>                           Delete an app
+  apps go-back <CHAT> <APP> <VERSION>                Go back to an earlier version of an app
   apps leave <CHAT> <APP>                            Leave an app someone shared with you
   apps remove-home <CHAT> <APP>                      Take an app off your home screen
   apps rename <CHAT> <APP> <TITLE>                   Rename an app
+  apps versions <CHAT> <APP>                         See earlier versions of an app
   library                                            See the latest files and pictures in your chats
   library search <WORDS>...                          Find a file or picture by its name
 
@@ -129,8 +132,14 @@ People
 
 Models
   models                                             See the models people can use
+  models all                                         See every model and whether people may use it
+  models allow <MODEL>                               Let people use a model
+  models allow-all                                   Let people use every model, also ones added later
+  models block <MODEL>                               Stop people from using a model
   models default <MODEL>                             Choose the model new chats use
+  models images                                      See the models that can make pictures
   models test <MODEL>                                Check that a local model works with Lab, and how fast
+  models use-for-images <MODEL>                      Choose the model that makes pictures
   providers                                          See what’s connected, or everything that can be
   providers connect <PROVIDER>                       Connect a provider, such as `local` for your own models
   providers disconnect <PROVIDER>                    Disconnect a provider and forget its key

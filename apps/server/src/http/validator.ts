@@ -64,12 +64,11 @@ export const appId = z
   .string()
   .regex(new RegExp(`^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`));
 
-export const appParams = validator(
-  'param',
-  z.object({
-    artifactId: appId.describe('Name of the app, from `lab apps`'),
-    id: positiveId.describe('Number of the chat it is in, from `lab apps`'),
-  })
-);
+export const appFields = z.object({
+  artifactId: appId.describe('Name of the app, from `lab apps`'),
+  id: positiveId.describe('Number of the chat it is in, from `lab apps`'),
+});
+
+export const appParams = validator('param', appFields);
 
 export const uuidParam = validator('param', z.object({ id: z.uuid() }));

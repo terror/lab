@@ -14,6 +14,7 @@ import type { z } from 'zod';
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { inOrder } from '../core/turns';
 import { env } from '../env';
 import { localProvider, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
@@ -217,7 +218,7 @@ export async function setDefaultModel({
   await saveWorkspace({ defaultModel: { id, provider, thinkingLevel } });
 }
 
-export async function setAllowedModels(allowed: ModelKey[] | null) {
+async function saveAllowed(allowed: ModelKey[] | null) {
   const chosen = await defaultModel();
 
   if (!chosen || allowed === null) {
@@ -237,6 +238,41 @@ export async function setAllowedModels(allowed: ModelKey[] | null) {
     allowedModels: allowed,
     defaultModel: { id, provider, thinkingLevel: chosen.thinkingLevel },
   });
+}
+
+export async function setAllowedModels(allowed: ModelKey[] | null) {
+  return inOrder('allowed-models', async () => saveAllowed(allowed));
+}
+
+export async function allowModel(key: ModelKey, allowed: boolean) {
+  return inOrder('allowed-models', async () => changeAllowed(key, allowed));
+}
+
+async function changeAllowed(key: ModelKey, allowed: boolean) {
+  const [available, saved] = await Promise.all([
+    availableModels(),
+    workspaceSettings(),
+  ]);
+
+  if (!available.some((model) => sameModel(model, key))) {
+    throw new HTTPException(404, { message: 'Model not found' });
+  }
+
+  const now =
+    saved?.allowedModels ??
+    available.map(({ id, provider }) => ({ id, provider }));
+
+  if (now.some((model) => sameModel(model, key)) === allowed) {
+    return;
+  }
+
+  const others = now.filter((model) => !sameModel(model, key));
+
+  if (!allowed && others.length === 0) {
+    throw new HTTPException(400, { message: 'Lab needs at least one model' });
+  }
+
+  await saveAllowed(allowed ? [...others, key] : others);
 }
 
 function described(model: Model<Api>) {

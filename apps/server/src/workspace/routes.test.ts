@@ -12,6 +12,7 @@ import {
   create,
   entries,
   resetWorkspace,
+  saying,
   settle,
 } from '../../test/client';
 import { script } from '../../test/models';
@@ -135,6 +136,86 @@ test('only the models the admin allows can answer', async () => {
     restored: 3,
     used: true,
   });
+});
+
+test('commands choose the models people may use', async () => {
+  const [admin, headers] = await Promise.all([signInAdmin(), signIn()]);
+
+  const say = saying(admin);
+
+  const change = async (
+    model: { id: string; provider: string },
+    yes: boolean
+  ) =>
+    say(yes ? 'model_allow' : 'model_block', 'PATCH', '/workspace/models', {
+      allowed: yes,
+      model: `${model.provider}/${model.id}`,
+    });
+
+  const blocked = async () =>
+    (await say('model_all', 'GET', '/workspace/models'))
+      .split('\n')
+      .filter((line) => line.endsWith('Not allowed'))
+      .map((line) => line.split(' ')[0]);
+
+  const answers = [
+    await blocked(),
+    await change(haiku, false),
+    await blocked(),
+    await change(haiku, false),
+    await change(haiku, true),
+    await blocked(),
+    await change({ id: 'foo', provider: 'bar' }, true),
+    await change(haiku, false),
+    await say('model_allow_all', 'PUT', '/workspace/models', { allowed: null }),
+    await blocked(),
+    await saying(headers)('model_block', 'PATCH', '/workspace/models', {
+      allowed: false,
+      model: `${haiku.provider}/${haiku.id}`,
+    }),
+  ];
+
+  const stopped =
+    'People can’t use this model any more. Models you connect later stay blocked until you allow them.';
+
+  expect(answers).toEqual([
+    [],
+    stopped,
+    [`${haiku.provider}/${haiku.id}`],
+    stopped,
+    'People can use this model',
+    [],
+    '{"error":"Model not found"}',
+    stopped,
+    'People can use every model',
+    [],
+    '{"error":"Only the admin can do this"}',
+  ]);
+});
+
+test('two models blocked at the same time are both blocked', async () => {
+  const admin = await signInAdmin();
+
+  const { body } = await call(admin, 'GET', '/models');
+
+  const [first, second] = body.models.filter(
+    ({ id }: { id: string }) => id !== body.default?.id
+  );
+
+  const block = async ({ id, provider }: { id: string; provider: string }) =>
+    call(admin, 'PATCH', '/workspace/models', {
+      allowed: false,
+      model: `${provider}/${id}`,
+    });
+
+  const answers = await Promise.all([block(first), block(second)]);
+
+  const after = await call(admin, 'GET', '/workspace/models');
+
+  expect({
+    allowed: after.body.allowed.length,
+    statuses: answers.map(({ status }) => status),
+  }).toEqual({ allowed: body.models.length - 2, statuses: [204, 204] });
 });
 
 test('retrying and editing move a chat off a model that is no longer allowed', async () => {

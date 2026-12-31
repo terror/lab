@@ -14,7 +14,14 @@ import { fileHeaders } from '../files/headers';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { appId, appParams, positiveId, validator } from '../http/validator';
+import { table } from '../http/table';
+import {
+  appFields,
+  appId,
+  appParams,
+  positiveId,
+  validator,
+} from '../http/validator';
 import {
   artifact,
   changeableApp,
@@ -34,10 +41,10 @@ import { restoreVersion, versionsOf } from './versions';
 
 const versionParams = validator(
   'param',
-  z.object({
-    artifactId: appId,
-    id: positiveId,
-    version: positiveId,
+  appFields.extend({
+    version: positiveId.describe(
+      'Number of the version, from `lab apps versions`'
+    ),
   })
 );
 
@@ -85,6 +92,56 @@ const pinning = validator(
 );
 
 const takes = { id: 'chat', artifactId: 'app' };
+
+const versionTakes = { ...takes, version: 'version' };
+
+const versionList = commands(
+  'See earlier versions of an app',
+  z.object({
+    versions: z.array(
+      z.object({ at: z.string(), title: z.string(), version: z.number() })
+    ),
+  }),
+  {
+    about: 'See earlier versions of an app',
+    name: 'app_versions',
+    show: ({ versions }) =>
+      table(
+        ['Version', 'Made', 'Name'],
+        versions.map(({ at, title, version }, i) => [
+          String(version),
+          `${at.slice(0, 16).replace('T', ' ')} UTC`,
+          i === 0 ? `${title} (now)` : title,
+        ]),
+        'No versions yet'
+      ),
+    takes,
+  }
+);
+
+const versionRestoring = commands(
+  'Go back to an earlier version of an app',
+  z.undefined(),
+  {
+    about: 'Go back to an earlier version of an app',
+    name: 'app_go_back',
+    show: (_, { artifactId, version }) =>
+      `${artifactId} is back to version ${version}`,
+    takes: versionTakes,
+  }
+);
+
+const appCopying = commands(
+  'Copy an app into a new chat',
+  z.object({ id: z.number() }),
+  {
+    about: 'Copy an app into a new chat of yours',
+    name: 'app_copy',
+    show: ({ id }, { artifactId }) =>
+      `Copied ${artifactId} into the new chat ${id}`,
+    takes,
+  }
+);
 
 const homeAdding = commands('Add an app to your home screen', z.undefined(), {
   about: 'Add an app to your home screen',
@@ -291,6 +348,7 @@ const artifacts = new Hono()
   )
   .post(
     '/:artifactId/copy',
+    appCopying,
     rateLimit('messages'),
     appParams,
     readableApp,
@@ -310,6 +368,7 @@ const artifacts = new Hono()
   )
   .get(
     '/:artifactId/versions',
+    versionList,
     appParams,
     readableChat,
     artifact,
@@ -350,6 +409,7 @@ const artifacts = new Hono()
   )
   .post(
     '/:artifactId/versions/:version/restore',
+    versionRestoring,
     versionParams,
     ownedChat,
     artifact,

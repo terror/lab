@@ -63,10 +63,13 @@ test('every command is one an agent may run, has a tool, or says why not', async
     listed: [
       'app_add_home',
       'app_delete',
+      'app_go_back',
       'app_leave',
       'app_list',
       'app_remove_home',
       'app_rename',
+
+      'app_versions',
       'chat_compact',
       'chat_retry',
       'chat_stop',
