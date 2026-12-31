@@ -1,56 +1,20 @@
-import type { EntryId } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import { libraryKinds } from '@lab/protocol/details';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { db } from '../core/db';
-import { toConversationId } from '../core/ids';
-import { contains, isShared, notTrashed } from '../core/records';
-import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
 import { previewPicture } from '../files/pictures';
-import { extractedName, officeTypes, uploadThumbnail } from '../files/previews';
+import { extractedName } from '../files/previews';
 import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
-import { lineage, openItem, shownIn, within } from '../transcript/lineage';
-import { flushLibrary } from './items';
-
-const table = schema.libraryItem;
-
-async function uploadFor(id: number, userId: string) {
-  const [row] = await db
-    .select({
-      content: schema.upload.content,
-      mimeType: schema.upload.mimeType,
-    })
-    .from(table)
-    .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
-    .where(and(eq(table.id, id), openItem(userId)));
-
-  return row;
-}
-
-async function thumbnailFor(id: number, userId: string) {
-  const [row] = await db
-    .select({ uploadId: table.uploadId })
-    .from(table)
-    .where(and(eq(table.id, id), openItem(userId)));
-
-  return row?.uploadId ? uploadThumbnail(row.uploadId) : undefined;
-}
-
-async function imageFor(id: number, userId: string) {
-  const [row] = await db
-    .select({ content: table.content, mimeType: table.mimeType })
-    .from(table)
-    .where(and(eq(table.id, id), eq(table.kind, 'image'), openItem(userId)));
-
-  return row;
-}
+import {
+  itemImage,
+  itemThumbnail,
+  itemUpload,
+  listLibrary,
+  readItem,
+} from './service';
 
 const listing = validator(
   'query',
@@ -73,110 +37,14 @@ const download = validator(
   })
 );
 
-function after(cursor: string) {
-  const [time = 0, entryId = 0, position = 0] = cursor.split('.').map(Number);
-
-  const date = new Date(time);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new HTTPException(400, { message: 'Invalid cursor' });
-  }
-
-  const createdAt = date.toISOString();
-
-  return sql`(${table.createdAt}, ${table.entryId}, -${table.position}) < (${createdAt}::timestamp, ${entryId}, ${-position})`;
-}
-
-function cursorFor(row: {
-  createdAt: Date;
-  entryId: EntryId;
-  position: number;
-}) {
-  return `${row.createdAt.getTime()}.${row.entryId}.${row.position}`;
-}
-
-type Chat = { id: number; title: string | null };
-
 const library = new Hono()
   .use(requireUser)
-  .get('/', listing, async (c) => {
-    const user = c.get('user');
-
-    const { cursor, kind, limit, search } = c.req.valid('query');
-
-    await flushLibrary();
-
-    const rows = await db
-      .select({
-        conversation: {
-          id: schema.conversation.id,
-          title: schema.conversation.title,
-        },
-        createdAt: table.createdAt,
-        entryId: table.entryId,
-        id: table.id,
-        kind: table.kind,
-        mimeType: table.mimeType,
-        name: table.name,
-        position: table.position,
-        preview: table.preview,
-        size: sql<number>`coalesce(octet_length(${schema.upload.content}), ${table.size})::int`,
-        thumbnail: sql<boolean>`${schema.upload.thumbnail} is not null or coalesce(${inArray(schema.upload.mimeType, [...officeTypes])}, false)`,
-        uploadId: table.uploadId,
-        uploadType: schema.upload.mimeType,
-      })
-      .from(table)
-      .innerJoin(
-        schema.conversation,
-        eq(schema.conversation.id, shownIn(user.id, table))
-      )
-      .leftJoin(schema.upload, eq(schema.upload.id, table.uploadId))
-      .where(
-        and(
-          eq(table.ownerId, user.id),
-          notTrashed,
-          kind === undefined ? undefined : eq(table.kind, kind),
-          cursor === undefined ? undefined : after(cursor),
-          ...(search === undefined ? [] : words(search)).map((word) =>
-            contains(table.name, word)
-          )
-        )
-      )
-      .orderBy(desc(table.createdAt), desc(table.entryId), asc(table.position))
-      .limit(limit + 1);
-
-    const page = rows.slice(0, limit);
-
-    const last = page.at(-1);
-
-    return c.json({
-      items: page.map((row) => {
-        const conversation: Chat = row.conversation;
-
-        return {
-          conversation,
-          createdAt: row.createdAt.toISOString(),
-          id: row.id,
-          kind: row.kind,
-          mimeType: row.mimeType,
-          name: row.name,
-          preview: row.preview,
-          size: row.size,
-          upload: row.uploadId
-            ? {
-                id: row.uploadId,
-                mimeType: row.uploadType,
-                thumbnail: row.thumbnail,
-              }
-            : null,
-        };
-      }),
-      next: last && rows.length > limit ? cursorFor(last) : null,
-    });
-  })
+  .get('/', listing, async (c) =>
+    c.json(await listLibrary(c.get('user').id, c.req.valid('query')))
+  )
   .get('/:id/original', idParam, async (c) => {
     const upload = found(
-      await uploadFor(c.req.valid('param').id, c.get('user').id),
+      await itemUpload(c.req.valid('param').id, c.get('user').id),
       'File not found'
     );
 
@@ -191,7 +59,7 @@ const library = new Hono()
 
     const { id } = c.req.valid('param');
 
-    const image = await imageFor(id, user.id);
+    const image = await itemImage(id, user.id);
 
     if (image) {
       const preview = await previewPicture(image.content, image.mimeType);
@@ -204,7 +72,7 @@ const library = new Hono()
     }
 
     const thumbnail = found(
-      await thumbnailFor(id, user.id),
+      await itemThumbnail(id, user.id),
       'Thumbnail not found'
     );
 
@@ -217,30 +85,9 @@ const library = new Hono()
 
     const { chat, download: downloading } = c.req.valid('query');
 
-    const confined =
-      chat !== undefined && (await isShared(toConversationId(chat)));
+    const item = found(await readItem(id, user.id, chat), 'File not found');
 
-    const [row] = await db
-      .select({
-        content: table.content,
-        kind: table.kind,
-        mimeType: table.mimeType,
-        name: table.name,
-      })
-      .from(table)
-      .where(
-        and(
-          eq(table.id, id),
-          openItem(user.id),
-          confined
-            ? within(await lineage(toConversationId(chat)), table)
-            : undefined
-        )
-      );
-
-    const item = found(row, 'File not found');
-
-    const original = downloading ? await uploadFor(id, user.id) : undefined;
+    const original = downloading ? await itemUpload(id, user.id) : undefined;
 
     const disposition = downloading ? 'attachment' : 'inline';
 

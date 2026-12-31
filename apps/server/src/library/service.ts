@@ -1,14 +1,18 @@
-import type { ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
-import { and, desc, eq, getTableName, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableName, inArray, sql } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
+import { toConversationId } from '../core/ids';
 import { chatOf, contains, isShared, notTrashed } from '../core/records';
 import { queryRows } from '../core/rows';
 import { words } from '../core/text';
-import { lineage, shownIn, within } from '../transcript/lineage';
+import { officeTypes, uploadThumbnail } from '../files/previews';
+import { lineage, openItem, shownIn, within } from '../transcript/lineage';
+import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
 
@@ -134,4 +138,169 @@ export async function searchLibrary(
     ...row,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+function after(cursor: string) {
+  const [time = 0, entryId = 0, position = 0] = cursor.split('.').map(Number);
+
+  const date = new Date(time);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new HTTPException(400, { message: 'Invalid cursor' });
+  }
+
+  const createdAt = date.toISOString();
+
+  return sql`(${table.createdAt}, ${table.entryId}, -${table.position}) < (${createdAt}::timestamp, ${entryId}, ${-position})`;
+}
+
+function cursorFor(row: {
+  createdAt: Date;
+  entryId: EntryId;
+  position: number;
+}) {
+  return `${row.createdAt.getTime()}.${row.entryId}.${row.position}`;
+}
+
+type Chat = { id: number; title: string | null };
+
+export async function listLibrary(
+  ownerId: string,
+  {
+    cursor,
+    kind,
+    limit,
+    search,
+  }: {
+    cursor?: string;
+    kind?: LibraryEntry['kind'];
+    limit: number;
+    search?: string;
+  }
+) {
+  await flushLibrary();
+
+  const rows = await db
+    .select({
+      conversation: {
+        id: schema.conversation.id,
+        title: schema.conversation.title,
+      },
+      createdAt: table.createdAt,
+      entryId: table.entryId,
+      id: table.id,
+      kind: table.kind,
+      mimeType: table.mimeType,
+      name: table.name,
+      position: table.position,
+      preview: table.preview,
+      size: sql<number>`coalesce(octet_length(${schema.upload.content}), ${table.size})::int`,
+      thumbnail: sql<boolean>`${schema.upload.thumbnail} is not null or coalesce(${inArray(schema.upload.mimeType, [...officeTypes])}, false)`,
+      uploadId: table.uploadId,
+      uploadType: schema.upload.mimeType,
+    })
+    .from(table)
+    .innerJoin(
+      schema.conversation,
+      eq(schema.conversation.id, shownIn(ownerId, table))
+    )
+    .leftJoin(schema.upload, eq(schema.upload.id, table.uploadId))
+    .where(
+      and(
+        eq(table.ownerId, ownerId),
+        notTrashed,
+        kind === undefined ? undefined : eq(table.kind, kind),
+        cursor === undefined ? undefined : after(cursor),
+        ...(search === undefined ? [] : words(search)).map((word) =>
+          contains(table.name, word)
+        )
+      )
+    )
+    .orderBy(desc(table.createdAt), desc(table.entryId), asc(table.position))
+    .limit(limit + 1);
+
+  const page = rows.slice(0, limit);
+
+  const last = page.at(-1);
+
+  return {
+    items: page.map((row) => {
+      const conversation: Chat = row.conversation;
+
+      return {
+        conversation,
+        createdAt: row.createdAt.toISOString(),
+        id: row.id,
+        kind: row.kind,
+        mimeType: row.mimeType,
+        name: row.name,
+        preview: row.preview,
+        size: row.size,
+        upload: row.uploadId
+          ? {
+              id: row.uploadId,
+              mimeType: row.uploadType,
+              thumbnail: row.thumbnail,
+            }
+          : null,
+      };
+    }),
+    next: last && rows.length > limit ? cursorFor(last) : null,
+  };
+}
+
+export async function readItem(id: number, userId: string, chat?: number) {
+  const confined =
+    chat !== undefined && (await isShared(toConversationId(chat)));
+
+  const [row] = await db
+    .select({
+      content: table.content,
+      kind: table.kind,
+      mimeType: table.mimeType,
+      name: table.name,
+    })
+    .from(table)
+    .where(
+      and(
+        eq(table.id, id),
+        openItem(userId),
+        confined
+          ? within(await lineage(toConversationId(chat)), table)
+          : undefined
+      )
+    );
+
+  return row;
+}
+
+export async function itemUpload(id: number, userId: string) {
+  const [row] = await db
+    .select({
+      content: schema.upload.content,
+      mimeType: schema.upload.mimeType,
+    })
+    .from(table)
+    .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
+    .where(and(eq(table.id, id), openItem(userId)));
+
+  return row;
+}
+
+export async function itemThumbnail(id: number, userId: string) {
+  const [row] = await db
+    .select({ uploadId: table.uploadId })
+    .from(table)
+    .where(and(eq(table.id, id), openItem(userId)));
+
+  return row?.uploadId ? uploadThumbnail(row.uploadId) : undefined;
+}
+
+export async function itemImage(id: number, userId: string) {
+  const [row] = await db
+    .select({ content: table.content, mimeType: table.mimeType })
+    .from(table)
+    .where(and(eq(table.id, id), eq(table.kind, 'image'), openItem(userId)));
+
+  return row;
 }
