@@ -18,7 +18,6 @@ import { serveBrokenMcp, serveExpiringMcp, serveMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import {
   type ConnectorState,
@@ -40,7 +39,6 @@ test('connectors keep being tried again when one breaks at startup', async () =>
     name: 'Foo',
     ownerId,
     url: mcp(),
-    workspaceId: FIRST_WORKSPACE,
   };
 
   await db.insert(schema.connector).values([connector, connector]);
@@ -356,7 +354,6 @@ test('a connector that doesn’t answer holds up starting only for a while', asy
       name: 'Foo',
       ownerId: owner!.id,
       url: server.url.href,
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning();
 

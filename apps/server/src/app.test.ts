@@ -20,15 +20,12 @@ import {
   toolDetails,
   upload,
 } from '../test/client';
-import { mac, share } from '../test/mac';
 import { script, toolCall } from '../test/models';
 import { workbook } from '../test/office';
 import { person } from '../test/people';
 import app, { logRequest } from './app';
 import { db } from './core/db';
 import { harness } from './core/harness';
-import { workspaceRoutes } from './core/rules';
-import { FIRST_WORKSPACE } from './core/workspaces';
 import { env } from './env';
 
 function file(name: string, type: string) {
@@ -154,7 +151,6 @@ test('the 0.13.0 lab program still gets its answers', async () => {
       prompt: 'foo',
       timezone: 'UTC',
       title: 'foo',
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id });
 
@@ -313,13 +309,7 @@ type Values = Record<string, number | string>;
 
 type Fixtures = { params: Record<string, Values[]>; references: Values };
 
-type Case = {
-  body?: unknown;
-  foreign: boolean;
-  method: string;
-  path: string;
-  route: string;
-};
+type Case = { body?: unknown; foreign: boolean; method: string; path: string };
 
 const secret = randomUUID();
 
@@ -340,7 +330,7 @@ const routes = [
           path.startsWith('/api/') &&
           !path.startsWith('/api/auth/')
       )
-      .map(({ method, path }) => `${method} ${path.replace(':workspace', '1')}`)
+      .map(({ method, path }) => `${method} ${path}`)
   ),
 ];
 
@@ -400,14 +390,8 @@ function expand(
 ) {
   const [method = '', path = ''] = route.split(' ');
 
-  const address = path.replace(/^\/api(\/w\/1)?/, '');
-
-  const described = address.replace(/:(\w+)/g, '{$1}');
-
-  const { [method.toLowerCase()]: operation } =
-    spec.paths[`/api${described}`] ??
-    spec.paths[`/api/w/{workspace}${described}`] ??
-    {};
+  const operation =
+    spec.paths[path.replace(/:(\w+)/g, '{$1}')]?.[method.toLowerCase()];
 
   const names = [...path.matchAll(/:(\w+)/g)].map(([, name = '']) => name);
 
@@ -418,7 +402,7 @@ function expand(
 
   const shape = operation?.requestBody?.content['application/json']?.schema;
 
-  const resource = address.split('/')[1] ?? '';
+  const resource = path.split('/')[2] ?? '';
 
   const sets = owner.params[resource] ?? [{}];
 
@@ -441,7 +425,6 @@ function expand(
       body: shape && sample(shape, references),
       method,
       path: query.size > 0 ? `${filled}?${query.toString()}` : filled,
-      route: `${method} ${address}`,
     };
   };
 
@@ -479,14 +462,10 @@ async function send(headers: Headers, { body, method, path }: Case) {
   if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
     await response.body?.cancel();
 
-    return { status: response.status, streams: true, text: '' };
+    return { status: response.status, text: '' };
   }
 
-  return {
-    status: response.status,
-    streams: false,
-    text: await response.text(),
-  };
+  return { status: response.status, text: await response.text() };
 }
 
 function defined<T>(value: T | undefined) {
@@ -643,12 +622,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   const [{ id: connector }] = (await db
     .insert(schema.connector)
-    .values({
-      name: secret,
-      ownerId,
-      url: 'http://127.0.0.1:9/mcp',
-      workspaceId: FIRST_WORKSPACE,
-    })
+    .values({ name: secret, ownerId, url: 'http://127.0.0.1:9/mcp' })
     .returning({ id: schema.connector.id })) as [{ id: number }];
 
   await db.insert(schema.appSource).values({
@@ -673,7 +647,6 @@ async function seed(headers: Headers): Promise<Fixtures> {
       prompt: secret,
       timezone: 'UTC',
       title: secret,
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id })) as [{ id: number }];
 
@@ -734,18 +707,18 @@ async function sweep(
   const results = [];
 
   for (const made of cases) {
-    const answer = await send(
+    const { status, text } = await send(
       typeof headers === 'function' ? await headers() : headers,
       made
     );
 
-    results.push({ ...made, ...answer });
+    results.push({ ...made, status, text });
   }
 
   return results;
 }
 
-type Result = Case & { status: number; streams: boolean; text: string };
+type Result = Case & { status: number; text: string };
 
 function failures(results: Result[], failed: (result: Result) => boolean) {
   return results.flatMap((result) =>
@@ -774,7 +747,7 @@ test('no route reaches another user’s records', async () => {
     (made) =>
       !made.foreign &&
       made.method === 'GET' &&
-      !made.path.endsWith('/conversations/people')
+      made.path !== '/api/conversations/people'
   );
 
   const snapshot = async () =>
@@ -802,19 +775,6 @@ test('no route reaches another user’s records', async () => {
     foreign.filter(({ method }) => method === 'GET')
   );
 
-  await share(ownerHeaders);
-
-  const linked = await sweep(ownerHeaders, [
-    {
-      foreign: false,
-      method: 'GET',
-      path: `/api/computer/mac/requests?device=${mac.id}&prompts=true`,
-      route: 'GET /computer/mac/requests',
-    },
-  ]);
-
-  const streaming = [...controls, ...linked].filter(({ streams }) => streams);
-
   expect({
     after,
     anonymous: failures(
@@ -834,7 +794,6 @@ test('no route reaches another user’s records', async () => {
     ),
     missing: expanded.flatMap(({ missing }) => missing),
     seen: JSON.stringify(before).includes(secret),
-    streams: [...new Set(streaming.map(({ route }) => route))].toSorted(),
   }).toEqual({
     after: before,
     anonymous: [],
@@ -843,8 +802,5 @@ test('no route reaches another user’s records', async () => {
     leaks: [],
     missing: [],
     seen: true,
-    streams: Object.keys(workspaceRoutes)
-      .filter((route) => workspaceRoutes[route]?.guards.includes('stream'))
-      .toSorted(),
   });
 }, 30_000);

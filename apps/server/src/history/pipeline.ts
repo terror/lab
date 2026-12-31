@@ -41,7 +41,7 @@ export const historyPipeline = entryPipeline({
   name: 'history',
   rows: (entries, owned) =>
     entries.flatMap((entry) => {
-      const ownerId = owned.get(entry.conversationId)?.ownerId;
+      const ownerId = owned.get(entry.conversationId);
 
       const content = messageText(entry);
 

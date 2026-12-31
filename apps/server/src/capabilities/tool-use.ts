@@ -27,7 +27,7 @@ export const toolUsePipeline = entryPipeline({
   name: 'tools',
   rows: (entries, owned) =>
     entries.flatMap((entry) => {
-      const ownerId = owned.get(entry.conversationId)?.ownerId;
+      const ownerId = owned.get(entry.conversationId);
 
       return ownerId
         ? toolNames(entry).map((tool) => ({

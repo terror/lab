@@ -129,10 +129,9 @@ export const copy = labTool({
   execute: ({ chat, id }, api, context) =>
     withArtifact(api, context, { chat, id }, async (found) => {
       const { artifact, ownerId, title } = found;
-      const { userId } = await requirePayer(api.conversationId);
 
       const copied = await copyArtifact(
-        userId,
+        await requirePayer(api.conversationId),
         { id: found.id, ownerId, shared: await isShared(found.id) },
         id,
         artifact
@@ -153,9 +152,8 @@ export const versions = readTool({
   execute: ({ chat, id }, api, context) =>
     withArtifact(api, context, { chat, id }, async (found) => {
       const { title } = found;
-      const { userId } = await requirePayer(api.conversationId);
 
-      if (!(await canOpen(userId, found.id))) {
+      if (!(await canOpen(await requirePayer(api.conversationId), found.id))) {
         return failure(`The versions of "${title}" can't be opened.`);
       }
 
@@ -219,8 +217,7 @@ export const remove = waitingTool({
       return found
         ? {
             chat: found.id,
-            owned:
-              found.ownerId === (await requirePayer(api.conversationId)).userId,
+            owned: found.ownerId === (await requirePayer(api.conversationId)),
             title: found.title,
           }
         : null;

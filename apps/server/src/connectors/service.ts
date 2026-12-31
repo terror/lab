@@ -182,11 +182,7 @@ export async function checkConnector(owner: Owner, input: ConnectorInput) {
   return fields;
 }
 
-export async function addConnector(
-  owner: Owner,
-  workspaceId: number,
-  input: ConnectorInput
-) {
+export async function addConnector(owner: Owner, input: ConnectorInput) {
   const { apiKey, name, url } = await checkConnector(owner, input);
 
   const [connector] = await db.transaction(async (tx) => {
@@ -194,7 +190,7 @@ export async function addConnector(
 
     const [created] = await tx
       .insert(table)
-      .values({ name, ownerId: owner.id, url, workspaceId })
+      .values({ name, ownerId: owner.id, url })
       .returning({ id: table.id });
 
     const { id } = found(created, 'Connector not found');

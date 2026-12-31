@@ -8,8 +8,7 @@ import { answeringModel } from '../chats/model';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { plain } from '../core/text';
-import { workspaceOf } from '../core/workspaces';
-import { modelsFor } from '../models/models';
+import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 
@@ -28,11 +27,9 @@ function oneLine(text: string) {
 }
 
 async function sumUp(id: ConversationId, reply: string, userId: string) {
-  await checkSpend({ userId, workspaceId: await workspaceOf(id) });
+  await checkSpend(userId);
 
   const model = await answeringModel(id);
-
-  const models = await modelsFor(id);
 
   const answer = await completeHelper(
     models,

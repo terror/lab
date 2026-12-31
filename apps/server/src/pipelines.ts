@@ -13,28 +13,28 @@ type Pipeline = {
   start?: () => void;
 };
 
-export const pipelines: Readonly<Record<string, Pipeline>> = {
-  chats: projectionPipeline,
-  usage: usagePipeline,
-  helpers: { flush: flushHelperUsage },
-  library: libraryPipeline,
-  apps: appPipeline,
-  history: historyPipeline,
-  tools: toolUsePipeline,
-};
+const pipelines: readonly Pipeline[] = [
+  projectionPipeline,
+  usagePipeline,
+  { flush: flushHelperUsage },
+  libraryPipeline,
+  appPipeline,
+  historyPipeline,
+  toolUsePipeline,
+];
 
 export function backfillAll() {
-  for (const { backfill } of Object.values(pipelines)) {
+  for (const { backfill } of pipelines) {
     void backfill?.().catch(report);
   }
 }
 
 export async function flushAll() {
-  await Promise.all(Object.values(pipelines).map(({ flush }) => flush()));
+  await Promise.all(pipelines.map(({ flush }) => flush()));
 }
 
 export function startPipelines() {
-  for (const { start } of Object.values(pipelines)) {
+  for (const { start } of pipelines) {
     start?.();
   }
 }
