@@ -35,7 +35,6 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
-import { approvalsOf } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import { presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
@@ -45,6 +44,7 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { approvalsOf } from '@lab/protocol/approvals';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,

@@ -7,8 +7,8 @@ import {
 import { NeedsYou } from '@/components/asks/needs-you';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { approvalTitle, undecided } from '@/lib/chat/approvals';
 import { cn } from '@/lib/utils';
+import { approvalTitle, undecided } from '@lab/protocol/approvals';
 import type { ScriptApproval } from '@lab/protocol/details';
 import { type ReactNode, useState } from 'react';
 

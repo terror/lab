@@ -26,6 +26,16 @@ const styles = StyleSheet.create({
   message: { fontSize: 17, lineHeight: 24 },
   more: { alignSelf: 'center', padding: 12 },
   queued: { opacity: 0.6 },
+  receipt: {
+    borderCurve: 'continuous',
+    borderRadius: 14,
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  receiptAnswer: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  receiptPrompt: { flex: 1, fontSize: 15 },
   row: { paddingHorizontal: 20, paddingVertical: 8 },
   small: { fontSize: 15 },
 });
@@ -131,6 +141,23 @@ function RowContent({ loading, onEarlier, onGap, row }: TranscriptRowProps) {
       return <Message {...row} />;
     case 'notice':
       return <Text style={muted}>{row.text}</Text>;
+    case 'receipt':
+      return (
+        <View style={[styles.receipt, { backgroundColor: colors.panel }]}>
+          <Text
+            numberOfLines={2}
+            style={[styles.receiptPrompt, { color: colors.mutedForeground }]}
+          >
+            {row.prompt}
+          </Text>
+          <Text
+            numberOfLines={2}
+            style={[styles.receiptAnswer, { color: colors.foreground }]}
+          >
+            {row.answer}
+          </Text>
+        </View>
+      );
     case 'steps':
       return (
         <Text style={muted}>

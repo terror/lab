@@ -18,7 +18,6 @@ import {
   TraceLine,
   TraceTitle,
 } from '@/components/ui/trace';
-import { approvalGroups, approvalsOf } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import {
@@ -28,6 +27,7 @@ import {
 } from '@/lib/chat/tool-history';
 import type { ToolProgress, ToolResult } from '@/lib/chat/tool-results';
 import { duration } from '@/lib/time';
+import { approvalGroups, approvalsOf } from '@lab/protocol/approvals';
 import { CatchBoundary } from '@tanstack/react-router';
 import {
   type ComponentProps,

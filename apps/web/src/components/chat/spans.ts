@@ -1,7 +1,7 @@
-import { approvalsOf } from '@/lib/chat/approvals';
 import type { Call, Part } from '@/lib/chat/parts';
 import type { Round, Row, Span } from '@/lib/chat/rows';
 import type { Results } from '@/lib/chat/tool-results';
+import { approvalsOf } from '@lab/protocol/approvals';
 import { asksQuestion } from '@lab/protocol/tools';
 
 export type Step =

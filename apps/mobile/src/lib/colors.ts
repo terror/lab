@@ -2,6 +2,7 @@ import { useColorScheme } from 'react-native';
 
 const light = {
   attention: '#f09082',
+  attentionInk: '#b5483b',
   background: '#ffffff',
   border: '#e5e5e5',
   card: '#ffffff',
@@ -17,6 +18,7 @@ const light = {
 
 const dark: typeof light = {
   attention: '#f09082',
+  attentionInk: '#f5a497',
   background: '#0a0a0a',
   border: '#262626',
   card: '#171717',
