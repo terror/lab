@@ -4,7 +4,7 @@ import { PROJECT_FILE_LIMIT } from '@lab/protocol/lengths';
 import { and, asc, eq, exists, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { db, lockOwner } from '../core/db';
 import { report } from '../core/report';
 import { pruneUploads, reserveStorage } from '../files/storage';
 import { findProject, ownedProject, projectOf } from './service';
@@ -38,6 +38,8 @@ export async function addFile(
   { name, text, uploadId }: { name: string; text: string; uploadId?: string }
 ) {
   return db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     const [project] = await tx
       .select({ id: schema.project.id })
       .from(schema.project)

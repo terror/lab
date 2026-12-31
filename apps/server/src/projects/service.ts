@@ -75,8 +75,6 @@ export async function newChatWorkspace(ownerId: string, projectId?: number) {
 }
 
 async function hasRoom(tx: Transaction, ownerId: string) {
-  await lockOwner(tx, ownerId);
-
   const [{ count } = { count: 0 }] = await tx
     .select({ count: sql<number>`count(*)::int` })
     .from(table)
@@ -90,6 +88,8 @@ export async function createProject(
   name: string
 ): Promise<Project | undefined> {
   return db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     if (!(await hasRoom(tx, ownerId))) {
       return undefined;
     }
@@ -196,6 +196,8 @@ export async function trashProject(
 
 export async function restoreProject(ownerId: string, id: number) {
   return db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
     const [row] = await tx
       .select({ deletedAt: table.deletedAt })
       .from(table)

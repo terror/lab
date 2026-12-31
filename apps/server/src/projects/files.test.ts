@@ -7,7 +7,8 @@ import { eq } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import { answered, call, chat, toolOutputs, upload } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
-import { db } from '../core/db';
+import { person } from '../../test/people';
+import { db, lockOwner } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from '../files/storage';
 
@@ -256,4 +257,31 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
     ],
     left: [second],
   });
+});
+
+test('a file can be added while its owner is locked', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const id = await project(headers);
+
+  const { added } = await db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
+    const pending = call(headers, 'POST', `/projects/${id}/files`, {
+      name: 'foo',
+      text: 'bar',
+    });
+
+    await Bun.sleep(100);
+
+    await tx
+      .select({ id: schema.project.id })
+      .from(schema.project)
+      .where(eq(schema.project.id, id))
+      .for('update');
+
+    return { added: pending };
+  });
+
+  expect((await added).status).toBe(201);
 });
