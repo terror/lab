@@ -6,11 +6,15 @@ on:
     paths:
       - .github/workflows/cli.yaml
       - apps/cli/**
+      - apps/clippy.toml
+      - apps/rustfmt.toml
       - deploy/compose.yaml
   pull_request:
     paths:
       - .github/workflows/cli.yaml
       - apps/cli/**
+      - apps/clippy.toml
+      - apps/rustfmt.toml
       - deploy/compose.yaml
   workflow_dispatch:
 
