@@ -20,7 +20,7 @@ test('the original of a Word file is uploaded with its text', async () => {
     return Response.json({ id: 'bar' }, { status: 201 });
   });
 
-  const content = await wordFile('<w:p><w:r><w:t>foo</w:t></w:r></w:p>');
+  const content = wordFile('<w:p><w:r><w:t>foo</w:t></w:r></w:p>');
 
   expect(
     await readAttachment(new File([content], 'foo.docx'), textLimit(undefined))

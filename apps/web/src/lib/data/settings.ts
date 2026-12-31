@@ -53,80 +53,101 @@ export type SettingsSection = (typeof settingsGroups)[number][number];
 
 const settingsSections: SettingsSection[] = settingsGroups.flat();
 
-export const settingsIcons: Record<SettingsSection, LucideIcon> = {
-  appearance: Palette,
-  computer: Monitor,
-  connectors: Plug,
-  labs: FlaskConical,
-  memory: Brain,
-  notifications: Bell,
-  profile: UserRound,
-  providers: KeyRound,
-  shortcuts: Keyboard,
-  skills: WandSparkles,
-  trash: Trash2,
-  usage: Gauge,
-  workspace: UsersRound,
+type Setting = {
+  icon: LucideIcon;
+  label: string;
+  needs?: 'admin' | 'keyboard';
+  words?: string[];
 };
 
-export const settingsLabels: Record<SettingsSection, string> = {
-  appearance: 'Appearance',
-  computer: 'Computer',
-  connectors: 'Connectors',
-  labs: 'Labs',
-  memory: 'Memory',
-  notifications: 'Notifications',
-  profile: 'Profile',
-  providers: 'Providers',
-  shortcuts: 'Shortcuts',
-  skills: 'Skills',
-  trash: 'Trash',
-  usage: 'Usage',
-  workspace: 'Workspace',
-};
-
-const settingsWords: Record<SettingsSection, string[]> = {
-  appearance: [],
-  computer: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
-  connectors: ['mcp', 'integrations', 'services', 'tools'],
-  labs: ['experiments', 'beta'],
-  memory: ['memories', 'remember', 'reference other chats'],
-  notifications: ['alerts'],
-  profile: [
-    'account',
-    'name',
-    'picture',
-    'avatar',
-    'instructions',
-    'export data',
-    'delete account',
-    'coding agents',
-    'getting started',
-    'onboarding',
-    'set up lab',
-    'welcome',
-  ],
-  providers: [
-    'api keys',
-    'dictation',
-    'exa',
-    'local models',
-    'models',
-    'ollama',
-    'searxng',
-    'web search',
-  ],
-  shortcuts: [],
-  skills: ['reusable instructions'],
-  trash: ['deleted chats', 'restore'],
-  usage: ['spending', 'cost', 'budget', 'limit', 'tokens'],
-  workspace: [
-    'people',
-    'invite',
-    'default model',
-    'allowed models',
-    'image model',
-  ],
+export const settings: Record<SettingsSection, Setting> = {
+  appearance: { icon: Palette, label: 'Appearance' },
+  computer: {
+    icon: Monitor,
+    label: 'Computer',
+    words: ['sandbox', 'internet access', 'this mac', 'folder', 'files'],
+  },
+  connectors: {
+    icon: Plug,
+    label: 'Connectors',
+    words: ['mcp', 'integrations', 'services', 'tools'],
+  },
+  labs: {
+    icon: FlaskConical,
+    label: 'Labs',
+    words: ['experiments', 'beta'],
+  },
+  memory: {
+    icon: Brain,
+    label: 'Memory',
+    words: ['memories', 'remember', 'reference other chats'],
+  },
+  notifications: {
+    icon: Bell,
+    label: 'Notifications',
+    words: ['alerts'],
+  },
+  profile: {
+    icon: UserRound,
+    label: 'Profile',
+    words: [
+      'account',
+      'name',
+      'picture',
+      'avatar',
+      'instructions',
+      'export data',
+      'delete account',
+      'coding agents',
+      'getting started',
+      'onboarding',
+      'set up lab',
+      'welcome',
+    ],
+  },
+  providers: {
+    icon: KeyRound,
+    label: 'Providers',
+    needs: 'admin',
+    words: [
+      'api keys',
+      'dictation',
+      'exa',
+      'local models',
+      'models',
+      'ollama',
+      'searxng',
+      'web search',
+    ],
+  },
+  shortcuts: { icon: Keyboard, label: 'Shortcuts', needs: 'keyboard' },
+  skills: {
+    icon: WandSparkles,
+    label: 'Skills',
+    words: ['reusable instructions'],
+  },
+  trash: {
+    icon: Trash2,
+    label: 'Trash',
+    words: ['deleted chats', 'restore'],
+  },
+  usage: {
+    icon: Gauge,
+    label: 'Usage',
+    words: ['spending', 'cost', 'budget', 'limit', 'tokens'],
+  },
+  workspace: {
+    icon: UsersRound,
+    label: 'Workspace',
+    needs: 'admin',
+    words: [
+      'people',
+      'invite',
+      'default model',
+      'allowed models',
+      'image model',
+    ],
+  },
 };
 
 const preferenceWords: Record<
@@ -148,16 +169,14 @@ const preferenceWords: Record<
   welcome: null,
 };
 
-const adminSections: SettingsSection[] = ['providers', 'workspace'];
-
-const keyboardSections: SettingsSection[] = ['shortcuts'];
-
 export const openingSection: SettingsSection = 'profile';
 
 export function settingMatches(section: SettingsSection, query: string) {
+  const { label, words = [] } = settings[section];
+
   return (
-    matches(settingsLabels[section], query) ||
-    matchesWords(settingsWords[section], query) ||
+    matches(label, query) ||
+    matchesWords(words, query) ||
     Object.values(preferenceWords).some(
       (preference) =>
         preference?.section === section && matchesWords(preference.words, query)
@@ -166,16 +185,16 @@ export function settingMatches(section: SettingsSection, query: string) {
 }
 
 export function useSettingsGroups(): SettingsSection[][] {
-  const admin = useAdmin();
-  const phone = usePhone();
-
-  const hidden: SettingsSection[] = [
-    ...(admin ? [] : adminSections),
-    ...(phone ? keyboardSections : []),
-  ];
+  const has = { admin: useAdmin(), keyboard: !usePhone() };
 
   return settingsGroups
-    .map((group) => group.filter((section) => !hidden.includes(section)))
+    .map((group) =>
+      group.filter((section) => {
+        const { needs } = settings[section];
+
+        return !needs || has[needs];
+      })
+    )
     .filter((group) => group.length > 0);
 }
 
