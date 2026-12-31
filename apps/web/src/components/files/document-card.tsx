@@ -93,7 +93,7 @@ export function DocumentCard({
       </button>
       <FileDialog
         action={
-          kind === 'docx' &&
+          kind !== 'pdf' &&
           conversationId !== undefined && (
             <Button asChild variant='outline'>
               <Link

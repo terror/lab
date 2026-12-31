@@ -138,10 +138,8 @@ export async function readChatDocument(
   conversationId: ConversationId,
   uploadId: string
 ) {
-  const { createdAt, entryId, name, position, uploader } = await chatFile(
-    conversationId,
-    uploadId
-  );
+  const { createdAt, entryId, mimeType, name, position, uploader } =
+    await chatFile(conversationId, uploadId);
 
   const [row] = await db
     .select({ id: table.id })
@@ -149,11 +147,12 @@ export async function readChatDocument(
     .where(and(eq(table.entryId, entryId), eq(table.position, position)));
 
   if (row) {
-    return { id: row.id, ...(await readDocument(row.id)) };
+    return { id: row.id, mimeType, ...(await readDocument(row.id)) };
   }
 
   return {
     id: null,
+    mimeType,
     name,
     versions: [
       {

@@ -1,5 +1,8 @@
+import { Toaster } from '@/components/ui/sonner';
+import { workbookWithTable } from '@/test/excel';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { wordDocument } from '@/test/word';
+import { documentTypes } from '@lab/protocol/schemas';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -27,7 +30,16 @@ function saved(version: number) {
   };
 }
 
-async function open() {
+const layout =
+  '.flex { display: flex } .flex-col { flex-direction: column } .flex-1 { flex: 1 } .h-full { height: 100% } .relative { position: relative }';
+
+async function open({
+  content,
+  kind,
+}: {
+  content: Blob;
+  kind: keyof typeof documentTypes;
+}) {
   const state = { stale: false, versions: [saved(1)] };
   const requests = new Array<string>();
 
@@ -57,13 +69,14 @@ async function open() {
     }
 
     if (pathname.startsWith('/api/uploads/')) {
-      return new Response(wordDocument);
+      return new Response(content);
     }
 
     if (pathname === '/api/conversations/1/documents/upload-1') {
       return Response.json({
         id: state.versions.length > 1 ? 'bar' : null,
-        name: 'foo.docx',
+        mimeType: documentTypes[kind],
+        name: `foo.${kind}`,
         versions: state.versions.map((version) => ({ ...version, author })),
       });
     }
@@ -102,19 +115,29 @@ async function open() {
 
   const { screen } = await renderWithQuery(
     <div style={{ display: 'flex', height: 600 }}>
+      <style>{layout}</style>
       <RouterProvider router={router as never} />
+      <Toaster />
     </div>
   );
-
-  await expect
-    .element(screen.getByText('foo', { exact: true }), { timeout: 30_000 })
-    .toBeInTheDocument();
 
   return { requests, router, screen, state };
 }
 
+async function openWord() {
+  const opened = await open({ content: wordDocument, kind: 'docx' });
+
+  await expect
+    .element(opened.screen.getByText('foo', { exact: true }), {
+      timeout: 30_000,
+    })
+    .toBeInTheDocument();
+
+  return opened;
+}
+
 test('typing in a Word file saves it, also when leaving', async () => {
-  const { requests, router, screen } = await open();
+  const { requests, router, screen } = await openWord();
 
   await screen.getByText('foo', { exact: true }).click({ force: true });
   await userEvent.keyboard('bar');
@@ -140,7 +163,7 @@ test('typing in a Word file saves it, also when leaving', async () => {
 }, 90_000);
 
 test('a file someone else changed is not overwritten', async () => {
-  const { screen, state } = await open();
+  const { screen, state } = await openWord();
 
   state.stale = true;
 
@@ -160,4 +183,53 @@ test('a file someone else changed is not overwritten', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Version 2' }))
     .toBeVisible();
+}, 90_000);
+
+async function openExcel() {
+  const opened = await open({ content: workbookWithTable, kind: 'xlsx' });
+
+  const cells = opened.screen.getByRole('group', { name: 'foo' });
+
+  await expect.element(cells, { timeout: 30_000 }).toBeInTheDocument();
+
+  await expect
+    .element(opened.screen.getByRole('textbox', { name: 'Name box' }))
+    .toHaveValue('A1');
+
+  return { ...opened, cells };
+}
+
+test('a cell still being typed is saved when leaving', async () => {
+  const { cells, requests, router } = await openExcel();
+
+  await cells.click({ position: { x: 120, y: 110 } });
+  await userEvent.keyboard('5');
+  await router.navigate({ to: '/' });
+
+  expect({ path: router.state.location.pathname, requests }).toEqual({
+    path: '/',
+    requests: ['POST /api/conversations/1/documents'],
+  });
+}, 90_000);
+
+test('rows can’t be added to a workbook with a table', async () => {
+  const { cells, requests, router, screen } = await openExcel();
+
+  await cells.click({ button: 'right', position: { x: 120, y: 110 } });
+  await screen.getByRole('menuitem', { name: 'Insert' }).click();
+  await screen.getByRole('menuitem', { name: 'Insert rows above' }).click();
+
+  await expect
+    .element(
+      screen.getByText(
+        'Lab can’t add or delete rows and columns in a file with tables or sparklines yet.'
+      )
+    )
+    .toBeVisible();
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+
+  await router.navigate({ to: '/' });
+
+  expect(requests).toEqual([]);
 }, 90_000);
