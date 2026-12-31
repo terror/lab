@@ -63,6 +63,9 @@ updated:
 
 Anything you did after that backup isn’t in it.
 
+This doesn’t work for 0.13.1 and 0.14.0, which can’t start with data from a
+newer version.
+
 ## Move to another computer
 
 1. Make a backup with `./lab backup`, then stop Lab with `./lab stop`.

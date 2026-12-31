@@ -1313,6 +1313,98 @@ test('a quiet task reports its first run, changes, and the first of several fail
   });
 });
 
+test('a run sees the last answers of earlier runs, not the work behind them', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  let heard: string[] = [];
+
+  function hear(answer: string) {
+    return ({ messages }: { messages: Message[] }) => {
+      heard = messages.flatMap(({ content, role }) =>
+        role === 'system' || role === 'toolResult'
+          ? role
+          : `${role} ${[content]
+              .flat()
+              .map((part) => {
+                if (typeof part === 'string') {
+                  return part.split('\n').at(-1);
+                }
+
+                return part.type === 'text' ? part.text : part.type;
+              })
+              .join(' ')}`
+      );
+
+      return fauxAssistantMessage(answer);
+    };
+  }
+
+  async function run(day: number, ...steps: FauxResponseStep[]) {
+    script(toolCall('trash_list', {}), ...steps);
+
+    await fire(headers, id, day);
+    await settle(id);
+  }
+
+  async function say(content: string, answer: string) {
+    script(toolCall('trash_list', {}), hear(answer));
+
+    await call(headers, 'POST', `/conversations/${id}/messages`, { content });
+    await settle(id);
+
+    return heard.filter((message) => message !== 'system');
+  }
+
+  const long = 'two'.repeat(20_000);
+
+  await run(-5, hear('one'));
+  await run(-4, hear(long));
+  await say('shorter', 'sure');
+  await run(-3, hear('three'));
+  await run(-2, hear('four'));
+
+  await run(
+    -1,
+    fauxAssistantMessage(
+      [
+        { text: 'same', type: 'text' },
+        fauxToolCall('schedule_unchanged', { note: 'same' }),
+      ],
+      { stopReason: 'toolUse' }
+    )
+  );
+
+  await run(0, hear('five'));
+
+  const ran = heard.filter((message) => message !== 'system');
+
+  const work = ['assistant toolCall', 'toolResult'];
+
+  const before = [
+    'user foo',
+    ...work,
+    'assistant baz',
+    'user bar',
+    `assistant ${long}`,
+    'user shorter',
+    ...work,
+    'assistant sure',
+    'user bar',
+    'assistant three',
+    'user bar',
+    'assistant four',
+    'user bar',
+    ...work,
+  ];
+
+  expect({ asked: await say('why', 'because'), ran }).toEqual({
+    asked: [...before, 'assistant five', 'user why', ...work],
+    ran: before,
+  });
+});
+
 test('deleting a quiet task does not turn its silent runs into news', async () => {
   const headers = await signIn();
 

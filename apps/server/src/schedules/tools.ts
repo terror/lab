@@ -44,6 +44,7 @@ import {
   scheduleRun,
   scheduleUpdate,
 } from './actions';
+import { runTasks, shortenRuns } from './earlier-runs';
 import { UNDESCRIBED, createTask, cronError, findTask } from './service';
 
 const computerWords: Record<ComputerPlace, string> = {
@@ -313,8 +314,12 @@ export const schedule = defineExtension({
           timeZone: await userTimezone(api.conversationId, api, context),
         });
 
+        const tasks = await runTasks(api.conversationId);
+
         return {
-          messages: messages.map((message) => withTime(message, format)),
+          messages: shortenRuns(messages, tasks).map((message) =>
+            withTime(message, format)
+          ),
         };
       },
     }),
