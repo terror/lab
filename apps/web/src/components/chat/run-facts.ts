@@ -1,3 +1,4 @@
+import { toolRenderer } from '@/components/tools';
 import { waitsOnYou } from '@/lib/chat/approvals';
 import { cheerFor } from '@/lib/chat/cheer';
 import type { Call } from '@/lib/chat/parts';
@@ -5,7 +6,7 @@ import type { Span } from '@/lib/chat/rows';
 import type { Backoff } from '@/lib/chat/run-phase';
 import { type Step, worked } from '@/lib/chat/spans';
 import type { Progress, Results } from '@/lib/chat/tool-results';
-import { type ToolName, isToolName, readArgs } from '@lab/protocol/details';
+import { readArgs } from '@lab/protocol/details';
 import { asksQuestion } from '@lab/protocol/tools';
 
 export function countdown({ at }: Backoff, now: number) {
@@ -48,96 +49,8 @@ export function currentCall(
   );
 }
 
-type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
-
-const work: Record<ToolName, Work> = {
-  artifact_arrange: 'thinking',
-  artifact_copy: 'writing',
-  artifact_create: 'writing',
-  artifact_delete: 'thinking',
-  artifact_home: 'thinking',
-  artifact_list: 'searching',
-  artifact_move: 'thinking',
-  artifact_read: 'searching',
-  artifact_rename: 'thinking',
-  artifact_restore: 'writing',
-  artifact_share: 'thinking',
-  artifact_source_add: 'searching',
-  artifact_source_remove: 'thinking',
-  artifact_state_read: 'thinking',
-  artifact_state_update: 'writing',
-  artifact_update: 'writing',
-  artifact_versions: 'searching',
-  ask_user: 'thinking',
-  changelog_search: 'searching',
-  chat_delete: 'thinking',
-  chat_fork: 'thinking',
-  chat_move: 'thinking',
-  chat_pin: 'thinking',
-  chat_read: 'searching',
-  chat_rename: 'thinking',
-  chat_share: 'thinking',
-  chat_search: 'searching',
-  codemode: 'running',
-  computer_move: 'thinking',
-  connector_add: 'thinking',
-  connector_list: 'thinking',
-  connector_remove: 'thinking',
-  connector_update: 'thinking',
-  delegate: 'thinking',
-  directions: 'searching',
-  docs_read: 'searching',
-  forget: 'thinking',
-  image_generate: 'painting',
-  image_show: 'searching',
-  library_read: 'searching',
-  library_search: 'searching',
-  location_ask: 'thinking',
-  map_show: 'thinking',
-  memory_read: 'thinking',
-  memory_update: 'thinking',
-  place_search: 'searching',
-  plan_update: 'thinking',
-  preferences_update: 'thinking',
-  project_create: 'thinking',
-  project_delete: 'thinking',
-  project_file_add: 'thinking',
-  project_file_delete: 'thinking',
-  project_file_list: 'searching',
-  project_file_read: 'searching',
-  project_list: 'thinking',
-  project_update: 'thinking',
-  remember: 'thinking',
-  sandbox_edit: 'writing',
-  sandbox_exec: 'running',
-  sandbox_list: 'searching',
-  sandbox_read: 'searching',
-  sandbox_save: 'thinking',
-  sandbox_search: 'searching',
-  sandbox_upload: 'thinking',
-  sandbox_write: 'writing',
-  schedule_create: 'thinking',
-  schedule_delete: 'thinking',
-  schedule_list: 'thinking',
-  schedule_run: 'thinking',
-  schedule_runs: 'thinking',
-  schedule_unchanged: 'thinking',
-  schedule_update: 'thinking',
-  skill_create: 'thinking',
-  skill_delete: 'thinking',
-  skill_read: 'thinking',
-  skill_update: 'thinking',
-  tool_output_read: 'thinking',
-  trash_empty: 'thinking',
-  trash_list: 'thinking',
-  trash_purge: 'thinking',
-  trash_restore: 'thinking',
-  web_fetch: 'searching',
-  web_search: 'searching',
-};
-
-export function workOf(call: Call | undefined): Work {
-  return call && isToolName(call.name) ? work[call.name] : 'thinking';
+export function workOf(call: Call | undefined) {
+  return call ? toolRenderer(call.name).work : 'thinking';
 }
 
 export function questionOf(

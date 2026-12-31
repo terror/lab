@@ -87,6 +87,7 @@ function fallback(name: string): FallbackRenderer {
     return {
       icon: PackageSearch,
       title: ({ active }) => (active ? 'Finding tools' : 'Found tools'),
+      work: 'thinking',
     };
   }
 
@@ -98,12 +99,14 @@ function fallback(name: string): FallbackRenderer {
       inline: connectorImages,
       title: ({ active }) =>
         `${active ? 'Using' : 'Used'} ${tool} from ${connector}`,
+      work: 'thinking',
     };
   }
 
   return {
     icon: Wrench,
     title: ({ active }) => `${active ? 'Running' : 'Ran'} ${name}`,
+    work: 'thinking',
   };
 }
 

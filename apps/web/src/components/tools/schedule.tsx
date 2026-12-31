@@ -107,11 +107,13 @@ export const scheduleRenderers = {
     icon: CalendarClock,
     preview: taskPreview(schedule),
     title: taskTitle('Scheduling a task', 'Scheduled'),
+    work: 'thinking',
   },
   schedule_delete: {
     icon: CalendarClock,
     preview: taskPreview(({ description }) => description),
     title: taskTitle('Deleting a scheduled task', 'Deleted'),
+    work: 'thinking',
   },
   schedule_list: {
     icon: CalendarClock,
@@ -133,11 +135,13 @@ export const scheduleRenderers = {
     summary: ({ details }) => counted(details?.count, 'task'),
     title: ({ active }) =>
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
+    work: 'thinking',
   },
   schedule_run: {
     icon: CalendarClock,
     preview: taskPreview(({ description }) => description),
     title: taskTitle('Running a scheduled task', 'Started'),
+    work: 'thinking',
   },
   schedule_runs: {
     icon: CalendarClock,
@@ -154,13 +158,16 @@ export const scheduleRenderers = {
     summary: ({ details }) => counted(details?.count, 'run'),
     title: ({ active }) =>
       active ? 'Checking past runs' : 'Checked past runs',
+    work: 'thinking',
   },
   schedule_unchanged: {
     icon: CalendarClock,
     preview: ({ details }) =>
       details && <PreviewPassage>{details.note}</PreviewPassage>,
+    quiet: true,
     title: ({ active }) =>
       active ? 'Checking for changes' : 'Found nothing new',
+    work: 'thinking',
   },
   schedule_update: {
     approved: approvedTask,
@@ -168,5 +175,6 @@ export const scheduleRenderers = {
     icon: CalendarClock,
     preview: taskPreview(schedule),
     title: taskTitle('Updating a scheduled task', 'Updated'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

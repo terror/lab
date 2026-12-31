@@ -66,11 +66,13 @@ export const manageRenderers = {
     preview: chatPreview('In Trash', false),
     title: ({ active }) =>
       active ? 'Deleting a chat' : 'Moved a chat to Trash',
+    work: 'thinking',
   },
   chat_fork: {
     icon: GitFork,
     preview: chatPreview('Forked', true),
     title: ({ active }) => (active ? 'Forking a chat' : 'Forked a chat'),
+    work: 'thinking',
   },
   chat_pin: {
     icon: Pin,
@@ -88,11 +90,13 @@ export const manageRenderers = {
         ? 'Unpinned a chat'
         : 'Pinned a chat';
     },
+    work: 'thinking',
   },
   chat_rename: {
     icon: Pencil,
     preview: chatPreview('Renamed', true),
     title: ({ active }) => (active ? 'Renaming a chat' : 'Renamed a chat'),
+    work: 'thinking',
   },
   chat_share: {
     icon: UserPlus,
@@ -121,6 +125,7 @@ export const manageRenderers = {
 
       return active ? 'Sharing a chat' : 'Shared a chat';
     },
+    work: 'thinking',
   },
   trash_empty: {
     icon: Trash2,
@@ -128,6 +133,7 @@ export const manageRenderers = {
       details && <PreviewList items={details.items.map(trashItem)} />,
     title: ({ active }) =>
       active ? 'Emptying the Trash' : 'Emptied the Trash',
+    work: 'thinking',
   },
   trash_list: {
     icon: Trash2,
@@ -135,16 +141,19 @@ export const manageRenderers = {
       details && <PreviewList items={details.items.map(trashItem)} />,
     title: ({ active }) =>
       active ? 'Checking the Trash' : 'Checked the Trash',
+    work: 'thinking',
   },
   trash_purge: {
     icon: Trash2,
     preview: itemPreview,
     title: ({ active }) => (active ? 'Deleting forever' : 'Deleted forever'),
+    work: 'thinking',
   },
   trash_restore: {
     icon: ArchiveRestore,
     preview: itemPreview,
     title: ({ active }) =>
       active ? 'Restoring from Trash' : 'Restored from Trash',
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

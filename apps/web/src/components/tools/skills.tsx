@@ -57,12 +57,14 @@ export const skillRenderers = {
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard details={details} />,
     title: skillTitle('Creating a skill', 'Created'),
+    work: 'thinking',
   },
   skill_delete: {
     actions: manageSkills,
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard deleted details={details} />,
     title: skillTitle('Deleting a skill', 'Deleted'),
+    work: 'thinking',
   },
   skill_read: {
     actions: manageSkills,
@@ -75,6 +77,7 @@ export const skillRenderers = {
       ) : undefined;
     },
     title: skillTitle('Reading a skill', 'Read'),
+    work: 'thinking',
   },
   skill_update: {
     actions: manageSkills,
@@ -82,5 +85,6 @@ export const skillRenderers = {
     icon: WandSparkles,
     preview: ({ details }) => <SkillCard details={details} />,
     title: skillTitle('Updating a skill', 'Updated'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

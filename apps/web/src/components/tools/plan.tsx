@@ -35,6 +35,8 @@ export const planRenderers = {
         />
       );
     },
+    quiet: true,
     title: ({ active }) => (active ? 'Updating the plan' : 'Updated the plan'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

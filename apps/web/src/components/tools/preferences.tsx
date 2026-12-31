@@ -53,5 +53,6 @@ export const preferencesRenderers = {
     },
     title: ({ active }) =>
       active ? 'Changing your settings' : 'Changed your settings',
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;
