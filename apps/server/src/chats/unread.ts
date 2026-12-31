@@ -275,22 +275,33 @@ export async function listUnread(user: User) {
 
   const goingIds = going.map(({ id }) => id);
 
+  const latest = db
+    .select({
+      createdAt: text.createdAt,
+      preview: sql<string>`left(${text.text}, ${PREVIEW_LENGTH})`.as('preview'),
+    })
+    .from(text)
+    .where(
+      and(
+        eq(text.conversationId, table.id),
+        eq(text.role, 'assistant'),
+        notExists(quiet)
+      )
+    )
+    .orderBy(desc(text.entryId))
+    .limit(1)
+    .as('latest');
+
   const [previews, scheduled, starts, plans, failures] = await Promise.all([
     db
-      .selectDistinctOn([text.conversationId], {
-        createdAt: text.createdAt,
-        id: text.conversationId,
-        preview: sql<string>`left(${text.text}, ${PREVIEW_LENGTH})`,
+      .select({
+        createdAt: latest.createdAt,
+        id: table.id,
+        preview: latest.preview,
       })
-      .from(text)
-      .where(
-        and(
-          inArray(text.conversationId, ids),
-          eq(text.role, 'assistant'),
-          notExists(quiet)
-        )
-      )
-      .orderBy(text.conversationId, desc(text.entryId)),
+      .from(table)
+      .crossJoinLateral(latest)
+      .where(inArray(table.id, ids)),
     db
       .select({ id: task.conversationId })
       .from(task)
