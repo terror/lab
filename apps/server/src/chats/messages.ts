@@ -127,7 +127,10 @@ function prompt(
 
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
-    .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);
+    .map(
+      ({ name, text }) =>
+        `<file name="${escape(name)}">\n${text.replace(/<(?=\/file\b)/gi, '&lt;')}\n</file>`
+    );
 
   const images = attachments
     .filter((attachment) => attachment.type === 'image')
