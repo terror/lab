@@ -37,9 +37,9 @@ pub(crate) enum Subcommand {
   Backups,
   Chats(chats::Chats),
   #[command(about = "Give Lab a computer for code and files, or turn it off")]
-  Computer(computer::Computer),
+  Computer(ToggleArgument),
   #[command(about = "Write down what people say here, or turn it off")]
-  Dictation(dictation::Dictation),
+  Dictation(ToggleArgument),
   #[command(about = "Check that everything works, and how to fix what doesn’t")]
   Doctor,
   #[command(hide = true)]
@@ -56,7 +56,7 @@ pub(crate) enum Subcommand {
   #[command(about = "Go back to a backup")]
   Restore(restore::Restore),
   #[command(about = "Search the web with your own SearXNG, or turn it off")]
-  Searxng(searxng::Searxng),
+  Searxng(ToggleArgument),
   #[command(about = "Sign in to a Lab on another computer")]
   SignIn(sign_in::SignIn),
   #[command(about = "Sign out on this computer")]
@@ -83,8 +83,12 @@ impl Subcommand {
       Self::Backup => backup::run(Installation::lock_settled()?),
       Self::Backups => backups::run(Installation::load()?),
       Self::Chats(chats) => chats.run(Lab::find()?),
-      Self::Computer(computer) => computer.run(Installation::lock_settled()?),
-      Self::Dictation(dictation) => dictation.run(Installation::lock_settled()?),
+      Self::Computer(ToggleArgument { toggle }) => {
+        computer::run(toggle, Installation::lock_settled()?)
+      }
+      Self::Dictation(ToggleArgument { toggle }) => {
+        dictation::run(toggle, Installation::lock_settled()?)
+      }
       Self::Doctor => doctor::run(Installation::load()?),
       Self::Help => help::run(),
       Self::Logs => logs::run(Installation::load()?),
@@ -93,7 +97,9 @@ impl Subcommand {
       Self::Providers(providers) => providers.run(Lab::find()?),
       Self::Restart => restart::run(Installation::lock()?),
       Self::Restore(restore) => restore.run(Installation::lock_settled()?),
-      Self::Searxng(searxng) => searxng.run(Installation::lock_settled()?),
+      Self::Searxng(ToggleArgument { toggle }) => {
+        searxng::run(toggle, Installation::lock_settled()?)
+      }
       Self::SignIn(sign_in) => sign_in.run(),
       Self::SignOut => sign_out::run(),
       Self::Start => start::run(Installation::lock()?),
