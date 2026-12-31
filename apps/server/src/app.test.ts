@@ -20,6 +20,7 @@ import { script, toolCall } from '../test/models';
 import app, { logRequest } from './app';
 import { db } from './core/db';
 import { harness } from './core/harness';
+import { FIRST_WORKSPACE } from './core/workspaces';
 
 function file(name: string, type: string) {
   return new File([new Uint8Array(2_000_000)], name, { type });
@@ -439,7 +440,12 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   const [{ id: connector }] = (await db
     .insert(schema.connector)
-    .values({ name: secret, ownerId, url: 'http://127.0.0.1:9/mcp' })
+    .values({
+      name: secret,
+      ownerId,
+      url: 'http://127.0.0.1:9/mcp',
+      workspaceId: FIRST_WORKSPACE,
+    })
     .returning({ id: schema.connector.id })) as [{ id: number }];
 
   await db.insert(schema.appSource).values({
@@ -464,6 +470,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
       prompt: secret,
       timezone: 'UTC',
       title: secret,
+      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id })) as [{ id: number }];
 

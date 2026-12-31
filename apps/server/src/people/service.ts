@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, asc, eq, isNotNull, notExists, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, notExists, or, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { passwordLink, passwordsOn } from '../account/passwords';
@@ -7,6 +7,7 @@ import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
@@ -24,7 +25,16 @@ export async function listPeople() {
 
   const [users, members, spends] = await Promise.all([
     joined(),
-    db.select().from(table).orderBy(asc(table.createdAt)),
+    db
+      .select()
+      .from(table)
+      .where(
+        and(
+          eq(table.workspaceId, FIRST_WORKSPACE),
+          eq(table.allowedByServer, false)
+        )
+      )
+      .orderBy(asc(table.createdAt)),
     monthSpends(),
   ]);
 
@@ -82,14 +92,31 @@ export async function invite(invitedBy: string, email: string) {
     });
   }
 
-  const [member] = await db
+  const added = await db
     .insert(table)
-    .values({ email, invitedBy })
-    .onConflictDoUpdate({
-      set: { invitedBy, removedAt: null, suspendedAt: null },
-      setWhere: isNotNull(table.removedAt),
-      target: table.email,
+    .values({ email, invitedBy, workspaceId: FIRST_WORKSPACE })
+    .onConflictDoNothing()
+    .returning({ id: table.id });
+
+  if (added.length > 0) {
+    return;
+  }
+
+  const [member] = await db
+    .update(table)
+    .set({
+      allowedByServer: false,
+      invitedBy,
+      removedAt: null,
+      suspendedAt: null,
     })
+    .where(
+      and(
+        eq(table.workspaceId, FIRST_WORKSPACE),
+        eq(table.email, email),
+        or(isNotNull(table.removedAt), eq(table.allowedByServer, true))
+      )
+    )
     .returning({ id: table.id });
 
   if (!member) {
@@ -119,6 +146,7 @@ export async function cancelInvite(id: number) {
     .where(
       and(
         eq(table.id, id),
+        eq(table.workspaceId, FIRST_WORKSPACE),
         notExists(
           db
             .select({ id: schema.user.id })

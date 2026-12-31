@@ -15,7 +15,7 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
-import { moveChat } from '../projects/service';
+import { moveChat, newChatWorkspace } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { moveToTrash } from '../trash/service';
 import {
@@ -172,7 +172,7 @@ const conversations = new Hono()
       await checkPeople(user.id, people);
     }
 
-    const id = await startOnce(user.id, requestId, () =>
+    const id = await startOnce(user.id, requestId, async () =>
       createChat(user.id, {
         change: modelChange(
           chosen.model,
@@ -188,6 +188,7 @@ const conversations = new Hono()
         },
         people,
         projectId,
+        workspaceId: await newChatWorkspace(user.id, projectId),
       })
     );
 

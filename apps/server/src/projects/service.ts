@@ -4,7 +4,14 @@ import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
-import { liveChatsOf, notTrashed, withAsides } from '../core/records';
+import {
+  type Place,
+  liveChatsOf,
+  notTrashed,
+  withAsides,
+} from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
+import { found } from '../http/found';
 
 const PROJECT_LIMIT = 100;
 
@@ -53,6 +60,19 @@ export async function findProject(
   return project;
 }
 
+export async function newChatWorkspace(ownerId: string, projectId?: number) {
+  if (projectId === undefined) {
+    return FIRST_WORKSPACE;
+  }
+
+  const [project] = await db
+    .select({ workspaceId: table.workspaceId })
+    .from(table)
+    .where(ownedProject(ownerId, projectId));
+
+  return found(project, 'Project not found').workspaceId;
+}
+
 async function hasRoom(tx: Transaction, ownerId: string) {
   await lockOwner(tx, ownerId);
 
@@ -65,7 +85,7 @@ async function hasRoom(tx: Transaction, ownerId: string) {
 }
 
 export async function createProject(
-  ownerId: string,
+  { ownerId, workspaceId }: Place,
   name: string
 ): Promise<Project | undefined> {
   return db.transaction(async (tx) => {
@@ -75,7 +95,7 @@ export async function createProject(
 
     const [row] = await tx
       .insert(table)
-      .values({ name: oneLine(name), ownerId })
+      .values({ name: oneLine(name), ownerId, workspaceId })
       .returning(fields);
 
     return row;

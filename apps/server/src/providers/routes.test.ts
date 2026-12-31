@@ -6,6 +6,7 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 
 async function groq(headers: Headers) {
   const { body } = await call(headers, 'GET', '/providers');
@@ -87,9 +88,11 @@ test('environment variables do not configure providers', async () => {
 test('keys that cannot be decrypted count as disconnected', async () => {
   const headers = await signInAdmin();
 
-  await db
-    .insert(schema.providerCredential)
-    .values({ credential: 'Zm9v', providerId: 'mistral' });
+  await db.insert(schema.providerCredential).values({
+    credential: 'Zm9v',
+    providerId: 'mistral',
+    workspaceId: FIRST_WORKSPACE,
+  });
 
   try {
     const providers = await call(headers, 'GET', '/providers');

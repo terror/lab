@@ -82,6 +82,7 @@ async function sendRun(
       change: await chosenChange(),
       draft,
       title: row.title,
+      workspaceId: row.workspaceId,
     })
   );
 

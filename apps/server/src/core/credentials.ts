@@ -12,8 +12,11 @@ import { z } from 'zod';
 import { env } from '../env';
 import { db } from './db';
 import { inOrder } from './turns';
+import { FIRST_WORKSPACE } from './workspaces';
 
 const table = schema.providerCredential;
+
+const here = eq(table.workspaceId, FIRST_WORKSPACE);
 
 export function deriveKey(secret: string) {
   return createHash('sha256').update(`${secret}:provider-credentials`).digest();
@@ -117,7 +120,10 @@ export async function resealSecrets() {
   const auth = schema.connectorAuth;
 
   const [providers, connectors] = await Promise.all([
-    db.select({ id: table.providerId, sealed: table.credential }).from(table),
+    db
+      .select({ id: table.providerId, sealed: table.credential })
+      .from(table)
+      .where(here),
     db.select({ id: auth.connectorId, sealed: auth.state }).from(auth),
   ]);
 
@@ -128,7 +134,9 @@ export async function resealSecrets() {
       await db
         .update(table)
         .set({ credential })
-        .where(and(eq(table.providerId, id), eq(table.credential, sealed)));
+        .where(
+          and(here, eq(table.providerId, id), eq(table.credential, sealed))
+        );
     }
   }
 
@@ -182,7 +190,7 @@ async function load(providerId: string) {
   const [row] = await db
     .select({ credential: table.credential })
     .from(table)
-    .where(eq(table.providerId, providerId));
+    .where(and(here, eq(table.providerId, providerId)));
 
   const credential = row && unseal(providerId, row.credential);
 
@@ -200,7 +208,7 @@ async function read(providerId: string) {
 export const credentials: CredentialStore = {
   read,
   list: async () => {
-    const rows = await db.select().from(table);
+    const rows = await db.select().from(table).where(here);
 
     return rows.flatMap(({ credential, providerId }) => {
       const type = unseal(providerId, credential)?.type;
@@ -220,8 +228,11 @@ export const credentials: CredentialStore = {
 
       await db
         .insert(table)
-        .values({ credential, providerId })
-        .onConflictDoUpdate({ set: { credential }, target: table.providerId });
+        .values({ credential, providerId, workspaceId: FIRST_WORKSPACE })
+        .onConflictDoUpdate({
+          set: { credential },
+          target: [table.workspaceId, table.providerId],
+        });
 
       cache.set(providerId, next);
 
@@ -229,7 +240,7 @@ export const credentials: CredentialStore = {
     }),
   delete: (providerId) =>
     inTurn(providerId, async () => {
-      await db.delete(table).where(eq(table.providerId, providerId));
+      await db.delete(table).where(and(here, eq(table.providerId, providerId)));
 
       cache.set(providerId, undefined);
     }),

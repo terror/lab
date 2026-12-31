@@ -8,17 +8,25 @@ import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { type Identity, isAdmin, standing } from '../core/standing';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
+import { enrol } from './memberships';
 import { passwords } from './passwords';
 
 export async function access(user: Identity) {
   const [member] = await db
     .select()
     .from(schema.workspaceMember)
-    .where(eq(schema.workspaceMember.email, user.email?.toLowerCase() ?? ''));
+    .where(
+      and(
+        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.email, user.email?.toLowerCase() ?? '')
+      )
+    );
 
   return standing(user, member);
 }
@@ -66,6 +74,21 @@ function fromElsewhere(request: Request) {
   );
 }
 
+async function admit(userId: string) {
+  const [user] = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+
+  const current = await access(user ?? {});
+
+  if (user && current === 'active') {
+    await enrol(user);
+  }
+
+  return current;
+}
+
 export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
   advanced: { ipAddress: { ipAddressHeaders: [env.LAB_ADDRESS_HEADER] } },
@@ -76,12 +99,13 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async ({ userId }) => {
-          const [user] = await db
-            .select()
-            .from(schema.user)
-            .where(eq(schema.user.id, userId));
+          const current = await admit(userId).catch((error) => {
+            report(error);
 
-          const current = await access(user ?? {});
+            throw new APIError('INTERNAL_SERVER_ERROR', {
+              message: 'Couldn’t finish that. Try again.',
+            });
+          });
 
           if (current !== 'active') {
             throw new APIError('FORBIDDEN', {

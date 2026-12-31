@@ -13,7 +13,7 @@ import { and, eq } from 'drizzle-orm';
 import { readChat, startChat } from '../chats/actions';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { isShared } from '../core/records';
+import { isShared, requireChat } from '../core/records';
 import { chosenChange, models } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
@@ -89,6 +89,7 @@ export async function startAppChat(
     outside,
     reply,
     request,
+    workspaceId,
   }: {
     agent?: string;
     aside?: boolean;
@@ -98,6 +99,7 @@ export async function startAppChat(
     outside: boolean;
     reply: string;
     request: string;
+    workspaceId: number;
   }
 ) {
   const { model, thinkingLevel } = chosen ?? (await chosenChange());
@@ -121,73 +123,77 @@ export async function startAppChat(
     usage: free,
   };
 
-  return startChat(userId, conversation, { agent, aside, title }, () =>
-    conversation.commit(async (tx) => {
-      const shown = { ...(kit === undefined ? {} : { kit }), version };
+  return startChat(
+    userId,
+    conversation,
+    { agent, aside, title, workspaceId },
+    () =>
+      conversation.commit(async (tx) => {
+        const shown = { ...(kit === undefined ? {} : { kit }), version };
 
-      (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
-        [id]: { content, kind: 'html', title, ...shown },
-      };
+        (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
+          [id]: { content, kind: 'html', title, ...shown },
+        };
 
-      for (const { kind: _, ...change } of earlier) {
-        await tx.appendEntry(AppEntry, conversation.id, {
-          data: { ...change, id },
+        for (const { kind: _, ...change } of earlier) {
+          await tx.appendEntry(AppEntry, conversation.id, {
+            data: { ...change, id },
+          });
+        }
+
+        await tx.appendEntry(conversation.id, {
+          data: { files: [], text: request } satisfies MessageData,
+          kind: MESSAGE_KIND,
+          model: [{ content: request, role: 'user', timestamp: at }],
         });
-      }
 
-      await tx.appendEntry(conversation.id, {
-        data: { files: [], text: request } satisfies MessageData,
-        kind: MESSAGE_KIND,
-        model: [{ content: request, role: 'user', timestamp: at }],
-      });
+        await tx.appendEntry(AssistantEntry, conversation.id, {
+          model: [
+            {
+              ...answer,
+              content: [
+                {
+                  arguments: { content, id, title },
+                  id: callId,
+                  name: 'artifact_create',
+                  type: 'toolCall',
+                },
+              ],
+              stopReason: 'toolUse',
+            },
+          ],
+        });
 
-      await tx.appendEntry(AssistantEntry, conversation.id, {
-        model: [
-          {
-            ...answer,
-            content: [
-              {
-                arguments: { content, id, title },
-                id: callId,
-                name: 'artifact_create',
-                type: 'toolCall',
-              },
-            ],
-            stopReason: 'toolUse',
-          },
-        ],
-      });
+        await tx.appendEntry(ToolResultEntry, conversation.id, {
+          data: { diagnostics: [] },
+          model: [
+            {
+              content: [
+                {
+                  text: `Showed a copy of the artifact "${title}" (${id}, version ${version}) to the user.`,
+                  type: 'text',
+                },
+              ],
+              details: { id, size: content.length, title, ...shown },
+              isError: false,
+              role: 'toolResult',
+              timestamp: at,
+              toolCallId: callId,
+              toolName: 'artifact_create',
+            },
+          ],
+        });
 
-      await tx.appendEntry(ToolResultEntry, conversation.id, {
-        data: { diagnostics: [] },
-        model: [
-          {
-            content: [
-              {
-                text: `Showed a copy of the artifact "${title}" (${id}, version ${version}) to the user.`,
-                type: 'text',
-              },
-            ],
-            details: { id, size: content.length, title, ...shown },
-            isError: false,
-            role: 'toolResult',
-            timestamp: at,
-            toolCallId: callId,
-            toolName: 'artifact_create',
-          },
-        ],
-      });
-
-      await tx.appendEntry(AssistantEntry, conversation.id, {
-        model: [
-          {
-            ...answer,
-            content: [{ text: reply, type: 'text' }],
-            stopReason: 'stop',
-          },
-        ],
-      });
-    }, BACKGROUND_CONTEXT)
+        await tx.appendEntry(AssistantEntry, conversation.id, {
+          model: [
+            {
+              ...answer,
+              content: [{ text: reply, type: 'text' }],
+              stopReason: 'stop',
+            },
+          ],
+        });
+      }, BACKGROUND_CONTEXT)
   );
 }
 
@@ -216,6 +222,7 @@ export async function copyArtifact(
       outside: joint || (await readOutside(from, BACKGROUND_CONTEXT)),
       reply: 'Here’s your own copy. What would you like to change?',
       request: `Make my own copy of the app “${artifact.title}”.`,
+      workspaceId: (await requireChat(from)).workspaceId,
     }
   );
 

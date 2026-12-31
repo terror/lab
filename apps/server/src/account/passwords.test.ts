@@ -1,6 +1,6 @@
 import { schema } from '@lab/db';
-import { beforeEach, expect, setSystemTime, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { DrizzleQueryError, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
@@ -98,6 +98,38 @@ test('an invited person chooses a password with their link and signs in', async 
   });
 });
 
+test('a sign-in that can’t be saved says so without logging who it was', async () => {
+  const email = 'unsaved@foo.com';
+
+  await signIn({ email, emailVerified: true });
+
+  const token = tokenOf(await passwordLink(email));
+
+  spyOn(db, 'transaction').mockRejectedValue(
+    new DrizzleQueryError('foo', [email], new Error('bar'))
+  );
+
+  const logged = spyOn(console, 'error').mockImplementation(() => undefined);
+
+  const { body, status: code } = await post('/password/set', {
+    name: 'foo',
+    password,
+    token,
+  });
+
+  expect({
+    body,
+    code,
+    reported: logged.mock.calls[0],
+    revealed: Bun.inspect(logged.mock.calls).includes(email),
+  }).toEqual({
+    body: { message: 'Couldn’t finish that. Try again.' },
+    code: 500,
+    reported: [new Error('Failed query: foo', { cause: new Error('bar') })],
+    revealed: false,
+  });
+});
+
 test('a new link replaces the last one, and using it ends other sessions', async () => {
   const email = 'reset@foo.com';
 
@@ -140,8 +172,9 @@ test('someone suspended can’t sign in, and guesses are limited', async () => {
   });
 
   await db
-    .insert(schema.workspaceMember)
-    .values({ email, suspendedAt: new Date() });
+    .update(schema.workspaceMember)
+    .set({ suspendedAt: new Date() })
+    .where(eq(schema.workspaceMember.email, email));
 
   const refused = await post('/sign-in/email', { email, password });
 

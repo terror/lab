@@ -1,8 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
+import { saveMember } from '../account/memberships';
 import { closeStreams } from '../chats/event-streams';
 import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
@@ -10,6 +11,7 @@ import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
 import { isAdmin } from '../core/standing';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
@@ -77,10 +79,11 @@ export async function setLimit(
 ) {
   const email = await member(id, 'The admin has no limit');
 
-  await db
-    .insert(table)
-    .values({ email, invitedBy: admin, monthlyLimit })
-    .onConflictDoUpdate({ set: { monthlyLimit }, target: table.email });
+  await saveMember(
+    { email, id },
+    { invitedBy: admin },
+    { allowedByServer: false, monthlyLimit }
+  );
 }
 
 async function lockOut(
@@ -91,10 +94,11 @@ async function lockOut(
 ) {
   const email = await member(id, refusal);
 
-  await db
-    .insert(table)
-    .values({ email, invitedBy, ...change })
-    .onConflictDoUpdate({ set: change, target: table.email });
+  await saveMember(
+    { email, id },
+    { invitedBy },
+    { ...change, allowedByServer: false }
+  );
 
   await db.delete(schema.session).where(eq(schema.session.userId, id));
 
@@ -137,7 +141,10 @@ export async function restore(
 
   await skipMissedRuns(id);
 
-  await db.update(table).set(change).where(eq(table.email, email));
+  await db
+    .update(table)
+    .set(change)
+    .where(and(eq(table.workspaceId, FIRST_WORKSPACE), eq(table.email, email)));
 
   void refreshConnectors(id).catch(report);
 }

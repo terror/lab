@@ -4,6 +4,7 @@ export * from './auth';
 export * from './connectors';
 export * from './conversations';
 export * from './library';
+export * from './members';
 export * from './milestones';
 export * from './pipelines';
 export * from './projects';

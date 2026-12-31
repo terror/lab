@@ -7,12 +7,14 @@ import { builtinModels } from '@earendil-works/pi-ai/providers/all';
 import { schema } from '@lab/db';
 import { LOCAL } from '@lab/protocol/local';
 import type { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
+import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { localProvider, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
@@ -135,7 +137,10 @@ export function sameModel(a: ModelKey, b: ModelKey) {
 }
 
 export async function workspaceSettings() {
-  const [saved] = await db.select().from(schema.workspace);
+  const [saved] = await db
+    .select()
+    .from(schema.workspace)
+    .where(eq(schema.workspace.id, FIRST_WORKSPACE));
 
   return saved;
 }
@@ -208,9 +213,9 @@ export async function saveWorkspace(
   values: Partial<typeof schema.workspace.$inferInsert>
 ) {
   await db
-    .insert(schema.workspace)
-    .values(values)
-    .onConflictDoUpdate({ set: values, target: schema.workspace.id });
+    .update(schema.workspace)
+    .set(values)
+    .where(eq(schema.workspace.id, FIRST_WORKSPACE));
 }
 
 export async function setDefaultModel({

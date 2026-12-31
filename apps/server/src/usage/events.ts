@@ -32,6 +32,7 @@ export const usagePipeline = entryPipeline({
                 conversationId: chat.id,
                 entryId: entry.id,
                 ownerId: await chatPayer(chat, entry.id),
+                workspaceId: chat.workspaceId,
               },
             ]
           : [];

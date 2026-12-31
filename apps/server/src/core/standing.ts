@@ -23,7 +23,7 @@ export type Identity = { email?: string | null; emailVerified?: boolean };
 
 type Membership = Pick<
   typeof schema.workspaceMember.$inferSelect,
-  'removedAt' | 'suspendedAt'
+  'allowedByServer' | 'removedAt' | 'suspendedAt'
 >;
 
 export function standing(
@@ -46,7 +46,9 @@ export function standing(
     return 'suspended';
   }
 
-  return member || emailAllowed(email, env.LAB_ALLOWED_EMAILS)
+  const invited = member?.allowedByServer === false;
+
+  return invited || emailAllowed(email, env.LAB_ALLOWED_EMAILS)
     ? 'active'
     : 'uninvited';
 }

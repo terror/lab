@@ -8,7 +8,13 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
-import { call, chat, create, entries } from '../../test/client';
+import {
+  anotherWorkspace,
+  call,
+  chat,
+  create,
+  entries,
+} from '../../test/client';
 import { chatFailure } from '../chats/ending';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -647,4 +653,42 @@ test('a server on the usual ports of this computer is found', async () => {
     inside: await nearbyServer([Number(other), Number(port)]),
     outside,
   }).toEqual({ inside: `http://localhost:${port}`, outside: undefined });
+});
+
+test('another workspace’s saved models are never read or changed here', async () => {
+  const workspaceId = await anotherWorkspace();
+
+  const where = eq(schema.providerCredential.providerId, 'plugh');
+
+  const kept = async () => {
+    const [row] = await db
+      .select({ models: schema.providerCredential.models })
+      .from(schema.providerCredential)
+      .where(where);
+
+    return row?.models;
+  };
+
+  await db.insert(schema.providerCredential).values({
+    credential: 'foo',
+    models: [],
+    providerId: 'plugh',
+    workspaceId,
+  });
+
+  const read = await savedModels.read('plugh');
+
+  await savedModels.write('plugh', { models: [{ id: 'foo' } as Model<Api>] });
+
+  const written = await kept();
+
+  await savedModels.delete('plugh');
+
+  expect({ deleted: await kept(), read, written }).toEqual({
+    deleted: [],
+    read: undefined,
+    written: [],
+  });
+
+  await db.delete(schema.providerCredential).where(where);
 });

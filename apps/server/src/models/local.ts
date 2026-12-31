@@ -12,13 +12,14 @@ import { assertNever } from '@lab/protocol/assert';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL } from '@lab/protocol/local';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { db } from '../core/db';
 import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
 import { within } from '../core/requests';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 
 export const LOCAL_EXAMPLE = 'http://localhost:11434';
@@ -38,6 +39,8 @@ const MIN_CONTEXT = 32_000;
 const MAX_OUTPUT = 32_768;
 
 const table = schema.providerCredential;
+
+const here = eq(table.workspaceId, FIRST_WORKSPACE);
 
 type LocalModel = Model<'openai-completions'>;
 
@@ -563,13 +566,13 @@ export const savedModels: ModelsStore = {
     await db
       .update(table)
       .set({ models: null })
-      .where(eq(table.providerId, providerId));
+      .where(and(here, eq(table.providerId, providerId)));
   },
   read: async (providerId) => {
     const [row] = await db
       .select({ models: table.models })
       .from(table)
-      .where(eq(table.providerId, providerId));
+      .where(and(here, eq(table.providerId, providerId)));
 
     const models = readModels(row?.models);
 
@@ -579,6 +582,6 @@ export const savedModels: ModelsStore = {
     await db
       .update(table)
       .set({ models })
-      .where(eq(table.providerId, providerId));
+      .where(and(here, eq(table.providerId, providerId)));
   },
 };

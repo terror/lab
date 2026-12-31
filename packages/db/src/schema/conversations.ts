@@ -4,29 +4,33 @@ import {
   boolean,
   check,
   customType,
+  foreignKey,
   index,
   integer,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
 } from 'drizzle-orm/pg-core';
 
 import { ownerId, user } from './auth';
 import { project } from './projects';
+import { workspaceId } from './workspace';
 
 export const conversation = pgTable(
   'conversation',
   {
     id: integer('id').$type<ConversationId>().primaryKey(),
     ownerId: ownerId(),
+    workspaceId: workspaceId(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     lastMessageAt: timestamp('last_message_at').defaultNow().notNull(),
     readAt: timestamp('read_at'),
     title: text('title'),
     pinnedAt: timestamp('pinned_at'),
     deletedAt: timestamp('deleted_at'),
-    projectId: integer('project_id').references(() => project.id),
+    projectId: integer('project_id'),
     parentId: integer('parent_id').$type<ConversationId>(),
     parentEntryId: integer('parent_entry_id').$type<EntryId>(),
     branch: text('branch', { enum: ['fork', 'side'] }),
@@ -38,6 +42,12 @@ export const conversation = pgTable(
     requestId: text('request_id'),
   },
   (table) => [
+    foreignKey({
+      columns: [table.projectId, table.workspaceId],
+      foreignColumns: [project.id, project.workspaceId],
+      name: 'conversation_project_workspace_fk',
+    }),
+    unique().on(table.id, table.workspaceId),
     check(
       'conversation_parent_check',
       sql`${table.parentEntryId} is null or ${table.parentId} is not null`
@@ -91,6 +101,7 @@ export const conversationMember = pgTable(
 export const conversationDeletion = pgTable('conversation_deletion', {
   id: integer('id').$type<ConversationId>().primaryKey(),
   ownerId: text('owner_id').references(() => user.id, { onDelete: 'cascade' }),
+  workspaceId: workspaceId(),
   deletedAt: timestamp('deleted_at').defaultNow().notNull(),
 });
 

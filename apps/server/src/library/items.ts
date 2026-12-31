@@ -5,6 +5,7 @@ import { imageTypes } from '@lab/protocol/schemas';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import type { Place } from '../core/records';
 import { decodeText, storable } from '../core/text';
 import { messageData, messagePerson } from '../transcript/message-entry';
 import { entryPipeline } from '../transcript/pipeline';
@@ -101,7 +102,7 @@ function items(entry: EntryRecord, ownerId: string): Item[] {
 
 async function libraryRows(
   entries: readonly EntryRecord[],
-  owned: ReadonlyMap<ConversationId, string>
+  owned: ReadonlyMap<ConversationId, Place>
 ) {
   const uploads = await uploadOwners(
     entries.flatMap((entry) =>
@@ -111,7 +112,7 @@ async function libraryRows(
 
   const rows = await Promise.all(
     entries.map(async (entry): Promise<Item[]> => {
-      const ownerId = owned.get(entry.conversationId);
+      const ownerId = owned.get(entry.conversationId)?.ownerId;
 
       if (!ownerId) {
         return [];

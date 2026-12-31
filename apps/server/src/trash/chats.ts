@@ -76,7 +76,7 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
 
   const purge = await db.transaction(async (tx) => {
     const [locked] = await tx
-      .select({ id: table.id })
+      .select({ workspaceId: table.workspaceId })
       .from(table)
       .where(deleted)
       .for('update');
@@ -85,7 +85,10 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
       return undefined;
     }
 
-    await tx.insert(deletion).values({ id, ownerId }).onConflictDoNothing();
+    await tx
+      .insert(deletion)
+      .values({ id, ownerId, workspaceId: locked.workspaceId })
+      .onConflictDoNothing();
 
     if (await branched(tx, id)) {
       await tx.update(table).set({ projectId: null }).where(eq(table.id, id));

@@ -6,7 +6,8 @@
   "scripts": {
     "check": "tsc --noEmit",
     "generate": "drizzle-kit generate",
-    "migrate": "bun src/migrate.ts"
+    "migrate": "bun src/migrate.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4"

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { apiKey } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { charge } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
 import { ownSpeech, transcribeHere } from './own-speech';
@@ -67,6 +68,7 @@ async function recordDictation(ownerId: string, seconds: number) {
       provider: PROVIDER,
     }),
     ownerId,
+    workspaceId: FIRST_WORKSPACE,
   });
 }
 

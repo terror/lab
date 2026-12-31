@@ -59,7 +59,7 @@ export function usageFields({
 
 export async function recordUsage(
   conversationId: ConversationId,
-  event: Omit<UsageEvent, 'conversationId' | 'ownerId'>,
+  event: Omit<UsageEvent, 'conversationId' | 'ownerId' | 'workspaceId'>,
   payer?: string
 ) {
   const chat = await chatOf(conversationId);
@@ -69,6 +69,7 @@ export async function recordUsage(
       ...event,
       conversationId: chat.id,
       ownerId: payer ?? (await chatPayer(chat)),
+      workspaceId: chat.workspaceId,
     });
   }
 }

@@ -9,6 +9,7 @@ import {
   chat,
   connectProvider,
   hangingFetch,
+  resetWorkspace,
   settle,
   stopsQuickly,
   toolDetails,
@@ -21,9 +22,7 @@ import { pictureSite, servePictures } from '../../test/pictures';
 import { db } from '../core/db';
 import { env } from '../env';
 
-afterEach(async () => {
-  await db.delete(schema.workspace);
-});
+afterEach(resetWorkspace);
 
 function image(usage?: object) {
   return Response.json({

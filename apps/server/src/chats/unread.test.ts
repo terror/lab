@@ -14,6 +14,7 @@ import {
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('read conversations are not unread', async () => {
   const headers = await signIn();
@@ -63,6 +64,7 @@ test('unread conversations from the last day are listed with a preview', async (
     prompt: 'foo',
     timezone: 'UTC',
     title: 'foo',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   const { body } = await call(headers, 'GET', '/conversations/unread');

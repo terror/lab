@@ -6,13 +6,16 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { access } from '../account/auth';
 import { db } from '../core/db';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { eraseDue } from './removal';
 
 const DAY_MS = 86_400_000;
 
 async function join(email: string) {
-  await db.insert(schema.workspaceMember).values({ email });
+  await db
+    .insert(schema.workspaceMember)
+    .values({ email, workspaceId: FIRST_WORKSPACE });
 
   const headers = await signIn({ email, emailVerified: true });
 
@@ -183,9 +186,11 @@ test('people can leave, but the admin can’t leave, be removed or be deleted', 
 
   const [{ id }] = body.people;
 
-  await db
-    .insert(schema.workspaceMember)
-    .values({ email: env.LAB_ADMIN_EMAIL, removedAt: new Date(0) });
+  await db.insert(schema.workspaceMember).values({
+    email: env.LAB_ADMIN_EMAIL,
+    removedAt: new Date(0),
+    workspaceId: FIRST_WORKSPACE,
+  });
 
   await eraseDue();
 

@@ -3,6 +3,8 @@ import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createCipheriv, randomBytes } from 'node:crypto';
 
+import { anotherWorkspace } from '../../test/client';
+import { withoutOldKeys } from '../../test/old-keys';
 import { env } from '../env';
 import {
   credentials,
@@ -14,6 +16,7 @@ import {
   unsealWith,
 } from './credentials';
 import { db } from './db';
+import { FIRST_WORKSPACE } from './workspaces';
 
 test('credentials sealed with an older key open as stale', () => {
   const [foo, bar, baz] = ['foo', 'bar', 'baz'].map((secret) =>
@@ -113,12 +116,25 @@ test('stored secrets sealed with an older key or format are resealed with the cu
 
   const [connector] = await db
     .insert(schema.connector)
-    .values({ name: 'foo', ownerId: 'foo', url: 'https://foo.test' })
+    .values({
+      name: 'foo',
+      ownerId: 'foo',
+      url: 'https://foo.test',
+      workspaceId: FIRST_WORKSPACE,
+    })
     .returning();
 
   await db.insert(schema.providerCredential).values([
-    { credential: seal(credential, older, 'provider:foo'), providerId: 'foo' },
-    { credential: unbound(credential, newer), providerId: 'bar' },
+    {
+      credential: seal(credential, older, 'provider:foo'),
+      providerId: 'foo',
+      workspaceId: FIRST_WORKSPACE,
+    },
+    {
+      credential: unbound(credential, newer),
+      providerId: 'bar',
+      workspaceId: FIRST_WORKSPACE,
+    },
   ]);
 
   await db
@@ -152,6 +168,61 @@ test('stored secrets sealed with an older key or format are resealed with the cu
   ]);
 });
 
+test('another workspace’s key is never used, listed, or changed here', async () => {
+  await withoutOldKeys();
+
+  const workspaceId = await anotherWorkspace();
+
+  const sealed = seal(
+    { key: 'foo', type: 'api_key' },
+    deriveKey(env.LAB_CREDENTIALS_KEY!),
+    'provider:grault'
+  );
+
+  const older = seal(
+    { key: 'foo', type: 'api_key' },
+    deriveKey(env.BETTER_AUTH_SECRET),
+    'provider:garply'
+  );
+
+  await db.insert(schema.providerCredential).values([
+    { credential: sealed, providerId: 'grault', workspaceId },
+    { credential: older, providerId: 'garply', workspaceId },
+  ]);
+
+  const read = await credentials.read('grault');
+
+  await credentials.modify('grault', async () => ({
+    key: 'bar',
+    type: 'api_key',
+  }));
+
+  const listed = await credentials.list();
+
+  await resealSecrets();
+  await credentials.delete('grault');
+
+  expect({
+    listed: listed.filter(({ providerId }) => providerId.startsWith('g')),
+    read,
+    rows: await db
+      .select({
+        credential: schema.providerCredential.credential,
+        workspaceId: schema.providerCredential.workspaceId,
+      })
+      .from(schema.providerCredential)
+      .where(eq(schema.providerCredential.workspaceId, workspaceId))
+      .orderBy(schema.providerCredential.providerId),
+  }).toEqual({
+    listed: [{ providerId: 'grault', type: 'api_key' }],
+    read: undefined,
+    rows: [
+      { credential: older, workspaceId },
+      { credential: sealed, workspaceId },
+    ],
+  });
+});
+
 function add(key: string) {
   return credentials.modify('qux', async (credential) => {
     const before = credential?.type === 'api_key' ? credential.key : '';
@@ -183,6 +254,7 @@ test('a credential that is not a key counts as missing and is not logged', async
   await db.insert(schema.providerCredential).values({
     credential: sealSecret({ key: 1, type: 'api_key' }, 'provider:corge'),
     providerId: 'corge',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   onTestFinished(() => credentials.delete('corge'));
