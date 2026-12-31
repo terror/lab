@@ -212,7 +212,14 @@ function OpenDocument({
       {past && (
         <VersionBar
           onLatest={() => open(current)}
-          onRestore={() => restore.mutate(past.version, { onSuccess: open })}
+          onRestore={() =>
+            restore.mutate(past.version, {
+              onSuccess: (restored) =>
+                setSession((before) =>
+                  before.past === past ? begin(restored) : before
+                ),
+            })
+          }
           restoring={restore.isPending}
           version={past.version}
         />

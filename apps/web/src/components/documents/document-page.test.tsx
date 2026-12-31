@@ -40,7 +40,11 @@ async function open({
   content: Blob;
   kind: keyof typeof documentTypes;
 }) {
-  const state = { stale: false, versions: [saved(1)] };
+  const state = {
+    restored: Promise.resolve(),
+    stale: false,
+    versions: [saved(1)],
+  };
   const requests = new Array<string>();
 
   const load = window.fetch;
@@ -59,6 +63,10 @@ async function open({
 
       if (state.stale) {
         return Response.json({ error: 'foo' }, { status: 409 });
+      }
+
+      if (pathname.endsWith('/restore')) {
+        await state.restored;
       }
 
       const next = saved(state.versions.length + 1);
@@ -255,4 +263,45 @@ test('picking the version you are on keeps what isn’t saved yet', async () => 
   await expect
     .poll(() => requests, { timeout: 10_000 })
     .toEqual(['POST /api/conversations/1/documents', 'PUT /api/documents/bar']);
+}, 90_000);
+
+test('restoring a version leaves the latest one you went back to', async () => {
+  const { requests, screen, state } = await openWord();
+
+  const text = screen.getByText('foo', { exact: true });
+
+  await text.click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  const restored = Promise.withResolvers<void>();
+
+  state.restored = restored.promise;
+
+  const latest = screen.getByRole('button', { name: 'Version 2' });
+
+  await latest.click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+  await screen.getByRole('button', { name: 'Restore' }).click();
+  await screen.getByRole('button', { name: 'Back to latest' }).click();
+  await expect.element(latest).toBeVisible();
+  await text.click({ force: true });
+  await userEvent.keyboard('baz');
+
+  await expect
+    .element(screen.getByText('Not saved yet', { exact: true }))
+    .toBeVisible();
+
+  restored.resolve();
+
+  await expect
+    .poll(() => requests, { timeout: 30_000 })
+    .toEqual([
+      'POST /api/conversations/1/documents',
+      'POST /api/documents/bar/restore',
+      'PUT /api/documents/bar',
+    ]);
 }, 90_000);
