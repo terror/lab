@@ -33,6 +33,7 @@ import {
 import { useStarters } from '@/lib/data/capabilities';
 import type { LibraryItem } from '@/lib/data/library';
 import { skillsQueryOptions } from '@/lib/data/skills';
+import { lazyPage } from '@/lib/lazy-page';
 import { usePhone } from '@/lib/media';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -46,11 +47,12 @@ import {
   SendHorizontal,
   WandSparkles,
 } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 
-const LibraryPicker = lazy(async () => ({
-  default: (await import('@/components/composer/library-picker')).LibraryPicker,
-}));
+const LibraryPicker = lazyPage(
+  () => import('@/components/composer/library-picker'),
+  'LibraryPicker'
+);
 
 type Action = { icon: LucideIcon; label: string; run: () => void };
 
