@@ -16,8 +16,10 @@ import { z } from 'zod';
 import { signIn } from '../../test/auth';
 import {
   answered,
+  branch,
   call,
   chat,
+  create,
   entries,
   pretendRunning,
   saying,
@@ -39,7 +41,7 @@ import { table } from '../http/table';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { runDueTasks } from './scheduler';
-import { updateTask } from './service';
+import { createTask, updateTask } from './service';
 
 const task = {
   cron: '0 9 * * *',
@@ -1698,4 +1700,38 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     '{"error":"Scheduled task not found"}',
     'No scheduled tasks yet',
   ]);
+});
+
+test('a task made in a side chat tells you when it runs', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const side = await branch(headers, id, {
+    content: 'bar',
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'side',
+  });
+
+  const created = await createTask(side, {
+    ...task,
+    computer: null,
+    quiet: false,
+  });
+
+  await db
+    .update(schema.conversation)
+    .set({ readAt: new Date() })
+    .where(eq(schema.conversation.id, side));
+
+  await call(headers, 'POST', `/schedules/${created.id}/run`);
+  await settle(side);
+
+  const { body } = await call(headers, 'GET', '/conversations/unread');
+
+  expect({
+    asides: body.asides,
+    scheduled: body.chats.find((item: { id: number }) => item.id === side)
+      ?.scheduled,
+  }).toEqual({ asides: [], scheduled: true });
 });
