@@ -15,6 +15,7 @@ import { toSubmissionId } from '../core/ids';
 import { commands } from '../http/command';
 import { rateLimit } from '../http/limits';
 import { positiveId, validator } from '../http/validator';
+import { modelText } from '../models/key';
 import { chosenChange } from '../models/models';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
@@ -83,18 +84,7 @@ const modelChoice = validator(
   'json',
   z
     .object({
-      model: z
-        .string()
-        .regex(/^[^/]+\/./, 'Name a model the way `lab models` does')
-        .describe(
-          'Its provider and id, such as openai/gpt-5.5, from `lab models`'
-        )
-        .transform((key) => {
-          const [provider = '', ...id] = key.split('/');
-
-          return { id: id.join('/'), provider };
-        })
-        .optional(),
+      model: modelText.optional(),
       thinkingLevel: thinkingLevelSchema
         .describe('off, minimal, low, medium, high, xhigh or max')
         .optional(),

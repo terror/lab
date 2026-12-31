@@ -27,6 +27,33 @@
     "set": {}
   },
   {
+    "about": "Copy an app into a new chat of yours",
+    "asks": null,
+    "command": ["apps", "copy"],
+    "method": "POST",
+    "name": "app_copy",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/copy",
+    "set": {}
+  },
+  {
     "about": "Delete an app",
     "asks": "Everything saved in it will be permanently deleted too, for everyone who uses it. This can’t be undone.",
     "command": ["apps", "delete"],
@@ -51,6 +78,41 @@
       }
     ],
     "path": "conversations/{id}/artifacts/{artifactId}",
+    "set": {}
+  },
+  {
+    "about": "Go back to an earlier version of an app",
+    "asks": null,
+    "command": ["apps", "go-back"],
+    "method": "POST",
+    "name": "app_go_back",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      },
+      {
+        "about": "Number of the version, from `lab apps versions`",
+        "default": null,
+        "field": "version",
+        "kind": "integer",
+        "name": "version",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/versions/{version}/restore",
     "set": {}
   },
   {
@@ -150,6 +212,33 @@
       }
     ],
     "path": "conversations/{id}/artifacts/{artifactId}",
+    "set": {}
+  },
+  {
+    "about": "See earlier versions of an app",
+    "asks": null,
+    "command": ["apps", "versions"],
+    "method": "GET",
+    "name": "app_versions",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/versions",
     "set": {}
   },
   {
@@ -911,6 +1000,99 @@
     "set": {
       "referenceChats": true
     }
+  },
+  {
+    "about": "See every model and whether people may use it",
+    "asks": null,
+    "command": ["models", "all"],
+    "method": "GET",
+    "name": "model_all",
+    "parameters": [],
+    "path": "workspace/models",
+    "set": {}
+  },
+  {
+    "about": "Let people use a model",
+    "asks": null,
+    "command": ["models", "allow"],
+    "method": "PATCH",
+    "name": "model_allow",
+    "parameters": [
+      {
+        "about": "Its provider and id, such as openai/gpt-5.5, from `lab models all`",
+        "default": null,
+        "field": "model",
+        "kind": "string",
+        "name": "model",
+        "place": "body"
+      }
+    ],
+    "path": "workspace/models",
+    "set": {
+      "allowed": true
+    }
+  },
+  {
+    "about": "Let people use every model, also ones added later",
+    "asks": null,
+    "command": ["models", "allow-all"],
+    "method": "PUT",
+    "name": "model_allow_all",
+    "parameters": [],
+    "path": "workspace/models",
+    "set": {
+      "allowed": null
+    }
+  },
+  {
+    "about": "Stop people from using a model",
+    "asks": null,
+    "command": ["models", "block"],
+    "method": "PATCH",
+    "name": "model_block",
+    "parameters": [
+      {
+        "about": "Its provider and id, such as openai/gpt-5.5, from `lab models all`",
+        "default": null,
+        "field": "model",
+        "kind": "string",
+        "name": "model",
+        "place": "body"
+      }
+    ],
+    "path": "workspace/models",
+    "set": {
+      "allowed": false
+    }
+  },
+  {
+    "about": "See the models that can make pictures",
+    "asks": null,
+    "command": ["models", "images"],
+    "method": "GET",
+    "name": "model_images",
+    "parameters": [],
+    "path": "workspace/image-models",
+    "set": {}
+  },
+  {
+    "about": "Choose the model that makes pictures",
+    "asks": null,
+    "command": ["models", "use-for-images"],
+    "method": "PUT",
+    "name": "model_use_for_images",
+    "parameters": [
+      {
+        "about": "Its name, from `lab models images`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "model",
+        "place": "body"
+      }
+    ],
+    "path": "workspace/image-model",
+    "set": {}
   },
   {
     "about": "Set how many dollars someone can spend a month",

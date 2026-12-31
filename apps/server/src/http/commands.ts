@@ -31,6 +31,7 @@ const groups: Readonly<Record<string, string>> = {
   connector: 'connectors',
   library: 'library',
   memory: 'memory',
+  model: 'models',
   person: 'people',
   project: 'projects',
   schedule: 'schedules',

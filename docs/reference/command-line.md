@@ -144,15 +144,18 @@ cat notes.txt | ./lab ask "Summarize this" -
 
 ## Apps and files
 
-| Command                      | What it does                                            |
-| ---------------------------- | ------------------------------------------------------- |
-| `apps`                       | See the apps you can open                               |
-| `apps rename CHAT APP TITLE` | Rename one                                              |
-| `apps add-home CHAT APP`     | Add one to your home screen. `remove-home` takes it off |
-| `apps leave CHAT APP`        | Leave one someone shared with you                       |
-| `apps delete CHAT APP`       | Delete one, with everything saved in it                 |
-| `library`                    | See the latest files and pictures in your chats         |
-| `library search WORDS`       | Find one by its name                                    |
+| Command                         | What it does                                            |
+| ------------------------------- | ------------------------------------------------------- |
+| `apps`                          | See the apps you can open                               |
+| `apps rename CHAT APP TITLE`    | Rename one                                              |
+| `apps add-home CHAT APP`        | Add one to your home screen. `remove-home` takes it off |
+| `apps versions CHAT APP`        | See its earlier versions                                |
+| `apps go-back CHAT APP VERSION` | Go back to an earlier version                           |
+| `apps copy CHAT APP`            | Copy one into a new chat of yours                       |
+| `apps leave CHAT APP`           | Leave one someone shared with you                       |
+| `apps delete CHAT APP`          | Delete one, with everything saved in it                 |
+| `library`                       | See the latest files and pictures in your chats         |
+| `library search WORDS`          | Find one by its name                                    |
 
 ## Connectors
 
@@ -230,14 +233,19 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
 ## Models
 
-| Command                         | What it does                                             |
-| ------------------------------- | -------------------------------------------------------- |
-| `models`                        | See the models people can use                            |
-| `models default MODEL`          | Choose the model new chats use                           |
-| `models test MODEL`             | Check that a local model works with Lab, and how fast    |
-| `providers`                     | See what’s connected. `--all` for everything that can be |
-| `providers connect PROVIDER`    | Connect a provider                                       |
-| `providers disconnect PROVIDER` | Disconnect a provider and forget its key                 |
+| Command                         | What it does                                                               |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| `models`                        | See the models people can use                                              |
+| `models default MODEL`          | Choose the model new chats use                                             |
+| `models all`                    | See every model and whether people may use it                              |
+| `models block MODEL`            | Stop people from using a model, or ones connected later. `allow` lets them |
+| `models allow-all`              | Let people use every model, also ones added later                          |
+| `models images`                 | See the models that can make pictures                                      |
+| `models use-for-images MODEL`   | Choose the model that makes pictures                                       |
+| `models test MODEL`             | Check that a local model works with Lab, and how fast                      |
+| `providers`                     | See what’s connected. `--all` for everything that can be                   |
+| `providers connect PROVIDER`    | Connect a provider                                                         |
+| `providers disconnect PROVIDER` | Disconnect a provider and forget its key                                   |
 
 `providers connect` asks for the key, so it doesn’t end up in your terminal’s
 history.

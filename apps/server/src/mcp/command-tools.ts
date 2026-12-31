@@ -60,10 +60,17 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
   'Only people decide who reads a chat': ['chat_share', 'chat_unshare'],
   'An agent would write the prompt, so its runs need the limits of the chats agents start':
     ['schedule_create'],
-  'A copy of a chat an agent started would look like one of the person’s own': [
-    'chat_fork',
-  ],
+  'A copy would show what is in a shared chat, or look like one of the person’s own':
+    ['app_copy', 'chat_fork'],
   'Only people decide what Lab may look at': ['memory_use_chats'],
+  'Only people decide which models Lab uses': [
+    'model_all',
+    'model_allow',
+    'model_allow_all',
+    'model_block',
+    'model_images',
+    'model_use_for_images',
+  ],
   'Only people decide who uses Lab': [
     'person_limit',
     'person_list',

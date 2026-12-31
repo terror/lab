@@ -92,6 +92,73 @@ test('commands list, rename and delete apps', async () => {
   ]);
 });
 
+test('commands show earlier versions of an app, go back to one and copy it', async () => {
+  const headers = await signIn();
+
+  script(
+    toolCall('artifact_create', {
+      content: '<p>foo</p>',
+      id: 'bar',
+      title: 'Baz',
+    }),
+    toolCall('artifact_update', {
+      edits: [{ new: 'qux', old: 'foo' }],
+      id: 'bar',
+    }),
+    fauxAssistantMessage('quux')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const say = saying(headers);
+
+  const path = `/conversations/${id}/artifacts/bar`;
+
+  const versions = async () =>
+    (await say('app_versions', 'GET', `${path}/versions`))
+      .split('\n')
+      .map((line) => line.replace(/\d{4}-.+ UTC/, 'then').split(/ {2,}/));
+
+  const before = await versions();
+
+  const back = await say('app_go_back', 'POST', `${path}/versions/1/restore`);
+
+  const after = await versions();
+
+  const missing = await say(
+    'app_go_back',
+    'POST',
+    `${path}/versions/9/restore`
+  );
+
+  const copied = await say('app_copy', 'POST', `${path}/copy`);
+
+  const [, copy] = /into the new chat (\d+)$/.exec(copied) ?? [];
+
+  expect({
+    after,
+    back,
+    before,
+    copy: (await call(headers, 'GET', `/conversations/${copy}`)).status,
+    missing,
+  }).toEqual({
+    after: [
+      ['Version', 'Made', 'Name'],
+      ['3', 'then', 'Baz (now)'],
+      ['2', 'then', 'Baz'],
+      ['1', 'then', 'Baz'],
+    ],
+    back: 'bar is back to version 1',
+    before: [
+      ['Version', 'Made', 'Name'],
+      ['2', 'then', 'Baz (now)'],
+      ['1', 'then', 'Baz'],
+    ],
+    copy: 200,
+    missing: '{"error":"Version not found"}',
+  });
+});
+
 test('artifacts are updated by unique edits or rewrites and read back', async () => {
   const headers = await signIn();
 
