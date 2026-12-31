@@ -184,16 +184,16 @@ async function usableModels(workspaceId: number) {
     allows(saved?.allowedModels, model)
   );
 
-  return { saved, usable };
+  return { available, saved, usable };
 }
+
+type Usable = Awaited<ReturnType<typeof usableModels>>;
 
 function price({ cost }: Model<Api>) {
   return cost.input + cost.output;
 }
 
-export async function defaultModel(workspaceId: number) {
-  const { saved, usable } = await usableModels(workspaceId);
-
+function usualModel({ saved, usable }: Usable) {
   const preferred = saved?.defaultModel;
 
   const chosen =
@@ -218,14 +218,18 @@ export async function defaultModel(workspaceId: number) {
   return model && { model, thinkingLevel: undefined };
 }
 
+export async function defaultModel(workspaceId: number) {
+  return usualModel(await usableModels(workspaceId));
+}
+
 export async function requireDefaultModel(workspaceId: number) {
-  const chosen = await defaultModel(workspaceId);
+  const found = await usableModels(workspaceId);
+
+  const chosen = usualModel(found);
 
   if (!chosen) {
-    const saved = await workspaceSettings(workspaceId);
-
     throw new HTTPException(400, {
-      message: saved?.allowedModels
+      message: found.saved?.allowedModels
         ? 'None of the allowed models are connected. Ask the admin to choose one.'
         : 'Add a provider in settings to start chatting',
     });
@@ -299,11 +303,20 @@ export async function listModels(workspaceId: number) {
     void refreshLocal().catch(report);
   }
 
-  const { saved, usable } = await usableModels(workspaceId);
+  const found = await usableModels(workspaceId);
+
+  const usual = usualModel(found);
 
   return {
-    limited: Boolean(saved?.allowedModels),
-    models: usable.map((model) => ({
+    default: usual
+      ? {
+          id: usual.model.id,
+          provider: usual.model.provider,
+          ...(usual.thinkingLevel && { thinkingLevel: usual.thinkingLevel }),
+        }
+      : null,
+    limited: Boolean(found.saved?.allowedModels),
+    models: found.usable.map((model) => ({
       ...described(model),
       defaultLevel: defaultLevel(model),
       thinkingLevels: getSupportedThinkingLevels(model),
@@ -312,10 +325,7 @@ export async function listModels(workspaceId: number) {
 }
 
 export async function modelChoices(workspaceId: number) {
-  const [available, saved] = await Promise.all([
-    availableModels(workspaceId),
-    workspaceSettings(workspaceId),
-  ]);
+  const { available, saved } = await usableModels(workspaceId);
 
   return {
     allowed: saved?.allowedModels ?? null,

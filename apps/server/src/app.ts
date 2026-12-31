@@ -41,7 +41,7 @@ import library from './library/routes';
 import mcp from './mcp/routes';
 import memory from './memory/routes';
 import milestones from './milestones';
-import { defaultModel, listModels } from './models/models';
+import { listModels } from './models/models';
 import presence from './people/presence';
 import profile from './people/profile-routes';
 import people from './people/routes';
@@ -161,24 +161,9 @@ const account = new Hono()
 
 const shared = new Hono()
   .route('/capabilities', capabilities)
-  .get('/models', requireMember, async (c) => {
-    const { workspaceId } = c.get('seat');
-
-    const fallback = await defaultModel(workspaceId);
-
-    return c.json({
-      default: fallback
-        ? {
-            id: fallback.model.id,
-            provider: fallback.model.provider,
-            ...(fallback.thinkingLevel && {
-              thinkingLevel: fallback.thinkingLevel,
-            }),
-          }
-        : null,
-      ...(await listModels(workspaceId)),
-    });
-  })
+  .get('/models', requireMember, async (c) =>
+    c.json(await listModels(c.get('seat').workspaceId))
+  )
   .route('/computer', computer)
   .route('/connectors', connectors)
   .route('/conversations/:id/app-events', appEvents)

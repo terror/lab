@@ -27,12 +27,7 @@ import { flushHistory } from '../history/pipeline';
 import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import { plainText } from '../http/validator';
-import {
-  chosenChange,
-  defaultModel,
-  listModels,
-  sameModel,
-} from '../models/models';
+import { chosenChange, listModels, sameModel } from '../models/models';
 import { changingTool, readOnlyTool } from './tool';
 
 const ANSWER_SHOWN = 40_000;
@@ -192,17 +187,14 @@ const modelList = readOnlyTool({
   description: mcpDescriptions.modelList,
   input: z.object({}),
   run: async () => {
-    const [{ models }, usual] = await Promise.all([
-      listModels(LEGACY_PATH_WORKSPACE),
-      defaultModel(LEGACY_PATH_WORKSPACE),
-    ]);
+    const { default: usual, models } = await listModels(LEGACY_PATH_WORKSPACE);
 
     return models
       .map((listed) =>
         [
           `${listed.name} · provider ${listed.provider} · id ${listed.id}`,
           `thinking ${listed.thinkingLevels.join(', ')}`,
-          usual && sameModel(usual.model, listed) && 'used by default',
+          usual && sameModel(usual, listed) && 'used by default',
         ]
           .filter(Boolean)
           .join(' · ')
