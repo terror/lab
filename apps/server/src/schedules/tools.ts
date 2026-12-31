@@ -158,14 +158,14 @@ const scheduleRuns = readTool({
 });
 
 const changing = agentTool(scheduleUpdate, {
-  asks: async (ownerId, { id, ...change }) => {
+  before: async (ownerId, { id, ...change }) => {
     const { enabled, title: name, ...sensitive } = change;
 
     if (
       enabled !== true &&
       Object.values(sensitive).every((value) => value === undefined)
     ) {
-      return null;
+      return {};
     }
 
     const task = await requireTask(ownerId, id);
@@ -186,56 +186,62 @@ const changing = agentTool(scheduleUpdate, {
     }
 
     return {
-      request: {
-        action:
-          enabled === true
-            ? `Resume the “${task.title}” scheduled task`
-            : `Change the “${task.title}” scheduled task`,
-        summary: [
-          name === undefined ? '' : `Name: ${name}`,
-          change.description === undefined
-            ? ''
-            : `Description: ${change.description}`,
-          change.cron === undefined && change.timezone === undefined
-            ? ''
-            : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
-          change.quiet === undefined ? '' : tells(change.quiet),
-          change.computer ? computerWords[change.computer] : '',
-          change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
-        ].filter(Boolean),
+      approval: {
+        request: {
+          action:
+            enabled === true
+              ? `Resume the “${task.title}” scheduled task`
+              : `Change the “${task.title}” scheduled task`,
+          summary: [
+            name === undefined ? '' : `Name: ${name}`,
+            change.description === undefined
+              ? ''
+              : `Description: ${change.description}`,
+            change.cron === undefined && change.timezone === undefined
+              ? ''
+              : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
+            change.quiet === undefined ? '' : tells(change.quiet),
+            change.computer ? computerWords[change.computer] : '',
+            change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
+          ].filter(Boolean),
+        },
+        when: 'always',
       },
-      when: 'always',
     };
   },
   declined: 'The user declined to change this task.',
 });
 
 const deleting = agentTool(scheduleDelete, {
-  asks: async (ownerId, { id }) => {
+  before: async (ownerId, { id }) => {
     const task = await requireTask(ownerId, id);
 
     return {
       done: { task },
-      request: {
-        action: `Delete the “${task.title}” scheduled task`,
-        summary: [task.description, task.prompt],
+      approval: {
+        request: {
+          action: `Delete the “${task.title}” scheduled task`,
+          summary: [task.description, task.prompt],
+        },
+        when: 'outside',
       },
-      when: 'outside',
     };
   },
   declined: 'The user declined to delete this task.',
 });
 
 const running = agentTool(scheduleRun, {
-  asks: async (ownerId, { id }) => {
+  before: async (ownerId, { id }) => {
     const task = await requireTask(ownerId, id);
 
     return {
-      request: {
-        action: `Run the “${task.title}” scheduled task now`,
-        summary: [task.prompt],
+      approval: {
+        request: {
+          action: `Run the “${task.title}” scheduled task now`,
+          summary: [task.prompt],
+        },
+        when: 'always',
       },
-      when: 'always',
     };
   },
   declined: 'The user declined to run this task now.',

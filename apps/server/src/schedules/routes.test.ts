@@ -1157,6 +1157,7 @@ test('Lab runs a task now only once you approve', async () => {
     approved,
     trashed,
     await toolDetails(headers, denied.asked),
+    await toolDetails(headers, trashed.asked),
   ]).toEqual([
     {
       asked: denied.asked,
@@ -1181,6 +1182,20 @@ test('Lab runs a task now only once you approve', async () => {
           action: 'Run the “foo” scheduled task now',
           decision: 'denied',
           summary: ['bar'],
+        },
+      },
+    ],
+    [
+      {
+        approval: {
+          action: 'Run the “foo” scheduled task now',
+          decision: 'approved',
+          summary: ['bar'],
+        },
+        error: {
+          issues: [],
+          kind: 'failed',
+          message: 'This task’s chat is in the Trash',
         },
       },
     ],

@@ -1,9 +1,10 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import type { ShownArg, ToolDetails, ToolName } from '@lab/protocol/details';
 import type { z } from 'zod';
 
 export type ActionName = Exclude<ToolName, 'codemode'>;
 
-type By = { key: string; ownerId: string };
+type By = { chatId?: ConversationId; key: string; ownerId: string };
 
 export type Action<Name extends ActionName, Input extends z.ZodObject> = {
   input: Input;

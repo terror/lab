@@ -1,3 +1,5 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import {
   actionTool,
   failure,
@@ -18,18 +20,14 @@ import type { Action, ActionName } from './action';
 
 const approvals = { always: requestApproval, outside: approve };
 
-type Question<Name extends ActionName> = {
+type Before<Name extends ActionName> = {
+  approval?: { request: ApprovalRequest; when: keyof typeof approvals };
   done?: ToolDetails<Name>;
-  request: ApprovalRequest;
-  when: keyof typeof approvals;
 };
 
-type Approved<Name extends ActionName, Input extends z.ZodObject> = {
-  asks: (
-    ownerId: string,
-    input: z.output<Input>
-  ) => Promise<Question<Name> | null>;
-  declined: string;
+type Options<Name extends ActionName, Input extends z.ZodObject> = {
+  before: (ownerId: string, input: z.output<Input>) => Promise<Before<Name>>;
+  declined?: string;
 };
 
 export function toolInput<Input extends z.ZodObject>(input: Input) {
@@ -49,14 +47,30 @@ function missing(error: unknown) {
   return error instanceof HTTPException && error.status === 404;
 }
 
+async function prepared<Name extends ActionName>(
+  api: ToolExecutionApi,
+  context: Context,
+  before: () => Promise<Before<Name>>
+) {
+  const saved = await api.memo<Before<Name>>('before', context);
+
+  if (saved) {
+    return saved;
+  }
+
+  const fresh = await before();
+
+  return fresh.done ? api.memo('before', fresh, context) : fresh;
+}
+
 export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
   action: Action<Name, Input>,
-  approved?: Approved<Name, Input>
+  { before, declined }: Partial<Options<Name, Input>> = {}
 ) {
   const { input, name, run, say } = action;
 
   return actionTool<Name>({
-    callers: approved ? ['model'] : ['model', 'tools'],
+    callers: declined ? ['model'] : ['model', 'tools'],
     name,
     parameters: toolInput(input),
     execute: async (args, api, context) => {
@@ -71,38 +85,40 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
       try {
         const ownerId = await requireOwner(api.conversationId);
 
-        const question = approved
-          ? (
-              await once(api, 'question', context, async () => ({
-                question: await approved.asks(ownerId, parsed.data),
-              }))
-            ).question
-          : null;
+        const { approval, done } = before
+          ? await prepared(api, context, () => before(ownerId, parsed.data))
+          : {};
 
         return await whenApproved(
-          question
-            ? approvals[question.when](api, context, question.request)
+          approval
+            ? approvals[approval.when](api, context, approval.request)
             : Promise.resolve(undefined),
-          approved?.declined ?? '',
+          declined ?? '',
           async () => {
             const key = await once(api, 'key', context, async () =>
               crypto.randomUUID()
             );
 
-            const { details } = await once(api, 'result', context, () =>
-              run({ key, ownerId }, parsed.data).then(
-                (done) => ({ details: done }),
-                (error: unknown) => {
-                  if (question?.done && missing(error)) {
-                    return { details: question.done };
+            const by = { chatId: api.conversationId, key, ownerId };
+
+            try {
+              const { details } = await once(api, 'result', context, () =>
+                run(by, parsed.data).then(
+                  (result) => ({ details: result }),
+                  (error: unknown) => {
+                    if (done && missing(error)) {
+                      return { details: done };
+                    }
+
+                    throw error;
                   }
+                )
+              );
 
-                  throw error;
-                }
-              )
-            );
-
-            return { details, output: text(say(details)) };
+              return { details, output: text(say(details)) };
+            } catch (error) {
+              return refused(error);
+            }
           }
         );
       } catch (error) {

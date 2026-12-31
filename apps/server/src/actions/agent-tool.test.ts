@@ -58,10 +58,9 @@ function removal(kept: Set<string>) {
   });
 
   const tool = agentTool(definition, {
-    asks: async (_ownerId, { id }) => ({
+    before: async (_ownerId, { id }) => ({
+      approval: { request: { action: 'foo', summary: [] }, when: 'outside' },
       done: find(id),
-      request: { action: 'foo', summary: [] },
-      when: 'outside',
     }),
     declined: 'bar',
   });
