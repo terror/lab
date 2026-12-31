@@ -1,5 +1,6 @@
-import { emulateTouch, renderWithQuery, swipe } from '@/test/helpers';
+import { emulateTouch, renderWithRouter, swipe } from '@/test/helpers';
 import '@/index.css';
+import { StrictMode } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -11,7 +12,7 @@ test('pictures on a phone fill the screen, scroll sideways and swipe away', asyn
   await emulateTouch();
   await page.viewport(400, 700);
 
-  const { screen } = await renderWithQuery(
+  const { screen } = await renderWithRouter(() => (
     <ImageCard
       index={1}
       name='bar'
@@ -21,7 +22,7 @@ test('pictures on a phone fill the screen, scroll sideways and swipe away', asyn
       ]}
       src={src}
     />
-  );
+  ));
 
   await screen.getByRole('button', { name: 'Open bar' }).click();
 
@@ -48,4 +49,39 @@ test('pictures on a phone fill the screen, scroll sideways and swipe away', asyn
   ]).finish(2000);
 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('going back closes a picture on a phone, and closing it leaves nothing to go back to', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <StrictMode>
+        <ImageCard name='foo' src={src} />
+      </StrictMode>
+    ),
+    { path: '/foo' }
+  );
+
+  router.history.push('/bar');
+
+  const picture = screen.getByRole('button', { name: 'Open foo' });
+  const dialog = screen.getByRole('dialog', { name: 'foo' });
+
+  await picture.click();
+  await expect.element(dialog).toBeVisible();
+
+  router.history.back();
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(router.state.location.href).toBe('/bar');
+
+  await picture.click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  router.history.back();
+
+  await expect.poll(() => router.state.location.href).toBe('/foo');
 });

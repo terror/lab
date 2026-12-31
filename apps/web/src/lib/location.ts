@@ -1,8 +1,14 @@
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { useCallback, useEffect, useEffectEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 
 import type { SettingsSection } from './data/settings';
 import { notifyError } from './feel/notify';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    covered?: boolean;
+  }
+}
 
 export function usePath() {
   return useRouterState({ select: ({ location }) => location.pathname });
@@ -22,6 +28,42 @@ export function useCurrentPath() {
   const router = useRouter();
 
   return useCallback(() => router.state.location.pathname, [router]);
+}
+
+export function useCloseOnBack(onClose: () => void) {
+  const { history } = useRouter();
+  const mounted = useRef(false);
+
+  const close = useEffectEvent(onClose);
+
+  useEffect(() => {
+    const { href, state } = history.location;
+
+    mounted.current = true;
+
+    if (!state.covered) {
+      history.push(href, { ...state, covered: true });
+    }
+
+    const stop = history.subscribe(({ action, location }) => {
+      const moved = action.type !== 'PUSH' && action.type !== 'REPLACE';
+
+      if (moved && !location.state.covered) {
+        close();
+      }
+    });
+
+    return () => {
+      mounted.current = false;
+      stop();
+
+      queueMicrotask(() => {
+        if (!mounted.current && history.location.state.covered) {
+          history.back();
+        }
+      });
+    };
+  }, [history]);
 }
 
 export function useCloseOnLeave(open: boolean, onClose: () => void) {
