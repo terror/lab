@@ -10,13 +10,7 @@ import {
   answering,
   said,
 } from '@/test/chat';
-import {
-  renderWithRouter,
-  sent,
-  stubChat,
-  stubFetch,
-  stubRequestId,
-} from '@/test/helpers';
+import { sent, stubChat, stubFetch, stubRequestId } from '@/test/helpers';
 import * as trace from '@/test/trace';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
@@ -285,7 +279,7 @@ async function openFrom(down: boolean) {
 
   return {
     server,
-    ...(await renderWithRouter(() => <Conversation id={1} />, { client })),
+    ...(await openChat(undefined, { client })),
   };
 }
 
