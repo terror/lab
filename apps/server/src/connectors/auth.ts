@@ -25,6 +25,8 @@ import { connectorService } from './services';
 
 const table = schema.connectorAuth;
 
+const REFRESH_TIMEOUT = 15_000;
+
 const SHARED_REFRESH_MS = 10_000;
 
 const refreshes = new Map<string, ReturnType<typeof sendRefresh>>();
@@ -280,7 +282,10 @@ export async function connectorFetch({
     const key = `${id}:${token}`;
 
     const refresh =
-      refreshes.get(key) ?? sendRefresh(id, token, () => fetch(url, init));
+      refreshes.get(key) ??
+      sendRefresh(id, token, () =>
+        fetch(url, { ...init, signal: AbortSignal.timeout(REFRESH_TIMEOUT) })
+      );
 
     refreshes.set(key, refresh);
 

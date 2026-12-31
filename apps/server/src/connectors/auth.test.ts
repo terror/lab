@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { clearConnectors, track } from '../../test/connectors';
-import { serveProtectedMcp } from '../../test/mcp';
+import { serve, serveProtectedMcp } from '../../test/mcp';
 import { sealSecret } from '../core/credentials';
 import { db } from '../core/db';
 import {
@@ -61,6 +61,36 @@ test('a refused renewal forgets only the sign-in it used', async () => {
   await provider.invalidateCredentials?.('tokens');
 
   expect([newer, await provider.tokens()]).toEqual([tokens('bar'), undefined]);
+});
+
+test('a renewal that never answers does not hold up the next one', async () => {
+  const fetch = await connectorFetch(await added());
+
+  const late = new AbortController();
+
+  const answers = [
+    () => {
+      late.abort();
+
+      return new Promise<Response>(() => {});
+    },
+    async () => Response.json('bar'),
+  ];
+
+  const { url } = track(serve(async () => answers.shift()!()));
+
+  const renew = () =>
+    fetch(url, {
+      body: new URLSearchParams({ refresh_token: 'foo' }),
+      method: 'POST',
+    });
+
+  spyOn(AbortSignal, 'timeout').mockReturnValueOnce(late.signal);
+
+  expect([
+    await renew().catch(({ name }: Error) => name),
+    await (await renew()).json(),
+  ]).toEqual(['AbortError', 'bar']);
 });
 
 test('signing in from two tabs finishes the one that opened last', async () => {
