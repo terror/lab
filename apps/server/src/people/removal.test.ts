@@ -53,6 +53,24 @@ afterEach(async () => {
   await db.delete(schema.workspaceMember);
 });
 
+test('deleting someone who was removed spares an address that only looks the same', async () => {
+  const { id } = await join('bar@removed.com');
+
+  await db
+    .update(schema.user)
+    .set({ email: '\u212Aate@removed.com' })
+    .where(eq(schema.user.id, id));
+
+  await db.insert(schema.workspaceMember).values({
+    email: 'kate@removed.com',
+    removedAt: new Date(0),
+  });
+
+  await eraseDue();
+
+  expect(await exists(id)).toBe(true);
+});
+
 test('someone removed is locked out, can be restored, and is deleted after 30 days', async () => {
   const admin = await signInAdmin();
 

@@ -14,7 +14,7 @@ import {
 } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { generateRandomString } from 'better-auth/crypto';
-import { and, eq, like, sql } from 'drizzle-orm';
+import { and, eq, like } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
@@ -23,7 +23,7 @@ import { takeAll, tooOften } from '../core/rate';
 import { env } from '../env';
 import { access, accessTurn, refusals, unfinished } from './access';
 import { disconnectAgents } from './agent-sign-in';
-import { sameAddress } from './roster';
+import { accountAddress } from './roster';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 
@@ -86,7 +86,7 @@ export async function setupLink() {
     .where(
       and(
         eq(schema.account.providerId, 'credential'),
-        eq(sql`lower(${schema.user.email})`, email)
+        eq(accountAddress, email)
       )
     );
 
@@ -122,7 +122,7 @@ async function accountFor(email: string) {
   const accounts = await db
     .select()
     .from(schema.user)
-    .where(sameAddress(email));
+    .where(eq(accountAddress, email));
 
   const exact = accounts.find((account) => account.email === email);
 

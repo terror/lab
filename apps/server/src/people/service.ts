@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { accessTurn } from '../account/access';
 import { passwordLink, passwordsOn, removeLink } from '../account/passwords';
-import { roster, sameAddress } from '../account/roster';
+import { accountAddress, roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
@@ -128,7 +128,7 @@ export async function invite(invitedBy: string, email: string) {
   const verified = db
     .select({ id: schema.user.id })
     .from(schema.user)
-    .where(and(sameAddress(email), eq(schema.user.emailVerified, true)))
+    .where(and(eq(accountAddress, email), eq(schema.user.emailVerified, true)))
     .orderBy(desc(eq(schema.user.email, email)))
     .limit(1);
 
@@ -197,7 +197,7 @@ function pending(id: number) {
       db
         .select({ id: schema.user.id })
         .from(schema.user)
-        .where(sql`lower(${schema.user.email}) = ${table.email}`)
+        .where(eq(accountAddress, table.email))
     )
   );
 }
