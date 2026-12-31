@@ -87,23 +87,84 @@ function readable(id: string, userId: string) {
   );
 }
 
+function requestedBytes(header: string | undefined) {
+  const [, first = '', last = ''] =
+    /^bytes=(\d*)-(\d*)$/.exec(header ?? '') ?? [];
+
+  return first || last ? { first, last } : undefined;
+}
+
+function byteRange(
+  { first, last }: { first: string; last: string },
+  size: number
+) {
+  if (!first) {
+    return { end: size - 1, start: Math.max(0, size - Number(last)) };
+  }
+
+  return {
+    end: last ? Math.min(Number(last), size - 1) : size - 1,
+    start: Number(first),
+  };
+}
+
 const uploads = new Hono()
   .use(requireUser)
   .get('/:id', uuidParam, async (c) => {
+    const { content, mimeType } = schema.upload;
+
+    const allowed = readable(c.req.valid('param').id, c.get('user').id);
+
+    const requested = requestedBytes(c.req.header('range'));
+
+    if (!requested) {
+      const [row] = await db
+        .select({ content, mimeType })
+        .from(schema.upload)
+        .where(allowed);
+
+      const upload = found(row, 'Upload not found');
+
+      return c.body(new Uint8Array(upload.content), 200, {
+        ...fileHeaders(upload.mimeType),
+        'accept-ranges': 'bytes',
+      });
+    }
+
     const [row] = await db
       .select({
-        content: schema.upload.content,
-        mimeType: schema.upload.mimeType,
+        mimeType,
+        size: sql`octet_length(${content})`.mapWith(Number),
       })
       .from(schema.upload)
-      .where(readable(c.req.valid('param').id, c.get('user').id));
+      .where(allowed);
 
     const upload = found(row, 'Upload not found');
 
+    const { end, start } = byteRange(requested, upload.size);
+
+    if (start > end) {
+      return c.body(null, 416, { 'content-range': `bytes */${upload.size}` });
+    }
+
+    const [part] = await db
+      .select({
+        content:
+          sql`substring(${content} from ${start + 1}::int for ${end - start + 1}::int)`.mapWith(
+            content
+          ),
+      })
+      .from(schema.upload)
+      .where(allowed);
+
     return c.body(
-      new Uint8Array(upload.content),
-      200,
-      fileHeaders(upload.mimeType)
+      new Uint8Array(found(part, 'Upload not found').content),
+      206,
+      {
+        ...fileHeaders(upload.mimeType),
+        'accept-ranges': 'bytes',
+        'content-range': `bytes ${start}-${end}/${upload.size}`,
+      }
     );
   })
   .get('/:id/thumbnail', uuidParam, async (c) => {

@@ -1,3 +1,4 @@
+import { MediaPlayer, isMedia } from '@/components/files/media-player';
 import { PdfPages } from '@/components/files/pdf-pages';
 import { PictureScreen } from '@/components/files/picture-screen';
 import { LoadError } from '@/components/shared/load-error';
@@ -20,6 +21,7 @@ import {
   libraryTextQueryOptions,
   libraryThumbnailUrl,
 } from '@/lib/data/library';
+import { uploadUrl } from '@/lib/data/uploads';
 import { spring } from '@/lib/feel/motion';
 import { formatBytes, shortDate } from '@/lib/format';
 import { usePhone } from '@/lib/media';
@@ -32,7 +34,15 @@ import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
-function FilePreview({ item }: { item: LibraryItem }) {
+function NoPreview() {
+  return (
+    <p className='rounded-xl bg-muted px-4 py-16 text-center text-sm text-muted-foreground'>
+      This file has no preview. Download it to open it.
+    </p>
+  );
+}
+
+function TextPreview({ item }: { item: LibraryItem }) {
   const text = useQuery(libraryTextQueryOptions(item.id));
 
   if (text.isPending) {
@@ -44,11 +54,7 @@ function FilePreview({ item }: { item: LibraryItem }) {
   }
 
   if (isBinary(item, text.data)) {
-    return (
-      <p className='rounded-xl bg-muted px-4 py-16 text-center text-sm text-muted-foreground'>
-        This file has no preview. Download it to open it.
-      </p>
-    );
+    return <NoPreview />;
   }
 
   return (
@@ -56,6 +62,31 @@ function FilePreview({ item }: { item: LibraryItem }) {
       {text.data}
     </pre>
   );
+}
+
+function FilePreview({ item }: { item: LibraryItem }) {
+  const { id, name, upload } = item;
+
+  if (upload?.mimeType === 'application/pdf') {
+    return <PdfPages url={libraryOriginalUrl(id)} />;
+  }
+
+  if (upload?.mimeType && isMedia(upload.mimeType)) {
+    return (
+      <div className='flex justify-center'>
+        <MediaPlayer
+          key={id}
+          className='max-h-128'
+          fallback={<NoPreview />}
+          mimeType={upload.mimeType}
+          name={name}
+          url={uploadUrl(upload.id)}
+        />
+      </div>
+    );
+  }
+
+  return <TextPreview item={item} />;
 }
 
 function ImagePreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
@@ -82,11 +113,7 @@ function ImagePreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
 function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
   switch (item.kind) {
     case 'file':
-      return item.upload?.mimeType === 'application/pdf' ? (
-        <PdfPages url={libraryOriginalUrl(item.id)} />
-      ) : (
-        <FilePreview item={item} />
-      );
+      return <FilePreview item={item} />;
     case 'image':
       return <ImagePreview key={item.id} grow={grow} item={item} />;
     default:
@@ -101,7 +128,11 @@ function ArrowKeys({
   next: (() => void) | undefined;
   previous: (() => void) | undefined;
 }) {
-  const onKeyDown = useEffectEvent(({ key }: KeyboardEvent) => {
+  const onKeyDown = useEffectEvent(({ key, target }: KeyboardEvent) => {
+    if (target instanceof HTMLMediaElement) {
+      return;
+    }
+
     if (key === 'ArrowLeft') {
       previous?.();
     }

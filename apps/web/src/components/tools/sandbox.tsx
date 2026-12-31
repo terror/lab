@@ -1,6 +1,7 @@
 import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
+import { MediaPlayer, isMedia } from '@/components/files/media-player';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
 import type { ToolDetails } from '@lab/protocol/details';
@@ -46,7 +47,25 @@ function SavedFile({ details }: TypedView<'sandbox_save'>) {
     return <DocumentCard name={name} uploadId={uploadId} />;
   }
 
-  return <FileChip href={uploadUrl(uploadId)} name={name} size={size} />;
+  const url = uploadUrl(uploadId);
+
+  const chip = <FileChip href={url} name={name} size={size} />;
+
+  if (isMedia(mimeType)) {
+    return (
+      <div className='flex flex-col items-start gap-2'>
+        <MediaPlayer
+          className='max-h-72'
+          mimeType={mimeType}
+          name={name}
+          url={url}
+        />
+        {chip}
+      </div>
+    );
+  }
+
+  return chip;
 }
 
 function writtenSize({ details }: { details: { size?: number } | undefined }) {
