@@ -92,7 +92,7 @@ use {
   unicode_width::UnicodeWidthStr,
   ureq::{
     Agent, Body, BodyReader, RequestBuilder,
-    http::{Response, StatusCode},
+    http::{Response, StatusCode, Uri, uri::Authority},
     tls::{RootCerts, TlsConfig},
     typestate::WithBody,
   },
