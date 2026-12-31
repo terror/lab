@@ -11,8 +11,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
-import { harness } from '../core/harness';
-import { liveChat, liveChatsOf } from '../core/records';
+import { abortChats, harness } from '../core/harness';
+import { liveChat, liveChatsOf, withAsides } from '../core/records';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { inOrder } from '../core/turns';
@@ -72,6 +72,31 @@ export async function pinChat(
     .returning({ id: table.id, title: table.title });
 
   return row && { ...row, pinned };
+}
+
+export async function trashChat(
+  ownerId: string,
+  id: ConversationId,
+  { running }: { running?: ConversationId } = {}
+): Promise<ChatSummary | undefined> {
+  const chat = await chatSummary(ownerId, id);
+
+  if (!chat) {
+    return undefined;
+  }
+
+  const trashed = await db
+    .update(table)
+    .set({ deletedAt: new Date() })
+    .where(and(withAsides(id), liveChatsOf(ownerId)))
+    .returning({ id: table.id });
+
+  await abortChats(
+    trashed.map((row) => row.id),
+    { except: running }
+  );
+
+  return trashed.length > 0 ? chat : undefined;
 }
 
 export async function keepChat(id: ConversationId) {

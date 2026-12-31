@@ -34,7 +34,6 @@ import { requireChat, requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
-import { moveToTrash } from '../trash/service';
 import { addFile, listFiles, ownedFiles, readFile, removeFile } from './files';
 import {
   type Project,
@@ -43,6 +42,7 @@ import {
   listProjects,
   moveChat,
   projectOf,
+  trashProject,
   updateProject,
 } from './service';
 
@@ -52,8 +52,7 @@ async function trash(conversationId: ConversationId, id: number) {
   const project = await findProject(ownerId, id);
 
   const chats =
-    project &&
-    (await moveToTrash('project', ownerId, id, { running: conversationId }));
+    project && (await trashProject(ownerId, id, { running: conversationId }));
 
   return chats && { chats: chats.length, project };
 }

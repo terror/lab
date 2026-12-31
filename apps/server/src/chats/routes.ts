@@ -16,13 +16,13 @@ import { chosenModel, modelChange } from '../models/models';
 import { moveChat, newChatWorkspace } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
-import { moveToTrash } from '../trash/service';
 import {
   createChat,
   keepChat,
   pinChat,
   renameChat,
   startOnce,
+  trashChat,
 } from './actions';
 import { running } from './activity';
 import { chatForks } from './forks';
@@ -242,7 +242,7 @@ const conversations = new Hono()
     return c.body(null, 204);
   })
   .delete('/:id', idParam, ownedChat, async (c) => {
-    await moveToTrash('conversation', c.get('user').id, c.var.conversation.id);
+    await trashChat(c.get('user').id, c.var.conversation.id);
 
     return c.body(null, 204);
   });

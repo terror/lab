@@ -1,12 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { retireUserDocs } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
 import { removeConnector } from '../connectors/connections';
 import { type Reader, type Transaction, db, lockOwner } from '../core/db';
-import { harness } from '../core/harness';
+import { abortChats, harness } from '../core/harness';
 import { destroyComputer } from '../sandbox/service';
 
 async function ownedChats(client: Reader, ownerId: string) {
@@ -17,14 +16,6 @@ async function ownedChats(client: Reader, ownerId: string) {
     })
     .from(schema.conversation)
     .where(eq(schema.conversation.ownerId, ownerId));
-}
-
-async function stopChats(ids: readonly ConversationId[]) {
-  for (const id of ids) {
-    await (
-      await harness().conversation(id, BACKGROUND_CONTEXT)
-    )?.abort(BACKGROUND_CONTEXT);
-  }
 }
 
 function retireDocs(ownerId: string) {
@@ -46,7 +37,7 @@ export async function deleteAccount(
       .where(eq(schema.connector.ownerId, ownerId)),
   ]);
 
-  await stopChats(conversations.map(({ id }) => id));
+  await abortChats(conversations.map(({ id }) => id));
 
   await destroyComputer(ownerId);
 
@@ -80,7 +71,7 @@ export async function deleteAccount(
     return owned.map(({ id }) => id);
   });
 
-  await stopChats(deleted);
+  await abortChats(deleted);
 
   await retireDocs(ownerId);
 }

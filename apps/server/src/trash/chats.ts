@@ -8,7 +8,7 @@ import { moveApps } from '../artifacts/move';
 import { type Reader, type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChatsOf, purged, withAsides } from '../core/records';
+import { purged, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { removeChatFolder } from '../sandbox/service';
@@ -187,15 +187,6 @@ async function unpurged(id: ConversationId): Promise<Purge> {
 }
 
 export const conversations: Trashable = {
-  trash: async (ownerId, id) => {
-    const rows = await db
-      .update(table)
-      .set({ deletedAt: new Date() })
-      .where(and(withAsides(toConversationId(id)), liveChatsOf(ownerId)))
-      .returning({ id: table.id });
-
-    return rows.length > 0 ? rows.map((row) => row.id) : undefined;
-  },
   list: async (ownerId) => {
     const rows = await db
       .select({ deletedAt: table.deletedAt, id: table.id, title: table.title })

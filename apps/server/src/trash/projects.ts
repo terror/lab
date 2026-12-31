@@ -7,7 +7,7 @@ import { report } from '../core/report';
 import { changeUserDoc } from '../core/user-docs';
 import { pruneUploads } from '../files/storage';
 import { removeProjectMemories } from '../memory/service';
-import { restoreProject, trashProject } from '../projects/service';
+import { restoreProject } from '../projects/service';
 import { purgeChat } from './chats';
 import type { Purge, Trashable } from './trashable';
 
@@ -35,7 +35,6 @@ async function unpurged(id: number): Promise<Purge> {
 }
 
 export const projects: Trashable = {
-  trash: trashProject,
   list: async (ownerId) => {
     const rows = await db
       .select({
