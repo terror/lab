@@ -3,6 +3,7 @@ import {
   type ShownPlan,
 } from '@/components/chat/assistant-message';
 import { QuietChecks } from '@/components/chat/quiet-checks';
+import type { LiveRun } from '@/components/chat/run-phase';
 import { SideChips } from '@/components/chat/side-chips';
 import { TranscriptNote } from '@/components/chat/transcript-note';
 import { UserMessage, VersionSwitcher } from '@/components/chat/user-message';
@@ -12,7 +13,6 @@ import { LoadMore } from '@/components/shared/load-more';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Row } from '@/lib/chat/rows';
-import type { LiveRun } from '@/lib/chat/run-phase';
 import type { Speaker } from '@/lib/chat/speakers';
 import {
   ownResults,

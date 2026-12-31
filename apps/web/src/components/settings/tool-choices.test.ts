@@ -6,7 +6,7 @@ import {
   describeChoices,
   differentFirst,
   searchTools,
-} from './connector-tools';
+} from './tool-choices';
 
 function tool(name: string, choice: ToolChoice = 'ask', readOnly = false) {
   return { choice, description: 'foo', name, readOnly };

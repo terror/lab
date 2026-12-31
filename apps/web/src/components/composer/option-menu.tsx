@@ -1,6 +1,6 @@
 import type { Room } from '@/components/composer/caret';
+import type { Group } from '@/components/composer/typed-menu';
 import { Listbox, ListboxOption } from '@/components/ui/listbox';
-import type { Group } from '@/lib/chat/typed-menu';
 import { cn } from '@/lib/utils';
 import { CornerDownLeft } from 'lucide-react';
 import {

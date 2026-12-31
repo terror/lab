@@ -8,16 +8,16 @@ import {
   type SavedMemory,
   newestFirst,
 } from '@/lib/data/memory';
+import { emptyCopy } from '@/lib/feel/voice';
+import { plural } from '@/lib/format';
+import { useState } from 'react';
+
 import {
   type MemoryView,
   groupMemories,
   matchNote,
   searchMemories,
-} from '@/lib/data/memory-groups';
-import { emptyCopy } from '@/lib/feel/voice';
-import { plural } from '@/lib/format';
-import { useState } from 'react';
-
+} from './memory-groups';
 import { type EditMemory, MemoryList } from './memory-list';
 import { TidiedLine, TidiedMemories } from './memory-tidied';
 

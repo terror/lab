@@ -5,16 +5,17 @@ import {
 } from '@/lib/data/conversations';
 import { loadedItems } from '@/lib/data/paged-list';
 import { useProjects } from '@/lib/data/projects';
+import { useShortcutKeys } from '@/lib/data/shortcuts';
+import { conversationTitle } from '@lab/protocol/chats';
+import { Folder, MessageSquare, Pin } from 'lucide-react';
+
 import {
   destinationRow,
   destinations,
   type Row,
   useGo,
   useProjectNames,
-} from '@/lib/data/search-results';
-import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { conversationTitle } from '@lab/protocol/chats';
-import { Folder, MessageSquare, Pin } from 'lucide-react';
+} from './search-results';
 
 const RECENT = 5;
 

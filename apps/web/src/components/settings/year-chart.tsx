@@ -1,8 +1,8 @@
-import { type Day, usageYear } from '@/lib/data/usage-year';
 import { calendarDate, formatCompact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useId, useRef } from 'react';
 
+import { type Day, usageYear } from './usage-year';
 import { usePointed } from './use-pointed';
 
 const HALF = 26;

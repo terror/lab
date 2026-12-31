@@ -1,3 +1,4 @@
+import { locate } from '@/components/chat/locate';
 import {
   type Hop,
   type Live,
@@ -6,6 +7,7 @@ import {
   Verb,
 } from '@/components/chat/run';
 import { asks, callsOf, cheerOf } from '@/components/chat/run-facts';
+import { type Step, worked } from '@/components/chat/spans';
 import type { useTranscript } from '@/components/chat/transcript-state';
 import { LiveMark } from '@/components/ui/live-mark';
 import {
@@ -15,8 +17,6 @@ import {
   RunLineVerb,
   RunTab,
 } from '@/components/ui/run-line';
-import { locate } from '@/lib/chat/locate';
-import { type Step, worked } from '@/lib/chat/spans';
 import { ToolHistory } from '@/lib/chat/tool-history';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';

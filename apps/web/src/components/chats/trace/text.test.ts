@@ -1,4 +1,3 @@
-import { type TraceTurn, everyAction, traceTurns } from '@/lib/chat/trace';
 import { agent, message, model, step, tool } from '@/test/trace';
 import { CONTINUE_PROMPT } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
@@ -11,6 +10,7 @@ import {
   took,
   traceText,
 } from './text';
+import { type TraceTurn, everyAction, traceTurns } from './turns';
 
 const turns = traceTurns([
   message(1),

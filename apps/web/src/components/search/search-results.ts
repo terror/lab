@@ -1,3 +1,20 @@
+import { appSeed } from '@/lib/data/artifact-ids';
+import { useProjects } from '@/lib/data/projects';
+import {
+  type SearchResults,
+  type SearchScope,
+  type Segment,
+  matches,
+  useWorkspaceSearch,
+} from '@/lib/data/search';
+import {
+  type SettingsSection,
+  settingMatches,
+  settingsIcons,
+  settingsLabels,
+  useSettingsSections,
+} from '@/lib/data/settings';
+import { useShortcutKeys } from '@/lib/data/shortcuts';
 import { plural } from '@/lib/format';
 import { useOpenSettings } from '@/lib/location';
 import { type PagePath, pages } from '@/lib/pages';
@@ -15,24 +32,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useMemo } from 'react';
-
-import { appSeed } from './artifact-ids';
-import { useProjects } from './projects';
-import {
-  type SearchResults,
-  type SearchScope,
-  type Segment,
-  matches,
-  useWorkspaceSearch,
-} from './search';
-import {
-  type SettingsSection,
-  settingMatches,
-  settingsIcons,
-  settingsLabels,
-  useSettingsSections,
-} from './settings';
-import { useShortcutKeys } from './shortcuts';
 
 type Destination = {
   icon: LucideIcon;

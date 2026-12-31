@@ -4,15 +4,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import {
-  type ModelStep,
-  type TraceAction,
-  type TraceTurn,
-  contextOf,
-  errorOf,
-  everyAction,
-  placeOf,
-} from '@/lib/chat/trace';
 import type { TraceStep } from '@/lib/data/trace';
 import { formatSpend } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -21,6 +12,15 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { actionTitle, actionWhen, argumentText, counted, took } from './text';
+import {
+  type ModelStep,
+  type TraceAction,
+  type TraceTurn,
+  contextOf,
+  errorOf,
+  everyAction,
+  placeOf,
+} from './turns';
 
 function Section({ children, title }: { children: ReactNode; title: string }) {
   return (

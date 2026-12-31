@@ -1,3 +1,10 @@
+import {
+  type Delivery,
+  type DictationState,
+  failures,
+  idle,
+  pendingDelivery,
+} from '@/components/composer/dictation-state';
 import { call, client } from '@/lib/data/client';
 import { dictationQueryOptions } from '@/lib/data/dictation';
 import { notifyError, notifyWhile, retryToast } from '@/lib/feel/notify';
@@ -9,14 +16,6 @@ import {
   useRef,
   useState,
 } from 'react';
-
-import {
-  type Delivery,
-  type DictationState,
-  failures,
-  idle,
-  pendingDelivery,
-} from './dictation-state';
 
 const LIMIT_MS = 5 * 60_000;
 

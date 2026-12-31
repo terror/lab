@@ -1,6 +1,6 @@
+import type { SavedMemory } from '@/lib/data/memory';
 import { expect, test } from 'vitest';
 
-import type { SavedMemory } from './memory';
 import { groupMemories, matchNote, searchMemories } from './memory-groups';
 
 function memory(id: string, fields: object = {}): SavedMemory {

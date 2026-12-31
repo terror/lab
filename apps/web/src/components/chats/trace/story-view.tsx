@@ -1,11 +1,11 @@
 import { Button } from '@/components/ui/button';
 import { Dot } from '@/components/ui/dot';
-import type { TraceTurn } from '@/lib/chat/trace';
 import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { type Line, type Note, type Status, storyOf, verdictOf } from './story';
+import type { TraceTurn } from './turns';
 
 export const rowClass =
   'h-auto min-h-9 w-full justify-start gap-2 rounded-control px-3 py-2 text-left font-normal focus-ring-inset active:not-aria-[haspopup]:translate-y-0 pointer-coarse:min-h-11';

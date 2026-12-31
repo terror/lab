@@ -2,8 +2,11 @@ import {
   attachmentLimitMessage,
   type useAttachmentIntake,
 } from '@/components/composer/attachment-intake';
-import { useDictation } from '@/lib/chat/dictation';
-import { type Delivery, pendingDelivery } from '@/lib/chat/dictation-state';
+import { useDictation } from '@/components/composer/dictation';
+import {
+  type Delivery,
+  pendingDelivery,
+} from '@/components/composer/dictation-state';
 import { notifyError } from '@/lib/feel/notify';
 import {
   type Dispatch,

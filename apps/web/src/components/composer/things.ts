@@ -1,3 +1,17 @@
+import { appSeed } from '@/lib/data/artifact-ids';
+import { connectorsQueryOptions } from '@/lib/data/connectors';
+import {
+  conversationsQueryOptions,
+  everything,
+} from '@/lib/data/conversations';
+import {
+  type LibraryItem,
+  libraryAppsQueryOptions,
+  libraryQueryOptions,
+  useDebounced,
+} from '@/lib/data/library';
+import { projectsQueryOptions } from '@/lib/data/projects';
+import { useWorkspaceSearch } from '@/lib/data/search';
 import { plural } from '@/lib/format';
 import { ago } from '@/lib/time';
 import { conversationTitle } from '@lab/protocol/chats';
@@ -12,18 +26,6 @@ import {
   MessageSquare,
   Plug,
 } from 'lucide-react';
-
-import { appSeed } from './artifact-ids';
-import { connectorsQueryOptions } from './connectors';
-import { conversationsQueryOptions, everything } from './conversations';
-import {
-  type LibraryItem,
-  libraryAppsQueryOptions,
-  libraryQueryOptions,
-  useDebounced,
-} from './library';
-import { projectsQueryOptions } from './projects';
-import { useWorkspaceSearch } from './search';
 
 export const thingKinds = [
   { icon: File, id: 'files', label: 'Files' },

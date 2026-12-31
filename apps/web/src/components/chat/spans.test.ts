@@ -1,9 +1,9 @@
+import type { Part } from '@/lib/chat/parts';
+import type { Row } from '@/lib/chat/rows';
+import type { ToolResult } from '@/lib/chat/tool-results';
 import { expect, test } from 'vitest';
 
-import type { Part } from './parts';
-import type { Row } from './rows';
 import { runTiming, steps } from './spans';
-import type { ToolResult } from './tool-results';
 
 function call(id: string, name = 'foo', content = '') {
   return { arguments: { content }, id, name, type: 'toolCall' } as const;

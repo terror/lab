@@ -1,12 +1,4 @@
 import { toolRenderer } from '@/components/tools';
-import {
-  type TraceAction,
-  type TraceAgent,
-  type TraceTurn,
-  errorOf,
-  outcomeOf,
-  spanOf,
-} from '@/lib/chat/trace';
 import type { Trace } from '@/lib/data/trace';
 import { capitalized, plural } from '@/lib/format';
 import { duration } from '@/lib/time';
@@ -18,6 +10,14 @@ import { type RunEnding, UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { asksQuestion } from '@lab/protocol/tools';
 
 import { actionTitle, callTitle } from './text';
+import {
+  type TraceAction,
+  type TraceAgent,
+  type TraceTurn,
+  errorOf,
+  outcomeOf,
+  spanOf,
+} from './turns';
 
 const LIMIT = 7;
 

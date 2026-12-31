@@ -1,5 +1,6 @@
 import type { Pane } from '@/components/chat/chat-split';
 import { PaneStepper } from '@/components/chat/pane-stepper';
+import { answerEnd, rowAt } from '@/components/chat/shown-rows';
 import { SideStart } from '@/components/chat/side-start';
 import { SideThread } from '@/components/chat/side-thread';
 import type { useTranscript } from '@/components/chat/transcript-state';
@@ -7,7 +8,6 @@ import { ComposerDrop } from '@/components/composer/composer-drop';
 import { OpenSubagent } from '@/components/tools/delegate';
 import { IconButton } from '@/components/ui/icon-button';
 import type { Row } from '@/lib/chat/rows';
-import { answerEnd, rowAt } from '@/lib/chat/transcript';
 import type { Side } from '@/lib/data/branches';
 import { useKeepChat } from '@/lib/data/chat-changes';
 import { useChatTitle } from '@/lib/data/chat-title';

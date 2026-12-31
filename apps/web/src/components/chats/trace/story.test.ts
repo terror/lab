@@ -1,4 +1,3 @@
-import { type ModelStep, type ToolStep, traceTurns } from '@/lib/chat/trace';
 import { agent, message, model, step, tool } from '@/test/trace';
 import { expect, test } from 'vitest';
 
@@ -9,6 +8,7 @@ import {
   storyOf,
   verdictOf,
 } from './story';
+import { type ModelStep, type ToolStep, traceTurns } from './turns';
 
 type Call = {
   args?: ModelStep['detail']['calls'][number]['args'];

@@ -1,3 +1,9 @@
+import {
+  type DictationState,
+  failures,
+  idle,
+} from '@/components/composer/dictation-state';
+import { useRecording } from '@/components/composer/recording';
 import { useAwake } from '@/lib/feel/awake';
 import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/home-screen';
@@ -8,9 +14,6 @@ import {
   useRef,
   useState,
 } from 'react';
-
-import { type DictationState, failures, idle } from './dictation-state';
-import { useRecording } from './recording';
 
 type Recognition = {
   abort: () => void;

@@ -1,8 +1,8 @@
+import { appSeed } from '@/lib/data/artifact-ids';
+import type { ListedChat } from '@/lib/data/conversations';
 import { Clock, File as FileIcon, Folder, MessageSquare } from 'lucide-react';
 import { expect, test } from 'vitest';
 
-import { appSeed } from './artifact-ids';
-import type { ListedChat } from './conversations';
 import { resultRows } from './search-results';
 
 function chatId(id: number) {

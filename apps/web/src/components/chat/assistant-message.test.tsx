@@ -1,4 +1,4 @@
-import type { LiveRun } from '@/lib/chat/run-phase';
+import type { LiveRun } from '@/components/chat/run-phase';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import type { ToolResult } from '@/lib/chat/tool-results';
 import { renderWithQuery, stubFetch, stubPreferences } from '@/test/helpers';

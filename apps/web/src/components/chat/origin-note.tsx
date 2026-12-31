@@ -1,6 +1,6 @@
+import { rowAt } from '@/components/chat/shown-rows';
 import { TranscriptNote } from '@/components/chat/transcript-note';
 import type { useTranscript } from '@/components/chat/transcript-state';
-import { rowAt } from '@/lib/chat/transcript';
 import type { Origin } from '@/lib/data/branches';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';

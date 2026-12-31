@@ -12,7 +12,7 @@ import {
   runTurns,
   spanOf,
   traceTurns,
-} from './trace';
+} from './turns';
 
 const steps = [
   message(1),

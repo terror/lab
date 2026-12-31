@@ -1,17 +1,17 @@
 import { type CaretState, typeInto } from '@/components/composer/caret';
 import { OptionMenu, useOptionMenu } from '@/components/composer/option-menu';
-import { LabMark } from '@/components/ui/lab-mark';
-import { Sigil } from '@/components/ui/sigil';
-import { UserAvatar } from '@/components/ui/user-avatar';
-import type { Speaker } from '@/lib/chat/speakers';
-import { matchGroups, typedMention } from '@/lib/chat/typed-menu';
-import type { LibraryItem } from '@/lib/data/library';
 import {
   type Thing,
   type ThingKind,
   thingKinds,
   useThings,
-} from '@/lib/data/things';
+} from '@/components/composer/things';
+import { matchGroups, typedMention } from '@/components/composer/typed-menu';
+import { LabMark } from '@/components/ui/lab-mark';
+import { Sigil } from '@/components/ui/sigil';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import type { Speaker } from '@/lib/chat/speakers';
+import type { LibraryItem } from '@/lib/data/library';
 import type { Pointer } from '@lab/protocol/schemas';
 import { ChevronLeft } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';

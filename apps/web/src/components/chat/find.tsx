@@ -1,3 +1,4 @@
+import { rowAt } from '@/components/chat/shown-rows';
 import type { useTranscript } from '@/components/chat/transcript-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +10,6 @@ import {
   markRanges,
   rowElement,
 } from '@/lib/chat/found-text';
-import { rowAt } from '@/lib/chat/transcript';
 import { missingAt } from '@/lib/data/conversation-stream';
 import { useChatMatches } from '@/lib/data/search';
 import { inDesktopApp, onNative } from '@/lib/desktop/native';

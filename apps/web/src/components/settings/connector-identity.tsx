@@ -1,11 +1,12 @@
 import { ConnectorLogo } from '@/components/shared/connector-logo';
 import { Dot } from '@/components/ui/dot';
-import { countChoices } from '@/lib/data/connector-tools';
 import type { Connector, ConnectorTool } from '@/lib/data/connectors';
 import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
 import type { ComponentProps, ReactNode } from 'react';
+
+import { countChoices } from './tool-choices';
 
 const tones: Record<
   Connector['state']['kind'],

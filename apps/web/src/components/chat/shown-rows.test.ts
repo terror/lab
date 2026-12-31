@@ -1,10 +1,10 @@
+import type { Part } from '@/lib/chat/parts';
+import type { Row, Span } from '@/lib/chat/rows';
+import type { ToolResult } from '@/lib/chat/tool-results';
 import type { Sender } from '@lab/protocol/messages';
 import { expect, test } from 'vitest';
 
-import type { Part } from './parts';
-import type { Row, Span } from './rows';
-import type { ToolResult } from './tool-results';
-import { foldChecks, keyRows, mergeReplies, streamRows } from './transcript';
+import { foldChecks, keyRows, mergeReplies, streamRows } from './shown-rows';
 
 const model = { id: 'foo', provider: 'bar' };
 
