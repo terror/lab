@@ -61,7 +61,33 @@ pub(crate) fn replace(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
   let new = Utf8PathBuf::from(format!("{to}.tmp"));
 
   copy(from, &new)?;
+  sync(&new)?;
   rename(&new, to)
+}
+
+pub(crate) fn save(path: &Utf8Path, contents: &str) -> FilesystemResult {
+  let new = Utf8PathBuf::from(format!("{path}.new"));
+
+  remove_file_opt(&new)?;
+
+  OpenOptions::new()
+    .create_new(true)
+    .mode(0o600)
+    .write(true)
+    .open(&new)
+    .and_then(|mut file| {
+      file.write_all(contents.as_bytes())?;
+      file.sync_all()
+    })
+    .context(filesystem_error::Io { path: &new })?;
+
+  rename(&new, path)?;
+
+  if let Some(directory) = path.parent() {
+    sync(directory).ok();
+  }
+
+  Ok(())
 }
 
 pub(crate) fn sync(path: &Utf8Path) -> FilesystemResult {
@@ -81,16 +107,4 @@ pub(crate) fn try_lock(directory: &Utf8Path) -> FilesystemResult<Option<File>> {
 
 pub(crate) fn write(path: &Utf8Path, contents: &str) -> FilesystemResult {
   fs::write(path, contents).context(filesystem_error::Io { path })
-}
-
-pub(crate) fn write_private(path: &Utf8Path, contents: &str) -> FilesystemResult {
-  remove_file_opt(path)?;
-
-  OpenOptions::new()
-    .create_new(true)
-    .mode(0o600)
-    .write(true)
-    .open(path)
-    .and_then(|mut file| file.write_all(contents.as_bytes()))
-    .context(filesystem_error::Io { path })
 }
