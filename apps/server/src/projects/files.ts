@@ -16,7 +16,14 @@ const fields = {
   name: table.name,
   size: sql`octet_length(${table.content})`.mapWith(Number),
   uploadId: table.uploadId,
-};
+} satisfies Record<
+  | Exclude<
+      keyof typeof table.$inferSelect,
+      'content' | 'createdAt' | 'ownerId' | 'projectId'
+    >
+  | 'size',
+  unknown
+>;
 
 export async function listFiles(projectId: number) {
   return db
