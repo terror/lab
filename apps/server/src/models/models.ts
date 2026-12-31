@@ -326,22 +326,24 @@ export async function modelChoices(workspaceId: number) {
   };
 }
 
-export async function usableModel(
+export async function connectedModel(
   workspaceId: number,
   { id, provider }: ModelKey
 ) {
   const connections = workspaceModels(workspaceId);
 
-  const model = connections.getModel(provider, id);
+  return (await connections.checkAuth(provider))
+    ? connections.getModel(provider, id)
+    : undefined;
+}
 
-  const [connected, saved] = await Promise.all([
-    connections.checkAuth(provider),
+export async function usableModel(workspaceId: number, key: ModelKey) {
+  const [model, saved] = await Promise.all([
+    connectedModel(workspaceId, key),
     workspaceSettings(workspaceId),
   ]);
 
-  return model && connected && allows(saved?.allowedModels, { id, provider })
-    ? model
-    : undefined;
+  return allows(saved?.allowedModels, key) ? model : undefined;
 }
 
 export async function findModel(workspaceId: number, key: ModelKey) {

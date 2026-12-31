@@ -7,8 +7,9 @@ import { helperOptions, int, obj } from '@lab/harness';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL, type LocalTrial } from '@lab/protocol/local';
 
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
-import { models } from './models';
+import { connectedModel, models } from './models';
 
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -51,7 +52,10 @@ export async function tryLocal(
   id: string,
   timeout = TIMEOUT_MS
 ): Promise<LocalTrial> {
-  const model = found(models.getModel(LOCAL, id), 'Model not found');
+  const model = found(
+    await connectedModel(FIRST_WORKSPACE, { id, provider: LOCAL }),
+    'Model not found'
+  );
 
   const signal = AbortSignal.timeout(timeout);
 
