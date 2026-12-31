@@ -109,6 +109,22 @@ test('each paragraph starts on the side its language does', async () => {
   await expect.poll(sides).toEqual(['left', 'right']);
 });
 
+test('each list item puts its bullet on the side its language starts', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>{'- foo\n- مرحبا'}</Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('li')].map(
+        (item) => getComputedStyle(item).direction
+      )
+    )
+    .toEqual(['ltr', 'rtl']);
+});
+
 test('streamed words fade in', async () => {
   stubPreferences();
 

@@ -1,5 +1,11 @@
-[data-slot='markdown'] :is(blockquote, h1, h2, h3, h4, h5, h6, li, p, td, th) {
+[data-slot='markdown'] :is(blockquote, h1, h2, h3, h4, h5, h6, p, td, th) {
   unicode-bidi: plaintext;
+}
+
+[data-slot='markdown']
+  :is(.katex, [data-markdown='code-block'], [data-markdown^='math']) {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 [data-streamdown='code-block'] {

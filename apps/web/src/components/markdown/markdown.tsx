@@ -55,7 +55,14 @@ function labelScrollers(root: HTMLElement) {
   }
 }
 
+function followLanguage(root: HTMLElement) {
+  for (const item of root.querySelectorAll('li:not([dir])')) {
+    item.setAttribute('dir', 'auto');
+  }
+}
+
 function prepare(root: HTMLElement) {
+  followLanguage(root);
   labelScrollers(root);
   openInNewTab(root);
 }
@@ -75,7 +82,7 @@ function usePrepared() {
     const observer = new MutationObserver(() => prepare(root));
 
     observer.observe(root, {
-      attributeFilter: ['tabindex', 'target'],
+      attributeFilter: ['dir', 'tabindex', 'target'],
       childList: true,
       subtree: true,
     });
