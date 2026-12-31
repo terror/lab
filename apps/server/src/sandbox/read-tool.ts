@@ -4,6 +4,7 @@ import { int, obj, opt, failure, readTool, page, text } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolDetails } from '@lab/protocol/details';
 
+import { preparePicture, readPicture } from '../files/pictures';
 import { looking } from './changing';
 import { type Where, computerFor } from './chat-computer';
 import {
@@ -15,7 +16,6 @@ import {
 } from './files';
 import { path } from './parameters';
 import { renderPage } from './pdf-page';
-import { preparePicture, readPicture } from './pictures';
 
 const SANDBOX_OUTPUT_LENGTH = 100_000;
 

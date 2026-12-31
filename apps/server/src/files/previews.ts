@@ -32,6 +32,10 @@ const inTurn = takeTurns(1);
 
 const failures = new Map<string, { at: number; signal: Signal }>();
 
+export function extractedName(name: string) {
+  return /\.(docx|pdf|pptx|xlsx)$/i.test(name) ? `${name}.txt` : name;
+}
+
 export async function isZip(file: File) {
   return (await file.slice(0, 4).text()) === ZIP_SIGNATURE;
 }
