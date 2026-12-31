@@ -1,21 +1,9 @@
-import { FakeEventSource, renderWithRouter, stubFetch } from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import { emitChat, openChat, replied, said } from '@/test/chat';
+import { stubFetch } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import '@/index.css';
 
-import { Conversation } from './conversation';
-
-function message(id: number, role: 'assistant' | 'user', text: string) {
-  return {
-    conversationId: 1,
-    id,
-    kind: `pi.${role}`,
-    model: [{ content: [{ text, type: 'text' }], role, timestamp: 0 }],
-  };
-}
-
 async function open(chat: object | null) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   stubFetch(({ pathname }) =>
     Response.json(
       pathname === '/api/conversations/1'
@@ -24,19 +12,9 @@ async function open(chat: object | null) {
     )
   );
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: {},
-    entries: [
-      message(1, 'user', 'foo'),
-      message(3, 'assistant', 'bar'),
-      message(5, 'user', 'baz'),
-    ],
-  });
+  emitChat([said(1, 'foo'), replied(3, 'bar'), said(5, 'baz')]);
 
   return screen;
 }

@@ -1,73 +1,26 @@
-import {
-  FakeEventSource,
-  drag,
-  renderWithRouter,
-  stubFetch,
-} from '@/test/helpers';
+import { called, emitChat, openChat, replied, returned } from '@/test/chat';
+import { drag, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import '@/index.css';
 
 import { Conversation } from './conversation';
 
-function call(name: string, id: string) {
-  return {
-    conversationId: 1,
-    kind: 'pi.assistant',
-    model: [
-      {
-        content: [
-          {
-            arguments: { content: 'foo', id: 'bar', title: 'baz' },
-            id,
-            name,
-            type: 'toolCall',
-          },
-        ],
-        role: 'assistant',
-        timestamp: 0,
-      },
-    ],
-  };
+function wrote(id: number, name: string, version: number) {
+  const call = called(name, name, { content: 'foo', id: 'bar', title: 'baz' });
+
+  return [
+    replied(id, [call]),
+    returned(id + 1, call, 'qux', {
+      details: { id: 'bar', title: 'baz', version },
+    }),
+  ];
 }
 
-function result(name: string, id: string, version: number) {
-  return {
-    conversationId: 1,
-    kind: 'pi.tool',
-    model: [
-      {
-        content: [{ text: 'qux', type: 'text' }],
-        details: { id: 'bar', title: 'baz', version },
-        isError: false,
-        role: 'toolResult',
-        timestamp: 0,
-        toolCallId: id,
-        toolName: name,
-      },
-    ],
-  };
-}
+const created = wrote(1, 'artifact_create', 1);
 
-const created = [
-  { ...call('artifact_create', 'a'), id: 1 },
-  { ...result('artifact_create', 'a', 1), id: 2 },
-];
-
-const changed = [
-  ...created,
-  { ...call('artifact_update', 'b'), id: 3 },
-  { ...result('artifact_update', 'b', 2), id: 4 },
-];
-
-function emit(entries: unknown[]) {
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries,
-  });
-}
+const changed = [...created, ...wrote(3, 'artifact_update', 2)];
 
 function moves() {
   return document.getAnimations().flatMap((animation) => {
@@ -78,7 +31,7 @@ function moves() {
   });
 }
 
-function Chat() {
+function Beside() {
   const [app, setApp] = useState<string>();
 
   return <Conversation app={app} id={1} onApp={setApp} />;
@@ -98,10 +51,8 @@ function Covered() {
   );
 }
 
-async function open(width: number, chat = Chat) {
+async function open(width: number, Chat = Beside) {
   await page.viewport(width, 800);
-
-  vi.stubGlobal('EventSource', FakeEventSource);
 
   stubFetch(({ pathname }) => {
     if (pathname === '/api/conversations/pins') {
@@ -115,11 +66,9 @@ async function open(width: number, chat = Chat) {
     );
   });
 
-  const { screen } = await renderWithRouter(chat);
+  const { screen } = await openChat(<Chat />);
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  emit(created);
+  emitChat(created);
 
   return screen;
 }
@@ -144,7 +93,7 @@ test('an app opens beside its chat, follows its changes and closes back into its
 
   await expect.poll(frames).toEqual([true]);
 
-  emit(changed);
+  emitChat(changed);
 
   await expect
     .poll(() => pane.element().querySelector('header')?.textContent)

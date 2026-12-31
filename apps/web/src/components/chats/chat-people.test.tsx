@@ -1,14 +1,8 @@
 import '@/index.css';
 import { Conversation } from '@/components/chat/conversation';
-import {
-  FakeEventSource,
-  drag,
-  renderWithRouter,
-  requestUrl,
-  stubFetch,
-  stubRequestId,
-} from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import { emitChat, openChat, replied, said } from '@/test/chat';
+import { drag, requestUrl, stubFetch, stubRequestId } from '@/test/helpers';
+import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
 const foo = { id: 'foo', image: null, name: 'foo' };
@@ -20,8 +14,6 @@ async function open(
   shared: object | null = { owner: foo, people: [bar] }
 ) {
   await page.viewport(1024, 768);
-
-  vi.stubGlobal('EventSource', FakeEventSource);
 
   const responses: Record<string, unknown> = {
     '/api/conversations/1': {
@@ -44,45 +36,17 @@ async function open(
       : new Response(null, { status: 204 })
   );
 
-  const { router, screen } = await renderWithRouter(
-    () => <Conversation id={1} />,
-    {
-      path: '/c/1',
-    }
-  );
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [
-      {
-        conversationId: 1,
-        data: { text: 'corge' },
-        id: 1,
-        kind: 'lab.message',
-        model: [{ content: 'corge', role: 'user', timestamp: 0 }],
-      },
-      {
-        conversationId: 1,
-        id: 2,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [
-              {
-                text: '```card\nroot = Card([foo])\nfoo = Choices([Choice("grault")])\n```',
-                type: 'text',
-              },
-            ],
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
+  const { router, screen } = await openChat(<Conversation id={1} />, {
+    path: '/c/1',
   });
+
+  emitChat([
+    said(1, 'corge'),
+    replied(
+      2,
+      '```card\nroot = Card([foo])\nfoo = Choices([Choice("grault")])\n```'
+    ),
+  ]);
 
   await expect.element(screen.getByText('corge')).toBeVisible();
 

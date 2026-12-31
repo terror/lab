@@ -1,5 +1,6 @@
 import '@/index.css';
-import { FakeEventSource, renderWithRouter, stubChat } from '@/test/helpers';
+import { emitChat, openChat, said } from '@/test/chat';
+import { stubChat } from '@/test/helpers';
 import { expect, onTestFinished, test } from 'vitest';
 
 import { Conversation } from './conversation';
@@ -7,13 +8,11 @@ import { Conversation } from './conversation';
 async function drawn(height: number) {
   stubChat();
 
-  const { screen } = await renderWithRouter(() => (
+  const { screen } = await openChat(
     <div className='flex flex-col' style={{ height }}>
       <Conversation id={1} />
     </div>
-  ));
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  );
 
   const counts = new Set<number>();
 
@@ -25,16 +24,9 @@ async function drawn(height: number) {
 
   onTestFinished(() => observer.disconnect());
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: {},
-    entries: Array.from({ length: 20 }, (_, index) => ({
-      conversationId: 1,
-      data: { text: `foo ${index}` },
-      id: index + 1,
-      kind: 'lab.message',
-    })),
-  });
+  emitChat(
+    Array.from({ length: 20 }, (_, index) => said(index + 1, `foo ${index}`))
+  );
 
   await expect.element(screen.getByText('foo 0')).toBeInTheDocument();
   await expect.element(screen.getByText('foo 19')).toBeInViewport();

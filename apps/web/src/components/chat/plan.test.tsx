@@ -2,17 +2,23 @@ import { ToolConversation } from '@/lib/chat/tool-history';
 import '@/index.css';
 import { confetti } from '@/lib/feel/confetti';
 import {
+  called,
+  emitChat,
+  emitDoc,
+  openChat,
+  replied,
+  answering,
+} from '@/test/chat';
+import {
   emulateTouch,
   FakeEventSource,
   renderWithQuery,
-  renderWithRouter,
   sent,
   stubFetch,
 } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { Conversation } from './conversation';
 import { Plan } from './plan';
 
 vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
@@ -365,8 +371,6 @@ test('a plan celebrates once when its last step is done', async () => {
 });
 
 test('the plan shows under the turn that wrote it and locks when the run ends', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const fetch = stubFetch(({ pathname }) => {
     if (pathname.endsWith('/plan')) {
       return new Response(null, { status: 204 });
@@ -377,35 +381,9 @@ test('the plan shows under the turn that wrote it and locks when the run ends', 
     );
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {} } },
-    entries: [
-      {
-        conversationId: 1,
-        id: 2,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [
-              {
-                arguments: {},
-                id: 'bar',
-                name: 'plan_update',
-                type: 'toolCall',
-              },
-            ],
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
-  });
+  emitChat([replied(2, [called('bar', 'plan_update')])], answering);
 
   FakeEventSource.current?.emit('plan', {
     author: 'agent',
@@ -415,7 +393,7 @@ test('the plan shows under the turn that wrote it and locks when the run ends', 
 
   await screen.getByRole('checkbox', { name: 'foo' }).click();
 
-  FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], {}]]);
+  emitDoc('live', {});
 
   await expect
     .element(screen.getByRole('checkbox', { name: 'foo' }))

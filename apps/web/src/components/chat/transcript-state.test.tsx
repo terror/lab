@@ -1,9 +1,5 @@
-import {
-  FakeEventSource,
-  renderHookWithQuery,
-  renderWithRouter,
-  stubFetch,
-} from '@/test/helpers';
+import { emitChat, openChat, said } from '@/test/chat';
+import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import type {
   ConversationRecord,
   TranscriptItem,
@@ -15,37 +11,25 @@ import { Conversation } from './conversation';
 import { useTranscript } from './transcript-state';
 
 function messages(from: number, count: number) {
-  return Array.from({ length: count }, (_, index) => ({
-    conversationId: 1,
-    data: { text: `foo ${from + index}` },
-    id: from + index,
-    kind: 'lab.message',
-  }));
+  return Array.from({ length: count }, (_, index) =>
+    said(from + index, `foo ${from + index}`)
+  );
 }
 
 test('loading earlier messages leaves the ones on screen where they are', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const page = Promise.withResolvers<Response>();
 
   stubFetch(({ pathname }) =>
     pathname.endsWith('/entries') ? page.promise : Response.json({ models: [] })
   );
 
-  const { screen } = await renderWithRouter(() => (
+  const { screen } = await openChat(
     <div className='flex h-100 flex-col'>
       <Conversation id={1} />
     </div>
-  ));
+  );
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    before: 50,
-    conversation: { id: 1 },
-    docs: {},
-    entries: messages(51, 20),
-  });
+  emitChat(messages(51, 20), { before: 50 });
 
   const message = screen.getByText('foo 52');
 

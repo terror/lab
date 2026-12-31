@@ -1,28 +1,16 @@
-import {
-  FakeEventSource,
-  hide,
-  renderWithRouter,
-  requestUrl,
-  stubFetch,
-} from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { emitChat, openChat, said } from '@/test/chat';
+import { hide, requestUrl, stubFetch } from '@/test/helpers';
+import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-
-import { Conversation } from './conversation';
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'hidden');
-  FakeEventSource.current = undefined;
 });
 
 async function open(summary: object = {}) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const fetch = stubFetch(() => Response.json(summary));
 
-  await renderWithRouter(() => <Conversation id={1} />);
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  await openChat();
 
   return (method: string) =>
     fetch.mock.calls
@@ -31,11 +19,7 @@ async function open(summary: object = {}) {
 }
 
 function arrive(run?: object, entries: object[] = []) {
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run } },
-    entries,
-  });
+  emitChat(entries, { live: { run } });
 }
 
 test('viewing an idle chat marks it read once it arrives, and loads it once', async () => {
@@ -57,19 +41,10 @@ test('viewing an idle chat marks it read once it arrives, and loads it once', as
   ).toEqual(['/api/conversations/1']);
 });
 
-function message(id: number) {
-  return {
-    conversationId: 1,
-    data: { text: 'foo' },
-    id,
-    kind: 'lab.message',
-  };
-}
-
 test('a message that arrives while a shared chat is open is read', async () => {
   const requests = await open({ shared: { owner: null, people: [] } });
 
-  arrive(undefined, [message(1)]);
+  arrive(undefined, [said(1, 'foo')]);
 
   await expect.poll(() => requests('POST').length).toBeGreaterThan(0);
 
@@ -77,7 +52,7 @@ test('a message that arrives while a shared chat is open is read', async () => {
 
   const before = requests('POST').length;
 
-  arrive(undefined, [message(1), message(2)]);
+  arrive(undefined, [said(1, 'foo'), said(2, 'foo')]);
 
   await expect.poll(() => requests('POST').length).toBe(before + 1);
 });
