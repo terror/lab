@@ -8,12 +8,15 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 class FakeRecognition extends EventTarget {
+  static available?: () => Promise<string>;
   static current: FakeRecognition | undefined;
+  static install?: () => Promise<boolean>;
 
   continuous = false;
   interimResults = false;
   lang = '';
   listening = false;
+  processLocally = false;
 
   constructor() {
     super();
@@ -122,6 +125,35 @@ test('dictation adds what you say to the draft until you stop it', async () => {
     .toHaveAttribute('aria-pressed', 'false');
 
   expect(FakeRecognition.current?.listening).toBe(false);
+});
+
+test('dictation stays on the device once its language is there', async () => {
+  let status = 'downloadable';
+
+  class LocalRecognition extends FakeRecognition {
+    static override available = () => Promise.resolve(status);
+
+    static override install = () => {
+      status = 'available';
+
+      return Promise.resolve(true);
+    };
+  }
+
+  const screen = await render(LocalRecognition);
+
+  const local: (boolean | undefined)[] = [];
+
+  for (let press = 0; press < 2; press += 1) {
+    await screen.getByRole('button', { name: 'Dictate' }).click();
+    await expect.poll(() => FakeRecognition.current?.listening).toBe(true);
+
+    local.push(FakeRecognition.current?.processLocally);
+
+    await screen.getByRole('button', { name: 'Stop dictation' }).click();
+  }
+
+  expect(local).toEqual([false, true]);
 });
 
 test('dictation explains why it stopped', async () => {

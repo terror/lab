@@ -24,8 +24,11 @@ The microphone only works when the address of your Lab
 ## Without it
 
 - **Nothing connected:** your browser turns speech into text. Firefox does it on
-  your device. Chrome, Edge and Safari may send what you say to Google,
-  Microsoft or Apple. Lab on an iPhone’s home screen has no microphone button.
+  your device. Chrome does too for the languages it can download, about 60 MB
+  each. It gets yours the first time you dictate, and sends what you say to
+  Google until it’s there, or if it has none for your language. Edge and Safari
+  may send it to Microsoft or Apple. Lab on an iPhone’s home screen has no
+  microphone button.
 - **[Vercel AI Gateway](https://vercel.com/ai-gateway) connected:** the same,
   except that Lab on an iPhone’s home screen sends recordings to a hosted model.
 
