@@ -5,6 +5,7 @@ import {
   useAppTrial,
 } from '@/components/artifacts/app-errors';
 import { AppMenu } from '@/components/artifacts/app-menu';
+import { usePointing } from '@/components/artifacts/app-pointing';
 import { AppTweaks } from '@/components/artifacts/app-tweaks';
 import { AppVersionMenu } from '@/components/artifacts/app-versions';
 import {
@@ -57,18 +58,9 @@ export type Shown = {
 };
 
 type View =
-  | { changing: boolean; kind: 'latest'; picking: boolean }
-  | {
-      changing: boolean;
-      kind: 'tweaking';
-      picking: boolean;
-      values: TweakValues;
-    }
+  | { changing: boolean; kind: 'latest' }
+  | { changing: boolean; kind: 'tweaking'; values: TweakValues }
   | { kind: 'past'; version: number };
-
-function withPicking(view: View, picking: boolean): View {
-  return view.kind === 'past' ? view : { ...view, picking };
-}
 
 type Beside = {
   focusComposer: () => void;
@@ -135,16 +127,13 @@ export function AppView({
 
   const [draft, setDraft] = useDraft(conversationId);
   const [, setQuotes] = useQuotes(conversationId);
-  const [pointed, setPointed] = useState(0);
 
   const [view, setView] = useState<View>({
     changing: draft !== '',
     kind: 'latest',
-    picking: false,
   });
 
   const changing = view.kind !== 'past' && view.changing;
-  const picking = view.kind !== 'past' && view.picking;
   const tweaked = view.kind === 'tweaking' ? view.values : undefined;
 
   const past = useArtifactVersion(
@@ -168,6 +157,10 @@ export function AppView({
   const chat = useConversationSummary(conversationId).data;
   const owned = artifact.data?.owned !== false;
   const changeable = owned && !chatless;
+
+  const { finish, picking, pointed, toggle } = usePointing(
+    changeable && view.kind !== 'past'
+  );
 
   const frame = useAppFrame({
     artifactId,
@@ -202,33 +195,17 @@ export function AppView({
     [inPane, queryClient, running]
   );
 
-  useEffect(() => {
-    if (!picking) {
-      return undefined;
-    }
-
-    const cancel = ({ key }: KeyboardEvent) => {
-      if (key === 'Escape') {
-        setView((current) => withPicking(current, false));
-      }
-    };
-
-    window.addEventListener('keydown', cancel);
-
-    return () => window.removeEventListener('keydown', cancel);
-  }, [picking]);
-
   const setChanging = (next: boolean) =>
     setView((current) =>
       current.kind === 'past'
-        ? { changing: next, kind: 'latest', picking: false }
+        ? { changing: next, kind: 'latest' }
         : { ...current, changing: next }
     );
 
   const leavePast = (version: number) =>
     setView((current) =>
       current.kind === 'past' && current.version === version
-        ? { changing: draft !== '', kind: 'latest', picking: false }
+        ? { changing: draft !== '', kind: 'latest' }
         : current
     );
 
@@ -237,11 +214,7 @@ export function AppView({
       onSuccess: () =>
         setView((current) =>
           current.kind === 'tweaking' && current.values === values
-            ? {
-                changing: current.changing,
-                kind: 'latest',
-                picking: current.picking,
-              }
+            ? { changing: current.changing, kind: 'latest' }
             : current
         ),
     });
@@ -296,9 +269,8 @@ export function AppView({
   const pointable = changeable && !old;
 
   const onPicked = (part: AppPart) => {
-    setView((current) => withPicking(current, false));
+    finish();
     setQuotes((current) => [...current, partQuote(latest.title, part)]);
-    setPointed((count) => count + 1);
 
     if (beside) {
       beside.focusComposer();
@@ -322,7 +294,7 @@ export function AppView({
             onSelect={(next) =>
               setView(
                 next === version
-                  ? { changing, kind: 'latest', picking }
+                  ? { changing, kind: 'latest' }
                   : { kind: 'past', version: next }
               )
             }
@@ -330,15 +302,13 @@ export function AppView({
             version={version}
           />
         )}
-        <StatusNote>
-          {picking && pointable ? 'Choose a part to change' : noted}
-        </StatusNote>
+        <StatusNote>{picking ? 'Choose a part to change' : noted}</StatusNote>
         <div className='ml-auto flex items-center gap-1 pointer-coarse:gap-3'>
           {pointable && (
             <IconButton
               aria-pressed={picking}
               label='Point at a part'
-              onClick={() => setView(withPicking(view, !picking))}
+              onClick={toggle}
             >
               <SquareMousePointer aria-hidden='true' />
             </IconButton>
@@ -350,8 +320,8 @@ export function AppView({
               onClick={() =>
                 setView(
                   tweaked
-                    ? { changing, kind: 'latest', picking }
-                    : { changing, kind: 'tweaking', picking, values: {} }
+                    ? { changing, kind: 'latest' }
+                    : { changing, kind: 'tweaking', values: {} }
                 )
               }
             >
@@ -410,10 +380,8 @@ export function AppView({
       </header>
       {tweaked && tweaks.length > 0 && (
         <AppTweaks
-          onCancel={() => setView({ changing, kind: 'latest', picking })}
-          onChange={(values) =>
-            setView({ changing, kind: 'tweaking', picking, values })
-          }
+          onCancel={() => setView({ changing, kind: 'latest' })}
+          onChange={(values) => setView({ changing, kind: 'tweaking', values })}
           onSave={() => onSave(tweaked)}
           saving={save.isPending || running}
           tweaks={tweaks}
@@ -464,7 +432,7 @@ export function AppView({
                 settled: onSettled,
               }}
               past={old}
-              picking={picking && pointable}
+              picking={picking}
               title={title}
               tweaks={tweaked}
             />
