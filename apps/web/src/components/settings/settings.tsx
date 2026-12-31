@@ -30,8 +30,8 @@ import {
 } from '@/lib/data/settings';
 import { skipTransition } from '@/lib/feel/page-transition';
 import { useDocumentTitle } from '@/lib/feel/title';
+import { inHomeScreenApp } from '@/lib/home-screen';
 import { useMediaQuery } from '@/lib/media';
-import { inHomeScreenApp } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import {
   Link,

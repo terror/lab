@@ -1,6 +1,5 @@
 import { client, call } from '@/lib/data/client';
 import { followEvents } from '@/lib/data/event-source';
-import { desktop, onNative } from '@/lib/native';
 import { assertNever } from '@lab/protocol/assert';
 import {
   type MacReply,
@@ -10,6 +9,8 @@ import {
 } from '@lab/protocol/mac';
 import type { MacEvents } from '@lab/protocol/schemas';
 import { z } from 'zod';
+
+import { desktop, onNative } from './native';
 
 const CHUNKS = 8;
 

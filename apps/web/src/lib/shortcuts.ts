@@ -1,11 +1,10 @@
+import { inDesktopApp } from '@/lib/desktop/native';
 import {
   SHORTCUT_COMMANDS,
   type ShortcutCommand,
   type Shortcuts,
 } from '@lab/protocol/preferences';
 import { shortcutSchema } from '@lab/protocol/schemas';
-
-import { inDesktopApp } from './native';
 
 export const shortcutLabels: Record<ShortcutCommand, string> = {
   'new-chat': 'New chat',

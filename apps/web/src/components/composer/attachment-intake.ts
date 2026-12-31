@@ -1,4 +1,3 @@
-import { textLimit, tooManyPages } from '@/lib/data/attachment-limits';
 import {
   type AttachedFile,
   readAttachment,
@@ -13,7 +12,8 @@ import {
 import { useMoment } from '@/lib/feel/moment';
 import { moments } from '@/lib/feel/moments';
 import { notify, notifyError } from '@/lib/feel/notify';
-import type { ReadProgress } from '@/lib/pdf';
+import { textLimit, tooManyPages } from '@/lib/files/attachment-limits';
+import type { ReadProgress } from '@/lib/files/pdf';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {

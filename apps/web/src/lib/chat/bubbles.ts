@@ -1,5 +1,5 @@
-import { imageSource } from '@/lib/data/attachment-images';
 import { client } from '@/lib/data/client';
+import { imageSource } from '@/lib/files/attachment-images';
 import type { EntryRecord, InboxState } from '@earendil-works/pi-durable';
 import { type Sender, parseMessage, senderOf } from '@lab/protocol/messages';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';

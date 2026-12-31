@@ -1,4 +1,5 @@
-import { alertedChat } from './feel/alerts';
+import { alertedChat } from '@/lib/feel/alerts';
+
 import { desktop, onNative } from './native';
 
 const shown = new Map<string, DesktopNotification>();

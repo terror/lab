@@ -1,6 +1,6 @@
 import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
-import { renderPage, openPdf } from '@/lib/pdf';
+import { renderPage, openPdf } from '@/lib/files/pdf';
 import { assertNever } from '@lab/protocol/assert';
 import { useEffect, useRef, useState } from 'react';
 

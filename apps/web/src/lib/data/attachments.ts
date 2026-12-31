@@ -1,18 +1,22 @@
-import type { ReadProgress } from '@/lib/pdf';
-import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
-import { assertNever } from '@lab/protocol/assert';
-import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
-
-import { isHeic, isImageType, readImage } from './attachment-images';
+import { isHeic, isImageType, readImage } from '@/lib/files/attachment-images';
 import {
   type TextLimit,
   checkText,
   tooLarge,
   tooMuchText,
-} from './attachment-limits';
-import { checkOldOffice, officeFormat, readOffice } from './attachment-office';
-import { isPdf, readPdf } from './attachment-pdf';
+} from '@/lib/files/attachment-limits';
+import {
+  checkOldOffice,
+  officeFormat,
+  readOffice,
+} from '@/lib/files/attachment-office';
+import { isPdf, readPdf } from '@/lib/files/attachment-pdf';
+import type { ReadProgress } from '@/lib/files/pdf';
+import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
+import { assertNever } from '@lab/protocol/assert';
+import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
+
 import {
   type LibraryItem,
   isBinary,

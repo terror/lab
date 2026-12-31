@@ -2,10 +2,10 @@ import {
   type UnreadChats,
   backgroundChatsQueryOptions,
 } from '@/lib/data/conversations';
+import { type DesktopChat, desktop } from '@/lib/desktop/native';
 import { alertTag } from '@/lib/feel/alerts';
 import { useFreshFinish } from '@/lib/feel/fresh-finish';
 import { useMoment } from '@/lib/feel/moment';
-import { type DesktopChat, desktop } from '@/lib/native';
 import { conversationTitle } from '@lab/protocol/chats';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';

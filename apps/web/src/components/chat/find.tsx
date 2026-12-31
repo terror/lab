@@ -12,7 +12,7 @@ import {
 import { rowAt } from '@/lib/chat/transcript';
 import { missingAt } from '@/lib/data/conversation-stream';
 import { useChatMatches } from '@/lib/data/search';
-import { inDesktopApp, onNative } from '@/lib/native';
+import { inDesktopApp, onNative } from '@/lib/desktop/native';
 import { findPressed } from '@/lib/shortcuts';
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import {

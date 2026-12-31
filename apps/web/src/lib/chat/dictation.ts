@@ -1,6 +1,6 @@
 import { useAwake } from '@/lib/feel/awake';
 import { notifyError } from '@/lib/feel/notify';
-import { inHomeScreenApp } from '@/lib/native';
+import { inHomeScreenApp } from '@/lib/home-screen';
 import {
   type Dispatch,
   type SetStateAction,

@@ -1,5 +1,5 @@
 const urls = import.meta.glob<string>(
-  '../../node_modules/pdfjs-dist/cmaps/*.bcmap',
+  '../../../node_modules/pdfjs-dist/cmaps/*.bcmap',
   { eager: true, import: 'default', query: '?url&no-inline' }
 );
 

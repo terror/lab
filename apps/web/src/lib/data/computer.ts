@@ -1,4 +1,8 @@
-import { type DesktopDevice, desktop, inDesktopApp } from '@/lib/native';
+import {
+  type DesktopDevice,
+  desktop,
+  inDesktopApp,
+} from '@/lib/desktop/native';
 import type { ComputerPlace } from '@lab/protocol/details';
 import {
   type QueryClient,

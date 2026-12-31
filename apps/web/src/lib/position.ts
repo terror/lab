@@ -1,6 +1,5 @@
+import { desktop, inDesktopApp } from '@/lib/desktop/native';
 import type { Position } from '@lab/protocol/schemas';
-
-import { desktop, inDesktopApp } from './native';
 
 const WAIT_MS = 15_000;
 

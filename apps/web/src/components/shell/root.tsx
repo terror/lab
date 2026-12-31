@@ -10,11 +10,12 @@ import { authClient } from '@/lib/data/auth';
 import { useStoredPreferences } from '@/lib/data/preferences';
 import { PresenceBeat } from '@/lib/data/presence';
 import { queryClient } from '@/lib/data/query-client';
+import { inDesktopApp } from '@/lib/desktop/native';
 import { Alerts } from '@/lib/feel/alerts';
 import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
-import { inDesktopApp, inHomeScreenApp } from '@/lib/native';
+import { inHomeScreenApp } from '@/lib/home-screen';
 import { Outlet, useMatches } from '@tanstack/react-router';
 import { useState } from 'react';
 
