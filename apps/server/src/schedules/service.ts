@@ -7,6 +7,7 @@ import { scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
 
+import { keepChat } from '../chats/actions';
 import { chatFailure } from '../chats/ending';
 import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
@@ -305,15 +306,19 @@ export async function createTask(
 ) {
   const ownerId = await requireOwner(conversationId);
 
-  const [row] = await db
-    .insert(table)
-    .values({
-      ...input,
-      conversationId,
-      nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
-      ownerId,
-    })
-    .returning();
+  const [row] = await db.transaction(async (tx) => {
+    await keepChat(conversationId, tx);
+
+    return tx
+      .insert(table)
+      .values({
+        ...input,
+        conversationId,
+        nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
+        ownerId,
+      })
+      .returning();
+  });
 
   if (!row) {
     throw new Error('Unable to schedule the task.');
