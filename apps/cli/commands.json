@@ -191,6 +191,27 @@
     "set": {}
   },
   {
+    "about": "Copy a chat into a new one, to go another way from here",
+    "asks": null,
+    "command": ["chats", "fork"],
+    "method": "POST",
+    "name": "chat_fork",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/branches",
+    "set": {
+      "kind": "fork"
+    }
+  },
+  {
     "about": "Leave a chat someone shared with you",
     "asks": "You can’t open it again unless they share it with you again.",
     "command": ["chats", "leave"],
@@ -226,6 +247,33 @@
       }
     ],
     "path": "conversations",
+    "set": {}
+  },
+  {
+    "about": "Choose the model a chat uses",
+    "asks": null,
+    "command": ["chats", "model"],
+    "method": "PATCH",
+    "name": "chat_model",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Its provider and id, such as openai/gpt-5.5, from `lab models`",
+        "default": null,
+        "field": "model",
+        "kind": "string",
+        "name": "model",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/model",
     "set": {}
   },
   {
@@ -380,6 +428,35 @@
     "set": {}
   },
   {
+    "about": "Share a chat with someone who uses this Lab",
+    "asks": "They can read the whole chat, including what Lab looked up, and write in it. You can’t make it private again.",
+    "command": ["chats", "share"],
+    "method": "PATCH",
+    "name": "chat_share",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Their name, or first name if nobody else has it",
+        "default": null,
+        "field": "person",
+        "kind": "string",
+        "name": "person",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/people",
+    "set": {
+      "shared": true
+    }
+  },
+  {
     "about": "See the chats you share with others",
     "asks": null,
     "command": ["chats", "shared"],
@@ -439,6 +516,33 @@
     }
   },
   {
+    "about": "Choose how much Lab thinks in a chat",
+    "asks": null,
+    "command": ["chats", "think"],
+    "method": "PATCH",
+    "name": "chat_think",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "off, minimal, low, medium, high, xhigh or max",
+        "default": null,
+        "field": "thinkingLevel",
+        "kind": "string",
+        "name": "level",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/model",
+    "set": {}
+  },
+  {
     "about": "Unpin a chat",
     "asks": null,
     "command": ["chats", "unpin"],
@@ -457,6 +561,35 @@
     "path": "conversations/{id}",
     "set": {
       "pinned": false
+    }
+  },
+  {
+    "about": "Remove someone from a chat you share",
+    "asks": null,
+    "command": ["chats", "unshare"],
+    "method": "PATCH",
+    "name": "chat_unshare",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Their name, or first name if nobody else has it",
+        "default": null,
+        "field": "person",
+        "kind": "string",
+        "name": "person",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/people",
+    "set": {
+      "shared": false
     }
   },
   {

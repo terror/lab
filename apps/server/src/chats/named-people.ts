@@ -4,7 +4,7 @@ import { PEOPLE_LIMIT, workspacePeople } from './sharing';
 
 const PERSON_LENGTH = 200;
 
-type Person = { id: string; name: string };
+export type Person = { id: string; name: string };
 
 export const peopleParameter = arr(
   str({
@@ -20,28 +20,21 @@ const list = new Intl.ListFormat('en');
 export const nameList = (people: readonly Person[]) =>
   list.format(people.map(({ name }) => name));
 
+// People choose their own names, so one that fits two of them picks nobody.
 function findPerson(people: readonly Person[], name: string) {
   const wanted = name.trim().toLowerCase();
 
-  const called = (read: (person: Person) => string | undefined) =>
-    people.filter((person) => read(person)?.toLowerCase() === wanted);
-
-  const [found, ...others] =
-    [
-      called((person) => person.name),
-      called((person) => person.name.split(' ')[0]),
-    ].find((matches) => matches.length > 0) ?? [];
+  const [found, ...others] = people.filter(({ name: whole }) =>
+    [whole, whole.split(' ')[0]].some((each) => each?.toLowerCase() === wanted)
+  );
 
   return others.length > 0 ? undefined : found;
 }
 
-export async function namedPeople(ownerId: string, names: readonly string[]) {
-  const others = (await workspacePeople()).filter(({ id }) => id !== ownerId);
-
-  if (others.length === 0) {
-    return { problem: 'Nobody else uses this Lab yet.' };
-  }
-
+export function pickPeople(
+  others: readonly Person[],
+  names: readonly string[]
+) {
   const chosen = names.map((name) => findPerson(others, name));
 
   const unknown = names
@@ -55,6 +48,14 @@ export async function namedPeople(ownerId: string, names: readonly string[]) {
   }
 
   return { people: others.filter((person) => chosen.includes(person)) };
+}
+
+export async function namedPeople(ownerId: string, names: readonly string[]) {
+  const others = (await workspacePeople()).filter(({ id }) => id !== ownerId);
+
+  return others.length === 0
+    ? { problem: 'Nobody else uses this Lab yet.' }
+    : pickPeople(others, names);
 }
 
 export function changedPeople<T extends Person>(

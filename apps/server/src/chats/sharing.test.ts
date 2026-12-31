@@ -44,7 +44,7 @@ import { extensions } from '../extensions';
 import { table } from '../http/table';
 import { chatImages, readLibrary } from '../library/service';
 import { stopAnswer } from './messages';
-import { sharedExtensions } from './sharing';
+import { chatMembers, sharedExtensions } from './sharing';
 
 type Request = [method: string, path: string, body?: unknown];
 
@@ -627,6 +627,147 @@ test('commands list shared chats, leave them and give back what was not sent', a
     `Left chat ${id}`,
     'No shared chats yet',
   ]);
+});
+
+test('commands share a chat and stop sharing it', async () => {
+  const [owner, first, second] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await create(owner.headers);
+
+  await settle(id);
+
+  const run = saying(owner.headers);
+
+  const path = `/conversations/${id}/people`;
+
+  const change = async (named: string, shared: boolean) =>
+    run(shared ? 'chat_share' : 'chat_unshare', 'PATCH', path, {
+      person: named,
+      shared,
+    });
+
+  const { name: one } = first;
+  const { name: two } = second;
+
+  const answers = [
+    await change('quux corge', true),
+    await change(one, false),
+    await change(one, true),
+    await change(two, true),
+    await change(two, true),
+    await change(one, false),
+    await change(one, false),
+    await run('chat_fork', 'POST', `/conversations/${id}/branches`, {
+      kind: 'fork',
+    }),
+    await change(two, false),
+    await saying(first.headers)('chat_share', 'PATCH', path, {
+      person: two,
+      shared: true,
+    }),
+  ];
+
+  expect(answers).toEqual([
+    expect.stringMatching(/^{"error":"No one person here is called/),
+    '{"error":"You don’t share this chat with anyone"}',
+    `Chat ${id} is shared with ${one}`,
+    expect.stringMatching(new RegExp(`^Chat ${id} is shared with .+ and .+$`)),
+    expect.stringMatching(new RegExp(`^Chat ${id} is shared with .+ and .+$`)),
+    `Chat ${id} is shared with ${two}`,
+    `{"error":"You share this chat with ${two}. None of them is the only one called “${one}”."}`,
+    '{"error":"Messages in a shared chat can’t be changed"}',
+    `Nobody else is in chat ${id} now`,
+    '{"error":"Conversation not found"}',
+  ]);
+});
+
+test('a name that fits two people shares a chat with neither', async () => {
+  const [owner, first, second] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const given = `zed${first.id.toLowerCase()}`;
+
+  const rename = async ({ id }: typeof first, name: string) =>
+    db.update(schema.user).set({ name }).where(eq(schema.user.id, id));
+
+  await rename(first, `${given} Smith`);
+
+  const id = await create(owner.headers);
+
+  await settle(id);
+
+  const change = async (named: string, shared: boolean) =>
+    saying(owner.headers)(
+      shared ? 'chat_share' : 'chat_unshare',
+      'PATCH',
+      `/conversations/${id}/people`,
+      { person: named, shared }
+    );
+
+  await rename(second, given);
+
+  const unclear = await change(given, true);
+
+  await rename(second, 'bar');
+
+  expect([
+    unclear.includes('No one person here is called'),
+    await change(given.toUpperCase(), true),
+  ]).toEqual([true, `Chat ${id} is shared with ${given} Smith`]);
+});
+
+test('people added and removed at the same time stay added and removed', async () => {
+  const [owner, first, second, third] = await Promise.all([
+    person(),
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const id = await create(owner.headers);
+
+  await settle(id);
+
+  const change = async ({ name }: typeof first, shared: boolean) =>
+    call(owner.headers, 'PATCH', `/conversations/${id}/people`, {
+      person: name,
+      shared,
+    });
+
+  const members = async () =>
+    (await chatMembers(id)).map((member) => member.id).toSorted();
+
+  await Promise.all([change(first, true), change(third, true)]);
+
+  const started = await members();
+
+  for (let i = 0; i < 5; i += 1) {
+    await Promise.all([change(first, false), change(second, true)]);
+
+    expect(await members()).toEqual([second.id, third.id].toSorted());
+
+    await Promise.all([change(first, true), change(second, false)]);
+
+    expect(await members()).toEqual([first.id, third.id].toSorted());
+  }
+
+  await db
+    .update(schema.workspaceMember)
+    .set({ suspendedAt: new Date() })
+    .where(eq(schema.workspaceMember.userId, first.id));
+
+  expect([
+    started,
+    (await change(first, false)).status,
+    await members(),
+  ]).toEqual([[first.id, third.id].toSorted(), 200, [third.id]]);
 });
 
 test('stopping or canceling in a shared chat leaves what others asked alone', async () => {

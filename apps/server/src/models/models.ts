@@ -323,6 +323,25 @@ function startingLevel(model: Model<Api>) {
   return model.provider === LOCAL ? defaultLevel(model) : null;
 }
 
+export function canThink(model: Model<Api>, level: ModelThinkingLevel) {
+  return getSupportedThinkingLevels(model).includes(level);
+}
+
+export function checkLevel(model: Model<Api>, level: ModelThinkingLevel) {
+  if (!canThink(model, level)) {
+    const levels = getSupportedThinkingLevels(model);
+
+    const name = plainName(model.name);
+
+    throw new HTTPException(400, {
+      message:
+        levels.length > 1
+          ? `${name} can’t think at “${level}”. Choose ${new Intl.ListFormat('en', { type: 'disjunction' }).format(levels)}.`
+          : `${name} always thinks the same amount`,
+    });
+  }
+}
+
 export function modelChange(
   model: Model<Api>,
   thinkingLevel: ModelThinkingLevel | null = startingLevel(model)

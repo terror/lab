@@ -42,7 +42,9 @@ Chats
   chats                                              See your latest chats
   chats compact <CHAT>                               Sum up a long chat, so Lab has less to read
   chats delete <CHAT>                                Move a chat to the trash
+  chats fork <CHAT>                                  Copy a chat into a new one, to go another way from here
   chats leave <CHAT>                                 Leave a chat someone shared with you
+  chats model <CHAT> <MODEL>                         Choose the model a chat uses
   chats move <CHAT> <PROJECT>                        Move a chat into a project
   chats pin <CHAT>                                   Pin a chat to the top of your list
   chats purge <CHAT>                                 Delete a chat in the Trash forever
@@ -50,10 +52,13 @@ Chats
   chats rename <CHAT> <TITLE>                        Rename a chat
   chats restore <CHAT>                               Take a chat out of the Trash
   chats retry <CHAT>                                 Try again after an answer failed
+  chats share <CHAT> <PERSON>                        Share a chat with someone who uses this Lab
   chats shared                                       See the chats you share with others
   chats stop <CHAT>                                  Stop Lab while it answers
   chats take-out <CHAT>                              Take a chat out of its project
+  chats think <CHAT> <LEVEL>                         Choose how much Lab thinks in a chat
   chats unpin <CHAT>                                 Unpin a chat
+  chats unshare <CHAT> <PERSON>                      Remove someone from a chat you share
   search <WORDS>...                                  Search your chats
   trash                                              See what’s in your Trash
   trash empty                                        Empty the Trash

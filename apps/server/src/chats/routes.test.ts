@@ -275,6 +275,75 @@ test('commands pin, file, stop, retry and leave chats', async () => {
   ]);
 });
 
+test('commands copy a chat and choose its model', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  await settle(id);
+
+  const say = saying(headers);
+
+  const path = `/conversations/${id}`;
+
+  const choose = async (choice: object) =>
+    say(
+      'thinkingLevel' in choice ? 'chat_think' : 'chat_model',
+      'PATCH',
+      `${path}/model`,
+      choice
+    );
+
+  const copied = await say('chat_fork', 'POST', `${path}/branches`, {
+    kind: 'fork',
+  });
+
+  const [, copy] = /into the new chat (\d+)$/.exec(copied) ?? [];
+
+  const answers = [
+    await choose({
+      model: 'vercel-ai-gateway/anthropic/claude-haiku-5.5',
+    }),
+    await choose({ thinkingLevel: 'off' }),
+    await choose({
+      model: 'vercel-ai-gateway/anthropic/claude-haiku-5.5',
+    }),
+    await choose({ thinkingLevel: 'high' }),
+    await choose({ model: 'foo' }),
+    await choose({ model: 'foo/bar' }),
+    await choose({ thinkingLevel: 'foo' }),
+    await choose({}),
+  ];
+
+  const agent = await harness().snapshot(
+    AgentDoc,
+    toConversationId(id),
+    BACKGROUND_CONTEXT
+  );
+
+  expect({
+    agent: [agent?.model, agent?.thinkingLevel],
+    answers,
+    copy: (await call(headers, 'GET', `/conversations/${copy}`)).status,
+  }).toEqual({
+    agent: [
+      { modelId: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+      'off',
+    ],
+    answers: [
+      `Chat ${id} now uses anthropic/claude-haiku-5.5`,
+      `Thinking in chat ${id} is now off, with anthropic/claude-haiku-5.5`,
+      `Chat ${id} now uses anthropic/claude-haiku-5.5, with thinking off`,
+      '{"error":"anthropic/claude-haiku-5.5 always thinks the same amount"}',
+      '{"error":"Name a model the way `lab models` does"}',
+      '{"error":"This model isn’t available. Choose another one."}',
+      expect.stringMatching(/^{"error":"Invalid option: expected one of/),
+      '{"error":"Choose a model or how much Lab thinks"}',
+    ],
+    copy: 200,
+  });
+});
+
 test('commands list, find, rename and trash chats', async () => {
   const headers = await signIn();
 

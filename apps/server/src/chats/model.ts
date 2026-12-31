@@ -5,12 +5,18 @@ import {
   type ConversationId,
 } from '@earendil-works/pi-durable';
 import { leavesServer } from '@lab/protocol/local';
+import type { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
+import type { z } from 'zod';
 
 import { harness } from '../core/harness';
+import { plainName } from '../models/maker';
 import {
+  canThink,
+  checkLevel,
   defaultLevel,
   defaultModel,
+  findModel,
   modelChange,
   requireDefaultModel,
   usableModel,
@@ -74,6 +80,50 @@ export async function replacementModel(id: ConversationId) {
   }
 
   return modelChange(model, thinkingLevel ?? defaultLevel(model));
+}
+
+type Choice = z.infer<typeof modelSchema>;
+
+export async function changeModel(
+  conversation: Conversation,
+  {
+    model: key,
+    thinkingLevel,
+  }: {
+    model?: Pick<Choice, 'id' | 'provider'>;
+    thinkingLevel?: Choice['thinkingLevel'];
+  }
+) {
+  const model = key
+    ? await findModel(key)
+    : (await chatModel(conversation.id)).kept;
+
+  if (!model) {
+    throw new HTTPException(409, {
+      message:
+        'This chat’s model isn’t available any more. Choose another one.',
+    });
+  }
+
+  if (thinkingLevel) {
+    checkLevel(model, thinkingLevel);
+  }
+
+  const before = (await currentAgent(conversation))?.thinkingLevel;
+
+  const level =
+    thinkingLevel ?? (before && canThink(model, before) ? before : undefined);
+
+  const change = modelChange(model, level);
+
+  // Someone may be choosing a model at the same time, so choosing only a level
+  // leaves the model out.
+  await conversation.configure(
+    key ? change : { thinkingLevel: change.thinkingLevel },
+    BACKGROUND_CONTEXT
+  );
+
+  return { level: change.thinkingLevel, model: plainName(model.name) };
 }
 
 export async function settleModel(conversation: Conversation) {

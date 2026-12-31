@@ -70,7 +70,7 @@ test('every command is one an agent may run, has a tool, or says why not', async
       'chat_compact',
       'chat_retry',
       'chat_stop',
-
+      'chat_think',
       'connector_delete',
       'connector_list',
       'connector_reconnect',
@@ -295,7 +295,12 @@ test('an agent can’t use commands in shared chats', async () => {
   for (const { headers } of [owner, member]) {
     const run = await agent(headers);
 
-    for (const command of ['chat_compact', 'chat_retry', 'chat_stop']) {
+    for (const command of [
+      'chat_compact',
+      'chat_retry',
+      'chat_stop',
+      'chat_think',
+    ]) {
       answers.push(await run('command_run', { command, values: { chat: id } }));
       answers.push(
         await run('command_run', { command, values: { chat: String(id) } })

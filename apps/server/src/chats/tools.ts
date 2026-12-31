@@ -32,14 +32,8 @@ import {
 } from './actions';
 import { branchChat, forkBeforeAsked } from './branches';
 import { chatSummary } from './changes';
-import {
-  changedPeople,
-  nameList,
-  namedPeople,
-  peopleParameter,
-} from './named-people';
-import { shareChat } from './share';
-import { chatPeople, setPeople } from './sharing';
+import { nameList, namedPeople, peopleParameter } from './named-people';
+import { shareWith } from './share';
 
 const missingChat = 'Chat not found';
 
@@ -49,8 +43,6 @@ const chatId = int({
 });
 
 const names = new Intl.ListFormat('en');
-
-type Person = { id: string; name: string };
 
 function sharingWords(shared: boolean, open: boolean) {
   if (!shared) {
@@ -128,28 +120,6 @@ const chatFork = labTool({
   },
 });
 
-async function shareWith(
-  ownerId: string,
-  id: ConversationId,
-  { picked, shared }: { picked: readonly Person[]; shared: boolean }
-) {
-  const now = changedPeople(
-    (await chatPeople(ownerId, id)).people,
-    picked,
-    shared
-  );
-
-  const ids = now.map((person) => person.id);
-
-  if (await isShared(id)) {
-    await setPeople(ownerId, id, ids);
-  } else {
-    await shareChat(ownerId, await requireConversation(id), ids);
-  }
-
-  return now.map(({ name }) => name);
-}
-
 const chatShare = waitingTool({
   name: 'chat_share',
   parameters: obj({
@@ -200,7 +170,10 @@ const chatShare = waitingTool({
       'The user declined to change who is in it.',
       async () => {
         try {
-          const now = await shareWith(ownerId, id, { picked, shared });
+          const now = await shareWith(ownerId, await requireConversation(id), {
+            picked,
+            shared,
+          });
 
           return {
             details: { chat, people: now },
