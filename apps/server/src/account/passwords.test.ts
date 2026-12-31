@@ -6,6 +6,7 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
+import { take } from '../core/rate';
 import { env } from '../env';
 import { passwordLink, setupLink } from './passwords';
 
@@ -15,10 +16,14 @@ beforeEach(() => {
   Object.assign(env, { GOOGLE_CLIENT_ID: undefined });
 });
 
-async function post(path: string, body: unknown) {
+async function post(path: string, body: unknown, address = '192.0.2.1') {
   const response = await app.request(`/api/auth${path}`, {
     body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json', origin: env.LAB_ORIGIN },
+    headers: {
+      'content-type': 'application/json',
+      origin: env.LAB_ORIGIN,
+      'x-real-ip': address,
+    },
     method: 'POST',
   });
 
@@ -242,4 +247,47 @@ test('passwords are off when people sign in with Google', async () => {
     setup: undefined,
     statuses: [404, 404, 404, 404],
   });
+});
+
+test('guesses from one address don’t stop sign-ins from another', async () => {
+  const email = 'guessed@foo.com';
+
+  await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  for (let guess = 0; guess < 10; guess += 1) {
+    await post('/sign-in/email', { email, password: 'bar' });
+  }
+
+  const from = async (address: string) =>
+    (await post('/sign-in/email', { email, password }, address)).status;
+
+  const before = await from('192.0.2.2');
+
+  while (take('signIns', email) === undefined) {}
+
+  const start = Date.now();
+
+  setSystemTime(start + 59_000);
+
+  const refused = [];
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    refused.push(await from('192.0.2.3'));
+  }
+
+  setSystemTime(start + 61_000);
+
+  const after = await from('192.0.2.3');
+
+  setSystemTime();
+
+  expect([before, refused, after]).toEqual([
+    200,
+    Array.from({ length: 10 }, () => 429),
+    200,
+  ]);
 });

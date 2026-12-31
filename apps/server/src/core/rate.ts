@@ -11,6 +11,7 @@ const buckets = {
   live: 60,
   messages: 30,
   passwords: 10,
+  signIns: 30,
   uploads: 30,
 };
 
@@ -28,25 +29,37 @@ function forget(before: number) {
   }
 }
 
-export function take(bucket: Bucket, id: string) {
-  const key = `${bucket}:${id}`;
-
+export function takeAll(...wanted: [bucket: Bucket, id: string][]) {
   const now = Date.now();
 
   forget(now - MINUTE);
 
-  const recent = (hits.get(key) ?? []).filter((at) => at > now - MINUTE);
+  const taken = wanted.map(([bucket, id]) => {
+    const key = `${bucket}:${id}`;
 
-  const [oldest] = recent;
+    const recent = (hits.get(key) ?? []).filter((at) => at > now - MINUTE);
 
-  if (oldest !== undefined && recent.length >= buckets[bucket]) {
-    return Math.max(1, Math.ceil((oldest + MINUTE - now) / 1000));
+    return { key, limit: buckets[bucket], recent };
+  });
+
+  for (const { limit, recent } of taken) {
+    const [oldest] = recent;
+
+    if (oldest !== undefined && recent.length >= limit) {
+      return Math.max(1, Math.ceil((oldest + MINUTE - now) / 1000));
+    }
   }
 
-  hits.delete(key);
-  hits.set(key, [...recent, now]);
+  for (const { key, recent } of taken) {
+    hits.delete(key);
+    hits.set(key, [...recent, now]);
+  }
 
   return undefined;
+}
+
+export function take(bucket: Bucket, id: string) {
+  return takeAll([bucket, id]);
 }
 
 export function tooOften(seconds: number) {
