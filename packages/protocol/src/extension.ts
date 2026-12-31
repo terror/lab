@@ -20,6 +20,17 @@ export function opensInPanel(path: string) {
   );
 }
 
-export const labPlaceSchema = z.object({ dark: z.boolean(), path: z.string() });
+export const labPlaceSchema = z.object({
+  dark: z.boolean(),
+  path: z.string(),
+  signedIn: z.boolean(),
+});
 
 export type LabPlace = z.infer<typeof labPlaceSchema>;
+
+export const panelFilesSchema = z.object({
+  files: z.array(z.instanceof(File)).min(1),
+  source: z.url(),
+});
+
+export type PanelFiles = z.infer<typeof panelFilesSchema>;
