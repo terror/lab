@@ -149,7 +149,7 @@ export function useTranscript(
     items,
     keyed: keyed.rows,
     last,
-    latest: committed.findLast(({ kind }) => kind === 'assistant'),
+    latest: committed.findLast((row) => row.kind === 'assistant'),
     live: run,
     loadTo: back.mutate,
     loading: earlier.isPending || gap.isPending || back.isPending,

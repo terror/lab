@@ -159,7 +159,7 @@ function ConversationView({
 
   const touch = useTouch();
 
-  const { committed, rows, running } = transcript;
+  const { committed, latest, rows, running } = transcript;
 
   const { refetch } = summary;
 
@@ -235,12 +235,8 @@ function ConversationView({
 
   const { onSide: onStartSide } = sidePane;
 
-  const answer = committed.findLast(({ kind }) => kind === 'assistant');
-
   const sideChat =
-    onStartSide && answer?.kind === 'assistant' && answer.state === 'saved'
-      ? () => onStartSide(answerEnd(answer))
-      : undefined;
+    onStartSide && latest ? () => onStartSide(answerEnd(latest)) : undefined;
 
   const { onView } = trace;
 

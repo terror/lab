@@ -3,7 +3,7 @@ import { useCommandContext } from '@/components/chat/command-context';
 import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { useRunDock } from '@/components/chat/run-dock';
 import { useRunEnd } from '@/components/chat/run-end';
-import { questionOf } from '@/components/chat/run-facts';
+import { askOf, callsOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { useShownPlan } from '@/components/chat/shown-plan';
 import { steps } from '@/components/chat/spans';
@@ -55,9 +55,11 @@ export function useThread({
     [reply, results]
   );
 
+  const waiting = live && askOf(callsOf(ledger), progress, results);
+
   const { ask, choose, quote, ...composer } = useConversationComposer(
     id,
-    live ? questionOf(ledger, progress, results) : undefined,
+    waiting?.kind === 'question' ? waiting.call.id : undefined,
     onSend,
     shared
   );
@@ -70,7 +72,11 @@ export function useThread({
 
   const { mark, onRetry, slip } = useRunRetry(id, running, failure);
 
-  const { card, dock, head, hop } = useRunDock(transcript, ledger);
+  const { card, dock, head, hop } = useRunDock(
+    transcript,
+    ledger,
+    waiting !== undefined
+  );
 
   return {
     anchor,

@@ -1,5 +1,5 @@
 import { type Part, visible } from '@/lib/chat/parts';
-import type { Reply, Row, Span } from '@/lib/chat/rows';
+import type { Row, SavedRow, Span } from '@/lib/chat/rows';
 import type { Results } from '@/lib/chat/tool-results';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
@@ -12,7 +12,7 @@ function joined(first: Span, second: Span): Span {
   };
 }
 
-type SavedReply = Extract<Reply, { state: 'saved' }>;
+type SavedReply = Extract<SavedRow, { kind: 'assistant' }>;
 
 const replyCache = new WeakMap<SavedReply, WeakMap<SavedReply, SavedReply>>();
 
@@ -37,10 +37,6 @@ export function itemsAfter(items: readonly TranscriptItem[], after: number) {
         return assertNever(item);
     }
   });
-}
-
-function savedReply(row: Row | undefined) {
-  return row?.kind === 'assistant' && row.state === 'saved' ? row : undefined;
 }
 
 function mergeReply(first: SavedReply, second: SavedReply) {
@@ -71,15 +67,14 @@ function mergeReply(first: SavedReply, second: SavedReply) {
   return merged;
 }
 
-export function mergeReplies(rows: readonly Row[]) {
-  const merged: Row[] = [];
+export function mergeReplies(rows: readonly SavedRow[]) {
+  const merged: SavedRow[] = [];
 
   for (const row of rows) {
-    const first = savedReply(merged.at(-1));
-    const second = savedReply(row);
+    const last = merged.at(-1);
 
-    if (first && second) {
-      merged[merged.length - 1] = mergeReply(first, second);
+    if (last?.kind === 'assistant' && row.kind === 'assistant') {
+      merged[merged.length - 1] = mergeReply(last, row);
     } else {
       merged.push(row);
     }
@@ -88,7 +83,7 @@ export function mergeReplies(rows: readonly Row[]) {
   return merged;
 }
 
-function unchanged(reply: Reply, results: Results) {
+function unchanged(reply: SavedReply, results: Results) {
   return reply.parts.some(
     (part) =>
       part.type === 'toolCall' &&
@@ -97,8 +92,8 @@ function unchanged(reply: Reply, results: Results) {
   );
 }
 
-export function foldChecks(rows: readonly Row[], results: Results) {
-  const folded: Row[] = [];
+export function foldChecks(rows: readonly SavedRow[], results: Results) {
+  const folded: SavedRow[] = [];
 
   for (const row of rows) {
     const asked = folded.at(-1);
@@ -138,10 +133,10 @@ export function foldChecks(rows: readonly Row[], results: Results) {
   return folded;
 }
 
-export type KeyedRow = { key: string; row: Row };
+export type KeyedRow<Shown extends Row = Row> = { key: string; row: Shown };
 
-export function keyRows(rows: readonly Row[]) {
-  const keyed: KeyedRow[] = [];
+export function keyRows(rows: readonly SavedRow[]) {
+  const keyed: KeyedRow<SavedRow>[] = [];
 
   let count = 0;
 
@@ -172,7 +167,7 @@ export function keyRows(rows: readonly Row[]) {
   return { next: `reply-${user}-${count + 1}`, rows: keyed };
 }
 
-export function rowAt(rows: readonly KeyedRow[], entryId: number) {
+export function rowAt(rows: readonly KeyedRow<SavedRow>[], entryId: number) {
   return rows.findLast(({ row }) => 'entryId' in row && row.entryId <= entryId);
 }
 
@@ -182,7 +177,7 @@ export function streamRows(
   { next, rows }: ReturnType<typeof keyRows>,
   partial: readonly Part[],
   running = false
-) {
+): readonly KeyedRow[] {
   const last = rows.at(-1);
 
   const shown = visible(partial);

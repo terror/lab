@@ -13,7 +13,7 @@ import { type SQL, and, eq, inArray } from 'drizzle-orm';
 
 import { copySources } from '../app-data/sources';
 import { readChat } from '../chats/changes';
-import { startChat } from '../chats/start';
+import { type Place, startChat } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared } from '../core/records';
@@ -191,24 +191,24 @@ export async function startAppChat(
   { content, kit, title, version }: Artifact,
   {
     agent,
-    aside,
     at,
     chosen,
     earlier = [],
     images = [],
     limited = true,
     outside,
+    place,
     reply,
     request,
   }: {
     agent?: string;
-    aside?: boolean;
     at: number;
     chosen?: Awaited<ReturnType<typeof chosenChange>>;
     earlier?: readonly Version[];
     images?: Parameters<typeof saveImages>[2];
     limited?: boolean;
     outside: boolean;
+    place?: Place;
     reply: string;
     request: string;
   }
@@ -234,7 +234,7 @@ export async function startAppChat(
     usage: free,
   };
 
-  return startChat(userId, conversation, { agent, aside, title }, async () => {
+  return startChat(userId, conversation, { agent, place, title }, async () => {
     const first = await conversation.commit(async (tx) => {
       const shown = { ...(kit === undefined ? {} : { kit }), version };
 
