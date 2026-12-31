@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
 import { imageModelChoices, setImageModel } from '../images/service';
 import {
@@ -37,25 +38,30 @@ const workspace = new Hono()
   .use(requireUser)
   .use(requireAdmin)
   .put('/default-model', validator('json', modelSchema), async (c) => {
-    await setDefaultModel(c.req.valid('json'));
+    await setDefaultModel(LEGACY_PATH_WORKSPACE, c.req.valid('json'));
 
     return c.body(null, 204);
   })
-  .get('/image-models', async (c) => c.json(await imageModelChoices()))
+  .get('/image-models', async (c) =>
+    c.json(await imageModelChoices(LEGACY_PATH_WORKSPACE))
+  )
   .put(
     '/image-model',
     validator('json', z.object({ id: z.string().min(1).max(200) })),
     async (c) => {
-      await setImageModel(c.req.valid('json').id);
+      await setImageModel(LEGACY_PATH_WORKSPACE, c.req.valid('json').id);
 
       return c.body(null, 204);
     }
   )
   .get('/models', async (c) =>
-    c.json({ ...(await modelChoices()), used: await recentlyUsed() })
+    c.json({
+      ...(await modelChoices(LEGACY_PATH_WORKSPACE)),
+      used: await recentlyUsed(),
+    })
   )
   .put('/models', allowing, async (c) => {
-    await setAllowedModels(c.req.valid('json').allowed);
+    await setAllowedModels(LEGACY_PATH_WORKSPACE, c.req.valid('json').allowed);
 
     return c.body(null, 204);
   });

@@ -37,13 +37,13 @@ test('reading a file stops at the limit', async () => {
 });
 
 async function useVercel() {
-  await credentials.modify('vercel-sandbox', async () => ({
+  await credentials(1).modify('vercel-sandbox', async () => ({
     env: { projectId: 'foo', teamId: 'bar' },
     key: 'baz',
     type: 'api_key',
   }));
 
-  onTestFinished(() => credentials.delete('vercel-sandbox'));
+  onTestFinished(() => credentials(1).delete('vercel-sandbox'));
 }
 
 test('a computer is created once, and turning its internet off meanwhile is not lost', async () => {

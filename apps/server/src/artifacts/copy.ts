@@ -102,7 +102,7 @@ export async function startAppChat(
     workspaceId: number;
   }
 ) {
-  const { model, thinkingLevel } = chosen ?? (await chosenChange());
+  const { model, thinkingLevel } = chosen ?? (await chosenChange(workspaceId));
 
   const conversation = await harness().createConversation(
     {

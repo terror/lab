@@ -7,6 +7,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { requireChat } from '../core/records';
+import { workspaceOf } from '../core/workspaces';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 import { computersOf } from './chat-computer';
 
@@ -60,7 +61,7 @@ export async function placeOf(conversationId: ConversationId) {
     return { place: chosen, scheduled };
   }
 
-  const { cloud, mac } = await computersOf(ownerId);
+  const { cloud, mac } = await computersOf(await workspaceOf(id), ownerId);
 
   const place: ComputerPlace = mac && !cloud ? 'mac' : 'cloud';
 

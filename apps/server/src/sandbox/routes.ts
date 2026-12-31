@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { changeUserDoc } from '../core/user-docs';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { validator } from '../http/validator';
 import { providerFor } from './active-provider';
@@ -51,14 +52,14 @@ const computer = new Hono()
   .get('/places', async (c) => {
     const { id } = c.get('user');
 
-    const { cloud, mac } = await computersOf(id);
+    const { cloud, mac } = await computersOf(LEGACY_PATH_WORKSPACE, id);
 
     return c.json({ cloud, mac: macStatus(id, mac) });
   })
   .get('/', async (c) => {
     const { id } = c.get('user');
 
-    const provider = await providerFor(id);
+    const provider = await providerFor(LEGACY_PATH_WORKSPACE, id);
 
     return c.json({
       ...(await saved(id)),

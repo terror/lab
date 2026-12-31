@@ -8,7 +8,7 @@ import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { purged } from '../core/records';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 
@@ -267,7 +267,7 @@ async function ownedRows(ownerId: string) {
       .where(
         and(
           eq(schema.spendBudget.ownerId, ownerId),
-          eq(schema.spendBudget.workspaceId, FIRST_WORKSPACE)
+          eq(schema.spendBudget.workspaceId, LEGACY_PATH_WORKSPACE)
         )
       ),
     upload: await db

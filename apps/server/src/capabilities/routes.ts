@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { imagesAvailable } from '../images/service';
 import { searchAvailable } from '../web/service';
 import { flushToolUse } from './tool-use';
@@ -41,8 +42,8 @@ const capabilities = new Hono().use(requireUser).get('/', async (c) => {
       .from(schema.conversation)
       .where(eq(schema.conversation.ownerId, ownerId))
       .limit(FRESH_CHATS),
-    imagesAvailable(),
-    searchAvailable(),
+    imagesAvailable(LEGACY_PATH_WORKSPACE),
+    searchAvailable(LEGACY_PATH_WORKSPACE),
   ]);
 
   const tried = (name: ToolName) => used.some(({ tool }) => tool === name);

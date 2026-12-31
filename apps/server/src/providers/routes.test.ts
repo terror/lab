@@ -137,7 +137,7 @@ test('providers with extra fields store them with the key', async () => {
     settings: { projectId: 'bar', teamId: 'baz' },
   });
 
-  const stored = await credentials.read('vercel-sandbox');
+  const stored = await credentials(1).read('vercel-sandbox');
 
   await call(headers, 'DELETE', '/providers/vercel-sandbox');
 

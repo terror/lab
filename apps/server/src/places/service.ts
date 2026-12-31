@@ -1,3 +1,4 @@
+import type { ConversationId } from '@earendil-works/pi-durable';
 import type { ToolDetails, TravelMode } from '@lab/protocol/details';
 import type { Position } from '@lab/protocol/schemas';
 import { createHash } from 'node:crypto';
@@ -5,6 +6,7 @@ import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
 import { checkKey, within } from '../core/requests';
+import { workspaceOf } from '../core/workspaces';
 import type { Category } from './categories';
 
 export const placeProviders = [{ id: 'geoapify', name: 'Geoapify' }];
@@ -113,16 +115,23 @@ function place(result: Result): Place {
   };
 }
 
-async function geoapify(
-  path: string,
-  parameters: Record<string, string>,
-  signal: AbortSignal | undefined
-): Promise<unknown> {
-  const key = await apiKey('geoapify');
+export async function requireMaps(conversationId: ConversationId) {
+  const key = await apiKey(await workspaceOf(conversationId), 'geoapify');
 
   if (!key) {
     throw new Error(NOT_CONFIGURED);
   }
+
+  return key;
+}
+
+async function geoapify(
+  conversationId: ConversationId,
+  path: string,
+  parameters: Record<string, string>,
+  signal: AbortSignal | undefined
+): Promise<unknown> {
+  const key = await requireMaps(conversationId);
 
   const query = new URLSearchParams({ ...parameters, apiKey: key });
 
@@ -144,6 +153,7 @@ async function geoapify(
 }
 
 async function geocode(
+  conversationId: ConversationId,
   text: string,
   limit: number,
   around: Around | undefined,
@@ -151,6 +161,7 @@ async function geocode(
 ) {
   const { results } = geocodedSchema.parse(
     await geoapify(
+      conversationId,
       '/v1/geocode/search',
       {
         bias: around
@@ -168,6 +179,7 @@ async function geocode(
 }
 
 async function nearby(
+  conversationId: ConversationId,
   category: Category,
   around: Around,
   { limit, radius }: { limit: number; radius?: number },
@@ -177,6 +189,7 @@ async function nearby(
 
   const { features } = placesSchema.parse(
     await geoapify(
+      conversationId,
       '/v2/places',
       {
         bias: `proximity:${point}`,
@@ -194,8 +207,8 @@ async function nearby(
   return features.map(({ properties }) => properties);
 }
 
-export async function placesAvailable() {
-  return (await apiKey('geoapify')) !== undefined;
+export async function placesAvailable(workspaceId: number) {
+  return (await apiKey(workspaceId, 'geoapify')) !== undefined;
 }
 
 export type PlaceQuery = {
@@ -223,11 +236,13 @@ function aroundPlace({
 }
 
 export async function placeAt(
+  conversationId: ConversationId,
   { latitude, longitude }: Position,
   signal: AbortSignal | undefined
 ): Promise<Place> {
   const { results } = geocodedSchema.parse(
     await geoapify(
+      conversationId,
       '/v1/geocode/reverse',
       {
         format: 'json',
@@ -249,8 +264,12 @@ export async function placeAt(
   };
 }
 
-async function locate(near: string, signal: AbortSignal | undefined) {
-  const [found] = await geocode(near, 1, undefined, signal);
+async function locate(
+  conversationId: ConversationId,
+  near: string,
+  signal: AbortSignal | undefined
+) {
+  const [found] = await geocode(conversationId, near, 1, undefined, signal);
 
   if (!found) {
     throw new Error(`Couldn’t find “${near}”. Try a fuller address.`);
@@ -265,22 +284,24 @@ async function locate(near: string, signal: AbortSignal | undefined) {
 }
 
 async function find(
+  conversationId: ConversationId,
   { category, limit, query, radius }: PlaceQuery,
   around: Around | undefined,
   signal: AbortSignal | undefined
 ) {
   if (query) {
-    return geocode(query, limit, around, signal);
+    return geocode(conversationId, query, limit, around, signal);
   }
 
   if (category && around) {
-    return nearby(category, around, { limit, radius }, signal);
+    return nearby(conversationId, category, around, { limit, radius }, signal);
   }
 
   throw new Error('Give a query, or a category with near.');
 }
 
 async function searchedAround(
+  conversationId: ConversationId,
   near: string | undefined,
   known: Place | undefined,
   signal: AbortSignal | undefined
@@ -289,17 +310,23 @@ async function searchedAround(
     return aroundPlace(known);
   }
 
-  return near ? locate(near, signal) : undefined;
+  return near ? locate(conversationId, near, signal) : undefined;
 }
 
 export async function searchPlaces(
+  conversationId: ConversationId,
   search: PlaceQuery,
   known: Place | undefined,
   signal: AbortSignal | undefined
 ) {
-  const around = await searchedAround(search.near, known, signal);
+  const around = await searchedAround(
+    conversationId,
+    search.near,
+    known,
+    signal
+  );
 
-  const results = await find(search, around, signal);
+  const results = await find(conversationId, search, around, signal);
 
   return {
     count: results.length,
@@ -317,12 +344,14 @@ function thinned(line: readonly number[][]) {
 }
 
 export async function findRoute(
+  conversationId: ConversationId,
   places: readonly Place[],
   mode: TravelMode,
   signal: AbortSignal | undefined
 ) {
   const { features } = routeSchema.parse(
     await geoapify(
+      conversationId,
       '/v1/routing',
       {
         mode,

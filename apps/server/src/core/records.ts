@@ -246,11 +246,15 @@ export async function conversationOwner(conversationId: ConversationId) {
   return (await chatOf(conversationId))?.ownerId;
 }
 
+export class OwnerlessChat extends Error {
+  override message = 'This chat has no owner.';
+}
+
 async function lookupChat(conversationId: ConversationId) {
   const chat = await chatOf(conversationId);
 
   if (!chat) {
-    throw new Error('This chat has no owner.');
+    throw new OwnerlessChat();
   }
 
   return chat;

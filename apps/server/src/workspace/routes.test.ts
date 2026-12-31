@@ -202,9 +202,9 @@ test('settings stay in their workspace', async () => {
     .set({ imageModel: 'foo' })
     .where(eq(schema.workspace.id, id));
 
-  const before = await workspaceSettings();
+  const before = await workspaceSettings(1);
 
-  await saveWorkspace({ imageModel: 'bar' });
+  await saveWorkspace(1, { imageModel: 'bar' });
 
   const saved = await db
     .select({

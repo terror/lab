@@ -20,6 +20,7 @@ import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { requireChat } from '../core/records';
+import { workspaceOf } from '../core/workspaces';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
@@ -141,10 +142,11 @@ async function resend(
 
 async function regenerate(
   ownerId: string,
+  source: Conversation,
   model: z.infer<typeof modelSchema> | undefined
 ) {
   return {
-    change: model && (await chosenChange(model)),
+    change: model && (await chosenChange(await workspaceOf(source.id), model)),
     start: async (conversation: Conversation) => {
       await checkSpend(ownerId);
       await settleModel(conversation);
@@ -267,7 +269,8 @@ async function startSide(
 ) {
   const { entry } = await branchPoint(source, entryId, 'assistant');
 
-  const chosen = model && (await findModel(model));
+  const chosen =
+    model && (await findModel(await workspaceOf(source.id), model));
 
   checkAttachments(chosen ?? (await answeringModel(source.id)), attachments);
 
@@ -365,7 +368,7 @@ export async function branchChat(
   const { change, start } =
     request.kind === 'edit'
       ? await resend(source, entry, request.content)
-      : await regenerate(ownerId, request.model);
+      : await regenerate(ownerId, source, request.model);
 
   await keepChat(source.id);
 

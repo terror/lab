@@ -21,6 +21,7 @@ import connectors from './connectors/routes';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { report } from './core/report';
+import { LEGACY_PATH_WORKSPACE } from './core/workspaces';
 import dictation from './dictation/routes';
 import documents, { chatDocumentRoutes } from './documents/routes';
 import { env } from './env';
@@ -137,7 +138,7 @@ const api = new Hono()
   .route('/', changelog)
   .route('/capabilities', capabilities)
   .get('/models', requireUser, async (c) => {
-    const fallback = await defaultModel();
+    const fallback = await defaultModel(LEGACY_PATH_WORKSPACE);
 
     return c.json({
       default: fallback
@@ -149,7 +150,7 @@ const api = new Hono()
             }),
           }
         : null,
-      ...(await listModels()),
+      ...(await listModels(LEGACY_PATH_WORKSPACE)),
     });
   })
   .route('/computer', computer)

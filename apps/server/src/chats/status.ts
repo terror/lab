@@ -10,7 +10,7 @@ import {
 } from '@lab/harness';
 import { agentState, liveState } from '@lab/protocol/activity';
 
-import { models } from '../models/models';
+import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 
 const INTERVAL_MS = 2_500;
@@ -44,14 +44,14 @@ class StatusReporter {
   async report(view: ConversationView) {
     const text = thinking(view);
 
-    const [model] = helperModels(models, agentState(view)?.model);
+    const chosen = agentState(view)?.model;
 
     if (text.length < this.#summarized) {
       this.#summarized = 0;
     }
 
     if (
-      !model ||
+      !chosen ||
       this.#pending ||
       text.length - this.#summarized < MIN_GROWTH ||
       Date.now() - this.#at < INTERVAL_MS
@@ -64,6 +64,14 @@ class StatusReporter {
     this.#at = Date.now();
 
     try {
+      const models = await modelsFor(this.#id);
+
+      const [model] = helperModels(models, chosen);
+
+      if (!model) {
+        return;
+      }
+
       const answer = await completeHelper(models, [model], {
         conversationId: this.#id,
         input: text.slice(-WINDOW),

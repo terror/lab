@@ -2,13 +2,13 @@ import { schema } from '@lab/db';
 import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { roster } from './roster';
 
 const table = schema.workspaceMember;
 
-const here = eq(table.workspaceId, FIRST_WORKSPACE);
+const here = eq(table.workspaceId, LEGACY_PATH_WORKSPACE);
 
 type Person = { email: string; id: string };
 
@@ -48,7 +48,7 @@ export async function saveMember(
       .values({
         ...added,
         email: person.email.toLowerCase(),
-        workspaceId: FIRST_WORKSPACE,
+        workspaceId: LEGACY_PATH_WORKSPACE,
       })
       .onConflictDoNothing();
 

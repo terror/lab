@@ -21,7 +21,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { privateChat } from '../core/records';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { extensions } from '../extensions';
 import { found } from '../http/found';
@@ -193,8 +193,8 @@ const modelList = readOnlyTool({
   input: z.object({}),
   run: async () => {
     const [{ models }, usual] = await Promise.all([
-      listModels(),
-      defaultModel(),
+      listModels(LEGACY_PATH_WORKSPACE),
+      defaultModel(LEGACY_PATH_WORKSPACE),
     ]);
 
     return models
@@ -220,7 +220,7 @@ const chatStart = changingTool({
 
     const id = await createChat(user.id, {
       change: {
-        ...(await chosenChange(wanted)),
+        ...(await chosenChange(LEGACY_PATH_WORKSPACE, wanted)),
         tools: { remove: withheldTools },
       },
       draft: {
@@ -228,7 +228,7 @@ const chatStart = changingTool({
         content,
         writer: { kind: 'agent', name: agent },
       },
-      workspaceId: FIRST_WORKSPACE,
+      workspaceId: LEGACY_PATH_WORKSPACE,
     });
 
     return `Started chat ${id} at ${address(id)}\nCall chat_wait for the answer.`;

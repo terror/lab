@@ -164,7 +164,9 @@ const conversations = new Hono()
       thinkingLevel,
     } = c.req.valid('json');
 
-    const chosen = await chosenModel(model);
+    const workspaceId = await newChatWorkspace(user.id, projectId);
+
+    const chosen = await chosenModel(workspaceId, model);
 
     checkAttachments(chosen.model, attachments);
 
@@ -188,7 +190,7 @@ const conversations = new Hono()
         },
         people,
         projectId,
-        workspaceId: await newChatWorkspace(user.id, projectId),
+        workspaceId,
       })
     );
 

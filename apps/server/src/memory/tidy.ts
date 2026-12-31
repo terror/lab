@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
+import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { type TidyPlan, changedAt, tidyMemories } from './service';
 
@@ -80,21 +81,19 @@ const TidyTask = defineTask<Record<string, never>, { phase: 'tidy' }, null>({
         })
       );
 
+      const models = await modelsFor(runtime.conversationId);
+
       const answer =
         input.length > 0
-          ? await completeHelper(
-              runtime.models,
-              helperModels(runtime.models, agent.model),
-              {
-                conversationId: runtime.conversationId,
-                input: [`Today is ${day.format()}.`, ...input].join('\n'),
-                maxTokens: 4_000,
-                onUsage: (message) =>
-                  recordHelperUsage(runtime.conversationId, 'memory', message),
-                prompt: templates.tidy,
-                signal: runtime.signal,
-              }
-            )
+          ? await completeHelper(models, helperModels(models, agent.model), {
+              conversationId: runtime.conversationId,
+              input: [`Today is ${day.format()}.`, ...input].join('\n'),
+              maxTokens: 4_000,
+              onUsage: (message) =>
+                recordHelperUsage(runtime.conversationId, 'memory', message),
+              prompt: templates.tidy,
+              signal: runtime.signal,
+            })
           : undefined;
 
       runtime.signal.throwIfAborted();

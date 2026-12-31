@@ -30,12 +30,14 @@ import {
 } from '@lab/protocol/details';
 import { positionSchema } from '@lab/protocol/schemas';
 
+import { workspaceOf } from '../core/workspaces';
 import { categories } from './categories';
 import {
   type Place,
   findRoute,
   placeAt,
   placesAvailable,
+  requireMaps,
   searchPlaces,
 } from './service';
 
@@ -112,6 +114,7 @@ const placeSearch = labTool({
 
       const found = await once(api, 'places', context, () =>
         searchPlaces(
+          api.conversationId,
           { ...search, limit: limit ?? DEFAULT_RESULTS },
           known,
           context.abortSignal
@@ -200,6 +203,8 @@ const mapShow = labTool({
   replay: 'safe',
   execute: ({ places: ids }, api, context) =>
     caught(async () => {
+      await requireMaps(api.conversationId);
+
       const places = await choosePlaces(api, [...new Set(ids)], context);
 
       return {
@@ -228,10 +233,12 @@ const directions = labTool({
   replay: 'safe',
   execute: ({ mode, places: ids }, api, context) =>
     caught(async () => {
+      await requireMaps(api.conversationId);
+
       const stops = await choosePlaces(api, ids, context);
 
       const { steps, ...route } = await once(api, 'route', context, () =>
-        findRoute(stops, mode, context.abortSignal)
+        findRoute(api.conversationId, stops, mode, context.abortSignal)
       );
 
       const lines = steps.map(
@@ -260,6 +267,12 @@ const locationAsk = waitingTool({
   parameters: obj({}),
   execute: (_, api, context) =>
     caught<StoredDetails<'location_ask'>>(async () => {
+      await once(api, 'ready', context, async () => {
+        await requireMaps(api.conversationId);
+
+        return true;
+      });
+
       const answer = await waitForAnswer(api, context, {});
 
       if (answer === undefined) {
@@ -283,7 +296,7 @@ const locationAsk = waitingTool({
       }
 
       const here = await once(api, 'place', context, () =>
-        placeAt(position, context.abortSignal)
+        placeAt(api.conversationId, position, context.abortSignal)
       );
 
       return {
@@ -298,8 +311,10 @@ const locationAsk = waitingTool({
 export const location = defineExtension({
   name: 'lab.location',
   sections: [
-    section('location', async () =>
-      (await placesAvailable()) ? templates.location : undefined
+    section('location', async ({ conversationId }) =>
+      (await placesAvailable(await workspaceOf(conversationId)))
+        ? templates.location
+        : undefined
     ),
   ],
   tools: [locationAsk],
@@ -308,8 +323,8 @@ export const location = defineExtension({
 export const places = defineExtension({
   name: 'lab.places',
   sections: [
-    section('places', async () =>
-      (await placesAvailable())
+    section('places', async ({ conversationId }) =>
+      (await placesAvailable(await workspaceOf(conversationId)))
         ? templates.places
         : templates.missing({
             ability: 'look up places, show maps or give directions',

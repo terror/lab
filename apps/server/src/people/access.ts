@@ -11,7 +11,7 @@ import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
 import { isAdmin } from '../core/standing';
-import { FIRST_WORKSPACE } from '../core/workspaces';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
@@ -144,7 +144,9 @@ export async function restore(
   await db
     .update(table)
     .set(change)
-    .where(and(eq(table.workspaceId, FIRST_WORKSPACE), eq(table.email, email)));
+    .where(
+      and(eq(table.workspaceId, LEGACY_PATH_WORKSPACE), eq(table.email, email))
+    );
 
   void refreshConnectors(id).catch(report);
 }

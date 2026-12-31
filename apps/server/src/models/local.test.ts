@@ -316,7 +316,7 @@ test('saved models Lab can no longer read count as missing', async () => {
 
   const table = schema.providerCredential;
 
-  const saved = await savedModels.read('local');
+  const saved = await savedModels(1).read('local');
 
   await db
     .update(table)
@@ -325,7 +325,7 @@ test('saved models Lab can no longer read count as missing', async () => {
 
   expect([
     saved?.models.map(({ id }) => id),
-    await savedModels.read('local'),
+    await savedModels(1).read('local'),
   ]).toEqual([['foo'], undefined]);
 });
 
@@ -561,23 +561,23 @@ test('a chat leaves its local model only for one you choose', async () => {
   const say = () =>
     call(headers, 'POST', `/conversations/${id}/messages`, { content: 'baz' });
 
-  await setDefaultModel({ id: 'foo', provider: 'local' });
+  await setDefaultModel(1, { id: 'foo', provider: 'local' });
 
   onTestFinished(async () => {
-    await saveWorkspace({ defaultModel: null });
+    await saveWorkspace(1, { defaultModel: null });
   });
 
   listing.data = [{ id: 'bar', ...window }];
 
   await refreshLocal();
 
-  const next = (await defaultModel())?.model.id;
+  const next = (await defaultModel(1))?.model.id;
 
   await call(headers, 'DELETE', '/providers/local');
 
   const refused = await say();
 
-  const { model: hosted } = await requireDefaultModel();
+  const { model: hosted } = await requireDefaultModel(1);
 
   await call(headers, 'PUT', `/conversations/${id}/model`, {
     id: hosted.id,
@@ -628,7 +628,7 @@ test('a model without a chosen level gets its own, not the one before it', async
     return agent?.thinkingLevel;
   }
 
-  const { model: hosted } = await requireDefaultModel();
+  const { model: hosted } = await requireDefaultModel(1);
 
   expect([
     await levelOf({ id: 'gemma4', provider: 'local' }),
@@ -676,13 +676,15 @@ test('another workspace’s saved models are never read or changed here', async 
     workspaceId,
   });
 
-  const read = await savedModels.read('plugh');
+  const read = await savedModels(1).read('plugh');
 
-  await savedModels.write('plugh', { models: [{ id: 'foo' } as Model<Api>] });
+  await savedModels(1).write('plugh', {
+    models: [{ id: 'foo' } as Model<Api>],
+  });
 
   const written = await kept();
 
-  await savedModels.delete('plugh');
+  await savedModels(1).delete('plugh');
 
   expect({ deleted: await kept(), read, written }).toEqual({
     deleted: [],
