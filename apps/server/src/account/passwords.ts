@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { takeAll, tooOften } from '../core/rate';
 import { env } from '../env';
+import { access, accessTurn, refusals } from './access';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 
@@ -40,6 +41,12 @@ function identifier(token: string) {
   return `${PREFIX}${createHash('sha256').update(token).digest('base64url')}`;
 }
 
+export async function removeLink(tx: Pick<typeof db, 'delete'>, email: string) {
+  await tx
+    .delete(table)
+    .where(and(like(table.identifier, `${PREFIX}%`), eq(table.value, email)));
+}
+
 export async function passwordLink(address: string) {
   const email = address.toLowerCase();
 
@@ -48,9 +55,7 @@ export async function passwordLink(address: string) {
   const now = new Date();
 
   await db.transaction(async (tx) => {
-    await tx
-      .delete(table)
-      .where(and(like(table.identifier, `${PREFIX}%`), eq(table.value, email)));
+    await removeLink(tx, email);
 
     await tx.insert(table).values({
       createdAt: now,
@@ -101,6 +106,16 @@ function current(stored: { expiresAt: Date; value: string } | null) {
   return stored.value;
 }
 
+async function checkAccess(email: string) {
+  const state = await access({ email, emailVerified: true });
+
+  if (state !== 'active') {
+    const { error, errorDescription } = refusals[state];
+
+    throw new APIError('FORBIDDEN', { code: error, message: errorDescription });
+  }
+}
+
 const token = z.string().min(1).max(100);
 
 const attemptSchema = z.object({ email: z.string().toLowerCase() });
@@ -128,6 +143,8 @@ export function passwords() {
             )
           );
 
+          await checkAccess(email);
+
           const known = await internalAdapter.findUserByEmail(email);
 
           return ctx.json({ email, name: known?.user.name ?? null });
@@ -149,41 +166,47 @@ export function passwords() {
 
           const { name } = ctx.body;
 
+          const link = identifier(ctx.body.token);
+
           const email = current(
-            await internalAdapter.consumeVerificationValue(
-              identifier(ctx.body.token)
-            )
+            await internalAdapter.findVerificationValue(link)
           );
 
-          const password = await hasher.hash(ctx.body.password);
+          await accessTurn(email, async () => {
+            await checkAccess(email);
 
-          const known = await internalAdapter.findUserByEmail(email);
+            current(await internalAdapter.consumeVerificationValue(link));
 
-          const user = known
-            ? await internalAdapter.updateUser(known.user.id, {
-                emailVerified: true,
-              })
-            : await internalAdapter.createUser(
-                { email, emailVerified: true, name },
-                { method: 'email-password' }
-              );
+            const password = await hasher.hash(ctx.body.password);
 
-          if (await internalAdapter.findCredentialAccount(user.id)) {
-            await internalAdapter.updatePassword(user.id, password);
-          } else {
-            await internalAdapter.linkAccount({
-              accountId: user.id,
-              password,
-              providerId: 'credential',
-              userId: user.id,
-            });
-          }
+            const known = await internalAdapter.findUserByEmail(email);
 
-          await internalAdapter.deleteUserSessions(user.id);
+            const user = known
+              ? await internalAdapter.updateUser(known.user.id, {
+                  emailVerified: true,
+                })
+              : await internalAdapter.createUser(
+                  { email, emailVerified: true, name },
+                  { method: 'email-password' }
+                );
 
-          const session = await internalAdapter.createSession(user.id);
+            if (await internalAdapter.findCredentialAccount(user.id)) {
+              await internalAdapter.updatePassword(user.id, password);
+            } else {
+              await internalAdapter.linkAccount({
+                accountId: user.id,
+                password,
+                providerId: 'credential',
+                userId: user.id,
+              });
+            }
 
-          await setSessionCookie(ctx, { session, user });
+            await internalAdapter.deleteUserSessions(user.id);
+
+            const session = await internalAdapter.createSession(user.id);
+
+            await setSessionCookie(ctx, { session, user });
+          });
 
           return ctx.json({ success: true });
         }

@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, chat, raw, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
-import { access } from '../account/auth';
+import { access } from '../account/access';
 import { connectorState } from '../connectors/connections';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';

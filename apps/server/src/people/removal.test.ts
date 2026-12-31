@@ -1,13 +1,14 @@
 import { schema } from '@lab/db';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
-import { access } from '../account/auth';
+import { access, accessTurn } from '../account/access';
 import { db } from '../core/db';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
+import * as sandbox from '../sandbox/service';
 import { eraseDue } from './removal';
 
 const DAY_MS = 86_400_000;
@@ -256,4 +257,59 @@ test('someone who deletes their account is gone until invited again', async () =
     [204, 'uninvited', before, 'active'],
     [204, 'removed', before, 'active'],
   ]);
+});
+
+test('someone can be suspended while their account is being deleted', async () => {
+  const admin = await signInAdmin();
+
+  const { headers, id } = await join('baz@removed.com');
+
+  const suspended = new Array<unknown>();
+
+  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+    const { status } = await Promise.race([
+      call(admin, 'PATCH', `/people/${id}`, { suspended: true }),
+      Bun.sleep(1_000).then(() => ({ status: 'waiting' })),
+    ]);
+
+    suspended.push(status);
+  });
+
+  const deleted = await call(headers, 'DELETE', '/profile');
+
+  expect({
+    deleted: deleted.status,
+    left: await exists(id),
+    suspended,
+  }).toEqual({ deleted: 204, left: false, suspended: [200] });
+});
+
+test('changes made as an account is deleted don’t bring its person back', async () => {
+  const admin = await signInAdmin();
+
+  const email = 'late@removed.com';
+
+  const { id } = await join(email);
+
+  const { late } = await accessTurn(email, async () => {
+    const pending = [{ suspended: true }, { limit: 5 }].map((change) =>
+      call(admin, 'PATCH', `/people/${id}`, change)
+    );
+
+    await Bun.sleep(100);
+
+    await db.delete(schema.user).where(eq(schema.user.id, id));
+    await db.delete(schema.workspaceMember);
+
+    return { late: pending };
+  });
+
+  const changed = (await Promise.all(late)).map(({ status }) => status);
+
+  const invited = await call(admin, 'POST', '/people/invites', { email });
+
+  expect({ changed, invited: invited.status }).toEqual({
+    changed: [404, 404],
+    invited: 201,
+  });
 });

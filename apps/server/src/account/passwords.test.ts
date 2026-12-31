@@ -8,6 +8,8 @@ import app from '../app';
 import { db } from '../core/db';
 import { take } from '../core/rate';
 import { env } from '../env';
+import * as standing from './access';
+import * as links from './passwords';
 import { passwordLink, setupLink } from './passwords';
 
 const password = 'foo-bar-baz';
@@ -194,6 +196,208 @@ test('someone suspended can’t sign in, and guesses are limited', async () => {
     refused: {
       message: 'Your access to Lab is suspended. Ask the admin to restore it.',
     },
+  });
+});
+
+test('a link changes nothing while its person has no access', async () => {
+  env.LAB_ALLOWED_EMAILS = [];
+
+  const email = 'refused@foo.com';
+
+  const admin = await signInAdmin();
+
+  const set = (link: string, chosen = password) =>
+    post('/password/set', {
+      name: 'foo',
+      password: chosen,
+      token: tokenOf(link),
+    });
+
+  await call(admin, 'POST', '/people/invites', { email });
+
+  await set(await passwordLink(email));
+
+  const link = await passwordLink(email);
+
+  const suspendedAt = async (value: Date | null) => {
+    await db
+      .update(schema.workspaceMember)
+      .set({ suspendedAt: value })
+      .where(eq(schema.workspaceMember.email, email));
+  };
+
+  await suspendedAt(new Date());
+
+  const suspended = await set(link, 'bar-baz-qux');
+
+  await suspendedAt(null);
+
+  const kept = await post('/sign-in/email', { email, password });
+
+  expect({
+    kept: kept.status,
+    restored: (await set(link)).status,
+    suspended: suspended.body,
+  }).toEqual({
+    kept: 200,
+    restored: 200,
+    suspended: {
+      code: 'suspended',
+      message: 'Your access to Lab is suspended. Ask the admin to restore it.',
+    },
+  });
+});
+
+test('a link is gone once its person loses access, even if they return', async () => {
+  env.LAB_ALLOWED_EMAILS = [];
+
+  const email = 'returned@foo.com';
+
+  const admin = await signInAdmin();
+
+  const people = async () => (await call(admin, 'GET', '/people')).body;
+
+  const invite = () => call(admin, 'POST', '/people/invites', { email });
+
+  const open = async (link: string) =>
+    (await post('/password/link', { token: tokenOf(link) })).body;
+
+  await invite();
+
+  const invited = await passwordLink(email);
+
+  await call(
+    admin,
+    'DELETE',
+    `/people/invites/${(await people()).invites[0].id}`
+  );
+
+  await invite();
+
+  const cancelled = await open(invited);
+
+  await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  const person = (await people()).people.find(
+    (candidate: { email: string }) => candidate.email === email
+  );
+
+  const lost = async (change: 'removed' | 'suspended') => {
+    const link = await passwordLink(email);
+
+    await call(admin, 'PATCH', `/people/${person.id}`, { [change]: true });
+    await call(admin, 'PATCH', `/people/${person.id}`, { [change]: false });
+
+    return open(link);
+  };
+
+  const [suspended, removed] = [await lost('suspended'), await lost('removed')];
+
+  const last = await passwordLink(email);
+
+  const signedIn = await post('/sign-in/email', { email, password });
+
+  await call(signedIn.headers, 'DELETE', '/profile');
+
+  await invite();
+
+  expect({
+    cancelled,
+    deleted: await open(last),
+    removed,
+    suspended,
+  }).toEqual({
+    cancelled: expired,
+    deleted: expired,
+    removed: expired,
+    suspended: expired,
+  });
+});
+
+test('losing access and using or making a link at once end as if one came first', async () => {
+  env.LAB_ALLOWED_EMAILS = [];
+
+  const admin = await signInAdmin();
+
+  const people = async () => (await call(admin, 'GET', '/people')).body;
+
+  const email = 'racing@foo.com';
+
+  await call(admin, 'POST', '/people/invites', { email });
+
+  const { invites } = await people();
+
+  const invited = invites.find(
+    (candidate: { email: string }) => candidate.email === email
+  );
+
+  const cancel = () => call(admin, 'DELETE', `/people/invites/${invited.id}`);
+
+  const { access } = standing;
+
+  const cancelled = new Array<ReturnType<typeof cancel>>();
+
+  const checking = spyOn(standing, 'access').mockImplementation(
+    async (identity) => {
+      const state = await access(identity);
+
+      if (identity.email === email && checking.mock.calls.length > 1) {
+        checking.mockRestore();
+
+        cancelled.push(cancel());
+
+        await Bun.sleep(100);
+      }
+
+      return state;
+    }
+  );
+
+  const { status: chosen } = await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  const { status: kept } = (await cancelled[0]) ?? {};
+
+  const person = (await people()).people.find(
+    (candidate: { email: string }) => candidate.email === email
+  );
+
+  const suspend = (suspended: boolean) =>
+    call(admin, 'PATCH', `/people/${person?.id}`, { suspended });
+
+  const save = passwordLink;
+
+  const suspending = new Array<ReturnType<typeof suspend>>();
+
+  spyOn(links, 'passwordLink').mockImplementationOnce(async (address) => {
+    suspending.push(suspend(true));
+
+    await Bun.sleep(100);
+
+    return save(address);
+  });
+
+  const { body } = await call(admin, 'POST', '/people/links', { email });
+
+  await Promise.all(suspending);
+
+  await suspend(false);
+
+  const { body: opened } = await post('/password/link', {
+    token: tokenOf(body.link),
+  });
+
+  expect({ chosen, kept, opened }).toEqual({
+    chosen: 200,
+    kept: 404,
+    opened: expired,
   });
 });
 

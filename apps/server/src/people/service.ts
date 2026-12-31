@@ -2,12 +2,14 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNotNull, notExists, or, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { passwordLink, passwordsOn } from '../account/passwords';
+import { accessTurn } from '../account/access';
+import { passwordLink, passwordsOn, removeLink } from '../account/passwords';
 import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
+import { found } from '../http/found';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
 import { deletionDate } from './removal';
@@ -124,40 +126,55 @@ export async function invite(invitedBy: string, email: string) {
   }
 }
 
-export async function signInLink(email: string) {
-  const { invites, people } = await listPeople();
+export function signInLink(email: string) {
+  return accessTurn(email, async () => {
+    const { invites, people } = await listPeople();
 
-  const person = people.find(
-    (candidate) => candidate.email.toLowerCase() === email
+    const person = people.find(
+      (candidate) => candidate.email.toLowerCase() === email
+    );
+
+    const invited = invites.some((candidate) => candidate.email === email);
+
+    if (!passwordsOn() || (!invited && (!person || person.suspended))) {
+      throw new HTTPException(404, { message: 'Person not found' });
+    }
+
+    return passwordLink(email);
+  });
+}
+
+function pending(id: number) {
+  return and(
+    eq(table.id, id),
+    eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
+    notExists(
+      db
+        .select({ id: schema.user.id })
+        .from(schema.user)
+        .where(sql`lower(${schema.user.email}) = ${table.email}`)
+    )
   );
-
-  const invited = invites.some((candidate) => candidate.email === email);
-
-  if (!passwordsOn() || (!invited && (!person || person.suspended))) {
-    throw new HTTPException(404, { message: 'Person not found' });
-  }
-
-  return passwordLink(email);
 }
 
 export async function cancelInvite(id: number) {
-  const [member] = await db
-    .delete(table)
-    .where(
-      and(
-        eq(table.id, id),
-        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
-        notExists(
-          db
-            .select({ id: schema.user.id })
-            .from(schema.user)
-            .where(sql`lower(${schema.user.email}) = ${table.email}`)
-        )
-      )
-    )
-    .returning({ id: table.id });
+  const [invited] = await db
+    .select({ email: table.email })
+    .from(table)
+    .where(pending(id));
 
-  if (!member) {
-    throw new HTTPException(404, { message: 'Invite not found' });
-  }
+  const { email } = found(invited, 'Invite not found');
+
+  await accessTurn(email, () =>
+    db.transaction(async (tx) => {
+      const [cancelled] = await tx
+        .delete(table)
+        .where(pending(id))
+        .returning({ id: table.id });
+
+      found(cancelled, 'Invite not found');
+
+      await removeLink(tx, email);
+    })
+  );
 }

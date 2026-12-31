@@ -3,6 +3,7 @@ import { schema } from '@lab/db';
 import { retireUserDocs } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
+import { accessTurn } from '../account/access';
 import { removeConnector } from '../connectors/connections';
 import { type Reader, type Transaction, db, lockOwner } from '../core/db';
 import { abortChats, harness } from '../core/harness';
@@ -27,7 +28,7 @@ function retireDocs(ownerId: string) {
 }
 
 export async function deleteAccount(
-  ownerId: string,
+  { email, id: ownerId }: { email: string; id: string },
   forget?: (tx: Transaction) => Promise<void>
 ) {
   const [conversations, connectors] = await Promise.all([
@@ -48,29 +49,31 @@ export async function deleteAccount(
 
   await retireDocs(ownerId);
 
-  const deleted = await db.transaction(async (tx) => {
-    await lockOwner(tx, ownerId);
+  const deleted = await accessTurn(email, () =>
+    db.transaction(async (tx) => {
+      await lockOwner(tx, ownerId);
 
-    const owned = await ownedChats(tx, ownerId);
+      const owned = await ownedChats(tx, ownerId);
 
-    await tx
-      .update(schema.conversationDeletion)
-      .set({ ownerId: null })
-      .where(eq(schema.conversationDeletion.ownerId, ownerId));
-
-    if (owned.length > 0) {
       await tx
-        .insert(schema.conversationDeletion)
-        .values(owned.map((chat) => ({ ...chat, ownerId: null })))
-        .onConflictDoNothing();
-    }
+        .update(schema.conversationDeletion)
+        .set({ ownerId: null })
+        .where(eq(schema.conversationDeletion.ownerId, ownerId));
 
-    await tx.delete(schema.user).where(eq(schema.user.id, ownerId));
+      if (owned.length > 0) {
+        await tx
+          .insert(schema.conversationDeletion)
+          .values(owned.map((chat) => ({ ...chat, ownerId: null })))
+          .onConflictDoNothing();
+      }
 
-    await forget?.(tx);
+      await tx.delete(schema.user).where(eq(schema.user.id, ownerId));
 
-    return owned.map(({ id }) => id);
-  });
+      await forget?.(tx);
+
+      return owned.map(({ id }) => id);
+    })
+  );
 
   await abortChats(deleted).catch(report);
 
