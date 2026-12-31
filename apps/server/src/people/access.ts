@@ -3,7 +3,9 @@ import { schema } from '@lab/db';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
+import { accessTurn } from '../account/access';
 import { saveMember } from '../account/memberships';
+import { removeLink } from '../account/passwords';
 import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -72,17 +74,23 @@ async function member(id: string, refusal: string) {
   return email.toLowerCase();
 }
 
-export async function setLimit(
-  admin: string,
+async function memberTurn(
   id: string,
-  monthlyLimit: number
+  refusal: string,
+  task: (email: string) => Promise<void>
 ) {
-  const email = await member(id, 'The admin has no limit');
+  await accessTurn(await member(id, refusal), async () =>
+    task(await member(id, refusal))
+  );
+}
 
-  await saveMember(
-    { email, id },
-    { invitedBy: admin },
-    { allowedByServer: false, monthlyLimit }
+export function setLimit(admin: string, id: string, monthlyLimit: number) {
+  return memberTurn(id, 'The admin has no limit', (email) =>
+    saveMember(
+      { email, id },
+      { invitedBy: admin },
+      { allowedByServer: false, monthlyLimit }
+    )
   );
 }
 
@@ -92,15 +100,18 @@ async function lockOut(
   change: { removedAt: Date } | { suspendedAt: Date },
   invitedBy?: string
 ) {
-  const email = await member(id, refusal);
+  await memberTurn(id, refusal, async (email) => {
+    await saveMember(
+      { email, id },
+      { invitedBy },
+      { ...change, allowedByServer: false }
+    );
 
-  await saveMember(
-    { email, id },
-    { invitedBy },
-    { ...change, allowedByServer: false }
-  );
-
-  await db.delete(schema.session).where(eq(schema.session.userId, id));
+    await db.transaction(async (tx) => {
+      await removeLink(tx, email);
+      await tx.delete(schema.session).where(eq(schema.session.userId, id));
+    });
+  });
 
   closeStreams(id);
 

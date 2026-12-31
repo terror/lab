@@ -10,7 +10,8 @@ import { policy } from '../core/policy';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { eraseSelf } from '../people/removal';
-import { access, auth } from './auth';
+import { access } from './access';
+import { auth } from './auth';
 import { enrolEveryone } from './memberships';
 
 const table = schema.workspaceMember;

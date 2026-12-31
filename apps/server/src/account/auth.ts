@@ -9,49 +9,17 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { type Identity, isAdmin, standing } from '../core/standing';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
+import { type Identity, isAdmin } from '../core/standing';
 import { env } from '../env';
+import { access, refusals } from './access';
 import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
 import { enrol } from './memberships';
 import { passwords } from './passwords';
 
-export async function access(user: Identity) {
-  const [member] = await db
-    .select()
-    .from(schema.workspaceMember)
-    .where(
-      and(
-        eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
-        eq(schema.workspaceMember.email, user.email?.toLowerCase() ?? '')
-      )
-    );
-
-  return standing(user, member);
-}
-
 export async function allowed(user: Identity) {
   return (await access(user)) === 'active';
 }
-
-const refusals = {
-  removed: {
-    error: 'removed',
-    errorDescription:
-      'You’re no longer part of Lab. Ask the admin if you want to come back.',
-  },
-  suspended: {
-    error: 'suspended',
-    errorDescription:
-      'Your access to Lab is suspended. Ask the admin to restore it.',
-  },
-  uninvited: {
-    error: 'not_allowed',
-    errorDescription:
-      'This account isn’t invited to Lab. Ask the admin for an invite.',
-  },
-};
 
 const origin = new URL(env.LAB_ORIGIN).origin;
 

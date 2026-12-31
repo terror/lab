@@ -2,6 +2,7 @@ import { schema } from '@lab/db';
 import { REMOVAL_DAYS } from '@lab/protocol/lengths';
 import { and, eq, lte, sql } from 'drizzle-orm';
 
+import { removeLink } from '../account/passwords';
 import { db } from '../core/db';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
@@ -34,7 +35,7 @@ async function erase(id: string, before: Date) {
     return undefined;
   }
 
-  await deleteAccount(id);
+  await deleteAccount({ email: person.email, id });
 
   if (!emailAllowed(person.email, env.LAB_ALLOWED_EMAILS)) {
     await db.delete(table).where(and(here, eq(table.email, person.email)));
@@ -46,7 +47,9 @@ async function erase(id: string, before: Date) {
 export function eraseSelf({ email, id }: { email: string; id: string }) {
   const address = email.toLowerCase();
 
-  return deleteAccount(id, async (tx) => {
+  return deleteAccount({ email, id }, async (tx) => {
+    await removeLink(tx, address);
+
     await tx.delete(table).where(and(here, eq(table.email, address)));
 
     if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
