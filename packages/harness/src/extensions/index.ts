@@ -1,5 +1,5 @@
 export { answer } from './answer';
-export { type AppTrial, type TryApp, appTools } from './artifacts';
+export { type AppTrial, type TryApp, appTools } from './artifacts/tools';
 export { ask } from './ask';
 export { type Timezone, assistant } from './assistant';
 export { codemode } from './codemode';
@@ -15,14 +15,13 @@ export {
   AppEntry,
   type Artifact,
   ArtifactsDoc,
-  applyEdits,
-  artifactId,
   artifactVersions,
   changeArtifact,
   deleteArtifact,
   rewindArtifacts,
-  artifactEdits,
-} from './artifacts';
+} from './artifacts/doc';
+export { applyEdits, artifactEdits } from './artifacts/edits';
+export { artifactId } from './artifacts/tools';
 export { DeadlineSandbox, workerSlots } from './codemode';
 export {
   type Connector,
