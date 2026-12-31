@@ -5,7 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { type Transaction, db } from '../src/core/db';
 import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { signIn } from './auth';
-import { anotherWorkspace, call, raw } from './client';
+import { anotherWorkspace, call, raw, until } from './client';
 
 export async function person() {
   const headers = await signIn();
@@ -111,9 +111,10 @@ export async function blocked(
     for (const request of requests) {
       started.push(request());
 
-      while ((await tx.$count(sql`pg_locks`, waiting)) < started.length) {
-        await Bun.sleep(5);
-      }
+      await until(
+        `request ${started.length} to wait for the lock`,
+        async () => (await tx.$count(sql`pg_locks`, waiting)) >= started.length
+      );
     }
 
     return { responses: started };

@@ -8,7 +8,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { call, chat, restart, settle, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  restart,
+  settle,
+  toolOutputs,
+  until,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { credentials } from '../core/credentials';
 import { downloads, readUpTo, settling, vercel } from './vercel';
@@ -375,9 +382,9 @@ test.skipIf(!Bun.which('timeout'))(
 
     const cwd = `chats/${body.id}`;
 
-    while (!existsSync(join(dir, cwd, 'foo'))) {
-      await Bun.sleep(20);
-    }
+    await until('the command to start', () =>
+      existsSync(join(dir, cwd, 'foo'))
+    );
 
     await call(headers, 'POST', `/conversations/${body.id}/abort`);
     await settle(body.id);

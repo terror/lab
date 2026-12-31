@@ -13,6 +13,7 @@ import {
   stopsQuickly,
   toolDetails,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, mac, share } from '../../test/mac';
@@ -217,17 +218,16 @@ test('a Mac that asks its user first is waited for', async () => {
     content: 'foo',
   });
 
-  const asking = async () => {
+  await until('the Mac to ask', async () => {
     const { calls } = await chatState(body.id);
 
-    return calls.some(({ details }) =>
-      isDeepStrictEqual(details, { asking: true, computer: 'mac' })
+    return (
+      seen.length === 3 &&
+      calls.some(({ details }) =>
+        isDeepStrictEqual(details, { asking: true, computer: 'mac' })
+      )
     );
-  };
-
-  while (!(seen.length === 3 && (await asking()))) {
-    await Bun.sleep(1);
-  }
+  });
 
   await stopsQuickly(headers, body.id);
 
@@ -289,9 +289,7 @@ test('stopping a chat stops its work on the Mac', async () => {
       content: 'foo',
     });
 
-    while (!kinds().includes(kind)) {
-      await Bun.sleep(1);
-    }
+    await until(`the Mac to ${kind}`, () => kinds().includes(kind));
 
     await stopsQuickly(headers, body.id);
   }

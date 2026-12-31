@@ -9,14 +9,7 @@ import {
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import {
-  afterEach,
-  expect,
-  onTestFinished,
-  setSystemTime,
-  spyOn,
-  test,
-} from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 

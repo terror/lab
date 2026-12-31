@@ -23,6 +23,10 @@ import { flushAll, startPipelines } from '../src/pipelines';
 import { openLabHarness } from '../src/runtime';
 import { script, toolCall } from './models';
 
+const PATIENCE_MS = 4_500;
+
+type Found<T> = T | false | null | undefined;
+
 export async function call(
   headers: Headers,
   method: string,
@@ -63,22 +67,33 @@ export async function create(headers: Headers) {
   return toConversationId(body.id);
 }
 
-export async function untilAsked(headers: Headers, id: number, callId: string) {
-  for (let attempt = 0; attempt < 250; attempt += 1) {
-    const { body } = await call(headers, 'GET', '/conversations/unread');
+export async function until<T>(
+  what: string,
+  look: () => Found<T> | Promise<Found<T>>
+): Promise<T> {
+  const deadline = performance.now() + PATIENCE_MS;
 
-    const waiting = (
-      body.waiting as { ask: { callId: string } | null; id: number }[]
-    ).find((item) => item.id === id);
+  while (performance.now() < deadline) {
+    const found = await look();
 
-    if (waiting?.ask?.callId === callId) {
-      return;
+    if (found) {
+      return found;
     }
 
-    await Bun.sleep(20);
+    await Bun.sleep(5);
   }
 
-  throw new Error('Not waiting');
+  throw new Error(`Still waiting for ${what}`);
+}
+
+export async function untilAsked(headers: Headers, id: number, callId: string) {
+  await until(`chat ${id} to ask ${callId}`, async () => {
+    const { body } = await call(headers, 'GET', '/conversations/unread');
+
+    return (
+      body.waiting as { ask: { callId: string } | null; id: number }[]
+    ).some((item) => item.id === id && item.ask?.callId === callId);
+  });
 }
 
 export async function answer(
@@ -112,10 +127,8 @@ async function answering() {
   );
 }
 
-async function allIdle() {
-  while (await answering()) {
-    await Bun.sleep(5);
-  }
+function allIdle() {
+  return until('every chat to stop', async () => !(await answering()));
 }
 
 export async function settle(id?: ConversationId) {
@@ -484,26 +497,18 @@ type ToolCallEntry = {
   model?: { content: { id?: string; type: string }[]; role: string }[];
 };
 
-export async function pendingToolCall(headers: Headers, id: number) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+export function pendingToolCall(headers: Headers, id: number) {
+  return until('a tool call', async () => {
     const { body } = await call(
       headers,
       'GET',
       `/conversations/${id}/entries?order=ascending`
     );
 
-    const found = (body.items as ToolCallEntry[])
+    return (body.items as ToolCallEntry[])
       .flatMap(({ model }) => model?.[0]?.content ?? [])
       .find(({ type }) => type === 'toolCall')?.id;
-
-    if (found) {
-      return found;
-    }
-
-    await Bun.sleep(20);
-  }
-
-  throw new Error('No tool call');
+  });
 }
 
 export async function forks(headers: Headers, id: number) {

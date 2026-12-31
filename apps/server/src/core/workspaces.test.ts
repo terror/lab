@@ -28,6 +28,7 @@ import {
   restart,
   settle,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { mac, share } from '../../test/mac';
@@ -918,19 +919,11 @@ test('a chat not seen since a restart is tried again when its workspace can’t 
 
   await conversation.submit(input, BACKGROUND_CONTEXT);
 
-  const failure = async (): Promise<string> => {
+  const failed = await until('a failed attempt', async () => {
     const live = await harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
 
-    if (live?.generation?.retry) {
-      return live.generation.retry.error;
-    }
-
-    await Bun.sleep(5);
-
-    return failure();
-  };
-
-  const failed = await failure();
+    return live?.generation?.retry?.error;
+  });
 
   restore();
 

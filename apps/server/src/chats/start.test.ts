@@ -22,6 +22,7 @@ import {
   pendingToolCall,
   settle,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { clearConnectors, mcp } from '../../test/connectors';
 import { script, toolCall } from '../../test/models';
@@ -447,18 +448,12 @@ test('a connector added in a chat goes to its workspace', async () => {
   await clearConnectors();
 });
 
-async function waiting(headers: Headers) {
-  for (let attempt = 0; attempt < 250; attempt += 1) {
+function waiting(headers: Headers) {
+  return until('a chat to ask', async () => {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
-    if (body.waiting.length > 0) {
-      return body;
-    }
-
-    await Bun.sleep(20);
-  }
-
-  throw new Error('Not waiting');
+    return body.waiting.length > 0 && body;
+  });
 }
 
 test('an agent’s chats stay out of your lists and what Lab looks up', async () => {

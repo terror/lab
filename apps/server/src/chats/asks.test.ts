@@ -32,6 +32,7 @@ import {
   settle,
   spent,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { env } from '../env';
@@ -39,18 +40,12 @@ import { models } from '../models/models';
 import { chatState } from './activity';
 import { ask } from './asks';
 
-async function untilWaiting(headers: Headers) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+function untilWaiting(headers: Headers) {
+  return until('a titled chat to ask', async () => {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
-    if (body.waiting[0]?.ask && body.waiting[0].title) {
-      return;
-    }
-
-    await Bun.sleep(20);
-  }
-
-  throw new Error('Not waiting');
+    return body.waiting[0]?.ask && body.waiting[0].title;
+  });
 }
 
 async function lists(headers: Headers) {
@@ -275,9 +270,10 @@ test('answers given together are all taken or all refused', async () => {
     content: 'foo',
   });
 
-  while ((await chatState(body.id)).calls.filter(ask).length < 2) {
-    await Bun.sleep(5);
-  }
+  await until(
+    'both asks',
+    async () => (await chatState(body.id)).calls.filter(ask).length === 2
+  );
 
   const give = async (answers: [callId: string, answer: string][]) =>
     (

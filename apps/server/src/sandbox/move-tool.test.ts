@@ -12,6 +12,7 @@ import {
   stopsQuickly,
   toolDetails,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
@@ -162,16 +163,11 @@ test('a move still shows what you approved while your Mac asks', async () => {
 
   await answer(headers, body.id, 'foo', 'approved');
 
-  const shown = async () =>
+  const { details } = await until('the Mac to ask', async () =>
     (await chatState(body.id)).calls.find(
-      ({ details }) => readDetails('computer_move', details)?.asking
-    )?.details;
-
-  while (!(await shown())) {
-    await Bun.sleep(1);
-  }
-
-  const details = await shown();
+      (tool) => readDetails('computer_move', tool.details)?.asking
+    )
+  );
 
   await stopsQuickly(headers, body.id);
 
