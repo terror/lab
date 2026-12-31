@@ -294,7 +294,6 @@ export function AssistantMessage({
             <Run
               failed={failure !== undefined}
               hop={hop}
-              latest={latest}
               live={live}
               progress={progress}
               results={results}

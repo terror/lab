@@ -294,7 +294,6 @@ function reply(working: boolean, hop?: 'proud') {
   return (
     <AssistantMessage
       hop={hop}
-      latest={!working}
       live={working ? running() : undefined}
       progress={new Map()}
       results={results}

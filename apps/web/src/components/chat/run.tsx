@@ -355,14 +355,13 @@ export type RunProps = Omit<Live, 'calls' | 'live'> & {
 export function Run({
   failed,
   hop,
-  latest,
   live,
   progress,
   results,
   span,
   steps,
   writing,
-}: RunProps & { failed: boolean; hop: Hop; latest: boolean }) {
+}: RunProps & { failed: boolean; hop: Hop }) {
   const living = useMoment('run.mark');
 
   const [open, setOpen] = useState(false);
@@ -392,7 +391,6 @@ export function Run({
           calls={calls}
           mark={
             living.on &&
-            latest &&
             !failed && <LiveMark className='size-3.5' state={hop ?? 'idle'} />
           }
           open={open}
