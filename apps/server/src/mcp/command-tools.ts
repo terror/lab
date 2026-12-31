@@ -1,0 +1,292 @@
+import { mcpDescriptions } from '@lab/harness';
+import { HTTPException } from 'hono/http-exception';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { z } from 'zod';
+
+import { type User, actAs } from '../account/auth';
+import { toConversationId } from '../core/ids';
+import { isShared } from '../core/records';
+import { env } from '../env';
+import { COMMAND_HEADER } from '../http/command';
+import { found } from '../http/found';
+import { offeredCommands } from '../http/offered';
+import { controllingTool } from './tool';
+
+const PATH_LENGTH = 200;
+
+export const coveredCommands: Readonly<Record<string, string>> = {
+  chat_delete: 'chat_delete',
+  chat_list: 'chat_list',
+  chat_move: 'chat_move',
+  chat_pin: 'chat_pin',
+  chat_purge: 'trash_purge',
+  chat_rename: 'chat_rename',
+  chat_restore: 'trash_restore',
+  chat_take_out: 'chat_move',
+  chat_unpin: 'chat_pin',
+  memory_add: 'remember',
+  memory_edit: 'memory_update',
+  memory_forget: 'forget',
+  memory_list: 'memory_list',
+  project_create: 'project_create',
+  project_delete: 'project_delete',
+  project_delete_file: 'project_file_delete',
+  project_files: 'project_file_list',
+  project_instruct: 'project_update',
+  project_list: 'project_list',
+  project_purge: 'trash_purge',
+  project_rename: 'project_update',
+  project_restore: 'trash_restore',
+  schedule_delete: 'schedule_delete',
+  schedule_list: 'schedule_list',
+  schedule_pause: 'schedule_update',
+  schedule_rename: 'schedule_update',
+  schedule_resume: 'schedule_update',
+  schedule_run: 'schedule_run',
+  skill_create: 'skill_create',
+  skill_delete: 'skill_delete',
+  skill_describe: 'skill_update',
+  skill_edit: 'skill_update',
+  skill_list: 'skill_list',
+  skill_rename: 'skill_update',
+  trash_list: 'trash_list',
+};
+
+export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
+  'A limit an agent can lift is none': [
+    'usage_remove_budget',
+    'usage_set_budget',
+  ],
+  'An agent would write the prompt, so its runs need the limits of the chats agents start':
+    ['schedule_create'],
+  'Only people decide what Lab may look at': ['memory_use_chats'],
+  'Only people decide who uses Lab': [
+    'person_limit',
+    'person_list',
+    'person_purge',
+    'person_remove',
+    'person_restore',
+    'person_suspend',
+  ],
+  'Shared chats stay out of what an agent can read': [
+    'chat_leave',
+    'chat_search',
+    'chat_shared',
+    'schedule_runs',
+  ],
+  'Something an agent read could use it to send things out': [
+    'connector_add',
+    'connector_turn_on',
+    'setting_network',
+  ],
+};
+
+const withheld = new Set(Object.values(withheldCommands).flat());
+
+type Command = Awaited<ReturnType<typeof offeredCommands>>['commands'][number];
+
+async function runnable() {
+  const { app, commands } = await offeredCommands();
+
+  return {
+    app,
+    commands: commands.filter(
+      ({ name }) => !withheld.has(name) && !Object.hasOwn(coveredCommands, name)
+    ),
+    // Commands say what to type in a terminal, so an agent is told the tool or
+    // command that does the same.
+    reword: (text: string) => reworded(text, commands),
+  };
+}
+
+const ownCommands = [
+  { command: ['chats', 'read'], name: 'trace_read' },
+  { command: ['models'], name: 'model_list' },
+];
+
+function reworded(text: string, commands: readonly Command[]) {
+  return text
+    .replaceAll(/( or )?`lab ([^`]+)`/g, (typed, or: string = '', words) => {
+      const same = [...ownCommands, ...commands]
+        .filter(({ command }) =>
+          `${words} `.startsWith(`${command.join(' ')} `)
+        )
+        .toSorted((a, b) => b.command.length - a.command.length)[0];
+
+      if (!same) {
+        return typed;
+      }
+
+      return withheld.has(same.name) && or
+        ? ''
+        : `${or}${coveredCommands[same.name] ?? same.name}`;
+    })
+    .replaceAll(/`--(\w+) (\w+)`/g, '$1 $2');
+}
+
+const kinds: Readonly<Record<string, string>> = {
+  integer: 'a whole number',
+  number: 'a number',
+  string: 'text',
+};
+
+function describe({ about, asks, name, parameters }: Command) {
+  return [
+    `${name}: ${about}.`,
+    asks ? ` Ask the user first. ${asks}` : '',
+    ...parameters.map(
+      ({ about: what, default: usual, kind, name: parameter }) =>
+        `\n  ${parameter} (${kinds[kind] ?? kind}${usual === null ? '' : `, ${usual} if left out`}): ${what}`
+    ),
+  ].join('');
+}
+
+type Values = Readonly<Record<string, number | string>>;
+
+type Parameter = Command['parameters'][number];
+
+function valueOf({ kind, name, place }: Parameter, value: number | string) {
+  if (kind !== 'string') {
+    const number =
+      typeof value === 'string' && !value.trim() ? NaN : Number(value);
+
+    if (!Number.isFinite(number)) {
+      throw new HTTPException(400, { message: `${name} has to be a number` });
+    }
+
+    return number;
+  }
+
+  const text = String(value);
+
+  if (!text) {
+    throw new HTTPException(400, { message: `${name} can’t be empty` });
+  }
+
+  // An address drops these, so they would lead to something else.
+  if (
+    place === 'path' &&
+    (/^\.{1,2}$/.test(text) || text.length > PATH_LENGTH)
+  ) {
+    throw new HTTPException(400, { message: `There is no such ${name}` });
+  }
+
+  return text;
+}
+
+function requestFor(command: Command, values: Values) {
+  const { method, name, parameters, path, set } = command;
+
+  const unknown = Object.keys(values).find(
+    (given) => !parameters.some((parameter) => parameter.name === given)
+  );
+
+  if (unknown !== undefined) {
+    throw new HTTPException(400, { message: `${name} takes no ${unknown}` });
+  }
+
+  const given = parameters.map((parameter) => {
+    const value = values[parameter.name] ?? parameter.default;
+
+    if (value === null) {
+      throw new HTTPException(400, {
+        message: `${name} needs ${parameter.name}`,
+      });
+    }
+
+    return { ...parameter, value: valueOf(parameter, value) };
+  });
+
+  const filled = given
+    .filter(({ place }) => place === 'path')
+    .reduce(
+      (address, { field, value }) =>
+        address.replace(`{${field}}`, encodeURIComponent(String(value))),
+      path
+    );
+
+  const url = new URL(`/api/${filled}`, env.LAB_ORIGIN);
+
+  for (const { field, place, value } of given) {
+    if (place === 'query') {
+      url.searchParams.set(field, String(value));
+    }
+  }
+
+  const body = {
+    ...set,
+    ...Object.fromEntries(
+      given
+        .filter(({ place }) => place === 'body')
+        .map(({ field, value }) => [field, value])
+    ),
+  };
+
+  return new Request(url.href, {
+    ...(method !== 'GET' && { body: JSON.stringify(body) }),
+    headers: { [COMMAND_HEADER]: name, 'content-type': 'application/json' },
+    method,
+  });
+}
+
+const refusal = z.object({ error: z.string() });
+
+async function run(user: User, name: string, values: Values) {
+  const { app, commands, reword } = await runnable();
+
+  const command = found(
+    commands.find((candidate) => candidate.name === name),
+    'There is no such command. Call command_list to see them.'
+  );
+
+  const chat = Number(values.chat);
+
+  if (
+    name.startsWith('chat_') &&
+    Number.isSafeInteger(chat) &&
+    (await isShared(toConversationId(chat)))
+  ) {
+    throw new HTTPException(404, { message: 'Chat not found' });
+  }
+
+  const response = await app.fetch(actAs(user, requestFor(command, values)));
+
+  if (!response.ok) {
+    throw new HTTPException(response.status as ContentfulStatusCode, {
+      message: reword(refusal.parse(await response.json()).error),
+    });
+  }
+
+  const text = await response.text();
+
+  // What the others say can hold people's own words, which have to stay as is.
+  return name === 'chat_retry' ? reword(text) : text;
+}
+
+const commandList = controllingTool({
+  annotations: { destructiveHint: false, readOnlyHint: true },
+  description: mcpDescriptions.commandList,
+  input: z.object({}),
+  name: 'command_list',
+  run: async () => {
+    const { commands, reword } = await runnable();
+
+    return reword(commands.map(describe).join('\n'));
+  },
+});
+
+const commandRun = controllingTool({
+  annotations: { destructiveHint: true, readOnlyHint: false },
+  description: mcpDescriptions.commandRun,
+  input: z.object({
+    command: z.string().describe('Its name, such as app_rename.'),
+    values: z
+      .record(z.string(), z.union([z.number(), z.string()]))
+      .default({})
+      .describe('What it takes, by name, such as {"chat": 12}.'),
+  }),
+  name: 'command_run',
+  run: async ({ user }, { command, values }) => run(user, command, values),
+});
+
+export const commandTools = [commandList, commandRun];

@@ -27,8 +27,9 @@ import documents, { chatDocumentRoutes } from './documents/routes';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
-import { COMMANDS_VERSION, listCommands } from './http/commands';
+import { COMMANDS_VERSION } from './http/commands';
 import { docsPage } from './http/docs';
+import { offerCommands, offeredCommands } from './http/offered';
 import { errorResponse, errorResponses, tagByResource } from './http/openapi';
 import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
 import { limitBody } from './http/validator';
@@ -206,8 +207,13 @@ app.get('/api/openapi.json', requireUser, async (c) =>
 );
 
 app.get('/api/commands', requireUser, async (c) =>
-  c.json({ commands: await listCommands(app), version: COMMANDS_VERSION })
+  c.json({
+    commands: (await offeredCommands()).commands,
+    version: COMMANDS_VERSION,
+  })
 );
+
+offerCommands(app);
 
 app.get('/api/docs', requireUser, (c) => c.html(docsPage));
 
