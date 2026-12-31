@@ -12,7 +12,7 @@ test.for([
 ] as const)('%s says it found nothing', async ([name, details]) => {
   const { screen } = await renderWithRouter(() => (
     <ToolBody
-      active={false}
+      status='done'
       args={{ steps: [] }}
       callId='foo'
       details={details}

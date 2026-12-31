@@ -63,18 +63,14 @@ export function callTitle(
     name === 'sandbox_exec' &&
     readDetails(name, details)?.exitCode !== undefined;
 
-  return stepTitle(
-    name,
-    {
-      active: false,
-      args: 'path' in args ? { ...args, path: fileName(args.path) } : args,
-      callId: id,
-      details,
-      history: [],
-      output: tool?.text ?? '',
-    },
-    exited ? 'done' : status
-  );
+  return stepTitle(name, {
+    args: 'path' in args ? { ...args, path: fileName(args.path) } : args,
+    callId: id,
+    details,
+    history: [],
+    output: tool?.text ?? '',
+    status: exited ? 'done' : status,
+  });
 }
 
 export function actionTitle(action: TraceAction) {

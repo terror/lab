@@ -1,3 +1,4 @@
+import { toolViewOf } from '@/test/tools';
 import { readDetails, toolNames } from '@lab/protocol/details';
 import { expect, test } from 'vitest';
 
@@ -12,14 +13,11 @@ function line(
 ) {
   const renderer = toolRenderer(name);
 
-  const view = {
-    active,
+  const view = toolViewOf({
     args,
-    callId: 'bar',
     details,
-    history: [],
-    output: '',
-  };
+    status: active ? 'running' : 'done',
+  });
 
   return [renderer.title(view), renderer.summary?.(view)];
 }
@@ -265,17 +263,11 @@ test('tools describe themselves while running and when done', () => {
 function declined(name: string) {
   return stepTitle(
     name,
-    {
-      active: false,
-      args: {},
-      callId: 'bar',
+    toolViewOf({
       details: {
         approval: { action: 'foo', decision: 'denied', summary: [] },
       },
-      history: [],
-      output: '',
-    },
-    'done'
+    })
   );
 }
 
@@ -341,16 +333,13 @@ test('a tool the user declined says what it didn’t do', () => {
 
 test('a declined forget has no preview', () => {
   expect(
-    toolRenderer('forget').preview?.({
-      active: false,
-      args: {},
-      callId: 'bar',
-      details: {
-        approval: { action: 'foo', decision: 'denied', summary: [] },
-      },
-      history: [],
-      output: '',
-    })
+    toolRenderer('forget').preview?.(
+      toolViewOf({
+        details: {
+          approval: { action: 'foo', decision: 'denied', summary: [] },
+        },
+      })
+    )
   ).toBeUndefined();
 });
 
@@ -396,19 +385,10 @@ test('putting an app on the home page and taking it off read differently', () =>
 });
 
 test('every Lab tool that fails says what it couldn’t do', () => {
-  const view = {
-    active: false,
-    args: {},
-    callId: 'foo',
-    details: undefined,
-    history: [],
-    output: '',
-  };
+  const view = toolViewOf({ status: 'failed' });
 
   expect(
-    toolNames.filter(
-      (name) => !stepTitle(name, view, 'failed').startsWith('Couldn’t ')
-    )
+    toolNames.filter((name) => !stepTitle(name, view).startsWith('Couldn’t '))
   ).toEqual([]);
 });
 

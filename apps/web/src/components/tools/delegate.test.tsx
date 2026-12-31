@@ -1,25 +1,31 @@
-import { type ToolView, toolRenderer } from '@/components/tools';
+import {
+  type CallStatus,
+  type ToolView,
+  toolRenderer,
+} from '@/components/tools';
 import { OpenSubagent } from '@/components/tools/delegate';
 import { renderWithQuery, stubPreferences } from '@/test/helpers';
+import { toolViewOf } from '@/test/tools';
 import { expect, test, vi } from 'vitest';
 
-const view = {
-  args: {},
-  callId: 'qux',
-  details: {
-    subagents: [
-      { status: 'done', summary: 'baz', title: 'foo' },
-      { status: 'failed', summary: 'qux', title: 'bar' },
-      { status: 'running', title: 'bob' },
-    ],
-  },
-  history: [],
-  output: '',
-};
+function delegate(view: Partial<ToolView>) {
+  return toolRenderer('delegate').inline?.(
+    toolViewOf({ status: 'running', ...view })
+  );
+}
 
-async function rows(active: boolean) {
+async function rows(status: CallStatus) {
   const { screen } = await renderWithQuery(
-    toolRenderer('delegate').inline?.({ ...view, active } satisfies ToolView)
+    delegate({
+      details: {
+        subagents: [
+          { status: 'done', summary: 'baz', title: 'foo' },
+          { status: 'failed', summary: 'qux', title: 'bar' },
+          { status: 'running', title: 'bob' },
+        ],
+      },
+      status,
+    })
   );
 
   const states = screen
@@ -33,11 +39,11 @@ async function rows(active: boolean) {
 test('a delegate call lists its subagents, shows why one failed and opens their reports', async () => {
   stubPreferences();
 
-  const working = await rows(true);
+  const working = await rows('running');
 
   await working.screen.unmount();
 
-  const stopped = await rows(false);
+  const stopped = await rows('stopped');
 
   await stopped.screen.getByRole('button', { name: /foo/ }).click();
 
@@ -51,12 +57,7 @@ test('a delegate call lists its subagents, shows why one failed and opens their 
 
 test('a delegate call shows a row for each task, even one it can’t read', async () => {
   const { screen } = await renderWithQuery(
-    toolRenderer('delegate').inline?.({
-      ...view,
-      active: true,
-      args: { tasks: [{ title: 'foo' }, null, { title: {} }] },
-      details: undefined,
-    } satisfies ToolView)
+    delegate({ args: { tasks: [{ title: 'foo' }, null, { title: {} }] } })
   );
 
   expect(
@@ -68,16 +69,14 @@ test('a delegate call shows a row for each task, even one it can’t read', asyn
 });
 
 function lanes(status: 'done' | 'failed' | 'running') {
-  return toolRenderer('delegate').inline?.({
-    ...view,
-    active: true,
+  return delegate({
     details: {
       subagents: [
         { status: 'done', title: 'foo' },
         { status, title: 'bar' },
       ],
     },
-  } satisfies ToolView);
+  });
 }
 
 test('a delegate call folds its lanes once every subagent is done', async () => {
@@ -157,16 +156,14 @@ test('a delegate lane opens its subagent and marks the one that is open', async 
 
   const { screen } = await renderWithQuery(
     <OpenSubagent value={{ open, shown: 2 }}>
-      {toolRenderer('delegate').inline?.({
-        ...view,
-        active: true,
+      {delegate({
         details: {
           subagents: [
             { id: 1, status: 'done', summary: 'baz', title: 'foo' },
             { id: 2, status: 'failed', summary: 'qux', title: 'bar' },
           ],
         },
-      } satisfies ToolView)}
+      })}
     </OpenSubagent>
   );
 

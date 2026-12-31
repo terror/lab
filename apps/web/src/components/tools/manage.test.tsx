@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 function PinBody({ pinned }: { pinned: boolean }) {
   return (
     <ToolBody
-      active={false}
+      status='done'
       args={{ pinned }}
       callId='baz'
       details={{ chat: { id: 1, pinned, title: 'foo' } }}
