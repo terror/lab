@@ -394,7 +394,7 @@ test('subagents count as part of the chat that started them', async () => {
       )
     );
 
-  await usagePipeline.backfill();
+  await usagePipeline.catchUp(id);
 
   const rows = [
     { conversationId: id, count: 4, kind: 'response' as const },

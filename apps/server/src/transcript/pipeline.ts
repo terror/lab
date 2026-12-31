@@ -239,6 +239,7 @@ export function entryPipeline<Row extends Keyed>({
         await catchUp(id).catch((error: unknown) => defer(name, id, error));
       }
     },
+    catchUp,
     ...observe((changes) => {
       const entries = entryChanges(changes, keep);
 
