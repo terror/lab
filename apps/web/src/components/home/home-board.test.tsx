@@ -265,6 +265,14 @@ test('an unfinished drag ends when another starts or the board goes away', async
   expect(seen).toEqual([true, false, true, false]);
 });
 
+test('apps stay below the message box unless one is dragged', async () => {
+  const { screen } = await renderBoard();
+
+  const list = screen.getByRole('list', { name: 'Apps' }).element();
+
+  expect(getComputedStyle(list).isolation).toBe('isolate');
+});
+
 test('holding an app on a phone lets you arrange them all until you are done', async () => {
   await page.viewport(390, 800);
   await emulateTouch();

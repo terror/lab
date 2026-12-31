@@ -401,7 +401,8 @@ export function HomeBoard({
       aria-label='Apps'
       className={cn(
         'relative animate-in transition-opacity duration-base fade-in',
-        leaving && 'opacity-0'
+        leaving && 'opacity-0',
+        !lift && 'isolate'
       )}
       inert={leaving}
       style={{ height: bottom }}
