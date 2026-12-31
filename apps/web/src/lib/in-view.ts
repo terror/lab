@@ -1,24 +1,30 @@
 import { useEffect, useState } from 'react';
 
+export function watchView(
+  element: Element,
+  onChange: (visible: boolean) => void,
+  options?: IntersectionObserverInit
+) {
+  const observer = new IntersectionObserver(
+    (entries) => onChange(entries.at(-1)?.isIntersecting ?? true),
+    options
+  );
+
+  observer.observe(element);
+
+  return () => observer.disconnect();
+}
+
 export function useReached(element: Element | null) {
   const [reached, setReached] = useState(false);
 
   useEffect(() => {
-    if (!element) {
+    if (!element || reached) {
       return undefined;
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        setReached(true);
-        observer.disconnect();
-      }
-    });
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [element]);
+    return watchView(element, setReached);
+  }, [element, reached]);
 
   return reached;
 }
@@ -26,19 +32,10 @@ export function useReached(element: Element | null) {
 export function useInView(element: Element | null, initial = true) {
   const [seen, setSeen] = useState(initial);
 
-  useEffect(() => {
-    if (!element) {
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(([entry]) =>
-      setSeen(entry?.isIntersecting ?? true)
-    );
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [element]);
+  useEffect(
+    () => (element ? watchView(element, setSeen) : undefined),
+    [element]
+  );
 
   return element === null ? initial : seen;
 }

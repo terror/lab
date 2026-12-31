@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { PanZoom } from '@/components/ui/pan-zoom';
 import { useReturnFocus } from '@/components/ui/return-focus';
 import { watchSwipeAway } from '@/components/ui/swipe-away';
+import { watchView } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
 import { Download, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
@@ -79,18 +80,15 @@ function Slide({
       return undefined;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
+    return watchView(
+      slide.current,
+      (visible) => {
+        if (visible) {
           show();
         }
       },
       { root: slide.current.parentElement, threshold: 0.6 }
     );
-
-    observer.observe(slide.current);
-
-    return () => observer.disconnect();
   }, []);
 
   return (

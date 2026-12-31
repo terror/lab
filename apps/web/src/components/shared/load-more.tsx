@@ -1,5 +1,6 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import type { PagedList } from '@/lib/data/paged-list';
+import { watchView } from '@/lib/in-view';
 import { assertNever } from '@lab/protocol/assert';
 import { useEffect, useRef } from 'react';
 
@@ -7,24 +8,19 @@ export function LoadMore({ onLoadMore }: { onLoadMore: () => void }) {
   const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const element = sentinel.current;
-
-    if (!element) {
+    if (!sentinel.current) {
       return undefined;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
+    return watchView(
+      sentinel.current,
+      (visible) => {
+        if (visible) {
           onLoadMore();
         }
       },
       { rootMargin: '400px' }
     );
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
   }, [onLoadMore]);
 
   return <div ref={sentinel} className='h-px shrink-0' />;
