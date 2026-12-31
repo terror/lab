@@ -1,6 +1,7 @@
 import { textLimit } from '@/lib/files/attachment-limits';
 import { lockedPdf, scannedPdf, wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
+import { libraryItem } from '@/test/library';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
@@ -107,24 +108,16 @@ test('files that can’t be attached say why', async () => {
   );
 });
 
-const libraryItem = {
-  conversation: { id: 1, title: null },
-  createdAt: '',
-  id: 1,
-  kind: 'file' as const,
-  mimeType: 'text/plain',
-  name: 'foo',
-  preview: null,
-  size: 3,
+const saved = libraryItem({
   upload: { id: 'bar', mimeType: documentTypes.docx, thumbnail: false },
-};
+});
 
 test('a library file that can’t be reached says so', async () => {
   stubFetch(() => Promise.reject(new TypeError('foo')));
 
-  await expect(
-    readLibraryItem(libraryItem, textLimit(undefined))
-  ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
+  await expect(readLibraryItem(saved, textLimit(undefined))).rejects.toThrow(
+    new Error('Couldn’t load foo. Try again.')
+  );
 });
 
 test('a library file saved without its text is read from the original', async () => {
@@ -141,7 +134,7 @@ test('a library file saved without its text is read from the original', async ()
     }
   });
 
-  expect(await readLibraryItem(libraryItem, textLimit(undefined))).toEqual([
+  expect(await readLibraryItem(saved, textLimit(undefined))).toEqual([
     { libraryId: 1, name: 'foo', text: 'foo', type: 'file', uploadId: 'baz' },
   ]);
 });

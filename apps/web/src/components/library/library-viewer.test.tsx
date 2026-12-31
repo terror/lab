@@ -1,5 +1,6 @@
 import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
+import { libraryItem } from '@/test/library';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -15,17 +16,12 @@ async function openFile(answer: () => Response) {
     return Response.json({
       apps: [],
       items: [
-        {
+        libraryItem({
           conversation: { id: 2, title: 'baz' },
-          createdAt: new Date(0).toISOString(),
-          id: 1,
-          kind: 'file',
-          mimeType: 'text/plain',
           name: 'foo.csv',
           preview: 'foo,bar',
-          size: 7,
           upload: { id: 'qux', mimeType: 'text/csv', thumbnail: false },
-        },
+        }),
       ],
       next: null,
     });
@@ -69,14 +65,6 @@ test('a file that can’t load can be tried again', async () => {
 });
 
 test('a closed viewer stays closed when the next page arrives', async () => {
-  const item = {
-    conversation: { id: 1, title: 'foo' },
-    createdAt: new Date(0).toISOString(),
-    kind: 'file',
-    size: 1,
-    upload: null,
-  };
-
   const held = Promise.withResolvers<void>();
 
   stubFetch(async ({ pathname, searchParams }) => {
@@ -86,7 +74,7 @@ test('a closed viewer stays closed when the next page arrives', async () => {
 
     if (!searchParams.has('cursor')) {
       return Response.json({
-        items: [{ ...item, id: 2, name: 'bar' }],
+        items: [libraryItem({ id: 2, name: 'bar' })],
         next: 'baz',
       });
     }
@@ -94,7 +82,7 @@ test('a closed viewer stays closed when the next page arrives', async () => {
     await held.promise;
 
     return Response.json({
-      items: [{ ...item, id: 3, name: 'qux' }],
+      items: [libraryItem({ id: 3, name: 'qux' })],
       next: null,
     });
   });
@@ -117,17 +105,7 @@ test('an image shows its preview until the original has loaded', async () => {
   stubFetch(() =>
     Response.json({
       apps: [],
-      items: [
-        {
-          conversation: { id: 1, title: 'foo' },
-          createdAt: new Date(0).toISOString(),
-          id: 2,
-          kind: 'image',
-          name: 'bar',
-          size: 1,
-          upload: null,
-        },
-      ],
+      items: [libraryItem({ id: 2, kind: 'image', name: 'bar' })],
       next: null,
     })
   );
@@ -151,14 +129,6 @@ test('an image shows its preview until the original has loaded', async () => {
 });
 
 test('arrow keys meant for a diagram or a shortcut leave the open file alone', async () => {
-  const file = {
-    conversation: { id: 1, title: 'foo' },
-    createdAt: new Date(0).toISOString(),
-    kind: 'file',
-    size: 1,
-    upload: null,
-  };
-
   stubFetch(({ pathname }) => {
     if (/^\/api\/library\/\d+$/.test(pathname)) {
       return new Response('```mermaid\nflowchart LR\n  foo --> bar\n```');
@@ -167,9 +137,9 @@ test('arrow keys meant for a diagram or a shortcut leave the open file alone', a
     return Response.json({
       apps: [],
       items: [
-        { ...file, id: 2, name: 'foo.md' },
-        { ...file, id: 3, name: 'bar.md' },
-        { ...file, id: 4, name: 'baz.md' },
+        libraryItem({ id: 2, name: 'foo.md' }),
+        libraryItem({ id: 3, name: 'bar.md' }),
+        libraryItem({ id: 4, name: 'baz.md' }),
       ],
       next: null,
     });
@@ -197,20 +167,12 @@ test('arrow keys meant for a diagram or a shortcut leave the open file alone', a
 });
 
 test('arrow keys still step back from the last image', async () => {
-  const image = {
-    conversation: { id: 1, title: 'foo' },
-    createdAt: new Date(0).toISOString(),
-    kind: 'image',
-    size: 1,
-    upload: null,
-  };
-
   stubFetch(() =>
     Response.json({
       apps: [],
       items: [
-        { ...image, id: 2, name: 'bar' },
-        { ...image, id: 3, name: 'baz' },
+        libraryItem({ id: 2, kind: 'image', name: 'bar' }),
+        libraryItem({ id: 3, kind: 'image', name: 'baz' }),
       ],
       next: null,
     })

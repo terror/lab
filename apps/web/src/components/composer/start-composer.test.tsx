@@ -1,13 +1,12 @@
 import { useLatestChats } from '@/lib/data/conversations';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { onPhone } from '@/test/media';
 import { onlineManager } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { StartComposer } from './start-composer';
-
-const matchMedia = window.matchMedia.bind(window);
 
 function stubStart(
   start: () => Response | Promise<Response> = () =>
@@ -121,11 +120,7 @@ test('option-enter or the menu starts a chat in the background and stays on the 
 });
 
 test('on a phone the attach sheet starts a chat in the background', async () => {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    matchMedia(
-      query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
-    )
-  );
+  onPhone();
 
   const { prompts, router, screen } = await open(
     <StartComposer background draft='scheduled' />
