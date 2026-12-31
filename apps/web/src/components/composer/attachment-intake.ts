@@ -119,16 +119,23 @@ export function useAttachmentIntake({
     latest.current = attachments;
   }, [attachments]);
 
-  const room = ATTACHMENT_LIMIT - attachments.length;
+  const roomWithout = (items: LibraryItem[]) =>
+    ATTACHMENT_LIMIT -
+    attachments.filter(({ libraryId }) =>
+      items.every(({ id }) => id !== libraryId)
+    ).length;
+
+  const room = roomWithout([]);
 
   const attach = async <T extends { id?: number; name: string }>(
     sources: T[],
+    space: number,
     read: (
       source: T,
       onProgress: (progress: ReadProgress) => void
     ) => Promise<AttachedFile[]>
   ) => {
-    const started = sources.slice(0, room).map((source) => {
+    const started = sources.slice(0, Math.max(0, space)).map((source) => {
       lastId += 1;
 
       return { id: lastId, source };
@@ -205,7 +212,7 @@ export function useAttachmentIntake({
       pour
     );
 
-    const message = intakeError(left, sources.length > room, failed);
+    const message = intakeError(left, sources.length > space, failed);
 
     if (message) {
       notifyError(message);
@@ -215,13 +222,13 @@ export function useAttachmentIntake({
   };
 
   const addFiles = (files: File[]) =>
-    attach(files, (file, onProgress) =>
+    attach(files, room, (file, onProgress) =>
       readAttachment(file, limit, onProgress, room)
     );
 
-  const addItems = (items: LibraryItem[]) =>
-    attach(items, (item, onProgress) =>
-      readLibraryItem(item, limit, onProgress, room)
+  const addItems = (items: LibraryItem[], space = room) =>
+    attach(items, space, (item, onProgress) =>
+      readLibraryItem(item, limit, onProgress, space)
     );
 
   const attached = new Set(
@@ -282,10 +289,11 @@ export function useAttachmentIntake({
       }
 
       if (added.length > 0) {
-        void addItems(added);
+        void addItems(added, roomWithout(items));
       }
     },
     waiting: reading.some(({ kind }) => kind === 'reading'),
     room,
+    roomWithout,
   };
 }
