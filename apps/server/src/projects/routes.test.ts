@@ -192,7 +192,7 @@ test('the agent changes project instructions only once the user approves', async
       },
     ],
     outputs: [
-      'The user declined to change the project’s instructions.',
+      'The user declined to change this project.',
       `Updated the project [${id}] qux.`,
     ],
     projects: [

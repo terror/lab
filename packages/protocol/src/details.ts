@@ -357,7 +357,7 @@ const validators = {
   }),
   project_file_list: details({
     count: int(),
-    files: arr(record({ id: int(), name: str() })),
+    files: arr(record({ id: int(), name: str(), size: opt(int()) })),
   }),
   project_file_read: details({ ...passage, id: int(), name: opt(str()) }),
   project_list: details({ count: int(), projects: arr(project) }),

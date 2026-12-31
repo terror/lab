@@ -204,7 +204,7 @@
     "name": "project_create",
     "parameters": [
       {
-        "about": "What to call it",
+        "about": "The project name",
         "default": null,
         "field": "name",
         "kind": "string",
@@ -296,7 +296,7 @@
         "place": "path"
       },
       {
-        "about": "What Lab should know in its chats",
+        "about": "The full new instructions. Pass an empty string to clear them",
         "default": null,
         "field": "instructions",
         "kind": "string",
@@ -352,7 +352,7 @@
         "place": "path"
       },
       {
-        "about": "What to call it",
+        "about": "The project name",
         "default": null,
         "field": "name",
         "kind": "string",

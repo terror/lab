@@ -6,17 +6,22 @@ export type ActionName = Exclude<ToolName, 'codemode'>;
 
 type By = { chatId?: ConversationId; key: string; ownerId: string };
 
-export type Action<Name extends ActionName, Input extends z.ZodObject> = {
+export type Action<
+  Name extends ActionName,
+  Input extends z.ZodObject,
+  Details extends ToolDetails<Name> = ToolDetails<Name>,
+> = {
   input: Input;
   name: Name;
-  run: (by: By, input: z.output<Input>) => Promise<ToolDetails<Name>>;
+  run: (by: By, input: z.output<Input>) => Promise<Details>;
   say: (details: ToolDetails<Name>) => string;
 };
 
 export function action<
   const Name extends ActionName,
   Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,
->(definition: Action<Name, Input>) {
+  Details extends ToolDetails<Name>,
+>(definition: Action<Name, Input, Details>) {
   return definition;
 }
 
