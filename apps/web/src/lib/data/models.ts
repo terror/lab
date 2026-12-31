@@ -117,6 +117,14 @@ export function useAnsweringModel(
     : { kind: 'chosen', model: standard };
 }
 
+export function useModelName(model: ModelChoice | undefined) {
+  const { data } = useQuery(modelsQueryOptions);
+
+  const options = data?.models ?? [];
+
+  return options.find((option) => sameModel(option, model))?.name;
+}
+
 export function useChatModel() {
   const models = useQuery(modelsQueryOptions);
 

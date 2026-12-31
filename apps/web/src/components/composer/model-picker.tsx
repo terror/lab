@@ -40,6 +40,7 @@ function levelText(level: ThinkingLevel) {
 function ModelMenu({
   again,
   menu,
+  onCloseAutoFocus,
   onOpenChange,
   open,
   side,
@@ -60,6 +61,7 @@ function ModelMenu({
       <DropdownMenuContent
         align={thinking ? 'end' : 'start'}
         className='w-88 p-0'
+        onCloseAutoFocus={onCloseAutoFocus}
         onKeyDownCapture={(event) =>
           menu.long && keepTyping(event, menu.searching)
         }
@@ -156,6 +158,7 @@ function TriggerButton({
 export function ModelPicker({
   again,
   onChange,
+  onCloseAutoFocus,
   onOpenChange,
   open,
   side = 'top',
@@ -164,6 +167,7 @@ export function ModelPicker({
 }: {
   again?: () => void;
   onChange: (model: ModelChoice) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
   side?: 'bottom' | 'top';
@@ -180,6 +184,7 @@ export function ModelPicker({
     <Picker
       again={again}
       menu={menu}
+      onCloseAutoFocus={onCloseAutoFocus}
       onOpenChange={onOpenChange ?? setOpened}
       open={open ?? opened}
       side={side}

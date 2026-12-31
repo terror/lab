@@ -1,51 +1,72 @@
 import { expect, test, vi } from 'vitest';
 
-import { type CommandContext, matchCommands } from './commands';
+import { type CommandContext, commandsFor } from './commands';
 
-const none: CommandContext = {
-  conversationId: undefined,
-  lastReply: undefined,
-  newChat: undefined,
-};
+const context = {
+  computer: { change: vi.fn(), now: 'cloud' },
+  conversationId: 1,
+  lastReply: 'foo',
+  model: { change: vi.fn(), name: 'bar' },
+  newChat: vi.fn(),
+  sideChat: vi.fn(),
+} satisfies CommandContext;
 
-function names(draft: string, available: CommandContext) {
-  return matchCommands(draft, available).map(({ name }) => name);
-}
+const names = (available: CommandContext) =>
+  commandsFor(available).map(({ name }) => name);
 
 test('commands are offered only where they apply', () => {
-  const context = { conversationId: 1, lastReply: 'foo', newChat: vi.fn() };
-
   expect([
-    names('/', context),
-    names('/co', context),
-    names('/', { ...none, conversationId: 1 }),
-    names('/', none),
-    names('foo /', context),
+    names(context),
+    names({ ...context, computer: { change: vi.fn(), now: 'mac' } })[3],
+    names({ conversationId: 1 }),
+    names({}),
   ]).toEqual([
-    ['compact', 'copy', 'new'],
-    ['compact', 'copy'],
-    ['compact'],
-    [],
+    [
+      'Summarize this chat',
+      'Copy the last answer',
+      'Ask on the side',
+      'Switch to your Mac',
+      'Change the model',
+      'Start a new chat',
+    ],
+    'Switch to Lab’s computer',
+    ['Summarize this chat'],
     [],
   ]);
 });
 
-test('copy and new act on the chat', async () => {
+test('commands act on the chat', async () => {
   const write = vi
     .spyOn(navigator.clipboard, 'writeText')
     .mockResolvedValue(undefined);
 
-  const newChat = vi.fn();
+  const { newChat, sideChat } = context;
 
-  const context = { conversationId: 1, lastReply: 'foo', newChat };
+  const messages = [];
 
-  const run = (name: string) =>
-    matchCommands(`/${name}`, context)[0]?.run(context);
+  for (const { id, run } of commandsFor(context)) {
+    if (id !== 'compact') {
+      messages.push(await run());
+    }
+  }
 
-  expect([await run('copy'), await run('new')]).toEqual([
-    'Copied the last reply.',
-    undefined,
-  ]);
-
-  expect([write.mock.calls, newChat.mock.calls]).toEqual([[['foo']], [[]]]);
+  expect({
+    calls: [
+      write,
+      sideChat,
+      context.computer.change,
+      context.model.change,
+      newChat,
+    ].map(({ mock }) => mock.calls),
+    messages,
+  }).toEqual({
+    calls: [[['foo']], [[]], [[]], [[]], [[]]],
+    messages: [
+      'Copied the last answer.',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
+  });
 });

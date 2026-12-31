@@ -1,75 +1,126 @@
 import { copyText } from '@/lib/clipboard';
 import { compactConversation } from '@/lib/data/chat-requests';
-import { Copy, type LucideIcon, Shrink, SquarePen } from 'lucide-react';
+import type { ComputerPlace } from '@lab/protocol/details';
+import {
+  Bot,
+  Copy,
+  Laptop,
+  type LucideIcon,
+  MessageSquarePlus,
+  Monitor,
+  Shrink,
+  SquarePen,
+} from 'lucide-react';
 
 export type CommandContext = {
-  conversationId: number | undefined;
-  lastReply: string | undefined;
-  newChat: (() => void) | undefined;
+  computer?: { change: () => void; now: ComputerPlace };
+  conversationId?: number;
+  lastReply?: string;
+  model?: { change: () => void; name: string };
+  newChat?: () => void;
+  sideChat?: () => void;
 };
 
-export type SlashCommand = {
-  available: (context: CommandContext) => boolean;
-  description: string;
+export type Command = {
+  detail?: string;
   icon: LucideIcon;
+  id: string;
   name: string;
-  run: (context: CommandContext) => Promise<string | undefined>;
+  run: () => Promise<string | undefined>;
+  words: readonly string[];
 };
 
-const commands: readonly SlashCommand[] = [
-  {
-    available: ({ conversationId }) => conversationId !== undefined,
-    description: 'Summarize earlier messages to free up context',
-    icon: Shrink,
-    name: 'compact',
-    run: async ({ conversationId }) => {
-      if (conversationId === undefined) {
+const moves = {
+  cloud: {
+    detail: 'Now on Lab’s computer',
+    icon: Laptop,
+    name: 'Switch to your Mac',
+  },
+  mac: {
+    detail: 'Now on your Mac',
+    icon: Monitor,
+    name: 'Switch to Lab’s computer',
+  },
+};
+
+export function commandsFor({
+  computer,
+  conversationId,
+  lastReply,
+  model,
+  newChat,
+  sideChat,
+}: CommandContext): Command[] {
+  const commands: (Command | false)[] = [
+    conversationId !== undefined && {
+      detail: 'Makes room when a chat gets long',
+      icon: Shrink,
+      id: 'compact',
+      name: 'Summarize this chat',
+      run: async () => {
+        await compactConversation(conversationId);
+
+        return 'Summarizing this chat.';
+      },
+      words: ['compact', 'shorten'],
+    },
+    lastReply !== undefined && {
+      icon: Copy,
+      id: 'copy',
+      name: 'Copy the last answer',
+      run: async () => {
+        await copyText(lastReply);
+
+        return 'Copied the last answer.';
+      },
+      words: ['clipboard', 'reply'],
+    },
+    sideChat !== undefined && {
+      detail: 'Stays out of this chat',
+      icon: MessageSquarePlus,
+      id: 'side',
+      name: 'Ask on the side',
+      run: async () => {
+        sideChat();
+
         return undefined;
-      }
-
-      await compactConversation(conversationId);
-
-      return 'Compacting this chat.';
+      },
+      words: ['side'],
     },
-  },
-  {
-    available: ({ lastReply }) => lastReply !== undefined,
-    description: 'Copy the last reply',
-    icon: Copy,
-    name: 'copy',
-    run: async ({ lastReply }) => {
-      if (lastReply === undefined) {
+    computer !== undefined && {
+      ...moves[computer.now],
+      id: 'computer',
+      run: async () => {
+        computer.change();
+
         return undefined;
-      }
-
-      await copyText(lastReply);
-
-      return 'Copied the last reply.';
+      },
+      words: ['computer', 'cloud', 'mac'],
     },
-  },
-  {
-    available: ({ newChat }) => newChat !== undefined,
-    description: 'Start a new chat',
-    icon: SquarePen,
-    name: 'new',
-    run: async ({ newChat }) => {
-      newChat?.();
+    model !== undefined && {
+      detail: `Now ${model.name}`,
+      icon: Bot,
+      id: 'model',
+      name: 'Change the model',
+      run: async () => {
+        model.change();
 
-      return undefined;
+        return undefined;
+      },
+      words: ['model', 'thinking'],
     },
-  },
-];
+    newChat !== undefined && {
+      icon: SquarePen,
+      id: 'new',
+      name: 'Start a new chat',
+      run: async () => {
+        newChat();
 
-export function matchCommands(draft: string, context: CommandContext) {
-  const match = /^\/(\S*)$/.exec(draft);
+        return undefined;
+      },
+      words: ['new', 'clear'],
+    },
+  ];
 
-  if (!match) {
-    return [];
-  }
-
-  const query = (match[1] ?? '').toLowerCase();
-
-  return commands.filter(
-    (command) => command.available(context) && command.name.startsWith(query)
-  );
+  return commands.filter((command) => command !== false);
 }

@@ -143,6 +143,7 @@ export function useModelMenu(
 export type Picker = {
   again?: () => void;
   menu: ReturnType<typeof useModelMenu>;
+  onCloseAutoFocus?: (event: Event) => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   thinking: boolean;

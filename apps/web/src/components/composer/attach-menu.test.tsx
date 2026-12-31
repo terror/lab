@@ -80,7 +80,7 @@ test('on a phone the attach menu opens as a sheet', async () => {
       'Files',
       'foo',
       'Add from library',
-      'Use a skill',
+      'Use a skill or action',
       'Make an app that remembers',
       'Run something every morning',
       'Compare options side by side',
@@ -182,19 +182,22 @@ test('a starter fills the message and selects its blank', async () => {
   expect(window.getSelection()?.toString()).toBe('…');
 });
 
-test('a skill from the menu shows in the message until it is removed', async () => {
+test('a skill picked from the menu shows in the message until it is removed', async () => {
   stubMenu();
 
   const { screen } = await renderWithQuery(<Drafting />);
 
   await screen.getByRole('button', { name: 'Add to your message' }).click();
-  await screen.getByRole('menuitem', { name: 'Use a skill' }).click();
-  await screen.getByRole('menuitem', { name: 'baz' }).click();
+  await screen
+    .getByRole('menuitem', { name: /^Use a skill or action/ })
+    .click();
+  await screen.getByRole('option', { name: 'baz' }).click();
 
   const chosen = screen.getByRole('button', { name: 'Remove baz' });
 
   await expect.element(chosen).toBeVisible();
   await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('');
 
   await chosen.click();
 
@@ -202,22 +205,27 @@ test('a skill from the menu shows in the message until it is removed', async () 
   await expect.element(screen.getByLabelText('Message')).toHaveFocus();
 });
 
-test('on a phone the sheet lists your skills', async () => {
+test('on a phone skills and actions open from the sheet and from a button', async () => {
   stubMenu();
   onPhone();
 
   const { screen } = await renderWithQuery(<Drafting />);
 
-  await screen.getByRole('button', { name: 'Add to your message' }).click();
-  await screen.getByRole('button', { name: 'Use a skill' }).click();
-  await screen.getByRole('button', { name: 'Back' }).click();
-  await screen.getByRole('button', { name: 'Use a skill' }).click();
-  await screen.getByRole('button', { name: 'baz' }).click();
+  const option = screen.getByRole('option', { name: 'baz' });
+  const slash = screen.getByRole('button', { name: 'Use a skill or action' });
 
-  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
-  await expect
-    .element(screen.getByRole('button', { name: 'Remove baz' }))
-    .toBeVisible();
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Use a skill or action' })
+    .click();
+  await expect.element(option).toBeVisible();
+
+  await userEvent.keyboard('{Backspace}');
+  await expect.element(option).not.toBeInTheDocument();
+
+  await slash.click();
+  await expect.element(option).toBeVisible();
 });
 
 test('adding from the library closes it while the file is still being read', async () => {

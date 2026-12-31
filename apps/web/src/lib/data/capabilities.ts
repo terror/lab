@@ -94,10 +94,10 @@ export function useSampleSupport(enabled: boolean) {
   return useQuery({ ...capabilitiesQueryOptions, enabled });
 }
 
-export function useStarters() {
-  const { data } = useSampleSupport(true);
+export function useStarters(enabled = true) {
+  const { data } = useSampleSupport(enabled);
 
-  if (!data) {
+  if (!enabled || !data) {
     return [];
   }
 

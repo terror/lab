@@ -1,6 +1,7 @@
 import { ChatNow } from '@/components/asks/chat-now';
 import { Composer } from '@/components/composer/composer';
 import { useChatComposer } from '@/lib/chat/chat-composer';
+import { useNewChat } from '@/lib/chat/new-chat';
 import { askLab } from '@lab/protocol/mentions';
 import { useEffect, useState } from 'react';
 
@@ -24,6 +25,8 @@ export function AppComposer({
   );
   const { attachments, draft, inputRef, onSkillChange, quotes } = composer;
 
+  const newChat = useNewChat();
+
   const skill = shared ? undefined : composer.skill;
 
   const [blank] = useState(draft === '');
@@ -39,6 +42,7 @@ export function AppComposer({
       <ChatNow id={conversationId} />
       <Composer
         {...composer}
+        commandContext={{ conversationId, newChat }}
         model={undefined}
         onSubmit={(content) => send({ attachments, content, quotes, skill })}
         onSkillChange={shared ? undefined : onSkillChange}

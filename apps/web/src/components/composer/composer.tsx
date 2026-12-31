@@ -1,13 +1,10 @@
-import { AttachMenu } from '@/components/composer/attach-menu';
+import { AttachMenu, slashLabel } from '@/components/composer/attach-menu';
 import {
   attachmentLimitMessage,
   useAttachmentIntake,
 } from '@/components/composer/attachment-intake';
 import { AttachmentPreviews } from '@/components/composer/attachment-previews';
-import {
-  CommandMenu,
-  useCommandMenu,
-} from '@/components/composer/command-menu';
+import { typeInto, useCaret } from '@/components/composer/caret';
 import {
   AskLabButton,
   DictateButton,
@@ -30,21 +27,33 @@ import {
 import { ModelPicker } from '@/components/composer/model-picker';
 import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
+import { SlashMenu, useSlashMenu } from '@/components/composer/slash-menu';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
-import type { CommandContext, SlashCommand } from '@/lib/chat/commands';
+import { IconButton } from '@/components/ui/icon-button';
+import {
+  type Command,
+  type CommandContext,
+  commandsFor,
+} from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import { type Delivery, pendingDelivery } from '@/lib/chat/dictation-state';
 import type { Speaker } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
-import { type ModelChoice, useAnsweringModel } from '@/lib/data/models';
+import { useComputerSwitch } from '@/lib/data/computer';
+import {
+  type ModelChoice,
+  useAnsweringModel,
+  useModelName,
+} from '@/lib/data/models';
 import { usePreference } from '@/lib/data/preferences';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { focusBlank } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useMediaQuery, usePhone } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
 import { asksLab, toggleLab } from '@lab/protocol/mentions';
 import type { FollowUp } from '@lab/protocol/preferences';
+import { Slash } from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
@@ -66,11 +75,7 @@ const nobody: Speaker[] = [];
 
 const ignoreQuotes = () => undefined;
 
-const noCommandContext: CommandContext = {
-  conversationId: undefined,
-  lastReply: undefined,
-  newChat: undefined,
-};
+const noCommandContext: CommandContext = {};
 
 const deferred = {
   answer: { hint: 'Answer Lab’s question', label: 'Answer' },
@@ -87,6 +92,18 @@ function deferral(answering: boolean, asking: boolean, followUp: FollowUp) {
   }
 
   return asking ? deferred[followUp] : deferred.say;
+}
+
+async function runCommand(command: Command) {
+  try {
+    const message = await command.run();
+
+    if (message) {
+      notify(message);
+    }
+  } catch (failure) {
+    notifyError(failure instanceof Error ? failure.message : String(failure));
+  }
 }
 
 export function Composer({
@@ -154,7 +171,15 @@ export function Composer({
     []
   );
 
+  const phone = usePhone();
+  const [pickingModel, setPickingModel] = useState(false);
+  const [modelByCommand, setModelByCommand] = useState(false);
+
   const { model } = answeringModel;
+
+  const modelName = useModelName(model);
+
+  const switchComputer = useComputerSwitch(computer);
 
   const content = draft.trim();
 
@@ -254,30 +279,66 @@ export function Composer({
     }
   }, [pending, waiting, written]);
 
-  const runCommand = async (command: SlashCommand) => {
-    onDraftChange('');
-
-    try {
-      const message = await command.run(commandContext);
-
-      if (message) {
-        notify(message);
-      }
-    } catch (failure) {
-      notifyError(failure instanceof Error ? failure.message : String(failure));
-    }
+  const onStarter = (prompt: string) => {
+    flushSync(() => onDraftChange(prompt));
+    focusBlank(field.current);
   };
 
-  const commands = useCommandMenu(
-    draft,
-    commandContext,
-    (command) => void runCommand(command)
-  );
+  const onSkill = (name: string) => {
+    onSkillChange?.(name);
+    field.current?.focus();
+  };
 
-  const mentions = useMentionMenu(draft, shared ? people : undefined);
+  const changeModel = () => {
+    setModelByCommand(true);
+    setPickingModel(true);
+  };
+
+  const { caret, onCaret, onLeave } = useCaret(draft);
+
+  const skilled = onSkillChange !== undefined && !shared;
+
+  const slash = useSlashMenu({
+    caret,
+    commands: commandsFor({
+      ...commandContext,
+      computer: switchComputer,
+      model:
+        onModelChange && modelName !== undefined
+          ? { change: changeModel, name: modelName }
+          : undefined,
+    }),
+    draft,
+    focused,
+    onCommand: (command) => void runCommand(command),
+    onIdea:
+      starters && !answering && commandContext.conversationId === undefined
+        ? onStarter
+        : undefined,
+    onSkill: skilled ? onSkill : undefined,
+  });
+
+  const mentions = useMentionMenu(draft, caret, shared ? people : undefined);
+
+  const menuRoom = slash.open || mentions.open ? caret?.room : undefined;
+
+  const onSlash = () => {
+    const box = field.current;
+
+    if (!box) {
+      return;
+    }
+
+    box.focus();
+
+    const at = box.selectionEnd || draft.length;
+    const gap = /\S$/.test(draft.slice(0, at)) ? ' ' : '';
+
+    typeInto(box, `${gap}/`, at, at);
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (commands.onKeyDown(event) || mentions.onKeyDown(event)) {
+    if (slash.onKeyDown(event) || mentions.onKeyDown(event)) {
       return;
     }
 
@@ -310,16 +371,6 @@ export function Composer({
     }
   };
 
-  const onStarter = (prompt: string) => {
-    flushSync(() => onDraftChange(prompt));
-    focusBlank(field.current);
-  };
-
-  const onSkill = (name: string) => {
-    onSkillChange?.(name);
-    field.current?.focus();
-  };
-
   const onFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     send('submit');
@@ -327,12 +378,16 @@ export function Composer({
 
   return (
     <form onSubmit={onFormSubmit} className='relative w-full'>
-      <CommandMenu menu={commands} />
-      <MentionMenu menu={mentions} />
       <div
-        className='flex flex-col rounded-3xl border bg-card shadow-sm focus-ring-within'
+        className={cn(
+          'relative flex flex-col rounded-3xl border bg-card shadow-sm',
+          !menuRoom && 'focus-ring-within',
+          menuRoom && (menuRoom.below ? 'rounded-b-none' : 'rounded-t-none')
+        )}
         data-slot='composer-box'
       >
+        <SlashMenu caret={caret} menu={slash} />
+        <MentionMenu caret={caret} menu={mentions} />
         <ComposerQuotes onQuotesChange={onQuotesChange} quotes={quotes} />
         {skill !== undefined && (
           <ComposerSkill
@@ -348,19 +403,20 @@ export function Composer({
         <div className='relative flex flex-col'>
           {shared && <DraftMarks people={people} ref={marks} text={draft} />}
           <AutosizeTextarea
-            {...commands.textbox}
+            {...slash.textbox}
             {...mentions.textbox}
             aria-label='Message'
             className={cn(
               'relative max-h-72 resize-none bg-transparent px-5 pt-4 pb-2 leading-snug placeholder:text-muted-foreground',
-              tips && 'placeholder:text-transparent'
+              tips && 'placeholder:text-transparent',
+              menuRoom && 'outline-none'
             )}
             maxRows={12}
             minRows={1}
             aria-description={tip}
             onBlur={() => {
               setFocused(false);
-              mentions.onLeave();
+              onLeave();
             }}
             onChange={(event) => {
               if (listening) {
@@ -368,7 +424,7 @@ export function Composer({
               }
 
               onDraftChange(event.target.value);
-              mentions.onCaret(event.target);
+              onCaret(event.target);
             }}
             onFocus={() => setFocused(true)}
             onKeyDown={onKeyDown}
@@ -378,15 +434,16 @@ export function Composer({
                 marks.current.scrollTop = currentTarget.scrollTop;
               }
             }}
-            onSelect={({ currentTarget }) => mentions.onCaret(currentTarget)}
+            onSelect={({ currentTarget }) => onCaret(currentTarget)}
             placeholder={placeholder}
             ref={field}
             value={draft}
           />
           {tips && draft === '' && <Placeholder text={tip ?? placeholder} />}
         </div>
-        <div className='flex items-center gap-2 px-3 pb-3'>
+        <div className='flex items-center gap-2 px-3 pb-3 pointer-coarse:gap-3'>
           <AttachMenu
+            blank={content === ''}
             background={
               onBackground && {
                 disabled: blocked,
@@ -394,11 +451,21 @@ export function Composer({
               }
             }
             intake={intake}
-            onSkill={onSkillChange && !shared ? onSkill : undefined}
+            onSlash={content === '' || skilled ? onSlash : undefined}
             onStarter={
               starters && !answering && content === '' ? onStarter : undefined
             }
           />
+          {phone && (content === '' || slash.open) && (
+            <IconButton
+              className='rounded-full'
+              label={slashLabel}
+              onClick={onSlash}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              <Slash aria-hidden='true' />
+            </IconButton>
+          )}
           {computer && <ComputerPicker {...computer} />}
           {shared && !answering && (
             <AskLabButton
@@ -408,7 +475,21 @@ export function Composer({
           )}
           <div className='ml-auto flex min-w-0 items-center gap-2 pointer-coarse:gap-3'>
             {!drafting && onModelChange && (
-              <ModelPicker onChange={onModelChange} value={model} />
+              <ModelPicker
+                onChange={onModelChange}
+                onCloseAutoFocus={(event) => {
+                  if (modelByCommand) {
+                    event.preventDefault();
+                    field.current?.focus();
+                  }
+                }}
+                onOpenChange={(open) => {
+                  setModelByCommand((current) => current && !open);
+                  setPickingModel(open);
+                }}
+                open={pickingModel}
+                value={model}
+              />
             )}
             {dictation.supported && (!drafting || listening || writing) && (
               <DictateButton

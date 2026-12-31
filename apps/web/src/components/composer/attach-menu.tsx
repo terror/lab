@@ -15,9 +15,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
@@ -45,14 +42,16 @@ import {
   Paperclip,
   Plus,
   SendHorizontal,
-  WandSparkles,
+  Slash,
 } from 'lucide-react';
-import { Suspense, useRef, useState } from 'react';
+import { type ReactNode, Suspense, useRef, useState } from 'react';
 
 const LibraryPicker = lazyPage(
   () => import('@/components/composer/library-picker'),
   'LibraryPicker'
 );
+
+export const slashLabel = 'Use a skill or action';
 
 type Action = { icon: LucideIcon; label: string; run: () => void };
 
@@ -62,11 +61,13 @@ type Upload = { accept?: string; camera?: boolean };
 
 type MenuProps = {
   background: Background | undefined;
+  blank: boolean;
   full: boolean;
+  locked: boolean;
   onCloseAutoFocus: (event: Event) => void;
   onLibrary: () => void;
   onOpenChange: (open: boolean) => void;
-  onSkill: ((name: string) => void) | undefined;
+  onSlash: (() => void) | undefined;
   onStarter: ((prompt: string) => void) | undefined;
   onUpload: (upload: Upload) => void;
   open: boolean;
@@ -91,28 +92,20 @@ function MenuRecents({ picks }: { picks: Picks }) {
   return recents.length > 0 && <RecentMenuItems recents={recents} />;
 }
 
-function MenuSkills({ onSkill }: { onSkill: (name: string) => void }) {
-  const { data } = useQuery(skillsQueryOptions);
+function WithSkills({
+  blank,
+  children,
+}: {
+  blank: boolean;
+  children: ReactNode;
+}) {
+  const { data } = useQuery({ ...skillsQueryOptions, enabled: !blank });
 
-  if (!data?.skills.length) {
+  if (!blank && !data?.skills.length) {
     return null;
   }
 
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <WandSparkles aria-hidden='true' />
-        Use a skill
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className='max-h-80 max-w-76 overflow-y-auto'>
-        {data.skills.map(({ id, name }) => (
-          <DropdownMenuItem key={id} onSelect={() => onSkill(name)}>
-            <span className='truncate'>{name}</span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  );
+  return children;
 }
 
 function MenuStarters({ onStarter }: { onStarter: (prompt: string) => void }) {
@@ -140,11 +133,13 @@ function MenuStarters({ onStarter }: { onStarter: (prompt: string) => void }) {
 
 function AttachDropdown({
   background,
+  blank,
   full,
+  locked,
   onCloseAutoFocus,
   onLibrary,
   onOpenChange,
-  onSkill,
+  onSlash,
   onStarter,
   onUpload,
   open,
@@ -153,7 +148,7 @@ function AttachDropdown({
   return (
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger asChild>
-        <MenuButton disabled={full && !background && !onSkill} />
+        <MenuButton disabled={locked} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'
@@ -170,7 +165,15 @@ function AttachDropdown({
           <LibraryBig aria-hidden='true' />
           Add from library
         </DropdownMenuItem>
-        {onSkill && <MenuSkills onSkill={onSkill} />}
+        {onSlash && (
+          <WithSkills blank={blank}>
+            <DropdownMenuItem onSelect={onSlash}>
+              <Slash aria-hidden='true' />
+              {slashLabel}
+              <DropdownMenuShortcut>/</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          </WithSkills>
+        )}
         {onStarter && <MenuStarters onStarter={onStarter} />}
         {background && !onStarter && (
           <>
@@ -250,103 +253,38 @@ function SheetStarters({ onStarter }: { onStarter: (prompt: string) => void }) {
   );
 }
 
-function SheetSkills({
-  onBack,
-  onSkill,
-}: {
-  onBack: () => void;
-  onSkill: (name: string) => void;
-}) {
-  const { data } = useQuery(skillsQueryOptions);
-
-  return (
-    <>
-      <AttachSheetHeader
-        action='Back'
-        description='Pick a skill for this message'
-        onAction={onBack}
-        title='Use a skill'
-      />
-      <ul className='max-h-80 overflow-y-auto px-4 pt-1 pb-4'>
-        {data?.skills.map(({ id, name }) => (
-          <SheetAction
-            key={id}
-            icon={WandSparkles}
-            label={name}
-            run={() => onSkill(name)}
-          />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function AttachSheetHeader({
-  action,
-  description,
-  onAction,
-  title,
-}: {
-  action: string;
-  description: string;
-  onAction: () => void;
-  title: string;
-}) {
-  return (
-    <SheetHeader className='flex-row items-center justify-between pt-2 pb-2'>
-      <SheetTitle>{title}</SheetTitle>
-      <SheetDescription className='sr-only'>{description}</SheetDescription>
-      <Button
-        className='-mr-2 h-11'
-        onClick={onAction}
-        type='button'
-        variant='ghost'
-      >
-        {action}
-      </Button>
-    </SheetHeader>
-  );
-}
-
 function AttachSheetBody({
   background,
+  blank,
   full,
   onLibrary,
   onOpenChange,
-  onSkill,
+  onSlash,
   onStarter,
   onUpload,
   picks,
-}: Omit<MenuProps, 'onCloseAutoFocus' | 'open'>) {
-  const { data } = useQuery({
-    ...skillsQueryOptions,
-    enabled: onSkill !== undefined,
-  });
-
-  const [choosing, setChoosing] = useState(false);
-
+}: Omit<MenuProps, 'locked' | 'onCloseAutoFocus' | 'open'>) {
   const choose = (run: () => void) => () => {
     onOpenChange(false);
     run();
   };
 
-  if (choosing && onSkill) {
-    return (
-      <SheetSkills
-        onBack={() => setChoosing(false)}
-        onSkill={(name) => choose(() => onSkill(name))()}
-      />
-    );
-  }
-
   return (
     <>
-      <AttachSheetHeader
-        action='Done'
-        description='Add photos and files'
-        onAction={() => onOpenChange(false)}
-        title='Add to your message'
-      />
+      <SheetHeader className='flex-row items-center justify-between pt-2 pb-2'>
+        <SheetTitle>Add to your message</SheetTitle>
+        <SheetDescription className='sr-only'>
+          Add photos and files
+        </SheetDescription>
+        <Button
+          className='-mr-2 h-11'
+          onClick={() => onOpenChange(false)}
+          type='button'
+          variant='ghost'
+        >
+          Done
+        </Button>
+      </SheetHeader>
       <div className='grid grid-cols-3 gap-2 px-4'>
         {uploads.map(({ icon: Icon, label, upload }) => (
           <Button
@@ -370,12 +308,14 @@ function AttachSheetBody({
           label='Add from library'
           run={choose(onLibrary)}
         />
-        {onSkill && data && data.skills.length > 0 && (
-          <SheetAction
-            icon={WandSparkles}
-            label='Use a skill'
-            run={() => setChoosing(true)}
-          />
+        {onSlash && (
+          <WithSkills blank={blank}>
+            <SheetAction
+              icon={Slash}
+              label={slashLabel}
+              run={choose(onSlash)}
+            />
+          </WithSkills>
         )}
         {onStarter && (
           <SheetStarters
@@ -398,13 +338,11 @@ function AttachSheetBody({
   );
 }
 
-function AttachSheet({ onCloseAutoFocus, open, ...props }: MenuProps) {
-  const { background, full, onOpenChange, onSkill } = props;
-
+function AttachSheet({ locked, onCloseAutoFocus, open, ...props }: MenuProps) {
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
+    <Sheet onOpenChange={props.onOpenChange} open={open}>
       <SheetTrigger asChild>
-        <MenuButton disabled={full && !background && !onSkill} />
+        <MenuButton disabled={locked} />
       </SheetTrigger>
       <SheetContent
         className='gap-0 rounded-t-dialog'
@@ -420,13 +358,15 @@ function AttachSheet({ onCloseAutoFocus, open, ...props }: MenuProps) {
 
 export function AttachMenu({
   background,
+  blank,
   intake,
-  onSkill,
+  onSlash,
   onStarter,
 }: {
   background?: Background;
+  blank: boolean;
   intake: ReturnType<typeof useAttachmentIntake>;
-  onSkill?: (name: string) => void;
+  onSlash?: () => void;
   onStarter?: (prompt: string) => void;
 }) {
   const phone = usePhone();
@@ -506,7 +446,9 @@ export function AttachMenu({
       />
       <Menu
         background={background}
+        blank={blank}
         full={full}
+        locked={full && !background && !onSlash}
         onCloseAutoFocus={(event) => {
           const next = afterClose.current;
 
@@ -518,10 +460,10 @@ export function AttachMenu({
         }}
         onLibrary={openPicker}
         onOpenChange={changeOpen}
-        onSkill={
-          onSkill &&
-          ((name) => {
-            afterClose.current = () => onSkill(name);
+        onSlash={
+          onSlash &&
+          (() => {
+            afterClose.current = onSlash;
           })
         }
         onStarter={

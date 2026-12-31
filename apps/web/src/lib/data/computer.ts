@@ -1,4 +1,5 @@
 import { type DesktopDevice, desktop, inDesktopApp } from '@/lib/native';
+import type { ComputerPlace } from '@lab/protocol/details';
 import {
   type QueryClient,
   queryOptions,
@@ -37,6 +38,36 @@ export const computerPlacesQueryOptions = queryOptions({
   queryFn: ({ signal }) =>
     call(client.computer.places.$get(undefined, { init: { signal } })),
 });
+
+export function useComputerSwitch(
+  computer:
+    | {
+        disabled?: boolean;
+        onChange: (place: ComputerPlace) => void;
+        value: ComputerPlace;
+      }
+    | undefined
+) {
+  const { data } = useQuery({
+    ...computerPlacesQueryOptions,
+    enabled: computer !== undefined,
+  });
+
+  if (!computer || computer.disabled || !data?.cloud) {
+    return undefined;
+  }
+
+  const { onChange, value } = computer;
+
+  if (value === 'cloud' && !data.mac?.connected) {
+    return undefined;
+  }
+
+  return {
+    change: () => onChange(value === 'mac' ? 'cloud' : 'mac'),
+    now: value,
+  };
+}
 
 function shownDevice({ ask = true, ...device }: DesktopDevice) {
   return { ...device, ask };
