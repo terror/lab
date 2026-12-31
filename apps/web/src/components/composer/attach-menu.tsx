@@ -313,7 +313,7 @@ export function AttachMenu({
 
   const added = toggled.filter(({ id }) => !intake.chosen.has(id)).length;
 
-  const full = intake.room - added <= 0;
+  const full = intake.roomWithout(toggled) - added <= 0;
 
   const picks = {
     full,
