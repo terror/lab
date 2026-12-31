@@ -59,12 +59,7 @@ export async function runCommand(
   where: Where,
   {
     command,
-    onOutput,
-    onStart,
-    running,
-    signal,
-    sites,
-    timeoutMs,
+    ...options
   }: {
     command: string;
     onOutput: (chunk: string) => void;
@@ -93,17 +88,10 @@ export async function runCommand(
 
   started = Date.now();
 
-  const { exitCode, output } = await run(computer, command, {
-    onOutput,
-    onStart,
-    running,
-    signal,
-    sites,
-    timeoutMs,
-  });
+  const { exitCode, output } = await run(computer, command, options);
 
   return {
-    durationMs: Date.now() - (running?.startedAt ?? started),
+    durationMs: Date.now() - (options.running?.startedAt ?? started),
     exitCode,
     output,
   };
