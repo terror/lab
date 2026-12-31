@@ -394,7 +394,7 @@ test('you can change a task yourself, and its description follows', async () => 
   });
 });
 
-test('a task with no runs left can be paused but not resumed', async () => {
+test('a task with no runs left can be paused and changed but not resumed', async () => {
   const headers = await signIn();
 
   const id = await chat(headers, { content: 'foo' });
@@ -413,11 +413,26 @@ test('a task with no runs left can be paused but not resumed', async () => {
 
   const paused = await change(false);
 
+  script(
+    toolCall(
+      'schedule_update',
+      { id: finished?.id ?? 0, prompt: 'qux' },
+      'foo'
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  await answered(headers, [['foo', 'approved']]);
+
+  const [changed] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
   expect({
     paused: [paused.status, paused.body.task?.enabled],
+    prompt: changed.prompt,
     resumed: await change(true),
   }).toEqual({
     paused: [200, false],
+    prompt: 'qux',
     resumed: {
       body: { error: 'Invalid schedule: it never runs.' },
       status: 400,
