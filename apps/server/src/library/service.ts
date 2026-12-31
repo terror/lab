@@ -15,7 +15,7 @@ import {
 } from '../core/records';
 import { queryRows } from '../core/rows';
 import { words } from '../core/text';
-import { officeTypes, uploadThumbnail } from '../files/previews';
+import { officeTypes } from '../files/previews';
 import { lineage, openItem, shownIn, within } from '../transcript/lineage';
 import { flushLibrary } from './items';
 
@@ -245,15 +245,6 @@ export async function itemUpload(id: number, userId: string) {
     .where(and(eq(table.id, id), openItem(userId)));
 
   return row;
-}
-
-export async function itemThumbnail(id: number, userId: string) {
-  const [row] = await db
-    .select({ uploadId: table.uploadId })
-    .from(table)
-    .where(and(eq(table.id, id), openItem(userId)));
-
-  return row?.uploadId ? uploadThumbnail(row.uploadId) : undefined;
 }
 
 export async function itemImage(id: number, userId: string) {

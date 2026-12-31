@@ -263,14 +263,9 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
 
   expect({
     download: await read(`/library/${first?.id}?download=1`),
-    original: await read(`/library/${first?.id}/original`),
     size: first?.size,
     rejected,
-    thumbnail: await read(`/library/${first?.id}/thumbnail`),
-    unlinked: [
-      second?.upload,
-      (await raw(headers, `/library/${second?.id}/original`)).status,
-    ],
+    unlinked: second?.upload,
     upload: first?.upload,
     uploaded: [
       await read(`/uploads/${mine.body.id}`),
@@ -279,7 +274,6 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
     ],
   }).toEqual({
     download: [200, 'application/pdf', 'foobar'],
-    original: [200, 'application/pdf', 'foobar'],
     size: 6,
     rejected: {
       body: {
@@ -287,8 +281,7 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
       },
       status: 400,
     },
-    thumbnail: [200, 'image/png', 'bar'],
-    unlinked: [null, 404],
+    unlinked: null,
     uploaded: [
       [200, 'application/pdf', 'foobar'],
       [200, 'image/png', 'bar'],

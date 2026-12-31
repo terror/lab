@@ -6,6 +6,7 @@ import {
   libraryThumbnailUrl,
   useRecentLibrary,
 } from '@/lib/data/library';
+import { uploadThumbnailUrl } from '@/lib/data/uploads';
 import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
@@ -44,10 +45,20 @@ function tileClass(chosen: boolean) {
   );
 }
 
+function thumbnailOf({ id, kind, upload }: LibraryItem) {
+  if (kind === 'image') {
+    return libraryThumbnailUrl(id);
+  }
+
+  return upload?.thumbnail ? uploadThumbnailUrl(upload.id) : undefined;
+}
+
 function Picture({ item }: { item: LibraryItem }) {
   const [failed, setFailed] = useState(false);
 
-  if (failed || (item.kind === 'file' && !item.upload?.thumbnail)) {
+  const src = thumbnailOf(item);
+
+  if (failed || !src) {
     return (
       <span className='flex size-full items-center justify-center text-xs font-medium text-muted-foreground'>
         {extension(item.name)}
@@ -64,7 +75,7 @@ function Picture({ item }: { item: LibraryItem }) {
       )}
       decoding='async'
       onError={() => setFailed(true)}
-      src={libraryThumbnailUrl(item.id)}
+      src={src}
     />
   );
 }

@@ -17,12 +17,8 @@ import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
 
-import {
-  type LibraryItem,
-  isBinary,
-  libraryItemUrl,
-  libraryOriginalUrl,
-} from './library';
+import { type LibraryItem, isBinary, libraryItemUrl } from './library';
+import { uploadUrl } from './uploads';
 
 export type { AttachedFile, Attachment };
 
@@ -107,11 +103,15 @@ export function fromWeb(
     : attachment;
 }
 
+function notLoaded(name: string) {
+  return new Error(`Couldn’t load ${name}. Try again.`);
+}
+
 async function fetchItem(url: string, name: string) {
   const response = await fetch(url).catch(() => undefined);
 
   if (!response?.ok) {
-    throw new Error(`Couldn’t load ${name}. Try again.`);
+    throw notLoaded(name);
   }
 
   return response;
@@ -123,11 +123,15 @@ async function readOriginal(
   onProgress?: (progress: ReadProgress) => void,
   room?: number
 ) {
-  const response = await fetchItem(libraryOriginalUrl(id), name);
+  if (!upload) {
+    throw notLoaded(name);
+  }
+
+  const response = await fetchItem(uploadUrl(upload.id), name);
 
   const attachments = await readAttachment(
     new File([await response.blob()], name, {
-      type: upload?.mimeType ?? undefined,
+      type: upload.mimeType ?? undefined,
     }),
     limit,
     onProgress,

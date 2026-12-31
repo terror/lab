@@ -1,5 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { type LibraryItem, libraryThumbnailUrl } from '@/lib/data/library';
+import { uploadThumbnailUrl } from '@/lib/data/uploads';
 import { spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
@@ -27,7 +28,13 @@ function FileTile({ item }: { item: LibraryItem }) {
   );
 }
 
-function DocumentTile({ item }: { item: LibraryItem }) {
+function DocumentTile({
+  item,
+  uploadId,
+}: {
+  item: LibraryItem;
+  uploadId: string;
+}) {
   const [failed, setFailed] = useState(false);
 
   if (failed) {
@@ -42,7 +49,7 @@ function DocumentTile({ item }: { item: LibraryItem }) {
         decoding='async'
         loading='lazy'
         onError={() => setFailed(true)}
-        src={libraryThumbnailUrl(item.id)}
+        src={uploadThumbnailUrl(uploadId)}
       />
       <span className='absolute top-3 left-3 rounded-md bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground'>
         {extension(item.name)}
@@ -64,7 +71,7 @@ function TileContent({
   switch (item.kind) {
     case 'file':
       return item.upload?.thumbnail ? (
-        <DocumentTile item={item} />
+        <DocumentTile item={item} uploadId={item.upload.id} />
       ) : (
         <FileTile item={item} />
       );

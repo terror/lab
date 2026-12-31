@@ -162,7 +162,6 @@ test('people in a shared chat can read it but not manage it, and nobody else can
     `${path}/artifacts/bar`,
     `${path}/artifacts/bar/state?key=foo`,
     `/library/${item}`,
-    `/library/${item}/original`,
     `/uploads/${uploadId}`,
   ];
 

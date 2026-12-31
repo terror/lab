@@ -30,7 +30,7 @@ test('pdfs with a thumbnail show their first page', async () => {
     await thumbnailOf({ id: 'baz', thumbnail: true }),
     await thumbnailOf({ id: 'baz', thumbnail: false }),
     await thumbnailOf(null),
-  ]).toEqual(['/api/library/1/thumbnail', undefined, undefined]);
+  ]).toEqual(['/api/uploads/baz/thumbnail', undefined, undefined]);
 });
 
 test('images show their small preview', async () => {
