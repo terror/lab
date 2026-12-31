@@ -19,12 +19,6 @@ export function callsOf(steps: readonly Step[]) {
   return steps.flatMap((step) => (step.kind === 'tool' ? [step.call] : []));
 }
 
-const cheers = {
-  done: 'run.done',
-  idle: undefined,
-  proud: 'run.proud',
-} as const;
-
 export function cheerOf(
   steps: readonly Step[],
   span: Span | undefined,
@@ -32,7 +26,7 @@ export function cheerOf(
 ) {
   const calls = callsOf(steps);
 
-  return cheers[cheerFor(worked(span, calls, results) ?? 0, calls.length)];
+  return cheerFor(worked(span, calls, results) ?? 0, calls.length);
 }
 
 export type Ask =
