@@ -19,7 +19,6 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Provider,
   connectProvider,
@@ -27,8 +26,6 @@ import {
 } from '@/lib/data/providers';
 import { withinSentence } from '@/lib/format';
 import { useState } from 'react';
-
-const fieldStatuses = [400];
 
 function kindGroups(providers: readonly Provider[]) {
   return [
@@ -198,18 +195,21 @@ export function useProviderForm(
     ...changed,
   };
 
-  const connect = useProviderUpdate(async ({ id }: Provider) => {
-    const { apiKey, ...settings } = values;
+  const connect = useProviderUpdate(
+    async ({ id }: Provider) => {
+      const { apiKey, ...settings } = values;
 
-    await connectProvider(id, {
-      method: 'api_key',
-      onlyNew,
-      ...(apiKey?.trim() && { apiKey }),
-      ...(Object.keys(settings).length > 0 && { settings }),
-    });
+      await connectProvider(id, {
+        method: 'api_key',
+        onlyNew,
+        ...(apiKey?.trim() && { apiKey }),
+        ...(Object.keys(settings).length > 0 && { settings }),
+      });
 
-    onSaved?.(id);
-  }, fieldStatuses);
+      onSaved?.(id);
+    },
+    { fields: { form: [400] } }
+  );
 
   return {
     change: (id: string, value: string) =>
@@ -219,7 +219,7 @@ export function useProviderForm(
       connect.reset();
     },
     connect,
-    error: fieldMessage(connect.error, fieldStatuses),
+    error: connect.fieldError('form'),
     ready:
       provider !== undefined &&
       !provider.fields.some(

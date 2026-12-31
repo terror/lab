@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { ListRow } from '@/components/ui/list-row';
 import { chatKeys, useConversationSummary } from '@/lib/data/conversations';
+import { useRefreshMutation } from '@/lib/data/mutations';
 import { usePresence } from '@/lib/data/presence';
 import {
   type ChatPerson,
@@ -19,7 +20,6 @@ import {
 } from '@/lib/data/sharing';
 import { notify } from '@/lib/feel/notify';
 import { useCurrentPath } from '@/lib/location';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
 
@@ -219,18 +219,15 @@ export function LeaveChat({
 }) {
   const navigate = useNavigate();
   const currentPath = useCurrentPath();
-  const queryClient = useQueryClient();
 
-  const leave = useMutation({
-    mutationFn: () => leaveChat(id),
+  const leave = useRefreshMutation(() => leaveChat(id), {
+    invalidate: [chatKeys.all],
     onSuccess: async () => {
       notify('You left the chat.');
 
       if (currentPath() === `/c/${id}`) {
         await navigate({ to: '/' });
       }
-
-      await queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
   });
 

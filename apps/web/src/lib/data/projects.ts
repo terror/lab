@@ -8,7 +8,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
 import { OPENING_FRESH_MS } from './conversations';
-import { invalidateAll, useRefreshMutation } from './mutations';
+import { useRefreshMutation } from './mutations';
 
 export type ListedProject = InferResponseType<
   typeof client.projects.$get,
@@ -74,9 +74,7 @@ export function useProjectSave<T>(
   onSaved?: (value: T) => void
 ) {
   return useRefreshMutation(mutationFn, {
-    onSuccess: async (_, queryClient, value) => {
-      await invalidateAll(queryClient, [projectsQueryOptions.queryKey]);
-      onSaved?.(value);
-    },
+    invalidate: [projectsQueryOptions.queryKey],
+    onSaved,
   });
 }

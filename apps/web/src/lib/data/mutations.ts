@@ -32,38 +32,53 @@ function useMounted() {
   return mounted;
 }
 
-export function useRefreshMutation<T = void, R = unknown>(
+export type SaveOptions<T, F extends string = never> = {
+  fields?: Record<F, readonly number[]>;
+  onSaved?: (value: T) => void;
+};
+
+export function useRefreshMutation<
+  T = void,
+  R = unknown,
+  F extends string = never,
+>(
   mutationFn: (value: T) => Promise<R>,
   {
-    fieldStatuses = [],
+    fields,
     gcTime,
     invalidate = [],
+    mutationKey,
     networkMode,
+    onSaved,
     onSuccess,
     scope,
     set,
-  }: {
-    fieldStatuses?: readonly number[];
+  }: SaveOptions<T, F> & {
     gcTime?: number;
     invalidate?: QueryKey[];
+    mutationKey?: QueryKey;
     networkMode?: NetworkMode;
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
     set?: DataTag<QueryKey, NoInfer<R>, Error>;
-  }
+  } = {}
 ) {
   const queryClient = useQueryClient();
   const mounted = useMounted();
   const serial = scope ?? (set && hashKey(set));
 
-  return useMutation({
+  const mutation = useMutation({
     gcTime,
     networkMode,
     meta: {
       shown: (error) =>
-        mounted.current && fieldMessage(error, fieldStatuses) !== undefined,
+        mounted.current &&
+        Object.values<readonly number[]>(fields ?? {}).some(
+          (statuses) => fieldMessage(error, statuses) !== undefined
+        ),
     },
     mutationFn,
+    mutationKey,
     onSuccess: async (result, value) => {
       if (set) {
         await queryClient.cancelQueries({ exact: true, queryKey: set });
@@ -72,14 +87,26 @@ export function useRefreshMutation<T = void, R = unknown>(
 
       return onSuccess?.(result, queryClient, value);
     },
-    onSettled: () => invalidateAll(queryClient, invalidate),
+    onSettled: async (_, error, value) => {
+      await invalidateAll(queryClient, invalidate);
+
+      if (!error) {
+        onSaved?.(value);
+      }
+    },
     scope: serial === undefined ? undefined : { id: serial },
   });
+
+  return {
+    ...mutation,
+    fieldError: (field: F) =>
+      fieldMessage(mutation.error, fields?.[field] ?? []),
+  };
 }
 
-export function useOneAtATime<R, E, T, C>(
-  mutation: UseMutationResult<R, E, T, C>
-): UseMutationResult<R, E, T, C> {
+export function useOneAtATime<R, E, T, C, F>(
+  mutation: UseMutationResult<R, E, T, C> & F
+): UseMutationResult<R, E, T, C> & F {
   const sending = useRef(false);
 
   const settled =
