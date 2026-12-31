@@ -107,7 +107,7 @@ export function Transcript({
                 renderUser(row)
               ) : (
                 <TranscriptRow
-                  failed={earlier.isError || gap.isError}
+                  failed={row.kind === 'gap' ? gap.isError : earlier.isError}
                   failure={row === failedReply ? failure : undefined}
                   live={row === last ? live : undefined}
                   loading={loading}
