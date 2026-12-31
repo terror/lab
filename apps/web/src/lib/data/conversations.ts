@@ -36,8 +36,6 @@ export const chatKeys = {
   summary: (id: number | undefined) => [...chats, 'summary', id],
 };
 
-export const OPENING_FRESH_MS = 5_000;
-
 export function refreshChatLists(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: chatKeys.lists });
 }
@@ -84,7 +82,6 @@ export function conversationsQueryOptions(
         ? previous
         : undefined,
     select: ({ pages }) => pages.flatMap(({ conversations }) => conversations),
-    staleTime: OPENING_FRESH_MS,
   });
 }
 
@@ -104,7 +101,6 @@ export function conversationSummaryQueryOptions(id: number | undefined) {
       id === undefined ? skipToken : ({ signal }) => loadSummary(id, signal),
     refetchInterval: ({ state }) => (state.data?.running ? 2_000 : false),
     retry: false,
-    staleTime: OPENING_FRESH_MS,
   });
 }
 
