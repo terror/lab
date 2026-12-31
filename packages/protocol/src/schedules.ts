@@ -174,7 +174,38 @@ export function zoneName(timezone: string) {
     : `${place.at(-1)?.replaceAll('_', ' ')} time`;
 }
 
+const ONCE = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
+
+export function onceAt(cron: string) {
+  const parts = ONCE.exec(cron)?.slice(1).map(Number);
+
+  if (!parts) {
+    return undefined;
+  }
+
+  const [year = 0, month = 0, day = 0, hour = 0, minute = 0] = parts;
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+    ? { date, hour, minute }
+    : undefined;
+}
+
+const onceDay = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'full',
+  timeZone: 'UTC',
+});
+
 export function scheduleWords(cron: string, timezone: string) {
+  const once = onceAt(cron);
+
+  if (once) {
+    const { date, hour, minute } = once;
+
+    return `Once on ${onceDay.format(date)} at ${clockTime(hour, minute)}, ${zoneName(timezone)}`;
+  }
+
   const [minute = '', hour = '', day = '', month = '', week = '', ...rest] =
     cron.trim().split(/\s+/);
 

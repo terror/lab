@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
@@ -18,6 +19,7 @@ import { TimeInput } from './time-input';
 import { type Timing, cronOf } from './timing';
 
 const kinds = [
+  { label: 'Once', value: 'once' },
   { label: 'Hourly', value: 'hourly' },
   { label: 'Daily', value: 'daily' },
   { label: 'Weekly', value: 'weekly' },
@@ -68,6 +70,7 @@ export function SchedulePicker({
   onChange,
   onZoneChange,
   original,
+  passed,
   timing,
   timezone,
 }: {
@@ -76,10 +79,11 @@ export function SchedulePicker({
   onChange: (timing: Timing) => void;
   onZoneChange: (timezone: string) => void;
   original: Timing['kind'];
+  passed: boolean;
   timing: Timing;
   timezone: string;
 }) {
-  const { date, days, kind, time } = timing;
+  const { date, days, kind, on, time } = timing;
 
   const cron = cronOf(timing);
 
@@ -120,6 +124,19 @@ export function SchedulePicker({
               />
             </Field>
           )}
+          {kind === 'once' && (
+            <Field>
+              <FieldLabel htmlFor='task-on'>Date</FieldLabel>
+              <Input
+                id='task-on'
+                onChange={(event) =>
+                  onChange({ ...timing, on: event.target.value })
+                }
+                type='date'
+                value={on ?? ''}
+              />
+            </Field>
+          )}
           <Field>
             <FieldLabel htmlFor='task-time'>Time</FieldLabel>
             <TimeInput
@@ -136,9 +153,10 @@ export function SchedulePicker({
           schedule.
         </FieldDescription>
       )}
-      {cron && (
+      {cron && !passed && (
         <FieldDescription>{scheduleWords(cron, timezone)}</FieldDescription>
       )}
+      {passed && <FieldError>Pick a time that hasn’t passed yet</FieldError>}
       {timed && here !== timezone && (
         <div>
           <Button

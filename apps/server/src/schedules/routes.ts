@@ -62,7 +62,9 @@ const takes = { id: 'task' };
 
 const shown = z.object({
   description: z.string(),
+  enabled: z.boolean(),
   id: z.number(),
+  lastRunAt: z.string().nullable(),
   nextRunAt: z.string().nullable(),
   timezone: z.string(),
   title: z.string(),
@@ -130,16 +132,25 @@ const taskDeletion = commands('Delete a scheduled task', z.undefined(), {
   takes,
 });
 
-function nextTime({ nextRunAt, timezone: timeZone }: z.infer<typeof shown>) {
-  return nextRunAt === null
-    ? 'Paused'
-    : new Intl.DateTimeFormat('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone,
-      })
-        .format(new Date(nextRunAt))
-        .replace('\u202f', ' ');
+function nextTime({
+  enabled,
+  lastRunAt,
+  nextRunAt,
+  timezone: timeZone,
+}: z.infer<typeof shown>) {
+  if (nextRunAt === null) {
+    const passed = lastRunAt === null ? 'Missed' : 'Done';
+
+    return enabled ? passed : 'Paused';
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  })
+    .format(new Date(nextRunAt))
+    .replace('\u202f', ' ');
 }
 
 const schedules = new Hono()

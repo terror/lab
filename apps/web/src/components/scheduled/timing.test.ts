@@ -20,6 +20,11 @@ test('common schedules can be picked, and unusual ones are custom', () => {
       '30 18 * * 0,1,2,3',
     ],
     ['0 9 28 * *', { date: 28, kind: 'monthly' }, '0 9 28 * *'],
+    [
+      '2027-01-31T18:30',
+      { kind: 'once', on: '2027-01-31', time: '18:30' },
+      '2027-01-31T18:30',
+    ],
     ['0 9 29 * *', {}],
     ['0 9 1 * 1', {}],
     ['0 9 * * 1#2', {}],
@@ -42,6 +47,7 @@ test('an unfinished schedule has no times to run', () => {
       { days: [], kind: 'weekly' },
       { date: 0, kind: 'monthly' },
       { date: 29, kind: 'monthly' },
+      { kind: 'once' },
     ].map((timing) => cronOf({ ...standard, ...timing } as Timing))
-  ).toEqual([undefined, undefined, undefined, undefined]);
+  ).toEqual([undefined, undefined, undefined, undefined, undefined]);
 });
