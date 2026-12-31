@@ -44,6 +44,7 @@ impl Test {
 
   pub(crate) fn elsewhere(mut self) -> Self {
     fs::remove_file(self.directory().join(".env")).unwrap();
+    fs::remove_file(self.directory().join("compose.yaml")).unwrap();
     self.elsewhere = true;
     self
   }
@@ -148,6 +149,14 @@ impl Test {
   pub(crate) fn status(self, code: i32) -> Self {
     self.install("curl");
     self.install("docker");
+
+    if self
+      .answers
+      .iter()
+      .any(|(command, _script)| command == "df")
+    {
+      self.install("df");
+    }
 
     let mut command = Command::new(self.directory().join("lab"));
 

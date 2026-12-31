@@ -8,6 +8,7 @@ pub(crate) struct Installation {
 
 impl Installation {
   const CLEAR_LINE: &str = "\u{1b}[2K";
+  const COMPOSE: &str = "compose.yaml";
   const COMPOSE_VARIABLES: [&str; 3] = ["COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME"];
   const HEALTH_TIMEOUT: Duration = Duration::from_secs(10);
   const ONE_OFF: &str = "label=com.docker.compose.oneoff=True";
@@ -78,10 +79,14 @@ impl Installation {
   }
 
   pub(crate) fn exists() -> bool {
-    Self::folder().is_ok_and(|folder| folder.join(Self::SETTINGS).exists())
+    Self::folder().is_ok_and(|folder| {
+      [Self::SETTINGS, Self::COMPOSE]
+        .iter()
+        .any(|name| folder.join(name).exists())
+    })
   }
 
-  pub(crate) fn folder() -> Result<Utf8PathBuf> {
+  fn find_folder() -> Result<Utf8PathBuf> {
     let executable = env::current_exe()
       .and_then(fs::canonicalize)
       .context(error::Folder)?;
@@ -93,6 +98,18 @@ impl Installation {
     folder.pop();
 
     Ok(folder)
+  }
+
+  pub(crate) fn folder() -> Result<Utf8PathBuf> {
+    static FOLDER: OnceLock<Utf8PathBuf> = OnceLock::new();
+
+    if let Some(folder) = FOLDER.get() {
+      return Ok(folder.clone());
+    }
+
+    let folder = Self::find_folder()?;
+
+    Ok(FOLDER.get_or_init(|| folder).clone())
   }
 
   pub(crate) fn healthy(&self) -> bool {
@@ -117,12 +134,19 @@ impl Installation {
     let directory = Self::folder()?;
 
     ensure! {
-      directory.join(Self::SETTINGS).exists(),
+      Self::exists(),
       error::Elsewhere,
     }
 
+    let path = directory.join(Self::SETTINGS);
+
+    ensure! {
+      path.exists(),
+      error::SettingsMissing { path },
+    }
+
     Ok(Self {
-      settings: Settings::load(directory.join(Self::SETTINGS))?,
+      settings: Settings::load(path)?,
       directory,
       lock: None,
     })

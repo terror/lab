@@ -32,7 +32,7 @@ impl Api {
   }
 
   pub(crate) fn answer(&self, chat: Id, after: u64) -> Result<AnswerEvents<BodyReader<'static>>> {
-    let body = read(
+    let body = self.read(
       self
         .request(
           self
@@ -47,7 +47,7 @@ impl Api {
   }
 
   pub(crate) fn delete(&self, path: &str) -> Result {
-    read(self.request(self.agent.delete(self.url(path))).call())?;
+    self.read(self.request(self.agent.delete(self.url(path))).call())?;
 
     Ok(())
   }
@@ -82,12 +82,14 @@ impl Api {
   }
 
   pub(crate) fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T> {
-    json(read(
-      self
-        .request(self.agent.get(self.url(path)))
-        .query_pairs(query.iter().copied())
-        .call(),
-    )?)
+    json(
+      self.read(
+        self
+          .request(self.agent.get(self.url(path)))
+          .query_pairs(query.iter().copied())
+          .call(),
+      )?,
+    )
   }
 
   pub(crate) fn open(installation: &Installation) -> Result<Self> {
@@ -114,12 +116,19 @@ impl Api {
     Ok(())
   }
 
+  fn read(&self, response: Result<Response<Body>, ureq::Error>) -> Result<Body> {
+    match succeed(response) {
+      Err(Error::SignedOut { .. }) if self.session.is_here() => error::SessionLost.fail(),
+      result => Ok(result?.into_body()),
+    }
+  }
+
   fn request<B>(&self, request: RequestBuilder<B>) -> RequestBuilder<B> {
     request.header("cookie", &self.session.cookie)
   }
 
   fn send(&self, request: RequestBuilder<WithBody>, body: &Value) -> Result<Body> {
-    read(
+    self.read(
       self
         .request(request)
         .content_type("application/json")
@@ -154,10 +163,6 @@ pub(crate) fn agent() -> Agent {
 
 fn json<T: DeserializeOwned>(body: Body) -> Result<T> {
   serde_json::from_reader(body.into_reader()).context(error::Response)
-}
-
-fn read(response: Result<Response<Body>, ureq::Error>) -> Result<Body> {
-  Ok(succeed(response)?.into_body())
 }
 
 fn secure_agent() -> Agent {
