@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 
 import { Trash } from './trash';
 
-test('trashed chats can be restored or deleted forever', async () => {
+test('a trashed chat can be restored, and the trash emptied', async () => {
   const fetch = stubFetch(({ pathname }) =>
     pathname === '/api/trash'
       ? Response.json({
