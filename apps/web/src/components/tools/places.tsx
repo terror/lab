@@ -5,7 +5,7 @@ import { plural } from '@/lib/format';
 import { LocateFixed, MapPin, MapPinned, Route } from 'lucide-react';
 
 import { counted, quoted, text } from './format';
-import { PreviewList } from './previews';
+import { listPreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 function around(value: unknown) {
@@ -54,15 +54,13 @@ export const placeRenderers = {
   place_search: {
     icon: MapPin,
     preview: ({ details }) =>
-      details && details.places.length > 0 ? (
-        <PreviewList
-          items={details.places.map(({ address, id, name }) => ({
-            key: id,
-            label: name,
-            meta: address,
-          }))}
-        />
-      ) : undefined,
+      listPreview(
+        details?.places.map(({ address, id, name }) => ({
+          key: id,
+          label: name,
+          meta: address,
+        }))
+      ),
     summary: ({ details }) => counted(details?.count, 'place'),
     title: ({ active, args }) =>
       `${active ? 'Finding places' : 'Found places'}${quoted(args.query)}${around(args.near)}`,

@@ -67,7 +67,7 @@ function PreviewRow({ chatId, href, label, meta, projectId }: PreviewItem) {
   );
 }
 
-export function PreviewList({ items }: { items: readonly PreviewItem[] }) {
+function PreviewList({ items }: { items: readonly PreviewItem[] }) {
   const shown = items.slice(0, PREVIEW_ITEMS);
 
   const rest = items.length - shown.length;
@@ -87,6 +87,10 @@ export function PreviewList({ items }: { items: readonly PreviewItem[] }) {
       )}
     </ul>
   );
+}
+
+export function listPreview(items: readonly PreviewItem[] | undefined) {
+  return items?.length ? <PreviewList items={items} /> : undefined;
 }
 
 export function PreviewPassage({ children }: { children: string }) {

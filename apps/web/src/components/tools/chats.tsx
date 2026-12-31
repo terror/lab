@@ -3,7 +3,7 @@ import { conversationTitle } from '@lab/protocol/chats';
 import { MessageSquareText, MessagesSquare } from 'lucide-react';
 
 import { counted, namedTitle, quoted, readRange, text } from './format';
-import { PreviewList, passagePreview } from './previews';
+import { listPreview, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 const chatTitle = namedTitle(
@@ -21,24 +21,15 @@ export const chatRenderers = {
   },
   chat_search: {
     icon: MessagesSquare,
-    preview: ({ details }) => {
-      const matches = details?.matches ?? [];
-
-      if (matches.length === 0) {
-        return undefined;
-      }
-
-      return (
-        <PreviewList
-          items={matches.map(({ id, title, updatedAt }) => ({
-            chatId: id,
-            key: String(id),
-            label: conversationTitle(title),
-            meta: shortDate(updatedAt),
-          }))}
-        />
-      );
-    },
+    preview: ({ details }) =>
+      listPreview(
+        details?.matches.map(({ id, title, updatedAt }) => ({
+          chatId: id,
+          key: String(id),
+          label: conversationTitle(title),
+          meta: shortDate(updatedAt),
+        }))
+      ),
     summary: ({ details }) => counted(details?.count, 'chat'),
     title: ({ active, args }) => {
       if (!active && !text(args.query)) {
