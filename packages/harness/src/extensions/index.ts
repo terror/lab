@@ -22,7 +22,6 @@ export {
 } from './artifacts/doc';
 export { applyEdits, artifactEdits } from './artifacts/edits';
 export { artifactId } from './artifacts/tools';
-export { DeadlineSandbox, workerSlots } from './codemode';
 export {
   type Connector,
   type ConnectorTool,
