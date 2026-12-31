@@ -32,7 +32,7 @@ function loadLists(sort: ConversationSort) {
 function loadShared() {
   return Promise.allSettled([
     queryClient.query({ ...chatPeopleQueryOptions, retry: false }),
-    queryClient.query({ ...sharedChatsQueryOptions, retry: false }),
+    queryClient.infiniteQuery({ ...sharedChatsQueryOptions, retry: false }),
   ]);
 }
 

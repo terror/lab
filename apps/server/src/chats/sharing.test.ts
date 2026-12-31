@@ -945,6 +945,30 @@ test('a suspended person keeps their shared chats when others change', async () 
   ).toEqual([other.id, suspended.id].toSorted());
 });
 
+test('shared chats come a page at a time', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const first = await share(owner, [member]);
+  const second = await share(owner, [member]);
+  const third = await share(owner, [member]);
+
+  const path = '/conversations/shared?limit=2';
+
+  const { body: page } = await call(member.headers, 'GET', path);
+
+  const { body: rest } = await call(
+    member.headers,
+    'GET',
+    `${path}&cursor=${page.next}`
+  );
+
+  expect(
+    [page, rest].map(({ chats }) => chats.map((row: { id: number }) => row.id))
+  ).toEqual([[third, second], [first]]);
+
+  expect(rest.next).toBeNull();
+});
+
 test('a chat list says which chats are shared', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
