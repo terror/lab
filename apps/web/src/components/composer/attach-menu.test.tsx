@@ -22,6 +22,7 @@ const replies: Record<string, unknown> = {
   '/api/capabilities': { ready: { images: false, web: false } },
   '/api/library': { items: [item], next: null },
   '/api/models': { default: null, models: [] },
+  '/api/skills': { skills: [{ id: 'baz', name: 'baz' }] },
 };
 
 function stubMenu() {
@@ -35,12 +36,15 @@ function stubMenu() {
 function Drafting() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [draft, setDraft] = useState('');
+  const [skill, setSkill] = useState<string>();
 
   return composer({
     attachments,
     draft,
     onAttachmentsChange: setAttachments,
     onDraftChange: setDraft,
+    onSkillChange: setSkill,
+    skill,
     starters: true,
   });
 }
@@ -76,6 +80,7 @@ test('on a phone the attach menu opens as a sheet', async () => {
       'Files',
       'foo',
       'Add from library',
+      'Use a skill',
       'Make an app that remembers',
       'Run something every morning',
       'Compare options side by side',
@@ -175,6 +180,44 @@ test('a starter fills the message and selects its blank', async () => {
   await expect.element(message).toHaveValue('Every weekday at 8am, …');
 
   expect(window.getSelection()?.toString()).toBe('…');
+});
+
+test('a skill from the menu shows in the message until it is removed', async () => {
+  stubMenu();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen.getByRole('menuitem', { name: 'Use a skill' }).click();
+  await screen.getByRole('menuitem', { name: 'baz' }).click();
+
+  const chosen = screen.getByRole('button', { name: 'Remove baz' });
+
+  await expect.element(chosen).toBeVisible();
+  await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+
+  await chosen.click();
+
+  await expect.element(chosen).not.toBeInTheDocument();
+  await expect.element(screen.getByLabelText('Message')).toHaveFocus();
+});
+
+test('on a phone the sheet lists your skills', async () => {
+  stubMenu();
+  onPhone();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen.getByRole('button', { name: 'Use a skill' }).click();
+  await screen.getByRole('button', { name: 'Back' }).click();
+  await screen.getByRole('button', { name: 'Use a skill' }).click();
+  await screen.getByRole('button', { name: 'baz' }).click();
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove baz' }))
+    .toBeVisible();
 });
 
 test('adding from the library closes it while the file is still being read', async () => {

@@ -353,7 +353,7 @@ test('stopping puts queued messages back in the composer', async () => {
       withdrawn: [
         {
           attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
-          content: 'foo',
+          content: 'Use the “bob” skill.\n\nfoo',
         },
       ],
     })
@@ -364,6 +364,9 @@ test('stopping puts queued messages back in the composer', async () => {
     .toHaveValue('foo');
   await expect
     .element(screen.getByRole('button', { name: 'Remove bar.txt' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bob' }))
     .toBeVisible();
 
   expect(

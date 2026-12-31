@@ -45,6 +45,16 @@ test('a quote shows apart from the message under it', async () => {
   }).toEqual({ quote: 'bar', text: 'barbazQueued' });
 });
 
+test('a skill shows by name over the message under it', async () => {
+  const { screen } = await renderWithQuery(
+    <QueuedMessage
+      bubble={{ ...bubble, text: 'Use the “bar” skill.\n\nbaz' }}
+    />
+  );
+
+  expect(screen.container.textContent).toBe('Skill:barbazQueued');
+});
+
 test('the escape that ends a composition keeps editing the message', async () => {
   const { screen } = await renderWithQuery(
     <UserMessage bubble={bubble} entryId={1} onEdit={vi.fn()} />

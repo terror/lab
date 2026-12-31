@@ -1,4 +1,5 @@
 import { Composer } from '@/components/composer/composer';
+import { withSkill } from '@/lib/chat/skill';
 import { type Speaker, useChosen } from '@/lib/chat/speakers';
 import {
   settleAttachments,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/data/attachments';
 import { type DraftId, settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
+import { settleSkill, useUnsentSkill } from '@/lib/data/skills';
 import { useStartChat } from '@/lib/data/start-chat';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { type ComponentProps, type Ref, useState } from 'react';
@@ -32,6 +34,7 @@ export function StartComposer({
   const [draft, setDraft] = useOutgoingDraft(draftKey);
   const [model, setModel] = useChatModel();
   const [attachments, setAttachments] = useUnsentAttachments(draftKey);
+  const [skill, setSkill] = useUnsentSkill(draftKey);
 
   const [place, setPlace] = useState<ComputerPlace>();
 
@@ -47,7 +50,7 @@ export function StartComposer({
     try {
       await via.mutateAsync({
         attachments,
-        content: prompt?.(content) ?? content,
+        content: prompt?.(content) ?? withSkill(skill, content),
         model,
       });
     } catch {
@@ -56,6 +59,7 @@ export function StartComposer({
 
     settleDraft(draftKey, content);
     settleAttachments(draftKey, attachments);
+    settleSkill(draftKey, skill);
   };
 
   return (
@@ -73,10 +77,12 @@ export function StartComposer({
       }
       onDraftChange={setDraft}
       onModelChange={setModel}
+      onSkillChange={own ? setSkill : undefined}
       onSubmit={(content) => void send(start, content)}
       people={mentionable}
       placeholder={placeholder}
       shared={people !== undefined}
+      skill={skill}
       starters={own}
       submitting={start.isPending || behind.isPending}
     />

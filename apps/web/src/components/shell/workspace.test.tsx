@@ -34,6 +34,7 @@ async function renderWorkspace(style?: CSSProperties) {
       projects: [],
       ready: { images: false, web: false },
       runs: [],
+      skills: [],
       waiting: [],
     });
   });

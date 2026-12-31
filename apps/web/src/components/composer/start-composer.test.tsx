@@ -28,7 +28,14 @@ function stubStart(
   return stubFetch(({ pathname }, init) =>
     pathname === '/api/conversations' && init?.method === 'POST'
       ? start()
-      : Response.json({ default: null, items: [], models: [], next: null })
+      : Response.json({
+          default: null,
+          items: [],
+          models: [],
+          next: null,
+          ready: { images: false, web: false },
+          skills: [{ id: 'baz', name: 'baz' }],
+        })
   );
 }
 
@@ -164,6 +171,23 @@ test('on a phone the attach sheet starts a chat in the background', async () => 
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
   expect([prompts(), router.state.location.pathname]).toEqual([['foo'], '/']);
+});
+
+test('a skill starts a chat on its own and goes once it is sent', async () => {
+  const { prompts, screen } = await open(
+    <StartComposer background draft='scheduled' />
+  );
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await screen.getByRole('menuitem', { name: 'Use a skill' }).click();
+  await screen.getByRole('menuitem', { name: 'baz' }).click();
+  await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove baz' }))
+    .not.toBeInTheDocument();
+
+  expect(prompts()).toEqual(['Use the “baz” skill.']);
 });
 
 test('what you type while a chat starts in the background stays', async () => {
