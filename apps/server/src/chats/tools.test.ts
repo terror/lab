@@ -148,15 +148,15 @@ test('sharing a chat says why it can’t', async () => {
   ]);
 
   script(
-    share(theirs, ['bar'], true),
-    share(mine, ['bar'], false),
-    share(mine, ['bar'], true),
+    share(theirs, [owner.name], true),
+    share(mine, [owner.name], false),
+    share(mine, [owner.name], true),
     fauxAssistantMessage('baz')
   );
 
   const id = await chat(owner.headers, { content: 'foo' });
 
-  script(share(id, ['bar'], true), fauxAssistantMessage('baz'));
+  script(share(id, [owner.name], true), fauxAssistantMessage('baz'));
 
   await call(owner.headers, 'POST', `/conversations/${id}/messages`, {
     content: 'foo',
@@ -178,7 +178,7 @@ test('sharing a chat says why it can’t', async () => {
     answering:
       'This chat can’t be shared while you are answering in it. The user can share it from its menu.',
     missing: 'Chat not found',
-    unknown: 'No one person here is called "bar"',
+    unknown: `No one person here is called "${owner.name}"`,
     unshared: 'That chat is not shared.',
   });
 });
