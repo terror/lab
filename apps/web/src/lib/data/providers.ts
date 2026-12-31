@@ -4,7 +4,7 @@ import type { InferRequestType, InferResponseType } from 'hono/client';
 import { call, client } from './client';
 import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
-import { invalidateAll, useRefreshMutation } from './mutations';
+import { type SaveOptions, useRefreshMutation } from './mutations';
 
 export const providersQueryOptions = queryOptions({
   queryKey: ['providers'],
@@ -34,19 +34,18 @@ export async function removeProviderKey(id: string) {
   await call(client.providers[':id'].$delete({ param: { id } }));
 }
 
-export function useProviderUpdate<T = void>(
+export function useProviderUpdate<T = void, F extends string = never>(
   mutationFn: (value: T) => Promise<void>,
-  fieldStatuses?: readonly number[]
+  options: SaveOptions<T, F> = {}
 ) {
   return useRefreshMutation(mutationFn, {
+    ...options,
     gcTime: 0,
+    invalidate: [
+      providersQueryOptions.queryKey,
+      modelsQueryOptions.queryKey,
+      dictationQueryOptions.queryKey,
+    ],
     networkMode: 'always',
-    fieldStatuses,
-    onSuccess: (_, queryClient) =>
-      invalidateAll(queryClient, [
-        providersQueryOptions.queryKey,
-        modelsQueryOptions.queryKey,
-        dictationQueryOptions.queryKey,
-      ]),
   });
 }

@@ -159,7 +159,7 @@ test('a change that fails to save is taken back, unless another followed it', as
 function Save() {
   const { mutate } = useRefreshMutation(
     () => call(client.preferences.$patch({ json: {} })),
-    { fieldStatuses: [409] }
+    { fields: { foo: [409] } }
   );
 
   return <Button onClick={() => mutate()}>foo</Button>;

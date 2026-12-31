@@ -4,7 +4,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { useRefreshMutation } from './mutations';
+import { type SaveOptions, useRefreshMutation } from './mutations';
 
 type SkillsState = InferResponseType<typeof client.skills.$get, 200>;
 
@@ -29,19 +29,12 @@ export function updateSkill({
   return call(client.skills[':id'].$patch({ json, param: { id } }));
 }
 
-export function useSkillsUpdate<T>(
+export function useSkillsUpdate<T, F extends string = never>(
   mutationFn: (value: T) => Promise<SkillsState>,
-  {
-    fieldStatuses,
-    onSaved,
-  }: {
-    fieldStatuses?: readonly number[];
-    onSaved?: (value: T) => void;
-  } = {}
+  options: SaveOptions<T, F> = {}
 ) {
   return useRefreshMutation(mutationFn, {
-    fieldStatuses,
-    onSuccess: (_, _queryClient, value) => onSaved?.(value),
+    ...options,
     set: skillsQueryOptions.queryKey,
   });
 }

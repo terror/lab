@@ -76,7 +76,7 @@ export function useMemoryUpdate<T>(
 ) {
   return useRefreshMutation(mutationFn, {
     invalidate: [projectsQueryOptions.queryKey],
-    onSuccess: (_, _queryClient, value) => onSaved?.(value),
+    onSaved,
     set: memoryQueryOptions.queryKey,
   });
 }
