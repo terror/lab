@@ -1,4 +1,5 @@
 import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type { ComputerPlace, RunStatus } from '@lab/protocol/details';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -29,7 +30,7 @@ export const scheduledTask = pgTable(
     description: text('description').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     quiet: boolean('quiet').notNull().default(false),
-    computer: text('computer', { enum: ['cloud', 'mac'] }),
+    computer: text('computer').$type<ComputerPlace>(),
     nextRunAt: timestamp('next_run_at'),
     lastRunAt: timestamp('last_run_at'),
     lastError: text('last_error'),
@@ -59,11 +60,7 @@ export const scheduledRun = pgTable(
       .$type<ConversationId>()
       .references(() => conversation.id, { onDelete: 'cascade' }),
     requestId: text('request_id').notNull().unique(),
-    status: text('status', {
-      enum: ['done', 'failed', 'quiet', 'running', 'skipped'],
-    })
-      .notNull()
-      .default('running'),
+    status: text('status').$type<RunStatus>().notNull().default('running'),
     quiet: boolean('quiet').notNull(),
     reported: boolean('reported').notNull(),
     note: text('note'),

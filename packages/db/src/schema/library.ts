@@ -1,4 +1,5 @@
 import type { EntryId } from '@earendil-works/pi-durable';
+import type { LibraryKind } from '@lab/protocol/details';
 import {
   index,
   integer,
@@ -22,7 +23,7 @@ export const libraryItem = pgTable(
     position: integer('position').notNull(),
     conversationId: inConversation(),
     ownerId: ownerId(),
-    kind: text('kind', { enum: ['file', 'image'] }).notNull(),
+    kind: text('kind').$type<LibraryKind>().notNull(),
     name: text('name').notNull(),
     mimeType: text('mime_type').notNull(),
     size: integer('size').notNull(),
