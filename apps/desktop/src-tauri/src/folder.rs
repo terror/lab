@@ -47,6 +47,10 @@ impl Folder {
   }
 
   fn matches(&self, entry: &DirEntry, pattern: Option<&Regex>) -> Option<Vec<String>> {
+    if !entry.file_type()?.is_file() {
+      return None;
+    }
+
     let full = Utf8Path::from_path(entry.path())?;
 
     let path = full.strip_prefix(&self.root).ok()?;
@@ -134,6 +138,7 @@ impl Folder {
     pattern: Option<&str>,
     glob: Option<&str>,
     limit: usize,
+    time: Duration,
   ) -> ComputerResult<Listing> {
     let target = self.resolve(path)?;
 
@@ -163,10 +168,9 @@ impl Folder {
     let matches = builder
       .build()
       .flatten()
-      .filter(|entry| entry.file_type().is_some_and(|kind| kind.is_file()))
       .map(|entry| self.matches(&entry, pattern.as_ref()).unwrap_or_default());
 
-    Ok(Listing::new(matches, limit, Listing::TIME))
+    Ok(Listing::new(matches, limit, time))
   }
 
   pub(crate) fn write(&self, path: &str, contents: &[u8]) -> ComputerResult {
@@ -310,7 +314,7 @@ mod tests {
     #[track_caller]
     fn case(folder: &Folder, pattern: Option<&str>, glob: Option<&str>, expected: &[&str]) {
       assert_eq!(
-        folder.search(".", pattern, glob, 9).unwrap(),
+        folder.search(".", pattern, glob, 9, Listing::TIME).unwrap(),
         Listing {
           lines: expected.iter().map(ToString::to_string).collect(),
           more: false,
@@ -339,10 +343,27 @@ mod tests {
 
     assert_eq!(
       folder
-        .search(".", Some("("), None, 9)
+        .search(".", Some("("), None, 9, Listing::TIME)
         .unwrap_err()
         .to_string(),
       "`(` is not a regular expression"
+    );
+  }
+
+  #[test]
+  fn search_stops_when_nothing_matches() {
+    let (_tempdir, folder) = folder();
+
+    folder.write("foo", b"bar").unwrap();
+
+    assert_eq!(
+      folder
+        .search(".", None, Some("baz"), 1, Duration::ZERO)
+        .unwrap(),
+      Listing {
+        lines: Vec::new(),
+        more: true,
+      },
     );
   }
 }
