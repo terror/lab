@@ -77,10 +77,11 @@ test('each editing session saves one version, and a stale save is refused', asyn
   const file = async () =>
     (await call(headers, 'GET', `${path}/${uploadId}`)).body;
 
-  const { id, versions: original } = await file();
+  const { id, mimeType, versions: original } = await file();
 
-  expect([id, original.length, original[0].uploadId]).toEqual([
+  expect([id, mimeType, original.length, original[0].uploadId]).toEqual([
     null,
+    documentTypes.xlsx,
     1,
     uploadId,
   ]);

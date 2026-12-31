@@ -16,10 +16,12 @@ import {
   useChatDocument,
   useRestoreDocument,
 } from '@/lib/data/chat-documents';
+import { documentKindFor } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
 import { download } from '@/lib/download';
 import { notifyError } from '@/lib/feel/notify';
 import { usePhone } from '@/lib/media';
+import type { OfficeKind } from '@/lib/office/losses';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from '@tanstack/react-router';
 import { Download, MessageSquare, Pencil } from 'lucide-react';
@@ -63,12 +65,14 @@ function ConflictBar({
 function OpenDocument({
   conversationId,
   document: { id, name, versions },
+  kind,
   latest,
   onRefresh,
   original,
 }: {
   conversationId: number;
   document: ChatDocument;
+  kind: OfficeKind;
   latest: SavedVersion;
   onRefresh: ReturnType<typeof useChatDocument>['refetch'];
   original: string;
@@ -210,6 +214,7 @@ function OpenDocument({
           conversationId={conversationId}
           handle={editing}
           id={id}
+          kind={kind}
           onSaved={(saved) => {
             setBase(saved);
             void queryClient.invalidateQueries({
@@ -260,7 +265,9 @@ export function DocumentPage() {
     );
   }
 
-  if (data === null) {
+  const kind = documentKindFor(data?.mimeType);
+
+  if (data === null || kind === 'pdf') {
     return <Unavailable subject='file' />;
   }
 
@@ -274,7 +281,7 @@ export function DocumentPage() {
 
   const latest = data?.versions[0];
 
-  if (!latest) {
+  if (!latest || !kind) {
     return (
       <div aria-busy className='flex-1 p-4'>
         <Skeleton className='size-full rounded-card' />
@@ -287,6 +294,7 @@ export function DocumentPage() {
       key={`${conversationId}:${uploadId}`}
       conversationId={conversationId}
       document={data}
+      kind={kind}
       latest={latest}
       onRefresh={refetch}
       original={uploadId}

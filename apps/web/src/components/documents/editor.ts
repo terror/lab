@@ -9,6 +9,7 @@ export type SaveReport = { dropped: boolean; unformatted: boolean };
 
 export type EditorProps = {
   author: string;
+  bytes: ArrayBuffer;
   content: Blob;
   handle: Ref<EditorHandle>;
   onChange: () => void;

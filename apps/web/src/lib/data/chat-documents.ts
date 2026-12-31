@@ -76,7 +76,9 @@ export function useUploadContent(uploadId: string) {
         throw new Error('Couldn’t load this file.');
       }
 
-      return response.blob();
+      const content = await response.blob();
+
+      return { bytes: await content.arrayBuffer(), content };
     },
     staleTime: 'static',
   });

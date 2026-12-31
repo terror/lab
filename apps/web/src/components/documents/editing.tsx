@@ -1,12 +1,24 @@
-import type { EditorHandle } from '@/components/documents/editor';
+import type { EditorHandle, EditorProps } from '@/components/documents/editor';
 import { type SaveState, useSaves } from '@/components/documents/saves';
 import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUser } from '@/lib/data/auth';
 import { type SavedVersion, useUploadContent } from '@/lib/data/chat-documents';
-import { type Ref, Suspense, lazy, useImperativeHandle, useState } from 'react';
+import type { OfficeKind } from '@/lib/office/losses';
+import {
+  type ComponentType,
+  type Ref,
+  Suspense,
+  lazy,
+  useImperativeHandle,
+  useState,
+} from 'react';
 
-const WordEditor = lazy(() => import('@/components/documents/word-editor'));
+const editors: Record<OfficeKind, ComponentType<EditorProps>> = {
+  docx: lazy(() => import('@/components/documents/word-editor')),
+  pptx: lazy(() => import('@/components/documents/powerpoint-editor')),
+  xlsx: lazy(() => import('@/components/documents/excel-editor')),
+};
 
 export type EditingHandle = {
   copy: () => Promise<Blob>;
@@ -17,6 +29,7 @@ type EditingProps = {
   conversationId: number;
   handle?: Ref<EditingHandle>;
   id: string | null;
+  kind: OfficeKind;
   onSaved: (saved: SavedVersion) => void;
   onState: (state: SaveState) => void;
   original: string;
@@ -34,10 +47,12 @@ function EditorLoading() {
 }
 
 function OpenEditor({
+  bytes,
   content,
   conversationId,
   handle,
   id,
+  kind,
   onFail,
   onSaved,
   onState,
@@ -45,11 +60,14 @@ function OpenEditor({
   paused,
   readOnly,
   version,
-}: EditingProps & { content: Blob; onFail: (error: Error) => void }) {
+}: EditingProps & Pick<EditorProps, 'bytes' | 'content' | 'onFail'>) {
   const { name } = useUser();
+
+  const Editor = editors[kind];
 
   const { copy, editor, flush, onChange, onSave } = useSaves({
     conversationId,
+    kind,
     onSaved,
     onState,
     original,
@@ -60,8 +78,9 @@ function OpenEditor({
 
   return (
     <Suspense fallback={<EditorLoading />}>
-      <WordEditor
+      <Editor
         author={name}
+        bytes={bytes}
         content={content}
         handle={editor satisfies Ref<EditorHandle>}
         onChange={onChange}
@@ -102,7 +121,7 @@ export function Editing(props: EditingProps) {
   return (
     <OpenEditor
       {...props}
-      content={data}
+      {...data}
       onFail={(error) => {
         window.reportError(error);
         setFailed(true);

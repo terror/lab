@@ -2,7 +2,7 @@ import type { EditorHandle, SaveReport } from '@/components/documents/editor';
 import { type SavedVersion, saveChatDocument } from '@/lib/data/chat-documents';
 import { hasStatus } from '@/lib/data/client';
 import { notify } from '@/lib/feel/notify';
-import { losses } from '@/lib/office/losses';
+import { type OfficeKind, losses } from '@/lib/office/losses';
 import { inOrder } from '@/lib/office/order';
 import { useRef } from 'react';
 
@@ -31,12 +31,14 @@ function warn(lost: string[], version: number) {
 
 export function useSaves({
   conversationId,
+  kind,
   onSaved,
   onState,
   original,
   start,
 }: {
   conversationId: number;
+  kind: OfficeKind;
   onSaved: (saved: SavedVersion) => void;
   onState: (state: SaveState) => void;
   original: string;
@@ -49,8 +51,11 @@ export function useSaves({
   const session = useRef({ at: 0, id: '' });
   const told = useRef(false);
 
+  const ordered = async (content: Blob) =>
+    kind === 'docx' ? inOrder(content) : content;
+
   const store = async (before: Held, edited: Blob, dropped: boolean) => {
-    const content = await inOrder(edited);
+    const content = await ordered(edited);
 
     const now = Date.now();
 
@@ -63,7 +68,7 @@ export function useSaves({
     };
 
     const lost = [
-      ...(await losses(before.content, content)),
+      ...(await losses(kind, before.content, content)),
       ...(dropped ? ['part of its structure'] : []),
     ];
 
@@ -135,7 +140,7 @@ export function useSaves({
     copy: async () => {
       await editor.current?.save().catch(() => undefined);
 
-      return inOrder(latest.current);
+      return ordered(latest.current);
     },
     editor,
     flush,
