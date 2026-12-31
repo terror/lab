@@ -245,22 +245,16 @@ test('a new admin sets up Lab before the welcome', async () => {
   expect(router.state.location.pathname).toBe('/');
 });
 
-test('skipping the welcome says Lab is opening while models load', async () => {
-  const models = Promise.withResolvers<Response>();
+test('skipping the welcome opens Lab while models are still loading', async () => {
+  const never = new Promise<Response>(() => undefined);
 
-  const { screen } = await renderSignedIn('none', undefined, models.promise);
+  const { screen } = await renderSignedIn('none', undefined, never);
 
   await router.navigate({ to: '/welcome', viewTransition: false });
 
   router.clearCache();
 
   await screen.getByRole('button', { name: 'Skip' }).click();
-
-  await expect
-    .element(screen.getByRole('button', { name: 'Opening Lab…' }))
-    .toBeDisabled();
-
-  models.resolve(Response.json({ models: [] }));
 
   await expect.element(screen.getByLabelText('Message')).toBeVisible();
 });

@@ -181,7 +181,7 @@ const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'chat',
   loader: async () => {
-    await Promise.allSettled([
+    await readySoon([
       loadOnce(queryClient, { ...dictationQueryOptions, retry: false }),
       loadOnce(queryClient, { ...modelsQueryOptions, retry: false }),
       queryClient.query({ ...projectsQueryOptions, retry: false }),
