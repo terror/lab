@@ -19,6 +19,7 @@ import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
 import { focusNewChat } from '@/lib/data/capabilities';
+import { useChatDocument } from '@/lib/data/chat-documents';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
@@ -281,12 +282,16 @@ function MobileHeader({
 
 function usePageTitle() {
   const path = useShownPath();
-  const { artifactId, conversationId, id, projectId } = useParams({
+  const { artifactId, conversationId, id, projectId, uploadId } = useParams({
     strict: false,
   });
   const chatTitle = useChatTitle(id);
   const projects = useProjects();
   const app = useArtifact(conversationId, artifactId);
+  const file = useChatDocument(
+    uploadId === undefined ? undefined : conversationId,
+    uploadId
+  );
 
   const project = projects.data?.projects.find(
     (listed) => listed.id === projectId
@@ -297,7 +302,14 @@ function usePageTitle() {
 
   const page = Object.values(pages).find(({ to }) => to === path);
 
-  return page?.title ?? project?.name ?? app.data?.title ?? chat ?? 'Lab';
+  return (
+    page?.title ??
+    project?.name ??
+    app.data?.title ??
+    file.data?.name ??
+    chat ??
+    'Lab'
+  );
 }
 
 function useTab() {

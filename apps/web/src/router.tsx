@@ -211,6 +211,28 @@ const appRoute = createRoute({
   path: '/apps/$conversationId/$artifactId',
 });
 
+const documentRoute = createRoute({
+  component: lazyPage(
+    () => import('@/components/documents/document-page'),
+    'DocumentPage'
+  ),
+  getParentRoute: () => chatRoute,
+  params: {
+    parse: ({ conversationId, uploadId }) => {
+      if (!z.uuid().safeParse(uploadId).success) {
+        throw notFound();
+      }
+
+      return { conversationId: positiveId(conversationId), uploadId };
+    },
+    stringify: ({ conversationId, uploadId }) => ({
+      conversationId: String(conversationId),
+      uploadId,
+    }),
+  },
+  path: '/documents/$conversationId/$uploadId',
+});
+
 const settingsRoute = createRoute({
   component: lazyPage(
     () => import('@/components/settings/settings'),
@@ -344,6 +366,7 @@ const routeTree = rootRoute.addChildren([
     projectsRoute,
     conversationRoute,
     appRoute,
+    documentRoute,
   ]),
   changelogRoute,
   connectRoute,

@@ -6,7 +6,7 @@ import {
 } from '@/components/artifacts/app-errors';
 import { AppMenu } from '@/components/artifacts/app-menu';
 import { AppTweaks } from '@/components/artifacts/app-tweaks';
-import { VersionBar, VersionMenu } from '@/components/artifacts/app-versions';
+import { AppVersionMenu } from '@/components/artifacts/app-versions';
 import {
   AppProjectMenu,
   useAppStatus,
@@ -19,6 +19,7 @@ import {
 } from '@/components/artifacts/sandbox-frame';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
+import { VersionBar } from '@/components/shared/version-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusNote } from '@/components/ui/status-note';
@@ -302,7 +303,7 @@ export function AppView({
       <header className='flex h-12 shrink-0 items-center gap-2 px-4'>
         <Heading className='truncate text-sm font-medium'>{title}</Heading>
         {from !== undefined && !chatless && (
-          <VersionMenu
+          <AppVersionMenu
             artifactId={artifactId}
             conversationId={conversationId}
             from={Math.min(from ?? showing, showing)}

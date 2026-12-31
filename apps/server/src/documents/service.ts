@@ -30,6 +30,17 @@ const newest = sql`${version.number} = (
   where latest.document_id = ${table.id}
 )`;
 
+const fromChat = {
+  createdAt: item.createdAt,
+  entryId: item.entryId,
+  mimeType: schema.upload.mimeType,
+  name: item.name,
+  ownerId: item.ownerId,
+  position: item.position,
+  uploader: { id: schema.user.id, name: schema.user.name },
+  workspaceId: schema.conversation.workspaceId,
+};
+
 type Edit = { content: Uint8Array; session: string };
 
 export function openDocument(userId: string) {
@@ -99,26 +110,14 @@ export async function readDocument(id: string) {
   };
 }
 
-export async function createDocument(
-  userId: string,
-  conversationId: ConversationId,
-  { content, session, uploadId }: Edit & { uploadId: string }
-) {
+async function chatFile(conversationId: ConversationId, uploadId: string) {
   await flushLibrary();
 
   const [row] = await db
-    .select({
-      createdAt: item.createdAt,
-      entryId: item.entryId,
-      mimeType: schema.upload.mimeType,
-      name: item.name,
-      ownerId: item.ownerId,
-      position: item.position,
-      uploaderId: schema.upload.ownerId,
-      workspaceId: schema.conversation.workspaceId,
-    })
+    .select(fromChat)
     .from(item)
     .innerJoin(schema.upload, eq(schema.upload.id, item.uploadId))
+    .innerJoin(schema.user, eq(schema.user.id, schema.upload.ownerId))
     .innerJoin(
       schema.conversation,
       eq(schema.conversation.id, item.conversationId)
@@ -132,9 +131,49 @@ export async function createDocument(
     .orderBy(asc(item.entryId), asc(item.position))
     .limit(1);
 
-  const { createdAt, mimeType, uploaderId, ...file } = found(
-    row,
-    'File not found'
+  return found(row, 'File not found');
+}
+
+export async function readChatDocument(
+  conversationId: ConversationId,
+  uploadId: string
+) {
+  const { createdAt, entryId, name, position, uploader } = await chatFile(
+    conversationId,
+    uploadId
+  );
+
+  const [row] = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(and(eq(table.entryId, entryId), eq(table.position, position)));
+
+  if (row) {
+    return { id: row.id, ...(await readDocument(row.id)) };
+  }
+
+  return {
+    id: null,
+    name,
+    versions: [
+      {
+        author: uploader,
+        savedAt: createdAt.toISOString(),
+        uploadId,
+        version: 1,
+      },
+    ],
+  };
+}
+
+export async function createDocument(
+  userId: string,
+  conversationId: ConversationId,
+  { content, session, uploadId }: Edit & { uploadId: string }
+) {
+  const { createdAt, mimeType, uploader, ...document } = await chatFile(
+    conversationId,
+    uploadId
   );
 
   if (!officeTypes.includes(mimeType)) {
@@ -144,11 +183,11 @@ export async function createDocument(
   }
 
   return db.transaction(async (tx) => {
-    await lockOwner(tx, file.ownerId);
+    await lockOwner(tx, document.ownerId);
 
     const [created] = await tx
       .insert(table)
-      .values(file)
+      .values(document)
       .onConflictDoNothing()
       .returning({ id: table.id });
 
@@ -157,20 +196,22 @@ export async function createDocument(
     }
 
     const first =
-      uploaderId === file.ownerId
+      uploader.id === document.ownerId
         ? uploadId
-        : await copyUpload(tx, uploadId, file.ownerId, userId);
+        : await copyUpload(tx, uploadId, document.ownerId, userId);
 
     const saved = await addUpload(
       tx,
-      file.ownerId,
+      document.ownerId,
       { content, mimeType },
       userId
     );
 
+    const savedAt = new Date();
+
     await tx.insert(version).values([
       {
-        authorId: uploaderId,
+        authorId: uploader.id,
         documentId: created.id,
         number: 1,
         savedAt: createdAt,
@@ -180,12 +221,18 @@ export async function createDocument(
         authorId: userId,
         documentId: created.id,
         number: 2,
+        savedAt,
         session,
         uploadId: saved,
       },
     ]);
 
-    return { id: created.id, uploadId: saved, version: 2 };
+    return {
+      id: created.id,
+      savedAt: savedAt.toISOString(),
+      uploadId: saved,
+      version: 2,
+    };
   });
 }
 
@@ -242,8 +289,13 @@ async function changing<T>(
   return result;
 }
 
-async function addVersion(tx: Transaction, row: typeof version.$inferInsert) {
-  await tx.insert(version).values(row);
+async function addVersion(
+  tx: Transaction,
+  row: Omit<typeof version.$inferInsert, 'savedAt'>
+) {
+  const savedAt = new Date();
+
+  await tx.insert(version).values({ ...row, savedAt });
 
   const dropped = await tx
     .delete(version)
@@ -258,14 +310,23 @@ async function addVersion(tx: Transaction, row: typeof version.$inferInsert) {
 
   return {
     released: dropped.map(({ uploadId }) => uploadId),
-    result: { uploadId: row.uploadId, version: row.number },
+    result: {
+      savedAt: savedAt.toISOString(),
+      uploadId: row.uploadId,
+      version: row.number,
+    },
   };
 }
 
 export function saveDocument(
   userId: string,
   id: string,
-  { base, content, session }: Edit & { base: string }
+  {
+    apart = false,
+    base,
+    content,
+    session,
+  }: Edit & { apart?: boolean; base: string }
 ) {
   return changing(id, async (tx, ownerId, latest) => {
     if (latest.uploadId !== base) {
@@ -286,7 +347,7 @@ export function saveDocument(
       userId
     );
 
-    if (latest.session !== session || latest.authorId !== userId) {
+    if (apart || latest.session !== session || latest.authorId !== userId) {
       return addVersion(tx, {
         authorId: userId,
         documentId: id,
@@ -296,16 +357,22 @@ export function saveDocument(
       });
     }
 
+    const savedAt = new Date();
+
     await tx
       .update(version)
-      .set({ savedAt: new Date(), uploadId })
+      .set({ savedAt, uploadId })
       .where(
         and(eq(version.documentId, id), eq(version.number, latest.number))
       );
 
     return {
       released: [base],
-      result: { uploadId, version: latest.number },
+      result: {
+        savedAt: savedAt.toISOString(),
+        uploadId,
+        version: latest.number,
+      },
     };
   });
 }
@@ -320,7 +387,14 @@ export function restoreDocument(userId: string, id: string, number: number) {
     const { uploadId } = found(restored, 'Version not found');
 
     if (uploadId === latest.uploadId) {
-      return { released: [], result: { uploadId, version: latest.number } };
+      return {
+        released: [],
+        result: {
+          savedAt: latest.savedAt.toISOString(),
+          uploadId,
+          version: latest.number,
+        },
+      };
     }
 
     return addVersion(tx, {

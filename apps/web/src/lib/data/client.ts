@@ -47,17 +47,21 @@ export function fieldMessage(error: Error | null, statuses: readonly number[]) {
     : undefined;
 }
 
+export function hasStatus(error: unknown, status: number) {
+  return (
+    error instanceof Error &&
+    error.cause instanceof DetailedError &&
+    error.cause.statusCode === status
+  );
+}
+
 export async function callIfFound<T extends ClientResponse<unknown>>(
   response: Promise<T>
 ) {
   try {
     return await call(response);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.cause instanceof DetailedError &&
-      error.cause.statusCode === 404
-    ) {
+    if (hasStatus(error, 404)) {
       return null;
     }
 

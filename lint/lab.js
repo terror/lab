@@ -18,6 +18,7 @@ const layers = {
     'components/changelog',
     'components/asks',
     'components/files',
+    'components/documents',
     'components/maps',
     'components/composer',
     'components/artifacts',

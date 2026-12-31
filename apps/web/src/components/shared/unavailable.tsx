@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 const hints = {
   app: 'It may have been deleted with its chat. Deleted chats wait in the Trash until you restore them.',
   chat: 'It may have been deleted. Deleted chats wait in the Trash until you restore them.',
+  file: 'It may have been deleted with its chat. Deleted chats wait in the Trash until you restore them.',
   project:
     'It may have been deleted. Deleted projects wait in the Trash until you restore them.',
 };
