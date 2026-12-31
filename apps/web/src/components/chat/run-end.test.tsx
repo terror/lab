@@ -1,4 +1,4 @@
-import { emitChat, openChat, said } from '@/test/chat';
+import { emitChat, openChat, painted, said } from '@/test/chat';
 import { hide, requestUrl, stubFetch } from '@/test/helpers';
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
@@ -10,12 +10,16 @@ afterEach(() => {
 async function open(summary: object = {}) {
   const fetch = stubFetch(() => Response.json(summary));
 
-  await openChat();
+  const { client } = await openChat();
 
-  return (method: string) =>
-    fetch.mock.calls
-      .filter(([, init]) => (init?.method ?? 'GET') === method)
-      .map(([input]) => requestUrl(input).pathname);
+  return {
+    requests: (method: string) =>
+      fetch.mock.calls
+        .filter(([, init]) => (init?.method ?? 'GET') === method)
+        .map(([input]) => requestUrl(input).pathname),
+    settled: () =>
+      expect.poll(() => client.isMutating() + client.isFetching()).toBe(0),
+  };
 }
 
 function arrive(run?: object, entries: object[] = []) {
@@ -23,7 +27,7 @@ function arrive(run?: object, entries: object[] = []) {
 }
 
 test('viewing an idle chat marks it read once it arrives, and loads it once', async () => {
-  const requests = await open();
+  const { requests, settled } = await open();
 
   await new Promise(requestAnimationFrame);
 
@@ -34,7 +38,7 @@ test('viewing an idle chat marks it read once it arrives, and loads it once', as
   await expect
     .poll(() => requests('POST'))
     .toEqual(['/api/conversations/1/read']);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
 
   expect(
     requests('GET').filter((path) => path === '/api/conversations/1')
@@ -42,13 +46,15 @@ test('viewing an idle chat marks it read once it arrives, and loads it once', as
 });
 
 test('a message that arrives while a shared chat is open is read', async () => {
-  const requests = await open({ shared: { owner: null, people: [] } });
+  const { requests, settled } = await open({
+    shared: { owner: null, people: [] },
+  });
 
   arrive(undefined, [said(1, 'foo')]);
 
   await expect.poll(() => requests('POST').length).toBeGreaterThan(0);
 
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
 
   const before = requests('POST').length;
 
@@ -58,7 +64,7 @@ test('a message that arrives while a shared chat is open is read', async () => {
 });
 
 test('a run that ends refreshes the chat it ran in', async () => {
-  const requests = await open();
+  const { requests } = await open();
 
   arrive({});
 
@@ -80,14 +86,13 @@ test('a run that ends refreshes the chat it ran in', async () => {
 test('a chat in a hidden tab stays unread until the tab returns', async () => {
   hide(true);
 
-  const requests = await open();
+  const { requests } = await open();
 
   const posts = () => requests('POST');
 
   arrive();
 
-  await new Promise(requestAnimationFrame);
-  await new Promise(requestAnimationFrame);
+  await painted();
 
   expect(posts()).toEqual([]);
 

@@ -323,51 +323,51 @@ function Pinning({ landing }: { landing: Landing }) {
 
 let pinned = false;
 
-async function focused(landing: Landing) {
-  pinned = false;
-
-  const { screen } = await renderWithRouter(() => (
-    <Pinning landing={landing} />
-  ));
-
-  screen.getByRole('button', { name: 'Options for foo' }).element().focus();
-
-  await userEvent.keyboard('{Enter}');
-
-  await expect
-    .element(screen.getByRole('menuitem', { name: 'Pin' }))
-    .toHaveFocus();
-
-  await userEvent.keyboard('{Enter}');
-
-  await expect.poll(() => pinned).toBe(true);
-
-  await new Promise((resolve) => setTimeout(resolve, 500));
-
+function focusedPlace() {
   const active = document.activeElement;
 
   const place =
     active?.closest('ul') ?? active?.closest('[data-project-row]') ?? active;
 
-  const places = [...document.querySelectorAll('[data-project-row], ul')];
-
-  await screen.unmount();
-
-  return places.indexOf(place ?? document.body);
+  return [...document.querySelectorAll('[data-project-row], ul')].indexOf(
+    place ?? document.body
+  );
 }
 
-test('pinning a chat from its row moves focus to where the chat lands', async () => {
-  stubFetch((_, init) => {
-    pinned ||= init?.method === 'PATCH';
-    return new Response(null, { status: 204 });
-  });
+test.each([
+  { landing: 'moves', place: 1, rows: 1 },
+  { landing: 'stays', place: 2, rows: 2 },
+  { landing: 'leaves', place: 0, rows: 0 },
+] as const)(
+  'pinning a chat whose row $landing keeps focus on it or its project',
+  async ({ landing, place, rows }) => {
+    pinned = false;
 
-  expect([
-    await focused('moves'),
-    await focused('stays'),
-    await focused('leaves'),
-  ]).toEqual([1, 2, 0]);
-});
+    stubFetch((_, init) => {
+      pinned ||= init?.method === 'PATCH';
+      return new Response(null, { status: 204 });
+    });
+
+    const { screen } = await renderWithRouter(() => (
+      <Pinning landing={landing} />
+    ));
+
+    screen.getByRole('button', { name: 'Options for foo' }).element().focus();
+
+    await userEvent.keyboard('{Enter}');
+
+    const pin = screen.getByRole('menuitem', { name: 'Pin' });
+
+    await expect.element(pin).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => pinned).toBe(true);
+    await expect.element(pin).not.toBeInTheDocument();
+    await expect.poll(() => document.querySelectorAll('li').length).toBe(rows);
+    await expect.poll(focusedPlace).toBe(place);
+  }
+);
 
 test('a shared chat offers its people wherever it is listed', async () => {
   stubFetch(() => new Response(null, { status: 204 }));

@@ -1,3 +1,4 @@
+import { chatKeys } from '@/lib/data/conversations';
 import '@/index.css';
 import { createQueryClient } from '@/lib/data/query-client';
 import {
@@ -5,6 +6,7 @@ import {
   emitChat,
   emitDoc,
   openChat,
+  painted,
   replied,
   returned,
   answering,
@@ -151,17 +153,19 @@ async function openShort(
     });
   });
 
-  const { screen } = await openChat(
+  return openChat(
     <div className='flex h-96 flex-col'>
       <Conversation id={1} />
     </div>
   );
+}
 
-  return screen;
+function below({ clientHeight, scrollHeight, scrollTop }: Element) {
+  return scrollHeight - clientHeight - scrollTop;
 }
 
 test('a chat stays at its end while its last reply finishes loading', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
   emitChat([user, reply]);
 
@@ -175,17 +179,11 @@ test('a chat stays at its end while its last reply finishes loading', async () =
 
   message?.style.setProperty('height', '2000px');
 
-  await expect
-    .poll(() => {
-      const viewport = transcript.element();
-
-      return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-    })
-    .toBe(0);
+  await expect.poll(() => below(transcript.element())).toBe(0);
 });
 
 test('a chat takes what you type before its messages load', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
   const message = screen.getByLabelText('Message');
 
@@ -195,7 +193,7 @@ test('a chat takes what you type before its messages load', async () => {
 });
 
 test('code in the last replies takes its real height right away', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
   emitChat([replied(2, '```\nfoo\n```')]);
 
@@ -213,7 +211,7 @@ test('a long reply stays in place when its turn ends', async () => {
 
   const ended = Promise.withResolvers<void>();
 
-  const screen = await openShort(
+  const { client, screen } = await openShort(
     () => running,
     summary.promise,
     (value) => !value && ended.resolve()
@@ -229,17 +227,15 @@ test('a long reply stays in place when its turn ends', async () => {
     '[data-slot=message][data-align=start]'
   );
 
-  message?.style.setProperty('height', '1000px');
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
   summary.resolve();
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await expect
+    .poll(() => client.getQueryData(chatKeys.summary(1)))
+    .toMatchObject({ running: true });
 
   message?.style.setProperty('height', '2000px');
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await painted();
 
   const top = transcript.element().scrollTop;
 
@@ -248,8 +244,7 @@ test('a long reply stays in place when its turn ends', async () => {
   emitDoc('live', {});
 
   await ended.promise;
-
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await painted();
 
   expect(transcript.element().scrollTop).toBe(top);
 });
@@ -293,7 +288,7 @@ test('a chat stays open when a refresh fails', async () => {
   server.down = true;
 
   await client.refetchQueries();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await painted();
 
   await expect
     .element(screen.getByRole('heading', { name: 'bar' }))

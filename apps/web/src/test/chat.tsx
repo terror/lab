@@ -101,3 +101,8 @@ export async function openChat(
 
   return opened;
 }
+
+export async function painted() {
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+}

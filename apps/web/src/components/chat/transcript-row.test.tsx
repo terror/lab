@@ -58,7 +58,7 @@ function rendered() {
 test('a new tool result renders only the reply it belongs to', async () => {
   stubChat({ running: true });
 
-  await openChat();
+  const { client } = await openChat();
 
   const entries = [...turn(1, 'a'), ...turn(5, 'b')];
 
@@ -68,7 +68,7 @@ test('a new tool result renders only the reply it belongs to', async () => {
 
   await expect.poll(rendered).toContainEqual(['a', 'baz']);
 
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await expect.poll(() => client.isFetching()).toBe(0);
 
   vi.mocked(AssistantMessage).mockClear();
 
