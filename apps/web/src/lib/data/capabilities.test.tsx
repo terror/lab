@@ -4,7 +4,8 @@ import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
-import { useCapabilities } from './capabilities';
+import { useCapabilities, useStarters } from './capabilities';
+import { removeProviderKey, useProviderUpdate } from './providers';
 
 test('the catalog takes what was tried from the server and the palette from the ledger', async () => {
   stubFetch(() =>
@@ -43,4 +44,31 @@ test('the catalog takes what was tried from the server and the palette from the 
       ['branches', false],
       ['palette', true],
     ]);
+});
+
+test('a change to the providers changes what is offered', async () => {
+  let images = true;
+
+  stubFetch((_, init) => {
+    if (init?.method === 'DELETE') {
+      images = false;
+
+      return new Response(null, { status: 204 });
+    }
+
+    return Response.json({ ready: { images, web: false }, tried: {} });
+  });
+
+  const { result } = await renderHookWithQuery(() => ({
+    labels: useStarters().map(({ label }) => label),
+    remove: useProviderUpdate(() => removeProviderKey('foo')),
+  }));
+
+  await expect.poll(() => result.current.labels).toContain('Draw something');
+
+  await result.current.remove.mutateAsync();
+
+  await expect
+    .poll(() => result.current.labels)
+    .not.toContain('Draw something');
 });
