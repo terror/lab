@@ -287,6 +287,10 @@ test('holding an app on a phone lets you arrange them all until you are done', a
     )
     .toHaveLength(2);
 
+  expect(done.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+    part('home-tile-bar')?.getBoundingClientRect().left ?? 0
+  );
+
   pull(part('home-tile-cover'), 0, 376);
 
   await expect
