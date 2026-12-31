@@ -8,6 +8,7 @@ import {
   rm,
   stat,
 } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { report } from '../core/report';
@@ -21,6 +22,8 @@ const KEPT_DAYS = 14;
 const POLL_MS = 3_600_000;
 
 const PARTIAL = 'partial';
+
+const OLD_SCRIPT = 'restore.sql';
 
 const SUMS = 'SHA256SUMS';
 
@@ -98,7 +101,7 @@ async function isWhole(backup: string) {
 }
 
 async function isUnusable(folder: string, name: string) {
-  if (name.startsWith(PARTIAL)) {
+  if (name.startsWith(PARTIAL) || name === OLD_SCRIPT) {
     return true;
   }
 
@@ -295,7 +298,9 @@ export async function restore(folder: string, name: string) {
 
   const saved = await backUp(folder);
 
-  const script = join(folder, 'restore.sql');
+  const workspace = await mkdtemp(join(tmpdir(), 'lab-restore-'));
+
+  const script = join(workspace, 'lab.sql');
 
   const incoming = `${env.LAB_STORAGE_PATH}.restoring`;
 
@@ -325,7 +330,7 @@ export async function restore(folder: string, name: string) {
 
     throw error;
   } finally {
-    await rm(script, { force: true });
+    await rm(workspace, { force: true, recursive: true });
   }
 
   for (const suffix of ['-shm', '-wal']) {
