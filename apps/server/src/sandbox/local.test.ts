@@ -7,12 +7,14 @@ import {
   type ListenOptions,
   type Server,
   connect,
+  createServer,
 } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { type Site, openGateway } from './gateway';
 import { local } from './local';
+import { readServerName } from './server-name';
 
 async function listen(server: Server, options: ListenOptions) {
   await new Promise<void>((resolve) => {
@@ -211,6 +213,32 @@ test('commands reach only what they are allowed to', async () => {
       { host: 'foo.com', port: 8080, tls: false },
     ],
   });
+});
+
+test('a connection carries only the site it was opened for', async () => {
+  const names: (string | undefined)[] = [];
+
+  const web = createServer((socket) => {
+    socket.once('data', (hello: Buffer) => {
+      names.push(readServerName(hello));
+      socket.destroy();
+    });
+  });
+
+  await listen(web, { host: '127.0.0.1', port: 0 });
+
+  const { port } = web.address() as AddressInfo;
+
+  const { run } = await start(async () => connect({ host: '127.0.0.1', port }));
+
+  const sites = ['bar.com'];
+
+  await run('curl -s https://pypi.org');
+  await run('curl -s https://bar.com', { sites });
+  await run('curl -s -p http://bar.com', { sites });
+  await run('curl -s --connect-to foo.com::pypi.org: https://foo.com');
+
+  expect(names).toEqual(['pypi.org', 'bar.com']);
 });
 
 test('private addresses stay out of reach', async () => {

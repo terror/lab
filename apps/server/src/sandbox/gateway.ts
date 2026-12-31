@@ -6,6 +6,7 @@ import { connect as secure } from 'node:tls';
 
 import { isPrivateAddress, resolveAddress } from '../core/addresses';
 import type { SandboxComputer } from './provider';
+import { isWhole, readServerName } from './server-name';
 
 const HEAD_BYTES = 64_000;
 
@@ -28,7 +29,7 @@ const mirrors = ['github.com', 'registry.npmjs.org'];
 
 const CLONE = /^\/[^/]+\/[^/]+\/git-upload-pack$/;
 
-const access = { downloads: 1, full: 2, none: 0 };
+const access = { downloads: 1, full: 3, named: 2, none: 0 };
 
 export type Site = { host: string; port: number; tls: boolean };
 
@@ -52,17 +53,20 @@ type Head = {
   upload: boolean;
 };
 
-function readHead(client: Socket) {
+function receive(
+  client: Socket,
+  received: Buffer,
+  complete: (received: Buffer) => boolean
+) {
   const { promise, reject, resolve } = Promise.withResolvers<Buffer>();
-
-  let received = Buffer.alloc(0);
 
   const add = (chunk: Buffer) => {
     received = Buffer.concat([received, chunk]);
 
-    if (received.includes('\r\n\r\n')) {
+    if (complete(received)) {
       client.pause();
       client.off('data', add);
+      client.setTimeout(0);
       resolve(received);
     } else if (received.byteLength > HEAD_BYTES) {
       reject(new Error('Request is too large'));
@@ -73,7 +77,19 @@ function readHead(client: Socket) {
   client.once('close', () => reject(new Error('Connection closed')));
   client.setTimeout(HEAD_MS, () => client.destroy());
 
+  add(Buffer.alloc(0));
+
+  if (!complete(received)) {
+    client.resume();
+  }
+
   return promise;
+}
+
+function readHead(client: Socket) {
+  return receive(client, Buffer.alloc(0), (received) =>
+    received.includes('\r\n\r\n')
+  );
 }
 
 function parseHead(received: Buffer): Head | undefined {
@@ -159,12 +175,12 @@ async function levelFor(
       return access.full;
     case 'ask':
       if (approved.get(grant)?.includes(host) && [80, 443].includes(port)) {
-        return access.full;
+        return tunnel ? access.named : access.full;
       }
 
       if (tunnel) {
         return downloads.includes(host) && port === 443
-          ? access.full
+          ? access.named
           : access.none;
       }
 
@@ -251,8 +267,6 @@ export function openGateway(secret: string, reach = dial) {
   const serve = async (client: Socket) => {
     const head = parseHead(await readHead(client));
 
-    client.setTimeout(0);
-
     if (!head) {
       refuse(client, '400 Bad Request', 'Lab can’t pass this request on.');
 
@@ -325,8 +339,17 @@ export function openGateway(secret: string, reach = dial) {
       server.write(text, 'latin1');
     }
 
+    const first =
+      level === access.named ? await receive(client, rest, isWhole) : rest;
+
+    if (level === access.named && readServerName(first) !== site.host) {
+      client.destroy();
+
+      return;
+    }
+
     if (site.tunnel || upload) {
-      server.write(rest);
+      server.write(first);
       client.pipe(server);
     } else {
       client.resume();
