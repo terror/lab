@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { call, chat, create, settle } from '../../test/client';
+import { branch, call, chat, create, entries, settle } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
-import { person } from '../../test/people';
+import { blocked, person } from '../../test/people';
 import { type Transaction, db, lockOwner } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
 import { FIRST_WORKSPACE } from '../core/workspaces';
@@ -288,6 +288,68 @@ test('chats and projects can change while their owner is locked', async () => {
       (tx) => lockChat(tx, purged)
     ),
   ]).toEqual([204, 204, 200]);
+});
+
+test('a chat with a side chat can be restored while its owner’s account is deleted', async () => {
+  const { headers } = await person();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await branch(headers, id, {
+    content: 'bar',
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'side',
+  });
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await settle(id);
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  expect(
+    await blocked(
+      (tx) => lockChat(tx, id),
+      [
+        () => call(headers, 'POST', `/trash/conversation/${id}/restore`),
+        () => call(headers, 'DELETE', '/profile'),
+      ]
+    )
+  ).toEqual([204, 204]);
+});
+
+test('a project can be deleted forever while its owner’s account is deleted from a restored database', async () => {
+  const { headers } = await person();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const { id } = body.project;
+
+  await call(headers, 'POST', `/projects/${id}/files`, {
+    name: 'bar',
+    text: 'baz',
+  });
+
+  await call(headers, 'DELETE', `/projects/${id}`);
+
+  await db.execute(sql`
+    alter table ${schema.project}
+      drop constraint project_owner_id_user_id_fk,
+      add constraint project_owner_id_user_id_fk
+        foreign key (owner_id) references ${schema.user} (id) on delete cascade
+  `);
+
+  expect(
+    await blocked(
+      (tx) => lockProject(tx, id),
+      [
+        () => call(headers, 'DELETE', `/trash/project/${id}`),
+        () => call(headers, 'DELETE', '/profile'),
+      ]
+    )
+  ).toEqual([200, 204]);
 });
 
 test('a chat can be deleted forever while its messages are saved', async () => {
