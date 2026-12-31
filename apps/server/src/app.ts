@@ -13,6 +13,7 @@ import { askFirst } from './account/agent-sign-in';
 import { auth, requireUser } from './account/auth';
 import { passwordsOn } from './account/passwords';
 import appData, { appEvents } from './app-data/routes';
+import { homeScreen, libraryApps, pinnedApps } from './artifacts/list-routes';
 import artifacts from './artifacts/routes';
 import capabilities from './capabilities/routes';
 import changelog from './changelog';
@@ -163,6 +164,8 @@ const api = new Hono()
   .route('/conversations/:id/artifacts', appData)
   .route('/conversations/:id/artifacts', artifacts)
   .route('/conversations/:id/documents', chatDocumentRoutes)
+  .route('/conversations/home', homeScreen)
+  .route('/conversations/pins', pinnedApps)
   .route('/conversations', conversations)
   .route('/dictation', dictation)
   .route('/documents', documents)
@@ -173,6 +176,7 @@ const api = new Hono()
   .route('/projects', projects)
   .route('/providers', providers)
   .route('/push', push)
+  .route('/library/apps', libraryApps)
   .route('/library', library)
   .route('/mcp', mcp)
   .route('/memory', memory)
