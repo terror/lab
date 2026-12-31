@@ -5,7 +5,7 @@ import { capabilitiesQueryOptions } from './capabilities';
 import { call, client } from './client';
 import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
-import { invalidateAll, useRefreshMutation } from './mutations';
+import { useRefreshMutation } from './mutations';
 
 export const providersQueryOptions = queryOptions({
   queryKey: ['providers'],
@@ -39,12 +39,11 @@ export function useProviderUpdate<T = void>(
   mutationFn: (value: T) => Promise<void>
 ) {
   return useRefreshMutation(mutationFn, {
-    onSuccess: (_, queryClient) =>
-      invalidateAll(queryClient, [
-        providersQueryOptions.queryKey,
-        modelsQueryOptions.queryKey,
-        dictationQueryOptions.queryKey,
-        capabilitiesQueryOptions.queryKey,
-      ]),
+    invalidate: [
+      providersQueryOptions.queryKey,
+      modelsQueryOptions.queryKey,
+      dictationQueryOptions.queryKey,
+      capabilitiesQueryOptions.queryKey,
+    ],
   });
 }

@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { type FieldStatuses, useRefreshMutation } from './mutations';
+import { type SaveOptions, useRefreshMutation } from './mutations';
 
 type ConnectorsState = InferResponseType<typeof client.connectors.$get, 200>;
 
@@ -111,17 +111,10 @@ export function deleteConnector(id: number) {
 
 export function useConnectorsUpdate<T, F extends string = never>(
   mutationFn: (value: T) => Promise<ConnectorsState>,
-  {
-    fields,
-    onSaved,
-  }: {
-    fields?: FieldStatuses<F>;
-    onSaved?: (value: T) => void;
-  } = {}
+  options: SaveOptions<T, F> = {}
 ) {
   return useRefreshMutation(mutationFn, {
-    fields,
-    onSuccess: (_, _queryClient, value) => onSaved?.(value),
+    ...options,
     set: connectorsQueryOptions.queryKey,
   });
 }

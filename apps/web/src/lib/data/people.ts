@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { type FieldStatuses, useRefreshMutation } from './mutations';
+import { type SaveOptions, useRefreshMutation } from './mutations';
 
 type PeopleState = InferResponseType<typeof client.people.$get, 200>;
 
@@ -68,10 +68,10 @@ export function setLimit({ id, limit }: { id: string; limit: number }) {
 
 export function usePeopleUpdate<T, F extends string = never>(
   mutationFn: (value: T) => Promise<PeopleState>,
-  fields?: FieldStatuses<F>
+  options: SaveOptions<T, F> = {}
 ) {
   return useRefreshMutation(mutationFn, {
-    fields,
+    ...options,
     set: peopleQueryOptions.queryKey,
   });
 }

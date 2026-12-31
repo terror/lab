@@ -16,7 +16,7 @@ export function LimitForm({
 }) {
   const [value, setValue] = useState(saved?.toString() ?? '');
 
-  const save = usePeopleUpdate(setLimit, { limit: [400] });
+  const save = usePeopleUpdate(setLimit, { fields: { limit: [400] } });
 
   const limit = Number(value);
 

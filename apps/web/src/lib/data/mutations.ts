@@ -30,7 +30,10 @@ function useMounted() {
   return mounted;
 }
 
-export type FieldStatuses<F extends string> = Record<F, readonly number[]>;
+export type SaveOptions<T, F extends string = never> = {
+  fields?: Record<F, readonly number[]>;
+  onSaved?: (value: T) => void;
+};
 
 export function useRefreshMutation<
   T = void,
@@ -41,12 +44,14 @@ export function useRefreshMutation<
   {
     fields,
     invalidate = [],
+    mutationKey,
+    onSaved,
     onSuccess,
     scope,
     set,
-  }: {
-    fields?: FieldStatuses<F>;
+  }: SaveOptions<T, F> & {
     invalidate?: QueryKey[];
+    mutationKey?: QueryKey;
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
     set?: DataTag<QueryKey, NoInfer<R>, Error>;
@@ -65,6 +70,7 @@ export function useRefreshMutation<
         ),
     },
     mutationFn,
+    mutationKey,
     onSuccess: async (result, value) => {
       if (set) {
         await queryClient.cancelQueries({ exact: true, queryKey: set });
@@ -73,7 +79,13 @@ export function useRefreshMutation<
 
       return onSuccess?.(result, queryClient, value);
     },
-    onSettled: () => invalidateAll(queryClient, invalidate),
+    onSettled: async (_, error, value) => {
+      await invalidateAll(queryClient, invalidate);
+
+      if (!error) {
+        onSaved?.(value);
+      }
+    },
     scope: serial === undefined ? undefined : { id: serial },
   });
 

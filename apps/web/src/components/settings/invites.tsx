@@ -32,7 +32,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
 
   const passwords = useQuery(signInQueryOptions).data?.passwords;
 
-  const add = usePeopleUpdate(invitePerson, { email: [400, 409] });
+  const add = usePeopleUpdate(invitePerson, { fields: { email: [400, 409] } });
 
   const onSubmit = () => {
     add.mutate(email.trim(), {
