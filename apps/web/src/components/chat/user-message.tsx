@@ -238,6 +238,7 @@ function HoldMenu({
   text: string;
 }) {
   const phone = usePhone();
+  const edited = useRef(false);
 
   if (!phone) {
     return children;
@@ -246,7 +247,13 @@ function HoldMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          if (edited.current) {
+            event.preventDefault();
+          }
+        }}
+      >
         <ContextMenuItem
           onSelect={() => {
             copyText(text).catch((error: Error) => notifyError(error.message));
@@ -256,7 +263,12 @@ function HoldMenu({
           Copy
         </ContextMenuItem>
         {onEdit && (
-          <ContextMenuItem onSelect={onEdit}>
+          <ContextMenuItem
+            onSelect={() => {
+              edited.current = true;
+              onEdit();
+            }}
+          >
             <Pencil aria-hidden='true' />
             Edit
           </ContextMenuItem>

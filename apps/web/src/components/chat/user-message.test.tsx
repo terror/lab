@@ -141,3 +141,32 @@ test('holding a message on a phone opens its menu', async () => {
     .element(screen.getByRole('textbox', { name: 'Message' }))
     .toHaveFocus();
 });
+
+test('editing a held message takes the keyboard from the message box', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  const { screen } = await renderWithQuery(
+    <>
+      <input aria-label='qux' />
+      <UserMessage bubble={bubble} entryId={1} onEdit={vi.fn()} />
+    </>
+  );
+
+  await screen.getByRole('textbox', { name: 'qux' }).click();
+
+  screen
+    .getByText('bar')
+    .element()
+    .dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    );
+
+  await screen.getByRole('menuitem', { name: 'Edit' }).click();
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Message' }))
+    .toHaveFocus();
+});
