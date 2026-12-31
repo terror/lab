@@ -19,6 +19,7 @@ mod offline;
 mod restore;
 mod searxng;
 mod start;
+mod stop;
 mod test;
 mod uninstall;
 mod update;

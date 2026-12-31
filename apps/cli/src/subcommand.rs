@@ -111,7 +111,7 @@ impl Subcommand {
       Self::SignOut => sign_out::run(),
       Self::Start => start::run(Installation::lock()?),
       Self::Status => status::run(Lab::find()?),
-      Self::Stop => stop::run(Installation::lock()?),
+      Self::Stop => stop::run(&Installation::lock()?),
       Self::Switch(switch) => switch.run(Installation::lock()?),
       Self::Uninstall(uninstall) => uninstall.run(Installation::lock()?),
       Self::Update(update) => update.run(),

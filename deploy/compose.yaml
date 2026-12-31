@@ -10,7 +10,7 @@ services:
   lab:
     image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}
     logging: *logging
-    restart: unless-stopped
+    restart: always
     env_file: .env
     environment:
       DATABASE_URL: postgres://lab:${POSTGRES_PASSWORD}@postgres:5432/lab
@@ -47,7 +47,7 @@ services:
   postgres:
     image: postgres:17
     logging: *logging
-    restart: unless-stopped
+    restart: always
     environment:
       POSTGRES_DB: lab
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -65,7 +65,7 @@ services:
     image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}-computer
     logging: *logging
     profiles: [computer]
-    restart: unless-stopped
+    restart: always
     init: true
     network_mode: none
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID, SETUID]
@@ -95,7 +95,7 @@ services:
     image: ghcr.io/searxng/searxng:latest@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
     logging: *logging
     profiles: [searxng]
-    restart: unless-stopped
+    restart: always
     user: '977:977'
     cap_drop: [ALL]
     mem_limit: 512m
@@ -120,7 +120,7 @@ services:
     image: ghcr.io/achetronic/parakeet:latest@sha256:b86f32bb4622470b6c045a69ac6784a5a8855eec768a34ceba65ed4d3da3b6f4
     logging: *logging
     profiles: [speech]
-    restart: unless-stopped
+    restart: always
     user: '1000:1000'
     cap_drop: [ALL]
     cpu_shares: 512
